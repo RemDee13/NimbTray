@@ -1,5 +1,14 @@
 # TODO
 
+## Next, in this order
+
+1. **Opening from the island.** A press on the camera cutout opens the panel, and the panel grows out of it. The island answers the pointer with a small movement. The panel stays open until a press outside, a second press or `Esc`. Opening by hover stays as an option. On Windows a small capsule at the top centre does the same.
+2. **Claude limits** compared with a signed-in Claude Code.
+3. **Keep awake:** switch, durations, time left, mark on the island, battery stop.
+4. **Readings:** disk, network and temperatures.
+5. **CI** for macOS and Windows, then a test build for the external Windows tester.
+6. **Version 0.1:** app icon, `THIRD-PARTY.md`, package, first release.
+
 ## M0 spike
 
 - [x] Rust toolchain and workspace

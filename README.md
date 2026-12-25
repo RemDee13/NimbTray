@@ -27,7 +27,7 @@
     <td width="50%"><img src="assets/readme/clipboard.png" alt="Clipboard history page with search, text, links, images and files"><br><b>Clipboard.</b> Searchable history. Off until you turn it on.</td>
   </tr>
   <tr>
-    <td><img src="assets/readme/shelf.png" alt="Shelf page holding a file, a folder, a link and a text"><br><b>Shelf.</b> Park files, links and text, then drag them out.</td>
+    <td><img src="assets/readme/shelf.png" alt="Shelf page holding a file, a folder, a link and a text"><br><b>Shelf.</b> Park files, links and text for later.</td>
     <td><img src="assets/readme/notes.png" alt="Notes page with a list of notes and an open note"><br><b>Notes.</b> Plain text files with autosave.</td>
   </tr>
 </table>
