@@ -1,0 +1,226 @@
+//! Moves a pointer over the pages and checks that each press does what the user expects.
+#![allow(clippy::unwrap_used)]
+
+use std::{cell::RefCell, rc::Rc};
+
+use nimb_ui::{
+    Clip, Clips, ItemKind, Limits, LimitsProblem, Notes, PageKind, Panel, ServiceBrief,
+    ServiceCard, Shelf, ShelfItem, Theme, Typing,
+};
+use slint::{
+    ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, SharedString,
+    platform::{
+        Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
+        software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+    },
+};
+
+const LEFT: PointerEventButton = PointerEventButton::Left;
+
+struct TestPlatform;
+
+impl Platform for TestPlatform {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+    }
+}
+
+struct Pointer<'a>(&'a Panel);
+
+impl Pointer<'_> {
+    fn send(&self, event: WindowEvent) {
+        slint::platform::update_timers_and_animations();
+        self.0.window().dispatch_event_with_result(event).unwrap();
+        slint::platform::update_timers_and_animations();
+    }
+
+    fn move_to(&self, x: f32, y: f32) {
+        self.send(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) });
+    }
+
+    fn click(&self, x: f32, y: f32) {
+        // Twice, because the buttons of a row appear only under the pointer.
+        self.move_to(x, y);
+        self.move_to(x, y);
+        let position = LogicalPosition::new(x, y);
+        self.send(WindowEvent::PointerPressed { position, button: LEFT });
+        self.send(WindowEvent::PointerReleased { position, button: LEFT });
+    }
+
+    fn drag(&self, from: (f32, f32), to: (f32, f32)) {
+        self.move_to(from.0, from.1);
+        let position = LogicalPosition::new(from.0, from.1);
+        self.send(WindowEvent::PointerPressed { position, button: LEFT });
+        self.move_to(to.0, to.1);
+        self.move_to(to.0 + 1.0, to.1);
+        let position = LogicalPosition::new(to.0, to.1);
+        self.send(WindowEvent::PointerReleased { position, button: LEFT });
+    }
+
+    fn key(&self, text: impl Into<SharedString>) {
+        let text = text.into();
+        self.send(WindowEvent::KeyPressed { text: text.clone() });
+        self.send(WindowEvent::KeyReleased { text });
+    }
+}
+
+type Log = Rc<RefCell<Vec<String>>>;
+
+fn follow(panel: &Panel) -> Log {
+    let log = Log::default();
+    let index = |name: &'static str| {
+        let log = log.clone();
+        move |index: i32| log.borrow_mut().push(format!("{name} {index}"))
+    };
+    let text = |name: &'static str| {
+        let log = log.clone();
+        move |text: SharedString| log.borrow_mut().push(format!("{name} {text}"))
+    };
+    let plain = |name: &'static str| {
+        let log = log.clone();
+        move || log.borrow_mut().push(name.to_owned())
+    };
+    let clips = panel.global::<Clips>();
+    clips.on_copy(index("copy"));
+    clips.on_keep(index("keep"));
+    clips.on_remove(index("delete"));
+    clips.on_search(text("search"));
+    clips.on_pin({
+        let log = log.clone();
+        move |index, on| log.borrow_mut().push(format!("pin {index} {on}"))
+    });
+    clips.on_allow(plain("allow"));
+    let shelf = panel.global::<Shelf>();
+    shelf.on_open(index("open"));
+    shelf.on_drag(index("drag"));
+    shelf.on_remove(index("take off"));
+    shelf.on_clear(plain("clear"));
+    let notes = panel.global::<Notes>();
+    notes.on_create(text("create"));
+    notes.on_pick(index("pick"));
+    notes.on_edited(text("edited"));
+    notes.on_renamed(text("renamed"));
+    notes.on_remove(plain("delete note"));
+    let limits = panel.global::<Limits>();
+    limits.on_refresh(plain("refresh"));
+    limits.on_copy_command(index("copy command"));
+    limits.on_set_up(plain("set up"));
+    panel.global::<Typing>().on_started(plain("typing"));
+    panel.on_dismissed(plain("dismissed"));
+    log
+}
+
+#[test]
+fn presses_do_what_the_page_shows() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    panel.global::<Theme>().set_reduce_motion(true);
+    let title = |text: &str| SharedString::from(text);
+    let clips = panel.global::<Clips>();
+    clips.set_enabled(true);
+    clips.set_items(ModelRc::from([
+        Clip { title: title("one"), ..Clip::default() },
+        Clip { kind: ItemKind::Picture, pinned: true, ..Clip::default() },
+    ]));
+    let shelf = panel.global::<Shelf>();
+    shelf.set_enabled(true);
+    shelf.set_items(ModelRc::from([
+        ShelfItem { title: title("a file"), ..ShelfItem::default() },
+        ShelfItem { title: title("gone"), missing: true, ..ShelfItem::default() },
+    ]));
+    let notes = panel.global::<Notes>();
+    notes.set_enabled(true);
+    notes.set_names(ModelRc::from([title("First"), title("Second")]));
+    notes.set_current(0);
+    notes.set_name("First".into());
+    panel.set_open(true);
+    panel.show().unwrap();
+    panel.window().set_size(LogicalSize::new(640.0, 338.0));
+
+    let log = follow(&panel);
+    let take = || std::mem::take(&mut *log.borrow_mut());
+    let pointer = Pointer(&panel);
+
+    // The tabs start at 14 and are 34 wide.
+    pointer.click(65.0, 30.0);
+    assert_eq!(panel.get_page(), PageKind::Clipboard);
+
+    pointer.click(200.0, 128.0);
+    assert_eq!(take(), ["copy 0"]);
+    pointer.click(539.0, 128.0);
+    pointer.click(565.0, 128.0);
+    pointer.click(591.0, 128.0);
+    assert_eq!(take(), ["keep 0", "pin 0 true", "delete 0"]);
+    // A picture cannot go to the shelf, so its row has two buttons.
+    pointer.click(539.0, 176.0);
+    pointer.click(565.0, 176.0);
+    assert_eq!(take(), ["copy 1", "pin 1 false"]);
+
+    pointer.click(300.0, 78.0);
+    pointer.key("a");
+    pointer.key(Key::Return);
+    assert_eq!(take(), ["typing", "search a", "copy 0"]);
+    pointer.key(Key::Escape);
+    assert_eq!(take(), ["dismissed"]);
+
+    // The first press after a list that cannot be read asks for the permission.
+    clips.set_items(ModelRc::default());
+    clips.set_access_needed(true);
+    let hits = (100..300).step_by(10).any(|y| {
+        pointer.click(320.0, y as f32);
+        take().contains(&"allow".to_owned())
+    });
+    assert!(hits, "the button that asks for the permission was not found");
+
+    panel.set_page(PageKind::Shelf);
+    pointer.click(60.0, 150.0);
+    pointer.drag((60.0, 150.0), (90.0, 170.0));
+    // The file is gone, so there is nothing to drag.
+    pointer.drag((180.0, 150.0), (200.0, 170.0));
+    let events = take();
+    assert_eq!(events[..2], ["open 0", "drag 0"], "{events:?}");
+    assert!(!events.contains(&"drag 1".to_owned()), "{events:?}");
+
+    panel.set_page(PageKind::Notes);
+    pointer.click(60.0, 146.0);
+    assert_eq!(take(), ["pick 1"]);
+    pointer.click(400.0, 200.0);
+    pointer.key("b");
+    assert_eq!(take(), ["typing", "edited b"]);
+    // Deleting takes two presses in different places.
+    pointer.click(605.0, 82.0);
+    assert!(!take().contains(&"delete note".to_owned()));
+    pointer.click(590.0, 82.0);
+    assert_eq!(take(), ["delete note"]);
+
+    let limits = panel.global::<Limits>();
+    limits.set_enabled(true);
+    let card = |problem| ServiceCard { age: -1, problem, ..ServiceCard::default() };
+    limits.set_cards(ModelRc::from([
+        card(LimitsProblem::NotInstalled),
+        card(LimitsProblem::SignedOut),
+        card(LimitsProblem::Failed),
+    ]));
+    limits.set_briefs(ModelRc::from([ServiceBrief { used: 0.5, ..ServiceBrief::default() }]));
+    // The second tab now.
+    pointer.click(65.0, 30.0);
+    assert_eq!(panel.get_page(), PageKind::Limits);
+    // Each card has one button, somewhere under its text.
+    for (x, expected) in [(50.0, "set up"), (260.0, "copy command 1"), (470.0, "refresh")] {
+        let hits = (60..260).step_by(12).find(|y| {
+            pointer.click(x, *y as f32);
+            !log.borrow().is_empty()
+        });
+        assert!(hits.is_some(), "no button for `{expected}`");
+        assert_eq!(take(), [expected]);
+    }
+    pointer.click(600.0, 308.0);
+    assert_eq!(take(), ["refresh"]);
+    // The short view on the home page leads to the cards.
+    panel.set_page(PageKind::Home);
+    let hits = (60..330).step_by(10).any(|y| {
+        pointer.click(320.0, y as f32);
+        panel.get_page() == PageKind::Limits
+    });
+    assert!(hits, "the short view does not open the page");
+}

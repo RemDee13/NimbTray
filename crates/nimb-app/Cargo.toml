@@ -1,0 +1,26 @@
+[package]
+name = "nimb-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "nimbtray"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+nimb-clipboard.workspace = true
+nimb-controls.workspace = true
+nimb-core.workspace = true
+nimb-limits.workspace = true
+nimb-media.workspace = true
+nimb-shell.workspace = true
+nimb-system.workspace = true
+nimb-ui.workspace = true
+slint.workspace = true

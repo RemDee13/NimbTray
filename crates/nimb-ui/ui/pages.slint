@@ -1,0 +1,654 @@
+// Pages of the panel that keep things: clipboard history, shelf and notes.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, Line, TextButton, Typing } from "controls.slint";
+
+export enum ItemKind { text, link, picture, file, folder }
+
+export struct Clip {
+    kind: ItemKind,
+    title: string,
+    source: string,
+    picture: image,
+    // Size of a picture in pixels.
+    width: int,
+    height: int,
+    // 0 now, 1 minutes, 2 hours, 3 days.
+    age-unit: int,
+    age: int,
+    pinned: bool,
+}
+
+export struct ShelfItem {
+    kind: ItemKind,
+    title: string,
+    picture: image,
+    // The file was moved or deleted since.
+    missing: bool,
+}
+
+export global Clips {
+    in property <bool> enabled;
+    in property <[Clip]> items;
+    in-out property <string> query;
+    // The entry that was just copied, or -1.
+    in property <int> copied: -1;
+    // The system does not let the application read the clipboard.
+    in property <bool> access-needed;
+    callback search(string);
+    callback copy(int);
+    callback pin(int, bool);
+    callback remove(int);
+    callback keep(int);
+    // Opens the system settings where the user can allow reading.
+    callback allow();
+    // The store has changed in the background.
+    callback outdated();
+}
+
+export global Shelf {
+    in property <bool> enabled;
+    in property <[ShelfItem]> items;
+    in property <int> copied: -1;
+    // Something is being dragged over the panel.
+    in property <bool> drop-target;
+    callback open(int);
+    callback drag(int);
+    callback remove(int);
+    callback clear();
+    // Icons were loaded in the background.
+    callback looked-up();
+}
+
+export global Notes {
+    in property <bool> enabled;
+    in property <[string]> names;
+    in property <int> current: -1;
+    in-out property <string> name;
+    in-out property <string> text;
+    callback create(string);
+    callback pick(int);
+    callback renamed(string);
+    callback edited(string);
+    callback remove();
+}
+
+// The compiler knows this name and creates only the rows that can be seen.
+component ListView {
+    out property <length> visible-width <=> flick.width;
+    out property <length> visible-height <=> flick.height;
+    in-out property <length> content-width <=> flick.content-width;
+    in-out property <length> content-height <=> flick.content-height;
+    in-out property <length> content-y <=> flick.content-y;
+    private property <length> hidden-part: flick.content-height - flick.height;
+    min-height: 0;
+    min-width: 0;
+    vertical-stretch: 1;
+    horizontal-stretch: 1;
+    accessible-role: list;
+
+    flick := Flickable {
+        width: root.width;
+        height: root.height;
+        @children
+    }
+    if root.hidden-part > 0: Rectangle {
+        x: root.width - self.width;
+        y: (root.height - self.height) * clamp(-root.content-y / root.hidden-part, 0, 1);
+        width: 3px;
+        height: max(24px, root.height * root.height / flick.content-height);
+        border-radius: 1.5px;
+        background: Theme.level;
+    }
+}
+
+component Hint inherits VerticalLayout {
+    in property <string> title;
+    in property <string> details;
+    // The one next step, if there is any.
+    in property <string> action;
+    callback acted();
+    alignment: center;
+    spacing: 4px;
+    padding-left: 24px;
+    padding-right: 24px;
+    Text {
+        text: root.title;
+        color: Theme.text;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    if root.details != "": Text {
+        text: root.details;
+        color: Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    if root.action != "": HorizontalLayout {
+        alignment: center;
+        padding-top: 8px;
+        TextButton { label: root.action; prominent: true; clicked => { root.acted(); } }
+    }
+}
+
+component Symbol inherits Icon {
+    in property <ItemKind> kind;
+    commands: root.kind == ItemKind.text ? Icons.lines : root.kind == ItemKind.link ? Icons.link
+        : root.kind == ItemKind.picture ? Icons.picture : root.kind == ItemKind.folder ? Icons.folder : Icons.file;
+    tone: Theme.muted;
+}
+
+component ClipCell inherits Rectangle {
+    in property <Clip> entry;
+    in property <bool> copied;
+    callback copy();
+    callback pin(bool);
+    callback remove();
+    callback keep();
+
+    private property <string> title: root.entry.kind == ItemKind.picture
+        ? @tr("Image, {} × {}", root.entry.width, root.entry.height) : root.entry.title;
+
+    border-radius: 10px;
+    background: touch.has-hover ? Theme.trough : transparent;
+    accessible-role: list-item;
+    accessible-label: root.title;
+    accessible-action-default => { root.copy(); }
+
+    touch := TouchArea {
+        clicked => { root.copy(); }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 8px;
+                    background: Theme.trough;
+                    clip: true;
+                    if root.entry.picture.width > 0: Image {
+                        source: root.entry.picture;
+                        width: 100%;
+                        height: 100%;
+                        image-fit: cover;
+                    }
+                    if root.entry.picture.width == 0: Symbol { kind: root.entry.kind; width: 18px; height: 18px; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                horizontal-stretch: 1;
+                Text {
+                    text: root.title;
+                    color: Theme.text;
+                    font-size: 13px;
+                    overflow: elide;
+                    min-width: 0;
+                }
+                if root.entry.source != "": Text {
+                    text: root.entry.source;
+                    color: Theme.muted;
+                    font-size: 11px;
+                    overflow: elide;
+                    min-width: 0;
+                }
+            }
+            if root.copied: VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.check; width: 18px; height: 18px; }
+            }
+            if !root.copied && touch.has-hover: VerticalLayout {
+                alignment: center;
+                HorizontalLayout {
+                    if Shelf.enabled && root.entry.kind != ItemKind.picture: IconButton {
+                        small: true;
+                        icon: Icons.tray;
+                        tone: Theme.muted;
+                        label: @tr("Put on the shelf");
+                        clicked => { root.keep(); }
+                    }
+                    IconButton {
+                        small: true;
+                        icon: Icons.pin;
+                        tone: root.entry.pinned ? Theme.text : Theme.muted;
+                        label: root.entry.pinned ? @tr("Unpin") : @tr("Pin");
+                        clicked => { root.pin(!root.entry.pinned); }
+                    }
+                    IconButton {
+                        small: true;
+                        icon: Icons.bin;
+                        tone: Theme.muted;
+                        label: @tr("Delete");
+                        clicked => { root.remove(); }
+                    }
+                }
+            }
+            if !root.copied && !touch.has-hover: HorizontalLayout {
+                horizontal-stretch: 0;
+                spacing: 4px;
+                if root.entry.pinned: VerticalLayout {
+                    alignment: center;
+                    Icon { commands: Icons.pin; tone: Theme.muted; width: 14px; height: 14px; }
+                }
+                Text {
+                    text: root.entry.age-unit == 0 ? @tr("now")
+                        : root.entry.age-unit == 1 ? @tr("{} min", root.entry.age)
+                        : root.entry.age-unit == 2 ? @tr("{} h", root.entry.age) : @tr("{} d", root.entry.age);
+                    color: Theme.muted;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+export component ClipboardPage inherits VerticalLayout {
+    // Fills a wide panel with several columns.
+    private property <int> columns: max(1, floor(self.width / 380px));
+    private property <int> count: Clips.items.length;
+    spacing: 8px;
+
+    Rectangle {
+        height: 36px;
+        border-radius: 12px;
+        border-width: search.has-focus ? 1.5px : 0px;
+        border-color: Theme.muted;
+        background: Theme.trough;
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 6px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.lens; tone: Theme.muted; width: 16px; height: 16px; }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+                if search.text == "": Text {
+                    x: 0;
+                    width: 100%;
+                    text: @tr("Search what you copied");
+                    color: Theme.muted;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                search := Line {
+                    x: 0;
+                    width: 100%;
+                    height: 100%;
+                    text <=> Clips.query;
+                    accessible-role: text-input;
+                    accessible-label: @tr("Search what you copied");
+                    edited => { Clips.search(self.text); }
+                    accepted => {
+                        if (root.count > 0) {
+                            Clips.copy(0);
+                        }
+                    }
+                }
+            }
+            if search.text != "": VerticalLayout {
+                alignment: center;
+                IconButton {
+                    small: true;
+                    icon: Icons.cross;
+                    tone: Theme.muted;
+                    label: @tr("Clear the search");
+                    clicked => {
+                        search.text = "";
+                        Clips.search("");
+                    }
+                }
+            }
+        }
+    }
+    if root.count == 0: Rectangle {
+        vertical-stretch: 1;
+        Hint {
+            width: 100%;
+            height: 100%;
+            title: Clips.access-needed ? @tr("The system does not allow reading the clipboard")
+                : Clips.query != "" ? @tr("Nothing found") : @tr("Nothing copied yet");
+            details: Clips.access-needed
+                ? @tr("Press the button and choose Allow next to NimbTray.")
+                : Clips.query != "" ? "" : @tr("What you copy from now on appears here. Click an entry to copy it again.");
+            action: Clips.access-needed ? @tr("Allow") : "";
+            acted => { Clips.allow(); }
+        }
+    }
+    if root.count > 0 && Clips.access-needed: HorizontalLayout {
+        padding-left: 8px;
+        spacing: 12px;
+        Text {
+            text: @tr("The system does not allow reading the clipboard");
+            color: Theme.text;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+            min-width: 0;
+        }
+        TextButton { label: @tr("Allow"); prominent: true; clicked => { Clips.allow(); } }
+    }
+    if root.count > 0: ListView {
+        for row in ceil(root.count / root.columns): Rectangle {
+            height: 48px;
+            for column in root.columns: ClipCell {
+                private property <int> index: row * root.columns + column;
+                private property <length> step: (parent.width - 8px) / root.columns;
+                visible: self.index < root.count;
+                x: column * self.step;
+                y: 1px;
+                width: self.step - 4px;
+                height: 46px;
+                entry: Clips.items[self.index];
+                copied: Clips.copied == self.index;
+                copy => { Clips.copy(self.index); }
+                pin(on) => { Clips.pin(self.index, on); }
+                remove => { Clips.remove(self.index); }
+                keep => { Clips.keep(self.index); }
+            }
+        }
+    }
+}
+
+component ShelfTile inherits Rectangle {
+    in property <ShelfItem> item;
+    in property <bool> copied;
+    callback open();
+    callback drag();
+    callback remove();
+
+    private property <bool> dragged;
+
+    border-radius: 12px;
+    background: touch.has-hover ? Theme.trough : transparent;
+    accessible-role: list-item;
+    accessible-label: root.item.title;
+    accessible-action-default => { root.open(); }
+
+    touch := TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.dragged = false;
+            }
+        }
+        moved => {
+            if (self.pressed && !root.dragged && !root.item.missing
+                && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px)) {
+                root.dragged = true;
+                root.drag();
+            }
+        }
+        clicked => {
+            if (!root.dragged) {
+                root.open();
+            }
+        }
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    opacity: root.item.missing ? 0.4 : 1;
+                    if root.item.picture.width > 0: Image {
+                        source: root.item.picture;
+                        width: 100%;
+                        height: 100%;
+                        image-fit: contain;
+                    }
+                    if root.item.picture.width == 0: Symbol { kind: root.item.kind; width: 32px; height: 32px; }
+                }
+            }
+            Text {
+                text: root.copied ? @tr("Copied") : root.item.missing && touch.has-hover ? @tr("Not found") : root.item.title;
+                color: root.item.missing ? Theme.muted : Theme.text;
+                font-size: 11px;
+                horizontal-alignment: center;
+                vertical-alignment: top;
+                wrap: word-wrap;
+                overflow: elide;
+                height: 30px;
+                min-width: 0;
+            }
+        }
+        if touch.has-hover: IconButton {
+            x: root.width - self.width - 2px;
+            y: 2px;
+            small: true;
+            icon: Icons.cross;
+            label: @tr("Take off the shelf");
+            clicked => { root.remove(); }
+        }
+    }
+}
+
+export component ShelfPage inherits Rectangle {
+    private property <int> count: Shelf.items.length;
+    private property <length> cell: 104px;
+    private property <int> columns: max(1, floor(self.width / self.cell));
+    border-radius: Theme.inner-radius;
+    border-width: Shelf.drop-target ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.count == 0 || Shelf.drop-target ? Theme.trough : transparent;
+
+    if root.count == 0: Hint {
+        width: 100%;
+        height: 100%;
+        title: Shelf.drop-target ? @tr("Drop to keep it here") : @tr("The shelf is empty");
+        details: Shelf.drop-target ? "" : @tr("Drag files, links or text to the top edge of the screen. Files stay in their folder.");
+    }
+    if root.count > 0: VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            height: 32px;
+            padding-left: 8px;
+            spacing: 12px;
+            Text {
+                text: Shelf.drop-target ? @tr("Drop to keep it here") : @tr("Click to open, or drag to another window");
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+                min-width: 0;
+            }
+            TextButton { label: @tr("Clear the shelf"); clicked => { Shelf.clear(); } }
+        }
+        flick := Flickable {
+            vertical-stretch: 1;
+            // A press that moves drags the item, so only the wheel scrolls.
+            interactive: false;
+            content-height: ceil(root.count / root.columns) * 98px;
+            for item[index] in Shelf.items: ShelfTile {
+                private property <length> step: flick.width / root.columns;
+                x: mod(index, root.columns) * self.step;
+                y: floor(index / root.columns) * 98px;
+                width: self.step - 4px;
+                height: 96px;
+                item: item;
+                copied: Shelf.copied == index;
+                open => { Shelf.open(index); }
+                drag => { Shelf.drag(index); }
+                remove => { Shelf.remove(index); }
+            }
+        }
+    }
+}
+
+component NoteList inherits VerticalLayout {
+    callback created();
+    spacing: 6px;
+    TextButton {
+        icon: Icons.plus;
+        label: @tr("New note");
+        clicked => {
+            Notes.create(@tr("New note"));
+            root.created();
+        }
+    }
+    ListView {
+        for name[index] in Notes.names: Rectangle {
+            height: 32px;
+            Rectangle {
+                y: 1px;
+                height: 30px;
+                border-radius: 9px;
+                background: Notes.current == index ? Theme.level : touch.has-hover ? Theme.trough : transparent;
+                accessible-role: list-item;
+                accessible-label: name;
+                accessible-action-default => { Notes.pick(index); }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 8px;
+                    Text {
+                        text: name;
+                        color: Notes.current == index ? Theme.text : Theme.muted;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        min-width: 0;
+                    }
+                }
+                touch := TouchArea { clicked => { Notes.pick(index); } }
+            }
+        }
+    }
+}
+
+component NoteEditor inherits Rectangle {
+    private property <bool> confirming;
+    private property <int> shown: Notes.current;
+    changed shown => { root.confirming = false; }
+    border-radius: Theme.inner-radius;
+    background: Theme.trough;
+    min-width: 0;
+    clip: true;
+
+    public function write() {
+        input.focus();
+    }
+
+    if Notes.current < 0: Hint {
+        width: 100%;
+        height: 100%;
+        title: @tr("No notes yet");
+        details: @tr("Notes are saved as you type, on this computer only.");
+    }
+    VerticalLayout {
+        visible: Notes.current >= 0;
+        padding-left: 14px;
+        padding-right: 8px;
+        padding-top: 6px;
+        padding-bottom: 8px;
+        spacing: 4px;
+        HorizontalLayout {
+            height: 32px;
+            spacing: 8px;
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0;
+                clip: true;
+                name := Line {
+                    x: 0;
+                    width: 100%;
+                    height: 100%;
+                    text <=> Notes.name;
+                    font-size: 14px;
+                    font-weight: 600;
+                    accessible-role: text-input;
+                    accessible-label: @tr("Name of the note");
+                    accepted => { input.focus(); }
+                    changed has-focus => {
+                        if (self.has-focus) {
+                            Typing.started();
+                        } else {
+                            Notes.renamed(self.text);
+                        }
+                    }
+                }
+            }
+            if !root.confirming: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    small: true;
+                    icon: Icons.bin;
+                    tone: Theme.muted;
+                    label: @tr("Delete the note");
+                    clicked => { root.confirming = true; }
+                }
+            }
+            if root.confirming: TextButton { label: @tr("Keep"); clicked => { root.confirming = false; } }
+            if root.confirming: TextButton {
+                label: @tr("Delete");
+                clicked => {
+                    root.confirming = false;
+                    Notes.remove();
+                }
+            }
+        }
+        flick := Flickable {
+            vertical-stretch: 1;
+            min-height: 0;
+            interactive: false;
+            content-width: self.width;
+            content-height: max(input.preferred-height + 4px, self.height);
+            input := TextInput {
+                x: 0;
+                y: 0;
+                width: flick.width - 6px;
+                height: flick.content-height;
+                text <=> Notes.text;
+                single-line: false;
+                wrap: word-wrap;
+                color: Theme.text;
+                font-size: 13px;
+                vertical-alignment: top;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.text;
+                accessible-role: text-input;
+                accessible-label: @tr("Text of the note");
+                edited => { Notes.edited(self.text); }
+                changed has-focus => {
+                    if (self.has-focus) {
+                        Typing.started();
+                    }
+                }
+                cursor-position-changed(position) => {
+                    if (position.y + flick.content-y < 0) {
+                        flick.content-y = -position.y;
+                    } else if (position.y + 20px + flick.content-y > flick.height) {
+                        flick.content-y = min(0px, flick.height - position.y - 20px);
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component NotesPage inherits Rectangle {
+    in property <bool> compact;
+    if !root.compact: HorizontalLayout {
+        spacing: Theme.gap;
+        NoteList { width: 168px; created => { side.write(); } }
+        side := NoteEditor { horizontal-stretch: 1; }
+    }
+    if root.compact: VerticalLayout {
+        spacing: 8px;
+        NoteList { height: 100px; created => { below.write(); } }
+        below := NoteEditor { vertical-stretch: 1; }
+    }
+}

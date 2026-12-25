@@ -1,0 +1,389 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "A module that is off uses no resources."
+msgstr "Выключенный модуль не тратит ресурсы."
+
+msgid "About"
+msgstr "О программе"
+
+msgid "Appearance"
+msgstr "Внешний вид"
+
+msgid "Battery"
+msgstr "Батарея"
+
+msgid "Brightness"
+msgstr "Яркость"
+
+msgid "Current track and playback buttons"
+msgstr "Текущий трек и кнопки плеера"
+
+msgid "Day glass"
+msgstr "Светлое стекло"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "Свободная программа под лицензией GNU GPL версии 3 или новее."
+
+msgid "General"
+msgstr "Основные"
+
+msgid "Hidden"
+msgstr "Скрытая"
+
+msgid "Ink"
+msgstr "Чернила"
+
+msgid "Interface built with Slint."
+msgstr "Интерфейс сделан на Slint."
+
+msgid "Island"
+msgstr "Островок"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "Memory"
+msgstr "Память"
+
+msgid "Modules"
+msgstr "Модули"
+
+msgid "Music"
+msgstr "Музыка"
+
+msgid "Next track"
+msgstr "Следующий трек"
+
+msgid "Night glass"
+msgstr "Тёмное стекло"
+
+msgid "NimbTray settings"
+msgstr "Настройки NimbTray"
+
+msgid "Nothing playing"
+msgstr "Ничего не играет"
+
+msgid "On click"
+msgstr "По нажатию"
+
+msgid "On hover"
+msgstr "При наведении"
+
+msgid "Open the panel"
+msgstr "Открывать панель"
+
+msgid "Panel style"
+msgstr "Вид панели"
+
+msgid "Paper"
+msgstr "Бумага"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "Play"
+msgstr "Воспроизвести"
+
+msgid "Previous track"
+msgstr "Предыдущий трек"
+
+msgid "Processor"
+msgstr "Процессор"
+
+msgid "Processor and memory load, read only while the panel is open"
+msgstr "Загрузка процессора и памяти, только пока панель открыта"
+
+msgid "Quit NimbTray"
+msgstr "Завершить NimbTray"
+
+msgid "Same as system"
+msgstr "Как в системе"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Sound, brightness and battery"
+msgstr "Звук, яркость и батарея"
+
+msgid "System"
+msgstr "Система"
+
+msgid "Theme"
+msgstr "Тема"
+
+msgid "Version {}"
+msgstr "Версия {}"
+
+msgid "Volume"
+msgstr "Громкость"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "Уровни громкости и экрана, заряд батареи"
+
+msgid "Wide"
+msgstr "Широкая"
+
+msgid "All modules are off"
+msgstr "Все модули выключены"
+
+msgid "Not available on this system"
+msgstr "Недоступно в этой системе"
+
+msgid "Image, {} × {}"
+msgstr "Изображение, {} × {}"
+
+msgid "Put on the shelf"
+msgstr "Положить на полку"
+
+msgid "Unpin"
+msgstr "Открепить"
+
+msgid "Pin"
+msgstr "Закрепить"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "now"
+msgstr "сейчас"
+
+msgid "{} min"
+msgstr "{} мин"
+
+msgid "{} h"
+msgstr "{} ч"
+
+msgid "{} d"
+msgstr "{} д"
+
+msgid "Search what you copied"
+msgstr "Поиск по скопированному"
+
+msgid "Clear the search"
+msgstr "Очистить поиск"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "Система не разрешает читать буфер обмена"
+
+msgid "Nothing found"
+msgstr "Ничего не найдено"
+
+msgid "Nothing copied yet"
+msgstr "Пока ничего не скопировано"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "Здесь появится всё, что вы скопируете. Нажмите на запись, чтобы скопировать её снова."
+
+msgid "Copied"
+msgstr "Скопировано"
+
+msgid "Not found"
+msgstr "Не найдено"
+
+msgid "Take off the shelf"
+msgstr "Убрать с полки"
+
+msgid "Drop to keep it here"
+msgstr "Отпустите, чтобы оставить здесь"
+
+msgid "The shelf is empty"
+msgstr "Полка пуста"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "Перетащите файлы, ссылки или текст к верхнему краю экрана. Файлы останутся в своей папке."
+
+msgid "Click to open, or drag to another window"
+msgstr "Нажмите, чтобы открыть, или перетащите в другое окно"
+
+msgid "Clear the shelf"
+msgstr "Очистить полку"
+
+msgid "New note"
+msgstr "Новая заметка"
+
+msgid "No notes yet"
+msgstr "Заметок пока нет"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "Заметки сохраняются во время набора и только на этом компьютере."
+
+msgid "Name of the note"
+msgstr "Название заметки"
+
+msgid "Delete the note"
+msgstr "Удалить заметку"
+
+msgid "Keep"
+msgstr "Оставить"
+
+msgid "Text of the note"
+msgstr "Текст заметки"
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "Clipboard"
+msgstr "Буфер обмена"
+
+msgid "Shelf"
+msgstr "Полка"
+
+msgid "Notes"
+msgstr "Заметки"
+
+msgid "Clipboard history"
+msgstr "История буфера обмена"
+
+msgid "Keeps what you copy. The system may ask for permission to read the clipboard"
+msgstr "Хранит скопированное. Система может спросить разрешение на чтение буфера"
+
+msgid "Files, links and texts to pick up later"
+msgstr "Файлы, ссылки и тексты, которые скоро понадобятся"
+
+msgid "Short texts, saved as you type"
+msgstr "Короткие тексты, сохраняются во время набора"
+
+msgid "Privacy"
+msgstr "Приватность"
+
+msgid "The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept."
+msgstr "История хранится только на этом компьютере и не шифруется. То, что другие приложения помечают как личное, например пароли, никогда не сохраняется."
+
+msgid "The history is off now. You can turn it on under Modules."
+msgstr "Сейчас история выключена. Включить её можно в разделе «Модули»."
+
+msgid "Forget entries after"
+msgstr "Забывать записи через"
+
+msgid "1 day"
+msgstr "1 день"
+
+msgid "7 days"
+msgstr "7 дней"
+
+msgid "30 days"
+msgstr "30 дней"
+
+msgid "Pinned entries stay until you delete them."
+msgstr "Закреплённые записи остаются, пока вы их не удалите."
+
+msgid "Stored entries: {}"
+msgstr "Сохранено записей: {}"
+
+msgid "Clear the history"
+msgstr "Очистить историю"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "Будут удалены все записи, даже закреплённые. Отменить это нельзя."
+
+msgid "Allow"
+msgstr "Разрешить"
+
+msgid "Allowed"
+msgstr "Разрешено"
+
+msgid "Permissions"
+msgstr "Разрешения"
+
+msgid "Allow reading the clipboard"
+msgstr "Разрешить чтение буфера обмена"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "Нажмите кнопку и выберите «Разрешить» рядом с NimbTray."
+
+msgid "Reading the clipboard"
+msgstr "Чтение буфера обмена"
+
+msgid "Needed for the clipboard history. Nothing is read while the history is off."
+msgstr "Нужно для истории буфера обмена. Пока история выключена, ничего не читается."
+
+msgid "The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."
+msgstr "Кнопка открывает нужный раздел системных настроек. Выберите там «Разрешить» рядом с NimbTray. Всё остальное работает и без этого."
+
+msgid "AI limits"
+msgstr "Лимиты ИИ"
+
+msgid "used"
+msgstr "потрачено"
+
+msgid "left"
+msgstr "осталось"
+
+msgid "week"
+msgstr "неделя"
+
+msgid "day"
+msgstr "день"
+
+msgid "{} h {} min"
+msgstr "{} ч {} мин"
+
+msgid "{} d {} h"
+msgstr "{} д {} ч"
+
+msgid "{} ago"
+msgstr "{} назад"
+
+msgid "Resets in {}"
+msgstr "Сброс через {}"
+
+msgid "Used up"
+msgstr "Закончился"
+
+msgid "Runs out in {}"
+msgstr "Закончится через {}"
+
+msgid "Lasts until the reset"
+msgstr "Хватит до сброса"
+
+msgid "Set up"
+msgstr "Настроить"
+
+msgid "Copy the command"
+msgstr "Копировать команду"
+
+msgid "Try again"
+msgstr "Повторить"
+
+msgid "Reading…"
+msgstr "Читаю…"
+
+msgid "Every service is off"
+msgstr "Все сервисы выключены"
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "What is left of your Claude, ChatGPT and Gemini plans"
+msgstr "Сколько осталось в планах Claude, ChatGPT и Gemini"
+
+msgid "Numbers show"
+msgstr "Цифры показывают"
+
+msgid "What is left"
+msgstr "Сколько осталось"
+
+msgid "What is used"
+msgstr "Сколько потрачено"
+
+msgid "No {}"
+msgstr "Нет {}"
+
+msgid "Sign in to {}"
+msgstr "Войдите в {}"
+
+msgid "Update {}"
+msgstr "Обновите {}"
+
+msgid "No answer"
+msgstr "Нет ответа"
+
+msgid "Through {}"
+msgstr "Через {}"
+
+msgid "Path, if it is not found"
+msgstr "Путь, если не найдётся"

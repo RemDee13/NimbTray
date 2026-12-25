@@ -1,0 +1,206 @@
+//! The notes page with autosave.
+
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    rc::Rc,
+};
+
+use nimb_clipboard::notes::{NoteId, NoteInfo, NoteStore};
+use nimb_ui::{Notes as Page, Panel};
+use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode};
+
+use crate::modules::report;
+
+pub struct Notes {
+    panel: slint::Weak<Panel>,
+    folder: Option<PathBuf>,
+    store: RefCell<Option<NoteStore>>,
+    list: RefCell<Vec<NoteInfo>>,
+    current: Cell<Option<NoteId>>,
+    shown: Cell<bool>,
+    /// Runs only while something is not saved yet.
+    save: Timer,
+}
+
+impl Notes {
+    pub fn new(panel: &Panel, folder: Option<PathBuf>) -> Rc<Self> {
+        let this = Rc::new(Self {
+            panel: panel.as_weak(),
+            folder,
+            store: RefCell::default(),
+            list: RefCell::default(),
+            current: Cell::new(None),
+            shown: Cell::new(false),
+            save: Timer::default(),
+        });
+        let page = panel.global::<Page>();
+        let weak = Rc::downgrade(&this);
+        page.on_create(move |name| {
+            if let Some(this) = weak.upgrade() {
+                this.create(&name);
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_pick(move |index| {
+            if let Some(this) = weak.upgrade() {
+                this.pick(index);
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_renamed(move |name| {
+            if let Some(this) = weak.upgrade() {
+                this.rename(&name);
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_edited(move |text| {
+            if let Some(this) = weak.upgrade() {
+                this.edit(&text);
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_remove(move || {
+            if let Some(this) = weak.upgrade() {
+                this.remove();
+            }
+        });
+        this
+    }
+
+    pub fn apply(&self, enabled: bool) {
+        if enabled != self.store.borrow().is_some() {
+            self.flush();
+            let folder = self.folder.as_deref().filter(|_| enabled);
+            let store = folder.and_then(|folder| report("open the notes", NoteStore::open(folder)));
+            self.store.replace(store);
+        }
+        if let Some(panel) = self.panel.upgrade() {
+            panel.global::<Page>().set_enabled(enabled);
+        }
+    }
+
+    pub fn set_shown(&self, shown: bool) {
+        if self.shown.replace(shown) == shown {
+            return;
+        }
+        if shown {
+            self.refresh();
+            self.load();
+        } else {
+            self.flush();
+        }
+    }
+
+    /// Saves what is still waiting, because nothing may be lost when the panel goes away.
+    pub fn flush(&self) {
+        self.save.stop();
+        if let Some(store) = &mut *self.store.borrow_mut() {
+            report("save the notes", store.flush());
+        }
+    }
+
+    /// Reads the names again and keeps the current note, or picks the newest one.
+    fn refresh(&self) {
+        let list = self
+            .store
+            .borrow()
+            .as_ref()
+            .and_then(|store| report("list the notes", store.list()))
+            .unwrap_or_default();
+        let index = list.iter().position(|note| Some(note.id) == self.current.get());
+        let index = index.or(if list.is_empty() { None } else { Some(0) });
+        self.current.set(index.map(|index| list[index].id));
+        if let Some(panel) = self.panel.upgrade() {
+            let page = panel.global::<Page>();
+            let names: Vec<SharedString> = list.iter().map(|note| (&note.name).into()).collect();
+            page.set_names(ModelRc::from(names.as_slice()));
+            page.set_current(index.and_then(|index| index.try_into().ok()).unwrap_or(-1));
+        }
+        self.list.replace(list);
+    }
+
+    /// Shows the current note in the editor.
+    fn load(&self) {
+        let store = self.store.borrow();
+        let note = self
+            .current
+            .get()
+            .zip(store.as_ref())
+            .and_then(|(id, store)| report("read the note", store.read(id)));
+        if let Some(panel) = self.panel.upgrade() {
+            let page = panel.global::<Page>();
+            let (name, text) = note.map(|note| (note.name, note.text)).unwrap_or_default();
+            page.set_name(name.into());
+            page.set_text(text.into());
+        }
+    }
+
+    fn create(&self, name: &str) {
+        let created = match &mut *self.store.borrow_mut() {
+            Some(store) => report("create a note", store.create(name)),
+            None => None,
+        };
+        if created.is_some() {
+            self.current.set(created);
+            self.refresh();
+            self.load();
+        }
+    }
+
+    fn pick(&self, index: i32) {
+        let id = usize::try_from(index)
+            .ok()
+            .and_then(|index| self.list.borrow().get(index).map(|note| note.id));
+        if id.is_none() || id == self.current.get() {
+            return;
+        }
+        self.current.set(id);
+        if let Some(panel) = self.panel.upgrade() {
+            panel.global::<Page>().set_current(index);
+        }
+        self.load();
+    }
+
+    fn rename(&self, name: &str) {
+        let Some(id) = self.current.get() else { return };
+        let known = self.list.borrow().iter().any(|note| note.id == id && note.name == name);
+        if known || name.trim().is_empty() {
+            return;
+        }
+        if let Some(store) = &mut *self.store.borrow_mut() {
+            report("rename the note", store.rename(id, name));
+        }
+        self.refresh();
+    }
+
+    fn edit(self: &Rc<Self>, text: &str) {
+        let Some(id) = self.current.get() else { return };
+        if let Some(store) = &mut *self.store.borrow_mut() {
+            report("keep the note", store.edit(id, text));
+        }
+        self.save_later();
+    }
+
+    fn save_later(self: &Rc<Self>) {
+        let delay = self.store.borrow().as_ref().and_then(NoteStore::next_save_in);
+        let Some(delay) = delay else { return };
+        let weak = Rc::downgrade(self);
+        self.save.start(TimerMode::SingleShot, delay, move || {
+            let Some(this) = weak.upgrade() else { return };
+            if let Some(store) = &mut *this.store.borrow_mut() {
+                report("save the notes", store.save_due());
+            }
+            this.save_later();
+        });
+    }
+
+    fn remove(&self) {
+        let Some(id) = self.current.take() else { return };
+        if let Some(store) = &mut *self.store.borrow_mut() {
+            report("delete the note", store.delete(id));
+        }
+        self.refresh();
+        self.load();
+    }
+}

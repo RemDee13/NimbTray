@@ -1,0 +1,41 @@
+// Colours, sizes and text shared by every window.
+
+export enum ThemeKind { night-glass, day-glass, ink, paper }
+
+export global Theme {
+    in property <ThemeKind> kind: ThemeKind.night-glass;
+    // 0 lets the system glass show through, 1 paints an opaque panel.
+    in property <float> fill-opacity: 1;
+    in property <bool> reduce-motion;
+
+    out property <bool> dark: kind == ThemeKind.night-glass || kind == ThemeKind.ink;
+    out property <color> base:
+        kind == ThemeKind.night-glass ? #0d1828 :
+        kind == ThemeKind.day-glass ? #eef4fa :
+        kind == ThemeKind.ink ? #121c29 : #f4f6f8;
+    out property <color> fill: base.with-alpha(fill-opacity);
+    out property <color> text: dark ? #ffffff : #0f1c2b;
+    out property <color> muted:
+        kind == ThemeKind.night-glass ? #ffffffc4 :
+        kind == ThemeKind.day-glass ? #0f1c2bc8 :
+        kind == ThemeKind.ink ? #a7b5c5 : #4d5c6c;
+    // Empty and filled part of a level, and resting controls.
+    out property <color> trough:
+        kind == ThemeKind.night-glass ? #a9c8ff1f :
+        kind == ThemeKind.day-glass ? #0f1c2b14 :
+        kind == ThemeKind.ink ? #1f2c3c : #e2e8ee;
+    out property <color> level:
+        kind == ThemeKind.night-glass ? #a9c8ff52 :
+        kind == ThemeKind.day-glass ? #ffffffd0 :
+        kind == ThemeKind.ink ? #3a4c61 : #c3d0dc;
+    // Daylight. Used only for what is running right now.
+    out property <color> accent:
+        dark ? #ffd27a : kind == ThemeKind.day-glass ? #8f5200 : #a85f00;
+    // Light caught by the lower edge of the glass.
+    out property <color> rim: fill-opacity == 1 ? transparent : dark ? #ffffff2e : #ffffffb0;
+
+    out property <length> gap: 14px;
+    out property <length> panel-radius: 28px;
+    // Panel radius minus padding, so the curves stay concentric.
+    out property <length> inner-radius: 14px;
+}

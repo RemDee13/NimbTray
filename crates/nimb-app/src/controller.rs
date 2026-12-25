@@ -1,0 +1,475 @@
+//! Opens, closes and dresses the panel.
+
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    rc::{Rc, Weak},
+    time::Duration,
+};
+
+use nimb_clipboard::shelf::Item;
+use nimb_core::{
+    layout::{Placement, Rect, ShellStyle, place},
+    settings::{Language, Settings, Trigger},
+};
+use nimb_shell::{Backdrop, BackdropKind, DragItem, Event};
+use nimb_ui::{
+    Clips, Limits, PageKind, Panel, Rest, Settings as SettingsWindow, Shelf, Theme, Typing,
+};
+use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
+
+use crate::{
+    modules::Modules,
+    options::Options,
+    settings_window::{self, theme_kind},
+};
+
+const OPEN_DELAY: Duration = Duration::from_millis(80);
+/// Long enough to cross the menu bar between the top edge and the panel.
+const CLOSE_DELAY: Duration = Duration::from_millis(400);
+/// Slightly longer than the closing animation in panel.slint.
+const HIDE_DELAY: Duration = Duration::from_millis(220);
+/// Lets the first frame appear before the modules start talking to the system.
+const MODULE_DELAY: Duration = Duration::from_millis(50);
+/// Lets the user see the check mark before the panel gives the keyboard back.
+const COPIED_DELAY: Duration = Duration::from_millis(300);
+
+/// Uses single-shot timers only, so nothing ticks while the panel rests.
+pub struct Controller {
+    panel: Panel,
+    rest: Rest,
+    modules: Rc<Modules>,
+    settings: RefCell<Settings>,
+    settings_window: RefCell<Option<SettingsWindow>>,
+    data_dir: Option<PathBuf>,
+    shift: f64,
+    pinned: bool,
+    /// Sample data is shown, so nothing on this computer is read or changed.
+    demo: bool,
+    open: Cell<bool>,
+    over_rest: Cell<bool>,
+    over_panel: Cell<bool>,
+    /// Keys go to the panel, so it stays open without the pointer.
+    typing: Cell<bool>,
+    /// Something is being dragged over one of the windows.
+    dragging: Cell<bool>,
+    hover: Timer,
+    hide: Timer,
+}
+
+impl Controller {
+    pub fn new(options: &Options) -> Result<Rc<Self>, PlatformError> {
+        let mut settings = options
+            .data_dir
+            .as_deref()
+            .map(Settings::load)
+            .transpose()
+            .unwrap_or_else(|error| {
+                eprintln!("cannot read the settings, using defaults: {error}");
+                None
+            })
+            .unwrap_or_default();
+        settings.style = options.style.unwrap_or(settings.style);
+        settings.theme = options.theme.unwrap_or(settings.theme);
+
+        let panel = Panel::new()?;
+        let this = Rc::new(Self {
+            modules: Modules::new(&panel, options.content_dir.clone(), options.board.clone()),
+            panel,
+            rest: Rest::new()?,
+            settings: RefCell::new(settings),
+            settings_window: RefCell::default(),
+            data_dir: options.data_dir.clone(),
+            shift: options.shift,
+            pinned: options.open,
+            demo: options.demo,
+            open: Cell::new(false),
+            over_rest: Cell::new(false),
+            over_panel: Cell::new(false),
+            typing: Cell::new(false),
+            dragging: Cell::new(false),
+            hover: Timer::default(),
+            hide: Timer::default(),
+        });
+        this.panel.set_page(options.page);
+        this.connect();
+        this.apply_settings();
+        this.rest.show()?;
+        let weak = Rc::downgrade(&this);
+        Timer::single_shot(MODULE_DELAY, move || with(&weak, |this| this.apply_modules()));
+        if options.open {
+            this.set_open(true);
+        }
+        if let Some(page) = options.settings_page {
+            this.open_settings(Some(page));
+        }
+        Ok(this)
+    }
+
+    pub fn panel(&self) -> &Panel {
+        &self.panel
+    }
+
+    fn connect(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        let on = |action: fn(&Rc<Self>)| {
+            let weak = weak.clone();
+            move || with(&weak, action)
+        };
+        self.panel.on_shape_changed(on(|this| this.fit_backdrop()));
+        self.panel.on_content_changed({
+            let weak = weak.clone();
+            move || {
+                let weak = weak.clone();
+                // Later, because this can arrive in the middle of drawing.
+                Timer::single_shot(Duration::ZERO, move || {
+                    with(&weak, |this| {
+                        if this.open.get() {
+                            this.place_panel();
+                        }
+                    });
+                });
+            }
+        });
+        self.panel.on_open_settings(on(|this| this.leave_for_settings(None)));
+        self.panel.global::<Limits>().on_set_up(on(|this| {
+            this.leave_for_settings(Some(settings_window::LIMITS_PAGE));
+        }));
+        self.rest.on_pressed(on(|this| {
+            this.hover.stop();
+            // Touch input sends no hover, so there a second press has to close the panel.
+            let by_click = this.settings.borrow().trigger == Trigger::Click;
+            let toggle = by_click || !this.over_rest.get();
+            this.set_open(this.pinned || !(toggle && this.open.get()));
+        }));
+        nimb_shell::on_event(self.rest.window(), {
+            let weak = weak.clone();
+            move |event| with(&weak, |this| this.window_event(event, true))
+        });
+        nimb_shell::on_event(self.panel.window(), {
+            let weak = weak.clone();
+            move |event| with(&weak, |this| this.window_event(event, false))
+        });
+        self.panel.on_page_changed(on(|this| {
+            if this.open.get() && !this.demo {
+                this.modules.show_page(true);
+            }
+        }));
+        self.panel.on_dismissed(on(|this| this.dismiss()));
+        self.panel.global::<Typing>().on_started({
+            let weak = weak.clone();
+            move || {
+                let weak = weak.clone();
+                // Later, because the interface is still handling the click.
+                Timer::single_shot(Duration::ZERO, move || {
+                    with(&weak, |this| {
+                        if this.open.get() {
+                            nimb_shell::take_keyboard(this.panel.window());
+                        }
+                    });
+                });
+            }
+        });
+        self.panel.global::<Clips>().on_allow(settings_window::allow_clipboard);
+        self.panel.global::<Clips>().on_copy({
+            let weak = weak.clone();
+            move |index| {
+                with(&weak, |this| {
+                    // The user is about to paste, and needs the keyboard in the other window.
+                    if this.modules.clips.copy(index) && this.typing.get() {
+                        let weak = Rc::downgrade(this);
+                        Timer::single_shot(COPIED_DELAY, move || {
+                            with(&weak, |this| this.dismiss())
+                        });
+                    }
+                });
+            }
+        });
+        nimb_shell::on_display_change(on(|this| {
+            this.place_rest();
+            if this.open.get() {
+                this.place_panel();
+            }
+        }));
+    }
+
+    fn window_event(self: &Rc<Self>, event: Event, rest: bool) {
+        let (this, other) = if rest {
+            (&self.over_rest, &self.over_panel)
+        } else {
+            (&self.over_panel, &self.over_rest)
+        };
+        // The pointer is in one window at a time, even if an exit event was lost.
+        let hover = |over| {
+            this.set(over);
+            other.set(other.get() && !over);
+        };
+        match event {
+            Event::Hover(over) => hover(over),
+            Event::Keyboard(ours) => {
+                if rest {
+                    return;
+                }
+                self.typing.set(ours);
+                if !ours {
+                    self.panel.invoke_stop_typing();
+                }
+            }
+            Event::DragOver(over) => {
+                self.set_dragging(over);
+                if over {
+                    self.panel.set_page(PageKind::Shelf);
+                }
+            }
+            Event::Dropped(items) => {
+                self.set_dragging(false);
+                self.modules.shelf.add(items.into_iter().map(|item| match item {
+                    DragItem::File(path) => Item::File(path),
+                    DragItem::Link(link) => Item::Link(link),
+                    DragItem::Text(text) => Item::Text(text),
+                }));
+                // The system reports no movement during a drag.
+                let window = if rest { self.rest.window() } else { self.panel.window() };
+                hover(nimb_shell::pointer_inside(window));
+            }
+        }
+        self.follow_pointer();
+    }
+
+    fn set_dragging(&self, dragging: bool) {
+        self.dragging.set(dragging);
+        self.panel.global::<Shelf>().set_drop_target(dragging);
+    }
+
+    /// Closes the panel whatever the pointer does.
+    fn dismiss(self: &Rc<Self>) {
+        if !self.pinned {
+            self.hover.stop();
+            self.set_open(false);
+        }
+    }
+
+    fn follow_pointer(self: &Rc<Self>) {
+        let by_hover = self.settings.borrow().trigger == Trigger::Hover;
+        // Resting on the edge keeps an open panel open, whatever opened it.
+        let edge = self.over_rest.get() && (by_hover || self.open.get());
+        let busy = self.typing.get() || self.dragging.get();
+        let open = self.pinned || edge || busy || self.over_panel.get();
+        if open == self.open.get() {
+            self.hover.stop();
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        let delay = if open { OPEN_DELAY } else { CLOSE_DELAY };
+        self.hover.start(TimerMode::SingleShot, delay, move || {
+            with(&weak, |this| this.set_open(open));
+        });
+    }
+
+    fn set_open(self: &Rc<Self>, open: bool) {
+        if self.open.replace(open) == open {
+            return;
+        }
+        self.hide.stop();
+        if open {
+            if !self.demo {
+                self.modules.show_page(true);
+            }
+            self.place_panel();
+            if let Err(error) = self.panel.show() {
+                eprintln!("cannot show the panel: {error}");
+                return;
+            }
+            // Reading the closed height first gives the animation its starting point.
+            self.panel.get_shape_height();
+        } else {
+            self.panel.invoke_stop_typing();
+            let weak = Rc::downgrade(self);
+            self.hide.start(TimerMode::SingleShot, HIDE_DELAY, move || {
+                with(&weak, |this| this.put_away());
+            });
+        }
+        self.panel.set_open(open);
+        if !self.demo {
+            self.modules.set_open(open);
+        }
+    }
+
+    /// Frees the picture and the glass, so a closed panel costs nothing.
+    fn put_away(&self) {
+        nimb_shell::set_backdrop(self.panel.window(), None);
+        self.over_panel.set(false);
+        // Hiding a window that is already hidden is harmless.
+        let _ = self.panel.hide();
+        self.typing.set(false);
+        if !self.demo {
+            self.modules.show_page(false);
+        }
+    }
+
+    fn placement(&self, content_height: f64) -> Option<Placement> {
+        let display = nimb_shell::target_display(self.rest.window())?;
+        let mut placement = place(self.settings.borrow().style, display, content_height);
+        placement.closed.x += self.shift;
+        placement.open.x += self.shift;
+        Some(placement)
+    }
+
+    fn place_rest(&self) {
+        let Some(display) = nimb_shell::target_display(self.rest.window()) else { return };
+        let Some(placement) = self.placement(0.0) else { return };
+        let island = self.settings.borrow().style == ShellStyle::Island;
+        self.rest.set_capsule(island && display.cutout.is_none());
+        nimb_shell::place(self.rest.window(), placement.closed);
+    }
+
+    fn place_panel(&self) {
+        // The width decides the layout, and the layout decides the height.
+        let Some(Placement { open, columns, compact, .. }) = self.placement(0.0) else { return };
+        self.panel.set_columns(columns.into());
+        self.panel.set_compact(compact);
+        let height = self.panel.get_content_height().into();
+        nimb_shell::place(self.panel.window(), Rect { height, ..open });
+        nimb_ui::settle(self.panel.window());
+        let height = f64::from(self.panel.get_content_height());
+        if let Some(placement) = self.placement(height) {
+            nimb_shell::place(self.panel.window(), placement.open);
+            self.fit_backdrop();
+        }
+    }
+
+    fn leave_for_settings(self: &Rc<Self>, page: Option<i32>) {
+        if !self.pinned {
+            self.over_panel.set(false);
+            self.set_open(false);
+        }
+        self.open_settings(page);
+    }
+
+    fn open_settings(self: &Rc<Self>, page: Option<i32>) {
+        let mut slot = self.settings_window.borrow_mut();
+        if slot.is_none() {
+            match settings_window::create(self) {
+                Ok(window) => {
+                    settings_window::show(&window, &self.settings.borrow(), self.history_length());
+                    *slot = Some(window);
+                }
+                Err(error) => eprintln!("cannot open the settings: {error}"),
+            }
+        }
+        if let Some(window) = &*slot {
+            if let Some(page) = page {
+                window.set_page(page);
+            }
+            // Hiding first brings a window that is already open back to the front.
+            let shown = window.hide().and_then(|()| window.show());
+            if let Err(error) = shown {
+                eprintln!("cannot show the settings: {error}");
+            }
+        }
+    }
+
+    /// Drops the closed window, because it is opened rarely and would only hold memory.
+    pub fn forget_settings_window(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        // Later, because the window is still handling the event that closed it.
+        Timer::single_shot(Duration::ZERO, move || {
+            with(&weak, |this| {
+                this.settings_window.take();
+            });
+        });
+    }
+
+    pub fn edit_settings(self: &Rc<Self>, change: impl FnOnce(&mut Settings)) {
+        let before = self.settings.borrow().clone();
+        change(&mut self.settings.borrow_mut());
+        if before == *self.settings.borrow() {
+            return;
+        }
+        self.apply_settings();
+        self.apply_modules();
+        if let Some(folder) = &self.data_dir
+            && let Err(error) = self.settings.borrow().save(folder)
+        {
+            eprintln!("cannot save the settings: {error}");
+        }
+    }
+
+    fn apply_modules(&self) {
+        if self.demo {
+            return;
+        }
+        let settings = self.settings.borrow().clone();
+        self.modules.apply(&settings);
+        for window in [self.rest.window(), self.panel.window()] {
+            nimb_shell::accept_drags(window, settings.modules.shelf);
+        }
+    }
+
+    fn history_length(&self) -> usize {
+        if self.demo { 0 } else { self.modules.clips.count() }
+    }
+
+    pub fn clear_history(&self) {
+        if !self.demo {
+            self.modules.clips.clear();
+        }
+        self.apply_settings();
+    }
+
+    fn apply_settings(&self) {
+        let settings = self.settings.borrow().clone();
+        apply_language(settings.language);
+        self.apply_theme();
+        self.place_rest();
+        if self.open.get() {
+            self.place_panel();
+        }
+        if let Some(window) = &*self.settings_window.borrow() {
+            settings_window::show(window, &settings, self.history_length());
+        }
+    }
+
+    fn apply_theme(&self) {
+        let theme = self.settings.borrow().theme;
+        let global = self.panel.global::<Theme>();
+        global.set_kind(theme_kind(theme));
+        global.set_fill_opacity(match (theme.glass_fill(), nimb_shell::backdrop_kind()) {
+            (Some(fill), BackdropKind::Glass | BackdropKind::Blur) => fill,
+            _ => 1.0,
+        });
+        global.set_reduce_motion(nimb_shell::reduce_motion());
+        self.fit_backdrop();
+    }
+
+    /// Keeps the system glass the same size as the visible part of the panel.
+    fn fit_backdrop(&self) {
+        let theme = self.settings.borrow().theme;
+        let backdrop = theme.glass_fill().map(|_| Backdrop {
+            height: self.panel.get_shape_height().into(),
+            radius: self.panel.global::<Theme>().get_panel_radius().into(),
+            dark: theme.is_dark(),
+        });
+        nimb_shell::set_backdrop(self.panel.window(), backdrop);
+    }
+}
+
+fn apply_language(language: Language) {
+    let russian = match language {
+        Language::English => false,
+        Language::Russian => true,
+        Language::System => {
+            nimb_shell::preferred_language().is_some_and(|language| language.starts_with("ru"))
+        }
+    };
+    // An empty name selects the original English text.
+    if let Err(error) = slint::select_bundled_translation(if russian { "ru" } else { "" }) {
+        eprintln!("cannot change the language: {error}");
+    }
+}
+
+fn with(weak: &Weak<Controller>, action: impl FnOnce(&Rc<Controller>)) {
+    if let Some(controller) = weak.upgrade() {
+        action(&controller);
+    }
+}

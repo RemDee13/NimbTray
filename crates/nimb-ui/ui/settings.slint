@@ -1,0 +1,545 @@
+import { Theme, ThemeKind } from "theme.slint";
+import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton } from "controls.slint";
+
+export enum StyleKind { island, hidden, wide }
+
+export global Options {
+    in property <int> language;
+    in property <bool> open-on-click;
+    in property <StyleKind> style;
+    in property <bool> music: true;
+    in property <bool> controls: true;
+    in property <bool> system: true;
+    in property <bool> limits: true;
+    in property <bool> clipboard;
+    in property <bool> shelf: true;
+    in property <bool> notes: true;
+    in property <bool> music-unavailable;
+    in property <bool> clipboard-unavailable;
+    in property <bool> clipboard-allowed: true;
+    in property <bool> limits-used;
+    in property <bool> claude: true;
+    in property <bool> chat-gpt: true;
+    in property <bool> gemini: true;
+    // Programs that the user chose instead of the usual places.
+    in-out property <string> claude-program;
+    in-out property <string> codex-program;
+    in-out property <string> antigravity-program;
+    // Index of the time after which the clipboard history forgets.
+    in property <int> keep-for: 2;
+    in property <int> history-length;
+    in property <string> version;
+    callback pick-language(int);
+    callback pick-open-on-click(bool);
+    callback pick-style(StyleKind);
+    callback pick-theme(ThemeKind);
+    callback set-music(bool);
+    callback set-controls(bool);
+    callback set-system(bool);
+    callback set-limits(bool);
+    callback set-limits-used(bool);
+    callback set-claude(bool);
+    callback set-chat-gpt(bool);
+    callback set-gemini(bool);
+    callback set-claude-program(string);
+    callback set-codex-program(string);
+    callback set-antigravity-program(string);
+    callback set-clipboard(bool);
+    callback set-shelf(bool);
+    callback set-notes(bool);
+    callback pick-keep-for(int);
+    callback clear-history();
+    // Opens the system settings on the right page.
+    callback allow-clipboard();
+    callback quit();
+}
+
+// A small desktop with the panel hanging from its top edge.
+component Scene inherits Rectangle {
+    in property <color> panel;
+    in property <color> mark;
+    in property <color> accent;
+    in property <StyleKind> style;
+
+    height: 64px;
+    border-radius: 9px;
+    clip: true;
+    background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
+    Rectangle { y: 0; height: 5px; background: #0000004d; }
+    if root.style == StyleKind.island: Rectangle {
+        y: 0;
+        width: 24px;
+        height: 5px;
+        background: #000000;
+        border-bottom-left-radius: 2.5px;
+        border-bottom-right-radius: 2.5px;
+    }
+    Rectangle {
+        y: root.style == StyleKind.hidden ? 0 : 5px;
+        width: root.style == StyleKind.wide ? parent.width - 14px : 62px;
+        height: root.style == StyleKind.wide ? 20px : 34px;
+        background: root.panel;
+        border-bottom-left-radius: 7px;
+        border-bottom-right-radius: 7px;
+        Rectangle { x: 6px; y: 6px; width: 9px; height: 9px; border-radius: 2.5px; background: root.mark; }
+        Rectangle { x: 19px; y: 7px; width: 20px; height: 2px; border-radius: 1px; background: root.mark; }
+        Rectangle { x: 19px; y: 12px; width: 28px; height: 2px; border-radius: 1px; background: root.accent; }
+        if root.style != StyleKind.wide: Rectangle { x: 6px; y: 21px; width: 23px; height: 6px; border-radius: 2px; background: root.mark; }
+        if root.style != StyleKind.wide: Rectangle { x: 32px; y: 21px; width: 23px; height: 6px; border-radius: 2px; background: root.mark; }
+        if root.style == StyleKind.wide: Rectangle { x: parent.width - 34px; y: 7px; width: 28px; height: 6px; border-radius: 2px; background: root.mark; }
+    }
+}
+
+component Tile inherits VerticalLayout {
+    in property <string> label;
+    in property <bool> selected;
+    in property <color> panel: Theme.base;
+    in property <color> mark: Theme.level;
+    in property <color> accent: Theme.accent;
+    in property <StyleKind> style;
+    callback picked();
+
+    spacing: 6px;
+    horizontal-stretch: 1;
+    // Equal widths, whatever the labels say.
+    preferred-width: 90px;
+    min-width: 76px;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+
+    Rectangle {
+        height: 72px;
+        border-radius: 13px;
+        border-width: root.selected || scope.has-focus ? 2px : 0px;
+        border-color: root.selected ? Theme.accent : Theme.muted;
+        Scene {
+            width: parent.width - 8px;
+            panel: root.panel;
+            mark: root.mark;
+            accent: root.accent;
+            style: root.style;
+        }
+        scope := PressScope { pressed => { root.picked(); } }
+    }
+    Text {
+        text: root.label;
+        color: root.selected ? Theme.text : Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+component Heading inherits Text {
+    color: Theme.text;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+component PageButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback picked();
+    height: 32px;
+    border-radius: 9px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.selected ? Theme.level : transparent;
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-action-default => { root.picked(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        Text {
+            text: root.label;
+            color: root.selected ? Theme.text : Theme.muted;
+            font-size: 13px;
+            font-weight: root.selected ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            min-width: 0;
+        }
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+component ModuleRow inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> description;
+    in property <bool> checked;
+    callback toggled(bool);
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 500; }
+        Text { text: root.description; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+    }
+    VerticalLayout {
+        alignment: center;
+        Switch { label: root.title; checked: root.checked; toggled(on) => { root.toggled(on); } }
+    }
+}
+
+component Page inherits VerticalLayout {
+    alignment: start;
+    padding: 24px;
+    spacing: 12px;
+}
+
+component GeneralPage inherits Page {
+    Heading { text: @tr("Open the panel"); }
+    HorizontalLayout {
+        alignment: start;
+        Segments {
+            options: [@tr("On hover"), @tr("On click")];
+            current: Options.open-on-click ? 1 : 0;
+            picked(index) => { Options.pick-open-on-click(index == 1); }
+        }
+    }
+    Rectangle { height: 8px; }
+    Heading { text: @tr("Language"); }
+    HorizontalLayout {
+        alignment: start;
+        Segments {
+            options: [@tr("Same as system"), "English", "Русский"];
+            current: Options.language;
+            picked(index) => { Options.pick-language(index); }
+        }
+    }
+}
+
+component AppearancePage inherits Page {
+    Heading { text: @tr("Theme"); }
+    HorizontalLayout {
+        spacing: 10px;
+        Tile {
+            label: @tr("Night glass");
+            panel: #0d1828b0; mark: #a9c8ff66; accent: #ffd27a;
+            selected: Theme.kind == ThemeKind.night-glass;
+            picked => { Options.pick-theme(ThemeKind.night-glass); }
+        }
+        Tile {
+            label: @tr("Day glass");
+            panel: #eef4fab8; mark: #0f1c2b40; accent: #8f5200;
+            selected: Theme.kind == ThemeKind.day-glass;
+            picked => { Options.pick-theme(ThemeKind.day-glass); }
+        }
+        Tile {
+            label: @tr("Ink");
+            panel: #121c29; mark: #3a4c61; accent: #ffd27a;
+            selected: Theme.kind == ThemeKind.ink;
+            picked => { Options.pick-theme(ThemeKind.ink); }
+        }
+        Tile {
+            label: @tr("Paper");
+            panel: #f4f6f8; mark: #c3d0dc; accent: #a85f00;
+            selected: Theme.kind == ThemeKind.paper;
+            picked => { Options.pick-theme(ThemeKind.paper); }
+        }
+    }
+    Rectangle { height: 8px; }
+    Heading { text: @tr("Panel style"); }
+    HorizontalLayout {
+        spacing: 10px;
+        Tile {
+            label: @tr("Island");
+            style: StyleKind.island;
+            selected: Options.style == StyleKind.island;
+            picked => { Options.pick-style(StyleKind.island); }
+        }
+        Tile {
+            label: @tr("Hidden");
+            style: StyleKind.hidden;
+            selected: Options.style == StyleKind.hidden;
+            picked => { Options.pick-style(StyleKind.hidden); }
+        }
+        Tile {
+            label: @tr("Wide");
+            style: StyleKind.wide;
+            selected: Options.style == StyleKind.wide;
+            picked => { Options.pick-style(StyleKind.wide); }
+        }
+    }
+}
+
+component ModulesPage inherits Page {
+    ModuleRow {
+        title: @tr("Music");
+        description: Options.music-unavailable ? @tr("Not available on this system") : @tr("Current track and playback buttons");
+        checked: Options.music;
+        toggled(on) => { Options.set-music(on); }
+    }
+    ModuleRow {
+        title: @tr("Sound, brightness and battery");
+        description: @tr("Volume and screen levels, battery charge");
+        checked: Options.controls;
+        toggled(on) => { Options.set-controls(on); }
+    }
+    ModuleRow {
+        title: @tr("System");
+        description: @tr("Processor and memory load, read only while the panel is open");
+        checked: Options.system;
+        toggled(on) => { Options.set-system(on); }
+    }
+    ModuleRow {
+        title: @tr("AI limits");
+        description: @tr("What is left of your Claude, ChatGPT and Gemini plans");
+        checked: Options.limits;
+        toggled(on) => { Options.set-limits(on); }
+    }
+    ModuleRow {
+        title: @tr("Clipboard history");
+        description: Options.clipboard-unavailable ? @tr("Not available on this system")
+            : @tr("Keeps what you copy. The system may ask for permission to read the clipboard");
+        checked: Options.clipboard;
+        toggled(on) => { Options.set-clipboard(on); }
+    }
+    if Options.clipboard && !Options.clipboard-allowed: HorizontalLayout {
+        alignment: start;
+        TextButton { label: @tr("Allow reading the clipboard"); prominent: true; clicked => { Options.allow-clipboard(); } }
+    }
+    ModuleRow {
+        title: @tr("Shelf");
+        description: @tr("Files, links and texts to pick up later");
+        checked: Options.shelf;
+        toggled(on) => { Options.set-shelf(on); }
+    }
+    ModuleRow {
+        title: @tr("Notes");
+        description: @tr("Short texts, saved as you type");
+        checked: Options.notes;
+        toggled(on) => { Options.set-notes(on); }
+    }
+    Text {
+        text: @tr("A module that is off uses no resources.");
+        color: Theme.muted;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+component Paragraph inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component ProgramField inherits Rectangle {
+    in property <string> label;
+    in-out property <string> path;
+    callback changed-path(string);
+    height: 30px;
+    border-radius: 9px;
+    border-width: field.has-focus ? 1.5px : 0px;
+    border-color: Theme.muted;
+    background: Theme.trough;
+    if field.text == "": Text {
+        x: 12px;
+        width: root.width - 24px;
+        text: @tr("Path, if it is not found");
+        color: Theme.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Rectangle {
+        x: 12px;
+        width: root.width - 24px;
+        clip: true;
+        field := Line {
+            x: 0;
+            width: 100%;
+            height: 100%;
+            text <=> root.path;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            // Not on every key, because each change starts a new reading.
+            accepted => { root.changed-path(self.text); }
+            changed has-focus => {
+                if (!self.has-focus) {
+                    root.changed-path(self.text);
+                }
+            }
+        }
+    }
+}
+
+component LimitsPage inherits Page {
+    spacing: 10px;
+    Heading { text: @tr("Numbers show"); }
+    HorizontalLayout {
+        alignment: start;
+        Segments {
+            options: [@tr("What is left"), @tr("What is used")];
+            current: Options.limits-used ? 1 : 0;
+            picked(index) => { Options.set-limits-used(index == 1); }
+        }
+    }
+    ModuleRow {
+        title: "Claude";
+        description: @tr("Through {}", "Claude Code");
+        checked: Options.claude;
+        toggled(on) => { Options.set-claude(on); }
+    }
+    if Options.limits && Options.claude: ProgramField {
+        label: "Claude Code";
+        path <=> Options.claude-program;
+        changed-path(path) => { Options.set-claude-program(path); }
+    }
+    ModuleRow {
+        title: "ChatGPT";
+        description: @tr("Through {}", "Codex");
+        checked: Options.chat-gpt;
+        toggled(on) => { Options.set-chat-gpt(on); }
+    }
+    if Options.limits && Options.chat-gpt: ProgramField {
+        label: "Codex";
+        path <=> Options.codex-program;
+        changed-path(path) => { Options.set-codex-program(path); }
+    }
+    ModuleRow {
+        title: "Gemini";
+        description: @tr("Through {}", "Antigravity");
+        checked: Options.gemini;
+        toggled(on) => { Options.set-gemini(on); }
+    }
+    if Options.limits && Options.gemini: ProgramField {
+        label: "Antigravity";
+        path <=> Options.antigravity-program;
+        changed-path(path) => { Options.set-antigravity-program(path); }
+    }
+}
+
+component ClipboardPage inherits Page {
+    private property <bool> confirming;
+    Heading { text: @tr("Privacy"); }
+    Paragraph {
+        text: @tr("The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept.");
+    }
+    if !Options.clipboard: Paragraph { text: @tr("The history is off now. You can turn it on under Modules."); }
+    Rectangle { height: 8px; }
+    Heading { text: @tr("Forget entries after"); }
+    HorizontalLayout {
+        alignment: start;
+        Segments {
+            options: [@tr("1 day"), @tr("7 days"), @tr("30 days")];
+            current: Options.keep-for;
+            picked(index) => { Options.pick-keep-for(index); }
+        }
+    }
+    Paragraph { text: @tr("Pinned entries stay until you delete them."); }
+    Rectangle { height: 8px; }
+    Heading { text: @tr("Stored entries: {}", Options.history-length); }
+    if !root.confirming: HorizontalLayout {
+        alignment: start;
+        TextButton { label: @tr("Clear the history"); clicked => { root.confirming = true; } }
+    }
+    if root.confirming: Paragraph { text: @tr("This deletes every entry, pinned ones too. It cannot be undone."); }
+    if root.confirming: HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        TextButton {
+            label: @tr("Delete");
+            clicked => {
+                root.confirming = false;
+                Options.clear-history();
+            }
+        }
+        TextButton { label: @tr("Keep"); clicked => { root.confirming = false; } }
+    }
+}
+
+component PermissionRow inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> description;
+    in property <bool> allowed;
+    callback allow();
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 500; }
+        Paragraph { text: root.description; }
+    }
+    VerticalLayout {
+        alignment: center;
+        if root.allowed: HorizontalLayout {
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.check; width: 16px; height: 16px; }
+            }
+            Text { text: @tr("Allowed"); color: Theme.text; font-size: 13px; vertical-alignment: center; }
+        }
+        if !root.allowed: TextButton { label: @tr("Allow"); prominent: true; clicked => { root.allow(); } }
+    }
+}
+
+component PermissionsPage inherits Page {
+    PermissionRow {
+        title: @tr("Reading the clipboard");
+        description: @tr("Needed for the clipboard history. Nothing is read while the history is off.");
+        allowed: Options.clipboard-allowed;
+        allow => { Options.allow-clipboard(); }
+    }
+    Rectangle { height: 8px; }
+    Paragraph { text: @tr("The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."); }
+}
+
+component AboutPage inherits Page {
+    Text { text: "NimbTray"; color: Theme.text; font-size: 22px; font-weight: 600; }
+    Text { text: @tr("Version {}", Options.version); color: Theme.muted; font-size: 13px; }
+    Text { text: @tr("Free software under the GNU GPL, version 3 or later."); color: Theme.text; font-size: 13px; wrap: word-wrap; }
+    Text { text: @tr("Interface built with Slint."); color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+}
+
+export component Settings inherits Window {
+    in-out property <int> page: 1;
+    // Room for window buttons that sit on top of the content.
+    in property <length> title-bar;
+    out property <length> content-min-width: content.min-width;
+    out property <length> content-min-height: content.min-height;
+
+    title: @tr("NimbTray settings");
+    width: 640px;
+    height: 480px;
+    background: Theme.base;
+
+    content := HorizontalLayout {
+        Rectangle {
+            width: 184px;
+            background: Theme.trough;
+            VerticalLayout {
+                padding: 10px;
+                padding-top: max(root.title-bar, 10px) + 6px;
+                spacing: 2px;
+                PageButton { label: @tr("General"); selected: root.page == 0; picked => { root.page = 0; } }
+                PageButton { label: @tr("Appearance"); selected: root.page == 1; picked => { root.page = 1; } }
+                PageButton { label: @tr("Modules"); selected: root.page == 2; picked => { root.page = 2; } }
+                PageButton { label: @tr("AI limits"); selected: root.page == 3; picked => { root.page = 3; } }
+                PageButton { label: @tr("Clipboard"); selected: root.page == 4; picked => { root.page = 4; } }
+                PageButton { label: @tr("Permissions"); selected: root.page == 5; picked => { root.page = 5; } }
+                PageButton { label: @tr("About"); selected: root.page == 6; picked => { root.page = 6; } }
+                Rectangle { vertical-stretch: 1; }
+                PageButton { label: @tr("Quit NimbTray"); picked => { Options.quit(); } }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            padding-top: root.title-bar / 2;
+            if root.page == 0: GeneralPage { }
+            if root.page == 1: AppearancePage { }
+            if root.page == 2: ModulesPage { }
+            if root.page == 3: LimitsPage { }
+            if root.page == 4: ClipboardPage { }
+            if root.page == 5: PermissionsPage { }
+            if root.page == 6: AboutPage { }
+        }
+    }
+}

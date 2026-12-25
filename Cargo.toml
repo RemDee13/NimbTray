@@ -1,0 +1,45 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/RemDee13/NimbTray"
+publish = false
+
+[workspace.dependencies]
+nimb-clipboard = { path = "crates/nimb-clipboard" }
+nimb-controls = { path = "crates/nimb-controls" }
+nimb-core = { path = "crates/nimb-core" }
+nimb-limits = { path = "crates/nimb-limits" }
+nimb-media = { path = "crates/nimb-media" }
+nimb-shell = { path = "crates/nimb-shell" }
+nimb-system = { path = "crates/nimb-system" }
+nimb-ui = { path = "crates/nimb-ui" }
+slint = { version = "~1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path"] }
+slint-build = "~1.19.1"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "warn"
+
+# Drawing the layout matrix takes a minute with an unoptimised renderer.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.measure]
+inherits = "release"
+lto = false
+codegen-units = 16

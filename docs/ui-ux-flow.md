@@ -1,0 +1,90 @@
+# UI and UX
+
+## Three shell styles
+
+The user picks one in settings. All three use the same pages.
+
+| Style | At rest | Open |
+|---|---|---|
+| **Island** (default) | Small capsule, top centre. Wraps the camera cutout on MacBooks. Shows one chosen thing: track, battery or the tightest AI limit. A running timer or keep-awake session takes priority | Grows into a panel |
+| **Hidden** | Nothing visible | Panel slides down from the top edge |
+| **Wide** | Nothing, or a thin handle | Sheet across most of the screen with widgets side by side |
+
+Triggers: hover with a short delay, click, or a global hotkey. Each can be switched off. Closing: pointer leaves, `Esc`, a click outside, or the hotkey. A pin button keeps the panel open.
+
+The panel does not open over full-screen apps unless allowed in settings.
+
+## Pages
+
+| Page | Contents |
+|---|---|
+| Home | Now playing, volume, brightness, keep awake, timer, battery, short view of AI limits |
+| Limits | One card per AI service: bars, reset time, pace, age of the reading |
+| Sound | Output device, per-app levels |
+| System | CPU, memory, disk, network, temperatures where available, speed test |
+| Clipboard | Search, pinned, recent |
+| Shelf | Files, links and text dropped in |
+| Notes | Tabs, autosave |
+| Search | Apps, calculator, commands |
+| Tools | Window layouts, screenshot |
+
+Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Modules, AI limits, Clipboard, Permissions, About. Planned: Hotkeys.
+
+Working pages: Home with music, volume, brightness, battery, processor, memory and the short view of AI limits, then Limits, Clipboard, Shelf and Notes. Tabs at the top switch between them. The other pages are planned.
+
+Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
+
+## First launch
+
+1. Pick a shell style on a live preview.
+2. Choose modules. Core is preselected.
+3. Done. Permissions are requested later, when a feature needs them.
+
+## Visual direction
+
+- Four themes: Night glass (default), Day glass, Ink and Paper. The glass themes use the system glass with our own tint, so text stays readable on any background. Without system glass they become opaque.
+- One amber accent, used for progress and for the current choice.
+- Around a camera cutout the island is pure black, so the hardware blends in.
+- System font on each OS. Tabular digits for changing numbers.
+- Motion is 180 to 240 ms and can be interrupted. Reduced-motion settings replace it with a fade.
+
+## Responsive layout
+
+Sizes are in logical pixels and come from the **usable width of the current display**, never from fixed screen assumptions.
+
+| Class | Usable width | Island panel | Wide sheet |
+|---|---|---|---|
+| Compact | < 1100 | `min(560, width - 32)`, one column | one row, scrolls horizontally |
+| Regular | 1100 to 1799 | 640, two columns | up to 3 widgets |
+| Large | ≥ 1800 | 720, two columns | up to 5 widgets, sheet no wider than 1600 |
+
+Rules:
+
+- Height is at most 70% of the usable height. Content scrolls inside, the header stays.
+- Text never sets the window width. Long titles are cut with an ellipsis and show in full on hover.
+- Layouts must tolerate strings 40% longer than English, since Russian often runs longer.
+- Click targets are at least 28 px.
+- The cutout is a reserved area. No content goes under it.
+- Display changes, such as resolution, scale, plugging or rotation, recompute placement before the next frame.
+
+### Test matrix
+
+Every page and shell style is rendered to an image and compared with a saved reference:
+
+| Dimension | Values |
+|---|---|
+| Size | 1024×768, 1280×720, 1470×956 with cutout, 1920×1080, 2560×1440, 3440×1440, 1080×1920 portrait |
+| Scale | 100%, 125%, 150%, 200%, 300% |
+| Language | English, Russian, artificially long strings |
+| Theme | light, dark |
+| Content | empty, typical, overflowing |
+
+Pull requests run a reduced set. The full matrix runs before a release. Automatic checks also fail on clipped text, overlapping controls or anything outside the window.
+
+## States
+
+Every page defines empty, loading, unavailable, permission needed and error states. Each says what happened and offers one next step.
+
+## Accessibility
+
+Full keyboard navigation, visible focus, screen reader labels, contrast of at least 4.5:1, system reduced-motion and contrast settings.

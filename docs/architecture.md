@@ -1,0 +1,101 @@
+# Architecture
+
+## Overview
+
+```mermaid
+flowchart TD
+    OS[OS events: media, audio, power, clipboard] --> M[Module crates]
+    M -->|new values, sent to the UI thread| A[nimb-app: wiring]
+    A -->|properties| U[nimb-ui: Slint]
+    U -->|callbacks| A
+    A -->|commands| M
+    S[nimb-shell: windows, glass, events] <--> U
+    A <--> D[(settings.toml)]
+```
+
+One process and one UI thread. Module crates may own background threads that sleep until the system reports a change. On macOS the music module also runs one helper process. AI limits start short-lived helpers and stop them after the answer, and the speed test will do the same.
+
+## Workspace
+
+```text
+crates/
+  nimb-app/        binary: startup, wiring, settings window, single instance
+  nimb-core/       settings, themes, layout rules; no OS calls
+  nimb-shell/      windows: placement, glass, pointer and keyboard, event loop
+  nimb-ui/         .slint files, translations, layout matrix test
+  nimb-media/      now playing and playback commands
+  nimb-controls/   volume, outputs, brightness, battery, keep awake
+  nimb-system/     processor, memory, disk, network, temperatures
+  nimb-clipboard/  clipboard history, shelf and notes storage
+  nimb-limits/     AI plan limits, one file per service
+xtask/             developer tasks: measuring idle cost
+```
+
+`nimb-core` never depends on an OS crate. `nimb-ui` never calls the OS directly. `unsafe` code lives in `nimb-shell` and the module crates, and every block has a `SAFETY` comment.
+
+## Module crates
+
+Each capability is a crate with one implementation file per OS. A handle such as `AudioControl`, `Brightness`, `PowerMonitor`, `MediaService` or `Sampler` subscribes when it is created and releases everything when it is dropped.
+
+`support()` returns `Full`, `Limited(reason)` or `Unavailable(reason)`. The app uses it to hide or explain a control, so the interface has no checks for the OS.
+
+## Module lifecycle
+
+```text
+Disabled -> Idle (subscribed) -> Visible (sampling) -> Idle -> Disabled
+```
+
+- **Disabled:** no resources at all.
+- **Idle:** OS event subscriptions only.
+- **Visible:** may sample on a timer while the panel is open. The timer stops when the panel closes.
+
+`nimb-app/src/modules.rs` applies this: switching a module off drops its handle.
+
+## Window layer
+
+The panel must stay above other windows, not steal focus, follow the active display and respect the camera cutout.
+
+| OS | Approach |
+|---|---|
+| macOS | Non-activating panel above the menu bar, on all Spaces. Geometry from the screen's safe area and auxiliary top areas |
+| Windows | Topmost tool window with no-activate style, per-monitor DPI v2 |
+| Linux | `zwlr_layer_shell_v1`, overlay layer, anchored to the top. X11 dock window. GNOME Wayland fallback decided before 0.5 |
+
+On macOS we host Slint ourselves, see the [decision](decision-log.md). The app has three kinds of window:
+
+- **Rest:** as large as the camera cutout or the capsule. It is always on screen and receives the pointer.
+- **Panel:** opens below the menu bar and is hidden when closed.
+- **Settings:** an ordinary window that takes focus, created on demand and dropped when closed.
+
+A window appears only after AppKit reports that launch has finished. Earlier than that, AppKit makes the app active and takes focus from the user.
+
+Other systems use Slint's winit backend for now. That code is type-checked for Windows but has not been run.
+
+## Opening without polling
+
+- Island: the visible window receives normal pointer-enter events.
+- Hidden: a transparent strip a few pixels tall at the top edge receives them. It is centred, not full width, so it does not block menus or window controls.
+- No global mouse hook in any mode.
+- The user can choose opening by click instead of hover.
+
+## macOS media
+
+Since macOS 15.4, regular apps cannot read "now playing" data directly. We use the BSD-licensed [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), which streams updates from a helper hosted by the system Perl binary. Consequences:
+
+- It is a separate process and counts towards our memory budget.
+- It relies on a private framework, so a macOS update can break it. The module then reports that it is unavailable.
+- It runs only while the music module is on, and exits when the app closes its pipe.
+- Access that is closed and "nothing is playing" look the same, so support is `Limited` until the first track is seen.
+
+## Data
+
+| File | macOS | Windows | Linux |
+|---|---|---|---|
+| Settings | `~/Library/Application Support/NimbTray/` | `%APPDATA%\NimbTray\` | `$XDG_CONFIG_HOME/nimbtray/` |
+| `history.db`, `history-images/`, `notes/`, `shelf.txt` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
+
+Settings carry a `version` field and migrate forward. Files are written to a temporary file and renamed, so a crash cannot leave half a file.
+
+## Errors
+
+A failing module is shown as unavailable with a reason, and the rest of the app keeps working. Module restarts use increasing delays and stop after three attempts. Library crates do not use `unwrap` outside tests.

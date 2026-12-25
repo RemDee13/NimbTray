@@ -1,0 +1,64 @@
+# Performance budgets
+
+The budgets are **targets**. Results are added below as they are taken, with machine, OS and build.
+
+## Results
+
+2026-12-26, development build 0.0.0, MacBook Air M2 with 8 GB, macOS 27.2, all modules on, nothing playing. The clipboard history was off, so its timer is not in these numbers. The computer was busy with other work.
+
+| Metric | Result | Target |
+|---|---|---|
+| CPU, panel closed, 40 s, with AI limits, shelf and notes on | 0.000% of one core. 0.067% in a run under heavy load | met, but the 10 min run is still to do |
+| CPU, panel open, 40 s | 0.50% of one core. 4.2% in the same run under heavy load, cause not known | none |
+| Memory, panel closed, never opened | 18.4 MB with the music helper | met |
+| Memory, panel closed, after 30 openings and 15 s of rest | 15.8 MB for the app, plus about 4 MB for the helper | met |
+| Memory, panel closed, 2 s after five quick openings | 29.5 MB with the helper, falls back later | met |
+| Memory, panel open, after reading AI limits | 31.3 MB with the helper. The limits add about 4.5 MB | met |
+| Idle wakeups, panel closed, 15 s | 0 | met |
+| Cold start to the first window | about 0.4 s | **not met**, repeat on an idle computer |
+| Program size | 10.5 MB with the clipboard database, plus 0.2 MB for the helper | met |
+
+The first launch of a new build takes 1.5 s or more, because macOS checks the file. Not measured yet: trigger to first frame, animation smoothness, any other computer or system.
+
+## Budgets
+
+| Metric | Target | Release blocker |
+|---|---|---|
+| CPU, panel closed, 10 min average | ≤ 0.1% of one core | > 0.5% |
+| Timer wakeups, Core modules, panel closed | 0 periodic | any periodic timer not listed below |
+| Memory, panel closed, helpers included | ≤ 30 MB | > 50 MB |
+| Memory, panel open | ≤ 60 MB | > 90 MB |
+| Trigger to first frame | ≤ 50 ms | > 100 ms |
+| Open animation | 60 fps at 2x scale | visible stutter |
+| Cold start | ≤ 300 ms | > 1 s |
+| Download size | ≤ 15 MB | > 30 MB |
+
+Memory means physical footprint on macOS, private working set on Windows and PSS on Linux. Plain RSS counts shared system libraries and is not comparable.
+
+## Allowed background timers
+
+| Module | Timer | Why |
+|---|---|---|
+| Clipboard, macOS only | about 1 s, with tolerance | macOS has no clipboard change event |
+| Timer on the island | 1 s while a countdown is visible | the digits change |
+| Per-app volume on macOS | audio callbacks while in use | the audio passes through the app |
+| AI limits, only with the island value or alerts on | 15 min, with tolerance | the services send no change event to other apps |
+| Keep awake with an end time | one single-shot timer | the session has to end |
+
+Any new entry needs a line here and a note in the [decision log](decision-log.md).
+
+## Short-lived helpers
+
+AI limits and the speed test start another program, read its answer and stop it. On 2026-12-26 Codex took 1 to 2 s and up to 138 MB of resident memory, Antigravity 3 to 4 s and up to 198 MB, `claude --version` under 1 s and 123 MB. Such helpers are not part of the closed-panel budget, so they must not stay running: one at a time, always with a timeout. See the [reading rules](ai-limits.md#reading-rules).
+
+## Rules
+
+- Sample system readings only while they are visible, 1 to 2 s apart.
+- Stop animations when nothing moves. No hidden or looping decoration.
+- Decode artwork at display size and keep one image.
+- Release panel buffers after the panel has been closed for a while.
+- Slow down sampling in low-power mode.
+
+## How we measure
+
+`cargo xtask budget [seconds]` starts a closed and an open panel from a release build, waits 15 seconds for them to settle and for the AI tools to end, samples for 40 seconds and prints a table. Helper processes are included. A ten-minute run is done before each release. Shared CI machines are too noisy for CPU and timing limits, so CI enforces only binary size.

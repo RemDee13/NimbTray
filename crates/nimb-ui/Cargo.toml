@@ -1,0 +1,21 @@
+[package]
+name = "nimb-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+slint.workspace = true
+
+[dev-dependencies]
+nimb-core.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+# Generated code does not follow the workspace lints.
+[lints]

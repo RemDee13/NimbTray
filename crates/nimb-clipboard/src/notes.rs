@@ -1,0 +1,370 @@
+//! Named notes, one file each in the `notes` folder.
+//!
+//! The first line of a file is the name and the rest is the text, so the notes stay readable
+//! without the app.
+//!
+//! Autosave has no timer of its own. Pass every change to [`NoteStore::edit`], sleep for
+//! [`NoteStore::next_save_in`] and call [`NoteStore::save_due`]. Dropping the store saves what
+//! is left.
+
+use crate::{Error, Result, files};
+use std::{
+    collections::BTreeMap,
+    fmt,
+    fs::{self, File},
+    io::{self, BufRead, BufReader, Read},
+    path::{Path, PathBuf},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+const FOLDER: &str = "notes";
+const EXTENSION: &str = "txt";
+const MAX_NAME_CHARS: usize = 200;
+/// Saves this long after the last change.
+const QUIET: Duration = Duration::from_secs(1);
+/// Saves at least this often during steady typing.
+const LONGEST: Duration = Duration::from_secs(5);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NoteId(u64);
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct Note {
+    pub name: String,
+    pub text: String,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct NoteInfo {
+    pub id: NoteId,
+    pub name: String,
+    pub modified: SystemTime,
+}
+
+pub struct NoteStore {
+    folder: PathBuf,
+    unsaved: BTreeMap<NoteId, Unsaved>,
+}
+
+struct Unsaved {
+    note: Note,
+    due: Instant,
+    latest: Instant,
+}
+
+impl NoteStore {
+    pub fn open(data_dir: &Path) -> Result<Self> {
+        let folder = data_dir.join(FOLDER);
+        files::create_private_dir(&folder)?;
+        for file in fs::read_dir(&folder)? {
+            let path = file?.path();
+            if files::is_temp(&path) {
+                files::remove_if_exists(&path)?;
+            }
+        }
+        Ok(Self { folder, unsaved: BTreeMap::new() })
+    }
+
+    /// All notes, last changed first. Reads only the names.
+    pub fn list(&self) -> Result<Vec<NoteInfo>> {
+        let mut notes = Vec::new();
+        for file in fs::read_dir(&self.folder)? {
+            let file = file?;
+            let Some(id) = id_of(&file.path()) else { continue };
+            let modified = file.metadata()?.modified()?;
+            notes.push(NoteInfo { id, name: read_name(&file.path())?, modified });
+        }
+        notes.sort_by_key(|note| std::cmp::Reverse((note.modified, note.id)));
+        Ok(notes)
+    }
+
+    /// Creates an empty note. Names may repeat.
+    pub fn create(&mut self, name: &str) -> Result<NoteId> {
+        // Based on the clock, so the number of a deleted note is not given out again.
+        let millis =
+            SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis());
+        let mut id = NoteId(u64::try_from(millis).unwrap_or(0));
+        for file in fs::read_dir(&self.folder)? {
+            if let Some(existing) = id_of(&file?.path()) {
+                id = id.max(NoteId(existing.0.saturating_add(1)));
+            }
+        }
+        self.write(id, &Note { name: clean_name(name), text: String::new() })?;
+        Ok(id)
+    }
+
+    /// The note with its latest changes, saved or not.
+    pub fn read(&self, id: NoteId) -> Result<Note> {
+        if let Some(unsaved) = self.unsaved.get(&id) {
+            return Ok(unsaved.note.clone());
+        }
+        let mut contents = String::new();
+        self.open_file(id)?.read_to_string(&mut contents).map_err(not_text)?;
+        let (name, text) = contents.split_once('\n').unwrap_or((&contents, ""));
+        Ok(Note { name: name.into(), text: text.into() })
+    }
+
+    /// Replaces the text in memory and schedules a save.
+    pub fn edit(&mut self, id: NoteId, text: impl Into<String>) -> Result<()> {
+        self.edit_at(id, text.into(), Instant::now())
+    }
+
+    fn edit_at(&mut self, id: NoteId, text: String, now: Instant) -> Result<()> {
+        if let Some(unsaved) = self.unsaved.get_mut(&id) {
+            unsaved.note.text = text;
+            unsaved.due = (now + QUIET).min(unsaved.latest);
+            return Ok(());
+        }
+        let mut note = self.read(id)?;
+        if note.text != text {
+            note.text = text;
+            self.unsaved.insert(id, Unsaved { note, due: now + QUIET, latest: now + LONGEST });
+        }
+        Ok(())
+    }
+
+    /// Time until [`Self::save_due`] has something to do. `None` while everything is saved.
+    pub fn next_save_in(&self) -> Option<Duration> {
+        self.next_save_after(Instant::now())
+    }
+
+    fn next_save_after(&self, now: Instant) -> Option<Duration> {
+        let due = self.unsaved.values().map(|unsaved| unsaved.due).min()?;
+        Some(due.saturating_duration_since(now))
+    }
+
+    /// Saves the notes whose time has come.
+    pub fn save_due(&mut self) -> Result<()> {
+        self.save_until(Some(Instant::now()))
+    }
+
+    /// Saves everything now, for example when the panel closes.
+    pub fn flush(&mut self) -> Result<()> {
+        self.save_until(None)
+    }
+
+    /// A note that cannot be written stays in memory and is tried again after a pause.
+    fn save_until(&mut self, now: Option<Instant>) -> Result<()> {
+        let is_due = |unsaved: &Unsaved| now.is_none_or(|now| unsaved.due <= now);
+        let ids: Vec<_> =
+            self.unsaved.iter().filter(|(_, u)| is_due(u)).map(|(id, _)| *id).collect();
+        let mut result = Ok(());
+        for id in ids {
+            let Some(mut unsaved) = self.unsaved.remove(&id) else { continue };
+            if let Err(error) = self.write(id, &unsaved.note) {
+                unsaved.latest = Instant::now() + LONGEST;
+                unsaved.due = unsaved.latest;
+                self.unsaved.insert(id, unsaved);
+                result = Err(error);
+            }
+        }
+        result
+    }
+
+    /// Changes the name and saves the note at once.
+    pub fn rename(&mut self, id: NoteId, name: &str) -> Result<()> {
+        let mut note = self.read(id)?;
+        note.name = clean_name(name);
+        self.write(id, &note)?;
+        self.unsaved.remove(&id);
+        Ok(())
+    }
+
+    /// Deletes the note for good.
+    pub fn delete(&mut self, id: NoteId) -> Result<()> {
+        match fs::remove_file(self.path(id)) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                self.unsaved.remove(&id).map(|_| ()).ok_or(Error::NotFound)
+            }
+            Err(error) => Err(error.into()),
+            Ok(()) => {
+                self.unsaved.remove(&id);
+                Ok(())
+            }
+        }
+    }
+
+    fn write(&self, id: NoteId, note: &Note) -> Result<()> {
+        let contents = format!("{}\n{}", note.name, note.text);
+        Ok(files::write_atomic(&self.path(id), contents.as_bytes())?)
+    }
+
+    fn open_file(&self, id: NoteId) -> Result<File> {
+        File::open(self.path(id)).map_err(|error| match error.kind() {
+            io::ErrorKind::NotFound => Error::NotFound,
+            _ => error.into(),
+        })
+    }
+
+    fn path(&self, id: NoteId) -> PathBuf {
+        self.folder.join(format!("{}.{EXTENSION}", id.0))
+    }
+}
+
+impl Drop for NoteStore {
+    fn drop(&mut self) {
+        // Nobody is left to tell about an error here. Call `flush` first to see it.
+        let _ = self.flush();
+    }
+}
+
+fn id_of(path: &Path) -> Option<NoteId> {
+    let name = path.file_name()?.to_str()?;
+    name.strip_suffix(EXTENSION)?.strip_suffix('.')?.parse().ok().map(NoteId)
+}
+
+fn read_name(path: &Path) -> Result<String> {
+    let mut name = String::new();
+    BufReader::new(File::open(path)?).read_line(&mut name).map_err(not_text)?;
+    Ok(name.trim_end_matches(['\n', '\r']).into())
+}
+
+/// The name takes one line of the file, so it cannot contain line breaks.
+fn clean_name(name: &str) -> String {
+    let single_line = name.replace(|c: char| c.is_control(), " ");
+    single_line.trim().chars().take(MAX_NAME_CHARS).collect()
+}
+
+fn not_text(error: io::Error) -> Error {
+    match error.kind() {
+        io::ErrorKind::InvalidData => Error::Corrupt,
+        _ => error.into(),
+    }
+}
+
+impl fmt::Debug for Note {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Note({} bytes)", self.text.len())
+    }
+}
+
+impl fmt::Debug for NoteInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "NoteInfo({:?})", self.id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::TempDir;
+
+    fn text_on_disk(dir: &TempDir, id: NoteId) -> String {
+        NoteStore::open(dir.path()).unwrap().read(id).unwrap().text
+    }
+
+    #[test]
+    fn notes_survive_reopening() {
+        let dir = TempDir::new();
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        let first = store.create("Покупки\nна неделю").unwrap();
+        let second = store.create("").unwrap();
+        assert_ne!(first, second);
+        store.edit(first, "milk\r\n\nbread\n").unwrap();
+        drop(store);
+
+        let store = NoteStore::open(dir.path()).unwrap();
+        let note = Note {
+            name: "Покупки на неделю".into(), text: "milk\r\n\nbread\n".into()
+        };
+        assert!(store.read(first).unwrap() == note);
+        assert!(store.read(second).unwrap() == Note { name: "".into(), text: "".into() });
+        let names: Vec<_> = store.list().unwrap().into_iter().map(|info| info.name).collect();
+        assert_eq!(names, ["Покупки на неделю", ""]);
+    }
+
+    #[test]
+    fn autosave_waits_for_a_pause_but_not_forever() {
+        let dir = TempDir::new();
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        let id = store.create("a").unwrap();
+        assert_eq!(store.next_save_in(), None);
+
+        let start = Instant::now();
+        let at = |millis| start + Duration::from_millis(millis);
+        store.edit_at(id, "1".into(), start).unwrap();
+        assert_eq!(store.next_save_after(start), Some(QUIET));
+        store.save_until(Some(at(500))).unwrap();
+        assert_eq!(text_on_disk(&dir, id), "");
+        assert_eq!(store.read(id).unwrap().text, "1");
+
+        // Each change moves the save, up to five seconds after the first one.
+        for step in 1..=9 {
+            store.edit_at(id, step.to_string(), at(step * 500)).unwrap();
+        }
+        assert_eq!(store.next_save_after(at(4500)), Some(Duration::from_millis(500)));
+        store.save_until(Some(at(5000))).unwrap();
+        assert_eq!(text_on_disk(&dir, id), "9");
+        assert_eq!(store.next_save_in(), None);
+    }
+
+    #[test]
+    fn unchanged_text_is_not_saved_again() {
+        let dir = TempDir::new();
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        let id = store.create("a").unwrap();
+        store.edit(id, "").unwrap();
+        assert_eq!(store.next_save_in(), None);
+    }
+
+    #[test]
+    fn renaming_keeps_unsaved_text() {
+        let dir = TempDir::new();
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        let id = store.create("a").unwrap();
+        store.edit(id, "text").unwrap();
+        store.rename(id, " b ").unwrap();
+        assert!(store.read(id).unwrap() == Note { name: "b".into(), text: "text".into() });
+        assert_eq!(text_on_disk(&dir, id), "text");
+        assert_eq!(store.next_save_in(), None);
+    }
+
+    #[test]
+    fn deleted_note_does_not_come_back() {
+        let dir = TempDir::new();
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        let id = store.create("a").unwrap();
+        store.edit(id, "text").unwrap();
+        store.delete(id).unwrap();
+        store.flush().unwrap();
+        assert!(store.list().unwrap().is_empty());
+        assert!(matches!(store.edit(id, "more"), Err(Error::NotFound)));
+        assert!(matches!(store.delete(id), Err(Error::NotFound)));
+    }
+
+    #[test]
+    fn failed_save_keeps_the_text_in_memory() {
+        let dir = TempDir::new();
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        let id = store.create("a").unwrap();
+        store.edit(id, "text").unwrap();
+        fs::remove_dir_all(dir.path().join(FOLDER)).unwrap();
+        assert!(store.flush().is_err());
+        assert_eq!(store.read(id).unwrap().text, "text");
+        assert!(store.next_save_in().unwrap() > QUIET);
+
+        files::create_private_dir(&dir.path().join(FOLDER)).unwrap();
+        store.flush().unwrap();
+        assert_eq!(text_on_disk(&dir, id), "text");
+    }
+
+    #[test]
+    fn foreign_and_leftover_files_are_handled() {
+        let dir = TempDir::new();
+        let folder = dir.path().join(FOLDER);
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        store.create("a").unwrap();
+        fs::write(folder.join("readme.md"), b"x").unwrap();
+        fs::write(folder.join("5.txt.tmp"), b"half").unwrap();
+        let store = NoteStore::open(dir.path()).unwrap();
+        assert_eq!(store.list().unwrap().len(), 1);
+        assert!(!folder.join("5.txt.tmp").exists());
+        assert!(folder.join("readme.md").exists());
+    }
+
+    #[test]
+    fn debug_output_shows_no_contents() {
+        let note = Note { name: "secret".into(), text: "secret".into() };
+        assert!(!format!("{note:?}").contains("secret"));
+    }
+}

@@ -1,0 +1,98 @@
+//! Command line options, meant for development and testing.
+
+use std::path::PathBuf;
+
+use nimb_clipboard::Board;
+use nimb_core::{layout::ShellStyle, settings, theme::Theme};
+use nimb_shell::BackdropKind;
+use nimb_ui::PageKind;
+
+pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
+[--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--settings PAGE] \
+[--page home|limits|clipboard|shelf|notes] [--demo] [--allow-multiple] [--shift POINTS] \
+[--data-dir FOLDER] [--private-clipboard NAME]";
+
+#[derive(Default)]
+pub struct Options {
+    pub style: Option<ShellStyle>,
+    pub theme: Option<Theme>,
+    pub backdrop: Option<BackdropKind>,
+    /// Open at launch and stay open.
+    pub open: bool,
+    /// Open the settings window at launch, on this page.
+    pub settings_page: Option<i32>,
+    /// The page that is in front at launch.
+    pub page: PageKind,
+    /// Fill the panel with sample data.
+    pub demo: bool,
+    pub allow_multiple: bool,
+    /// Moves the panel sideways, so several copies can be compared without overlapping.
+    pub shift: f64,
+    /// Settings.
+    pub data_dir: Option<PathBuf>,
+    /// Clipboard history, shelf and notes.
+    pub content_dir: Option<PathBuf>,
+    /// A clipboard that only this copy uses, so tests leave the real one alone.
+    pub board: Board,
+}
+
+impl Options {
+    pub fn parse(args: impl Iterator<Item = String>) -> Result<Self, String> {
+        let mut options = Self {
+            data_dir: settings::default_folder(),
+            content_dir: settings::default_content_folder(),
+            ..Self::default()
+        };
+        let mut args = args;
+        while let Some(arg) = args.next() {
+            let mut value = || args.next().ok_or_else(|| format!("{arg} needs a value"));
+            match arg.as_str() {
+                "--style" => options.style = Some(value()?.parse()?),
+                "--theme" => options.theme = Some(value()?.parse()?),
+                "--backdrop" => options.backdrop = Some(parse_backdrop(&value()?)?),
+                "--open" => options.open = true,
+                "--settings" => {
+                    options.settings_page =
+                        Some(value()?.parse().map_err(|error| format!("bad page: {error}"))?);
+                }
+                "--demo" => options.demo = true,
+                "--allow-multiple" => options.allow_multiple = true,
+                "--shift" => {
+                    options.shift =
+                        value()?.parse().map_err(|error| format!("bad --shift value: {error}"))?;
+                }
+                "--data-dir" => {
+                    let folder = PathBuf::from(value()?);
+                    options.data_dir = Some(folder.clone());
+                    options.content_dir = Some(folder);
+                }
+                "--page" => options.page = parse_page(&value()?)?,
+                "--private-clipboard" => options.board = Board::Private(value()?),
+                _ => return Err(format!("unknown argument `{arg}`\nusage: {USAGE}")),
+            }
+        }
+        Ok(options)
+    }
+}
+
+fn parse_page(value: &str) -> Result<PageKind, String> {
+    match value {
+        "home" => Ok(PageKind::Home),
+        "limits" => Ok(PageKind::Limits),
+        "clipboard" => Ok(PageKind::Clipboard),
+        "shelf" => Ok(PageKind::Shelf),
+        "notes" => Ok(PageKind::Notes),
+        other => {
+            Err(format!("unknown page `{other}`, expected home, limits, clipboard, shelf or notes"))
+        }
+    }
+}
+
+fn parse_backdrop(value: &str) -> Result<BackdropKind, String> {
+    match value {
+        "glass" => Ok(BackdropKind::Glass),
+        "blur" => Ok(BackdropKind::Blur),
+        "none" => Ok(BackdropKind::None),
+        other => Err(format!("unknown backdrop `{other}`, expected glass, blur or none")),
+    }
+}

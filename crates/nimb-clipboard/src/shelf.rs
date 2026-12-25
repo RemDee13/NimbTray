@@ -1,0 +1,343 @@
+//! A list of files, links and short texts to pick up later.
+//!
+//! The shelf keeps references only. It never moves, copies or deletes the user's files. The list
+//! is small, so it is held in memory and saved to `shelf.txt` after every change.
+
+use crate::{Error, Result, files};
+use std::{
+    fmt, fs, io,
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+const FILE: &str = "shelf.txt";
+const HEADER: &str = "nimbtray-shelf ";
+const VERSION: i64 = 1;
+const MAX_ITEM_BYTES: u64 = 256 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ItemId(u64);
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum Item {
+    /// An absolute path to a file or a folder.
+    File(PathBuf),
+    Link(String),
+    Text(String),
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct ShelfEntry {
+    pub id: ItemId,
+    pub item: Item,
+    pub added_at: SystemTime,
+}
+
+impl ShelfEntry {
+    /// Whether the file is gone. Asks the disk on every call, so call it when the shelf is shown,
+    /// and not from the interface thread: a disconnected network drive can take seconds.
+    pub fn is_missing(&self) -> bool {
+        let Item::File(path) = &self.item else { return false };
+        // Lack of access is not proof that the file is gone.
+        matches!(
+            path.symlink_metadata().map_err(|error| error.kind()),
+            Err(io::ErrorKind::NotFound | io::ErrorKind::NotADirectory)
+        )
+    }
+}
+
+pub struct Shelf {
+    path: PathBuf,
+    entries: Vec<ShelfEntry>,
+    /// Only grows while the shelf is open, so a stale id never points to a newer item.
+    next_id: u64,
+}
+
+impl Shelf {
+    pub fn open(data_dir: &Path) -> Result<Self> {
+        files::create_private_dir(data_dir)?;
+        let path = data_dir.join(FILE);
+        let entries = match fs::read(&path) {
+            Ok(bytes) => parse(std::str::from_utf8(&bytes).map_err(|_| Error::Corrupt)?)?,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
+            Err(error) => return Err(error.into()),
+        };
+        let highest = entries.iter().map(|entry| entry.id.0).max().unwrap_or(0);
+        Ok(Self { path, entries, next_id: highest.saturating_add(1) })
+    }
+
+    /// In the order the user sees.
+    pub fn entries(&self) -> &[ShelfEntry] {
+        &self.entries
+    }
+
+    /// Adds to the end. An item that is already there keeps its place.
+    pub fn add(&mut self, item: Item) -> Result<ItemId> {
+        let size = match &item {
+            Item::File(path) => {
+                path.to_str().filter(|_| path.is_absolute()).ok_or(Error::InvalidPath)?.len()
+            }
+            Item::Link(text) | Item::Text(text) => text.len(),
+        } as u64;
+        if size == 0 {
+            return Err(Error::Empty);
+        }
+        if size > MAX_ITEM_BYTES {
+            return Err(Error::TooLarge { size, limit: MAX_ITEM_BYTES });
+        }
+        if let Some(entry) = self.entries.iter().find(|entry| entry.item == item) {
+            return Ok(entry.id);
+        }
+        let id = ItemId(self.next_id);
+        self.change(|entries| {
+            entries.push(ShelfEntry { id, item, added_at: now() });
+            Ok(())
+        })?;
+        self.next_id = self.next_id.saturating_add(1);
+        Ok(id)
+    }
+
+    /// Takes the item off the shelf. The file itself stays where it is.
+    pub fn remove(&mut self, id: ItemId) -> Result<()> {
+        self.change(|entries| {
+            let index = position(entries, id)?;
+            entries.remove(index);
+            Ok(())
+        })
+    }
+
+    /// Moves an item to a new place. An index past the end means the end.
+    pub fn move_to(&mut self, id: ItemId, index: usize) -> Result<()> {
+        self.change(|entries| {
+            let entry = entries.remove(position(entries, id)?);
+            entries.insert(index.min(entries.len()), entry);
+            Ok(())
+        })
+    }
+
+    pub fn clear(&mut self) -> Result<()> {
+        self.change(|entries| {
+            entries.clear();
+            Ok(())
+        })
+    }
+
+    /// Applies a change only if it can be saved, so memory and disk stay equal.
+    fn change(&mut self, change: impl FnOnce(&mut Vec<ShelfEntry>) -> Result<()>) -> Result<()> {
+        let mut entries = self.entries.clone();
+        change(&mut entries)?;
+        files::write_atomic(&self.path, format(&entries).as_bytes())?;
+        self.entries = entries;
+        Ok(())
+    }
+}
+
+fn position(entries: &[ShelfEntry], id: ItemId) -> Result<usize> {
+    entries.iter().position(|entry| entry.id == id).ok_or(Error::NotFound)
+}
+
+/// One line per item: number, time in milliseconds, kind and value, separated by tabs.
+fn format(entries: &[ShelfEntry]) -> String {
+    let mut out = format!("{HEADER}{VERSION}\n");
+    for entry in entries {
+        let (kind, value) = match &entry.item {
+            Item::File(path) => ("file", path.to_string_lossy()),
+            Item::Link(link) => ("link", link.into()),
+            Item::Text(text) => ("text", text.into()),
+        };
+        let time = entry.added_at.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
+        out.push_str(&format!("{}\t{time}\t{kind}\t{}\n", entry.id.0, escape(&value)));
+    }
+    out
+}
+
+fn parse(text: &str) -> Result<Vec<ShelfEntry>> {
+    let mut lines = text.lines();
+    let version = lines.next().and_then(|line| line.strip_prefix(HEADER)?.parse::<i64>().ok());
+    match version {
+        Some(VERSION) => lines.map(|line| parse_line(line).ok_or(Error::Corrupt)).collect(),
+        Some(found) if found > VERSION => Err(Error::NewerVersion { found, supported: VERSION }),
+        _ => Err(Error::Corrupt),
+    }
+}
+
+fn parse_line(line: &str) -> Option<ShelfEntry> {
+    let mut parts = line.splitn(4, '\t');
+    let id = ItemId(parts.next()?.parse().ok()?);
+    let added_at = UNIX_EPOCH.checked_add(Duration::from_millis(parts.next()?.parse().ok()?))?;
+    let (kind, value) = (parts.next()?, unescape(parts.next()?)?);
+    let item = match kind {
+        "file" => Item::File(value.into()),
+        "link" => Item::Link(value),
+        "text" => Item::Text(value),
+        _ => return None,
+    };
+    Some(ShelfEntry { id, item, added_at })
+}
+
+/// Keeps an item on one line.
+fn escape(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r")
+}
+
+fn unescape(value: &str) -> Option<String> {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        out.push(match c {
+            '\\' => match chars.next()? {
+                '\\' => '\\',
+                'n' => '\n',
+                'r' => '\r',
+                _ => return None,
+            },
+            c => c,
+        });
+    }
+    Some(out)
+}
+
+/// Whole milliseconds, as saved.
+fn now() -> SystemTime {
+    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    UNIX_EPOCH + Duration::from_millis(u64::try_from(elapsed.as_millis()).unwrap_or(0))
+}
+
+impl fmt::Debug for Item {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::File(_) => "File(..)",
+            Self::Link(_) => "Link(..)",
+            Self::Text(_) => "Text(..)",
+        })
+    }
+}
+
+impl fmt::Debug for ShelfEntry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "ShelfEntry({:?}, {:?})", self.id, self.item)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::TempDir;
+
+    fn text(value: &str) -> Item {
+        Item::Text(value.into())
+    }
+
+    fn items(shelf: &Shelf) -> Vec<Item> {
+        shelf.entries().iter().map(|entry| entry.item.clone()).collect()
+    }
+
+    #[test]
+    fn items_survive_reopening() {
+        let dir = TempDir::new();
+        let added = [
+            Item::File(dir.path().join("имя с пробелом\tи табом.txt")),
+            Item::Link("https://example.com/?a=1&b=2".into()),
+            text("two\nlines\r\nand \\n a backslash \u{2028}"),
+        ];
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        for item in &added {
+            shelf.add(item.clone()).unwrap();
+        }
+        let reopened = Shelf::open(dir.path()).unwrap();
+        assert!(reopened.entries() == shelf.entries());
+        assert!(items(&reopened) == added);
+    }
+
+    #[test]
+    fn files_are_referenced_and_never_touched() {
+        let dir = TempDir::new();
+        let file = dir.path().join("report.txt");
+        fs::write(&file, b"data").unwrap();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        let id = shelf.add(Item::File(file.clone())).unwrap();
+        let link = shelf.add(Item::Link("https://example.com".into())).unwrap();
+        assert!(shelf.entries().iter().all(|entry| !entry.is_missing()));
+
+        let moved = dir.path().join("moved.txt");
+        fs::rename(&file, &moved).unwrap();
+        let missing: Vec<_> =
+            shelf.entries().iter().filter(|e| e.is_missing()).map(|e| e.id).collect();
+        assert_eq!(missing, [id]);
+
+        fs::rename(&moved, &file).unwrap();
+        shelf.remove(id).unwrap();
+        shelf.remove(link).unwrap();
+        shelf.clear().unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"data");
+    }
+
+    #[test]
+    fn order_and_repeats() {
+        let dir = TempDir::new();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        let a = shelf.add(text("a")).unwrap();
+        let b = shelf.add(text("b")).unwrap();
+        let c = shelf.add(text("c")).unwrap();
+        assert_eq!(shelf.add(text("a")).unwrap(), a);
+        shelf.move_to(a, 99).unwrap();
+        shelf.move_to(c, 0).unwrap();
+        assert!(items(&shelf) == [text("c"), text("b"), text("a")]);
+        shelf.remove(b).unwrap();
+        assert!(matches!(shelf.remove(b), Err(Error::NotFound)));
+        let d = shelf.add(text("d")).unwrap();
+        shelf.remove(d).unwrap();
+        assert!(shelf.add(text("e")).unwrap() > d);
+        shelf.remove(shelf.entries()[2].id).unwrap();
+        assert!(items(&Shelf::open(dir.path()).unwrap()) == [text("c"), text("a")]);
+    }
+
+    #[test]
+    fn unusable_items_are_refused() {
+        let dir = TempDir::new();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        assert!(matches!(shelf.add(text("")), Err(Error::Empty)));
+        assert!(matches!(shelf.add(Item::File("a.txt".into())), Err(Error::InvalidPath)));
+        let huge = text(&"x".repeat(MAX_ITEM_BYTES as usize + 1));
+        assert!(matches!(shelf.add(huge), Err(Error::TooLarge { .. })));
+        assert!(shelf.entries().is_empty());
+    }
+
+    #[test]
+    fn damaged_or_newer_files_are_left_alone() {
+        let dir = TempDir::new();
+        let path = dir.path().join(FILE);
+        for (contents, newer) in [
+            ("nimbtray-shelf 2\nanything", true),
+            ("something else", false),
+            ("", false),
+            ("nimbtray-shelf 1\n1\t0\ttext", false),
+            ("nimbtray-shelf 1\n1\t0\ttext\tbad \\escape", false),
+        ] {
+            fs::write(&path, contents).unwrap();
+            match Shelf::open(dir.path()) {
+                Err(Error::NewerVersion { found: 2, .. }) => assert!(newer),
+                Err(Error::Corrupt) => assert!(!newer),
+                _ => panic!("opened a file it should refuse"),
+            }
+            assert_eq!(fs::read_to_string(&path).unwrap(), contents);
+        }
+    }
+
+    #[test]
+    fn failed_save_changes_nothing() {
+        let dir = TempDir::new();
+        let data = dir.path().join("data");
+        let mut shelf = Shelf::open(&data).unwrap();
+        shelf.add(text("a")).unwrap();
+        fs::remove_dir_all(&data).unwrap();
+        assert!(shelf.add(text("b")).is_err());
+        assert!(items(&shelf) == [text("a")]);
+    }
+
+    #[test]
+    fn debug_output_shows_no_contents() {
+        let entry = ShelfEntry { id: ItemId(1), item: text("secret"), added_at: UNIX_EPOCH };
+        assert!(!format!("{entry:?}").contains("secret"));
+    }
+}

@@ -1,0 +1,376 @@
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, Level, PressScope, Reading } from "controls.slint";
+import { Limits, LimitsPage, LimitsRow } from "limits.slint";
+import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
+
+export enum PageKind { home, limits, clipboard, shelf, notes }
+
+export global Media {
+    in property <bool> enabled: true;
+    in property <bool> available;
+    in property <string> title;
+    in property <string> artist;
+    in property <image> artwork;
+    in property <bool> playing;
+    in property <float> progress;
+    // Empty for live streams and players that report no time.
+    in property <string> elapsed;
+    in property <string> duration;
+    callback previous();
+    callback toggle();
+    callback next();
+}
+
+export global Controls {
+    in property <bool> volume-available;
+    in property <bool> brightness-available;
+    in-out property <float> volume;
+    in-out property <float> brightness;
+    // True while the user holds a level, so updates from the system do not fight the hand.
+    in-out property <bool> volume-held;
+    in-out property <bool> brightness-held;
+    callback volume-edited(float);
+    callback brightness-edited(float);
+}
+
+// Ready to show. An empty text hides the reading.
+export global Readouts {
+    in property <string> battery;
+    in property <string> processor;
+    in property <string> memory;
+}
+
+component NowPlaying inherits HorizontalLayout {
+    in property <bool> compact;
+    spacing: Theme.gap;
+    Rectangle {
+        width: root.compact ? 44px : 64px;
+        height: 64px;
+        border-radius: Theme.inner-radius;
+        background: Theme.trough;
+        clip: true;
+        if Media.artwork.width > 0: Image {
+            source: Media.artwork;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+        if Media.artwork.width == 0: Icon { commands: Icons.note; tone: Theme.muted; width: 26px; height: 26px; }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        horizontal-stretch: 1;
+        min-width: 90px;
+        Text {
+            text: Media.available ? Media.title : @tr("Nothing playing");
+            color: Media.available ? Theme.text : Theme.muted;
+            font-size: 15px;
+            font-weight: 600;
+            overflow: elide;
+        }
+        if Media.available && Media.artist != "": Text {
+            text: Media.artist;
+            color: Theme.muted;
+            font-size: 13px;
+            overflow: elide;
+        }
+        if Media.available && Media.duration != "": HorizontalLayout {
+            padding-top: 6px;
+            spacing: 8px;
+            Text { text: Media.elapsed; color: Theme.muted; font-size: 11px; vertical-alignment: center; }
+            Rectangle {
+                horizontal-stretch: 1;
+                Rectangle {
+                    height: 3px;
+                    border-radius: 1.5px;
+                    background: Theme.trough;
+                    Rectangle {
+                        x: 0;
+                        width: parent.width * clamp(Media.progress, 0, 1);
+                        border-radius: 1.5px;
+                        background: Media.playing ? Theme.accent : Theme.muted;
+                    }
+                }
+            }
+            Text { text: Media.duration; color: Theme.muted; font-size: 11px; vertical-alignment: center; }
+        }
+    }
+    if Media.available: VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            spacing: 4px;
+            VerticalLayout { alignment: center; IconButton { icon: Icons.previous; label: @tr("Previous track"); clicked => { Media.previous(); } } }
+            IconButton {
+                icon: Media.playing ? Icons.pause : Icons.play;
+                label: Media.playing ? @tr("Pause") : @tr("Play");
+                prominent: true;
+                clicked => { Media.toggle(); }
+            }
+            VerticalLayout { alignment: center; IconButton { icon: Icons.next; label: @tr("Next track"); clicked => { Media.next(); } } }
+        }
+    }
+}
+
+component Volume inherits Level {
+    // Equal widths side by side, whatever the labels say.
+    preferred-width: 120px;
+    horizontal-stretch: 1;
+    icon: Icons.speaker;
+    label: @tr("Volume");
+    value <=> Controls.volume;
+    changed held => { Controls.volume-held = self.held; }
+    edited(value) => { Controls.volume-edited(value); }
+}
+
+component Brightness inherits Level {
+    preferred-width: 120px;
+    horizontal-stretch: 1;
+    icon: Icons.sun;
+    label: @tr("Brightness");
+    value <=> Controls.brightness;
+    changed held => { Controls.brightness-held = self.held; }
+    edited(value) => { Controls.brightness-edited(value); }
+}
+
+component BatteryReading inherits Reading { value: Readouts.battery; label: @tr("Battery"); }
+component ProcessorReading inherits Reading { value: Readouts.processor; label: @tr("Processor"); }
+component MemoryReading inherits Reading { value: Readouts.memory; label: @tr("Memory"); }
+
+component ReadingsRow inherits HorizontalLayout {
+    in property <bool> small;
+    spacing: root.small ? 16px : 22px;
+    if Readouts.battery != "": BatteryReading { small: root.small; }
+    if Readouts.processor != "": ProcessorReading { small: root.small; }
+    if Readouts.memory != "": MemoryReading { small: root.small; }
+}
+
+component ReadingsColumn inherits VerticalLayout {
+    spacing: 4px;
+    alignment: center;
+    if Readouts.battery != "": HorizontalLayout { alignment: start; BatteryReading { } }
+    if Readouts.processor != "": HorizontalLayout { alignment: start; ProcessorReading { } }
+    if Readouts.memory != "": HorizontalLayout { alignment: start; MemoryReading { } }
+}
+
+component EmptyNote inherits Text {
+    text: @tr("All modules are off");
+    color: Theme.muted;
+    font-size: 13px;
+    vertical-alignment: center;
+    overflow: elide;
+    min-width: 0;
+}
+
+component Tab inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> selected;
+    callback picked();
+    width: 34px;
+    border-radius: self.height / 2;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.selected ? Theme.level : transparent;
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+    Icon { commands: root.icon; tone: root.selected ? Theme.text : Theme.muted; width: 18px; height: 18px; }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+component Tabs inherits Rectangle {
+    in-out property <PageKind> page;
+    height: 32px;
+    border-radius: 16px;
+    background: Theme.trough;
+    HorizontalLayout {
+        Tab { icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home; picked => { root.page = PageKind.home; } }
+        if Limits.enabled: Tab { icon: Icons.gauge; label: @tr("AI limits"); selected: root.page == PageKind.limits; picked => { root.page = PageKind.limits; } }
+        if Clips.enabled: Tab { icon: Icons.clipboard; label: @tr("Clipboard"); selected: root.page == PageKind.clipboard; picked => { root.page = PageKind.clipboard; } }
+        if Shelf.enabled: Tab { icon: Icons.tray; label: @tr("Shelf"); selected: root.page == PageKind.shelf; picked => { root.page = PageKind.shelf; } }
+        if Notes.enabled: Tab { icon: Icons.page; label: @tr("Notes"); selected: root.page == PageKind.notes; picked => { root.page = PageKind.notes; } }
+    }
+}
+
+// Everything except the home page. The height is fixed, so the panel does not jump.
+component StoredPage inherits Rectangle {
+    in property <PageKind> page;
+    in property <bool> compact;
+    height: 264px;
+    min-width: 0;
+    if root.page == PageKind.limits: LimitsPage { width: 100%; height: 100%; }
+    if root.page == PageKind.clipboard: ClipboardPage { width: 100%; height: 100%; }
+    if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
+    if root.page == PageKind.notes: NotesPage { width: 100%; height: 100%; compact: root.compact; }
+}
+
+component SettingsButton inherits IconButton {
+    icon: Icons.gear;
+    label: @tr("Settings");
+    tone: Theme.muted;
+}
+
+export component Panel inherits Window {
+    in property <bool> open;
+    in-out property <PageKind> page;
+    in property <int> columns: 2;
+    in property <bool> compact;
+    // What the page needs. The host sizes the window from these.
+    out property <length> content-height: content.preferred-height;
+    out property <length> content-min-width: content.min-width;
+    // Visible part of the panel while it slides. The host fits the glass to it.
+    out property <length> shape-height: shape.height;
+    private property <bool> has-levels: Controls.volume-available || Controls.brightness-available;
+    private property <bool> tabs: Limits.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
+    private property <bool> home: root.page == PageKind.home;
+    private property <bool> empty: !Media.enabled && !root.has-levels && Readouts.battery == ""
+        && Readouts.processor == "" && Readouts.memory == "" && !(Limits.enabled && Limits.briefs.length > 0);
+    callback shape-changed();
+    callback content-changed();
+    callback open-settings();
+    callback page-changed();
+    // Escape was pressed and nothing else wanted it.
+    callback dismissed();
+    changed page => { root.page-changed(); }
+    changed content-height => { root.content-changed(); }
+
+    // Takes the cursor out of a text field.
+    public function stop-typing() {
+        idle.focus();
+    }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+
+    idle := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismissed();
+                return accept;
+            }
+            reject
+        }
+        shape := Rectangle {
+            y: 0;
+            height: root.open ? root.height : 0;
+            border-bottom-left-radius: Theme.panel-radius;
+            border-bottom-right-radius: Theme.panel-radius;
+            background: Theme.fill;
+            clip: true;
+            animate height {
+                duration: Theme.reduce-motion ? 0ms : root.open ? 280ms : 180ms;
+                easing: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            changed height => { root.shape-changed(); }
+
+            // Reaches above the panel, so only the sides and the lower edge show.
+            Rectangle {
+                y: -Theme.panel-radius;
+                height: parent.height + Theme.panel-radius;
+                border-radius: Theme.panel-radius;
+                border-width: 1px;
+                border-color: Theme.rim;
+            }
+
+            // Tied to the lower edge, so the page comes down with the panel.
+            Flickable {
+                y: shape.height - root.height;
+                width: root.width;
+                height: root.height;
+                content-height: max(content.preferred-height, self.height);
+
+                content := VerticalLayout {
+                    padding: Theme.gap;
+                    spacing: Theme.gap;
+                    // On top, because the lower edge moves from page to page.
+                    if root.columns < 3: HorizontalLayout {
+                        height: 32px;
+                        spacing: 18px;
+                        if root.tabs: Tabs { page <=> root.page; }
+                        if root.empty && root.home: EmptyNote { }
+                        if root.columns == 2 || (!root.tabs && !root.compact): ReadingsRow { small: root.tabs; }
+                        Rectangle { horizontal-stretch: 1; }
+                        SettingsButton { clicked => { root.open-settings(); } }
+                    }
+                    if root.columns >= 3: HorizontalLayout {
+                        spacing: 28px;
+                        if !root.home: StoredPage { page: root.page; horizontal-stretch: 1; }
+                        if root.home && Media.enabled: VerticalLayout {
+                            alignment: center;
+                            // Shares the row by stretch, so a long title takes nothing from the levels.
+                            preferred-width: 360px;
+                            horizontal-stretch: 3;
+                            NowPlaying { }
+                        }
+                        if root.home && root.has-levels: VerticalLayout {
+                            alignment: center;
+                            spacing: 8px;
+                            preferred-width: 240px;
+                            horizontal-stretch: 2;
+                            if Controls.volume-available: Volume { }
+                            if Controls.brightness-available: Brightness { }
+                        }
+                        if root.home && root.empty: EmptyNote { }
+                        if root.home: ReadingsColumn { }
+                        if root.home && !Media.enabled && !root.has-levels: Rectangle { horizontal-stretch: 1; }
+                        VerticalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            if root.tabs: Tabs { page <=> root.page; }
+                            HorizontalLayout {
+                                alignment: end;
+                                SettingsButton { clicked => { root.open-settings(); } }
+                            }
+                        }
+                    }
+                    if root.columns < 3 && !root.home: StoredPage { page: root.page; compact: root.compact; }
+                    if root.columns < 3 && root.home && Media.enabled: NowPlaying { compact: root.compact; }
+                    if root.columns == 2 && root.home && root.has-levels: HorizontalLayout {
+                        spacing: 8px;
+                        if Controls.volume-available: Volume { }
+                        if Controls.brightness-available: Brightness { }
+                    }
+                    if root.columns == 1 && root.home && root.has-levels: VerticalLayout {
+                        spacing: 8px;
+                        if Controls.volume-available: Volume { }
+                        if Controls.brightness-available: Brightness { }
+                    }
+                    if root.columns == 1 && root.home && root.tabs && !root.compact: ReadingsRow { }
+                    if root.columns == 1 && root.home && root.compact: ReadingsColumn { }
+                    if root.home && Limits.enabled && Limits.briefs.length > 0: LimitsRow {
+                        compact: root.compact;
+                        picked => { root.page = PageKind.limits; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// What stays on screen while the panel is closed. Around a camera it draws nothing.
+export component Rest inherits Window {
+    in property <bool> capsule;
+    callback pressed();
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    if root.capsule: Rectangle {
+        background: #000000;
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+    }
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.pressed();
+            }
+        }
+    }
+}

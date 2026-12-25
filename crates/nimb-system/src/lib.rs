@@ -1,0 +1,178 @@
+//! CPU, memory, disk, network and temperature readings.
+//!
+//! The crate starts no thread and no timer. Create a [`Sampler`] when the page opens, call
+//! [`Sampler::sample`] every 1 to 2 seconds while it is visible, and drop it when it closes.
+
+mod history;
+mod rates;
+
+#[cfg(target_os = "macos")]
+#[path = "macos/mod.rs"]
+mod backend;
+#[cfg(windows)]
+#[path = "windows.rs"]
+mod backend;
+#[cfg(not(any(target_os = "macos", windows)))]
+#[path = "other.rs"]
+mod backend;
+
+use backend::Backend;
+pub use history::History;
+use nimb_core::support::Support;
+pub use rates::MAX_INTERVAL;
+use rates::{Rates, Reading};
+
+/// One set of readings. A field is `None` when the value is not known, never a made-up zero.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Snapshot {
+    /// `None` in the first sample and after a pause longer than [`MAX_INTERVAL`].
+    pub cpu: Option<CpuUse>,
+    pub memory: Option<MemoryUse>,
+    pub disk: Option<DiskUse>,
+    /// `None` in the first sample and after a pause longer than [`MAX_INTERVAL`].
+    pub network: Option<NetworkRate>,
+    pub temperatures: Temperatures,
+}
+
+/// Share of time spent working since the previous sample, from 0.0 to 1.0.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CpuUse {
+    /// Average over all cores.
+    pub total: f32,
+    /// One value per logical core, in system order. Empty if only the total is known.
+    pub cores: Vec<f32>,
+}
+
+/// Physical memory, in bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MemoryUse {
+    /// Memory that cannot be reclaimed at once. File caches are not included.
+    pub used: u64,
+    pub total: u64,
+    pub pressure: Option<MemoryPressure>,
+}
+
+/// How hard the system has to work to find free memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum MemoryPressure {
+    Normal,
+    Warning,
+    Critical,
+}
+
+/// The system volume, in bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiskUse {
+    pub used: u64,
+    pub total: u64,
+}
+
+/// Bytes per second over all hardware network interfaces. Loopback, bridges and VPN tunnels are
+/// left out, because their traffic either stays on the machine or is already counted.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct NetworkRate {
+    pub received: f64,
+    pub sent: f64,
+}
+
+/// Degrees Celsius at the hottest point that is followed. Best effort, see [`Sampler::support`].
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Temperatures {
+    pub cpu: Option<f32>,
+    pub gpu: Option<f32>,
+}
+
+/// A group of readings that is supported or missing as a whole.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Group {
+    Cpu,
+    Memory,
+    Disk,
+    Network,
+    CpuTemperature,
+    GpuTemperature,
+}
+
+impl Group {
+    pub const ALL: [Self; 6] = [
+        Self::Cpu,
+        Self::Memory,
+        Self::Disk,
+        Self::Network,
+        Self::CpuTemperature,
+        Self::GpuTemperature,
+    ];
+}
+
+/// Takes readings when asked. It holds a few system handles and the previous counters, and
+/// releases them when dropped.
+pub struct Sampler {
+    backend: Backend,
+    rates: Rates,
+}
+
+impl Sampler {
+    /// Opens the system handles and looks for temperature sensors. This takes about 2 ms on an
+    /// M2, and up to 20 ms on a Mac whose controller does not report the hottest CPU point
+    /// itself. Groups that cannot be read stay `None` in every snapshot.
+    pub fn new() -> Self {
+        Self { backend: Backend::new(), rates: Rates::new(Backend::TICK_BITS) }
+    }
+
+    pub fn sample(&mut self) -> Snapshot {
+        let reading = Reading {
+            at: self.backend.now(),
+            cpu: self.backend.cpu(),
+            links: self.backend.links(),
+        };
+        let (cpu, network) = self.rates.update(reading);
+        Snapshot {
+            cpu,
+            memory: self.backend.memory(),
+            disk: self.backend.disk(),
+            network,
+            temperatures: self.backend.temperatures(),
+        }
+    }
+
+    /// Whether a group can be read on this machine. The answer does not change over time.
+    pub fn support(&self, group: Group) -> Support {
+        self.backend.support(group)
+    }
+}
+
+impl Default for Sampler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_sample_has_no_rates() {
+        let snapshot = Sampler::new().sample();
+        assert_eq!(snapshot.cpu, None);
+        assert_eq!(snapshot.network, None);
+    }
+
+    #[test]
+    fn readings_match_the_reported_support() {
+        let mut sampler = Sampler::new();
+        sampler.sample();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let snapshot = sampler.sample();
+        let supported = |group| sampler.support(group).is_available();
+
+        assert_eq!(snapshot.cpu.is_some(), supported(Group::Cpu));
+        assert_eq!(snapshot.memory.is_some(), supported(Group::Memory));
+        assert_eq!(snapshot.disk.is_some(), supported(Group::Disk));
+        assert_eq!(snapshot.network.is_some(), supported(Group::Network));
+        // A sensor may be switched off for a while, so a supported one may still be missing.
+        let Temperatures { cpu, gpu } = snapshot.temperatures;
+        assert!(cpu.is_none() || supported(Group::CpuTemperature));
+        assert!(gpu.is_none() || supported(Group::GpuTemperature));
+    }
+}

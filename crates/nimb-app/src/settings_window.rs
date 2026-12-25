@@ -1,0 +1,207 @@
+//! The settings window. It exists only while it is open.
+
+use std::{
+    rc::{Rc, Weak},
+    time::Duration,
+};
+
+use nimb_clipboard::watcher::{self, Access};
+use nimb_core::{
+    layout::ShellStyle,
+    settings::{Language, Settings as Stored, Trigger},
+    theme::Theme as ThemeChoice,
+};
+use nimb_shell::{Event, Permission};
+use nimb_ui::{Options, Settings, StyleKind, Theme, ThemeKind};
+use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
+
+use crate::controller::Controller;
+
+/// Matches the size in settings.slint.
+const SIZE: (f64, f64) = (640.0, 480.0);
+/// Choices on the clipboard page, in days.
+const KEEP_DAYS: [u32; 3] = [1, 7, 30];
+
+/// The page about AI limits.
+pub const LIMITS_PAGE: i32 = 3;
+
+pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
+    let window = nimb_shell::create_standard_window(SIZE, Settings::new)?;
+    window.set_title_bar(nimb_shell::TITLE_BAR as f32);
+    window.global::<Theme>().set_reduce_motion(nimb_shell::reduce_motion());
+
+    let options = window.global::<Options>();
+    options.set_version(env!("CARGO_PKG_VERSION").into());
+    options.set_music_unavailable(!nimb_media::support().is_available());
+    options.set_clipboard_unavailable(!watcher::support().is_available());
+    options.on_allow_clipboard(allow_clipboard);
+    // The user comes back from the system settings, and the answer may have changed.
+    nimb_shell::on_event(window.window(), {
+        let window = window.as_weak();
+        move |event| {
+            if event == Event::Keyboard(true)
+                && let Some(window) = window.upgrade()
+            {
+                show_access(&window);
+            }
+        }
+    });
+
+    let weak = Rc::downgrade(controller);
+    let change = |apply: fn(&mut Stored, i32)| {
+        let weak = weak.clone();
+        move |value| edit(&weak, |settings| apply(settings, value))
+    };
+    options.on_pick_language(change(|settings, index| {
+        settings.language = match index {
+            1 => Language::English,
+            2 => Language::Russian,
+            _ => Language::System,
+        };
+    }));
+    options.on_pick_keep_for(change(|settings, index| {
+        let days = usize::try_from(index).ok().and_then(|index| KEEP_DAYS.get(index));
+        settings.clipboard.keep_days = days.copied().unwrap_or(settings.clipboard.keep_days);
+    }));
+    let change = |apply: fn(&mut Stored, bool)| {
+        let weak = weak.clone();
+        move |value| edit(&weak, |settings| apply(settings, value))
+    };
+    options.on_pick_open_on_click(change(|settings, click| {
+        settings.trigger = if click { Trigger::Click } else { Trigger::Hover };
+    }));
+    options.on_set_music(change(|settings, on| settings.modules.music = on));
+    options.on_set_controls(change(|settings, on| settings.modules.controls = on));
+    options.on_set_system(change(|settings, on| settings.modules.system = on));
+    options.on_set_limits(change(|settings, on| settings.modules.limits = on));
+    options.on_set_limits_used(change(|settings, on| settings.limits.show_used = on));
+    options.on_set_claude(change(|settings, on| settings.limits.claude = on));
+    options.on_set_chat_gpt(change(|settings, on| settings.limits.chatgpt = on));
+    options.on_set_gemini(change(|settings, on| settings.limits.gemini = on));
+    options.on_set_clipboard(change(|settings, on| settings.modules.clipboard = on));
+    options.on_set_shelf(change(|settings, on| settings.modules.shelf = on));
+    options.on_set_notes(change(|settings, on| settings.modules.notes = on));
+    let change = |field: fn(&mut Stored) -> &mut String| {
+        let weak = weak.clone();
+        move |value: SharedString| edit(&weak, |settings| *field(settings) = value.trim().into())
+    };
+    options.on_set_claude_program(change(|settings| &mut settings.limits.claude_program));
+    options.on_set_codex_program(change(|settings| &mut settings.limits.codex_program));
+    options.on_set_antigravity_program(change(|settings| &mut settings.limits.antigravity_program));
+    options.on_clear_history({
+        let weak = weak.clone();
+        move || {
+            if let Some(controller) = weak.upgrade() {
+                controller.clear_history();
+            }
+        }
+    });
+    options.on_pick_style({
+        let weak = weak.clone();
+        move |style| {
+            edit(&weak, |settings| {
+                settings.style = match style {
+                    StyleKind::Island => ShellStyle::Island,
+                    StyleKind::Hidden => ShellStyle::Hidden,
+                    StyleKind::Wide => ShellStyle::Wide,
+                };
+            });
+        }
+    });
+    options.on_pick_theme({
+        let weak = weak.clone();
+        move |kind| {
+            edit(&weak, |settings| {
+                settings.theme = match kind {
+                    ThemeKind::NightGlass => ThemeChoice::NightGlass,
+                    ThemeKind::DayGlass => ThemeChoice::DayGlass,
+                    ThemeKind::Ink => ThemeChoice::Ink,
+                    ThemeKind::Paper => ThemeChoice::Paper,
+                };
+            });
+        }
+    });
+    options.on_quit(|| {
+        // Fails only when no event loop is running, and then there is nothing to stop.
+        let _ = slint::quit_event_loop();
+    });
+    window.window().on_close_requested(move || {
+        if let Some(controller) = weak.upgrade() {
+            controller.forget_settings_window();
+        }
+        CloseRequestResponse::HideWindow
+    });
+    Ok(window)
+}
+
+/// One press is enough: the system asks if it has not done so yet, which also puts the
+/// application on its list, and then the right page opens.
+pub fn allow_clipboard() {
+    // Later, because the question waits for an answer in the middle of a click.
+    Timer::single_shot(Duration::ZERO, || {
+        watcher::request_access();
+        if watcher::access() != Access::Allowed
+            && !nimb_shell::open_permission(Permission::Clipboard)
+        {
+            eprintln!("cannot open the system settings");
+        }
+    });
+}
+
+fn show_access(window: &Settings) {
+    let allowed = watcher::access() == Access::Allowed;
+    window.global::<Options>().set_clipboard_allowed(allowed);
+}
+
+/// Shows the current choices.
+pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
+    window.global::<Theme>().set_kind(theme_kind(settings.theme));
+    show_access(window);
+    let options = window.global::<Options>();
+    options.set_language(match settings.language {
+        Language::System => 0,
+        Language::English => 1,
+        Language::Russian => 2,
+    });
+    options.set_open_on_click(settings.trigger == Trigger::Click);
+    options.set_style(match settings.style {
+        ShellStyle::Island => StyleKind::Island,
+        ShellStyle::Hidden => StyleKind::Hidden,
+        ShellStyle::Wide => StyleKind::Wide,
+    });
+    options.set_music(settings.modules.music);
+    options.set_controls(settings.modules.controls);
+    options.set_system(settings.modules.system);
+    options.set_limits(settings.modules.limits);
+    let limits = &settings.limits;
+    options.set_limits_used(limits.show_used);
+    options.set_claude(limits.claude);
+    options.set_chat_gpt(limits.chatgpt);
+    options.set_gemini(limits.gemini);
+    options.set_claude_program((&limits.claude_program).into());
+    options.set_codex_program((&limits.codex_program).into());
+    options.set_antigravity_program((&limits.antigravity_program).into());
+    options.set_clipboard(settings.modules.clipboard);
+    options.set_shelf(settings.modules.shelf);
+    options.set_notes(settings.modules.notes);
+    options.set_history_length(history_length.try_into().unwrap_or(i32::MAX));
+    let days = settings.clipboard.keep_days;
+    // Another number can come from the settings file, and then no choice is marked.
+    let index = KEEP_DAYS.iter().position(|choice| *choice == days);
+    options.set_keep_for(index.and_then(|index| index.try_into().ok()).unwrap_or(-1));
+}
+
+pub fn theme_kind(theme: ThemeChoice) -> ThemeKind {
+    match theme {
+        ThemeChoice::NightGlass => ThemeKind::NightGlass,
+        ThemeChoice::DayGlass => ThemeKind::DayGlass,
+        ThemeChoice::Ink => ThemeKind::Ink,
+        ThemeChoice::Paper => ThemeKind::Paper,
+    }
+}
+
+fn edit(controller: &Weak<Controller>, change: impl FnOnce(&mut Stored)) {
+    if let Some(controller) = controller.upgrade() {
+        controller.edit_settings(change);
+    }
+}

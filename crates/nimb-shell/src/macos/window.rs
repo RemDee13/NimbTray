@@ -1,0 +1,446 @@
+//! One transparent, non-activating panel that shows a Slint window.
+
+use std::{
+    cell::{Cell, RefCell},
+    ptr,
+    rc::{Rc, Weak},
+};
+
+use nimb_core::layout::Rect;
+use objc2::{
+    MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject,
+};
+use objc2_app_kit::{
+    NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
+    NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent, NSPanel,
+    NSRunningApplication, NSScreen, NSStatusWindowLevel, NSView, NSWindowCollectionBehavior,
+    NSWindowStyleMask, NSWindowTitleVisibility, NSWorkspace,
+};
+use objc2_core_foundation::CFData;
+use objc2_core_graphics::{
+    CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGDataProvider, CGImage, CGImageAlphaInfo,
+    kCGColorSpaceSRGB,
+};
+use objc2_foundation::{NSPoint, NSRect, NSSize};
+use objc2_quartz_core::{CADisplayLink, CATransaction};
+use slint::{
+    LogicalSize, PhysicalSize, PlatformError, Window,
+    platform::{
+        Renderer, WindowAdapter, WindowEvent,
+        software_renderer::{PremultipliedRgbaColor, RepaintBufferType, SoftwareRenderer},
+    },
+};
+
+use super::{backdrop::NativeBackdrop, drag, target_screen, view::SurfaceView};
+use crate::{Backdrop, DragItem, Event};
+
+thread_local! {
+    static WINDOWS: RefCell<Vec<Weak<PanelWindow>>> = const { RefCell::new(Vec::new()) };
+}
+
+type EventCallback = Rc<dyn Fn(Event)>;
+
+define_class!(
+    // SAFETY: NSPanel has no subclassing rules beyond using it on the main thread, and this type
+    // does not implement Drop.
+    #[unsafe(super(NSPanel))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "NimbPanel"]
+    struct KeyPanel;
+
+    /// The signature matches the NSWindow documentation.
+    impl KeyPanel {
+        // Borderless windows refuse the keyboard by default, and text fields need it.
+        #[unsafe(method(canBecomeKeyWindow))]
+        fn can_become_key_window(&self) -> bool {
+            true
+        }
+    }
+);
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) enum Kind {
+    /// Borderless, above other windows, never takes focus.
+    Panel,
+    Standard {
+        size: (f64, f64),
+    },
+}
+
+thread_local! {
+    static NEXT_KIND: Cell<Kind> = const { Cell::new(Kind::Panel) };
+}
+
+/// Windows created inside `create` get this kind.
+pub(super) fn with_kind<T>(kind: Kind, create: impl FnOnce() -> T) -> T {
+    let previous = NEXT_KIND.replace(kind);
+    let result = create();
+    NEXT_KIND.set(previous);
+    result
+}
+
+pub(super) struct PanelWindow {
+    kind: Kind,
+    window: Window,
+    renderer: SoftwareRenderer,
+    panel: Retained<NSPanel>,
+    container: Retained<NSView>,
+    surface: Retained<SurfaceView>,
+    link: Retained<CADisplayLink>,
+    backdrop: RefCell<Option<NativeBackdrop>>,
+    pixels: RefCell<Vec<PremultipliedRgbaColor>>,
+    size: Cell<PhysicalSize>,
+    dirty: Cell<bool>,
+    visible: Cell<bool>,
+    on_screen: Cell<bool>,
+    hovered: Cell<bool>,
+    callback: RefCell<Option<EventCallback>>,
+    /// Gets focus back when a standard window closes.
+    previous_app: RefCell<Option<Retained<NSRunningApplication>>>,
+}
+
+/// The host of a Slint window created by this platform.
+pub(super) fn find(window: &Window) -> Option<Rc<PanelWindow>> {
+    all().into_iter().find(|host| ptr::eq(&host.window, window))
+}
+
+pub(super) fn render_all() {
+    for host in all() {
+        host.render();
+        host.link.setPaused(!(host.visible.get() && host.window.has_active_animations()));
+    }
+}
+
+fn all() -> Vec<Rc<PanelWindow>> {
+    WINDOWS.with_borrow_mut(|windows| {
+        windows.retain(|window| window.strong_count() > 0);
+        windows.iter().filter_map(Weak::upgrade).collect()
+    })
+}
+
+impl PanelWindow {
+    pub(super) fn new(mtm: MainThreadMarker) -> Rc<Self> {
+        let kind = NEXT_KIND.get();
+        let host = Rc::new_cyclic(|weak: &Weak<Self>| {
+            let (size, style) = match kind {
+                Kind::Panel => (
+                    (1.0, 1.0),
+                    NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel,
+                ),
+                Kind::Standard { size } => (
+                    size,
+                    NSWindowStyleMask::Titled
+                        | NSWindowStyleMask::Closable
+                        | NSWindowStyleMask::FullSizeContentView,
+                ),
+            };
+            let frame = NSRect::new(NSPoint::ZERO, NSSize::new(size.0, size.1));
+            let panel: Retained<KeyPanel> = {
+                let this = KeyPanel::alloc(mtm).set_ivars(());
+                let backing = NSBackingStoreType::Buffered;
+                // SAFETY: this is the designated initializer of NSWindow.
+                unsafe {
+                    msg_send![super(this), initWithContentRect: frame, styleMask: style, backing: backing, defer: true]
+                }
+            };
+            let panel = Retained::into_super(panel);
+            // SAFETY: the panel is owned by `Retained`, so closing must not release it.
+            unsafe { panel.setReleasedWhenClosed(false) };
+            panel.setHidesOnDeactivate(false);
+            if kind == Kind::Panel {
+                // Clicks leave the keyboard with the user's application.
+                panel.setBecomesKeyOnlyIfNeeded(true);
+                panel.setOpaque(false);
+                panel.setBackgroundColor(Some(&NSColor::clearColor()));
+                panel.setHasShadow(false);
+                // Set explicitly, or AppKit lets clicks fall through transparent pixels.
+                panel.setIgnoresMouseEvents(false);
+                panel.setLevel(NSStatusWindowLevel + 1);
+                panel.setCollectionBehavior(
+                    NSWindowCollectionBehavior::CanJoinAllSpaces
+                        | NSWindowCollectionBehavior::Stationary
+                        | NSWindowCollectionBehavior::IgnoresCycle,
+                );
+            } else {
+                panel.setTitlebarAppearsTransparent(true);
+                panel.setTitleVisibility(NSWindowTitleVisibility::Hidden);
+                panel.setCollectionBehavior(NSWindowCollectionBehavior::MoveToActiveSpace);
+            }
+
+            let container = NSView::initWithFrame(NSView::alloc(mtm), frame);
+            let surface = SurfaceView::new(mtm, frame, weak.clone());
+            container.addSubview(&surface);
+            panel.setContentView(Some(&container));
+            panel.setDelegate(Some(ProtocolObject::from_ref(&*surface)));
+            panel.makeFirstResponder(Some(&surface));
+            let link = surface.paused_display_link();
+
+            Self {
+                kind,
+                window: Window::new(weak.clone()),
+                renderer: SoftwareRenderer::new(),
+                panel,
+                container,
+                surface,
+                link,
+                backdrop: RefCell::default(),
+                pixels: RefCell::default(),
+                size: Cell::default(),
+                dirty: Cell::new(true),
+                visible: Cell::new(false),
+                on_screen: Cell::new(false),
+                hovered: Cell::new(false),
+                callback: RefCell::default(),
+                previous_app: RefCell::default(),
+            }
+        });
+        WINDOWS.with_borrow_mut(|windows| windows.push(Rc::downgrade(&host)));
+        host
+    }
+
+    /// Puts the window in the middle of the screen the user is working on.
+    fn centre(&self, size: (f64, f64)) {
+        let Some(screen) = NSScreen::mainScreen(self.panel.mtm()) else { return };
+        let visible = screen.visibleFrame();
+        let origin = NSPoint::new(
+            (visible.origin.x + (visible.size.width - size.0) / 2.0).round(),
+            (visible.origin.y + (visible.size.height - size.1) / 2.0).round(),
+        );
+        self.panel.setFrame_display(NSRect::new(origin, NSSize::new(size.0, size.1)), false);
+        self.fit(size.0, size.1, screen.backingScaleFactor());
+    }
+
+    pub(super) fn scale_changed(&self) {
+        let size = self.container.bounds().size;
+        self.fit(size.width, size.height, self.panel.backingScaleFactor());
+    }
+
+    pub(super) fn place(&self, rect: Rect) {
+        let Some(screen) = target_screen(self.panel.mtm()) else { return };
+        let (frame, scale) = (screen.frame(), screen.backingScaleFactor());
+        // Whole pixels keep text sharp.
+        let snap = |value: f64| (value * scale).round() / scale;
+        let (width, height) = (snap(rect.width), snap(rect.height));
+        // AppKit measures from the bottom-left corner.
+        let origin = NSPoint::new(
+            frame.origin.x + snap(rect.x),
+            frame.origin.y + frame.size.height - snap(rect.y) - height,
+        );
+        self.panel.setFrame_display(NSRect::new(origin, NSSize::new(width, height)), false);
+        self.fit(width, height, scale);
+    }
+
+    /// Tells the interface about the size and scale of its window.
+    fn fit(&self, width: f64, height: f64, scale: f64) {
+        self.surface.setFrame(self.container.bounds());
+        let scale_factor = scale as f32;
+        if self.window.scale_factor() != scale_factor {
+            self.dispatch(WindowEvent::ScaleFactorChanged { scale_factor });
+        }
+        let size = PhysicalSize::new((width * scale) as u32, (height * scale) as u32);
+        if self.size.replace(size) != size {
+            self.dispatch(WindowEvent::Resized {
+                size: LogicalSize::new(width as f32, height as f32),
+            });
+        }
+        self.dirty.set(true);
+    }
+
+    pub(super) fn on_event(&self, callback: impl Fn(Event) + 'static) {
+        self.callback.replace(Some(Rc::new(callback)));
+    }
+
+    pub(super) fn report(&self, event: Event) {
+        // Cloned first, because the callback may use this window again.
+        let callback = self.callback.borrow().clone();
+        if let Some(callback) = callback {
+            callback(event);
+        }
+    }
+
+    pub(super) fn set_hovered(&self, hovered: bool) {
+        if self.hovered.replace(hovered) != hovered {
+            self.report(Event::Hover(hovered));
+        }
+    }
+
+    pub(super) fn is_panel(&self) -> bool {
+        self.kind == Kind::Panel
+    }
+
+    pub(super) fn take_keyboard(&self) {
+        self.panel.makeKeyWindow();
+    }
+
+    pub(super) fn accept_drags(&self, accept: bool) {
+        if accept {
+            self.surface.registerForDraggedTypes(&drag::accepted_types());
+        } else {
+            self.surface.unregisterDraggedTypes();
+        }
+    }
+
+    pub(super) fn start_drag(&self, item: &DragItem) {
+        self.surface.start_drag(item);
+    }
+
+    pub(super) fn pointer_inside(&self) -> bool {
+        let (pointer, frame) = (NSEvent::mouseLocation(), self.panel.frame());
+        (frame.origin.x..frame.origin.x + frame.size.width).contains(&pointer.x)
+            && (frame.origin.y..frame.origin.y + frame.size.height).contains(&pointer.y)
+    }
+
+    pub(super) fn dispatch(&self, event: WindowEvent) {
+        // An event the interface does not want is not a problem for the host.
+        let _ = self.window.dispatch_event_with_result(event);
+    }
+
+    pub(super) fn set_backdrop(&self, backdrop: Option<Backdrop>) {
+        let mut current = self.backdrop.borrow_mut();
+        let Some(backdrop) = backdrop else {
+            if let Some(native) = current.take() {
+                native.remove();
+            }
+            return;
+        };
+        // SAFETY: both constants are set by AppKit before any code runs.
+        let name =
+            unsafe { if backdrop.dark { NSAppearanceNameDarkAqua } else { NSAppearanceNameAqua } };
+        self.panel.setAppearance(NSAppearance::appearanceNamed(name).as_deref());
+        if current.is_none() {
+            *current = NativeBackdrop::new(self.panel.mtm(), &self.container, &self.surface);
+        }
+        if let Some(native) = current.as_ref() {
+            native.update(self.container.bounds(), backdrop);
+        }
+    }
+
+    fn render(&self) {
+        let size = self.size.get();
+        let (width, height) = (size.width as usize, size.height as usize);
+        if !self.visible.get() || width * height == 0 || !self.dirty.replace(false) {
+            return;
+        }
+        let mut pixels = self.pixels.borrow_mut();
+        let fresh = pixels.len() != width * height;
+        if fresh {
+            pixels.clear();
+            pixels.resize(width * height, PremultipliedRgbaColor::default());
+        }
+        self.renderer.set_repaint_buffer_type(if fresh {
+            RepaintBufferType::NewBuffer
+        } else {
+            RepaintBufferType::ReusedBuffer
+        });
+        let changed = self.renderer.render(&mut pixels, width).iter().next().is_some();
+        if fresh || changed {
+            self.present(bytemuck::cast_slice(&pixels), width, height);
+        }
+        if !self.on_screen.replace(true) {
+            match self.kind {
+                Kind::Panel => self.panel.orderFrontRegardless(),
+                Kind::Standard { .. } => self.take_focus(),
+            }
+        }
+    }
+
+    fn take_focus(&self) {
+        self.previous_app.replace(NSWorkspace::sharedWorkspace().frontmostApplication());
+        #[allow(
+            deprecated,
+            reason = "the replacement may be refused for apps without a Dock icon"
+        )]
+        NSApplication::sharedApplication(self.panel.mtm()).activateIgnoringOtherApps(true);
+        self.panel.makeKeyAndOrderFront(None);
+    }
+
+    fn give_focus_back(&self) {
+        let Some(previous) = self.previous_app.take() else { return };
+        let app = NSApplication::sharedApplication(self.panel.mtm());
+        // The user may have moved on to another application already.
+        if app.isActive() {
+            app.yieldActivationToApplication(&previous);
+            previous.activateWithOptions(NSApplicationActivationOptions::empty());
+        }
+    }
+
+    fn present(&self, bytes: &[u8], width: usize, height: usize) {
+        let provider = CGDataProvider::with_cf_data(Some(&CFData::from_bytes(bytes)));
+        // SAFETY: the constant is set by the system before any code runs.
+        let space = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB }));
+        // SAFETY: the provider holds exactly `height` rows of `width * 4` bytes, and a null
+        // decode array asks for the default mapping.
+        let image = unsafe {
+            CGImage::new(
+                width,
+                height,
+                8,
+                32,
+                width * 4,
+                space.as_deref(),
+                CGBitmapInfo(CGImageAlphaInfo::PremultipliedLast.0),
+                provider.as_deref(),
+                ptr::null(),
+                false,
+                CGColorRenderingIntent::RenderingIntentDefault,
+            )
+        };
+        let (Some(image), Some(layer)) = (image, self.surface.layer()) else { return };
+        CATransaction::begin();
+        // Otherwise Core Animation fades between two frames.
+        CATransaction::setDisableActions(true);
+        layer.setContentsScale(f64::from(self.window.scale_factor()));
+        // SAFETY: a CGImage is a documented type for layer contents.
+        unsafe { layer.setContents(Some(image.as_ref())) };
+        CATransaction::commit();
+    }
+}
+
+impl WindowAdapter for PanelWindow {
+    fn window(&self) -> &Window {
+        &self.window
+    }
+
+    fn size(&self) -> PhysicalSize {
+        self.size.get()
+    }
+
+    fn renderer(&self) -> &dyn Renderer {
+        &self.renderer
+    }
+
+    fn request_redraw(&self) {
+        self.dirty.set(true);
+    }
+
+    fn set_visible(&self, visible: bool) -> Result<(), PlatformError> {
+        self.visible.set(visible);
+        if visible {
+            if let Kind::Standard { size } = self.kind {
+                self.centre(size);
+            }
+            self.dirty.set(true);
+        } else {
+            self.on_screen.set(false);
+            self.panel.orderOut(None);
+            self.give_focus_back();
+            // A hidden window gets no exit event and needs no picture.
+            self.hovered.set(false);
+            self.pixels.replace(Vec::new());
+            if let Some(layer) = self.surface.layer() {
+                // SAFETY: empty contents are always valid.
+                unsafe { layer.setContents(None) };
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Drop for PanelWindow {
+    fn drop(&mut self) {
+        self.panel.setDelegate(None);
+        // The link keeps its view alive until it is stopped.
+        self.link.invalidate();
+        self.panel.close();
+    }
+}

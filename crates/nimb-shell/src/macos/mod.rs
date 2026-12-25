@@ -1,0 +1,183 @@
+mod backdrop;
+mod drag;
+mod event_loop;
+mod picture;
+mod view;
+mod window;
+
+use std::{cell::Cell, path::Path, ptr::NonNull};
+
+use block2::RcBlock;
+use nimb_core::layout::{Cutout, Display, Rect};
+use objc2::{MainThreadMarker, rc::Retained};
+use objc2_app_kit::{
+    NSApplication, NSApplicationActivationPolicy,
+    NSApplicationDidChangeScreenParametersNotification, NSScreen, NSWorkspace,
+};
+use objc2_foundation::{
+    NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSString, NSURL,
+};
+use slint::PlatformError;
+
+use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
+
+pub use picture::{file_icon, thumbnail};
+
+/// Height of the window buttons, which sit on top of the content.
+pub const TITLE_BAR: f64 = 28.0;
+
+thread_local! {
+    static FORCED_BACKDROP: Cell<Option<BackdropKind>> = const { Cell::new(None) };
+}
+
+/// Makes Slint use the window host in this module. Call once, on the main thread.
+///
+/// `backdrop` overrides the detected kind, to try the fallbacks on a newer system.
+pub fn install(backdrop: Option<BackdropKind>) -> Result<(), PlatformError> {
+    let mtm = MainThreadMarker::new()
+        .ok_or_else(|| PlatformError::from("the interface must start on the main thread"))?;
+    FORCED_BACKDROP.set(backdrop);
+    // Accessory: no Dock icon and no menu bar of its own.
+    NSApplication::sharedApplication(mtm)
+        .setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+    slint::platform::set_platform(Box::new(event_loop::MacPlatform))
+        .map_err(|error| PlatformError::from(error.to_string()))
+}
+
+/// Runs `create` so that its window is an ordinary one: titled, closable and able to take
+/// focus. It opens in the middle of the screen with content of the given size.
+pub fn create_standard_window<T>(
+    size: (f64, f64),
+    create: impl FnOnce() -> Result<T, PlatformError>,
+) -> Result<T, PlatformError> {
+    window::with_kind(window::Kind::Standard { size }, create)
+}
+
+/// First choice of the user, such as `ru-RU`.
+pub fn preferred_language() -> Option<String> {
+    NSLocale::preferredLanguages().firstObject().map(|language| language.to_string())
+}
+
+/// The display with a camera cutout, or the one that has keyboard focus.
+fn target_screen(mtm: MainThreadMarker) -> Option<Retained<NSScreen>> {
+    NSScreen::screens(mtm)
+        .iter()
+        .find(|screen| screen.safeAreaInsets().top > 0.0)
+        .or_else(|| NSScreen::mainScreen(mtm))
+}
+
+pub fn target_display(_window: &slint::Window) -> Option<Display> {
+    let screen = target_screen(MainThreadMarker::new()?)?;
+    let (frame, visible) = (screen.frame(), screen.visibleFrame());
+    let camera = screen.safeAreaInsets().top;
+    let menu_bar = frame.origin.y + frame.size.height - (visible.origin.y + visible.size.height);
+    let cutout = (camera > 0.0).then(|| {
+        let left = screen.auxiliaryTopLeftArea();
+        let right = screen.auxiliaryTopRightArea();
+        Cutout { width: right.origin.x - (left.origin.x + left.size.width), height: camera }
+    });
+    Some(Display {
+        width: frame.size.width,
+        height: frame.size.height,
+        cutout,
+        top_inset: menu_bar.max(camera),
+    })
+}
+
+pub fn place(window: &slint::Window, rect: Rect) {
+    if let Some(host) = window::find(window) {
+        host.place(rect);
+    }
+}
+
+pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
+    if let Some(host) = window::find(window) {
+        host.on_event(callback);
+    }
+}
+
+/// Directs the keyboard to this window without activating the application, so the user's own
+/// application stays in front.
+pub fn take_keyboard(window: &slint::Window) {
+    if let Some(host) = window::find(window) {
+        host.take_keyboard();
+    }
+}
+
+pub fn accept_drags(window: &slint::Window, accept: bool) {
+    if let Some(host) = window::find(window) {
+        host.accept_drags(accept);
+    }
+}
+
+/// Lets the user drag `item` out of the window. Call it while the pointer is pressed and moving.
+pub fn start_drag(window: &slint::Window, item: &DragItem) {
+    if let Some(host) = window::find(window) {
+        host.start_drag(item);
+    }
+}
+
+pub fn pointer_inside(window: &slint::Window) -> bool {
+    window::find(window).is_some_and(|host| host.pointer_inside())
+}
+
+/// The name of an application as the user knows it. Safe to call on any thread.
+pub fn app_name(id: &str) -> Option<String> {
+    let url = NSWorkspace::sharedWorkspace()
+        .URLForApplicationWithBundleIdentifier(&NSString::from_str(id))?;
+    let name = NSFileManager::defaultManager().displayNameAtPath(&*url.path()?).to_string();
+    Some(name.strip_suffix(".app").unwrap_or(&name).to_owned())
+}
+
+/// Opens a file or a folder with its default application.
+pub fn open_file(path: &Path) -> bool {
+    NSWorkspace::sharedWorkspace().openURL(&drag::file_url(path))
+}
+
+/// Shows the page of System Settings where the user can allow this.
+pub fn open_permission(permission: Permission) -> bool {
+    let page = match permission {
+        Permission::Clipboard => "Privacy_Pasteboard",
+    };
+    open_link(&format!(
+        "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{page}"
+    ))
+}
+
+pub fn open_link(link: &str) -> bool {
+    NSURL::URLWithString(&NSString::from_str(link))
+        .is_some_and(|url| NSWorkspace::sharedWorkspace().openURL(&url))
+}
+
+pub fn backdrop_kind() -> BackdropKind {
+    if NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceTransparency() {
+        return BackdropKind::None;
+    }
+    FORCED_BACKDROP.get().unwrap_or_else(backdrop::detect)
+}
+
+pub fn set_backdrop(window: &slint::Window, backdrop: Option<Backdrop>) {
+    if let Some(host) = window::find(window) {
+        host.set_backdrop(backdrop);
+    }
+}
+
+pub fn reduce_motion() -> bool {
+    NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+}
+
+/// Calls back when displays are added, removed, moved or rescaled.
+pub fn on_display_change(callback: impl Fn() + 'static) {
+    let block = RcBlock::new(move |_: NonNull<NSNotification>| callback());
+    // SAFETY: AppKit posts this notification on the main thread, where the callback was made.
+    let observer = unsafe {
+        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+            Some(NSApplicationDidChangeScreenParametersNotification),
+            None,
+            None,
+            &block,
+        )
+    };
+    // The observer is needed for as long as the application runs.
+    std::mem::forget(observer);
+}

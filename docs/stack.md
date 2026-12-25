@@ -1,0 +1,67 @@
+# Stack and services
+
+## Choice
+
+| Layer | Choice | Reason |
+|---|---|---|
+| Language | Rust, stable | No garbage collector or runtime, one core for three systems |
+| UI | [Slint](https://slint.dev) 1.19+ | Compiled UI, redraws only on change, partial repaint |
+| Renderer | Slint software renderer first | No GPU context held at idle. Confirmed or replaced by the M0 measurements |
+| Window layer | Our own thin crate per OS | Top-edge panels need window levels, no-activate behaviour and layer-shell |
+| macOS | `objc2` crates with `block2`, `dispatch2`, `libc` | Direct system framework access |
+| Windows | `windows` crate with `windows-core`, `windows-future` | Official Microsoft bindings |
+| Linux | `zbus`, `pipewire`, Wayland and X11 clients | D-Bus, audio, layer-shell |
+| Settings | TOML file, `serde` and `toml` | Readable, easy to keep in dotfiles |
+| Media helper messages (macOS) | `serde_json`, `base64` | The helper sends JSON with encoded artwork |
+| Clipboard storage | SQLite through `rusqlite`, `png` for pictures | Search and retention without loading history into memory |
+| Localization | Translations built into Slint, gettext `.po` files | No extra dependency, handles Russian plurals, compiled into the program |
+
+Slint 1.19.1 requires Rust 1.95 or newer; that sets our minimum version.
+
+## Why this UI
+
+| Option | Verdict |
+|---|---|
+| Slint | **Chosen.** One UI, small runtime, a CPU renderer that avoids the GPU driver's memory |
+| Fully native UI on each OS | Potentially lowest footprint, but the interface is written and tested three times |
+| egui, iced | Good toolkits, but typically GPU-backed, which adds driver memory for a mostly static panel |
+| Own renderer | Would mean building text input, accessibility and layout ourselves |
+| Electron, Tauri | A web engine is out of proportion for a tray utility |
+
+We found no controlled benchmark that compares these toolkits at idle. The choice is a reasoned hypothesis, and M0 tests it against the [budgets](performance.md).
+
+Known renderer limits: the software renderer has no backdrop blur, so any blur must come from the OS window. Large animated areas cost CPU, so M0 measures animation at 2x scale.
+
+## Dependency rules
+
+- Prefer the standard library or a small direct binding over a large crate.
+- Turn default features off and enable only what is used.
+- Allowed licences: anything compatible with GPL-3.0, such as MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, MPL-2.0, LGPL and GPL-3.0. Not allowed: GPL-2.0-only and source-available licences.
+- Libraries only. Do not copy or translate code from other applications, whatever their licence.
+- `cargo-deny` checks licences and advisories in CI.
+
+## Licences that need an action
+
+| Component | Licence | What we must do |
+|---|---|---|
+| Slint | GPL-3.0 option | Publish the source of every released build. Credit Slint in `THIRD-PARTY.md` |
+| MediaRemote adapter (macOS) | BSD-3-Clause | Ship its copyright notice in `THIRD-PARTY.md` |
+
+## External services
+
+| Service | Purpose | Paid | Key |
+|---|---|---|---|
+| GitHub Actions and Releases | CI, downloads | Free for public repositories | none |
+| Claude Code, Codex, Antigravity CLI | [AI plan limits](ai-limits.md), read through the user's own installed tool | The user's plan | none, NimbTray never sees the sign-in |
+| Apple `networkQuality` | Speed test on macOS | no | none |
+| Homebrew tap (own) | macOS install | no | none |
+| winget | Windows install | no | later |
+| Apple Developer Program | Signing and notarization | $99 per year | **not used for now** |
+
+## Supported systems
+
+| OS | Minimum | Notes |
+|---|---|---|
+| macOS | 14.0 | Apple Silicon is tested. Intel is built, not tested |
+| Windows | 11 | Windows 10 22H2 is best effort. Beta until tested widely |
+| Linux | KDE Plasma 6, wlroots compositors, X11 | GNOME Wayland does not support layer-shell, fallback planned |

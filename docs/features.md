@@ -1,0 +1,57 @@
+# Features and platform feasibility
+
+Status: **early development**. Music, master volume, built-in display brightness, battery, processor, memory, AI limits of ChatGPT and Gemini, clipboard history, shelf and notes work in the panel on macOS, checked on one M2 MacBook Air. Claude limits are still being verified. Everything else in the table is design. Windows code is type-checked but has not been run. Behaviour of each module is in the [functional specification](functional-spec.md).
+
+Legend: ✅ public API, expected to work · ⚠️ works with limits, a private API or only on some hardware · ❌ not planned, the OS offers no reasonable way
+
+## Core (0.1)
+
+| Feature | macOS | Windows | Linux (0.5) | Permission |
+|---|---|---|---|---|
+| Shell: island, hidden, wide | ✅ AppKit window | ✅ Win32 window | ⚠️ layer-shell; GNOME Wayland needs a fallback | none |
+| Open by hover, click, hotkey | ✅ | ✅ | ⚠️ Wayland hotkeys go through a portal | none |
+| Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS | none |
+| Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire | none |
+| Built-in display brightness | ⚠️ private DisplayServices | ⚠️ WMI, laptops only | ✅ logind | none |
+| External display brightness | ⚠️ DDC/CI through a private API | ⚠️ DDC/CI, if the monitor supports it | ⚠️ DDC/CI over i2c | i2c access on Linux |
+| Timer and stopwatch | ✅ | ✅ | ✅ | notifications |
+| Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
+| Autostart | ✅ SMAppService | ✅ Run key | ✅ XDG autostart | none |
+| Keep awake | ✅ IOKit power assertion, lid open | ✅ | ✅ | none |
+| [AI plan limits](ai-limits.md): Claude, ChatGPT, Gemini | ⚠️ needs each service's own tool, signed in | ⚠️ same, not tried | ⚠️ same, not tried | none expected |
+
+## System and sound (0.2)
+
+| Feature | macOS | Windows | Linux (0.5) | Permission |
+|---|---|---|---|---|
+| CPU, memory, disk, network | ✅ | ✅ | ✅ | none |
+| Temperatures | ⚠️ private sensors, best effort | ❌ no driver-free API that covers most PCs | ✅ hwmon | none |
+| Internet speed test | ✅ built-in `networkQuality` | ⚠️ provider not chosen | ⚠️ provider not chosen | none |
+| Per-app volume | ⚠️ Core Audio process taps, gated to 14.4+ | ✅ audio sessions | ✅ PipeWire | system audio recording on macOS |
+| Output switcher | ✅ | ⚠️ undocumented policy interface | ✅ | none |
+
+macOS has no simple per-app volume setting. The module captures an app's audio, mutes the original and plays it back at a new level. It therefore costs CPU while active, and starts only for apps whose level is not 100%.
+
+## Clipboard, shelf, notes (0.3)
+
+| Feature | macOS | Windows | Linux (0.5) | Permission |
+|---|---|---|---|---|
+| Clipboard history: text, images, files | ⚠️ no change event, needs a slow poll | ✅ clipboard listener | ⚠️ depends on the compositor | possible paste prompt on macOS |
+| Paste as plain text | ✅ | ✅ | ⚠️ copy only on most Wayland desktops | Accessibility on macOS |
+| Shelf: drop files in | ✅ | ✅ | ✅ | none |
+| Shelf: drag files out | ✅ native drag source | ✅ native drag source | ⚠️ | none |
+| Notes with autosave | ✅ | ✅ | ✅ | none |
+
+## Windows, capture, search (0.4)
+
+| Feature | macOS | Windows | Linux (0.5) | Permission |
+|---|---|---|---|---|
+| Window layouts | ✅ Accessibility API | ✅ Win32 | ⚠️ X11 only, ❌ on Wayland | Accessibility on macOS |
+| Screenshot: area, window, screen | ✅ ScreenCaptureKit | ✅ Windows Graphics Capture | ⚠️ desktop portal | Screen Recording on macOS |
+| Launcher: apps, calculator, commands | ✅ | ✅ | ✅ | none |
+
+v1 screenshots save to a file or the clipboard, with a simple crop. An annotation editor comes later.
+
+## Module contract
+
+Every module can be switched off in settings. A disabled module holds no OS subscriptions, threads, timers or child processes. Default set: Core only. The rest is offered on first launch.

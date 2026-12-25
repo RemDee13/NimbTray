@@ -1,0 +1,368 @@
+// How much of each AI plan is left.
+
+import { Theme } from "theme.slint";
+import { Icons, PressScope, TextButton } from "controls.slint";
+
+export enum ServiceKind { claude, chat-gpt, gemini }
+
+export enum LimitsProblem { none, not-installed, signed-out, too-old, failed }
+
+export struct LimitWindow {
+    // What the limit covers, when that is not the whole plan.
+    scope: string,
+    // In minutes. 0 is unknown.
+    length: int,
+    used: float,
+    // False when the limit has started over since the reading.
+    current: bool,
+    // Minutes until the reset, or -1.
+    reset: int,
+    // Share that even use would have reached by now, or -1.
+    even: float,
+    // Minutes until the limit runs out, or -1 when it lasts until the reset.
+    runs-out: int,
+}
+
+export struct ServiceCard {
+    kind: ServiceKind,
+    plan: string,
+    windows: [LimitWindow],
+    // Minutes since the reading, or -1 when there is none.
+    age: int,
+    busy: bool,
+    problem: LimitsProblem,
+}
+
+// The tightest limit of a service.
+export struct ServiceBrief {
+    kind: ServiceKind,
+    used: float,
+    warning: bool,
+}
+
+export global Limits {
+    in property <bool> enabled;
+    in property <bool> show-used;
+    in property <[ServiceCard]> cards;
+    in property <[ServiceBrief]> briefs;
+    // The card whose command was just copied, or -1.
+    in property <int> copied: -1;
+    callback refresh();
+    callback copy-command(int);
+    // Opens the settings of this module.
+    callback set-up();
+
+    public pure function name(kind: ServiceKind) -> string {
+        kind == ServiceKind.claude ? "Claude" : kind == ServiceKind.chat-gpt ? "ChatGPT" : "Gemini"
+    }
+    public pure function tool(kind: ServiceKind) -> string {
+        kind == ServiceKind.claude ? "Claude Code" : kind == ServiceKind.chat-gpt ? "Codex" : "Antigravity"
+    }
+    public pure function share(used: float) -> float {
+        clamp(root.show-used ? used : 1 - used, 0, 1)
+    }
+    public pure function percent(used: float) -> string {
+        round(root.share(used) * 100) + "%"
+    }
+    public pure function span(minutes: int) -> string {
+        if (minutes < 60) {
+            return @tr("{} min", minutes);
+        }
+        if (minutes < 1440) {
+            return mod(minutes, 60) == 0 ? @tr("{} h", floor(minutes / 60))
+                : @tr("{} h {} min", floor(minutes / 60), mod(minutes, 60));
+        }
+        mod(minutes, 1440) < 60 ? @tr("{} d", floor(minutes / 1440))
+            : @tr("{} d {} h", floor(minutes / 1440), floor(mod(minutes, 1440) / 60))
+    }
+    // One unit is enough for the age.
+    public pure function age(minutes: int) -> string {
+        if (minutes < 1) {
+            return @tr("now");
+        }
+        @tr("{} ago", minutes < 60 ? @tr("{} min", minutes)
+            : minutes < 2880 ? @tr("{} h", floor(minutes / 60)) : @tr("{} d", floor(minutes / 1440)))
+    }
+    public pure function window-name(window: LimitWindow) -> string {
+        if (window.length == 0) {
+            return window.scope;
+        }
+        if (window.scope == "") {
+            return root.length-name(window.length);
+        }
+        window.scope + ", " + root.length-name(window.length)
+    }
+    pure function length-name(minutes: int) -> string {
+        minutes == 10080 ? @tr("week") : minutes == 1440 ? @tr("day") : root.span(minutes)
+    }
+}
+
+component Bar inherits Rectangle {
+    in property <float> share;
+    // Where even use would be, or -1.
+    in property <float> mark: -1;
+    in property <bool> warning;
+    in property <length> thickness: 6px;
+    height: root.mark >= 0 ? root.thickness + 8px : root.thickness;
+    Rectangle {
+        height: root.thickness;
+        border-radius: self.height / 2;
+        background: Theme.text.with-alpha(0.14);
+        clip: true;
+        Rectangle {
+            x: 0;
+            width: parent.width * clamp(root.share, 0, 1);
+            border-radius: parent.border-radius;
+            background: root.warning ? Theme.accent : Theme.text.with-alpha(0.7);
+        }
+    }
+    if root.mark >= 0: Rectangle {
+        x: clamp(root.width * root.mark - 1px, 0px, root.width - 2px);
+        width: 2px;
+        border-radius: 1px;
+        background: Theme.text;
+    }
+}
+
+component Small inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+component WindowRow inherits VerticalLayout {
+    in property <LimitWindow> window;
+    private property <string> name: Limits.window-name(root.window);
+    private property <string> kind: Limits.show-used ? @tr("used") : @tr("left");
+    private property <bool> used-up: root.window.current && root.window.used >= 0.995;
+    private property <bool> paced: root.window.current && root.window.even >= 0;
+    private property <bool> warning: root.used-up || (root.paced && root.window.runs-out >= 0);
+    spacing: 3px;
+    accessible-role: progress-indicator;
+    accessible-label: root.name;
+    accessible-value: root.window.current ? Limits.percent(root.window.used) + " " + root.kind : "";
+
+    HorizontalLayout {
+        spacing: 5px;
+        Text {
+            text: root.window.current ? Limits.percent(root.window.used) : "–";
+            color: Theme.text;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        if root.window.current: Text {
+            text: root.kind;
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: bottom;
+            // Sits on the same line as the number.
+            height: 20px;
+            overflow: elide;
+            min-width: 0;
+        }
+        Text {
+            text: root.name;
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: bottom;
+            horizontal-alignment: right;
+            height: 20px;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+    }
+    Bar {
+        share: root.window.current ? Limits.share(root.window.used) : 0;
+        mark: root.paced ? Limits.share(root.window.even) : -1;
+        warning: root.warning;
+    }
+    if root.window.current && root.window.reset >= 0: Small {
+        text: @tr("Resets in {}", Limits.span(root.window.reset));
+    }
+    if root.used-up: Small { text: @tr("Used up"); color: Theme.accent; }
+    if !root.used-up && root.paced: Small {
+        text: root.warning ? @tr("Runs out in {}", Limits.span(root.window.runs-out)) : @tr("Lasts until the reset");
+        color: root.warning ? Theme.accent : Theme.muted;
+    }
+}
+
+component Card inherits Rectangle {
+    in property <ServiceCard> card;
+    in property <bool> copied;
+    callback copy-command();
+
+    private property <string> tool: Limits.tool(root.card.kind);
+    private property <LimitsProblem> problem: root.card.problem;
+    private property <string> action:
+        root.problem == LimitsProblem.none || root.problem == LimitsProblem.too-old ? ""
+        : root.problem == LimitsProblem.not-installed ? @tr("Set up")
+        : root.problem == LimitsProblem.signed-out ? (root.copied ? @tr("Copied") : @tr("Copy the command"))
+        : @tr("Try again");
+
+    border-radius: Theme.inner-radius;
+    background: Theme.trough;
+    accessible-role: groupbox;
+    accessible-label: Limits.name(root.card.kind);
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: Limits.name(root.card.kind);
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            Text {
+                text: root.card.plan;
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+                min-width: 0;
+            }
+            Text {
+                text: root.card.busy ? @tr("Reading…") : root.card.age >= 0 ? Limits.age(root.card.age) : "";
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+                min-width: 0;
+            }
+        }
+        for window in root.card.windows: WindowRow { window: window; }
+        if root.problem != LimitsProblem.none: Small {
+            color: Theme.text;
+            text: root.problem == LimitsProblem.not-installed ? @tr("No {}", root.tool)
+                : root.problem == LimitsProblem.signed-out ? @tr("Sign in to {}", root.tool)
+                : root.problem == LimitsProblem.too-old ? @tr("Update {}", root.tool)
+                : @tr("No answer");
+        }
+        if root.action != "": HorizontalLayout {
+            alignment: start;
+            TextButton {
+                label: root.action;
+                clicked => {
+                    if (root.problem == LimitsProblem.not-installed) {
+                        Limits.set-up();
+                    } else if (root.problem == LimitsProblem.signed-out) {
+                        root.copy-command();
+                    } else {
+                        Limits.refresh();
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component LimitsPage inherits VerticalLayout {
+    private property <int> count: Limits.cards.length;
+    private property <bool> side-by-side: self.width >= root.count * 180px;
+    spacing: 8px;
+
+    Rectangle {
+        vertical-stretch: 1;
+        clip: true;
+        border-radius: Theme.inner-radius;
+        if root.count == 0: VerticalLayout {
+            alignment: center;
+            spacing: 8px;
+            Text {
+                text: @tr("Every service is off");
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                alignment: center;
+                TextButton { label: @tr("Set up"); clicked => { Limits.set-up(); } }
+            }
+        }
+        if root.count > 0 && root.side-by-side: Flickable {
+            width: 100%;
+            height: 100%;
+            content-height: max(row.preferred-height, self.height);
+            row := HorizontalLayout {
+                spacing: 8px;
+                for card[index] in Limits.cards: Card {
+                    // Equal widths, whatever the cards say.
+                    preferred-width: 100px;
+                    horizontal-stretch: 1;
+                    card: card;
+                    copied: Limits.copied == index;
+                    copy-command => { Limits.copy-command(index); }
+                }
+            }
+        }
+        if root.count > 0 && !root.side-by-side: Flickable {
+            width: 100%;
+            height: 100%;
+            content-height: column.preferred-height;
+            column := VerticalLayout {
+                spacing: 8px;
+                for card[index] in Limits.cards: Card {
+                    card: card;
+                    copied: Limits.copied == index;
+                    copy-command => { Limits.copy-command(index); }
+                }
+            }
+        }
+    }
+    if root.count > 0: HorizontalLayout {
+        alignment: end;
+        TextButton {
+            icon: Icons.refresh;
+            label: @tr("Refresh");
+            clicked => { Limits.refresh(); }
+        }
+    }
+}
+
+// The tightest limit of each service, for the home page.
+export component LimitsRow inherits HorizontalLayout {
+    in property <bool> compact;
+    callback picked();
+    private property <length> text-size: root.compact ? 12px : 13px;
+    spacing: root.compact ? 8px : 14px;
+    for brief in Limits.briefs: Rectangle {
+        private property <string> percent: Limits.percent(brief.used);
+        height: 34px;
+        preferred-width: 80px;
+        min-width: 0;
+        horizontal-stretch: 1;
+        border-radius: 8px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        accessible-role: button;
+        accessible-label: Limits.name(brief.kind);
+        accessible-value: self.percent + " " + (Limits.show-used ? @tr("used") : @tr("left"));
+        accessible-action-default => { root.picked(); }
+        VerticalLayout {
+            alignment: center;
+            spacing: 5px;
+            padding-left: root.compact ? 2px : 4px;
+            padding-right: self.padding-left;
+            HorizontalLayout {
+                spacing: 5px;
+                Text {
+                    text: Limits.name(brief.kind);
+                    color: Theme.muted;
+                    font-size: root.text-size;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                    min-width: 0;
+                }
+                Text { text: percent; color: Theme.text; font-size: root.text-size; font-weight: 600; }
+            }
+            Bar { share: Limits.share(brief.used); warning: brief.warning; thickness: 4px; }
+        }
+        scope := PressScope { pressed => { root.picked(); } }
+    }
+}

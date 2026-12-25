@@ -1,0 +1,310 @@
+import { Theme } from "theme.slint";
+
+// Icon outlines on a 24 by 24 grid.
+export global Icons {
+    out property <string> play: "M8 5.5 V18.5 L19 12 Z";
+    out property <string> pause: "M7 5.5 H10.4 V18.5 H7 Z M13.6 5.5 H17 V18.5 H13.6 Z";
+    out property <string> previous: "M6 6 H8 V18 H6 Z M19 6 V18 L9.5 12 Z";
+    out property <string> next: "M16 6 H18 V18 H16 Z M5 6 V18 L14.5 12 Z";
+    out property <string> speaker: "M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z M14.5 8.6 A4.6 4.6 0 0 1 14.5 15.4 L13.6 14.3 A3.2 3.2 0 0 0 13.6 9.7 Z M17 6 A8.2 8.2 0 0 1 17 18 L16 16.9 A6.7 6.7 0 0 0 16 7.1 Z";
+    out property <string> sun: "M12 8 A4 4 0 0 1 12 16 A4 4 0 0 1 12 8 Z M11.2 3 H12.8 V6 H11.2 Z M11.2 18 H12.8 V21 H11.2 Z M3 11.2 H6 V12.8 H3 Z M18 11.2 H21 V12.8 H18 Z M5.1 6.2 L6.2 5.1 L8.3 7.2 L7.2 8.3 Z M15.7 16.8 L16.8 15.7 L18.9 17.8 L17.8 18.9 Z M17.8 5.1 L18.9 6.2 L16.8 8.3 L15.7 7.2 Z M7.2 15.7 L8.3 16.8 L6.2 18.9 L5.1 17.8 Z";
+    out property <string> gear: "M10.6 3 H13.4 L13.9 5.4 A7 7 0 0 1 15.7 6.45 L18 5.7 L19.4 8.1 L17.6 9.75 A7 7 0 0 1 17.6 11.85 V12.15 A7 7 0 0 1 17.6 14.25 L19.4 15.9 L18 18.3 L15.7 17.55 A7 7 0 0 1 13.9 18.6 L13.4 21 H10.6 L10.1 18.6 A7 7 0 0 1 8.3 17.55 L6 18.3 L4.6 15.9 L6.4 14.25 A7 7 0 0 1 6.4 9.75 L4.6 8.1 L6 5.7 L8.3 6.45 A7 7 0 0 1 10.1 5.4 Z M12 8.6 A3.4 3.4 0 1 0 12 15.4 A3.4 3.4 0 1 0 12 8.6 Z";
+    out property <string> home: "M12 4 L20 11 V20 H14 V14.5 H10 V20 H4 V11 Z";
+    out property <string> clipboard: "M6 5 H8.5 V6.5 H7.5 V19.5 H16.5 V6.5 H15.5 V5 H18 V21 H6 Z M9.5 3.5 H14.5 V7.5 H9.5 Z M9.5 10.5 H14.5 V12 H9.5 Z M9.5 13.8 H14.5 V15.3 H9.5 Z";
+    out property <string> tray: "M4 13 H9 A3 3 0 0 0 15 13 H20 V20 H4 Z M11.2 3.5 H12.8 V8 H15.5 L12 11.5 L8.5 8 H11.2 Z";
+    out property <string> page: "M5 4 H19 V15 L14 20 H5 Z M6.5 5.5 V18.5 H13 V14 H17.5 V5.5 Z M8.5 8.3 H15.5 V9.7 H8.5 Z M8.5 11.3 H11.5 V12.7 H8.5 Z";
+    out property <string> gauge: "M4.64 17.25 A8.5 8.5 0 1 1 19.36 17.25 L17.98 16.45 A6.9 6.9 0 1 0 6.02 16.45 Z M10.7 12.4 L16 8.4 L13.1 14.3 A1.6 1.6 0 0 1 10.7 12.4 Z";
+    out property <string> refresh: "M17.3 6.7 A7.5 7.5 0 1 0 19.43 13 H17.92 A6 6 0 1 1 16.24 7.76 L13.8 10.2 H20 V4 Z";
+    out property <string> pin: "M9 3.5 H15 V5 L14.3 5.6 V10.2 L17 13 V14.5 H12.8 V20.5 H11.2 V14.5 H7 V13 L9.7 10.2 V5.6 L9 5 Z";
+    out property <string> bin: "M9.5 3.5 H14.5 V5 H19 V6.6 H5 V5 H9.5 Z M6.3 8 H17.7 L16.9 20.5 H7.1 Z M9.6 10 L9.9 18.5 H11.2 L11 10 Z M13 10 L12.8 18.5 H14.1 L14.4 10 Z";
+    out property <string> check: "M5 12.6 L6.2 11.4 L10 15.1 L17.9 7.2 L19.1 8.4 L10 17.5 Z";
+    out property <string> cross: "M6.4 5.3 L12 10.9 L17.6 5.3 L18.7 6.4 L13.1 12 L18.7 17.6 L17.6 18.7 L12 13.1 L6.4 18.7 L5.3 17.6 L10.9 12 L5.3 6.4 Z";
+    out property <string> plus: "M11.2 5 H12.8 V11.2 H19 V12.8 H12.8 V19 H11.2 V12.8 H5 V11.2 H11.2 Z";
+    out property <string> lens: "M10.5 4 A6.5 6.5 0 1 1 10.5 17 A6.5 6.5 0 1 1 10.5 4 Z M10.5 5.6 A4.9 4.9 0 1 0 10.5 15.4 A4.9 4.9 0 1 0 10.5 5.6 Z M15.1 16.2 L16.2 15.1 L20.5 19.4 L19.4 20.5 Z";
+    out property <string> file: "M6 3.5 H14 L18 7.5 V20.5 H6 Z M13 5 V8.5 H16.5 Z";
+    out property <string> folder: "M3.5 6 H9.5 L11.5 8 H20.5 V19 H3.5 Z";
+    out property <string> link: "M10 7.5 H7.5 A4.5 4.5 0 0 0 7.5 16.5 H10 V15 H7.5 A3 3 0 0 1 7.5 9 H10 Z M14 7.5 H16.5 A4.5 4.5 0 0 1 16.5 16.5 H14 V15 H16.5 A3 3 0 0 0 16.5 9 H14 Z M8.5 11.2 H15.5 V12.8 H8.5 Z";
+    out property <string> lines: "M4.5 6 H19.5 V7.6 H4.5 Z M4.5 11.2 H19.5 V12.8 H4.5 Z M4.5 16.4 H13.5 V18 H4.5 Z";
+    out property <string> picture: "M4 5 H20 V19 H4 Z M5.5 6.5 V15.5 L9.5 11.5 L13 15 L15.5 12.5 L18.5 15.5 V6.5 Z M15.5 8 A1.2 1.2 0 1 1 15.5 10.4 A1.2 1.2 0 1 1 15.5 8 Z";
+    out property <string> copy: "M8 3.5 H19.5 V15 H8 Z M9.5 5 V13.5 H18 V5 Z M4.5 8 H6.5 V17.5 H16 V19.5 H4.5 Z";
+    out property <string> power: "M11.2 4 H12.8 V12.5 H11.2 Z M7.18 7.25 A7.5 7.5 0 1 0 16.82 7.25 L15.86 8.4 A6 6 0 1 1 8.14 8.4 Z";
+    out property <string> note: "M9 5.5 L18.5 3.8 V15.6 A2.9 2.5 0 1 1 16.9 13.4 V8 L10.6 9.1 V17.6 A2.9 2.5 0 1 1 9 15.4 Z";
+}
+
+export component Icon inherits Path {
+    in property <color> tone: Theme.text;
+    width: 20px;
+    height: 20px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: root.tone;
+    fill-rule: evenodd;
+}
+
+// Pointer and keyboard activation for custom controls.
+export component PressScope inherits FocusScope {
+    callback pressed();
+    focus-on-click: false;
+    key-pressed(event) => {
+        if (event.text == " " || event.text == Key.Return) {
+            root.pressed();
+            return accept;
+        }
+        reject
+    }
+    TouchArea { clicked => { root.pressed(); } }
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> prominent;
+    // For rows, where a full button would be too heavy.
+    in property <bool> small;
+    in property <color> tone: Theme.text;
+    callback clicked();
+
+    width: root.prominent ? 40px : root.small ? 26px : 32px;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: touch.pressed ? Theme.level : touch.has-hover || root.prominent ? Theme.trough : transparent;
+    animate background { duration: 120ms; }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    Icon {
+        commands: root.icon;
+        tone: root.tone;
+        width: root.small ? 16px : 20px;
+        height: self.width;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component TextButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    // For the single step that a page asks for.
+    in property <bool> prominent;
+    callback clicked();
+
+    height: 32px;
+    border-radius: 10px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.prominent ? Theme.accent : Theme.trough;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding-left: root.icon == "" ? 14px : 10px;
+        padding-right: 14px;
+        spacing: 6px;
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Icon { commands: root.icon; width: 16px; height: 16px; }
+        }
+        Text {
+            text: root.label;
+            color: !root.prominent ? Theme.text : Theme.dark ? #1d1608 : #ffffff;
+            font-size: 13px;
+            font-weight: root.prominent ? 600 : 400;
+            vertical-alignment: center;
+            overflow: elide;
+            min-width: 0;
+        }
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
+// Text fields in the panel share the keyboard with the user's application.
+export global Typing {
+    // A field was picked, so the window has to receive keys.
+    callback started();
+}
+
+export component Line inherits TextInput {
+    single-line: true;
+    color: Theme.text;
+    font-size: 13px;
+    vertical-alignment: center;
+    selection-background-color: Theme.accent.with-alpha(0.35);
+    selection-foreground-color: Theme.text;
+    changed has-focus => {
+        if (self.has-focus) {
+            Typing.started();
+        }
+    }
+}
+
+// A bar that fills like a glass. The whole surface is the handle.
+export component Level inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in-out property <float> value;
+    out property <bool> held: touch.pressed;
+    callback edited(float);
+
+    private property <int> percent: round(root.value * 100);
+
+    height: 44px;
+    min-width: 150px;
+    horizontal-stretch: 1;
+    border-radius: Theme.inner-radius;
+    background: Theme.trough;
+    clip: true;
+
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.percent;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-value-step: 5;
+
+    function change(x: length) {
+        root.value = clamp(x / root.width, 0, 1);
+        root.edited(root.value);
+    }
+
+    Rectangle {
+        x: 0;
+        width: root.width * root.value;
+        background: Theme.level;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 14px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.icon; }
+        }
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0;
+        }
+        Text {
+            text: root.percent;
+            color: Theme.muted;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            width: 26px;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.change(self.mouse-x);
+            }
+        }
+        moved => { root.change(self.mouse-x); }
+        scroll-event(event) => {
+            root.change(root.width * (root.value + event.delta-y / 600px));
+            accept
+        }
+    }
+}
+
+// A number with its name beside it. No box: the number is the shape.
+export component Reading inherits HorizontalLayout {
+    in property <string> value;
+    in property <string> label;
+    // For the row that is shared with the page tabs.
+    in property <bool> small;
+    spacing: root.small ? 6px : 8px;
+    Text {
+        text: root.value;
+        color: Theme.text;
+        font-size: root.small ? 16px : 22px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    Text {
+        text: root.label;
+        color: Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+        min-width: 0;
+    }
+}
+
+// One choice out of a few short ones.
+export component Segments inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current;
+    callback picked(int);
+
+    height: 32px;
+    border-radius: 10px;
+    background: Theme.trough;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for option[index] in root.options: Rectangle {
+            border-radius: 7px;
+            border-width: focus.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            background: root.current == index ? Theme.level : transparent;
+            accessible-role: radio-button;
+            accessible-label: option;
+            accessible-checkable: true;
+            accessible-checked: root.current == index;
+            accessible-action-default => { root.picked(index); }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                Text {
+                    text: option;
+                    color: root.current == index ? Theme.text : Theme.muted;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                    min-width: 0;
+                }
+            }
+            focus := PressScope { pressed => { root.picked(index); } }
+        }
+    }
+}
+
+export component Switch inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    callback toggled(bool);
+
+    width: 40px;
+    height: 24px;
+    border-radius: 12px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.text;
+    background: root.checked ? Theme.accent : Theme.level;
+    animate background { duration: 140ms; }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(!root.checked); }
+
+    Rectangle {
+        x: root.checked ? root.width - self.width - 3px : 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.checked && Theme.dark ? #1d1608 : #ffffff;
+        animate x { duration: Theme.reduce-motion ? 0ms : 140ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    }
+    scope := PressScope { pressed => { root.toggled(!root.checked); } }
+}

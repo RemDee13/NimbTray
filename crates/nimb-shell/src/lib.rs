@@ -1,0 +1,77 @@
+//! Top-edge windows: placement, hover and system glass.
+//!
+//! macOS uses its own window host, because the panel must be transparent and must never
+//! take focus. Other systems use the window backend that comes with Slint.
+
+#[cfg(target_os = "macos")]
+#[path = "macos/mod.rs"]
+mod imp;
+#[cfg(not(target_os = "macos"))]
+#[path = "generic.rs"]
+mod imp;
+
+use std::path::PathBuf;
+
+pub use imp::{
+    TITLE_BAR, accept_drags, app_name, backdrop_kind, create_standard_window, file_icon, install,
+    on_display_change, on_event, open_file, open_link, open_permission, place, pointer_inside,
+    preferred_language, reduce_motion, set_backdrop, start_drag, take_keyboard, target_display,
+    thumbnail,
+};
+
+/// What happens to a window beyond the events that the interface handles itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Event {
+    /// The pointer is over the window or has left it.
+    Hover(bool),
+    /// The window started or stopped receiving keys.
+    Keyboard(bool),
+    /// Something is being dragged over the window, or no longer is.
+    DragOver(bool),
+    Dropped(Vec<DragItem>),
+}
+
+/// What the user can allow in the system settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Permission {
+    /// Reading what other applications copy.
+    Clipboard,
+}
+
+/// Something that moves between applications by drag and drop.
+#[derive(Clone, PartialEq, Eq)]
+pub enum DragItem {
+    File(PathBuf),
+    Link(String),
+    Text(String),
+}
+
+/// Shows only the kind, because names and texts are private.
+impl std::fmt::Debug for DragItem {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::File(_) => "File",
+            Self::Link(_) => "Link",
+            Self::Text(_) => "Text",
+        })
+    }
+}
+
+/// What the system can draw behind a transparent panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackdropKind {
+    /// Refracting glass.
+    Glass,
+    /// Plain blur.
+    Blur,
+    /// Nothing, so the interface must be opaque.
+    None,
+}
+
+/// Glass behind the visible part of a panel, measured from the top of its window.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Backdrop {
+    pub height: f64,
+    pub radius: f64,
+    pub dark: bool,
+}

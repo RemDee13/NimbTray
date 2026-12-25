@@ -1,0 +1,389 @@
+msgid ""
+msgstr ""
+"Language: xx\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "A module that is off uses no resources."
+msgstr "A module that is off uses no resources. lorem ipsum dol"
+
+msgid "About"
+msgstr "About lor"
+
+msgid "Appearance"
+msgstr "Appearance lore"
+
+msgid "Battery"
+msgstr "Battery lor"
+
+msgid "Brightness"
+msgstr "Brightness lore"
+
+msgid "Current track and playback buttons"
+msgstr "Current track and playback buttons lorem ipsum d"
+
+msgid "Day glass"
+msgstr "Day glass lor"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "Free software under the GNU GPL, version 3 or later. lorem ipsum dolor si"
+
+msgid "General"
+msgstr "General lor"
+
+msgid "Hidden"
+msgstr "Hidden lor"
+
+msgid "Ink"
+msgstr "Ink lor"
+
+msgid "Interface built with Slint."
+msgstr "Interface built with Slint. lorem ipsu"
+
+msgid "Island"
+msgstr "Island lor"
+
+msgid "Language"
+msgstr "Language lor"
+
+msgid "Memory"
+msgstr "Memory lor"
+
+msgid "Modules"
+msgstr "Modules lor"
+
+msgid "Music"
+msgstr "Music lor"
+
+msgid "Next track"
+msgstr "Next track lore"
+
+msgid "Night glass"
+msgstr "Night glass lore"
+
+msgid "NimbTray settings"
+msgstr "NimbTray settings lorem"
+
+msgid "Nothing playing"
+msgstr "Nothing playing lorem"
+
+msgid "On click"
+msgstr "On click lor"
+
+msgid "On hover"
+msgstr "On hover lor"
+
+msgid "Open the panel"
+msgstr "Open the panel lorem"
+
+msgid "Panel style"
+msgstr "Panel style lore"
+
+msgid "Paper"
+msgstr "Paper lor"
+
+msgid "Pause"
+msgstr "Pause lor"
+
+msgid "Play"
+msgstr "Play lor"
+
+msgid "Previous track"
+msgstr "Previous track lorem"
+
+msgid "Processor"
+msgstr "Processor lor"
+
+msgid "Processor and memory load, read only while the panel is open"
+msgstr "Processor and memory load, read only while the panel is open lorem ipsum dolor sit am"
+
+msgid "Quit NimbTray"
+msgstr "Quit NimbTray lorem"
+
+msgid "Same as system"
+msgstr "Same as system lorem"
+
+msgid "Settings"
+msgstr "Settings lor"
+
+msgid "Sound, brightness and battery"
+msgstr "Sound, brightness and battery lorem ipsum"
+
+msgid "System"
+msgstr "System lor"
+
+msgid "Theme"
+msgstr "Theme lor"
+
+msgid "Version {}"
+msgstr "Version {} lore"
+
+msgid "Volume"
+msgstr "Volume lor"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "Volume and screen levels, battery charge lorem ipsum dolo"
+
+msgid "Wide"
+msgstr "Wide lor"
+
+msgid "All modules are off"
+msgstr "All modules are off lorem i"
+
+msgid "Not available on this system"
+msgstr "Not available on this system lorem ipsum"
+
+msgid "Image, {} × {}"
+msgstr "Image, {} × {} lorem"
+
+msgid "Put on the shelf"
+msgstr "Put on the shelf lorem"
+
+msgid "Unpin"
+msgstr "Unpin l"
+
+msgid "Pin"
+msgstr "Pin l"
+
+msgid "Delete"
+msgstr "Delete lo"
+
+msgid "now"
+msgstr "now l"
+
+msgid "{} min"
+msgstr "{} min lo"
+
+msgid "{} h"
+msgstr "{} h l"
+
+msgid "{} d"
+msgstr "{} d l"
+
+msgid "Search what you copied"
+msgstr "Search what you copied lorem ip"
+
+msgid "Clear the search"
+msgstr "Clear the search lorem"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "The system does not allow reading the clipboard lorem ipsum dolor"
+
+msgid "Nothing found"
+msgstr "Nothing found lorem"
+
+msgid "Nothing copied yet"
+msgstr "Nothing copied yet lorem i"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "What you copy from now on appears here. Click an entry to copy it again. lorem ipsum dolor sit amet c"
+
+msgid "Copied"
+msgstr "Copied lo"
+
+msgid "Not found"
+msgstr "Not found lor"
+
+msgid "Take off the shelf"
+msgstr "Take off the shelf lorem i"
+
+msgid "Drop to keep it here"
+msgstr "Drop to keep it here lorem i"
+
+msgid "The shelf is empty"
+msgstr "The shelf is empty lorem i"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "Drag files, links or text to the top edge of the screen. Files stay in their folder. lorem ipsum dolor sit amet consec"
+
+msgid "Click to open, or drag to another window"
+msgstr "Click to open, or drag to another window lorem ipsum dol"
+
+msgid "Clear the shelf"
+msgstr "Clear the shelf lorem"
+
+msgid "New note"
+msgstr "New note lor"
+
+msgid "No notes yet"
+msgstr "No notes yet lore"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "Notes are saved as you type, on this computer only. lorem ipsum dolor si"
+
+msgid "Name of the note"
+msgstr "Name of the note lorem"
+
+msgid "Delete the note"
+msgstr "Delete the note lorem"
+
+msgid "Keep"
+msgstr "Keep l"
+
+msgid "Text of the note"
+msgstr "Text of the note lorem"
+
+msgid "Home"
+msgstr "Home l"
+
+msgid "Clipboard"
+msgstr "Clipboard lor"
+
+msgid "Shelf"
+msgstr "Shelf l"
+
+msgid "Notes"
+msgstr "Notes l"
+
+msgid "Clipboard history"
+msgstr "Clipboard history lorem"
+
+msgid "Keeps what you copy. The system may ask for permission to read the clipboard"
+msgstr "Keeps what you copy. The system may ask for permission to read the clipboard lorem ipsum dolor sit amet con"
+
+msgid "Files, links and texts to pick up later"
+msgstr "Files, links and texts to pick up later lorem ipsum dol"
+
+msgid "Short texts, saved as you type"
+msgstr "Short texts, saved as you type lorem ipsum"
+
+msgid "Privacy"
+msgstr "Privacy lo"
+
+msgid "The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept."
+msgstr "The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept. lorem ipsum dolor sit amet consectetur adipiscing elit"
+
+msgid "The history is off now. You can turn it on under Modules."
+msgstr "The history is off now. You can turn it on under Modules. lorem ipsum dolor sit"
+
+msgid "Forget entries after"
+msgstr "Forget entries after lorem i"
+
+msgid "1 day"
+msgstr "1 day l"
+
+msgid "7 days"
+msgstr "7 days lo"
+
+msgid "30 days"
+msgstr "30 days lo"
+
+msgid "Pinned entries stay until you delete them."
+msgstr "Pinned entries stay until you delete them. lorem ipsum dolo"
+
+msgid "Stored entries: {}"
+msgstr "Stored entries: {} lorem i"
+
+msgid "Clear the history"
+msgstr "Clear the history lorem"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "This deletes every entry, pinned ones too. It cannot be undone. lorem ipsum dolor sit ame"
+
+msgid "Allow"
+msgstr "Allow l"
+
+msgid "Allowed"
+msgstr "Allowed lo"
+
+msgid "Permissions"
+msgstr "Permissions lore"
+
+msgid "Allow reading the clipboard"
+msgstr "Allow reading the clipboard lorem ipsu"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "Press the button and choose Allow next to NimbTray. lorem ipsum dolor si"
+
+msgid "Reading the clipboard"
+msgstr "Reading the clipboard lorem ip"
+
+msgid "Needed for the clipboard history. Nothing is read while the history is off."
+msgstr "Needed for the clipboard history. Nothing is read while the history is off. lorem ipsum dolor sit amet co"
+
+msgid "The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."
+msgstr "The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this. lorem ipsum dolor sit amet consectetur adipiscing eli"
+
+msgid "AI limits"
+msgstr "AI limits lor"
+
+msgid "used"
+msgstr "used l"
+
+msgid "left"
+msgstr "left l"
+
+msgid "week"
+msgstr "week l"
+
+msgid "day"
+msgstr "day l"
+
+msgid "{} h {} min"
+msgstr "{} h {} min lore"
+
+msgid "{} d {} h"
+msgstr "{} d {} h lor"
+
+msgid "{} ago"
+msgstr "{} ago lo"
+
+msgid "Resets in {}"
+msgstr "Resets in {} lore"
+
+msgid "Used up"
+msgstr "Used up lo"
+
+msgid "Runs out in {}"
+msgstr "Runs out in {} lorem"
+
+msgid "Lasts until the reset"
+msgstr "Lasts until the reset lorem ip"
+
+msgid "Set up"
+msgstr "Set up lo"
+
+msgid "Copy the command"
+msgstr "Copy the command lorem "
+
+msgid "Try again"
+msgstr "Try again lor"
+
+msgid "Reading…"
+msgstr "Reading… lor"
+
+msgid "Every service is off"
+msgstr "Every service is off lorem i"
+
+msgid "Refresh"
+msgstr "Refresh lo"
+
+msgid "What is left of your Claude, ChatGPT and Gemini plans"
+msgstr "What is left of your Claude, ChatGPT and Gemini plans lorem ipsum dolor sit"
+
+msgid "Numbers show"
+msgstr "Numbers show lore"
+
+msgid "What is left"
+msgstr "What is left lore"
+
+msgid "What is used"
+msgstr "What is used lore"
+
+msgid "No {}"
+msgstr "No {} l"
+
+msgid "Sign in to {}"
+msgstr "Sign in to {} lorem"
+
+msgid "Update {}"
+msgstr "Update {} lor"
+
+msgid "No answer"
+msgstr "No answer lor"
+
+msgid "Through {}"
+msgstr "Through {} lor"
+
+msgid "Path, if it is not found"
+msgstr "Path, if it is not found lorem ips"
