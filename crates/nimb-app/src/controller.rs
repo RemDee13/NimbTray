@@ -21,7 +21,7 @@ use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 use crate::{
     modules::Modules,
     options::Options,
-    settings_window::{self, theme_kind},
+    settings_window::{self, gauge_kind, theme_kind},
 };
 
 const OPEN_DELAY: Duration = Duration::from_millis(80);
@@ -43,12 +43,14 @@ pub struct Controller {
     settings_window: RefCell<Option<SettingsWindow>>,
     data_dir: Option<PathBuf>,
     shift: f64,
-    pinned: bool,
+    keep_open: bool,
     /// Sample data is shown, so nothing on this computer is read or changed.
     demo: bool,
     open: Cell<bool>,
     over_rest: Cell<bool>,
     over_panel: Cell<bool>,
+    /// Opened by a press, so it stays until the next one.
+    held: Cell<bool>,
     /// Keys go to the panel, so it stays open without the pointer.
     typing: Cell<bool>,
     /// Something is being dragged over one of the windows.
@@ -81,11 +83,12 @@ impl Controller {
             settings_window: RefCell::default(),
             data_dir: options.data_dir.clone(),
             shift: options.shift,
-            pinned: options.open,
+            keep_open: options.keep_open,
             demo: options.demo,
             open: Cell::new(false),
             over_rest: Cell::new(false),
             over_panel: Cell::new(false),
+            held: Cell::new(false),
             typing: Cell::new(false),
             dragging: Cell::new(false),
             hover: Timer::default(),
@@ -97,7 +100,8 @@ impl Controller {
         this.rest.show()?;
         let weak = Rc::downgrade(&this);
         Timer::single_shot(MODULE_DELAY, move || with(&weak, |this| this.apply_modules()));
-        if options.open {
+        if options.open || options.keep_open {
+            this.held.set(true);
             this.set_open(true);
         }
         if let Some(page) = options.settings_page {
@@ -135,12 +139,20 @@ impl Controller {
         self.panel.global::<Limits>().on_set_up(on(|this| {
             this.leave_for_settings(Some(settings_window::LIMITS_PAGE));
         }));
+        self.panel.global::<Limits>().on_pick_used({
+            let weak = weak.clone();
+            move |used| {
+                with(&weak, |this| this.edit_settings(|settings| settings.limits.show_used = used));
+            }
+        });
         self.rest.on_pressed(on(|this| {
             this.hover.stop();
             // Touch input sends no hover, so there a second press has to close the panel.
             let by_click = this.settings.borrow().trigger == Trigger::Click;
             let toggle = by_click || !this.over_rest.get();
-            this.set_open(this.pinned || !(toggle && this.open.get()));
+            let open = !(toggle && this.open.get());
+            this.held.set(by_click && open);
+            this.set_open(open);
         }));
         nimb_shell::on_event(self.rest.window(), {
             let weak = weak.clone();
@@ -215,6 +227,16 @@ impl Controller {
                     self.panel.invoke_stop_typing();
                 }
             }
+            Event::PressedOutside => {
+                // Where presses are not visible, a press on the island looks the same. The
+                // island handles its own.
+                if !self.over_rest.get() {
+                    let weak = Rc::downgrade(self);
+                    // Later, because closing ends the watch that is reporting this.
+                    Timer::single_shot(Duration::ZERO, move || with(&weak, |this| this.dismiss()));
+                }
+                return;
+            }
             Event::DragOver(over) => {
                 self.set_dragging(over);
                 if over {
@@ -243,18 +265,17 @@ impl Controller {
 
     /// Closes the panel whatever the pointer does.
     fn dismiss(self: &Rc<Self>) {
-        if !self.pinned {
-            self.hover.stop();
-            self.set_open(false);
-        }
+        self.hover.stop();
+        self.over_panel.set(false);
+        self.set_open(false);
     }
 
     fn follow_pointer(self: &Rc<Self>) {
         let by_hover = self.settings.borrow().trigger == Trigger::Hover;
         // Resting on the edge keeps an open panel open, whatever opened it.
         let edge = self.over_rest.get() && (by_hover || self.open.get());
-        let busy = self.typing.get() || self.dragging.get();
-        let open = self.pinned || edge || busy || self.over_panel.get();
+        let busy = self.typing.get() || self.dragging.get() || self.held.get();
+        let open = edge || busy || self.over_panel.get();
         if open == self.open.get() {
             self.hover.stop();
             return;
@@ -267,6 +288,7 @@ impl Controller {
     }
 
     fn set_open(self: &Rc<Self>, open: bool) {
+        let open = open || self.keep_open;
         if self.open.replace(open) == open {
             return;
         }
@@ -280,9 +302,15 @@ impl Controller {
                 eprintln!("cannot show the panel: {error}");
                 return;
             }
+            // A panel that only follows the pointer must not take the keyboard for this.
+            if self.held.get() || nimb_shell::SEES_PRESSES {
+                nimb_shell::watch_presses(self.panel.window(), true);
+            }
             // Reading the closed height first gives the animation its starting point.
             self.panel.get_shape_height();
         } else {
+            self.held.set(false);
+            nimb_shell::watch_presses(self.panel.window(), false);
             self.panel.invoke_stop_typing();
             let weak = Rc::downgrade(self);
             self.hide.start(TimerMode::SingleShot, HIDE_DELAY, move || {
@@ -339,10 +367,8 @@ impl Controller {
     }
 
     fn leave_for_settings(self: &Rc<Self>, page: Option<i32>) {
-        if !self.pinned {
-            self.over_panel.set(false);
-            self.set_open(false);
-        }
+        self.over_panel.set(false);
+        self.set_open(false);
         self.open_settings(page);
     }
 
@@ -420,6 +446,9 @@ impl Controller {
     fn apply_settings(&self) {
         let settings = self.settings.borrow().clone();
         apply_language(settings.language);
+        let limits = self.panel.global::<Limits>();
+        limits.set_show_used(settings.limits.show_used);
+        limits.set_gauge(gauge_kind(settings.limits.gauge));
         self.apply_theme();
         self.place_rest();
         if self.open.get() {

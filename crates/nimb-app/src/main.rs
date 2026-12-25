@@ -10,6 +10,7 @@ mod notes;
 mod options;
 mod settings_window;
 mod shelf;
+mod usage;
 
 use std::{
     error::Error,

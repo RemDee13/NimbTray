@@ -2,12 +2,11 @@
 
 ## Next, in this order
 
-1. **Opening from the island.** A press on the camera cutout opens the panel, and the panel grows out of it. The island answers the pointer with a small movement. The panel stays open until a press outside, a second press or `Esc`. Opening by hover stays as an option. On Windows a small capsule at the top centre does the same.
-2. **Claude limits** compared with a signed-in Claude Code.
-3. **Keep awake:** switch, durations, time left, mark on the island, battery stop.
-4. **Readings:** disk, network and temperatures.
-5. **CI** for macOS and Windows, then a test build for the external Windows tester.
-6. **Version 0.1:** app icon, `THIRD-PARTY.md`, package, first release.
+1. **Opening from the island.** The panel grows out of the camera cutout, and the island answers the pointer with a small movement. On Windows a small capsule at the top centre does the same. Opening by a press and closing by a press outside are done on macOS.
+2. **Keep awake:** switch, durations, time left, mark on the island, battery stop.
+3. **Readings:** disk, network and temperatures.
+4. **CI** for macOS and Windows, then a test build for the external Windows tester.
+5. **Version 0.1:** app icon, `THIRD-PARTY.md`, package, first release.
 
 ## M0 spike
 
@@ -24,9 +23,13 @@
 
 - [x] AI limits: crate, data model, helper runner with timeouts ([specification](ai-limits.md))
 - [x] AI limits: ChatGPT plan through Codex, Gemini through Antigravity
-- [ ] AI limits: Claude. The code follows the documentation. Confirm it with a signed-in command-line tool
+- [x] AI limits: Claude, compared with a signed-in command-line tool
+- [x] AI limits: room for a third limit, left or used, choice of services, three gauges
 - [x] AI limits: check that NimbTray itself may read the Claude app's file
-- [x] AI limits: cards, states, pace mark, short view on the home page, settings
+- [x] AI limits: page, states, pace mark, short view on the home page, settings
+- [x] AI usage: amounts, current work, bars, models, projects, activity, from local logs
+- [x] A press on the island opens the panel, a press outside closes it
+- [x] New look for the panel and the settings: light instead of colours and cards
 - [ ] AI limits: value on the resting island, alert
 - [ ] AI limits: file activity trace, proof that no credential file is opened
 - [ ] AI limits: own JSON file, after the three services work

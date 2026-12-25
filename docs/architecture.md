@@ -13,7 +13,7 @@ flowchart TD
     A <--> D[(settings.toml)]
 ```
 
-One process and one UI thread. Module crates may own background threads that sleep until the system reports a change. On macOS the music module also runs one helper process. AI limits start short-lived helpers and stop them after the answer, and the speed test will do the same.
+One process and one UI thread. Module crates may own background threads that sleep until the system reports a change. On macOS the music module also runs one helper process. AI limits start short-lived helpers and stop them after the answer, and count usage on a thread that lives only while the page is in front, and the speed test will do the same.
 
 ## Workspace
 
@@ -27,7 +27,7 @@ crates/
   nimb-controls/   volume, outputs, brightness, battery, keep awake
   nimb-system/     processor, memory, disk, network, temperatures
   nimb-clipboard/  clipboard history, shelf and notes storage
-  nimb-limits/     AI plan limits, one file per service
+  nimb-limits/     AI plan limits, one file per service, and usage from local logs
 xtask/             developer tasks: measuring idle cost
 ```
 
@@ -75,8 +75,9 @@ Other systems use Slint's winit backend for now. That code is type-checked for W
 
 - Island: the visible window receives normal pointer-enter events.
 - Hidden: a transparent strip a few pixels tall at the top edge receives them. It is centred, not full width, so it does not block menus or window controls.
-- No global mouse hook in any mode.
-- The user can choose opening by click instead of hover.
+- A press on the island opens the panel. The user can choose opening by hover instead.
+- A panel opened by a press stays until a press outside, a second press or `Esc`. One opened by hover also closes when the pointer leaves.
+- Presses outside are watched only while the panel is open, and pointer movement is never watched. macOS reports them without a permission. Other systems show them only as a loss of the keyboard, so there a panel opened by a press takes the keyboard. That part has not been run.
 
 ## macOS media
 
@@ -92,7 +93,7 @@ Since macOS 15.4, regular apps cannot read "now playing" data directly. We use t
 | File | macOS | Windows | Linux |
 |---|---|---|---|
 | Settings | `~/Library/Application Support/NimbTray/` | `%APPDATA%\NimbTray\` | `$XDG_CONFIG_HOME/nimbtray/` |
-| `history.db`, `history-images/`, `notes/`, `shelf.txt` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
+| `history.db`, `history-images/`, `notes/`, `shelf.txt`, `ai-usage.bin` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
 
 Settings carry a `version` field and migrate forward. Files are written to a temporary file and renamed, so a crash cannot leave half a file.
 

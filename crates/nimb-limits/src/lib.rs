@@ -1,7 +1,8 @@
 //! How much of an AI plan is left, asked from the tool the user is already signed in to.
 //!
 //! Nothing here opens a file with credentials or talks to a service itself. A tool is started
-//! only on request, answers once and is stopped. The rules are in `docs/ai-limits.md`.
+//! only on request, answers once and is stopped. What was used on this computer is counted from
+//! the tools' own logs, in [`usage`]. The rules are in `docs/ai-limits.md`.
 
 mod chatgpt;
 mod claude;
@@ -10,6 +11,7 @@ mod gemini;
 mod helper;
 mod limits;
 mod time;
+pub mod usage;
 mod version;
 mod window;
 
@@ -18,7 +20,7 @@ use std::{path::PathBuf, time::SystemTime};
 pub use limits::{Ask, Limits, Options, Status};
 pub use window::{Forecast, Pace, Window};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Service {
     Claude,
     ChatGpt,
@@ -82,9 +84,25 @@ fn short_name(text: &str) -> Option<String> {
     (fits && plain).then(|| text.to_owned())
 }
 
+/// `max_5x` becomes `Max 5x`.
+fn plan_name(name: &str) -> Option<String> {
+    let name = short_name(name).filter(|name| name != "unknown")?;
+    let mut letters = name.chars();
+    let first = letters.next()?.to_uppercase();
+    Some(first.chain(letters).map(|letter| if letter == '_' { ' ' } else { letter }).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plans_read_like_names() {
+        assert_eq!(plan_name("plus").as_deref(), Some("Plus"));
+        assert_eq!(plan_name("max_5x").as_deref(), Some("Max 5x"));
+        assert_eq!(plan_name("unknown"), None);
+        assert_eq!(plan_name("someone@example.com"), None);
+    }
 
     #[test]
     fn personal_details_are_not_names() {

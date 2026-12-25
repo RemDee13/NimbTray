@@ -1,6 +1,6 @@
 # Features and platform feasibility
 
-Status: **early development**. Music, master volume, built-in display brightness, battery, processor, memory, AI limits of ChatGPT and Gemini, clipboard history, shelf and notes work in the panel on macOS, checked on one M2 MacBook Air. Claude limits are still being verified. Everything else in the table is design. Windows code is type-checked but has not been run. Behaviour of each module is in the [functional specification](functional-spec.md).
+Status: **early development**. Music, master volume, built-in display brightness, battery, processor, memory, AI limits of Claude, ChatGPT and Gemini, usage of Claude Code and Codex, clipboard history, shelf and notes work in the panel on macOS, checked on one M2 MacBook Air. Everything else in the table is design. Windows code is type-checked but has not been run. Behaviour of each module is in the [functional specification](functional-spec.md).
 
 Legend: ✅ public API, expected to work · ⚠️ works with limits, a private API or only on some hardware · ❌ not planned, the OS offers no reasonable way
 
@@ -18,6 +18,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
 | Autostart | ✅ SMAppService | ✅ Run key | ✅ XDG autostart | none |
 | Keep awake | ✅ IOKit power assertion, lid open | ✅ | ✅ | none |
+| [AI usage](ai-limits.md#usage) of Claude Code and Codex: amounts, current work, models, projects, activity | ✅ | ✅ not tried | ✅ not tried | none |
 | [AI plan limits](ai-limits.md): Claude, ChatGPT, Gemini | ⚠️ needs each service's own tool, signed in | ⚠️ same, not tried | ⚠️ same, not tried | none expected |
 
 ## System and sound (0.2)

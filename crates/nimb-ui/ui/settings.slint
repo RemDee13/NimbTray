@@ -1,4 +1,5 @@
 import { Theme, ThemeKind } from "theme.slint";
+import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton } from "controls.slint";
 
 export enum StyleKind { island, hidden, wide }
@@ -18,6 +19,8 @@ export global Options {
     in property <bool> clipboard-unavailable;
     in property <bool> clipboard-allowed: true;
     in property <bool> limits-used;
+    in property <GaugeKind> gauge;
+    in property <bool> usage: true;
     in property <bool> claude: true;
     in property <bool> chat-gpt: true;
     in property <bool> gemini: true;
@@ -38,6 +41,8 @@ export global Options {
     callback set-system(bool);
     callback set-limits(bool);
     callback set-limits-used(bool);
+    callback pick-gauge(GaugeKind);
+    callback set-usage(bool);
     callback set-claude(bool);
     callback set-chat-gpt(bool);
     callback set-gemini(bool);
@@ -94,8 +99,8 @@ component Tile inherits VerticalLayout {
     in property <string> label;
     in property <bool> selected;
     in property <color> panel: Theme.base;
-    in property <color> mark: Theme.level;
-    in property <color> accent: Theme.accent;
+    in property <color> mark: Theme.dark ? #ffffff40 : #12131633;
+    in property <color> accent: Theme.light;
     in property <StyleKind> style;
     callback picked();
 
@@ -114,7 +119,7 @@ component Tile inherits VerticalLayout {
         height: 72px;
         border-radius: 13px;
         border-width: root.selected || scope.has-focus ? 2px : 0px;
-        border-color: root.selected ? Theme.accent : Theme.muted;
+        border-color: root.selected ? Theme.light : Theme.muted;
         Scene {
             width: parent.width - 8px;
             panel: root.panel;
@@ -143,11 +148,11 @@ component PageButton inherits Rectangle {
     in property <string> label;
     in property <bool> selected;
     callback picked();
-    height: 32px;
-    border-radius: 9px;
+    height: 30px;
+    border-radius: 8px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
-    background: root.selected ? Theme.level : transparent;
+    background: root.selected ? Theme.light : transparent;
     accessible-role: tab;
     accessible-label: root.label;
     accessible-action-default => { root.picked(); }
@@ -156,9 +161,9 @@ component PageButton inherits Rectangle {
         padding-right: 8px;
         Text {
             text: root.label;
-            color: root.selected ? Theme.text : Theme.muted;
+            color: root.selected ? Theme.on-light : Theme.muted;
             font-size: 13px;
-            font-weight: root.selected ? 600 : 400;
+            font-weight: 500;
             vertical-alignment: center;
             overflow: elide;
             min-width: 0;
@@ -219,25 +224,25 @@ component AppearancePage inherits Page {
         spacing: 10px;
         Tile {
             label: @tr("Night glass");
-            panel: #0d1828b0; mark: #a9c8ff66; accent: #ffd27a;
+            panel: #0a0b0dc4; mark: #ffffff40; accent: #f4f5f7;
             selected: Theme.kind == ThemeKind.night-glass;
             picked => { Options.pick-theme(ThemeKind.night-glass); }
         }
         Tile {
             label: @tr("Day glass");
-            panel: #eef4fab8; mark: #0f1c2b40; accent: #8f5200;
+            panel: #f3f4f6b8; mark: #12131633; accent: #17181b;
             selected: Theme.kind == ThemeKind.day-glass;
             picked => { Options.pick-theme(ThemeKind.day-glass); }
         }
         Tile {
             label: @tr("Ink");
-            panel: #121c29; mark: #3a4c61; accent: #ffd27a;
+            panel: #0e0f11; mark: #ffffff30; accent: #f4f5f7;
             selected: Theme.kind == ThemeKind.ink;
             picked => { Options.pick-theme(ThemeKind.ink); }
         }
         Tile {
             label: @tr("Paper");
-            panel: #f4f6f8; mark: #c3d0dc; accent: #a85f00;
+            panel: #fbfbfb; mark: #12131626; accent: #17181b;
             selected: Theme.kind == ThemeKind.paper;
             picked => { Options.pick-theme(ThemeKind.paper); }
         }
@@ -334,13 +339,14 @@ component ProgramField inherits Rectangle {
     in-out property <string> path;
     callback changed-path(string);
     height: 30px;
-    border-radius: 9px;
-    border-width: field.has-focus ? 1.5px : 0px;
-    border-color: Theme.muted;
-    background: Theme.trough;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: field.has-focus ? Theme.text : Theme.hairline;
+    }
     if field.text == "": Text {
-        x: 12px;
-        width: root.width - 24px;
+        x: 0;
+        width: root.width;
         text: @tr("Path, if it is not found");
         color: Theme.muted;
         font-size: 12px;
@@ -348,8 +354,6 @@ component ProgramField inherits Rectangle {
         overflow: elide;
     }
     Rectangle {
-        x: 12px;
-        width: root.width - 24px;
         clip: true;
         field := Line {
             x: 0;
@@ -369,49 +373,188 @@ component ProgramField inherits Rectangle {
     }
 }
 
+// Decides whether a service is shown at all. The whole tile is the switch.
+component ServiceTile inherits Rectangle {
+    in property <ServiceKind> kind;
+    in property <bool> checked;
+    callback toggled(bool);
+    height: 44px;
+    // Equal widths, whatever the names say.
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.checked ? Theme.light : Theme.trough;
+    animate background { duration: 140ms; }
+    accessible-role: switch;
+    accessible-label: Services.name(root.kind);
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(!root.checked); }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 8px;
+        Text {
+            text: Services.name(root.kind);
+            color: root.checked ? Theme.on-light : Theme.muted;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                commands: root.checked ? Icons.check : Icons.plus;
+                tone: root.checked ? Theme.on-light : Theme.muted;
+                width: 16px;
+                height: 16px;
+            }
+        }
+    }
+    scope := PressScope { pressed => { root.toggled(!root.checked); } }
+}
+
+// A way to draw the limits, shown by itself.
+component GaugeTile inherits Rectangle {
+    in property <GaugeKind> kind;
+    in property <string> name;
+    private property <bool> chosen: Options.gauge == root.kind;
+    private property <color> tone: root.chosen ? Theme.on-light : Theme.muted;
+    height: 56px;
+    // Equal widths, whatever the names say.
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.chosen ? Theme.light : Theme.trough;
+    animate background { duration: 140ms; }
+    accessible-role: radio-button;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { Options.pick-gauge(root.kind); }
+    if root.kind == GaugeKind.rings: Ring {
+        x: 14px;
+        y: 7px;
+        size: 22px;
+        stroke: 3px;
+        share: 0.7;
+        tint: root.tone;
+        rest: root.tone.with-alpha(0.25);
+    }
+    if root.kind != GaugeKind.rings: Gauge {
+        x: 14px;
+        y: 12px;
+        width: root.width - 28px;
+        kind: root.kind;
+        share: 0.7;
+        mark: 0.45;
+        tint: root.tone;
+        rest: root.tone.with-alpha(0.25);
+        mark-tint: root.tone;
+    }
+    Text {
+        x: 14px;
+        y: 33px;
+        width: root.width - 28px;
+        text: root.name;
+        color: root.tone;
+        font-size: 13px;
+        font-weight: 500;
+        overflow: elide;
+    }
+    scope := PressScope { pressed => { Options.pick-gauge(root.kind); } }
+}
+
+// The tool that answers for a service.
+component ProgramRow inherits HorizontalLayout {
+    in property <ServiceKind> kind;
+    in-out property <string> path;
+    callback changed-path(string);
+    spacing: 12px;
+    Text {
+        width: 96px;
+        text: Services.tool(root.kind);
+        color: Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    ProgramField {
+        label: Services.tool(root.kind);
+        path <=> root.path;
+        changed-path(path) => { root.changed-path(path); }
+    }
+}
+
 component LimitsPage inherits Page {
     spacing: 10px;
-    Heading { text: @tr("Numbers show"); }
+    Heading { text: @tr("Show"); }
     HorizontalLayout {
-        alignment: start;
+        spacing: 8px;
+        ServiceTile { kind: ServiceKind.claude; checked: Options.claude; toggled(on) => { Options.set-claude(on); } }
+        ServiceTile { kind: ServiceKind.chat-gpt; checked: Options.chat-gpt; toggled(on) => { Options.set-chat-gpt(on); } }
+        ServiceTile { kind: ServiceKind.gemini; checked: Options.gemini; toggled(on) => { Options.set-gemini(on); } }
+    }
+    Rectangle { height: 2px; }
+    ModuleRow {
+        title: @tr("Usage");
+        description: @tr("From the logs of Claude Code and Codex");
+        checked: Options.usage;
+        toggled(on) => { Options.set-usage(on); }
+    }
+    Rectangle { height: 2px; }
+    Heading { text: @tr("Gauges"); }
+    HorizontalLayout {
+        spacing: 8px;
+        GaugeTile { kind: GaugeKind.divisions; name: @tr("Divisions"); }
+        GaugeTile { kind: GaugeKind.line; name: @tr("Line"); }
+        GaugeTile { kind: GaugeKind.rings; name: @tr("Circles"); }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: @tr("Numbers show");
+            color: Theme.text;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
         Segments {
             options: [@tr("What is left"), @tr("What is used")];
             current: Options.limits-used ? 1 : 0;
             picked(index) => { Options.set-limits-used(index == 1); }
         }
     }
-    ModuleRow {
-        title: "Claude";
-        description: @tr("Through {}", "Claude Code");
-        checked: Options.claude;
-        toggled(on) => { Options.set-claude(on); }
-    }
-    if Options.limits && Options.claude: ProgramField {
-        label: "Claude Code";
-        path <=> Options.claude-program;
-        changed-path(path) => { Options.set-claude-program(path); }
-    }
-    ModuleRow {
-        title: "ChatGPT";
-        description: @tr("Through {}", "Codex");
-        checked: Options.chat-gpt;
-        toggled(on) => { Options.set-chat-gpt(on); }
-    }
-    if Options.limits && Options.chat-gpt: ProgramField {
-        label: "Codex";
-        path <=> Options.codex-program;
-        changed-path(path) => { Options.set-codex-program(path); }
-    }
-    ModuleRow {
-        title: "Gemini";
-        description: @tr("Through {}", "Antigravity");
-        checked: Options.gemini;
-        toggled(on) => { Options.set-gemini(on); }
-    }
-    if Options.limits && Options.gemini: ProgramField {
-        label: "Antigravity";
-        path <=> Options.antigravity-program;
-        changed-path(path) => { Options.set-antigravity-program(path); }
+    if Options.limits && (Options.claude || Options.chat-gpt || Options.gemini): VerticalLayout {
+        padding-top: 6px;
+        spacing: 8px;
+        Heading { text: @tr("Programs"); }
+        if Options.claude: ProgramRow {
+            kind: ServiceKind.claude;
+            path <=> Options.claude-program;
+            changed-path(path) => { Options.set-claude-program(path); }
+        }
+        if Options.chat-gpt: ProgramRow {
+            kind: ServiceKind.chat-gpt;
+            path <=> Options.codex-program;
+            changed-path(path) => { Options.set-codex-program(path); }
+        }
+        if Options.gemini: ProgramRow {
+            kind: ServiceKind.gemini;
+            path <=> Options.antigravity-program;
+            changed-path(path) => { Options.set-antigravity-program(path); }
+        }
     }
 }
 
@@ -514,7 +657,7 @@ export component Settings inherits Window {
     content := HorizontalLayout {
         Rectangle {
             width: 184px;
-            background: Theme.trough;
+            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.hairline; }
             VerticalLayout {
                 padding: 10px;
                 padding-top: max(root.title-bar, 10px) + 6px;

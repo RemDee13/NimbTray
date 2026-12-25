@@ -37,9 +37,19 @@ pub enum Language {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Trigger {
-    #[default]
     Hover,
+    #[default]
     Click,
+}
+
+/// How a limit is drawn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Gauge {
+    #[default]
+    Divisions,
+    Line,
+    Rings,
 }
 
 /// A module that is off is not started at all.
@@ -79,6 +89,9 @@ pub struct Limits {
     pub gemini: bool,
     /// Show the part that is used instead of the part that is left.
     pub show_used: bool,
+    pub gauge: Gauge,
+    /// Count what the tools used on this computer, from their own logs.
+    pub usage: bool,
     /// Paths to the services' own programs. Empty means the usual places.
     pub claude_program: String,
     pub codex_program: String,
@@ -92,6 +105,8 @@ impl Default for Limits {
             chatgpt: true,
             gemini: true,
             show_used: false,
+            gauge: Gauge::default(),
+            usage: true,
             claude_program: String::new(),
             codex_program: String::new(),
             antigravity_program: String::new(),
@@ -213,10 +228,11 @@ mod tests {
         let settings = Settings {
             theme: Theme::Paper,
             style: ShellStyle::Wide,
-            trigger: Trigger::Click,
+            trigger: Trigger::Hover,
             modules: Modules { system: false, clipboard: true, ..Default::default() },
             limits: Limits {
                 gemini: false,
+                gauge: Gauge::Rings,
                 codex_program: "/opt/codex".into(),
                 ..Default::default()
             },

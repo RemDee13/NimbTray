@@ -4,8 +4,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use nimb_ui::{
-    Clip, Clips, ItemKind, Limits, LimitsProblem, Notes, PageKind, Panel, ServiceBrief,
-    ServiceCard, Shelf, ShelfItem, Theme, Typing,
+    Clip, Clips, ItemKind, LimitWindow, Limits, LimitsProblem, Notes, PageKind, Panel,
+    ServiceBrief, ServiceCard, Shelf, ShelfItem, Theme, Typing, Usage,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, SharedString,
@@ -105,6 +105,11 @@ fn follow(panel: &Panel) -> Log {
     limits.on_refresh(plain("refresh"));
     limits.on_copy_command(index("copy command"));
     limits.on_set_up(plain("set up"));
+    limits.on_pick_used({
+        let log = log.clone();
+        move |used| log.borrow_mut().push(format!("used {used}"))
+    });
+    panel.global::<Usage>().on_pick_period(index("period"));
     panel.global::<Typing>().on_started(plain("typing"));
     panel.on_dismissed(plain("dismissed"));
     log
@@ -135,13 +140,13 @@ fn presses_do_what_the_page_shows() {
     notes.set_name("First".into());
     panel.set_open(true);
     panel.show().unwrap();
-    panel.window().set_size(LogicalSize::new(640.0, 338.0));
+    panel.window().set_size(LogicalSize::new(640.0, 344.0));
 
     let log = follow(&panel);
     let take = || std::mem::take(&mut *log.borrow_mut());
     let pointer = Pointer(&panel);
 
-    // The tabs start at 14 and are 34 wide.
+    // The tabs start at 16, are 36 wide and 2 apart.
     pointer.click(65.0, 30.0);
     assert_eq!(panel.get_page(), PageKind::Clipboard);
 
@@ -178,7 +183,7 @@ fn presses_do_what_the_page_shows() {
     // The file is gone, so there is nothing to drag.
     pointer.drag((180.0, 150.0), (200.0, 170.0));
     let events = take();
-    assert_eq!(events[..2], ["open 0", "drag 0"], "{events:?}");
+    assert!(events.starts_with(&["open 0".to_owned(), "drag 0".to_owned()]), "{events:?}");
     assert!(!events.contains(&"drag 1".to_owned()), "{events:?}");
 
     panel.set_page(PageKind::Notes);
@@ -214,8 +219,26 @@ fn presses_do_what_the_page_shows() {
         assert!(hits.is_some(), "no button for `{expected}`");
         assert_eq!(take(), [expected]);
     }
-    pointer.click(600.0, 308.0);
+    // The button next to the settings.
+    pointer.click(576.0, 32.0);
     assert_eq!(take(), ["refresh"]);
+    // A press on a window turns it from what is left to what is used.
+    let window = LimitWindow { used: 0.4, current: true, length: 300, ..LimitWindow::default() };
+    limits.set_cards(ModelRc::from([ServiceCard {
+        windows: ModelRc::from([window]),
+        ..ServiceCard::default()
+    }]));
+    pointer.click(90.0, 108.0);
+    assert_eq!(take(), ["used true"]);
+    // The periods are under the windows, which would take the presses here.
+    limits.set_cards(ModelRc::from([ServiceCard::default()]));
+    panel.global::<Usage>().set_enabled(true);
+    let hits = (60..290).step_by(8).any(|y| {
+        pointer.click(590.0, y as f32);
+        !log.borrow().is_empty()
+    });
+    assert!(hits, "the periods were not found");
+    assert_eq!(take(), ["period 2"]);
     // The short view on the home page leads to the cards.
     panel.set_page(PageKind::Home);
     let hits = (60..330).step_by(10).any(|y| {

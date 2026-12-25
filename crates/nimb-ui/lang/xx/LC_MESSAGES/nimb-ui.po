@@ -313,11 +313,11 @@ msgstr "used l"
 msgid "left"
 msgstr "left l"
 
-msgid "week"
-msgstr "week l"
+msgid "Week"
+msgstr "Week l"
 
-msgid "day"
-msgstr "day l"
+msgid "Day"
+msgstr "Day l"
 
 msgid "{} h {} min"
 msgstr "{} h {} min lore"
@@ -336,9 +336,6 @@ msgstr "Used up lo"
 
 msgid "Runs out in {}"
 msgstr "Runs out in {} lorem"
-
-msgid "Lasts until the reset"
-msgstr "Lasts until the reset lorem ip"
 
 msgid "Set up"
 msgstr "Set up lo"
@@ -361,6 +358,21 @@ msgstr "Refresh lo"
 msgid "What is left of your Claude, ChatGPT and Gemini plans"
 msgstr "What is left of your Claude, ChatGPT and Gemini plans lorem ipsum dolor sit"
 
+msgid "Gauges"
+msgstr "Gauges lor"
+
+msgid "Divisions"
+msgstr "Divisions lore"
+
+msgid "Line"
+msgstr "Line lo"
+
+msgid "Circles"
+msgstr "Circles lor"
+
+msgid "Runs out in\n{}"
+msgstr "Runs out in lorem\n{}"
+
 msgid "Numbers show"
 msgstr "Numbers show lore"
 
@@ -382,8 +394,121 @@ msgstr "Update {} lor"
 msgid "No answer"
 msgstr "No answer lor"
 
-msgid "Through {}"
-msgstr "Through {} lor"
-
 msgid "Path, if it is not found"
 msgstr "Path, if it is not found lorem ips"
+
+msgid "Usage"
+msgstr "Usage lo"
+
+msgid "at API prices"
+msgstr "at API prices lorem"
+
+msgid "No work yet"
+msgstr "No work yet lore"
+
+msgid "{} tokens"
+msgstr "{} tokens lore"
+
+msgid "{}K"
+msgstr "{}K l"
+
+msgid "{}M"
+msgstr "{}M l"
+
+msgid "{}B"
+msgstr "{}B l"
+
+msgid "{0} {1}"
+msgstr "{0} {1} lor"
+
+msgid "Now"
+msgstr "Now l"
+
+msgid "Last"
+msgstr "Last lo"
+
+msgid "By hour"
+msgstr "By hour lor"
+
+msgid "By day"
+msgstr "By day lo"
+
+msgid "in 13 weeks"
+msgstr "in 13 weeks lore"
+
+msgid "busiest day"
+msgstr "busiest day lore"
+
+msgid "Activity"
+msgstr "Activity lor"
+
+msgid "Counting…"
+msgstr "Counting… lore"
+
+msgid "Today"
+msgstr "Today lo"
+
+msgid "Models"
+msgstr "Models lo"
+
+msgid "Projects"
+msgstr "Projects lor"
+
+msgid "Jan"
+msgstr "Jan l"
+
+msgid "Feb"
+msgstr "Feb l"
+
+msgid "Mar"
+msgstr "Mar l"
+
+msgid "Apr"
+msgstr "Apr l"
+
+msgid "May"
+msgstr "May l"
+
+msgid "Jun"
+msgstr "Jun l"
+
+msgid "Jul"
+msgstr "Jul l"
+
+msgid "Aug"
+msgstr "Aug l"
+
+msgid "Sep"
+msgstr "Sep l"
+
+msgid "Oct"
+msgstr "Oct l"
+
+msgid "Nov"
+msgstr "Nov l"
+
+msgid "Dec"
+msgstr "Dec l"
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "active days lore"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "days in a row lorem"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "From the logs of Claude Code and Codex lorem ipsum do"
+
+msgid "Show"
+msgstr "Show lo"
+
+msgid "Programs"
+msgstr "Programs lor"
+
+msgid "in {}"
+msgstr "in {} lo"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0} tokens lorem, {1}% from the cache lorem ip"

@@ -13,10 +13,10 @@ mod imp;
 use std::path::PathBuf;
 
 pub use imp::{
-    TITLE_BAR, accept_drags, app_name, backdrop_kind, create_standard_window, file_icon, install,
-    on_display_change, on_event, open_file, open_link, open_permission, place, pointer_inside,
-    preferred_language, reduce_motion, set_backdrop, start_drag, take_keyboard, target_display,
-    thumbnail,
+    SEES_PRESSES, TITLE_BAR, accept_drags, app_name, backdrop_kind, create_standard_window,
+    file_icon, install, on_display_change, on_event, open_file, open_link, open_permission, place,
+    pointer_inside, preferred_language, reduce_motion, set_backdrop, start_drag, take_keyboard,
+    target_display, thumbnail, watch_presses,
 };
 
 /// What happens to a window beyond the events that the interface handles itself.
@@ -26,6 +26,8 @@ pub enum Event {
     Hover(bool),
     /// The window started or stopped receiving keys.
     Keyboard(bool),
+    /// The user pressed somewhere else. Comes only while [`watch_presses`] is on.
+    PressedOutside,
     /// Something is being dragged over the window, or no longer is.
     DragOver(bool),
     Dropped(Vec<DragItem>),

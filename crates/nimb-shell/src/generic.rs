@@ -21,6 +21,9 @@ const OPENER: &str = if cfg!(windows) { "explorer" } else { "xdg-open" };
 /// The system draws the title bar outside the content.
 pub const TITLE_BAR: f64 = 0.0;
 
+/// Presses outside are visible only as a loss of the keyboard.
+pub const SEES_PRESSES: bool = false;
+
 /// Windows are ordinary ones here unless the interface asks for no frame.
 pub fn create_standard_window<T>(
     _size: (f64, f64),
@@ -90,7 +93,13 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
         match event {
             WindowEvent::CursorEntered { .. } => callback(Event::Hover(true)),
             WindowEvent::CursorLeft { .. } => callback(Event::Hover(false)),
-            WindowEvent::Focused(focused) => callback(Event::Keyboard(*focused)),
+            WindowEvent::Focused(focused) => {
+                callback(Event::Keyboard(*focused));
+                // A press elsewhere is seen only as a loss of the keyboard.
+                if !focused {
+                    callback(Event::PressedOutside);
+                }
+            }
             WindowEvent::HoveredFile(_) => callback(Event::DragOver(true)),
             WindowEvent::HoveredFileCancelled => callback(Event::DragOver(false)),
             // Sent once for every file.
@@ -106,6 +115,13 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
 /// Directs the keyboard to this window.
 pub fn take_keyboard(window: &slint::Window) {
     window.with_winit_window(Window::focus_window);
+}
+
+/// Takes the keyboard, because losing it is the only sign of a press outside.
+pub fn watch_presses(window: &slint::Window, watch: bool) {
+    if watch {
+        take_keyboard(window);
+    }
 }
 
 /// Windows always accept files here. Links and texts are not implemented yet.

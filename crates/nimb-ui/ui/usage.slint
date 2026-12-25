@@ -1,0 +1,409 @@
+// What Claude Code and Codex used on this computer.
+
+import { Theme } from "theme.slint";
+import { Segments } from "controls.slint";
+import { ServiceKind, Services } from "services.slint";
+
+// Amounts are ready to show. An empty one means that no price is known.
+export struct UsagePart {
+    kind: ServiceKind,
+    name: string,
+    amount: string,
+    // Of the largest one, or of all for the services.
+    share: float,
+}
+
+export struct UsageBar {
+    // Heights of Claude and ChatGPT. The highest bar has 1 together.
+    claude: float,
+    chat-gpt: float,
+    // -1 for a bar that is a whole day.
+    hour: int,
+    month: int,
+    day: int,
+    amount: string,
+}
+
+export struct UsageWork {
+    kind: ServiceKind,
+    project: string,
+    model: string,
+    live: bool,
+    // Since the beginning, or since the end when it is over.
+    minutes: int,
+    written: float,
+    amount: string,
+}
+
+export struct UsageDay {
+    month: int,
+    day: int,
+    amount: string,
+    // 0 is a day without work.
+    level: float,
+    ahead: bool,
+}
+
+export global Usage {
+    in property <bool> enabled;
+    // Not all logs are read yet.
+    in property <bool> counting;
+    // Today, 7 days or 30 days.
+    in property <int> period;
+    in property <string> amount;
+    in property <float> tokens;
+    // Share of the prompts that came from the cache.
+    in property <float> cached;
+    in property <[UsagePart]> services;
+    in property <[UsageBar]> bars;
+    in property <[UsagePart]> models;
+    in property <[UsagePart]> projects;
+    in property <[UsageWork]> works;
+    // Thirteen weeks from a Monday.
+    in property <[UsageDay]> days;
+    in property <string> days-amount;
+    in property <string> busiest-amount;
+    in property <int> active-days;
+    in property <int> streak;
+    callback pick-period(int);
+
+    public pure function count(number: float) -> string {
+        if (number < 1000) {
+            return round(number);
+        }
+        if (number < 999500) {
+            return @tr("{}K", root.digits(number / 1000));
+        }
+        if (number < 999500000) {
+            return @tr("{}M", root.digits(number / 1000000));
+        }
+        @tr("{}B", root.digits(number / 1000000000))
+    }
+    pure function digits(number: float) -> string {
+        number < 9.95 ? round(number * 10) / 10 : round(number)
+    }
+    public pure function date(month: int, day: int) -> string {
+        @tr("{0} {1}", root.month-name(month), day)
+    }
+    pure function month-name(month: int) -> string {
+        month == 1 ? @tr("Jan") : month == 2 ? @tr("Feb") : month == 3 ? @tr("Mar")
+            : month == 4 ? @tr("Apr") : month == 5 ? @tr("May") : month == 6 ? @tr("Jun")
+            : month == 7 ? @tr("Jul") : month == 8 ? @tr("Aug") : month == 9 ? @tr("Sep")
+            : month == 10 ? @tr("Oct") : month == 11 ? @tr("Nov") : @tr("Dec")
+    }
+}
+
+component Label inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    vertical-alignment: center;
+    overflow: elide;
+    min-width: 0;
+}
+
+component Head inherits Text {
+    color: Theme.text;
+    font-size: 13px;
+    font-weight: 600;
+    overflow: elide;
+    min-width: 0;
+}
+
+// The second service stands behind a thinner shade.
+component Sample inherits VerticalLayout {
+    in property <ServiceKind> kind;
+    alignment: center;
+    Rectangle {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: Theme.text.with-alpha(root.kind == ServiceKind.chat-gpt ? 0.4 : 1);
+    }
+}
+
+component Total inherits HorizontalLayout {
+    in property <UsageBar> bar;
+    in property <bool> pointed;
+    spacing: 9px;
+    accessible-role: text;
+    accessible-label: @tr("Usage") + " " + Usage.amount;
+    Text {
+        text: root.pointed ? root.bar.amount : Usage.amount;
+        color: Theme.text;
+        font-size: 34px;
+        font-weight: 600;
+        letter-spacing: -1px;
+        vertical-alignment: center;
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        padding-top: 17px;
+        Label {
+            text: root.pointed ? (root.bar.hour >= 0 ? root.bar.hour + ":00" : Usage.date(root.bar.month, root.bar.day))
+                : Usage.counting ? @tr("Counting…") : @tr("at API prices");
+        }
+    }
+}
+
+component Periods inherits Segments {
+    options: [@tr("Today"), @tr("7 days"), @tr("30 days")];
+    current: Usage.period;
+    picked(index) => { Usage.pick-period(index); }
+}
+
+component Chart inherits VerticalLayout {
+    private property <int> count: Usage.bars.length;
+    out property <int> pointed: touch.has-hover && root.count > 0
+        ? clamp(floor(touch.mouse-x / touch.width * root.count), 0, root.count - 1) : -1;
+    private property <length> between: root.count > 7 ? 3px : 6px;
+    spacing: 4px;
+    accessible-role: image;
+    accessible-label: Usage.period == 0 ? @tr("By hour") : @tr("By day");
+    area := Rectangle {
+        height: 72px;
+        HorizontalLayout {
+            spacing: root.between;
+            for bar[index] in Usage.bars: Rectangle {
+                private property <length> thin: area.height * bar.chat-gpt;
+                private property <length> filled: area.height * (bar.claude + bar.chat-gpt);
+                horizontal-stretch: 1;
+                min-width: 0;
+                opacity: root.pointed < 0 || root.pointed == index ? 1 : 0.45;
+                Rectangle {
+                    y: area.height - 2px;
+                    height: 2px;
+                    background: Theme.trough;
+                }
+                // The second service stands on the first one.
+                if filled - thin >= 1px: Rectangle {
+                    y: area.height - self.height;
+                    height: max(2px, filled - thin);
+                    background: Theme.light;
+                }
+                if thin >= 1px: Rectangle {
+                    y: area.height - filled;
+                    height: thin;
+                    background: Theme.light.with-alpha(0.4);
+                }
+            }
+        }
+        touch := TouchArea { }
+    }
+    HorizontalLayout {
+        height: 14px;
+        spacing: root.between;
+        for bar[index] in Usage.bars: Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0;
+            if bar.hour >= 0 ? mod(bar.hour, 6) == 0 : root.count <= 7 || mod(index, 5) == 4: Text {
+                x: 0;
+                text: bar.hour >= 0 ? bar.hour : bar.day;
+                color: Theme.muted;
+                font-size: 11px;
+            }
+        }
+    }
+}
+
+component Split inherits HorizontalLayout {
+    spacing: 14px;
+    height: 16px;
+    for part in Usage.services: HorizontalLayout {
+        horizontal-stretch: 0;
+        spacing: 6px;
+        if Usage.services.length > 1: Sample { kind: part.kind; }
+        Label { text: Services.name(part.kind); color: Theme.text; }
+        Label { text: part.amount; }
+    }
+    Label {
+        horizontal-stretch: 1;
+        horizontal-alignment: right;
+        text: Usage.tokens == 0 ? @tr("No work yet")
+            : @tr("{0} tokens, {1}% from the cache", Usage.count(Usage.tokens), round(Usage.cached * 100));
+    }
+}
+
+component Works inherits VerticalLayout {
+    private property <bool> live: Usage.works.length > 0 && Usage.works[0].live;
+    spacing: 8px;
+    Head { text: root.live ? @tr("Now") : @tr("Last"); }
+    for work in Usage.works: VerticalLayout {
+        spacing: 1px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: work.project != "" ? work.project : Services.name(work.kind);
+                color: Theme.text;
+                font-size: 13px;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0;
+            }
+            Text { text: work.amount; color: Theme.text; font-size: 13px; }
+            Text {
+                width: 92px;
+                text: work.live ? Services.span(work.minutes) : Services.age(work.minutes);
+                color: work.live ? Theme.accent : Theme.muted;
+                font-size: 13px;
+                horizontal-alignment: right;
+                overflow: elide;
+            }
+        }
+        Label {
+            text: work.model + ", " + @tr("{} tokens", Usage.count(work.written));
+            vertical-alignment: top;
+        }
+    }
+}
+
+component Parts inherits VerticalLayout {
+    in property <string> title;
+    in property <[UsagePart]> parts;
+    // Two columns side by side are equal, whatever they say.
+    preferred-width: 100px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    alignment: start;
+    spacing: 3px;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    Head { text: root.title; }
+    Rectangle { height: 3px; }
+    for part in root.parts: Rectangle {
+        height: 26px;
+        // The row itself is the bar.
+        Rectangle {
+            x: 0;
+            width: max(3px, parent.width * clamp(part.share, 0, 1));
+            border-radius: 5px;
+            background: Theme.trough;
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 8px;
+            spacing: 8px;
+            Text {
+                text: part.name != "" ? part.name : "–";
+                color: Theme.text;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0;
+            }
+            Text { text: part.amount != "" ? part.amount : "–"; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        }
+    }
+}
+
+component Stat inherits VerticalLayout {
+    in property <string> value;
+    in property <string> label;
+    alignment: center;
+    horizontal-stretch: 1;
+    // Equal columns, whatever the labels say.
+    preferred-width: 60px;
+    min-width: 0;
+    Text { text: root.value; color: Theme.text; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; overflow: elide; min-width: 0; }
+    Label { text: root.label; }
+}
+
+// A light for each day. The more work, the larger it is.
+component Weeks inherits Rectangle {
+    in property <length> across: 24px;
+    private property <length> down: 15px;
+    out property <int> pointed: touch.has-hover
+        ? clamp(floor(touch.mouse-x / root.across), 0, 12) * 7 + clamp(floor(touch.mouse-y / root.down), 0, 6) : -1;
+    width: 13 * root.across;
+    height: 7 * root.down;
+    for day[index] in Usage.days: Rectangle {
+        private property <length> size: day.level == 0 ? 3px : 4px + 9px * sqrt(day.level);
+        x: floor(index / 7) * root.across + (root.down - self.size) / 2;
+        y: mod(index, 7) * root.down + (root.down - self.size) / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        visible: !day.ahead;
+        background: root.pointed == index ? Theme.accent : day.level == 0 ? Theme.hairline : Theme.light;
+    }
+    touch := TouchArea { }
+}
+
+component Stats inherits VerticalLayout {
+    spacing: 12px;
+    alignment: center;
+    HorizontalLayout {
+        spacing: 12px;
+        Stat { value: Usage.days-amount; label: @tr("in 13 weeks"); }
+        Stat { value: Usage.busiest-amount; label: @tr("busiest day"); }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Stat { value: Usage.active-days; label: @tr("active day" | "active days" % Usage.active-days); }
+        Stat { value: Usage.streak; label: @tr("day in a row" | "days in a row" % Usage.streak); }
+    }
+}
+
+component Activity inherits VerticalLayout {
+    in property <bool> roomy;
+    private property <int> pointed;
+    private property <UsageDay> day: Usage.days[root.pointed];
+    accessible-role: groupbox;
+    accessible-label: @tr("Activity") + " " + Usage.days-amount;
+    spacing: 8px;
+    alignment: start;
+    HorizontalLayout {
+        spacing: 9px;
+        Head { text: @tr("Activity"); }
+        Label {
+            horizontal-stretch: 1;
+            text: root.pointed < 0 || root.day.ahead || root.day.month == 0 ? ""
+                : Usage.date(root.day.month, root.day.day) + "  " + root.day.amount;
+        }
+    }
+    if root.roomy: HorizontalLayout {
+        spacing: 28px;
+        Weeks { changed pointed => { root.pointed = self.pointed; } }
+        Stats { horizontal-stretch: 1; }
+    }
+    if !root.roomy: VerticalLayout {
+        spacing: 14px;
+        HorizontalLayout {
+            alignment: start;
+            Weeks { across: 20px; changed pointed => { root.pointed = self.pointed; } }
+        }
+        Stats { }
+    }
+    init => { root.pointed = -1; }
+}
+
+export component UsageSection inherits VerticalLayout {
+    // Two columns fit side by side.
+    in property <bool> pairs;
+    // The weeks fit next to their numbers.
+    in property <bool> roomy;
+    spacing: 22px;
+    VerticalLayout {
+        spacing: 10px;
+        if root.pairs: HorizontalLayout {
+            height: 40px;
+            spacing: 10px;
+            Total { horizontal-stretch: 1; pointed: chart.pointed >= 0; bar: Usage.bars[chart.pointed]; }
+            VerticalLayout { alignment: center; Periods { } }
+        }
+        if !root.pairs: HorizontalLayout { alignment: start; Periods { } }
+        if !root.pairs: Total { height: 40px; pointed: chart.pointed >= 0; bar: Usage.bars[chart.pointed]; }
+        chart := Chart { }
+        Split { }
+    }
+    if Usage.works.length > 0: Works { }
+    if root.pairs && Usage.models.length > 0: HorizontalLayout {
+        spacing: 20px;
+        Parts { title: @tr("Models"); parts: Usage.models; }
+        Parts { title: @tr("Projects"); parts: Usage.projects; }
+    }
+    if !root.pairs && Usage.models.length > 0: Parts { title: @tr("Models"); parts: Usage.models; }
+    if !root.pairs && Usage.models.length > 0: Parts { title: @tr("Projects"); parts: Usage.projects; }
+    Activity { roomy: root.roomy; }
+    Rectangle { height: 1px; }
+}

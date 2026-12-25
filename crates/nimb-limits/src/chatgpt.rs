@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::{
     Failure, Problem, Reading, Source, Window, find,
     helper::{Helper, Slot},
-    short_name, time,
+    plan_name, short_name, time,
 };
 
 const PLACES: &[&str] = &[
@@ -106,14 +106,6 @@ fn parse(result: &Value, read_at: SystemTime) -> Option<Reading> {
 fn minutes(minutes: u64) -> Option<Duration> {
     // A year is longer than any plan window, so more than that is a mistake.
     (1..=525_600).contains(&minutes).then(|| Duration::from_secs(minutes * 60))
-}
-
-/// `plus` becomes `Plus`.
-fn plan_name(name: &str) -> Option<String> {
-    let name = short_name(name).filter(|name| name != "unknown")?;
-    let mut letters = name.chars();
-    let first = letters.next()?.to_uppercase();
-    Some(first.chain(letters).map(|letter| if letter == '_' { ' ' } else { letter }).collect())
 }
 
 /// The last limits that Codex wrote down during its work on this computer.

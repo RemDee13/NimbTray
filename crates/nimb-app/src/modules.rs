@@ -24,7 +24,7 @@ use nimb_system::Sampler;
 use nimb_ui::{Clips as ClipsPage, Controls, Media, PageKind, Panel, Readouts};
 use slint::{ComponentHandle, Image, Timer, TimerMode};
 
-use crate::{clips::Clips, limits::Limits, notes::Notes, shelf::Shelf};
+use crate::{clips::Clips, limits::Limits, notes::Notes, shelf::Shelf, usage::Usage};
 
 /// Processor use needs two samples, so the second one comes soon after opening.
 const FIRST_LOOK: Duration = Duration::from_millis(400);
@@ -50,6 +50,7 @@ pub struct Modules {
     ticks: Cell<u32>,
     refresh: Timer,
     limits: Rc<Limits>,
+    usage: Rc<Usage>,
     pub clips: Rc<Clips>,
     pub shelf: Rc<Shelf>,
     notes: Rc<Notes>,
@@ -71,6 +72,7 @@ impl Modules {
             ticks: Cell::new(0),
             refresh: Timer::default(),
             limits: Limits::new(panel, board.clone()),
+            usage: Usage::new(panel, folder.clone()),
             clips: Clips::new(panel, folder.clone(), board.clone()),
             shelf: Shelf::new(panel, folder.clone(), board),
             notes: Notes::new(panel, folder),
@@ -129,6 +131,7 @@ impl Modules {
         let Some(panel) = self.panel.upgrade() else { return };
         let enabled = settings.modules;
         self.limits.apply(enabled.limits, &settings.limits);
+        self.usage.apply(enabled.limits, &settings.limits);
         self.clips.apply(enabled.clipboard, &settings.clipboard);
         self.shelf.apply(enabled.shelf);
         self.notes.apply(enabled.notes);
@@ -174,6 +177,7 @@ impl Modules {
     pub fn show_page(&self, visible: bool) {
         let Some(panel) = self.panel.upgrade() else { return };
         let page = panel.get_page();
+        self.usage.set_shown(visible && page == PageKind::Limits);
         self.clips.set_shown(visible && page == PageKind::Clipboard);
         self.shelf.set_shown(visible && page == PageKind::Shelf);
         self.notes.set_shown(visible && page == PageKind::Notes);

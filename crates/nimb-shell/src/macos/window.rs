@@ -2,19 +2,22 @@
 
 use std::{
     cell::{Cell, RefCell},
-    ptr,
+    ptr::{self, NonNull},
     rc::{Rc, Weak},
 };
 
+use block2::RcBlock;
 use nimb_core::layout::Rect;
 use objc2::{
-    MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject,
+    MainThreadMarker, MainThreadOnly, define_class, msg_send,
+    rc::Retained,
+    runtime::{AnyObject, ProtocolObject},
 };
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-    NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent, NSPanel,
-    NSRunningApplication, NSScreen, NSStatusWindowLevel, NSView, NSWindowCollectionBehavior,
-    NSWindowStyleMask, NSWindowTitleVisibility, NSWorkspace,
+    NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent,
+    NSEventMask, NSPanel, NSRunningApplication, NSScreen, NSStatusWindowLevel, NSView,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWindowTitleVisibility, NSWorkspace,
 };
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{
@@ -95,6 +98,8 @@ pub(super) struct PanelWindow {
     on_screen: Cell<bool>,
     hovered: Cell<bool>,
     callback: RefCell<Option<EventCallback>>,
+    /// Tell about presses in other applications and in our own ordinary windows.
+    monitors: RefCell<Vec<Retained<AnyObject>>>,
     /// Gets focus back when a standard window closes.
     previous_app: RefCell<Option<Retained<NSRunningApplication>>>,
 }
@@ -191,6 +196,7 @@ impl PanelWindow {
                 on_screen: Cell::new(false),
                 hovered: Cell::new(false),
                 callback: RefCell::default(),
+                monitors: RefCell::default(),
                 previous_app: RefCell::default(),
             }
         });
@@ -270,6 +276,49 @@ impl PanelWindow {
 
     pub(super) fn take_keyboard(&self) {
         self.panel.makeKeyWindow();
+    }
+
+    pub(super) fn watch_presses(self: &Rc<Self>, watch: bool) {
+        let mut monitors = self.monitors.borrow_mut();
+        if !watch {
+            for monitor in monitors.drain(..) {
+                // SAFETY: this object came from one of the calls below and is removed once.
+                unsafe { NSEvent::removeMonitor(&monitor) };
+            }
+            return;
+        }
+        if !monitors.is_empty() {
+            return;
+        }
+        let presses =
+            NSEventMask::LeftMouseDown | NSEventMask::RightMouseDown | NSEventMask::OtherMouseDown;
+        let elsewhere = RcBlock::new({
+            let weak = Rc::downgrade(self);
+            move |_: NonNull<NSEvent>| {
+                if let Some(host) = weak.upgrade() {
+                    host.report(Event::PressedOutside);
+                }
+            }
+        });
+        monitors
+            .extend(NSEvent::addGlobalMonitorForEventsMatchingMask_handler(presses, &elsewhere));
+        let here = RcBlock::new({
+            let weak = Rc::downgrade(self);
+            move |event: NonNull<NSEvent>| {
+                // SAFETY: AppKit passes an event that is valid during this call.
+                let number = unsafe { event.as_ref() }.windowNumber();
+                let on_panel =
+                    all().iter().any(|host| host.is_panel() && host.panel.windowNumber() == number);
+                if let Some(host) = weak.upgrade().filter(|_| !on_panel) {
+                    host.report(Event::PressedOutside);
+                }
+                event.as_ptr()
+            }
+        });
+        // SAFETY: the block returns the event it was given.
+        monitors.extend(unsafe {
+            NSEvent::addLocalMonitorForEventsMatchingMask_handler(presses, &here)
+        });
     }
 
     pub(super) fn accept_drags(&self, accept: bool) {
@@ -438,6 +487,10 @@ impl WindowAdapter for PanelWindow {
 
 impl Drop for PanelWindow {
     fn drop(&mut self) {
+        for monitor in self.monitors.take() {
+            // SAFETY: this object came from `watch_presses` and is removed once.
+            unsafe { NSEvent::removeMonitor(&monitor) };
+        }
         self.panel.setDelegate(None);
         // The link keeps its view alive until it is stopped.
         self.link.invalidate();

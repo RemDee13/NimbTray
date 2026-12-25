@@ -1,0 +1,138 @@
+// What the pages about AI services have in common.
+
+import { Theme } from "theme.slint";
+
+export enum ServiceKind { claude, chat-gpt, gemini }
+
+export global Services {
+    public pure function name(kind: ServiceKind) -> string {
+        kind == ServiceKind.claude ? "Claude" : kind == ServiceKind.chat-gpt ? "ChatGPT" : "Gemini"
+    }
+    public pure function tool(kind: ServiceKind) -> string {
+        kind == ServiceKind.claude ? "Claude Code" : kind == ServiceKind.chat-gpt ? "Codex" : "Antigravity"
+    }
+    public pure function span(minutes: int) -> string {
+        if (minutes < 60) {
+            return @tr("{} min", minutes);
+        }
+        if (minutes < 1440) {
+            return mod(minutes, 60) == 0 ? @tr("{} h", floor(minutes / 60))
+                : @tr("{} h {} min", floor(minutes / 60), mod(minutes, 60));
+        }
+        mod(minutes, 1440) < 60 ? @tr("{} d", floor(minutes / 1440))
+            : @tr("{} d {} h", floor(minutes / 1440), floor(mod(minutes, 1440) / 60))
+    }
+    // One unit is enough for the age.
+    public pure function age(minutes: int) -> string {
+        @tr("{} ago", minutes < 60 ? @tr("{} min", minutes)
+            : minutes < 2880 ? @tr("{} h", floor(minutes / 60)) : @tr("{} d", floor(minutes / 1440)))
+    }
+}
+
+// How a share is drawn.
+export enum GaugeKind { divisions, line, rings }
+
+component Divisions inherits Rectangle {
+    in property <float> share;
+    in property <float> mark;
+    in property <color> tint;
+    in property <color> rest;
+    in property <color> mark-tint;
+    private property <int> count: max(1, floor((self.width + 2px) / 4px));
+    // A little that is left is still something.
+    private property <int> lit: root.share > 0 ? max(1, round(root.share * root.count)) : 0;
+    private property <int> marked: root.mark < 0 ? -1 : clamp(floor(root.mark * root.count), 0, root.count - 1);
+    for index in root.count: Rectangle {
+        x: index * 4px;
+        y: index == root.marked ? 0px : 3px;
+        width: 2px;
+        height: index == root.marked ? 12px : 6px;
+        background: index == root.marked ? root.mark-tint : index < root.lit ? root.tint : root.rest;
+    }
+}
+
+// A thin scale: one of divisions, as on an instrument, or a plain line.
+export component Gauge inherits Rectangle {
+    in property <GaugeKind> kind;
+    in property <float> share;
+    // Where even use would be, or -1.
+    in property <float> mark: -1;
+    in property <color> tint: Theme.light;
+    in property <color> rest: Theme.hairline;
+    in property <color> mark-tint: Theme.text;
+    height: 12px;
+    if root.kind != GaugeKind.line: Divisions {
+        width: 100%;
+        height: 100%;
+        share: root.share;
+        mark: root.mark;
+        tint: root.tint;
+        rest: root.rest;
+        mark-tint: root.mark-tint;
+    }
+    if root.kind == GaugeKind.line: Rectangle {
+        width: 100%;
+        height: 100%;
+        Rectangle {
+            height: 3px;
+            border-radius: 1.5px;
+            background: root.rest;
+        }
+        Rectangle {
+            x: 0;
+            width: root.share > 0 ? max(3px, parent.width * root.share) : 0px;
+            height: 3px;
+            border-radius: 1.5px;
+            background: root.tint;
+        }
+        if root.mark >= 0: Rectangle {
+            x: (parent.width - self.width) * root.mark;
+            width: 2px;
+            height: 9px;
+            background: root.mark-tint;
+        }
+    }
+}
+
+// The same share around a circle, from the top clockwise.
+export component Ring inherits Rectangle {
+    in property <float> share;
+    in property <length> size;
+    in property <length> stroke;
+    in property <color> tint: Theme.light;
+    in property <color> rest: Theme.hairline;
+    // An arc that ends where it starts would be nothing.
+    private property <float> part: clamp(root.share, 0, 0.9999);
+    private property <float> middle: root.size / 2px;
+    private property <float> radius: (root.size - root.stroke) / 2px;
+    width: root.size;
+    height: root.size;
+    Rectangle {
+        border-radius: root.size / 2;
+        border-width: root.stroke;
+        border-color: root.rest;
+    }
+    if root.part > 0: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.size / 1px;
+        viewbox-height: root.size / 1px;
+        stroke: root.tint;
+        stroke-width: root.stroke;
+        MoveTo { x: root.middle; y: root.middle - root.radius; }
+        ArcTo {
+            x: root.middle + root.radius * sin(root.part * 360deg);
+            y: root.middle - root.radius * cos(root.part * 360deg);
+            radius-x: root.radius;
+            radius-y: root.radius;
+            large-arc: root.part > 0.5;
+            sweep: true;
+        }
+    }
+}
+
+export component Small inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    wrap: word-wrap;
+}

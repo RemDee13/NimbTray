@@ -10,7 +10,7 @@ The user picks one in settings. All three use the same pages.
 | **Hidden** | Nothing visible | Panel slides down from the top edge |
 | **Wide** | Nothing, or a thin handle | Sheet across most of the screen with widgets side by side |
 
-Triggers: hover with a short delay, click, or a global hotkey. Each can be switched off. Closing: pointer leaves, `Esc`, a click outside, or the hotkey. A pin button keeps the panel open.
+Triggers: click by default, hover with a short delay as an option, later a global hotkey. Closing: a click outside, a second click or `Esc`. A panel opened by hover also closes when the pointer leaves. A pin button keeps the panel open.
 
 The panel does not open over full-screen apps unless allowed in settings.
 
@@ -19,7 +19,7 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Page | Contents |
 |---|---|
 | Home | Now playing, volume, brightness, keep awake, timer, battery, short view of AI limits |
-| Limits | One card per AI service: bars, reset time, pace, age of the reading |
+| Limits | One column per AI service: gauges, reset time, pace, age of the reading. Below, what Claude Code and Codex used |
 | Sound | Output device, per-app levels |
 | System | CPU, memory, disk, network, temperatures where available, speed test |
 | Clipboard | Search, pinned, recent |
@@ -43,7 +43,9 @@ Texts are short: a name, a number, a few words, one button. Explanations belong 
 ## Visual direction
 
 - Four themes: Night glass (default), Day glass, Ink and Paper. The glass themes use the system glass with our own tint, so text stays readable on any background. Without system glass they become opaque.
-- One amber accent, used for progress and for the current choice.
+- Smoked glass without a tint. What is on, chosen or left is lit: near white in dark themes, near black in light ones.
+- One orange accent, only for what runs right now and for a limit that runs out early.
+- No boxes around content, no badges, no colour without a meaning.
 - Around a camera cutout the island is pure black, so the hardware blends in.
 - System font on each OS. Tabular digits for changing numbers.
 - Motion is 180 to 240 ms and can be interrupted. Reduced-motion settings replace it with a fade.

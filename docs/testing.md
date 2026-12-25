@@ -19,7 +19,7 @@ Send the tester the zip from a GitHub release or CI run and this list. Windows m
 Ask for: Windows version and build number, laptop or desktop, number of displays and their scaling.
 
 1. App starts, and the island appears at the top centre of the main display.
-2. Hover, click and hotkey open the panel. `Esc` and leaving it close it.
+2. A click on the island opens the panel. A click outside, a second click and `Esc` close it. With "On hover" in the settings, the pointer alone opens it, and leaving closes it.
 3. While typing in another app, opening the panel does not steal the cursor.
 4. Title-bar buttons of maximized windows still work.
 5. Hidden and Wide styles work. Nothing is cut off or overlapping.

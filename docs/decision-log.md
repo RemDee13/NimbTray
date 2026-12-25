@@ -2,9 +2,33 @@
 
 Newest first.
 
+## 2026-12-26: The user picks how a limit is drawn
+
+- **Decision:** three gauges in the settings: divisions (default), a line, circles. The choice covers the AI page and the short view on the home page.
+- **Reason:** a limit is read many times a day, and people read a scale and a circle differently.
+- **Cost:** every layout check of these two pages runs for all three. Circles have no pace mark, only the warning colour and the time.
+
+## 2026-12-26: Light instead of colour
+
+- **Decision:** the panel is smoked glass without a tint. What is on, chosen or left is lit: near white in the dark themes, near black in the light ones. Orange is the only colour, for work that runs now and for a limit that runs out early. No cards around content, no badges and no colour per AI service. This replaces the coral, mint and periwinkle of the first version.
+- **Reason:** tinted cards and pastel colours looked like any generated dashboard, and three colours without a meaning competed with the one that has it.
+
+## 2026-12-26: The panel opens by a press and closes by a press outside
+
+- **Decision:** a press on the island is the default, hover is an option. The panel then stays until a press outside, a second press or `Esc`. While it is open, macOS tells us about presses in other applications.
+- **Reason:** a panel that closes by itself is hard to read or scroll. The system asks for no permission, because only presses are watched and never keys.
+- **Cost:** two event monitors while the panel is open, none while it is closed.
+
+## 2026-12-26: AI usage is counted from local logs
+
+- **Decision:** amounts, models, projects and activity come from the logs of Claude Code and Codex. This replaces the earlier rule against price estimates. The page says "at API prices", and a model without a known price has no amount.
+- **Reason:** the limits say how much is left, and people also want to know where it went. The logs are already on the computer, so no sign-in and no network are needed.
+- **Rules:** a thread with a low priority works only while the page is in front. Every byte is read once, and only sums are kept.
+- **Cost:** the first count reads gigabytes, see [performance](performance.md#counting-ai-usage). The price table has to be updated by hand when prices or models change.
+
 ## 2026-12-26: AI limits are on by default and ask only an open panel
 
-- **Decision:** the module is on, each service has its own switch. Tools start only while the panel is open, one after another. The card shows numbers and a few words, without explanations.
+- **Decision:** the module is on, each service has its own switch. Tools start only while the panel is open, one after another. The page shows numbers and a few words, without explanations.
 - **Reason:** it is the most wanted feature and keeps nothing private. A closed panel stays free of timers and helpers.
 - **Cost:** the first opening after five minutes shows the old values for up to about 6 seconds, longer with Claude.
 
@@ -29,7 +53,7 @@ Newest first.
 - **Decision:** start the tool the user has already signed in to, read its answer and stop it. No credentials, no private web addresses, no scraping. Files saved by the Claude desktop app and by Codex are only fallbacks and are shown with their age.
 - **Reason:** the documented tools gave exact values in trials for ChatGPT and Gemini. Reusing sign-in tokens would break Anthropic's rules and put accounts at risk.
 - **Cost:** the user needs Claude Code, Codex or Antigravity CLI installed and signed in. Limits of the ordinary chat apps are not available this way.
-- **Open:** Claude's report was not yet seen with real limits.
+- **Checked:** on 2026-12-26 the cards showed the same numbers as Claude Code, Codex and Antigravity on real accounts.
 
 ## 2026-12-26: Limits and keep awake move to 0.1, readings and speed test follow
 

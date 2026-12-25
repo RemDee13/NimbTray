@@ -8,17 +8,31 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 
 | Metric | Result | Target |
 |---|---|---|
-| CPU, panel closed, 40 s, with AI limits, shelf and notes on | 0.000% of one core. 0.067% in a run under heavy load | met, but the 10 min run is still to do |
-| CPU, panel open, 40 s | 0.50% of one core. 4.2% in the same run under heavy load, cause not known | none |
+| CPU, panel closed, 40 s, with AI limits, shelf and notes on | 0.000% of one core. 0.050% and 0.067% in runs under heavy load | met, but the 10 min run is still to do |
+| CPU, panel open, 40 s, nobody touches it | 0.63% of one core | none |
 | Memory, panel closed, never opened | 18.4 MB with the music helper | met |
 | Memory, panel closed, after 30 openings and 15 s of rest | 15.8 MB for the app, plus about 4 MB for the helper | met |
 | Memory, panel closed, 2 s after five quick openings | 29.5 MB with the helper, falls back later | met |
-| Memory, panel open, after reading AI limits | 31.3 MB with the helper. The limits add about 4.5 MB | met |
+| Memory, panel open, after reading AI limits | 32.3 MB with the helper | met |
 | Idle wakeups, panel closed, 15 s | 0 | met |
 | Cold start to the first window | about 0.4 s | **not met**, repeat on an idle computer |
 | Program size | 10.5 MB with the clipboard database, plus 0.2 MB for the helper | met |
 
 The first launch of a new build takes 1.5 s or more, because macOS checks the file. Not measured yet: trigger to first frame, animation smoothness, any other computer or system.
+
+Two earlier runs with an open panel showed 3.2% and 4.2%. The panel was on the screen then, where it can be pressed and pointed at. That is the likely cause, but it was not recorded. The measured copies now open beside the screen and stay open.
+
+### Counting AI usage
+
+The logs of Claude Code and Codex are read only while the AI page is in front. On the same computer they take about 10 GB.
+
+| Metric | Result |
+|---|---|
+| First count | 8.0 s in the background, first numbers after 0.4 s |
+| Every later start | 0.06 s, because the sums are saved |
+| Page in front, after the count | 0.6 to 0.7% of one core |
+| Memory with the page in front | 39 MB for the app, 64 MB at the peak of the first count |
+| Saved sums | 2.2 MB, readable only by the user |
 
 ## Budgets
 
@@ -49,7 +63,7 @@ Any new entry needs a line here and a note in the [decision log](decision-log.md
 
 ## Short-lived helpers
 
-AI limits and the speed test start another program, read its answer and stop it. On 2026-12-26 Codex took 1 to 2 s and up to 138 MB of resident memory, Antigravity 3 to 4 s and up to 198 MB, `claude --version` under 1 s and 123 MB. Such helpers are not part of the closed-panel budget, so they must not stay running: one at a time, always with a timeout. See the [reading rules](ai-limits.md#reading-rules).
+AI limits and the speed test start another program, read its answer and stop it. On 2026-12-26 Codex took 1 to 2 s and up to 138 MB of resident memory, Antigravity 3 to 4 s and up to 198 MB, Claude Code 5 to 8 s and up to 176 MB. Such helpers are not part of the closed-panel budget, so they must not stay running: one at a time, always with a timeout. See the [reading rules](ai-limits.md#reading-rules).
 
 ## Rules
 
@@ -61,4 +75,4 @@ AI limits and the speed test start another program, read its answer and stop it.
 
 ## How we measure
 
-`cargo xtask budget [seconds]` starts a closed and an open panel from a release build, waits 15 seconds for them to settle and for the AI tools to end, samples for 40 seconds and prints a table. Helper processes are included. A ten-minute run is done before each release. Shared CI machines are too noisy for CPU and timing limits, so CI enforces only binary size.
+`cargo xtask budget [seconds]` starts a closed and an open panel from a release build, waits 25 seconds for them to settle and for the AI tools to end, samples for 40 seconds and prints a table. Both copies sit beside the screen, so the pointer does not change the result, and the open one ignores presses outside. Helper processes are included. A ten-minute run is done before each release. Shared CI machines are too noisy for CPU and timing limits, so CI enforces only binary size.

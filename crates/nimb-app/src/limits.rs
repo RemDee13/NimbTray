@@ -79,7 +79,6 @@ impl Limits {
         }
         let page = panel.global::<Page>();
         page.set_enabled(enabled);
-        page.set_show_used(choices.show_used);
         if changed {
             self.show();
             self.follow();
@@ -268,7 +267,7 @@ fn brief(status: &Status, now: SystemTime) -> Option<ServiceBrief> {
     })
 }
 
-fn kind(service: Service) -> ServiceKind {
+pub fn kind(service: Service) -> ServiceKind {
     match service {
         Service::Claude => ServiceKind::Claude,
         Service::ChatGpt => ServiceKind::ChatGpt,

@@ -26,6 +26,9 @@ pub use picture::{file_icon, thumbnail};
 /// Height of the window buttons, which sit on top of the content.
 pub const TITLE_BAR: f64 = 28.0;
 
+/// Presses outside the panels are visible without the keyboard.
+pub const SEES_PRESSES: bool = true;
+
 thread_local! {
     static FORCED_BACKDROP: Cell<Option<BackdropKind>> = const { Cell::new(None) };
 }
@@ -101,6 +104,14 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
 pub fn take_keyboard(window: &slint::Window) {
     if let Some(host) = window::find(window) {
         host.take_keyboard();
+    }
+}
+
+/// Reports presses outside the panels as [`Event::PressedOutside`]. Presses only, and only
+/// while it is on, so moving the pointer costs nothing. The system asks for no permission.
+pub fn watch_presses(window: &slint::Window, watch: bool) {
+    if let Some(host) = window::find(window) {
+        host.watch_presses(watch);
     }
 }
 

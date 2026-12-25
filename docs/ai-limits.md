@@ -1,17 +1,33 @@
 # AI plan limits
 
-Shows how much of a Claude, ChatGPT or Gemini plan is left and when it resets. Works on macOS for ChatGPT and Gemini. Claude's exact report is written to its documentation and still has to be seen on a signed-in account. Not run on Windows or Linux.
+Shows how much of a Claude, ChatGPT or Gemini plan is left and when it resets. Works on macOS for all three, checked on real accounts. Not run on Windows or Linux.
 
 ## What the user sees
 
-- One card per service: name, plan if known, one bar per limit window, percentage left, time until reset.
-- The age of the reading, such as "3 min ago". An old value is never shown as current.
+- One column per service: name, plan if known, and its limits. A limit has its length, the time until its reset, the percentage and a gauge.
+- Three gauges to choose from in the settings: a thin scale of divisions, a line, or circles.
+- Which services are shown at all, also in the settings. A service that is off is never asked.
+- A limit of a single model carries the name of that model.
+- The age of a reading older than 5 minutes, such as "20 min ago". An old value is never shown as current.
+- What is left or what is used. A press on a limit switches between them, and the settings have the same choice.
 - On the home page, the tightest limit of each service. Readings older than an hour are left out there, because that row has no room for the age.
-- A pace mark on each bar: where use would be if spread evenly over the window. Next to it, "lasts until the reset" or an estimated time when it runs out.
-- A refresh button.
+- A pace mark on the scale and the line: where use would be if spread evenly over the window. When the plan would run out before the reset, the gauge turns orange and says in how long. Circles have no mark, only the warning.
+- A refresh button next to the settings.
 - Later: the tightest limit on the resting island, and one alert when a chosen threshold is passed.
 
-Cards hold numbers and at most a few words. Where a value comes from is written here, not on the card. Service names are plain text. We do not use the companies' logos.
+The page holds numbers and at most a few words. Where a value comes from is written here, not there. Service names are plain text. We do not use the companies' logos.
+
+### Usage
+
+Under the limits, what Claude Code and Codex used on this computer:
+
+- One choice of period for everything: today, 7 days or 30 days.
+- The amount at API prices, split by service, the number of tokens and the share that came from the cache. This is not a bill: a plan costs the same whatever it says.
+- Now: the project, the model, how long the work goes on, the tokens written and the amount. When nothing runs, the last work of each service and its age.
+- Bars by hour or by day, the largest models and projects. Pointing at a bar shows its amount.
+- Activity of 13 weeks: a dot for each day, larger for more work, the total, the busiest day, active days and days in a row.
+
+The part is hidden when neither tool has logs here, and it has a switch of its own.
 
 ## Sources
 
@@ -19,7 +35,7 @@ NimbTray asks the tool the user already has and is signed in to. It never reads,
 
 | Service | Source | Gives | Tried on 2026-12-26 |
 |---|---|---|---|
-| Claude, main | `claude -p "/usage" --output-format stream-json --verbose`, field `usage_report.rate_limits` | Every limit row, percentage used, reset time | **Partly.** 2.1.358 returned a report with no model call and zero cost. The limits were empty, because the command-line tool was not signed in. 2.1.116 has no such report. According to the documentation it starts with Agent SDK 0.3.273, which we take as Claude Code 2.1.273 |
+| Claude, main | `claude -p "/usage" --output-format stream-json --verbose`, field `usage_report.rate_limits` | Every limit row, percentage used, reset time | **Yes**, 2.1.358. 5 to 8 s, about 176 MB resident while it runs, no model call and zero cost. 2.1.116 has no such report. According to the documentation it starts with Agent SDK 0.3.273, which we take as Claude Code 2.1.273 |
 | Claude, fallback | `plan-usage-history.json`, saved by the Claude desktop app | 5-hour and weekly percentage used. No reset time | **Yes**, but updates were a median of 9 hours apart |
 | ChatGPT plan | `codex app-server`, request `account/rateLimits/read` | Percentage used, window length, reset time for each limit | **Yes.** 1.3 s, about 98 MB resident while it runs |
 | ChatGPT plan, fallback | Last `rate_limits` record in the newest file under `~/.codex/sessions` | Percentage used, window length, reset time, plan | **Yes**, the fields were present in both files checked. Only as fresh as the last Codex turn on this computer |
@@ -29,10 +45,26 @@ Documentation: [Claude usage report](https://code.claude.com/docs/en/agent-sdk/t
 
 ### Limits of these sources
 
-- **Claude:** the report format is marked experimental. Signing in to the desktop app does not sign in the command-line tool, so the user signs in once with `claude auth login`. The desktop file is undocumented and can change without notice. NimbTray started as its own application read it on macOS 27.2, and the system asked no question.
+- **Claude:** the report format is marked experimental. The plan name comes from `claude auth status`. That answer also holds the email address and the organisation, and NimbTray drops them at once. Signing in to the desktop app does not sign in the command-line tool, so the user signs in once with `claude auth login`. The desktop file is undocumented and can change without notice. NimbTray started as its own application read it on macOS 27.2, and the system asked no question.
 - **ChatGPT:** these are the Codex limits of a ChatGPT plan. We found no local source for message limits in ChatGPT chats. Treat the session file format as unstable. These files also hold conversations and can be large, 92 MB in one case, so read only the end of the newest file and take only the limit record.
 - **Gemini:** these are the Antigravity limits of a Google account. We found no local source for the Gemini chat app. [Gemini CLI stopped serving personal accounts](https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) on 2026-06-18, so it is not used. The command does not work with a Gemini API key. Our trial returned only a weekly window, other accounts also report a 5-hour one. A reset time in 1970 is reported for groups that were never used: show no reset time.
 - **Terms:** Anthropic does not let other products handle Claude sign-in or credentials, see its [rules](https://code.claude.com/docs/en/legal-and-compliance). Our approach stays away from both. Read the terms of all three services again before the first release.
+
+### Logs for usage
+
+| Tool | Files | Taken from a line |
+|---|---|---|
+| Claude Code | `~/.claude/projects/**/*.jsonl`, also under `~/.config/claude` | Time, model, token counts, request number, working folder, whether the answer was the last one |
+| Codex | `~/.codex/sessions/**/*.jsonl` and `archived_sessions` | The same, from `token_usage_record`. Older versions: differences between totals in `token_count` |
+
+- **Nothing else is taken.** These files hold whole conversations. A line without token counts is skipped, and no text of a conversation is kept, shown or logged. Of the working folder only the last name is kept.
+- **Repeated lines.** Claude Code writes one answer several times while it grows. A request counts once, with its largest number.
+- **Projects.** A log belongs to the folder where it began.
+- **Now** means that the last answer was not final and is less than 5 minutes old. A pause of 30 minutes begins a new piece of work.
+- **Prices** are a table in `crates/nimb-limits/src/usage/prices.rs`, taken on 2026-12-26 from [Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing) and the [OpenAI model pages](https://developers.openai.com/api/docs/models). It covers cache reads and writes, long prompts and fast mode. A model that is not there shows a dash instead of an amount, and its tokens still count.
+- **Not covered:** work on other computers and in the cloud, web chats, Antigravity, and logs that the tool has already deleted. Extra charges such as web search are left out.
+
+Checked on 2026-12-26 against a separate script that reads every line in full. Claude Code: 204,226 answers in 1,547 files, amounts for 7 and 30 days the same to the dollar. Codex: 415 requests in 2 files, amounts for 30 days and 13 weeks the same to the cent.
 
 ### Later
 
@@ -45,7 +77,7 @@ Documentation: [Claude usage report](https://code.claude.com/docs/en/agent-sdk/t
 
 1. Read when the panel has been open for half a second and the last reading is older than 5 minutes, or when the user presses refresh. While the panel stays open, look again every 30 seconds with the same rule.
 2. Background reading, every 15 minutes, will run only if the user turns on the island value or alerts. Neither exists yet.
-3. One helper at a time. It is stopped after its answer or a timeout: 10 s for Codex and Antigravity, 30 s for Claude. The Claude report took 1 s signed out and 18 s in a signed-in session.
+3. One helper at a time. It is stopped after its answer or a timeout: 10 s for Codex and Antigravity, 30 s for Claude. The Claude report took 5 to 8 s signed in, and 18 s in one earlier trial.
 4. The previous values stay visible while a reading runs. The panel never waits.
 5. After a failure, wait 5, 15, then 60 minutes. The refresh button always works.
 6. Once a reset time has passed, hide the old percentage until the next reading.
@@ -57,6 +89,14 @@ Documentation: [Claude usage report](https://code.claude.com/docs/en/agent-sdk/t
 - For Claude, ask for `--version` first. An older version could take `/usage` for a question to the model and spend the plan.
 - For Claude, also pass `--no-session-persistence`, `--strict-mcp-config` and settings that disable hooks, so nothing from the user's projects runs.
 - Keep only plan, percentages and times. Drop the rest of the answer, including any email address, and never log it.
+
+### Reading the logs
+
+1. Read only while the page is in front. A thread with a low priority does it, and it ends with the page.
+2. Newest files first, so today is ready before last month. The page shows the numbers as they grow.
+3. Every byte is read once. The sums of half an hour and the places where reading stopped are kept in `ai-usage.bin`.
+4. While the page stays in front, look every 5 seconds at logs that changed within an hour, and every 30 seconds at all folders.
+5. Days older than 14 weeks are forgotten. Switching the part off deletes the file.
 
 ## Data model
 
@@ -87,7 +127,7 @@ Above 100, the plan runs out before the reset. Show nothing when the length or r
 
 ## States
 
-| State | Card says | Button |
+| State | Text | Button |
 |---|---|---|
 | Not installed | No Claude Code | Set up: opens the settings, where a path can be set or the service switched off |
 | Signed out | Sign in to Claude Code | Copy the command |
@@ -98,7 +138,7 @@ Last known values stay above the text, with their age. From a saved file, only l
 
 ## Done when
 
-- All three services show the same numbers as their own tools on a real account.
+- All three services show the same numbers as their own tools on a real account. Done on macOS on 2026-12-26.
 - Unplugged network, missing tool, signed-out tool and unknown fields each give a clear state.
 - With the island value and alerts off, a closed panel starts no helper and has no timer.
 - No credential file is opened, checked with a file activity trace. Not done yet.

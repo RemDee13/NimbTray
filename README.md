@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero.png" width="100%" alt="NimbTray panel open under the MacBook notch. Three cards show what is left of the Claude, ChatGPT and Gemini plans, with reset times and a pace mark on each bar.">
+  <img src="assets/readme/hero.png" width="100%" alt="NimbTray panel open under the MacBook notch. Thin scales show what is left of the Claude, ChatGPT and Gemini plans, with reset times and a pace mark on each scale.">
 </p>
 
 # NimbTray: a notch panel for macOS with AI limits, music and everyday tools
@@ -12,7 +12,7 @@
   <a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
-**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, next to music, volume, brightness, clipboard history, a file shelf and notes. It is written in Rust without a web engine. In our tests the closed panel used 0% CPU and 18 MB of memory.
+**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to music, volume, brightness, clipboard history, a file shelf and notes. It is written in Rust without a web engine. In our tests the closed panel used 0% CPU and 18 MB of memory.
 
 [Features](#what-works-today) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install-from-source) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
 
@@ -38,7 +38,8 @@ Screenshots show the real interface with sample data. The background is drawn.
 
 | Module | macOS | What it does |
 |---|---|---|
-| AI plan limits | ✅ ChatGPT, Gemini. Claude is being verified | Percentage left, reset time, and whether the plan lasts at your pace |
+| AI plan limits | ✅ Claude, ChatGPT, Gemini | Percentage left, reset time, and a warning when the plan runs out early |
+| AI usage | ✅ Claude Code, Codex | Amounts at API prices, current work, models, projects and 13 weeks of activity |
 | Now playing | ✅ | Track, cover, play, pause and skip for any player the system knows |
 | Volume and brightness | ✅ | Master volume, mute, built-in display brightness |
 | Battery, processor, memory | ✅ | Sampled only while the panel is open |
@@ -58,13 +59,24 @@ NimbTray asks the command-line tool you have already signed in to, takes the per
 
 | Plan | Read through | Shown |
 |---|---|---|
-| Claude | [Claude Code](https://code.claude.com/docs) | Every limit your plan reports, such as 5 hours and a week |
+| Claude | [Claude Code](https://code.claude.com/docs) | Every limit your plan reports: 5 hours, a week, and single models |
 | ChatGPT | [Codex](https://learn.chatgpt.com/docs/app-server) | Codex limits of your ChatGPT plan |
 | Gemini | [Antigravity CLI](https://antigravity.google/docs/cli/commands/usage/) | Limits of each model group |
 
 - **No passwords, tokens or cookies.** NimbTray never opens credential files.
 - **No tokens spent.** The tools answer without calling a model.
-- **Pace mark.** A line on the bar shows even use. Text says whether you will last until the reset.
+- **Pace mark.** A tall mark on the scale shows even use. The scale turns orange and says when, if the plan would run out before the reset.
+- **Your choice.** Pick the services to show, and divisions, a line or circles for the limits.
+
+### Claude Code and Codex usage
+
+<img src="assets/readme/usage.png" width="100%" alt="Usage part of the AI page: bars for seven days, the amount of one day at API prices, and the projects being worked on right now with their time and model">
+
+NimbTray counts tokens in the logs that Claude Code and Codex already keep on your computer, and shows today, 7 days or 30 days: what the work would cost at API prices, the share that came from the cache, what is running now, and the models and projects that used the most. A calendar covers 13 weeks.
+
+- **Local only.** Nothing is sent anywhere. Conversation text is never shown, stored or logged.
+- **Not a bill.** A plan costs the same whatever the amount says.
+- **Only while you look.** Reading stops when you leave the page. Every byte is read once.
 
 Details, limits of each source and the exact commands are in [AI plan limits](docs/ai-limits.md).
 
@@ -72,8 +84,8 @@ Details, limits of each source and the exact commands are in [AI plan limits](do
 
 | Measured on a MacBook Air M2 | Panel closed | Panel open |
 |---|---|---|
-| CPU, share of one core | 0.0% | 0.5% |
-| Memory, helpers included | 18.4 MB | 31.3 MB |
+| CPU, share of one core | 0.0% | 0.6% |
+| Memory, helpers included | 18.4 MB | 32.3 MB |
 
 Development build, macOS 27.2, 40 seconds each, 26 December 2026. [All results, conditions and budgets](docs/performance.md).
 
@@ -101,7 +113,7 @@ cd NimbTray
 cargo run --release -p nimb-app
 ```
 
-Point at the top centre of the screen, or click there, and the panel opens.
+Click the notch, or the top centre of the screen, and the panel opens. Click anywhere else to close it. Opening on hover is a setting.
 
 ## Platforms
 
@@ -115,7 +127,7 @@ Point at the top centre of the screen, or click there, and the panel opens.
 
 ### What is NimbTray?
 
-A small desktop panel at the top edge of the screen, around the MacBook notch if there is one. It opens on hover or click and holds AI plan limits, music, sound, system readings, clipboard history, files and notes.
+A small desktop panel at the top edge of the screen, around the MacBook notch if there is one. It opens on click or hover and holds AI plan limits, AI usage, music, sound, system readings, clipboard history, files and notes.
 
 ### Is NimbTray free?
 
@@ -128,6 +140,10 @@ Install the tool of your service, sign in to it once, and open the Limits page i
 ### Does it need my password or an API key?
 
 No. The service's own tool uses its own sign-in, and NimbTray reads its answer. If the tool gives none, NimbTray takes the last percentages that the Claude app or Codex saved on your computer, and shows their age.
+
+### How can I see how many tokens Claude Code and Codex used?
+
+Open the same page and scroll down. NimbTray adds up the tokens from the local logs of both tools by hour, day, model and project, with amounts at API prices.
 
 ### Does it show ChatGPT message limits?
 

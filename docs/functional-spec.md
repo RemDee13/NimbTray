@@ -16,11 +16,11 @@ Behaviour, texts and layout here are our own, see the [rule about original work]
 - One panel. No second menu with the same controls.
 - Each module works with its defaults. At most five options per module in settings.
 - One way to do each thing, plus an optional hotkey.
-- No price estimates, mascots, icon pickers or decorative animation.
+- No mascots, icon pickers or decorative animation.
 
 ## AI plan limits (0.1)
 
-Remaining share, reset time and whether the plan lasts at the current pace, for each service. Full specification: [ai-limits.md](ai-limits.md).
+Remaining share, reset time and whether the plan lasts at the current pace, for each service. Under it, what Claude Code and Codex used on this computer: amounts at API prices, current work, models, projects and activity. Full specification: [ai-limits.md](ai-limits.md).
 
 ## Keep awake (0.1)
 

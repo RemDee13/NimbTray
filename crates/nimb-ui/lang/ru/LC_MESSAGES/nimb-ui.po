@@ -313,11 +313,11 @@ msgstr "потрачено"
 msgid "left"
 msgstr "осталось"
 
-msgid "week"
-msgstr "неделя"
+msgid "Week"
+msgstr "Неделя"
 
-msgid "day"
-msgstr "день"
+msgid "Day"
+msgstr "День"
 
 msgid "{} h {} min"
 msgstr "{} ч {} мин"
@@ -336,9 +336,6 @@ msgstr "Закончился"
 
 msgid "Runs out in {}"
 msgstr "Закончится через {}"
-
-msgid "Lasts until the reset"
-msgstr "Хватит до сброса"
 
 msgid "Set up"
 msgstr "Настроить"
@@ -361,6 +358,21 @@ msgstr "Обновить"
 msgid "What is left of your Claude, ChatGPT and Gemini plans"
 msgstr "Сколько осталось в планах Claude, ChatGPT и Gemini"
 
+msgid "Gauges"
+msgstr "Показатели"
+
+msgid "Divisions"
+msgstr "Деления"
+
+msgid "Line"
+msgstr "Линия"
+
+msgid "Circles"
+msgstr "Круги"
+
+msgid "Runs out in\n{}"
+msgstr "Хватит на\n{}"
+
 msgid "Numbers show"
 msgstr "Цифры показывают"
 
@@ -382,8 +394,125 @@ msgstr "Обновите {}"
 msgid "No answer"
 msgstr "Нет ответа"
 
-msgid "Through {}"
-msgstr "Через {}"
-
 msgid "Path, if it is not found"
 msgstr "Путь, если не найдётся"
+
+msgid "Usage"
+msgstr "Расход"
+
+msgid "at API prices"
+msgstr "по ценам API"
+
+msgid "No work yet"
+msgstr "Работы ещё не было"
+
+msgid "{} tokens"
+msgstr "{} токенов"
+
+msgid "{}K"
+msgstr "{} тыс."
+
+msgid "{}M"
+msgstr "{} млн"
+
+msgid "{}B"
+msgstr "{} млрд"
+
+msgid "{0} {1}"
+msgstr "{1} {0}"
+
+msgid "Now"
+msgstr "Сейчас"
+
+msgid "Last"
+msgstr "Последнее"
+
+msgid "By hour"
+msgstr "По часам"
+
+msgid "By day"
+msgstr "По дням"
+
+msgid "in 13 weeks"
+msgstr "за 13 недель"
+
+msgid "busiest day"
+msgstr "самый активный день"
+
+msgid "Activity"
+msgstr "Активность"
+
+msgid "Counting…"
+msgstr "Считаю…"
+
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Models"
+msgstr "Модели"
+
+msgid "Projects"
+msgstr "Проекты"
+
+msgid "Jan"
+msgstr "янв"
+
+msgid "Feb"
+msgstr "фев"
+
+msgid "Mar"
+msgstr "мар"
+
+msgid "Apr"
+msgstr "апр"
+
+msgid "May"
+msgstr "мая"
+
+msgid "Jun"
+msgstr "июн"
+
+msgid "Jul"
+msgstr "июл"
+
+msgid "Aug"
+msgstr "авг"
+
+msgid "Sep"
+msgstr "сен"
+
+msgid "Oct"
+msgstr "окт"
+
+msgid "Nov"
+msgstr "ноя"
+
+msgid "Dec"
+msgstr "дек"
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "активный день"
+msgstr[1] "активных дня"
+msgstr[2] "активных дней"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "день подряд"
+msgstr[1] "дня подряд"
+msgstr[2] "дней подряд"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "Из журналов Claude Code и Codex"
+
+msgid "Show"
+msgstr "Показывать"
+
+msgid "Programs"
+msgstr "Программы"
+
+msgid "in {}"
+msgstr "через {}"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0} токенов, {1}% из кэша"

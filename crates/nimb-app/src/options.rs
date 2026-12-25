@@ -8,7 +8,7 @@ use nimb_shell::BackdropKind;
 use nimb_ui::PageKind;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
-[--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--settings PAGE] \
+[--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
 [--page home|limits|clipboard|shelf|notes] [--demo] [--allow-multiple] [--shift POINTS] \
 [--data-dir FOLDER] [--private-clipboard NAME]";
 
@@ -17,8 +17,10 @@ pub struct Options {
     pub style: Option<ShellStyle>,
     pub theme: Option<Theme>,
     pub backdrop: Option<BackdropKind>,
-    /// Open at launch and stay open.
+    /// Open at launch, as if the island was pressed.
     pub open: bool,
+    /// Open at launch, and no press closes the panel. For measurements beside the screen.
+    pub keep_open: bool,
     /// Open the settings window at launch, on this page.
     pub settings_page: Option<i32>,
     /// The page that is in front at launch.
@@ -51,6 +53,7 @@ impl Options {
                 "--theme" => options.theme = Some(value()?.parse()?),
                 "--backdrop" => options.backdrop = Some(parse_backdrop(&value()?)?),
                 "--open" => options.open = true,
+                "--keep-open" => options.keep_open = true,
                 "--settings" => {
                     options.settings_page =
                         Some(value()?.parse().map_err(|error| format!("bad page: {error}"))?);

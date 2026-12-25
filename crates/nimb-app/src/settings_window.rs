@@ -8,11 +8,11 @@ use std::{
 use nimb_clipboard::watcher::{self, Access};
 use nimb_core::{
     layout::ShellStyle,
-    settings::{Language, Settings as Stored, Trigger},
+    settings::{Gauge, Language, Settings as Stored, Trigger},
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::{Event, Permission};
-use nimb_ui::{Options, Settings, StyleKind, Theme, ThemeKind};
+use nimb_ui::{GaugeKind, Options, Settings, StyleKind, Theme, ThemeKind};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
 
 use crate::controller::Controller;
@@ -75,6 +75,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     options.on_set_system(change(|settings, on| settings.modules.system = on));
     options.on_set_limits(change(|settings, on| settings.modules.limits = on));
     options.on_set_limits_used(change(|settings, on| settings.limits.show_used = on));
+    options.on_set_usage(change(|settings, on| settings.limits.usage = on));
     options.on_set_claude(change(|settings, on| settings.limits.claude = on));
     options.on_set_chat_gpt(change(|settings, on| settings.limits.chatgpt = on));
     options.on_set_gemini(change(|settings, on| settings.limits.gemini = on));
@@ -104,6 +105,18 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
                     StyleKind::Island => ShellStyle::Island,
                     StyleKind::Hidden => ShellStyle::Hidden,
                     StyleKind::Wide => ShellStyle::Wide,
+                };
+            });
+        }
+    });
+    options.on_pick_gauge({
+        let weak = weak.clone();
+        move |kind| {
+            edit(&weak, |settings| {
+                settings.limits.gauge = match kind {
+                    GaugeKind::Divisions => Gauge::Divisions,
+                    GaugeKind::Line => Gauge::Line,
+                    GaugeKind::Rings => Gauge::Rings,
                 };
             });
         }
@@ -175,6 +188,8 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
     options.set_limits(settings.modules.limits);
     let limits = &settings.limits;
     options.set_limits_used(limits.show_used);
+    options.set_gauge(gauge_kind(limits.gauge));
+    options.set_usage(limits.usage);
     options.set_claude(limits.claude);
     options.set_chat_gpt(limits.chatgpt);
     options.set_gemini(limits.gemini);
@@ -189,6 +204,14 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
     // Another number can come from the settings file, and then no choice is marked.
     let index = KEEP_DAYS.iter().position(|choice| *choice == days);
     options.set_keep_for(index.and_then(|index| index.try_into().ok()).unwrap_or(-1));
+}
+
+pub fn gauge_kind(gauge: Gauge) -> GaugeKind {
+    match gauge {
+        Gauge::Divisions => GaugeKind::Divisions,
+        Gauge::Line => GaugeKind::Line,
+        Gauge::Rings => GaugeKind::Rings,
+    }
 }
 
 pub fn theme_kind(theme: ThemeChoice) -> ThemeKind {

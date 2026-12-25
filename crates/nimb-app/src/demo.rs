@@ -1,10 +1,16 @@
 //! Sample data for screenshots and layout checks.
 
+use nimb_limits::{
+    Service,
+    usage::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work},
+};
 use nimb_ui::{
     Clip, Clips, Controls, ItemKind, LimitWindow, Limits, Media, Notes, Panel, Readouts,
-    ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem,
+    ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Usage,
 };
 use slint::{ComponentHandle, ModelRc, SharedString};
+
+use crate::usage;
 
 pub fn fill(panel: &Panel) {
     let media = panel.global::<Media>();
@@ -35,6 +41,7 @@ pub fn fill(panel: &Panel) {
     readouts.set_memory("61%".into());
 
     fill_limits(panel);
+    fill_usage(panel);
     fill_pages(panel);
 }
 
@@ -62,11 +69,15 @@ fn fill_limits(panel: &Panel) {
     limits.set_cards(ModelRc::from([
         card(
             ServiceKind::Claude,
-            "",
+            "Max 5x",
             2,
             &[
                 window(0.38, 5 * HOUR, 2 * HOUR + 10, -1),
                 window(0.71, 7 * DAY, 3 * DAY + 4 * HOUR, 37 * HOUR),
+                LimitWindow {
+                    scope: "Fable".into(),
+                    ..window(0.24, 7 * DAY, 3 * DAY + 4 * HOUR, -1)
+                },
             ],
         ),
         card(
@@ -86,6 +97,121 @@ fn fill_limits(panel: &Panel) {
         brief(ServiceKind::ChatGpt, 0.18, false),
         brief(ServiceKind::Gemini, 0.06, false),
     ]));
+}
+
+fn fill_usage(panel: &Panel) {
+    let page = panel.global::<Usage>();
+    page.set_enabled(true);
+    let weak = panel.as_weak();
+    page.on_pick_period(move |period| {
+        if let Some(panel) = weak.upgrade() {
+            panel.global::<Usage>().set_period(period);
+            usage::show(&panel, &sample_usage());
+        }
+    });
+    usage::show(panel, &sample_usage());
+}
+
+/// The same numbers every time, so pictures can be compared.
+fn sample_usage() -> Report {
+    // Dollars of every day until today, a Thursday in the thirteenth week.
+    let ago = |day: usize| {
+        let wave = [9.4, 14.2, 6.1, 18.8, 11.5, 0.0, 2.3, 21.7, 7.9, 12.6, 16.3];
+        let quiet = day % 7 == 4 || (day > 40 && day % 5 == 0);
+        if quiet { 0.0 } else { wave[day * 5 % 11] * (1.0 - day as f64 / 140.0) }
+    };
+    let split = |dollars: f64| [dollars * 0.78, dollars * 0.22];
+    let days = |count: usize| {
+        let bar = |index: usize| {
+            let day = 31 + 31 + 24 - (count - 1 - index);
+            let (month, day) = match day {
+                0..=31 => (7, day),
+                32..=62 => (8, day - 31),
+                _ => (9, day - 62),
+            };
+            let start = Start::Day { month, day: day as u8 };
+            Bar { start, dollars: split(ago(count - 1 - index)) }
+        };
+        (0..count).map(bar).collect::<Vec<_>>()
+    };
+    let hours = (0..24_u8).map(|hour| {
+        let work = [0.6, 1.4, 2.1, 0.9, 0.0, 1.2, 1.8, 1.4];
+        let dollars = hour.checked_sub(9).and_then(|at| work.get(usize::from(at)));
+        Bar { start: Start::Hour(hour), dollars: split(dollars.copied().unwrap_or(0.0)) }
+    });
+    let period = |bars: Vec<Bar>, cached| {
+        let dollars: f64 = bars.iter().map(|bar| bar.dollars[0] + bar.dollars[1]).sum();
+        let part = |service, name: &str, share: f64| Part {
+            service,
+            name: name.into(),
+            dollars: Some(dollars * share),
+            tokens: (dollars * share * 1_020_000.0) as u64,
+        };
+        let (claude, chat_gpt) = (Some(Service::Claude), Some(Service::ChatGpt));
+        Period {
+            dollars,
+            tokens: (dollars * 1_020_000.0) as u64,
+            cached,
+            services: vec![part(claude, "", 0.78), part(chat_gpt, "", 0.22)],
+            bars,
+            models: vec![
+                part(claude, "Opus 5.6", 0.59),
+                part(chat_gpt, "GPT-6.1 Sol", 0.22),
+                part(claude, "Sonnet 5.6", 0.14),
+                part(claude, "Haiku 5.5", 0.05),
+            ],
+            projects: vec![
+                part(None, "garden-planner", 0.46),
+                part(None, "recipe-box", 0.31),
+                part(None, "weather-map", 0.15),
+                part(None, "notes", 0.08),
+            ],
+        }
+    };
+    let now = std::time::SystemTime::now().duration_since(std::time::SystemTime::UNIX_EPOCH);
+    let now = now.map_or(0, |now| now.as_secs().try_into().unwrap_or(u32::MAX));
+    let work = |service, project: &str, model: &str, minutes: u32, output, dollars| Work {
+        service,
+        project: project.into(),
+        model: model.into(),
+        live: true,
+        started: now.saturating_sub(minutes * 60 + 20),
+        last: now,
+        output,
+        dollars,
+    };
+    // From Monday, 6 July to Sunday, 4 October.
+    let cells = (0..WEEKS * 7).map(|index| {
+        let (month, day) = match index {
+            0..=25 => (7, index + 6),
+            26..=56 => (8, index - 25),
+            57..=86 => (9, index - 56),
+            _ => (10, index - 86),
+        };
+        let dollars = 80_usize.checked_sub(index).map(ago);
+        Cell {
+            month,
+            day: day as u8,
+            dollars: dollars.unwrap_or(0.0),
+            active: dollars.is_some_and(|dollars| dollars > 0.0),
+            ahead: dollars.is_none(),
+        }
+    });
+    let cells: Vec<_> = cells.collect();
+    Report {
+        counting: false,
+        periods: [period(hours.collect(), 0.93), period(days(7), 0.91), period(days(30), 0.9)],
+        works: vec![
+            work(Service::Claude, "garden-planner", "Opus 5.6", 12, 3800, 0.69),
+            work(Service::ChatGpt, "weather-map", "GPT-6.1 Sol", 4, 1200, 0.18),
+        ],
+        activity: Activity {
+            dollars: cells.iter().map(|cell| cell.dollars).sum(),
+            active_days: cells.iter().filter(|cell| cell.active).count() as u32,
+            streak: (0..80).take_while(|day| ago(*day) > 0.0).count() as u32,
+            days: cells,
+        },
+    }
 }
 
 fn fill_pages(panel: &Panel) {

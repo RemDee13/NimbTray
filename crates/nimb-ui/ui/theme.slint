@@ -1,4 +1,7 @@
 // Colours, sizes and text shared by every window.
+//
+// The panel is smoked glass without a tint, and light is what is on, chosen or left. Boxes, tints
+// and capsules do not carry meaning, so there are none.
 
 export enum ThemeKind { night-glass, day-glass, ink, paper }
 
@@ -10,32 +13,31 @@ export global Theme {
 
     out property <bool> dark: kind == ThemeKind.night-glass || kind == ThemeKind.ink;
     out property <color> base:
-        kind == ThemeKind.night-glass ? #0d1828 :
-        kind == ThemeKind.day-glass ? #eef4fa :
-        kind == ThemeKind.ink ? #121c29 : #f4f6f8;
+        kind == ThemeKind.night-glass ? #0a0b0d :
+        kind == ThemeKind.day-glass ? #f3f4f6 :
+        kind == ThemeKind.ink ? #0e0f11 : #fbfbfb;
     out property <color> fill: base.with-alpha(fill-opacity);
-    out property <color> text: dark ? #ffffff : #0f1c2b;
+    // Black at the top like the camera cutout, so the panel seems to come out of it.
+    out property <brush> shade: kind == ThemeKind.night-glass && fill-opacity < 1
+        ? @linear-gradient(180deg, #000000 0%, #000000e6 28%, fill 100%) : fill;
+    out property <color> text: dark ? #ffffff : #121316;
     out property <color> muted:
-        kind == ThemeKind.night-glass ? #ffffffc4 :
-        kind == ThemeKind.day-glass ? #0f1c2bc8 :
-        kind == ThemeKind.ink ? #a7b5c5 : #4d5c6c;
-    // Empty and filled part of a level, and resting controls.
-    out property <color> trough:
-        kind == ThemeKind.night-glass ? #a9c8ff1f :
-        kind == ThemeKind.day-glass ? #0f1c2b14 :
-        kind == ThemeKind.ink ? #1f2c3c : #e2e8ee;
-    out property <color> level:
-        kind == ThemeKind.night-glass ? #a9c8ff52 :
-        kind == ThemeKind.day-glass ? #ffffffd0 :
-        kind == ThemeKind.ink ? #3a4c61 : #c3d0dc;
-    // Daylight. Used only for what is running right now.
-    out property <color> accent:
-        dark ? #ffd27a : kind == ThemeKind.day-glass ? #8f5200 : #a85f00;
+        kind == ThemeKind.night-glass ? #ffffffb4 :
+        kind == ThemeKind.day-glass ? #121316b8 :
+        kind == ThemeKind.ink ? #a4a6ab : #5b5e64;
+    // The part without light, and resting controls.
+    out property <color> trough: dark ? #ffffff1a : #12131614;
+    out property <color> hairline: dark ? #ffffff24 : #1213161f;
+    // What is on or chosen, and what is written on it.
+    out property <color> light: dark ? #f4f5f7 : #17181b;
+    out property <color> on-light: dark ? #0b0c0e : #ffffff;
+    // The only colour. Used for what is running right now or runs out too early.
+    out property <color> accent: dark ? #ff9447 : #b54800;
     // Light caught by the lower edge of the glass.
-    out property <color> rim: fill-opacity == 1 ? transparent : dark ? #ffffff2e : #ffffffb0;
+    out property <color> rim: fill-opacity == 1 ? transparent : dark ? #ffffff2b : #ffffffb0;
 
-    out property <length> gap: 14px;
+    out property <length> gap: 16px;
     out property <length> panel-radius: 28px;
     // Panel radius minus padding, so the curves stay concentric.
-    out property <length> inner-radius: 14px;
+    out property <length> inner-radius: 12px;
 }

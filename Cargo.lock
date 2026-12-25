@@ -2660,7 +2660,9 @@ name = "nimb-limits"
 version = "0.0.0"
 dependencies = [
  "libc",
+ "serde",
  "serde_json",
+ "windows",
 ]
 
 [[package]]

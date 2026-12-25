@@ -11,7 +11,7 @@ use serde_json::Value;
 use crate::{
     Failure, Problem, Reading, Source, Window, find,
     helper::{Helper, Slot},
-    short_name, time, version,
+    plan_name, short_name, time, version,
 };
 
 const PLACES: &[&str] = &[
@@ -52,9 +52,14 @@ pub fn read(chosen: Option<&Path>, slot: &Slot) -> Result<Reading, Problem> {
             problem = Problem::TooOld { program, found: Some(found), needed: Some(NEEDED) };
             continue;
         }
+        let answer = Helper::start(slot, &program, &["auth", "status"], TIMEOUT)?.finish()?;
+        let account = account(&answer.text);
+        if account.signed_out {
+            return Err(Problem::SignedOut { program });
+        }
         let answer = Helper::start(slot, &program, ARGUMENTS, TIMEOUT)?.finish()?;
         return match parse(&answer.text, SystemTime::now()) {
-            Report::Limits(reading) => Ok(reading),
+            Report::Limits(reading) => Ok(Reading { plan: account.plan, ..reading }),
             Report::Empty => Err(Failure::NoLimits.into()),
             // The tool leaves the report out when nobody is signed in with a plan.
             Report::Missing if answer.success => Err(Problem::SignedOut { program }),
@@ -62,6 +67,23 @@ pub fn read(chosen: Option<&Path>, slot: &Slot) -> Result<Reading, Problem> {
         };
     }
     Err(problem)
+}
+
+#[derive(Debug, Default, PartialEq)]
+struct Account {
+    /// Only when the tool says so. An answer in another form is not a reason to stop.
+    signed_out: bool,
+    plan: Option<String>,
+}
+
+/// The answer also names the person and the organisation. Those fields are dropped here.
+fn account(text: &[u8]) -> Account {
+    let status: Value = serde_json::from_slice(text).unwrap_or_default();
+    let named = |field: &str| status[field].as_str().and_then(plan_name);
+    Account {
+        signed_out: status["loggedIn"] == Value::Bool(false),
+        plan: named("planTier").or_else(|| named("subscriptionType")),
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -189,6 +211,21 @@ mod tests {
             ]
         );
         assert_eq!(reading.windows[0].resets_at, time::parse("2026-12-26T09:59:59Z"));
+    }
+
+    #[test]
+    fn only_the_plan_is_taken_from_the_account() {
+        let read = |status: Value| {
+            let account = account(status.to_string().as_bytes());
+            (account.signed_out, account.plan)
+        };
+        let full = json!({ "loggedIn": true, "email": "someone@example.com", "orgName": "Someone",
+                           "subscriptionType": "max", "planTier": "max_5x" });
+        assert_eq!(read(full), (false, Some("Max 5x".to_owned())));
+        let short = json!({ "loggedIn": true, "subscriptionType": "pro", "planTier": null });
+        assert_eq!(read(short), (false, Some("Pro".to_owned())));
+        assert_eq!(read(json!({ "loggedIn": false, "subscriptionType": null })), (true, None));
+        assert_eq!(account(b"Not logged in"), Account::default());
     }
 
     #[test]

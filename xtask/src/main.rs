@@ -10,7 +10,7 @@ use std::{
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 /// Long enough for the open panel to ask every AI service once.
-const SETTLE: Duration = Duration::from_secs(15);
+const SETTLE: Duration = Duration::from_secs(25);
 const CPU_TARGET: f64 = 0.1;
 const CLOSED_MEMORY_TARGET_MB: f64 = 30.0;
 const OPEN_MEMORY_TARGET_MB: f64 = 60.0;
@@ -52,11 +52,13 @@ fn budget(seconds: u64) -> Result<()> {
 
     let folder = std::env::temp_dir().join("nimbtray-budget");
     let mut running = Vec::new();
-    for (name, extra) in [("closed", None), ("open", Some("--open"))] {
+    for (name, extra) in [("closed", None), ("open", Some("--keep-open"))] {
         let child = Command::new("target/release/nimbtray")
             .arg("--data-dir")
             .arg(folder.join(name))
             .args(extra)
+            // Beside the screen, where nobody presses anything and nothing is in the way.
+            .args(["--shift", "10000"])
             .stdout(Stdio::null())
             .spawn()?;
         running.push(Running(name, child));

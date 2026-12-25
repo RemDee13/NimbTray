@@ -42,11 +42,11 @@ export global Readouts {
 
 component NowPlaying inherits HorizontalLayout {
     in property <bool> compact;
-    spacing: Theme.gap;
+    spacing: root.compact ? 12px : Theme.gap;
     Rectangle {
         width: root.compact ? 44px : 64px;
         height: 64px;
-        border-radius: Theme.inner-radius;
+        border-radius: 8px;
         background: Theme.trough;
         clip: true;
         if Media.artwork.width > 0: Image {
@@ -65,8 +65,9 @@ component NowPlaying inherits HorizontalLayout {
         Text {
             text: Media.available ? Media.title : @tr("Nothing playing");
             color: Media.available ? Theme.text : Theme.muted;
-            font-size: 15px;
+            font-size: 17px;
             font-weight: 600;
+            letter-spacing: -0.2px;
             overflow: elide;
         }
         if Media.available && Media.artist != "": Text {
@@ -84,12 +85,12 @@ component NowPlaying inherits HorizontalLayout {
                 Rectangle {
                     height: 3px;
                     border-radius: 1.5px;
-                    background: Theme.trough;
+                    background: Theme.hairline;
                     Rectangle {
                         x: 0;
                         width: parent.width * clamp(Media.progress, 0, 1);
                         border-radius: 1.5px;
-                        background: Media.playing ? Theme.accent : Theme.muted;
+                        background: Media.playing ? Theme.light : Theme.muted;
                     }
                 }
             }
@@ -167,26 +168,25 @@ component Tab inherits Rectangle {
     in property <string> label;
     in property <bool> selected;
     callback picked();
-    width: 34px;
-    border-radius: self.height / 2;
+    width: 36px;
+    border-radius: 9px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
-    background: root.selected ? Theme.level : transparent;
+    background: root.selected ? Theme.light : transparent;
     accessible-role: tab;
     accessible-label: root.label;
     accessible-checkable: true;
     accessible-checked: root.selected;
     accessible-action-default => { root.picked(); }
-    Icon { commands: root.icon; tone: root.selected ? Theme.text : Theme.muted; width: 18px; height: 18px; }
+    Icon { commands: root.icon; tone: root.selected ? Theme.on-light : Theme.muted; width: 18px; height: 18px; }
     scope := PressScope { pressed => { root.picked(); } }
 }
 
 component Tabs inherits Rectangle {
     in-out property <PageKind> page;
-    height: 32px;
-    border-radius: 16px;
-    background: Theme.trough;
+    height: 30px;
     HorizontalLayout {
+        spacing: 2px;
         Tab { icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home; picked => { root.page = PageKind.home; } }
         if Limits.enabled: Tab { icon: Icons.gauge; label: @tr("AI limits"); selected: root.page == PageKind.limits; picked => { root.page = PageKind.limits; } }
         if Clips.enabled: Tab { icon: Icons.clipboard; label: @tr("Clipboard"); selected: root.page == PageKind.clipboard; picked => { root.page = PageKind.clipboard; } }
@@ -211,6 +211,13 @@ component SettingsButton inherits IconButton {
     icon: Icons.gear;
     label: @tr("Settings");
     tone: Theme.muted;
+}
+
+component RefreshButton inherits IconButton {
+    icon: Icons.refresh;
+    label: @tr("Refresh");
+    tone: Theme.muted;
+    clicked => { Limits.refresh(); }
 }
 
 export component Panel inherits Window {
@@ -261,7 +268,7 @@ export component Panel inherits Window {
             height: root.open ? root.height : 0;
             border-bottom-left-radius: Theme.panel-radius;
             border-bottom-right-radius: Theme.panel-radius;
-            background: Theme.fill;
+            background: Theme.shade;
             clip: true;
             animate height {
                 duration: Theme.reduce-motion ? 0ms : root.open ? 280ms : 180ms;
@@ -291,12 +298,15 @@ export component Panel inherits Window {
                     // On top, because the lower edge moves from page to page.
                     if root.columns < 3: HorizontalLayout {
                         height: 32px;
-                        spacing: 18px;
+                        spacing: root.compact ? 6px : 18px;
                         if root.tabs: Tabs { page <=> root.page; }
                         if root.empty && root.home: EmptyNote { }
                         if root.columns == 2 || (!root.tabs && !root.compact): ReadingsRow { small: root.tabs; }
                         Rectangle { horizontal-stretch: 1; }
-                        SettingsButton { clicked => { root.open-settings(); } }
+                        HorizontalLayout {
+                            if root.page == PageKind.limits && Limits.cards.length > 0: RefreshButton { }
+                            SettingsButton { clicked => { root.open-settings(); } }
+                        }
                     }
                     if root.columns >= 3: HorizontalLayout {
                         spacing: 28px;
@@ -325,6 +335,7 @@ export component Panel inherits Window {
                             if root.tabs: Tabs { page <=> root.page; }
                             HorizontalLayout {
                                 alignment: end;
+                                if root.page == PageKind.limits && Limits.cards.length > 0: RefreshButton { }
                                 SettingsButton { clicked => { root.open-settings(); } }
                             }
                         }
@@ -341,7 +352,10 @@ export component Panel inherits Window {
                         if Controls.volume-available: Volume { }
                         if Controls.brightness-available: Brightness { }
                     }
-                    if root.columns == 1 && root.home && root.tabs && !root.compact: ReadingsRow { }
+                    if root.columns == 1 && root.home && root.tabs && !root.compact: HorizontalLayout {
+                        alignment: start;
+                        ReadingsRow { }
+                    }
                     if root.columns == 1 && root.home && root.compact: ReadingsColumn { }
                     if root.home && Limits.enabled && Limits.briefs.length > 0: LimitsRow {
                         compact: root.compact;
