@@ -34,6 +34,9 @@ const STAY: [u32; 4] = [3, 5, 10, 0];
 
 /// The page about AI limits.
 pub const LIMITS_PAGE: i32 = 3;
+/// The page with the version, its news and the button for a donation.
+pub const ABOUT_PAGE: i32 = 6;
+const DONATE: &str = "https://buymeacoffee.com/remdee13";
 
 pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     let window = nimb_shell::create_standard_window(SIZE, Settings::new)?;
@@ -48,6 +51,9 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     let awake_options = window.global::<AwakeOptions>();
     awake_options.set_battery(awake::has_battery());
     options.on_allow_clipboard(allow_clipboard);
+    options.on_donate(|| {
+        nimb_shell::open_link(DONATE);
+    });
     options.set_keys_available(nimb_shell::TAKES_KEYS);
     options.on_allow_keys(allow_keys);
     // The user comes back from the system settings, and the answer may have changed.

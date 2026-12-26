@@ -10,6 +10,7 @@ mod demo;
 mod island;
 mod limits;
 mod modules;
+mod news;
 mod notes;
 mod notices;
 mod options;

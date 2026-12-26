@@ -14,10 +14,10 @@ use std::{
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
     Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
-    CountdownPhase, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, Notes, Options,
-    PageKind, Panel, Pressure, Readouts, ServiceBrief, ServiceCard, ServiceKind, Settings, Shelf,
-    ShelfItem, StyleKind, System, Theme, ThemeKind, Usage, UsageBar, UsageDay, UsagePart,
-    UsageWork,
+    CountdownPhase, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, NewsPart,
+    Notes, Options, PageKind, Panel, Pressure, Readouts, ServiceBrief, ServiceCard, ServiceKind,
+    Settings, Shelf, ShelfItem, StyleKind, System, Theme, ThemeKind, Usage, UsageBar, UsageDay,
+    UsagePart, UsageWork,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -719,6 +719,18 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     settings.show().unwrap();
     let options = settings.global::<Options>();
     options.set_version("0.1.0".into());
+    // As long as the news of a large version.
+    let lines: Vec<_> = (0..8)
+        .map(|index| {
+            [
+                "Short",
+                "Music, volume and brightness, also in the island instead of the display of macOS",
+            ][index % 2]
+                .into()
+        })
+        .collect();
+    let part = NewsPart { version: "0.1.0".into(), lines: lines.as_slice().into() };
+    options.set_news([part].as_slice().into());
     options.set_music_unavailable(true);
     // The longest form of the pages: the history is on, but not allowed.
     options.set_clipboard(true);

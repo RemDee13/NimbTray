@@ -785,3 +785,9 @@ msgstr "Hide the display of the system lorem ips"
 
 msgid "Accessibility. Hides the display of the system."
 msgstr "Accessibility. Hides the display of the system. lorem ipsum"
+
+msgid "Buy me a coffee"
+msgstr "Buy me a coffee lorem"
+
+msgid "New in {}"
+msgstr "New in {} lor"

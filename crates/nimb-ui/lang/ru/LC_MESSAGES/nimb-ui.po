@@ -789,3 +789,9 @@ msgstr "Скрывать индикатор системы"
 
 msgid "Accessibility. Hides the display of the system."
 msgstr "Универсальный доступ. Скрывает индикатор системы."
+
+msgid "Buy me a coffee"
+msgstr "Угостить автора кофе"
+
+msgid "New in {}"
+msgstr "Новое в версии {}"

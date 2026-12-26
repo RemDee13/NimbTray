@@ -13,7 +13,7 @@ use nimb_core::{
     notice::Stage,
     settings::{Language, Settings, Spot, Trigger},
 };
-use nimb_shell::{Backdrop, BackdropKind, DragItem, Event};
+use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, QuietWatch};
 use nimb_ui::{
     Clips, Countdown, Limits, Options as SettingsOptions, PageKind, Panel, Rest,
     Settings as SettingsWindow, Shelf, SlotKind, Theme, Tray, Typing,
@@ -23,6 +23,7 @@ use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 use crate::{
     demo,
     modules::{self, Modules},
+    news::{self, Version},
     notices::Notices,
     options::Options,
     settings_window::{self, gauge_kind, theme_kind},
@@ -53,6 +54,10 @@ pub struct Controller {
     settings_window: RefCell<Option<SettingsWindow>>,
     tray: RefCell<Option<Tray>>,
     data_dir: Option<PathBuf>,
+    /// The version before an update whose news has not been shown yet.
+    updated_from: Cell<Option<Version>>,
+    /// Only while the news waits for the end of a film or a game.
+    quiet: RefCell<Option<QuietWatch>>,
     shift: f64,
     keep_open: bool,
     /// Sample data is shown, so nothing on this computer is read or changed.
@@ -110,6 +115,8 @@ impl Controller {
             settings_window: RefCell::default(),
             tray: RefCell::default(),
             data_dir: options.data_dir.clone(),
+            updated_from: Cell::default(),
+            quiet: RefCell::default(),
             shift: options.shift,
             keep_open: options.keep_open,
             demo: options.demo,
@@ -139,6 +146,7 @@ impl Controller {
             with(&weak, |this| {
                 this.apply_modules();
                 this.fit_tray();
+                this.look_for_news();
                 samples.iter().for_each(|source| this.notices.show(demo::notice(*source)));
             });
         });
@@ -623,6 +631,7 @@ impl Controller {
             match settings_window::create(self) {
                 Ok(window) => {
                     settings_window::show(&window, &self.settings.borrow(), self.history_length());
+                    self.fill_news(&window);
                     window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
                     *slot = Some(window);
                 }
@@ -641,6 +650,40 @@ impl Controller {
         }
     }
 
+    /// The first start after an update shows once what is new.
+    fn look_for_news(self: &Rc<Self>) {
+        let Some(folder) = self.data_dir.as_deref().filter(|_| !self.demo) else { return };
+        self.updated_from.set(news::updated_from(folder, Version::current()));
+        self.show_news();
+    }
+
+    fn show_news(self: &Rc<Self>) {
+        let Some(folder) = self.data_dir.as_deref().filter(|_| self.updated_from.get().is_some())
+        else {
+            return;
+        };
+        if nimb_shell::is_quiet() {
+            let weak = Rc::downgrade(self);
+            self.quiet.borrow_mut().get_or_insert_with(|| {
+                nimb_shell::watch_quiet(move || {
+                    // Later, because the watch ends with the news and must not end inside its call.
+                    let weak = weak.clone();
+                    Timer::single_shot(Duration::ZERO, move || with(&weak, Self::show_news));
+                })
+            });
+            return;
+        }
+        self.quiet.take();
+        self.open_settings(Some(settings_window::ABOUT_PAGE));
+        // The open window keeps the list of all versions since the update.
+        modules::report("remember the version", news::remember(folder, Version::current()));
+    }
+
+    fn fill_news(&self, window: &SettingsWindow) {
+        let russian = speaks_russian(self.settings.borrow().language);
+        window.global::<SettingsOptions>().set_news(news::model(russian, self.updated_from.get()));
+    }
+
     /// Drops the closed window, because it is opened rarely and would only hold memory.
     pub fn forget_settings_window(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
@@ -648,6 +691,7 @@ impl Controller {
         Timer::single_shot(Duration::ZERO, move || {
             with(&weak, |this| {
                 this.settings_window.take();
+                this.updated_from.take();
             });
         });
     }
@@ -759,6 +803,7 @@ impl Controller {
         }
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show(window, &settings, self.history_length());
+            self.fill_news(window);
             window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
         }
     }
@@ -790,16 +835,20 @@ impl Controller {
     }
 }
 
-fn apply_language(language: Language) {
-    let russian = match language {
+fn speaks_russian(language: Language) -> bool {
+    match language {
         Language::English => false,
         Language::Russian => true,
         Language::System => {
             nimb_shell::preferred_language().is_some_and(|language| language.starts_with("ru"))
         }
-    };
+    }
+}
+
+fn apply_language(language: Language) {
     // An empty name selects the original English text.
-    if let Err(error) = slint::select_bundled_translation(if russian { "ru" } else { "" }) {
+    let name = if speaks_russian(language) { "ru" } else { "" };
+    if let Err(error) = slint::select_bundled_translation(name) {
         eprintln!("cannot change the language: {error}");
     }
 }

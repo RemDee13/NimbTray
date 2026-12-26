@@ -110,6 +110,11 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 - On by default, with a switch under "General". Linux: later, because it needs one more library.
 - Later: calendar, finished downloads, low battery in headphones and mice.
 
+## About, and what is new (0.1)
+
+- The page "About" has the version, a large button for a donation, and what is new in this version, in the language of the interface. The button opens the donation page in the browser.
+- The first start after an update opens this page once. It then lists all versions since the last one that ran. In full screen it waits until that ends. The first start after an installation shows nothing.
+
 ## Timer, pomodoro, stopwatch (0.1)
 
 Works on macOS. The Windows code is type-checked only.

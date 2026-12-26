@@ -8,6 +8,12 @@ import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton, Thumb } fr
 
 export enum StyleKind { island, hidden, wide }
 
+// One version and what is new in it.
+export struct NewsPart {
+    version: string,
+    lines: [string],
+}
+
 export global Options {
     in property <int> language;
     in property <bool> open-on-click;
@@ -54,6 +60,8 @@ export global Options {
     in property <int> keep-for: 2;
     in property <int> history-length;
     in property <string> version;
+    in property <[NewsPart]> news;
+    callback donate();
     callback pick-language(int);
     callback pick-open-on-click(bool);
     callback pick-style(StyleKind);
@@ -895,11 +903,53 @@ component PermissionsPage inherits Page {
     Paragraph { text: @tr("The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."); }
 }
 
+// Has the colours of the donation page in every theme.
+component CoffeeButton inherits Rectangle {
+    callback clicked();
+    height: 56px;
+    border-radius: 14px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? #ffe74d : #ffdd00;
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: @tr("Buy me a coffee");
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.coffee; tone: black; width: 26px; height: 26px; }
+        }
+        Text { text: @tr("Buy me a coffee"); color: black; font-size: 17px; font-weight: 700; vertical-alignment: center; }
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
 component AboutPage inherits Page {
-    Text { text: "NimbTray"; color: Theme.text; font-size: 22px; font-weight: 600; }
-    Text { text: @tr("Version {}", Options.version); color: Theme.muted; font-size: 13px; }
-    Text { text: @tr("Free software under the GNU GPL, version 3 or later."); color: Theme.text; font-size: 13px; wrap: word-wrap; }
-    Text { text: @tr("Interface built with Slint."); color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+    HorizontalLayout {
+        alignment: space-between;
+        Text { text: "NimbTray"; color: Theme.text; font-size: 22px; font-weight: 600; }
+        Text { text: @tr("Version {}", Options.version); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+    }
+    CoffeeButton { clicked => { Options.donate(); } }
+    for part in Options.news: VerticalLayout {
+        padding-top: 8px;
+        spacing: 7px;
+        Heading { text: @tr("New in {}", part.version); }
+        for line in part.lines: HorizontalLayout {
+            spacing: 10px;
+            Text { text: "•"; color: Theme.muted; font-size: 13px; horizontal-stretch: 0; }
+            Text { text: line; color: Theme.text; font-size: 13px; wrap: word-wrap; horizontal-stretch: 1; }
+        }
+    }
+    VerticalLayout {
+        padding-top: 8px;
+        spacing: 4px;
+        Text { text: @tr("Free software under the GNU GPL, version 3 or later."); color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+        Text { text: @tr("Interface built with Slint."); color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+    }
 }
 
 export component Settings inherits Window {

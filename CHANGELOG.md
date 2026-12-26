@@ -1,0 +1,14 @@
+# Changelog
+
+The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines.
+
+## 0.1.0
+
+- A panel at the top edge of the screen, with a live island around the camera
+- What is left of the Claude, ChatGPT and Gemini plans, and when the limits reset
+- What Claude Code and Codex have used, and what they are working on right now
+- Music, volume and brightness, also in the island instead of the display of macOS
+- Timer, pomodoro and stopwatch
+- Notifications as a small drop of glass
+- Keep awake, battery, processor, memory, disk, network and temperatures
+- Clipboard history, a shelf for files, and notes

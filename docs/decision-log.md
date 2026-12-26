@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-26: The first start after an update shows what is new
+
+- **Decision:** the page "About" opens once, with the lines of the changelog for every version since the last one, below a large button for a donation. The same page shows both at any time.
+- **Why no window of its own:** one page to draw and to test, and the user learns where to find it again.
+- **Where the text comes from:** `CHANGELOG.md` and a Russian file beside the code, built into the program. Nothing is downloaded for it.
+- **Not in the way:** never at the first start after an installation, and in full screen only afterwards.
+
 ## 2026-12-26: The volume and brightness keys belong to the island
 
 - **Decision:** on macOS NimbTray takes these keys with an event tap and changes the level itself. The system never sees the key, so it does not draw its own display above the island.

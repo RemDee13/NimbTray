@@ -23,7 +23,7 @@ Antivirus programs can flag unsigned builds by mistake. Scan every Windows build
 
 ## Steps
 
-1. Changelog and version updated.
+1. Version updated, with a part of its own in [CHANGELOG.md](../CHANGELOG.md) and in the Russian [ru.md](../crates/nimb-app/news/ru.md). The app shows these lines after the update, so write them for users. A test compares both files and the version.
 2. CI green, full layout matrix passed.
 3. Budgets measured and written to [performance.md](performance.md).
 4. macOS checklist passed. Windows checklist passed by a tester, or the build is marked beta.

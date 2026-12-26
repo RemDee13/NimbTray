@@ -58,6 +58,7 @@
 - [ ] Timer: close the lid past the end and listen after waking up
 - [x] Volume and brightness keys: only the island shows the level on macOS
 - [ ] Volume and brightness keys: the same on Windows, for the volume with `RegisterHotKey`
+- [x] About: donation button, and what is new once after an update
 - [ ] Output switcher
 - [ ] Global hotkey, launch at login
 - [ ] Accessibility of our macOS host

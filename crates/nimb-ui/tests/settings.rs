@@ -1,4 +1,4 @@
-//! The offer to delete the clipboard history after it was switched off.
+//! The offer to delete the clipboard history after it was switched off, and the donation button.
 #![allow(clippy::unwrap_used)]
 
 use std::{
@@ -16,8 +16,9 @@ use slint::{
 };
 
 const MODULES_PAGE: i32 = 2;
+const ABOUT_PAGE: i32 = 6;
 /// The size in settings.slint.
-const SIZE: (f32, f32) = (640.0, 528.0);
+const SIZE: (f32, f32) = (640.0, 576.0);
 
 thread_local! {
     static WINDOW: RefCell<Option<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(None) };
@@ -107,4 +108,37 @@ fn a_history_that_is_off_is_deleted_only_after_a_second_press() {
         press(delete as f32, y as f32);
         assert_eq!(deleted.take(), 1, "{language}: the offer is gone after the other answer");
     }
+}
+
+#[test]
+fn the_donation_button_is_large_and_near_the_top() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let settings = Settings::new().unwrap();
+    WINDOW.take().unwrap().set_size(LogicalSize::new(SIZE.0, SIZE.1));
+    settings.show().unwrap();
+    settings.set_page(ABOUT_PAGE);
+    nimb_ui::settle(settings.window());
+    let pressed = Rc::new(Cell::new(0));
+    settings.global::<Options>().on_donate({
+        let pressed = pressed.clone();
+        move || pressed.set(pressed.get() + 1)
+    });
+    let answers = |x: i32, y: i32| {
+        let position = LogicalPosition::new(x as f32, y as f32);
+        let button = PointerEventButton::Left;
+        for event in [
+            WindowEvent::PointerMoved { position },
+            WindowEvent::PointerPressed { position, button },
+            WindowEvent::PointerReleased { position, button },
+        ] {
+            settings.window().dispatch_event_with_result(event).unwrap();
+        }
+        pressed.take() == 1
+    };
+    let middle = 184 + (640 - 184) / 2;
+    let rows: Vec<i32> = (0..SIZE.1 as i32).step_by(4).filter(|y| answers(middle, *y)).collect();
+    assert!((12..=16).contains(&rows.len()), "{rows:?}");
+    assert!(rows[0] < 100, "{rows:?}");
+    let columns = (184..640).step_by(4).filter(|x| answers(*x, rows[6])).count();
+    assert!(columns * 4 > 380, "{columns}");
 }
