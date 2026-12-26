@@ -152,6 +152,7 @@ Tried on 2026-12-26 with a throwaway certificate, which is deleted again:
 - macOS did not have to trust the certificate for signing.
 - The system Perl loads a library signed this way, as it does today with an ad hoc signature. Our media helper depends on that. We tried a small library, not the helper itself.
 - **Granted permissions survive.** The user allowed the microphone for the first version of a test app. The second version had it without a question. The same test with ad hoc signatures lost it.
+- **Accessibility survives as well.** On 2026-12-26 a newer build replaced the older one in `/Applications` by hand. It took the volume and brightness keys at once, with the permission of the older one.
 
 We do not use the shortcut of an ad hoc signature with a fixed identity that names only our identifier. It would keep the permissions too, but any program could call itself the same and receive them.
 

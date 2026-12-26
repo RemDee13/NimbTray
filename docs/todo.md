@@ -80,6 +80,7 @@
 - [ ] CI: known vulnerabilities in dependencies, for example with `cargo-deny`
 - [x] Packages: `cargo xtask package`, draft release for a version tag
 - [x] Packages: download the disk image with a browser, allow it, start it from Applications
+- [x] Packages: put a newer build over an older one, the permission for the keys stays
 - [ ] Packages: the same on another Mac, with an Intel processor if possible
 - [x] Layout matrix: sizes, styles, languages, long texts, modules off
 - [x] App icon
