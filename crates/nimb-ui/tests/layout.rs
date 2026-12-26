@@ -744,6 +744,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     options.set_island_movable(true);
     options.set_island_spot(3);
     options.set_tray_available(true);
+    options.set_login_available(true);
+    options.set_login_blocked(true);
     // Never together, but each has to fit.
     let updates = settings.global::<Updates>();
     updates.set_replaceable(true);

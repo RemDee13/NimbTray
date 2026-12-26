@@ -80,6 +80,9 @@ jobs:
       # Without the examples: two of them have the same name and would overwrite each other.
       # Clippy checks that they compile. There are no documentation tests.
       - run: cargo test --workspace --tests --locked --no-fail-fast
+      # Changes the settings of the user, so it runs only here.
+      - if: matrix.system == 'Windows'
+        run: cargo test -p nimb-shell --tests --locked the_switch_reaches_the_registry -- --ignored
 
   release-build:
     name: Release build, ${{ matrix.system }}

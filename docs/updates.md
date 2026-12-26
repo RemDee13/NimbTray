@@ -140,7 +140,7 @@ The signature of the app was intact in all three cases.
 | **Quarantine** | Not there. Browsers mark downloads, `curl` does not. The new version starts without another "Open Anyway" |
 | What that means | macOS does not ask about the new version. Our signature is the only check, so it must never be skipped |
 | Settings, history, shelf, notes | Stay. They are in the data folder, not in the app |
-| Launch at login, notifications | Unknown. Both have to be tried with a package when they exist |
+| Start with the system | Should stay: macOS and Windows remember the place and the identity, and both are the same. To be tried with the first update |
 
 **With Homebrew it is worse.** Homebrew marks downloads like a browser. It carries the user's approval over to a new version only if the identity is the same, which we read in the source of Homebrew 7.0.21. With ad hoc signatures it never is, so macOS will probably block NimbTray after every `brew upgrade` until the user allows it again.
 
@@ -176,7 +176,7 @@ An AppImage is one file: write the new one beside it, rename it over the old one
 | | |
 |---|---|
 | **Check for updates** | Switch in General, on. When it is off, NimbTray asks GitHub only after a press on the menu entry |
-| **Install by itself** | Switch in General, off. Shown only where NimbTray can replace itself |
+| **Update automatically** | Switch in General, off. Shown only where NimbTray can replace itself |
 | New version | One line in General: "New version 0.1.1" with "Install", or the command with a copy button. The menu has "Update to 0.1.1". The island shows nothing |
 | Problems | "No answer from GitHub", "The update is not genuine", "Could not be installed", each with a button for the release page |
 
@@ -254,7 +254,7 @@ Made by the maintainer on 2026-12-26:
 1. **Two key pairs for updates,** made by the maintainer, protected by passwords, never on GitHub.
 2. **Our own certificate for the macOS app,** from 0.1.0 on. The trial has shown that granted permissions survive. It has to be a secret of the GitHub repository, because packages are built there. Somebody who steals it could imitate our identity towards macOS, but could not sign updates.
 3. **`minisign-verify` as a new dependency,** in the fixed version 0.3.2. The other way was the cryptography of each system: separate unsafe code for every system, and on Windows nobody could try it.
-4. **The check is on from the start,** with a switch. A check that is off reaches almost nobody, also when there is a security hole. "Install by itself" is off.
+4. **The check is on from the start,** with a switch. A check that is off reaches almost nobody, also when there is a security hole. "Update automatically" is off.
 5. **Windows does not replace itself in 0.1.0,** until a tester has seen it work.
 6. **[Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) on GitHub.** Files and tag of a published release can no longer be exchanged, also not by somebody who has taken over the account. The text of a release stays editable. The price: a wrong file cannot be corrected, only a higher version helps. Every file must therefore be in the draft before it is published.
 

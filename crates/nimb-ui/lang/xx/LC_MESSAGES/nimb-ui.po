@@ -795,8 +795,11 @@ msgstr "New in {} lor"
 msgid "Check for updates"
 msgstr "Check for updates lorem i"
 
-msgid "Install by itself"
-msgstr "Install by itself lorem i"
+msgid "Update automatically"
+msgstr "Update automatically lorem ip"
+
+msgid "Start with the system"
+msgstr "Start with the system lorem ip"
 
 msgid "New version {}"
 msgstr "New version {} lorem"

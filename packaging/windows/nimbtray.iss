@@ -52,6 +52,10 @@ Source: "{#Source}\*"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\NimbTray"; Filename: "{app}\NimbTray.exe"
 
+[Registry]
+; Written by the switch in the settings of NimbTray, never by this installer.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "NimbTray"; Flags: uninsdeletevalue
+
 [Run]
 Filename: "{app}\NimbTray.exe"; Description: "{cm:LaunchProgram,NimbTray}"; Flags: nowait postinstall skipifsilent
 

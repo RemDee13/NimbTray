@@ -26,6 +26,13 @@ Newest first.
 - **macOS identity:** a certificate of our own instead of ad hoc signing, from 0.1.0 on. In a trial a permission that the user had granted survived the change to another build, and with ad hoc signatures it was lost.
 - **Cost:** what the updater of 0.1.0 cannot do, no later version can add for those who have it.
 
+## 2026-12-26: Starting with the system is off, and only the system remembers it
+
+- **Decision:** a switch in General, off at first. macOS: `SMAppService`. Windows: the `Run` key of the user. Linux: a file in the `autostart` folder.
+- **No setting of our own.** The user can change it in the system as well, so the settings window asks the system every time it is shown. If macOS wants a confirmation, the switch becomes a button that opens the right page.
+- **Not offered** by a copy that runs from a disk image or from the hidden folder where macOS puts new applications, because that place will be gone.
+- **Uninstalling:** macOS forgets an application that is gone. The Windows installer removes the value. After removing the npm package on Windows the value stays and starts nothing.
+
 ## 2026-12-26: The volume and brightness keys belong to the island
 
 - **Decision:** on macOS NimbTray takes these keys with an event tap and changes the level itself. The system never sees the key, so it does not draw its own display above the island.

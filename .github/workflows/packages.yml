@@ -150,10 +150,15 @@ jobs:
           Confirm-That 'setup closed the program' $program.HasExited
           $program = Start-Process "$folder\NimbTray.exe" -PassThru
           Start-Sleep 5
+          # What the switch "Start with the system" writes.
+          $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          if (-not (Test-Path $run)) { New-Item $run | Out-Null }
+          Set-ItemProperty $run 'NimbTray' "`"$folder\NimbTray.exe`""
           Invoke-Quietly "$folder\unins000.exe"
           Start-Sleep 5
           Confirm-That 'removing closed the program' $program.HasExited
           Confirm-That 'nothing is left of the program' (-not (Test-Path "$folder\NimbTray.exe") -and -not (Test-Path $shortcut))
+          Confirm-That 'it does not start with the system any more' (-not (Get-ItemProperty $run).NimbTray)
           Confirm-That 'the settings are kept' (Test-Path "$env:APPDATA\NimbTray")
 
   attest:

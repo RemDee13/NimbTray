@@ -30,6 +30,10 @@ export global Options {
     in property <bool> keys-available;
     in property <bool> keys-allowed: true;
     in property <bool> hide-system-levels: true;
+    // Only the system knows the answer, and it may ask the user to confirm it there.
+    in property <bool> login-available;
+    in property <bool> login;
+    in property <bool> login-blocked;
     in property <bool> tray-available;
     in property <bool> tray: true;
     // Left, centre, right, or where the user has put it. A camera leaves no choice.
@@ -74,6 +78,8 @@ export global Options {
     callback set-island-levels(bool);
     callback set-hide-system-levels(bool);
     callback allow-keys();
+    callback set-login(bool);
+    callback allow-login();
     callback set-tray(bool);
     callback pick-island-spot(int);
     callback set-music(bool);
@@ -294,7 +300,14 @@ component GeneralPage inherits Page {
             picked(index) => { Options.pick-language(index); }
         }
     }
-    if Options.tray-available: Rectangle { height: 8px; }
+    if Options.login-available || Options.tray-available: Rectangle { height: 8px; }
+    if Options.login-available: ModuleRow {
+        title: @tr("Start with the system");
+        checked: Options.login;
+        blocked: Options.login-blocked;
+        toggled(on) => { Options.set-login(on); }
+        allow => { Options.allow-login(); }
+    }
     if Options.tray-available: ModuleRow {
         title: Platform.os == OperatingSystemType.macos ? @tr("Icon in the menu bar") : @tr("Icon in the notification area");
         checked: Options.tray;
@@ -307,7 +320,7 @@ component GeneralPage inherits Page {
         toggled(on) => { Updates.set-enabled(on); }
     }
     if Updates.replaceable: ModuleRow {
-        title: @tr("Install by itself");
+        title: @tr("Update automatically");
         checked: Updates.automatic;
         toggled(on) => { Updates.set-automatic(on); }
     }

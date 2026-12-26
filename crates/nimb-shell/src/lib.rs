@@ -9,6 +9,7 @@ mod imp;
 #[cfg(not(target_os = "macos"))]
 #[path = "generic.rs"]
 mod imp;
+mod login;
 
 use std::path::PathBuf;
 
@@ -25,6 +26,8 @@ pub use imp::{
     request_keys, set_backdrop, start_drag, take_keyboard, target_display, thumbnail,
     watch_presses,
 };
+
+pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].
 pub fn open_link(link: &str) -> bool {

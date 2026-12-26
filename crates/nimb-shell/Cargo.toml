@@ -25,6 +25,13 @@ objc2-core-graphics = "0.3"
 objc2-foundation = "0.3"
 objc2-quartz-core = "0.3"
 
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", default-features = false, features = [
+    "std",
+    "Win32_Foundation",
+    "Win32_System_Registry",
+] }
+
 # The winit hooks are marked unstable by Slint, so the workspace stays on one minor version.
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 slint = { workspace = true, features = ["accessibility", "backend-winit", "unstable-winit-030"] }

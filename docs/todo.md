@@ -4,7 +4,7 @@
 
 1. **Version 0.1:** first release, then Homebrew and npm.
 2. **Windows:** the installer from the test build, tried by the external tester.
-3. **Output switcher, global hotkey, launch at login.**
+3. **Output switcher, global hotkey.**
 
 ## M0 spike
 
@@ -62,7 +62,9 @@
 - [ ] Volume and brightness keys: the same on Windows, for the volume with `RegisterHotKey`
 - [x] About: donation button, and what is new once after an update
 - [ ] Output switcher
-- [ ] Global hotkey, launch at login
+- [x] Start with the system: switch in General
+- [ ] Start with the system: sign out and in again on macOS and Windows, and once more after an update
+- [ ] Global hotkey
 - [ ] Accessibility of our macOS host
 
 ## 0.2 decisions needed

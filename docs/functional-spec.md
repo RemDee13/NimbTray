@@ -110,6 +110,12 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 - On by default, with a switch under "General". Linux: later, because it needs one more library.
 - Later: calendar, finished downloads, low battery in headphones and mice.
 
+## Start with the system (0.1)
+
+- A switch under "General", off at first. The system keeps the answer, so a change made there shows up here as well.
+- macOS may show a message about it. If the user has switched NimbTray off in the system settings, the switch becomes the button "Allow", which opens that page.
+- The row is not there while NimbTray runs from the disk image.
+
 ## About, and what is new (0.1)
 
 - The page "About" has the version, a large button for a donation, and what is new in this version, in the language of the interface. The button opens the donation page in the browser.

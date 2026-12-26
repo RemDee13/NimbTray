@@ -799,8 +799,11 @@ msgstr "Новое в версии {}"
 msgid "Check for updates"
 msgstr "Искать обновления"
 
-msgid "Install by itself"
-msgstr "Устанавливать автоматически"
+msgid "Update automatically"
+msgstr "Обновлять автоматически"
+
+msgid "Start with the system"
+msgstr "Запускать при старте системы"
 
 msgid "New version {}"
 msgstr "Новая версия {}"

@@ -12,14 +12,14 @@ use nimb_core::{
     settings::{Gauge, Language, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
 };
-use nimb_shell::{Event, Permission};
+use nimb_shell::{AtLogin, Event, Permission};
 use nimb_ui::{
     AwakeOptions, CountdownOptions, GaugeKind, NoticeOptions, NoticeSource, Options, Settings,
     SlotKind, StyleKind, Theme, ThemeKind, Updates,
 };
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
 
-use crate::{awake, controller::Controller, tray};
+use crate::{awake, controller::Controller, modules::report, tray};
 
 /// The order in the settings window.
 const WORK: [Work; 3] = [Work::Nothing, Work::Time, Work::Tokens];
@@ -122,6 +122,17 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
         settings.trigger = if click { Trigger::Click } else { Trigger::Hover };
     }));
     options.on_set_island_music(change(|settings, on| settings.island.music = on));
+    options.set_login_available(nimb_shell::can_start_at_login());
+    options.on_set_login({
+        let window = window.as_weak();
+        move |on| {
+            report("start with the system", nimb_shell::start_at_login(on));
+            if let Some(window) = window.upgrade() {
+                show_access(&window);
+            }
+        }
+    });
+    options.on_allow_login(nimb_shell::open_login_items);
     options.set_tray_available(tray::AVAILABLE);
     options.on_set_tray(change(|settings, on| settings.tray = on));
     options.on_set_island_levels(change(|settings, on| settings.island.levels = on));
@@ -342,6 +353,11 @@ pub fn show_access(window: &Settings) {
     let options = window.global::<Options>();
     options.set_clipboard_allowed(watcher::access() == Access::Allowed);
     options.set_keys_allowed(nimb_shell::keys_allowed());
+    if options.get_login_available() {
+        let login = nimb_shell::at_login();
+        options.set_login(login == AtLogin::On);
+        options.set_login_blocked(login == AtLogin::Blocked);
+    }
 }
 
 /// Shows the current choices.
