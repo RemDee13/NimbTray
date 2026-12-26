@@ -1,0 +1,73 @@
+name: Homebrew
+
+# Puts the newest release into our tap, github.com/RemDee13/homebrew-tap. The key can write only
+# there. Started by hand on `main`, it repeats the last release. See docs/releasing.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUSTUP_TOOLCHAIN: 1.101.0
+
+jobs:
+  cask:
+    name: Update the cask
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PUBLISHED: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - name: Take the disk image from the release
+        run: |
+          newest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ -n "$PUBLISHED" ] && [ "$PUBLISHED" != "$newest" ]; then
+            echo "::error::$PUBLISHED is not the newest release, that is $newest"
+            exit 1
+          fi
+          mkdir dist
+          cd dist
+          image="NimbTray-${newest#v}-macos-universal.dmg"
+          gh release download "$newest" --repo "$GITHUB_REPOSITORY" --pattern "$image" --pattern SHA256SUMS
+          grep -F "  $image" SHA256SUMS > "$image.sha256"
+          sha256sum --check --strict "$image.sha256"
+          gh attestation verify "$image" --repo "$GITHUB_REPOSITORY"
+      # Fails if the version here is not the one of the release.
+      - run: cargo xtask cask
+      # The key comes last, so that nothing above can use it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: RemDee13/homebrew-tap
+          ref: main
+          path: tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_KEY }}
+      - name: Publish
+        working-directory: tap
+        run: |
+          cp ../dist/nimbtray.rb Casks/nimbtray.rb
+          if git diff --quiet; then
+            echo "The tap has this version already. This only checks that the key may write:"
+            git push --dry-run origin HEAD:main
+            exit
+          fi
+          version=$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/nimbtray.rb)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --all --message "Update NimbTray to $version"
+          git push origin HEAD:main

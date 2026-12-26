@@ -127,11 +127,26 @@ pub fn cask() -> Result<()> {
         .map_err(|_| format!("dist/{image}.sha256 is missing, run `cargo xtask dmg` first"))?;
     let sum = sum.split_whitespace().next().ok_or("the checksum is empty")?;
     let cask = fs::read_to_string(root().join("packaging/homebrew/nimbtray.rb"))?;
-    fs::write(
-        dist.join("nimbtray.rb"),
-        // Only the line of the version. In the address, `#{version}` is for Homebrew itself.
-        cask.replace("\"{version}\"", &format!("\"{VERSION}\"")).replace("{sha256}", sum),
-    )?;
+    fs::write(dist.join("nimbtray.rb"), filled(&cask, sum))?;
     println!("dist/nimbtray.rb");
     Ok(())
+}
+
+/// Only the line of the version. In the address, `#{version}` is for Homebrew itself.
+fn filled(cask: &str, sum: &str) -> String {
+    cask.replace("\"{version}\"", &format!("\"{VERSION}\"")).replace("{sha256}", sum)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn homebrew_fills_in_the_address_itself() {
+        let cask = filled(include_str!("../../packaging/homebrew/nimbtray.rb"), "0123abcd");
+        assert!(cask.contains(&format!("version \"{VERSION}\"")));
+        assert!(cask.contains("sha256 \"0123abcd\""));
+        assert!(cask.contains("/v#{version}/NimbTray-#{version}-macos-universal.dmg\""));
+        assert!(!cask.contains("\"{"), "something is not filled in");
+    }
 }

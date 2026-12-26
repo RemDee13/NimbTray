@@ -103,7 +103,7 @@
 - [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built
 - [x] First release: 0.1.0 on 2026-12-26, with a signed list for the updater
 - [x] npm: four packages, later versions are published by GitHub. Installed from npm on macOS, not on Windows
-- [x] Homebrew: our own tap, checked with `brew audit` and `brew fetch`
+- [x] Homebrew: our own tap, checked with `brew audit` and `brew fetch`. Later versions are published by GitHub
 - [ ] After the first release: an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system
 
 ## Done

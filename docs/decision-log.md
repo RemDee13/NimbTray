@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-26: GitHub updates the Homebrew tap after a release
+
+- **Decision:** a workflow here writes the new version and checksum into `homebrew-tap`, with a deploy key that can write only to that repository.
+- **Why a key:** the token that GitHub gives a workflow is for its own repository only. A personal token would open all repositories of the account.
+- **Why not a schedule in the tap:** it would need no key, but it runs hours later, and GitHub stops schedules in a repository without changes for 60 days.
+
 ## 2026-12-26: The npm package for Windows has a name of our account
 
 - **Decision:** `@remdee1396/nimbtray-win32-x64` instead of `nimbtray-win32-x64`. The packages for macOS keep their names, because npm had taken them already.

@@ -46,7 +46,7 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
 
 1. **Certificate:** two secrets of the repository, `MACOS_CERTIFICATE` with the `.p12` file in base64 and `MACOS_CERTIFICATE_PASSWORD`. Without them a tag builds nothing.
 2. **Copies of the keys:** `update.key`, `macos.p12` and all passwords into the password manager, `spare.key` to a USB stick. Losing the certificate would reset users' permissions, and losing both update keys would end updates.
-3. **Homebrew:** a public repository `homebrew-tap`.
+3. **Homebrew:** a public repository `homebrew-tap`, with a deploy key that may write. Its private half is the secret `HOMEBREW_TAP_KEY` of this repository and nowhere else.
 4. **npm:** an account with two-factor authentication.
 
 ## Steps
@@ -75,7 +75,7 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
 8. **Publish the draft.** Releases are immutable: afterwards no file can be added or exchanged, and a mistake needs a higher version.
 9. **README:** check that the section about installing, the measured numbers and the table of platforms still match.
 10. **npm:** publishes itself with the [npm](../.github/workflows/npm.yml) workflow, see below for the first time.
-11. **Homebrew:** `cargo xtask cask` with the published disk image in `dist/`, then put `dist/nimbtray.rb` into the folder `Casks` of the tap.
+11. **Homebrew:** publishes itself with the [Homebrew](../.github/workflows/homebrew.yml) workflow. If it failed, start it again by hand on `main`, as long as the version there is still the released one. By hand without it: `cargo xtask cask` with the published disk image in `dist/`, then put `dist/nimbtray.rb` into the folder `Casks` of the tap.
 
 ### npm for the first time
 

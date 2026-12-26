@@ -218,7 +218,7 @@ These come on top of the steps in [Releasing](releasing.md#steps). Only the main
 1. The workflow builds the packages into a draft release.
 2. Download the draft, install from it, then sign: `cargo xtask sign` lets minisign sign every package, writes `update.toml` and has it signed too. Minisign asks twice for the password of the key.
 3. Upload `update.toml` and `update.toml.minisig` to the draft, then publish. From this moment installed copies see the version.
-4. Update npm and the Homebrew tap right after, because their users see the notice at the same time.
+4. Check that GitHub has updated npm and the Homebrew tap right after, because their users see the notice at the same time.
 
 A bad release is not taken back, because copies that have it do not go down again. Publish a higher version.
 
