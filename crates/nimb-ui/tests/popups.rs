@@ -81,6 +81,8 @@ fn fill_menu(menu: &BarMenu, mood: Mood) {
     awake.set_lid(true);
     let rules = menu.global::<AwakeOptions>();
     rules.set_battery(true);
+    rules.set_has_lid(true);
+    rules.set_lid_blocked(mood == Mood::Broken);
     rules.set_stop_below(20);
     let notices = menu.global::<NoticeOptions>();
     notices.set_size([1, 0, 2][mood as usize]);

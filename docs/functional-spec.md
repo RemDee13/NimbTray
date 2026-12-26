@@ -47,7 +47,17 @@ Works on macOS. The Windows code is type-checked only.
 - If the battery is too low at such a launch, it does not go on, and a notification says so.
 - The module can be switched off like any other. Then the row is gone and nothing is held.
 
-**Limit stated in the interface:** this prevents sleep from inactivity. On a computer with a battery the row and the settings say "Sleeps with the lid closed". The Sleep command and an empty battery also still work. Working with the lid closed needs administrator rights and a system-wide change, so it is a later idea with its own decision.
+**With the lid closed** (macOS): no request of a program is stronger than the lid, only the system-wide setting `pmset -a disablesleep 1` is.
+
+- NimbTray sets it whenever "Keep awake" is on and takes it back when it is off, when its time is over, on a low battery, when the user quits and after a crash. After a crash that takes about 30 seconds, because a new version may be starting and goes on without a gap.
+- The command needs an administrator. The first time the system asks for the password in a window of its own, once. What is stored is a rule for exactly two commands, the one that sets it and the one that takes it back.
+- If the user refuses, the computer still stays awake with the lid open. The row says "Sleeps with the lid closed", a press on it or "Allow" in the settings asks again. Nothing asks by itself a second time.
+- If it ends while the lid is closed and no other display is connected, the computer goes to sleep at once, so that it does not get hot in a bag.
+- If the user or another program has set it before, it stays as it was.
+- "Awake with the lid closed" turns it off for good. It is on by default, because the name of the function promises it.
+- The Sleep command and an empty battery still work.
+
+On Windows and Linux a closed lid still counts. A computer with a battery says so.
 
 Later: turn on automatically while a chosen app runs, on mains power or with an external display.
 

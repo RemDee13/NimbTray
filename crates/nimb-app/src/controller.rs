@@ -344,12 +344,20 @@ impl Controller {
             }
             this.follow_live();
         }));
-        nimb_shell::on_terminate(on(|this| this.save()));
+        nimb_shell::on_terminate(on(|this| {
+            this.save();
+            this.modules.awake.leave();
+        }));
     }
 
     /// Stores what is still being typed. Call it when the application ends.
     pub fn save(&self) {
         self.modules.save();
+    }
+
+    /// Call it when the user ends the application, and no new version follows.
+    pub fn let_sleep(&self) {
+        self.modules.awake.let_sleep();
     }
 
     /// Where notifications come from: the island as it is now.

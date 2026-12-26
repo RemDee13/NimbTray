@@ -9,6 +9,7 @@ The app shows these lines under "About" and once after an update. The Russian te
 - A new menu under the icon in the menu bar of macOS: every function with its state, and its settings one press away
 - A new settings window with one page per function and a search
 - Choose the sound output next to the volume
+- Keep awake also works with the lid of a Mac closed. The system asks for the password once
 - Keep awake and the timer go on after an update or a restart, until you turn them off or their time is over
 - A shortcut for the panel
 - Type your own number wherever there were only ready ones

@@ -143,6 +143,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     options.on_set_timer(change(|settings, on| settings.modules.timer = on));
     awake_options.on_set_enabled(change(|settings, on| settings.modules.awake = on));
     awake_options.on_set_display_off(change(|settings, on| settings.awake.display_off = on));
+    awake_options.on_set_lid_closed(change(|settings, on| settings.awake.lid_closed = on));
     countdown.on_set_enabled(change(|settings, on| settings.modules.timer = on));
     countdown.on_set_sound(change(|settings, on| settings.timer.sound = on));
     let change = |field: fn(&mut Stored) -> &mut String| {
@@ -220,7 +221,16 @@ fn connect_awake(controller: &Rc<Controller>, window: &impl Choices) {
     let options = window.awake_options();
     options.set_battery(awake::has_battery());
     options.set_unavailable(!nimb_controls::awake::support().is_available());
+    options.set_has_lid(controller.modules().awake.has_lid());
     let weak = Rc::downgrade(controller);
+    options.on_allow_lid({
+        let weak = weak.clone();
+        move || {
+            if let Some(controller) = weak.upgrade() {
+                controller.panel().global::<nimb_ui::Awake>().invoke_allow_lid();
+            }
+        }
+    });
     options.on_turn({
         let weak = weak.clone();
         move |on| {
@@ -359,7 +369,9 @@ pub fn show_state(controller: &Controller, window: &impl Choices) {
     let options = window.options();
     options.set_history_length(controller.history_length().try_into().unwrap_or(i32::MAX));
     options.set_island_movable(controller.rest().get_movable());
-    window.awake_options().set_on(controller.modules().awake.is_on());
+    let awake = &controller.modules().awake;
+    window.awake_options().set_on(awake.is_on());
+    window.awake_options().set_lid_blocked(awake.is_lid_blocked());
 }
 
 /// Shows the current choices.
@@ -412,6 +424,7 @@ pub fn show(window: &impl Choices, settings: &Stored) {
     let awake = window.awake_options();
     awake.set_enabled(settings.modules.awake);
     awake.set_display_off(settings.awake.display_off);
+    awake.set_lid_closed(settings.awake.lid_closed);
     awake.set_stop_below(number(settings.awake.stop_below));
     let countdown = window.countdown_options();
     countdown.set_enabled(settings.modules.timer);

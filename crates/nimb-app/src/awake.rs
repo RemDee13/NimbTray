@@ -23,6 +23,7 @@ use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::{
     kept::Kept,
+    lid::{Lid, State},
     modules::{report, tell},
 };
 
@@ -53,6 +54,7 @@ pub struct Awake {
     rest: slint::Weak<Rest>,
     choices: Cell<Choices>,
     kept: Kept,
+    lid: Option<Rc<Lid>>,
     /// The first look at the settings is over, and with it the search for an unfinished session.
     started: Cell<bool>,
     running: RefCell<Option<Running>>,
@@ -76,11 +78,18 @@ struct Running {
 }
 
 impl Awake {
-    pub fn new(panel: &Panel, rest: &Rest, folder: Option<PathBuf>) -> Rc<Self> {
+    /// Without a folder for the lid a closed one lets the computer sleep.
+    pub fn new(
+        panel: &Panel,
+        rest: &Rest,
+        folder: Option<PathBuf>,
+        lid: Option<PathBuf>,
+    ) -> Rc<Self> {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
             choices: Cell::default(),
+            lid: Lid::new(panel, lid, folder.as_deref()),
             kept: Kept::new(folder, FILE),
             started: Cell::new(false),
             running: RefCell::default(),
@@ -164,7 +173,6 @@ impl Awake {
         let enabled = enabled && nimb_controls::awake::support().is_available();
         let page = panel.global::<Page>();
         page.set_enabled(enabled);
-        page.set_lid(enabled && has_battery());
         tell(&panel);
         let changed = self.choices.replace(*choices) != *choices;
         let session = self.running.borrow().as_ref().map(|running| running.session);
@@ -175,6 +183,9 @@ impl Awake {
         }
         if !self.started.replace(true) {
             self.go_on(enabled);
+            if let Some(lid) = &self.lid {
+                lid.clean_up();
+            }
         }
     }
 
@@ -252,6 +263,30 @@ impl Awake {
         self.running.borrow().is_some()
     }
 
+    /// Nobody can use the permission to stay awake with the lid closed yet.
+    pub fn is_lid_blocked(&self) -> bool {
+        self.lid.as_ref().is_some_and(|lid| lid.state() == State::Refused)
+    }
+
+    /// Whether this computer can stay awake with the lid closed.
+    pub fn has_lid(&self) -> bool {
+        self.lid.is_some()
+    }
+
+    /// The user ends the app, so the computer may sleep now. The session stays for the next start.
+    pub fn let_sleep(&self) {
+        if let Some(lid) = &self.lid {
+            lid.set(false);
+        }
+    }
+
+    /// The system ends the app.
+    pub fn leave(&self) {
+        if let Some(lid) = &self.lid {
+            lid.leave();
+        }
+    }
+
     /// Without an end, or off again.
     pub fn toggle(self: &Rc<Self>) {
         if self.is_on() {
@@ -295,6 +330,14 @@ impl Awake {
         if let Some(rest) = self.rest.upgrade() {
             rest.set_awake(session.is_some());
         }
+        let wanted = session.is_some() && self.choices.get().lid_closed;
+        let lid_sleeps = match &self.lid {
+            Some(lid) => {
+                lid.set(wanted);
+                !wanted || lid.state() == State::Refused
+            }
+            None => has_battery(),
+        };
         let listeners = self.listeners.borrow().clone();
         listeners.iter().for_each(|listener| listener(session.is_some()));
         if let Some(panel) = self.panel.upgrade() {
@@ -305,6 +348,8 @@ impl Awake {
             let until = session.and_then(|session| session.time_of_day(local_offset));
             page.set_until(until.unwrap_or_default().into());
             page.set_low(self.low.get().try_into().unwrap_or(i32::MAX));
+            page.set_lid(session.is_some() && lid_sleeps);
+            page.set_lid_blocked(self.is_lid_blocked());
             tell(&panel);
         }
         let next = session.and_then(|session| session.next_minute(now));
@@ -709,7 +754,7 @@ mod tests {
         }
         slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
         let (panel, rest) = (Panel::new().unwrap(), Rest::new().unwrap());
-        let awake = Awake::new(&panel, &rest, None);
+        let awake = Awake::new(&panel, &rest, None, None);
         let told = Rc::new(Cell::new(0));
         awake.on_end({
             let told = told.clone();
@@ -736,7 +781,7 @@ mod tests {
         let choices = Choices { stop_below: 0, ..Choices::default() };
         let start = |enabled: bool| {
             rest.set_awake(false);
-            let awake = Awake::new(&panel, &rest, Some(folder.clone()));
+            let awake = Awake::new(&panel, &rest, Some(folder.clone()), None);
             awake.apply(enabled, &choices);
             awake
         };

@@ -536,7 +536,7 @@ export component Settings inherits Window {
         { page: SettingsPage.notes, icon: Icons.page, name: @tr("Notes"), off: !Options.notes, words: @tr("Short texts, saved as you type") },
     ];
     private property <[PageLink]> rest: [
-        { page: SettingsPage.about, icon: Icons.coffee, name: @tr("About"), words: @tr("Buy me a coffee") + " " + @tr("Version {}", Options.version) },
+        { page: SettingsPage.about, icon: Icons.info, name: @tr("About"), words: @tr("Buy me a coffee") + " " + @tr("Version {}", Options.version) },
     ];
 
     // Takes the cursor out of a field, so that it hands over what was typed.

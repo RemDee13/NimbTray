@@ -483,6 +483,12 @@ msgstr "Battery below {}% lorem"
 msgid "Sleeps with the lid closed"
 msgstr "Sleeps with the lid closed lorem ipsu"
 
+msgid "Awake with the lid closed"
+msgstr "Awake with the lid closed lorem ip"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "Keeps this computer awake with the lid closed. lorem ipsum do"
+
 msgid "Display may turn off"
 msgstr "Display may turn off lorem i"
 

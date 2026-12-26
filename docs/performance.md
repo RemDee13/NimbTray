@@ -124,6 +124,8 @@ After an answer of an AI tool that took place with the panel closed, the tool of
 
 While the panel is open on Home or on the page of the timer, and the timer, a pomodoro or the stopwatch runs, its digits are refreshed once a second, just after each full second. On other pages and in a closed panel this refresh stops.
 
+While "Keep awake" holds the lid on macOS, a second process of our own program waits on a pipe until the app ends. It has no timer, used 0.01 s of processor time to start and takes 2.6 MB. After a crash it sleeps once for 30 s before it takes the setting back.
+
 The open menu under the icon counts as an open panel for the digits of the timer, the minutes of "Keep awake" and the AI limits, which are looked at every 30 seconds. It has no timer of its own: the modules say that something has changed, and the menu copies it once per turn of the event loop. A closed menu copies nothing.
 
 Tried on 2026-12-26 with a development build and only Keep awake and the timer on: a running countdown used 0.00 s of processor time in 40 s with the panel closed, and 0.14 s in 45 s with the panel open.

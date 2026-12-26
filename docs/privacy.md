@@ -18,6 +18,7 @@ These are design rules for every module.
 - Clipboard history has limits by count, size and age, plus a "clear all" button. Pinned entries stay until they are deleted.
 - Switching the history off keeps what is stored, and the settings then offer to delete it. The age limit still holds: it is applied every time NimbTray starts.
 - While the computer is kept awake or the timer runs, a small file holds until when, so that it goes on after a restart.
+- To stay awake with the lid closed, macOS needs an administrator once. The system asks for the password itself, and NimbTray never sees it. The permission is a file in `/etc/sudoers.d` for two commands: `pmset -a disablesleep 1` and `pmset -a disablesleep 0`. `sudo rm /etc/sudoers.d/nimbtray-$(id -u)` removes it.
 - The data folder and the files in it can be read only by the current user. Windows gives this access to the folders of a user by itself.
 - The shelf opens only `http` and `https` addresses. Any other address is kept as text with its full form visible, because opening it could start a program or change a setting. A press copies it.
 - The donation button opens a web page in the browser, and only when it is pressed. NimbTray does not learn whether somebody has donated.
@@ -36,5 +37,6 @@ These are design rules for every module.
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on |
 | Accessibility | Hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu. Later window layouts and paste as plain text |
+| Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |
 | System Audio Recording | Per-app volume. Audio is processed in memory and never saved |

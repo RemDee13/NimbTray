@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-27: Keep awake means also with the lid closed
+
+- **What happened:** "Keep awake" was on, the lid was closed, and the Mac slept 12 seconds later with "Clamshell Sleep" in its log. A line in the interface had said so, but a line does not keep a computer awake.
+- **Decision:** `pmset -a disablesleep` goes on and off together with the function. It is the only thing on macOS that is stronger than the lid.
+- **Permission:** asked for once, in the system's own window, so NimbTray never sees the password. A file in `/etc/sudoers.d` allows this user two commands with fixed arguments and nothing else. `visudo` checks it before it counts. Asking for the password every time, or a service that runs as root, would both be worse.
+- **A second process** holds the setting, because it would outlive a crash, and a computer that cannot sleep gets hot in a bag. It is our own program, waits on a pipe and never wakes up. 30 seconds of patience after a sudden end let a new version go on without a gap.
+- **Removing it:** `sudo rm /etc/sudoers.d/nimbtray-$(id -u)`.
+- **Replaces** the rule that a closed lid is a limit to be stated.
+
 ## 2026-12-27: What runs survives, and an update does not wait for it
 
 - **Decision:** the timer, the pomodoro and the stopwatch are written down like keep awake and go on after a restart. An automatic update no longer waits until keep awake and the timer are off. Only a countdown that has just finished is still waited for.

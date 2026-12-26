@@ -487,6 +487,12 @@ msgstr "Заряд ниже {}%"
 msgid "Sleeps with the lid closed"
 msgstr "С закрытой крышкой уснёт"
 
+msgid "Awake with the lid closed"
+msgstr "Не спать с закрытой крышкой"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "Компьютер не уснёт и с закрытой крышкой."
+
 msgid "Display may turn off"
 msgstr "Экран может гаснуть"
 

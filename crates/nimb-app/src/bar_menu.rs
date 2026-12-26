@@ -161,6 +161,7 @@ fn copy(panel: &Panel, menu: &BarMenu) {
         get_length set_length,
         get_until set_until,
         get_lid set_lid,
+        get_lid_blocked set_lid_blocked,
         get_low set_low,
     );
     let (from, to) = (panel.global::<Countdown>(), menu.global::<Countdown>());

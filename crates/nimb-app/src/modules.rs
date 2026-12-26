@@ -21,7 +21,10 @@ use nimb_controls::{
     battery::{self, PowerMonitor, Status},
     brightness::Brightness,
 };
-use nimb_core::{layout::ShellStyle, settings::Settings};
+use nimb_core::{
+    layout::ShellStyle,
+    settings::{self, Settings},
+};
 use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
@@ -133,6 +136,8 @@ impl Modules {
     pub fn new(panel: &Panel, rest: &Rest, folder: Option<PathBuf>, board: Board) -> Rc<Self> {
         let limits = Limits::new(panel, board.clone());
         let countdown = Countdown::new(panel, folder.clone());
+        // Copies for tests have folders of their own, but there is only one lid.
+        let lid = settings::default_content_folder();
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
@@ -164,7 +169,7 @@ impl Modules {
             clips: Clips::new(panel, folder.clone(), board.clone()),
             shelf: Shelf::new(panel, folder.clone(), board),
             notes: Notes::new(panel, folder.clone()),
-            awake: Awake::new(panel, rest, folder),
+            awake: Awake::new(panel, rest, folder, lid),
             countdown,
         });
         this.connect(panel);

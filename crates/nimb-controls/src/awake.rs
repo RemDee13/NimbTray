@@ -30,9 +30,9 @@ pub fn support() -> Support {
     backend::support()
 }
 
-/// Prevents idle sleep until it is dropped. It does not stop sleep the user asks
-/// for, such as closing the lid. The system also ends the effect when the
-/// process exits, even after a crash.
+/// Prevents idle sleep until it is dropped. A closed lid is stronger, see
+/// [`crate::lid`]. The system also ends the effect when the process exits, even
+/// after a crash.
 pub struct KeepAwake {
     _backend: backend::Backend,
 }

@@ -378,6 +378,11 @@ pub fn set_backdrop(_window: &slint::Window, _backdrop: Option<Backdrop>) {}
 /// Not implemented yet: panels follow display changes the next time they open.
 pub fn on_display_change(_callback: impl Fn() + 'static) {}
 
+/// Nothing needs it on this system.
+pub fn run_as_administrator(_script: &str, _prompt: &str) -> bool {
+    false
+}
+
 /// Not implemented yet: what was typed in the last seconds before the user logs out can be lost.
 pub fn on_terminate(_callback: impl Fn() + 'static) {}
 

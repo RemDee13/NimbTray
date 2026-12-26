@@ -109,6 +109,7 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     let awake = panel.global::<Awake>();
     awake.set_enabled(content != Content::Empty);
     awake.set_lid(true);
+    awake.set_lid_blocked(chosen);
     awake.set_choice(if full { choice } else { -1 });
     awake.set_left(if full { left } else { -1 });
     awake.set_until("18:30".into());
@@ -762,7 +763,10 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     updates.set_state(UpdateState::Available);
     updates.set_version("10.20.30".into());
     updates.set_command("npm install --global nimbtray@latest".into());
-    settings.global::<AwakeOptions>().set_battery(true);
+    let awake = settings.global::<AwakeOptions>();
+    awake.set_battery(true);
+    awake.set_has_lid(true);
+    awake.set_lid_blocked(true);
     let shortcuts = settings.global::<Shortcuts>();
     shortcuts.set_available(true);
     shortcuts.set_panel("⌃⌥⇧⌘F12".into());

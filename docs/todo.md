@@ -51,7 +51,9 @@
 - [ ] AI limits: own JSON file, after the three services work
 - [x] Keep awake: switch, durations, a chosen end, time left, mark on the island, battery stop, settings
 - [x] Keep awake: the mark is beside the camera cutout, not under it
-- [ ] Keep awake: close the lid past the end and look at `pmset -g assertions` after waking up
+- [x] Keep awake: the lid on macOS, with the permission, a crash, a new version and the end of the time
+- [ ] Keep awake: close a real lid for some minutes and look for "Clamshell Sleep" in `pmset -g log`
+- [ ] Keep awake: the lid on Windows and on Linux
 - [x] Readings: page with processor, memory, disk, network and temperatures
 - [ ] Readings: try the temperatures on other Macs than an M2
 - [x] Notifications: banner, settings, battery and keep awake

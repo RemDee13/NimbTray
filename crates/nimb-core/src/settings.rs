@@ -236,13 +236,15 @@ impl Default for Clipboard {
 pub struct Awake {
     /// Let the display turn off while the computer keeps running.
     pub display_off: bool,
+    /// Stay awake with the lid closed.
+    pub lid_closed: bool,
     /// Stop when the battery falls below this percentage. 0 means never.
     pub stop_below: u32,
 }
 
 impl Default for Awake {
     fn default() -> Self {
-        Self { display_off: false, stop_below: 20 }
+        Self { display_off: false, lid_closed: true, stop_below: 20 }
     }
 }
 
@@ -460,7 +462,7 @@ mod tests {
                 ..Default::default()
             },
             clipboard: Clipboard { keep_days: 7, excluded_apps: vec!["com.example.app".into()] },
-            awake: Awake { display_off: true, stop_below: 0 },
+            awake: Awake { display_off: true, lid_closed: false, stop_below: 0 },
             timer: TimerSettings {
                 sound: false,
                 mode: TimerMode::Pomodoro,
@@ -501,7 +503,7 @@ mod tests {
         assert!(settings.modules.awake && settings.modules.timer);
         assert_eq!(settings.island, Island::default());
         assert_eq!(settings.notices, Notices::default());
-        assert_eq!(settings.awake, Awake { display_off: false, stop_below: 20 });
+        assert_eq!(settings.awake, Awake { display_off: false, lid_closed: true, stop_below: 20 });
         assert_eq!(settings.timer, TimerSettings::default());
         assert!(settings.timer.sound);
         fs::remove_dir_all(folder).unwrap();

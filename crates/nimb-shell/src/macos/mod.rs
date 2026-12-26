@@ -1,3 +1,4 @@
+mod administrator;
 mod backdrop;
 mod banner;
 mod bubbles;
@@ -33,6 +34,7 @@ use slint::PlatformError;
 
 use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
 
+pub use administrator::run_as_administrator;
 pub use banner::{
     FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
     set_opacity, watch_quiet,

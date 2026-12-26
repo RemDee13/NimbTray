@@ -24,7 +24,7 @@ crates/
   nimb-shell/      windows: placement, glass, pointer and keyboard, event loop
   nimb-ui/         .slint files, translations, layout matrix test
   nimb-media/      now playing and playback commands
-  nimb-controls/   volume, outputs, brightness, battery, keep awake
+  nimb-controls/   volume, outputs, brightness, battery, keep awake, the lid
   nimb-system/     processor, memory, disk, network, temperatures
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-limits/     AI plan limits, one file per service, and usage from local logs

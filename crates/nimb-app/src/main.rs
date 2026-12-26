@@ -13,6 +13,7 @@ mod demo;
 mod hotkeys;
 mod island;
 mod kept;
+mod lid;
 mod limits;
 mod modules;
 mod news;
@@ -45,6 +46,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     if std::env::args().nth(1).as_deref() == Some("--version") {
         println!("NimbTray {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
+    }
+    if let Some(done) = lid::helper(std::env::args().skip(1)) {
+        return if done { Ok(()) } else { Err("it did not work".into()) };
     }
     let options = Options::parse(std::env::args().skip(1))?;
     for folder in options.data_dir.iter().chain(&options.content_dir) {
@@ -83,6 +87,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         let arguments = arguments
             .filter(|argument| argument != handover::ARGUMENT && argument != options::UPDATE);
         update.install(&arguments.collect::<Vec<OsString>>());
+    } else {
+        controller.let_sleep();
     }
     Ok(())
 }

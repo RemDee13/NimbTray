@@ -22,6 +22,7 @@ pub mod audio;
 pub mod awake;
 pub mod battery;
 pub mod brightness;
+pub mod lid;
 pub mod sound;
 
 #[cfg(windows)]
