@@ -94,11 +94,9 @@ impl Alerts {
         self.follow();
         let Some(notices) = self.notices.borrow().upgrade() else { return };
         if let Some(told) = full.first() {
-            notices.withdraw(Source::LimitAlmostUsed);
-            notices.show(Notice {
-                service: limits::kind(told.service),
-                ..Notice::new(Source::LimitReset)
-            });
+            let service = limits::kind(told.service);
+            notices.withdraw_about(Source::LimitAlmostUsed, service);
+            notices.show(Notice { service, ..Notice::new(Source::LimitReset) });
         }
         // Whoever has the panel open sees it there.
         if let Some((service, window)) = used

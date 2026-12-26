@@ -200,7 +200,8 @@ export component NumberField inherits Rectangle {
     // A ready value beside the field can be out of its range, such as never.
     private property <string> shown: root.idle || root.value < root.minimum ? "" : root.value;
     function take() {
-        if (field.text.to-float() >= root.minimum && field.text.to-float() <= root.maximum && field.text.to-float() != root.value) {
+        // Nothing is not zero, which can mean "never".
+        if (field.text != "" && field.text.to-float() >= root.minimum && field.text.to-float() <= root.maximum && field.text.to-float() != root.value) {
             root.picked(field.text.to-float());
         }
     }
@@ -213,6 +214,11 @@ export component NumberField inherits Rectangle {
     clip: true;
     changed value => {
         if (field.text.to-float() != root.value) {
+            field.text = root.shown;
+        }
+    }
+    changed idle => {
+        if (!field.has-focus) {
             field.text = root.shown;
         }
     }

@@ -3,7 +3,12 @@
 //! Set `NIMB_SNAPSHOT_DIR` to also save a picture of each case.
 #![allow(clippy::unwrap_used)]
 
-use std::{cell::RefCell, fs, path::Path, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    fs,
+    path::Path,
+    rc::Rc,
+};
 
 use nimb_ui::{
     Awake, AwakeOptions, BarMenu, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
@@ -242,6 +247,85 @@ fn the_menu_has_room_for_every_text() {
         }
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn what_is_typed_in_the_menu_counts() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let menu = BarMenu::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    menu.global::<Theme>().set_reduce_motion(true);
+    menu.show().unwrap();
+    menu.set_open(true);
+    let picked = Rc::new(Cell::new(-1));
+    menu.global::<Options>().on_pick_keep_for({
+        let (picked, menu) = (picked.clone(), menu.as_weak());
+        move |days| {
+            picked.set(days);
+            menu.unwrap().global::<Options>().set_keep_for(days);
+        }
+    });
+    menu.global::<AwakeOptions>().on_pick_stop_below({
+        let (picked, menu) = (picked.clone(), menu.as_weak());
+        move |level| {
+            picked.set(level);
+            menu.unwrap().global::<AwakeOptions>().set_stop_below(level);
+        }
+    });
+    let send = |event| {
+        menu.window().dispatch_event_with_result(event).unwrap();
+        nimb_ui::settle(menu.window());
+    };
+    let key = |key: Key| send(WindowEvent::KeyPressed { text: key.into() });
+    let write = |text: &str| {
+        text.chars().for_each(|letter| send(WindowEvent::KeyPressed { text: letter.into() }));
+    };
+    let press = |(x, y): (i32, i32)| {
+        let (position, button) =
+            (LogicalPosition::new(x as f32, y as f32), PointerEventButton::Left);
+        send(WindowEvent::PointerMoved { position });
+        send(WindowEvent::PointerPressed { position, button });
+        send(WindowEvent::PointerReleased { position, button });
+    };
+    let show = |page| {
+        menu.set_listing(false);
+        menu.set_page(page);
+        fit(&menu, &window)
+    };
+    // Below the head, where a press would leave the page.
+    let find = |height: f32| {
+        let places = (52..height as i32).step_by(8);
+        let mut places =
+            places.flat_map(|y| (14..MENU_WIDTH as i32 - 8).step_by(12).map(move |x| (x, y)));
+        places
+            .find(|place| {
+                press(*place);
+                write("4");
+                key(Key::Return);
+                picked.get() == 4
+            })
+            .expect("there is a field")
+    };
+
+    menu.global::<Clips>().set_enabled(true);
+    menu.global::<Options>().set_clipboard(true);
+    let field = find(show(SettingsPage::Clipboard));
+    press(field);
+    write("14");
+    key(Key::Escape);
+    assert!(menu.get_listing(), "Escape goes back to the list");
+    assert_eq!(picked.get(), 14);
+
+    menu.global::<Awake>().set_enabled(true);
+    let options = menu.global::<AwakeOptions>();
+    options.set_enabled(true);
+    options.set_battery(true);
+    let field = find(show(SettingsPage::Awake));
+    press(field);
+    key(Key::Backspace);
+    assert_eq!(picked.get(), 4, "an empty field does not mean \"never\"");
+    write("0");
+    assert_eq!(picked.get(), 0, "but a zero does");
 }
 
 fn items(count: usize) -> ModelRc<WheelItem> {

@@ -1,6 +1,9 @@
 //! The keys that open the panel and the wheel from every application.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use nimb_core::{settings::Settings, shortcut::Shortcut};
 use nimb_shell::HotKey;
@@ -14,12 +17,22 @@ type Registered = Option<(Shortcut, Option<HotKey>)>;
 pub struct HotKeys {
     panel: RefCell<Registered>,
     wheel: RefCell<Registered>,
+    paused: Cell<bool>,
 }
 
 impl HotKeys {
     pub fn apply(&self, controller: &Rc<Controller>, settings: &Settings) {
-        fit(&self.panel, settings.shortcut, controller, Controller::toggle_by_keys);
+        if self.paused.get() {
+            return;
+        }
         let wheel = settings.wheel.shortcut.filter(|_| settings.modules.wheel);
+        // The old ones go first, because one may want the keys that the other had.
+        for (slot, wanted) in [(&self.panel, settings.shortcut), (&self.wheel, wheel)] {
+            if !has(slot, wanted) {
+                slot.take();
+            }
+        }
+        fit(&self.panel, settings.shortcut, controller, Controller::toggle_by_keys);
         fit(&self.wheel, wheel, controller, |controller| {
             controller.wheel().toggle(controller, true);
         });
@@ -27,8 +40,14 @@ impl HotKeys {
 
     /// While new keys are chosen, the old ones have to arrive in the window that asks.
     pub fn pause(&self) {
+        self.paused.set(true);
         self.panel.take();
         self.wheel.take();
+    }
+
+    /// Call [`Self::apply`] after it.
+    pub fn resume(&self) {
+        self.paused.set(false);
     }
 
     pub fn is_panel_taken(&self) -> bool {
@@ -40,19 +59,20 @@ impl HotKeys {
     }
 }
 
+/// Keys that another application had can be free by now, so they do not count.
+fn has(slot: &RefCell<Registered>, wanted: Option<Shortcut>) -> bool {
+    matches!(&*slot.borrow(), Some((now, Some(_))) if Some(*now) == wanted)
+}
+
 fn fit(
     slot: &RefCell<Registered>,
     wanted: Option<Shortcut>,
     controller: &Rc<Controller>,
     action: fn(&Rc<Controller>),
 ) {
-    // Keys that another application had can be free by now.
-    let same = matches!(&*slot.borrow(), Some((now, Some(_))) if Some(*now) == wanted);
-    if same {
+    if has(slot, wanted) {
         return;
     }
-    // The old ones go first, because both can be the same keys.
-    slot.take();
     let weak = Rc::downgrade(controller);
     let registered = wanted.map(|shortcut| {
         let key = HotKey::new(&shortcut, move || {

@@ -48,6 +48,10 @@ impl LevelKeys {
     pub fn new(_on_press: Box<dyn Fn(KeyPress) -> bool>) -> Option<Self> {
         None
     }
+
+    pub fn works(&self) -> bool {
+        true
+    }
 }
 
 pub fn keys_allowed() -> bool {
@@ -76,6 +80,10 @@ pub fn file_icon(_path: &Path, _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixe
 
 /// First choice of the user, such as `ru-RU`.
 pub fn preferred_language() -> Option<String> {
+    #[cfg(windows)]
+    if let Some(language) = win::language() {
+        return Some(language);
+    }
     std::env::var("LC_ALL").or_else(|_| std::env::var("LANG")).ok().filter(|v| !v.is_empty())
 }
 
@@ -298,6 +306,10 @@ pub struct FingerWatch;
 impl FingerWatch {
     pub fn new(_on_tap: impl Fn() + 'static) -> Option<Self> {
         None
+    }
+
+    pub fn works(&self) -> bool {
+        true
     }
 }
 

@@ -119,6 +119,7 @@ impl Prepared {
     pub fn install(self, arguments: &[OsString]) {
         if let Err(error) = handover::clear(&self.folder).and_then(|()| self.swap()) {
             eprintln!("cannot replace the application: {error}");
+            self.remember_failure();
             start(&self.app, arguments, None);
             return;
         }
@@ -128,11 +129,9 @@ impl Prepared {
         }
         eprintln!("version {} did not start, going back", self.version);
         self.stop_new();
-        // Before the old version starts, because it must not try this one again by itself.
-        let mut state = State::load(&self.folder);
-        state.failed = Some(self.version.to_string());
-        if let Err(error) = state.save(&self.folder).and_then(|()| handover::clear(&self.folder)) {
-            eprintln!("cannot remember the version that did not start: {error}");
+        self.remember_failure();
+        if let Err(error) = handover::clear(&self.folder) {
+            eprintln!("cannot remove the sign of the new version: {error}");
         }
         if let Err(error) = self.swap() {
             eprintln!("cannot go back to the old version: {error}");
@@ -141,6 +140,15 @@ impl Prepared {
             return;
         }
         start(&self.app, arguments, None);
+    }
+
+    /// Call it before the old version starts, because it must not try this one again by itself.
+    fn remember_failure(&self) {
+        let mut state = State::load(&self.folder);
+        state.failed = Some(self.version.to_string());
+        if let Err(error) = state.save(&self.folder) {
+            eprintln!("cannot remember the version that did not start: {error}");
+        }
     }
 
     /// The two applications trade places. There is no moment without one.

@@ -70,6 +70,9 @@ impl Notes {
 
     pub fn apply(&self, enabled: bool) {
         if enabled != self.store.borrow().is_some() {
+            if self.shown.get() {
+                self.keep_name();
+            }
             self.flush();
             let folder = self.folder.as_deref().filter(|_| enabled);
             let store = folder.and_then(|folder| report("open the notes", NoteStore::open(folder)));
@@ -88,7 +91,16 @@ impl Notes {
             self.refresh();
             self.load();
         } else {
+            self.keep_name();
             self.flush();
+        }
+    }
+
+    /// Stores a name that was typed and not confirmed. The field tells about its name only when it
+    /// loses the keyboard, and a press on another note or page does not take the keyboard away.
+    fn keep_name(&self) {
+        if let Some(panel) = self.panel.upgrade() {
+            self.rename(&panel.global::<Page>().get_name());
         }
     }
 
@@ -137,6 +149,7 @@ impl Notes {
     }
 
     fn create(&self, name: &str) {
+        self.keep_name();
         let created = match &mut *self.store.borrow_mut() {
             Some(store) => report("create a note", store.create(name)),
             None => None,
@@ -155,8 +168,12 @@ impl Notes {
         if id.is_none() || id == self.current.get() {
             return;
         }
+        // This may change the order of the list.
+        self.keep_name();
         self.current.set(id);
+        let index = self.list.borrow().iter().position(|note| Some(note.id) == id);
         if let Some(panel) = self.panel.upgrade() {
+            let index = index.and_then(|index| index.try_into().ok()).unwrap_or(-1);
             panel.global::<Page>().set_current(index);
         }
         self.load();
@@ -164,8 +181,9 @@ impl Notes {
 
     fn rename(&self, name: &str) {
         let Some(id) = self.current.get() else { return };
+        let name = name.trim();
         let known = self.list.borrow().iter().any(|note| note.id == id && note.name == name);
-        if known || name.trim().is_empty() {
+        if known || name.is_empty() {
             return;
         }
         if let Some(store) = &mut *self.store.borrow_mut() {

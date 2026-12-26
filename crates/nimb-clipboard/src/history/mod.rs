@@ -284,10 +284,12 @@ impl HistoryStore {
         found(changed)
     }
 
-    /// Pinned entries stay until they are deleted by hand.
+    /// Pinned entries stay until they are deleted by hand. Unpinned, an old one has its whole time
+    /// again, because it must not disappear under the pointer.
     pub fn set_pinned(&mut self, id: EntryId, pinned: bool) -> Result<()> {
-        let sql = "UPDATE entries SET pinned = ?2 WHERE id = ?1";
-        found(self.connection.execute(sql, params![id.0, pinned])?)?;
+        let sql = "UPDATE entries SET pinned = ?2, used_at = CASE WHEN ?2 THEN used_at ELSE ?3 END
+             WHERE id = ?1";
+        found(self.connection.execute(sql, params![id.0, pinned, now()])?)?;
         if pinned { Ok(()) } else { self.prune() }
     }
 

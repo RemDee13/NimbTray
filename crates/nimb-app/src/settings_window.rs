@@ -76,6 +76,8 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     window.window().on_close_requested(move || {
         if let Some(window) = shown.upgrade() {
             window.invoke_finish_typing();
+            // At once, because the window is dropped before the event loop would do it.
+            nimb_ui::settle(window.window());
         }
         if let Some(controller) = weak.upgrade() {
             controller.forget_settings_window();

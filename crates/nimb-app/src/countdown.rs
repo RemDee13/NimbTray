@@ -6,6 +6,7 @@
 
 use std::{
     cell::{Cell, RefCell},
+    path::PathBuf,
     rc::Rc,
     time::{Duration, SystemTime},
 };
@@ -18,8 +19,12 @@ use nimb_ui::{
 };
 use slint::{ComponentHandle, Timer, TimerMode};
 
-use crate::modules::{report, tell};
+use crate::{
+    kept::Kept,
+    modules::{report, tell},
+};
 
+const FILE: &str = "timer";
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
 /// In minutes.
@@ -62,6 +67,28 @@ impl Part {
             Self::Focus(_) => Some(Self::LongBreak),
             Self::ShortBreak(session) => Some(Self::Focus(session + 1)),
             Self::Timer | Self::LongBreak => None,
+        }
+    }
+
+    fn written(self) -> String {
+        match self {
+            Self::Timer => "timer".to_owned(),
+            Self::Focus(session) => format!("focus-{session}"),
+            Self::ShortBreak(session) => format!("break-{session}"),
+            Self::LongBreak => "long-break".to_owned(),
+        }
+    }
+
+    fn parse(text: &str) -> Option<Self> {
+        let session = |text: &str| text.parse().ok().filter(|session| *session > 0);
+        match text {
+            "timer" => Some(Self::Timer),
+            "long-break" => Some(Self::LongBreak),
+            _ => match text.split_once('-')? {
+                ("focus", number) => session(number).map(Self::Focus),
+                ("break", number) => session(number).map(Self::ShortBreak),
+                _ => None,
+            },
         }
     }
 }
@@ -150,6 +177,58 @@ impl State {
         }
     }
 
+    /// One line for the next start, with moments in milliseconds since 1970. The last number is the
+    /// longest time that the part had left. Nothing if nothing runs.
+    fn written(self, whole: Duration) -> Option<String> {
+        let since = |at: SystemTime| {
+            at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_millis()
+        };
+        let whole = whole.as_millis();
+        match self {
+            Self::Running { end, part } => {
+                Some(format!("running {} {} {whole}", part.written(), since(end)))
+            }
+            Self::Paused { left, part } => {
+                Some(format!("paused {} {} {whole}", part.written(), left.as_millis()))
+            }
+            Self::Counting { since: start } => Some(format!("counting {}", since(start))),
+            Self::Stopped { passed } => Some(format!("stopped {}", passed.as_millis())),
+            Self::Idle | Self::Finished { .. } => None,
+        }
+    }
+
+    /// What was written, and the longest time that its part had left. Nothing if it makes no sense
+    /// or if it was over so long ago that nobody waits for it.
+    fn parse(line: &str, now: SystemTime) -> Option<(Self, Duration)> {
+        let longest = LONGEST * MINUTE;
+        let time = |text: &str| Some(Duration::from_millis(text.parse().ok()?));
+        let moment = |text: &str| SystemTime::UNIX_EPOCH.checked_add(time(text)?);
+        let words: Vec<_> = line.split_whitespace().collect();
+        let (state, whole) = match words[..] {
+            ["running", part, end, whole] => {
+                let end = moment(end)?;
+                let fits = end <= now + longest + SECOND && end + KEPT > now;
+                (
+                    Self::Running { end: fits.then_some(end)?, part: Part::parse(part)? },
+                    time(whole)?,
+                )
+            }
+            ["paused", part, left, whole] => {
+                let left = time(left)?;
+                (Self::Paused { left, part: Part::parse(part)? }, time(whole)?)
+            }
+            ["counting", start] => {
+                let since = moment(start).filter(|since| *since <= now)?;
+                (Self::Counting { since }, Duration::ZERO)
+            }
+            ["stopped", passed] => (Self::Stopped { passed: time(passed)? }, Duration::ZERO),
+            _ => return None,
+        };
+        let fits =
+            whole <= longest && !matches!(state, Self::Paused { left, .. } if left > longest);
+        fits.then_some((state, whole))
+    }
+
     /// When it becomes something else by itself.
     fn next_change(self) -> Option<SystemTime> {
         match self {
@@ -198,6 +277,9 @@ type Listener<T> = Rc<dyn Fn(T)>;
 pub struct Countdown {
     panel: slint::Weak<Panel>,
     state: Cell<State>,
+    kept: Kept,
+    /// The first look at the settings is over, and with it the search for something unfinished.
+    started: Cell<bool>,
     /// What the settings say, and with changes on the page that were not used yet.
     stored: Cell<TimerSettings>,
     choices: Cell<TimerSettings>,
@@ -217,10 +299,12 @@ pub struct Countdown {
 }
 
 impl Countdown {
-    pub fn new(panel: &Panel) -> Rc<Self> {
+    pub fn new(panel: &Panel, folder: Option<PathBuf>) -> Rc<Self> {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             state: Cell::default(),
+            kept: Kept::new(folder, FILE),
+            started: Cell::new(false),
             stored: Cell::default(),
             choices: Cell::default(),
             alarm: RefCell::default(),
@@ -296,10 +380,30 @@ impl Countdown {
         panel.global::<Page>().set_enabled(enabled);
         let before = self.stored.replace(*stored);
         self.choices.set(merged(before, *stored, self.choices.get()));
+        if !self.started.replace(true) {
+            self.go_on();
+        }
         if !enabled {
             self.stop();
         }
         self.show();
+    }
+
+    /// Goes on with what was running when the app ended. An end that has just passed comes now.
+    fn go_on(self: &Rc<Self>) {
+        let Some(line) = self.kept.read() else { return };
+        match State::parse(&line, SystemTime::now()) {
+            Some((state, whole)) => {
+                self.set(state);
+                self.whole.set(self.whole.get().max(whole));
+                self.keep();
+            }
+            None => self.kept.write(None),
+        }
+    }
+
+    fn keep(&self) {
+        self.kept.write(self.state().written(self.whole.get()));
     }
 
     /// A page that shows it has come to the front, or is gone and a finished countdown was seen.
@@ -307,16 +411,30 @@ impl Countdown {
         if shown {
             self.ringing.stop();
         }
-        if self.shown.replace(shown) && !shown {
+        let gone = self.shown.replace(shown) && !shown;
+        if gone {
             self.set(self.state().seen());
         }
         self.check();
+        if gone {
+            self.remember_lengths();
+        }
+    }
+
+    /// A length is kept when somebody has finished choosing, not at every step on the way.
+    fn remember_lengths(&self) {
+        if self.choices.get() != self.stored.get() {
+            self.remember();
+        }
     }
 
     /// Keeps the seconds going in the menu under the icon.
     pub fn set_watched(self: &Rc<Self>, watched: bool) {
         if self.watched.replace(watched) != watched {
             self.check();
+            if !watched {
+                self.remember_lengths();
+            }
         }
     }
 
@@ -406,6 +524,7 @@ impl Countdown {
         if state == before {
             return;
         }
+        self.keep();
         self.ringing.stop();
         let changed = self.changed.borrow().clone();
         changed.iter().for_each(|changed| changed(state));
@@ -588,6 +707,55 @@ mod tests {
         let stopped = State::Counting { since: now() }.toggled(later(2_500)).unwrap();
         assert_eq!(stopped, State::Stopped { passed: Duration::from_millis(2_500) });
         assert_eq!(stopped.toggled(later(9_500)), Some(State::Counting { since: later(7_000) }));
+    }
+
+    #[test]
+    fn it_goes_on_after_a_restart() {
+        let again = |state: State, whole: Duration, now: SystemTime| {
+            State::parse(&state.written(whole)?, now)
+        };
+        let whole = 25 * MINUTE;
+        let parts = [Part::Timer, Part::Focus(2), Part::ShortBreak(12), Part::LongBreak];
+        for part in parts {
+            for state in [
+                State::Running { end: later(90_500), part },
+                State::Paused { left: Duration::from_millis(61_250), part },
+            ] {
+                assert_eq!(again(state, whole, later(1_000)), Some((state, whole)));
+            }
+        }
+        let watch = [
+            State::Counting { since: now() },
+            State::Stopped { passed: Duration::from_millis(9_876_543) },
+        ];
+        for state in watch {
+            let days = later(3 * 24 * 3_600_000);
+            assert_eq!(again(state, Duration::ZERO, days), Some((state, Duration::ZERO)));
+        }
+        // It ended while the app was not running.
+        assert_eq!(again(timer(1), MINUTE, later(120_000)), Some((timer(1), MINUTE)), "just now");
+        assert_eq!(again(timer(1), MINUTE, later(60_000) + KEPT), None, "nobody waits any more");
+        for nothing in [State::Idle, State::Finished { at: now() }] {
+            assert_eq!(nothing.written(whole), None);
+        }
+        // The clock was set back, or somebody has edited the file.
+        assert_eq!(again(timer(180), 180 * MINUTE, now() - MINUTE), None);
+        assert_eq!(again(State::Counting { since: now() }, Duration::ZERO, now() - MINUTE), None);
+        let strange = [
+            "",
+            "running",
+            "running timer x 0",
+            "running tea 1800000060000 0",
+            "stopped -1",
+            "paused focus-0 1000 1000",
+            "paused timer 99999999999 0",
+            "paused timer 1000 99999999999",
+            "running timer 18446744073709551615 0",
+            "counting 1 2",
+        ];
+        for line in strange {
+            assert_eq!(State::parse(line, now()), None, "{line:?}");
+        }
     }
 
     #[test]

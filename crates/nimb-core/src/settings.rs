@@ -1,6 +1,7 @@
 //! User settings, stored as a small TOML file.
 
 use std::{
+    borrow::Cow,
     fs, io,
     path::{Path, PathBuf},
 };
@@ -255,7 +256,7 @@ pub enum TimerMode {
     Stopwatch,
 }
 
-/// Lengths are in minutes. Whether it runs now is never stored.
+/// Lengths are in minutes. What runs now is kept outside of the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct TimerSettings {
@@ -332,18 +333,21 @@ impl Settings {
     /// wrote is lost.
     pub fn load(folder: &Path) -> io::Result<Self> {
         let path = folder.join(FILE_NAME);
-        let text = match fs::read_to_string(&path) {
-            Ok(text) => text,
+        let bytes = match fs::read(&path) {
+            Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
             Err(error) => return Err(error),
         };
-        match toml::from_str(&text) {
-            Ok(settings) => Ok(settings),
-            Err(_) => {
-                fs::rename(&path, path.with_extension("toml.bak"))?;
-                Ok(toml::from_str(&text).map(Self::salvage).unwrap_or_default())
-            }
+        let text = String::from_utf8_lossy(&bytes);
+        let is_whole = matches!(text, Cow::Borrowed(_));
+        if let Some(settings) = toml::from_str(&text).ok().filter(|_| is_whole) {
+            return Ok(settings);
         }
+        fs::rename(&path, path.with_extension("toml.bak"))?;
+        let settings = toml::from_str(&text).map(Self::salvage).unwrap_or_default();
+        // The next start needs them too. If this fails, the copy is still there.
+        let _ = settings.save(folder);
+        Ok(settings)
     }
 
     /// Takes over every value that fits.
@@ -521,6 +525,7 @@ mod tests {
         };
         assert_eq!(settings, expected);
         assert_eq!(fs::read_to_string(folder.join("settings.toml.bak")).unwrap(), text);
+        assert_eq!(Settings::load(&folder).unwrap(), expected, "the next start knows them too");
         fs::remove_dir_all(folder).unwrap();
     }
 
@@ -531,6 +536,20 @@ mod tests {
         fs::write(folder.join(FILE_NAME), "theme = [").unwrap();
         assert_eq!(Settings::load(&folder).unwrap(), Settings::default());
         assert!(folder.join("settings.toml.bak").exists());
+        // Not even text everywhere, but what can be read counts.
+        let text = b"style = \"wide\"\nlanguage = \"\xff\"\n";
+        fs::write(folder.join(FILE_NAME), text).unwrap();
+        assert_eq!(Settings::load(&folder).unwrap().style, ShellStyle::Wide);
+        assert_eq!(fs::read(folder.join("settings.toml.bak")).unwrap(), text);
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn notifications_come_back_in_their_size() {
+        let mut notices = Notices::default();
+        for size in [Size::Minimal, Size::Off, Size::Off] {
+            notices.resize(size);
+        }
+        assert_eq!((notices.size, notices.last_size), (Size::Off, Size::Minimal));
     }
 }

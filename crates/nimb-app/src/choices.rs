@@ -251,11 +251,11 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
         }
     };
     options.on_pick_size(change(|settings, index| {
-        settings.notices.size = match index {
+        settings.notices.resize(match index {
             0 => Size::Full,
             1 => Size::Minimal,
             _ => Size::Off,
-        };
+        });
     }));
     options.on_pick_place(change(|settings, index| {
         settings.notices.place = if index == 1 { Place::Middle } else { Place::UnderIsland };

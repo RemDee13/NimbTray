@@ -42,6 +42,8 @@ pub enum Animation {
 #[serde(default, rename_all = "kebab-case")]
 pub struct Notices {
     pub size: Size,
+    /// The size that comes back when they are switched on again.
+    pub last_size: Size,
     pub place: Place,
     pub animation: Animation,
     /// Seconds. 0 means until it is pressed.
@@ -60,6 +62,7 @@ impl Default for Notices {
     fn default() -> Self {
         Self {
             size: Size::default(),
+            last_size: Size::default(),
             place: Place::default(),
             animation: Animation::default(),
             stay: 5,
@@ -73,6 +76,15 @@ impl Default for Notices {
             // Nothing has to be done about it, and it comes every day.
             battery_full: false,
         }
+    }
+}
+
+impl Notices {
+    pub fn resize(&mut self, size: Size) {
+        if self.size != Size::Off {
+            self.last_size = self.size;
+        }
+        self.size = size;
     }
 }
 

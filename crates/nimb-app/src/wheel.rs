@@ -67,9 +67,11 @@ impl Wheel {
 
     /// Call it again when the permission may have been given.
     pub fn follow_fingers(&self, controller: &Rc<Controller>) {
-        if !self.wants_fingers.get() {
+        let works = self.fingers.borrow().as_ref().is_some_and(FingerWatch::works);
+        if !self.wants_fingers.get() || !works {
             self.fingers.take();
-        } else if self.fingers.borrow().is_none() {
+        }
+        if self.wants_fingers.get() && self.fingers.borrow().is_none() {
             let weak = Rc::downgrade(controller);
             let watch = FingerWatch::new(move || {
                 later(&weak, |controller| controller.wheel().toggle(controller, false));
@@ -176,6 +178,10 @@ impl Wheel {
     }
 
     fn pick(&self, controller: &Rc<Controller>, index: usize) {
+        // The second half of a double press.
+        if self.hide.running() {
+            return;
+        }
         let Some(item) = self.items.borrow().get(index).cloned() else { return };
         let page = match &item {
             Item::Phrases => {
@@ -207,6 +213,9 @@ impl Wheel {
     }
 
     fn pick_phrase(&self, controller: &Rc<Controller>, index: usize) {
+        if self.hide.running() {
+            return;
+        }
         if let Some(text) = self.phrases.borrow().get(index) {
             self.close(controller, After::Type(text.clone()));
         }

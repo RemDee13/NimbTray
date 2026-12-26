@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2026-12-27: What runs survives, and an update does not wait for it
+
+- **Decision:** the timer, the pomodoro and the stopwatch are written down like keep awake and go on after a restart. An automatic update no longer waits until keep awake and the timer are off. Only a countdown that has just finished is still waited for.
+- **Why:** with keep awake on for days, the update would never have come.
+- **An end during the restart** is announced at the next launch if it is less than 10 minutes old.
+
+## 2026-12-27: A note in another encoding stays readable
+
+- **Decision:** a note file that is not UTF-8 is shown as well as possible instead of hiding all notes. UTF-16 is read exactly. For anything else a copy named `.txt.original` stays beside the note before the first change.
+
 ## 2026-12-27: Keep awake survives a restart of the app
 
 - **What happened:** "until turned off" was on, the app was replaced by a new version, and two hours later the display went dark. The new version had started with it off, and nothing said so.

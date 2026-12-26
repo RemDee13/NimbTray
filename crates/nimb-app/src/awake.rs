@@ -6,8 +6,7 @@
 
 use std::{
     cell::{Cell, RefCell},
-    fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
     rc::Rc,
     time::{Duration, SystemTime},
 };
@@ -17,12 +16,15 @@ use nimb_controls::{
     awake::{KeepAwake, Scope},
     battery::{self, PowerMonitor, PowerSource, Status},
 };
-use nimb_core::{files, settings::Awake as Choices};
+use nimb_core::settings::Awake as Choices;
 use nimb_limits::usage::local_offset;
 use nimb_ui::{Awake as Page, Panel, Rest};
 use slint::{ComponentHandle, Timer, TimerMode};
 
-use crate::modules::{report, tell};
+use crate::{
+    kept::Kept,
+    modules::{report, tell},
+};
 
 const MINUTE: Duration = Duration::from_secs(60);
 /// The times on the home page, in minutes. The one after them has no end.
@@ -41,28 +43,24 @@ const EARLY: Duration = Duration::from_secs(1);
 /// Shows the new minute a little late instead of the old one a moment too early.
 const LATE: Duration = Duration::from_millis(50);
 
-/// Holds the running session, so that it goes on after an update, a crash or a restart of the
-/// computer. The file exists only while a session runs.
 const FILE: &str = "keep-awake";
 
 /// Told whether it is on.
-type Listener = Box<dyn Fn(bool)>;
+type Listener = Rc<dyn Fn(bool)>;
 
 pub struct Awake {
     panel: slint::Weak<Panel>,
     rest: slint::Weak<Rest>,
     choices: Cell<Choices>,
-    folder: Option<PathBuf>,
+    kept: Kept,
     /// The first look at the settings is over, and with it the search for an unfinished session.
     started: Cell<bool>,
-    /// What the file holds.
-    kept: Cell<Option<Session>>,
     running: RefCell<Option<Running>>,
     /// The battery level that stopped it, or 0.
     low: Cell<u32>,
     open: Cell<bool>,
     refresh: Timer,
-    listener: RefCell<Option<Listener>>,
+    listeners: RefCell<Vec<Listener>>,
     on_end: RefCell<Option<EndCallback>>,
 }
 
@@ -83,14 +81,13 @@ impl Awake {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
             choices: Cell::default(),
-            folder,
+            kept: Kept::new(folder, FILE),
             started: Cell::new(false),
-            kept: Cell::new(None),
             running: RefCell::default(),
             low: Cell::new(0),
             open: Cell::new(false),
             refresh: Timer::default(),
-            listener: RefCell::default(),
+            listeners: RefCell::default(),
             on_end: RefCell::default(),
         });
         let page = panel.global::<Page>();
@@ -154,8 +151,11 @@ impl Awake {
         self.on_end.replace(Some(Box::new(callback)));
     }
 
-    /// Starts an hour, as on the home page.
+    /// Starts an hour, as on the home page. By now it may be on again, and longer.
     pub fn one_more_hour(self: &Rc<Self>) {
+        if self.is_on() || !self.is_available() {
+            return;
+        }
         self.run(Session::new(1, SystemTime::now()));
     }
 
@@ -180,13 +180,11 @@ impl Awake {
 
     /// Goes on with the session that was running when the app ended.
     fn go_on(self: &Rc<Self>, enabled: bool) {
-        let Some(folder) = &self.folder else { return };
-        let Ok(text) = fs::read_to_string(folder.join(FILE)) else { return };
-        let session = Session::parse(&text, SystemTime::now()).filter(|_| enabled);
+        let Some(line) = self.kept.read() else { return };
+        let session = Session::parse(&line, SystemTime::now()).filter(|_| enabled);
         let Some(session) = session else {
-            return self.forget(folder);
+            return self.kept.write(None);
         };
-        self.kept.set(Some(session));
         self.run(session);
         // Nobody is left to believe that the computer stays awake.
         if self.low.get() > 0
@@ -194,26 +192,6 @@ impl Awake {
         {
             callback(self.low.get());
         }
-    }
-
-    /// Writes down what runs now, if that is something else than before.
-    fn keep(&self, session: Option<Session>) {
-        let Some(folder) = self.folder.as_ref().filter(|_| self.kept.get() != session) else {
-            return;
-        };
-        self.kept.set(session);
-        match session {
-            Some(session) => {
-                let text = session.written();
-                let written = files::write_atomic(&folder.join(FILE), text.as_bytes());
-                report("remember to stay awake", written);
-            }
-            None => self.forget(folder),
-        }
-    }
-
-    fn forget(&self, folder: &Path) {
-        report("forget to stay awake", files::remove_if_exists(&folder.join(FILE)));
     }
 
     pub fn set_open(self: &Rc<Self>, open: bool) {
@@ -286,7 +264,7 @@ impl Awake {
     /// Tells whether it is on now and whenever something about it changes.
     pub fn on_change(&self, listener: impl Fn(bool) + 'static) {
         listener(self.is_on());
-        self.listener.replace(Some(Box::new(listener)));
+        self.listeners.borrow_mut().push(Rc::new(listener));
     }
 
     fn stop(self: &Rc<Self>) {
@@ -313,13 +291,12 @@ impl Awake {
     fn show(self: &Rc<Self>) {
         let now = SystemTime::now();
         let session = self.running.borrow().as_ref().map(|running| running.session);
-        self.keep(session);
+        self.kept.write(session.map(|session| session.written()));
         if let Some(rest) = self.rest.upgrade() {
             rest.set_awake(session.is_some());
         }
-        if let Some(listener) = &*self.listener.borrow() {
-            listener(session.is_some());
-        }
+        let listeners = self.listeners.borrow().clone();
+        listeners.iter().for_each(|listener| listener(session.is_some()));
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
             page.set_choice(session.map_or(-1, |session| session.choice));
@@ -365,7 +342,7 @@ impl Session {
     fn written(&self) -> String {
         let since = |end: SystemTime| end.duration_since(SystemTime::UNIX_EPOCH).ok();
         let end = self.end.and_then(since).unwrap_or_default().as_secs();
-        format!("{} {} {end}\n", self.choice, self.length)
+        format!("{} {} {end}", self.choice, self.length)
     }
 
     /// Nothing if it is over by now, or if the file makes no sense.
@@ -382,7 +359,8 @@ impl Session {
         let fits = (0..=CHOSEN).contains(&choice)
             && (0..=LONGEST as i32).contains(&length)
             && left > EARLY
-            && left <= LONGEST * MINUTE;
+            // The clocks may be set back by an hour in between.
+            && left <= (LONGEST + 60) * MINUTE;
         fits.then_some(Self { choice, length, end: Some(end) })
     }
 
@@ -754,7 +732,7 @@ mod tests {
 
         // The app ends and starts again.
         let folder = std::env::temp_dir().join(format!("nimb-awake-{}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
+        std::fs::create_dir_all(&folder).unwrap();
         let choices = Choices { stop_below: 0, ..Choices::default() };
         let start = |enabled: bool| {
             rest.set_awake(false);
@@ -785,7 +763,7 @@ mod tests {
         // Somebody who switches the function off does not want it back later.
         drop(start(false));
         assert!(!start(true).is_on() && !folder.join(FILE).exists());
-        fs::remove_dir_all(&folder).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

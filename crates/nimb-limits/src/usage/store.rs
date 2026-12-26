@@ -144,12 +144,18 @@ impl Store {
 
     fn count(&mut self, service: Service, mark: &mut Mark, answer: Answer<'_>, oldest: u32) {
         let Answer { id, at, model, rate, mut tokens, folder, over } = answer;
+        self.belongs(mark, folder.as_deref());
+        if at < oldest {
+            return;
+        }
+        if tokens == Tokens::default() {
+            // The program itself has written this, for example that a limit is used up. There is
+            // no model behind it, but the question is over.
+            mark.run.over |= over;
+            return;
+        }
         if let Some(model) = model {
             mark.model = self.model_index(&model);
-        }
-        self.belongs(mark, folder.as_deref());
-        if at < oldest || tokens == Tokens::default() {
-            return;
         }
         let output = tokens.output.try_into().unwrap_or(u32::MAX);
         let day = (at / DAY).try_into().unwrap_or(u16::MAX);
@@ -444,6 +450,23 @@ mod tests {
             (store.project(mark.project), store.model(mark.model)),
             ("Garden", "claude-opus-5-6")
         );
+    }
+
+    #[test]
+    fn a_message_of_the_program_itself_is_no_model() {
+        let (mut store, mut mark) = (Store::default(), Mark::default());
+        store.take(Service::Claude, &mut mark, answer(1, NOW, 5, false), 0);
+        let own = Event::Answer(Answer {
+            id: 2,
+            at: NOW + 1,
+            model: Some("<synthetic>".into()),
+            rate: Rate::default(),
+            tokens: Tokens::default(),
+            folder: None,
+            over: true,
+        });
+        store.take(Service::Claude, &mut mark, own, 0);
+        assert_eq!((store.model(mark.model), mark.run.over), ("claude-opus-5-6", true));
     }
 
     #[test]

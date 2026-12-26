@@ -108,7 +108,9 @@ impl Shelf {
 
     pub fn add(&self, items: impl IntoIterator<Item = Item>) {
         self.change("put the item on the shelf", |store| {
-            items.into_iter().try_for_each(|item| store.add(item).map(|_| ()))
+            // One that does not fit must not keep the others away.
+            let added: Vec<_> = items.into_iter().map(|item| store.add(item).map(|_| ())).collect();
+            added.into_iter().collect()
         });
     }
 

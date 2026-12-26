@@ -39,7 +39,7 @@ pub fn request_keys() {
     AXIsProcessTrustedWithOptions(&CFDictionary::from_slices(&[prompt], &[CFBoolean::new(true)]));
 }
 
-pub struct LevelKeys(#[allow(dead_code, reason = "stops when it is dropped")] Tap);
+pub struct LevelKeys(Tap);
 
 impl LevelKeys {
     /// `None` without the permission. Call it on the main thread, where `on_press` runs as well.
@@ -64,6 +64,10 @@ impl LevelKeys {
             }
         })?;
         Some(Self(tap))
+    }
+
+    pub fn works(&self) -> bool {
+        self.0.works()
     }
 }
 

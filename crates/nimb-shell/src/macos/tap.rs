@@ -72,6 +72,12 @@ impl Tap {
         Some(Self { tap, source, handler })
     }
 
+    /// The system ends it when the user takes the permission away, and giving it back is not
+    /// enough then.
+    pub(super) fn works(&self) -> bool {
+        CGEvent::tap_is_enabled(&self.tap) && keys_allowed()
+    }
+
     /// While it does not listen, the system does not wake the app for these events.
     pub(super) fn listen(&self, on: bool) {
         CGEvent::tap_enable(&self.tap, on);

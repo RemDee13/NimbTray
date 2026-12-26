@@ -12,7 +12,8 @@ use std::{
 use nimb_core::layout::Rect;
 use nimb_shell::{Backdrop, Event, Screen};
 use nimb_ui::{
-    Awake, BarMenu, Clips, Controls, Countdown, Limits, Options, Panel, Updates, WheelOptions,
+    Awake, BarMenu, Clips, Controls, Countdown, Limits, Options, Panel, Shelf, Updates,
+    WheelOptions,
 };
 use slint::{ComponentHandle, Model, PlatformError, Timer, TimerMode};
 
@@ -185,6 +186,8 @@ fn copy(panel: &Panel, menu: &BarMenu) {
         get_copied set_copied,
         get_access_needed set_access_needed,
     );
+    // Its page of the clipboard can put an entry there.
+    menu.global::<Shelf>().set_enabled(panel.global::<Shelf>().get_enabled());
     copy_limits(panel, menu);
     copy_controls(panel, menu);
 }

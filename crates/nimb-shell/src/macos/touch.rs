@@ -21,7 +21,7 @@ const PAUSE: Duration = Duration::from_millis(100);
 
 pub const FEELS_FINGERS: bool = true;
 
-pub struct FingerWatch(#[allow(dead_code, reason = "stops when it is dropped")] Rc<Watch>);
+pub struct FingerWatch(Rc<Watch>);
 
 #[derive(Default)]
 struct Watch {
@@ -56,6 +56,11 @@ impl FingerWatch {
         // It was empty until now.
         let _ = watch.tap.set(tap);
         Some(Self(watch))
+    }
+
+    pub fn works(&self) -> bool {
+        // During a pause it is switched off on purpose.
+        self.0.pause.running() || self.0.tap.get().is_some_and(Tap::works)
     }
 }
 

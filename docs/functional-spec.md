@@ -209,7 +209,7 @@ They have a page of their own with everything in one place, and a short row on H
 - At the end of the timer and of the whole pomodoro the row says "Time is up", until the panel was closed or another page opened after showing it, or until 10 minutes have passed. The next one can be started right away.
 - The sound is an alert sound of the system, at the volume that is set for alerts. At the end it comes again every 4 seconds until Home or the page of the timer is opened, for 5 minutes at most. If one of them is in front, it sounds once. Option: no sound.
 - All moments are those of the wall clock. If the computer slept past an end, it comes when the computer wakes up, and the next part of a pomodoro begins then. The stopwatch counts the sleep too. Nothing of this keeps the computer awake.
-- What runs ends with the app and is not stored.
+- What runs goes on after an update, a crash or a restart of the app, with the same end. An end that has passed in the meantime is announced at the start, if it was less than 10 minutes ago.
 - The module can be switched off like any other. What runs then stops without a sound.
 
 Not planned: several timers at once, laps, tenths of a second.
@@ -227,7 +227,7 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 - **Sources,** each with a switch: AI is done, AI limit almost used, AI limit full again, timer, keep awake, battery is low (20% and 10%, once each until there is power), battery is full (off by default).
 - **AI is done** comes for an answer that took a minute or longer, with the project and the time.
 - **AI limit almost used** comes once at 90%, with the time until the reset, unless the panel is open. **Full again** comes only for a limit that was announced before.
-- **Timer** stays until it is answered, because it rings. A press, the cross or a swipe silences it, and a button adds 5 minutes. In a pomodoro the notice names the part that begins and leaves by itself.
+- **Timer** stays until it is answered, for 10 minutes at most, because it rings. A press, the cross or a swipe silences it, and a button adds 5 minutes. In a pomodoro the notice names the part that begins and leaves by itself.
 - Choosing a size, a place or an animation shows an example at once. The button repeats it.
 
 | What the user does | What happens |
@@ -237,7 +237,7 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 | Pulls or scrolls it | It follows the hand and goes. Less than 24 points, and it comes back |
 | Nothing | It goes by itself |
 
-- One banner at a time. A newer notice replaces the older one of the same source. While others wait, each stays 3 seconds at most, also with "until pressed", and only the words change. The cross and the swipe send the waiting ones away too, except those about something that runs out.
+- One banner at a time. A newer notice replaces the older one of the same source. While others wait, each stays 3 seconds at most, also with "until pressed", and only the words change. The cross and the swipe send the waiting ones away too, except those about something that runs out and a timer that rings.
 - A warning about a low battery disappears when power is connected.
 - It never takes the keyboard, and it covers only its own area as soon as it stands still.
 
@@ -245,9 +245,9 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 
 ## Clipboard, shelf, notes (0.3)
 
-- History with search and pins, plain-text paste, exclusions, automatic cleanup after 1, 7 or 30 days or a typed number up to 365. A typed number counts when the field is left, because a shorter time forgets at once.
+- History with search and pins (an unpinned entry starts its time anew), plain-text paste, exclusions, automatic cleanup after 1, 7 or 30 days or a typed number up to 365. A typed number counts when the field is left, because a shorter time forgets at once.
 - Files, web links and text parked on the shelf and dragged out again.
-- Notes in tabs with autosave.
+- Notes in tabs with autosave. The name is kept too when another note or page is opened.
 - Later: remove tracking parameters from copied links, text abbreviations that expand.
 
 ## Windows, capture, search (0.4)

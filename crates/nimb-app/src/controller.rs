@@ -62,8 +62,6 @@ pub struct Controller {
     menu: Menu,
     /// What the modules know is about to be shown in the other windows.
     live: Cell<bool>,
-    /// The size of the notifications before they were switched off.
-    notice_size: Cell<Size>,
     wheel: Wheel,
     keys: HotKeys,
     updates: Updates,
@@ -133,7 +131,6 @@ impl Controller {
             tray: RefCell::default(),
             menu: Menu::default(),
             live: Cell::new(false),
-            notice_size: Cell::default(),
             wheel: Wheel::default(),
             keys: HotKeys::default(),
             updates,
@@ -342,6 +339,10 @@ impl Controller {
                 this.place_panel();
             }
             this.notices.refresh();
+            if !this.demo {
+                this.modules.display_changed();
+            }
+            this.follow_live();
         }));
     }
 
@@ -597,6 +598,8 @@ impl Controller {
         self.panel.set_open(open);
         if !self.demo {
             self.modules.set_open(open);
+            // The permission may have been given in the system settings.
+            self.wheel.follow_fingers(self);
         }
     }
 
@@ -734,29 +737,46 @@ impl Controller {
     }
 
     pub fn open_settings(self: &Rc<Self>, page: Option<SettingsPage>) {
-        let mut slot = self.settings_window.borrow_mut();
-        if slot.is_none() {
-            match settings_window::create(self) {
-                Ok(window) => {
-                    settings_window::show(&window, &self.settings.borrow());
-                    choices::show_state(self, &window);
-                    self.fill_news(&window);
-                    self.updates.show(&window.global());
-                    self.show_shortcuts(&window);
-                    *slot = Some(window);
+        let open = self.settings_window.borrow().as_ref().map(SettingsWindow::clone_strong);
+        let window = match open {
+            Some(window) => {
+                if let Some(page) = page {
+                    window.invoke_turn_to(page);
                 }
-                Err(error) => eprintln!("cannot open the settings: {error}"),
+                window
             }
+            None => {
+                let window = match settings_window::create(self) {
+                    Ok(window) => window,
+                    Err(error) => {
+                        eprintln!("cannot open the settings: {error}");
+                        return;
+                    }
+                };
+                settings_window::show(&window, &self.settings.borrow());
+                choices::show_state(self, &window);
+                self.fill_news(&window);
+                self.updates.show(&window.global());
+                self.show_shortcuts(&window);
+                if let Some(page) = page {
+                    window.set_page(page);
+                }
+                self.settings_window.replace(Some(window.clone_strong()));
+                window
+            }
+        };
+        // Nothing is borrowed here, because showing a window first ends what was typed in this one
+        // or in the menu, and that changes the settings.
+        //
+        // Hiding first brings a window that is already open back to the front.
+        if let Err(error) = window.hide().and_then(|()| window.show()) {
+            eprintln!("cannot show the settings: {error}");
         }
-        if let Some(window) = &*slot {
-            if let Some(page) = page {
-                window.set_page(page);
-            }
-            // Hiding first brings a window that is already open back to the front.
-            let shown = window.hide().and_then(|()| window.show());
-            if let Err(error) = shown {
-                eprintln!("cannot show the settings: {error}");
-            }
+        if self.shift != 0.0 {
+            // A copy for tests stays out of the user's way.
+            let size = window.window().size().to_logical(window.window().scale_factor());
+            let (width, height) = (size.width.into(), size.height.into());
+            nimb_shell::place(window.window(), Rect { x: self.shift, y: 44.0, width, height });
         }
     }
 
@@ -803,7 +823,7 @@ impl Controller {
                 this.settings_window.take();
                 this.updated_from.take();
                 // It may have been closed while it was waiting for new keys.
-                this.follow_shortcuts();
+                this.pause_shortcuts(false);
             });
         });
     }
@@ -877,11 +897,10 @@ impl Controller {
         if on == (before != Size::Off) {
             return;
         }
-        if !on {
-            self.notice_size.set(before);
-        }
-        let size = if on { self.notice_size.get() } else { Size::Off };
-        self.edit_settings(|settings| settings.notices.size = size);
+        self.edit_settings(|settings| {
+            let size = if on { settings.notices.last_size } else { Size::Off };
+            settings.notices.resize(size);
+        });
     }
 
     /// Opens the panel where this function is.
@@ -924,6 +943,7 @@ impl Controller {
         if pause {
             self.keys.pause();
         } else {
+            self.keys.resume();
             self.follow_shortcuts();
         }
     }
@@ -962,8 +982,8 @@ impl Controller {
             || self.menu.is_open()
             || self.wheel.is_open()
             || self.settings_window.borrow().is_some()
-            || self.modules.countdown.state() != State::Idle
-            || self.modules.awake.is_on();
+            // What runs goes on in the new version, but a finished one still waits to be seen.
+            || matches!(self.modules.countdown.state(), State::Finished { .. });
         if self.updates.hand_over(disturbs) {
             // Fails only when no event loop is running, and then there is nothing to stop.
             let _ = slint::quit_event_loop();

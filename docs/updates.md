@@ -110,7 +110,7 @@ Until the sign is written, the new version gives no stored file a new form. Othe
 
 The rollback covers the first start after an update. A version that breaks a day later is replaced by the next version or by hand.
 
-A running countdown and keep awake end with the restart. An automatic installation therefore waits for a closed panel without either of them.
+A running countdown and keep awake go on in the new version, with the same end. An automatic installation waits for a closed panel, and for somebody to see a countdown that has just finished.
 
 ### Tried on 2026-12-26
 
@@ -129,7 +129,7 @@ Then with NimbTray itself, two builds that differ only in the version, in a temp
 
 The signature of the app was intact in all three cases.
 
-**Not tried:** the folder `/Applications`, and an app that was downloaded with a browser and allowed by hand. Since macOS 13 the system guards apps against changes by programs of other developers. Apple says that apps [of the same team](https://developer.apple.com/videos/play/wwdc2022/10096/) may update each other, and says nothing about apps without a team, which ours is. If macOS refuses the swap, nothing has changed yet, and NimbTray opens the release page.
+**Not tried:** the folder `/Applications`, and an app that was downloaded with a browser and allowed by hand. Since macOS 13 the system guards apps against changes by programs of other developers. Apple says that apps [of the same team](https://developer.apple.com/videos/play/wwdc2022/10096/) may update each other, and says nothing about apps without a team, which ours is. If macOS refuses the swap, nothing has changed yet. The old version starts again, does not try this one by itself any more, and offers the release page.
 
 ## What an ad hoc signed app loses
 

@@ -7,6 +7,7 @@ use nimb_core::shortcut::Shortcut;
 use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
+        Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME},
         UI::{
             Input::KeyboardAndMouse::{
                 HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
@@ -20,7 +21,7 @@ use windows::{
             },
         },
     },
-    core::{PCWSTR, w},
+    core::{PCWSTR, PWSTR, w},
 };
 
 /// The pointer, in pixels of the whole desktop.
@@ -29,6 +30,26 @@ pub fn pointer() -> Option<(i32, i32)> {
     // SAFETY: the result is written to a local variable.
     unsafe { GetCursorPos(&raw mut point) }.ok()?;
     Some((point.x, point.y))
+}
+
+/// The first language that the user has chosen for windows and menus, such as `ru-RU`.
+pub fn language() -> Option<String> {
+    let ask = |buffer, length: &mut u32| {
+        let mut count = 0;
+        // SAFETY: the buffer, if there is one, has room for `length` units, and the numbers are
+        // written to local variables.
+        unsafe {
+            GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &raw mut count, buffer, &raw mut *length)
+        }
+        .ok()
+    };
+    let mut length = 0;
+    ask(None, &mut length)?;
+    let mut names = vec![0; usize::try_from(length).ok()?];
+    ask(Some(PWSTR(names.as_mut_ptr())), &mut length)?;
+    // The others follow after a zero.
+    let first = names.split(|unit| *unit == 0).next()?;
+    (!first.is_empty()).then(|| String::from_utf16_lossy(first))
 }
 
 type Action = Rc<dyn Fn()>;

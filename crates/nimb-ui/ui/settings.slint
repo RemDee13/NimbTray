@@ -542,7 +542,19 @@ export component Settings inherits Window {
     // Takes the cursor out of a field, so that it hands over what was typed.
     public function finish-typing() {
         idle.focus();
+        if (Shortcuts.recording != ShortcutOf.nothing) {
+            Shortcuts.record(ShortcutOf.nothing);
+        }
     }
+    // The field does that a moment later, so its page goes after that.
+    private property <SettingsPage> next-page;
+    private property <int> turns;
+    public function turn-to(page: SettingsPage) {
+        root.finish-typing();
+        root.next-page = page;
+        root.turns += 1;
+    }
+    changed turns => { root.page = root.next-page; }
     // Whether the first match in a list is a page of this name, not only a page with it.
     pure function named(links: [PageLink]) -> bool {
         Options.find(links, root.query) >= 0 && Options.matches(links[Options.find(links, root.query)].name, root.query)
@@ -590,14 +602,14 @@ export component Settings inherits Window {
                     height: side.content-height;
                     padding: 10px;
                     padding-top: 0;
-                    SideGroup { title: @tr("Program"); links: root.program; query: root.query; current: root.page; picked(page) => { root.page = page; } }
-                    SideGroup { title: @tr("Functions"); links: root.functions; query: root.query; current: root.page; picked(page) => { root.page = page; } }
+                    SideGroup { title: @tr("Program"); links: root.program; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
+                    SideGroup { title: @tr("Functions"); links: root.functions; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
                     if root.query != "" && Options.find(root.program, root.query) < 0 && Options.find(root.functions, root.query) < 0 && Options.find(root.rest, root.query) < 0: Rectangle {
                         height: 60px;
                         Text { text: @tr("Nothing found"); color: Theme.muted; font-size: 13px; }
                     }
                     Rectangle { vertical-stretch: 1; min-height: 6px; }
-                    SideGroup { links: root.rest; query: root.query; current: root.page; picked(page) => { root.page = page; } }
+                    SideGroup { links: root.rest; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
                 }
             }
             Thumb {

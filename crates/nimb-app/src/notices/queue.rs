@@ -5,6 +5,8 @@
 
 use std::{collections::VecDeque, time::Duration};
 
+use nimb_ui::ServiceKind;
+
 use super::{Notice, Rules, Source};
 
 /// How long a banner stays at most while others wait.
@@ -57,15 +59,32 @@ impl Queue {
         self.shown.is_some()
     }
 
-    /// Shows this one at once, whatever else there is.
+    /// Shows this one at once, whatever else there is. One that rings comes back after it, because
+    /// it is the place to silence it.
     pub fn force(&mut self, notice: Notice) {
-        self.shown = Some(notice);
+        if let Some(shown) = self.shown.replace(notice).filter(|shown| shown.lasting) {
+            self.waiting.push_front(shown);
+        }
     }
 
     /// The user does not want to be disturbed, so only what needs attention still comes.
     pub fn send_away(&mut self) {
         self.shown = None;
-        self.waiting.retain(|notice| notice.source.needs_attention());
+        self.waiting.retain(|notice| notice.lasting || notice.source.needs_attention());
+    }
+
+    /// Forgets what the settings do not want any more. One that rings stays until it is silenced.
+    /// Returns whether one of them is on the screen.
+    pub fn keep_only(&mut self, wanted: impl Fn(Source) -> bool) -> bool {
+        let stays = |notice: &Notice| notice.lasting || wanted(notice.source);
+        self.waiting.retain(stays);
+        self.shown.as_ref().is_some_and(|shown| !stays(shown))
+    }
+
+    /// The service in the notice of this source, if there is one.
+    pub fn about(&self, source: Source) -> Option<ServiceKind> {
+        let mut all = self.shown.iter().chain(&self.waiting);
+        all.find(|notice| notice.source == source).map(|notice| notice.service)
     }
 
     /// It is not true any more. Returns whether it was on the screen.
@@ -174,6 +193,43 @@ mod tests {
             left.push(queue.shown().unwrap().source);
         }
         assert_eq!(left, [Source::LimitAlmostUsed, Source::BatteryLow]);
+    }
+
+    #[test]
+    fn a_timer_that_rings_is_never_lost() {
+        let mut queue = Queue::default();
+        let ringing = || Notice { lasting: true, ..Notice::new(Source::Timer) };
+        queue.add(Notice::new(Source::AiFinished));
+        queue.go_on(false);
+        queue.add(ringing());
+        queue.send_away();
+        assert!(queue.go_on(false));
+        assert_eq!(queue.shown().unwrap().source, Source::Timer);
+        // An example comes in between.
+        queue.add(Notice::new(Source::BatteryLow));
+        queue.force(Notice::new(Source::App));
+        assert_eq!(queue.shown().unwrap().source, Source::App);
+        assert!(queue.go_on(false));
+        assert_eq!(queue.shown().unwrap().source, Source::Timer);
+        assert!(!queue.keep_only(|_| false));
+        assert!(!queue.is_waiting(), "the battery is switched off");
+        // Its own cross ends it.
+        queue.send_away();
+        assert!(!queue.go_on(false));
+    }
+
+    #[test]
+    fn what_is_switched_off_leaves_the_queue() {
+        let mut queue = Queue::default();
+        for source in [Source::AiFinished, Source::BatteryLow, Source::LimitReset] {
+            queue.add(Notice::new(source));
+        }
+        queue.go_on(false);
+        assert!(!queue.keep_only(|source| source != Source::BatteryLow));
+        assert!(queue.keep_only(|source| source != Source::AiFinished), "the banner has to go");
+        queue.go_on(false);
+        assert_eq!(queue.shown().unwrap().source, Source::LimitReset);
+        assert!(!queue.is_waiting());
     }
 
     #[test]

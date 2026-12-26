@@ -14,7 +14,7 @@ import { Options, SettingsPage, StyleKind } from "options.slint";
 import { Clips } from "pages.slint";
 import { ServiceKind, Services } from "services.slint";
 import { Controls } from "sound.slint";
-import { Shortcuts } from "shortcut.slint";
+import { Shortcuts, ShortcutOf } from "shortcut.slint";
 import { Updates, UpdateState } from "updates.slint";
 import { WheelOptions } from "wheel-options.slint";
 
@@ -393,15 +393,23 @@ export component BarMenu inherits Window {
         flick.content-y = 0px;
         root.page-changed();
     }
+    // A field hands over what was typed when it loses the keyboard, a moment later. So the page
+    // goes after that.
+    private property <int> steps-back;
     function back() {
-        // Hands over what was typed.
-        keys.focus();
+        root.finish-typing();
+        root.steps-back += 1;
+    }
+    changed steps-back => {
         root.listing = true;
         flick.content-y = 0px;
         root.page-changed();
     }
     public function finish-typing() {
         keys.focus();
+        if (Shortcuts.recording != ShortcutOf.nothing) {
+            Shortcuts.record(ShortcutOf.nothing);
+        }
     }
 
     title: "NimbTray";

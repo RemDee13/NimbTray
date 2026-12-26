@@ -242,6 +242,8 @@ impl Notices {
             if self.state.get() != State::Away {
                 self.leave();
             }
+        } else if self.queue.borrow_mut().keep_only(wanted) {
+            self.finish();
         }
         let battery = events && (wanted(Source::BatteryLow) || wanted(Source::BatteryFull));
         if battery != self.power.borrow().is_some() {
@@ -271,6 +273,13 @@ impl Notices {
     pub fn withdraw(self: &Rc<Self>, source: Source) {
         if self.queue.borrow_mut().withdraw(source) {
             self.finish();
+        }
+    }
+
+    /// The same, unless the one that is there is about another service.
+    pub fn withdraw_about(self: &Rc<Self>, source: Source, service: ServiceKind) {
+        if self.queue.borrow().about(source) == Some(service) {
+            self.withdraw(source);
         }
     }
 
@@ -631,6 +640,10 @@ impl Notices {
 
     /// The cross, or a movement of the hand upwards.
     fn send_away(self: &Rc<Self>) {
+        // A second press is still meant for the one that is on its way out.
+        if matches!(self.state.get(), State::Leaving | State::Changing) {
+            return;
+        }
         let dismissed = self.queue.borrow().shown().and_then(|notice| notice.dismissed.clone());
         self.queue.borrow_mut().send_away();
         self.finish();

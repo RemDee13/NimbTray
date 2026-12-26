@@ -248,6 +248,60 @@ fn a_typed_number_of_days_counts_only_at_the_end() {
 }
 
 #[test]
+fn a_typed_number_is_not_lost_with_its_page() {
+    let hands = Hands::new(SettingsPage::Clipboard);
+    let settings = &hands.settings;
+    let picked = Rc::new(Cell::new(30));
+    let options = settings.global::<Options>();
+    nimb_ui::connect_search(&options);
+    options.on_pick_keep_for({
+        let (picked, settings) = (picked.clone(), settings.as_weak());
+        move |days| {
+            picked.set(days);
+            settings.unwrap().global::<Options>().set_keep_for(days);
+        }
+    });
+    let place = hands.find(|| {
+        hands.write("4");
+        hands.key(Key::Return);
+        picked.get() == 4
+    });
+    hands.press(place);
+    hands.write("14");
+    assert_eq!(picked.get(), 4);
+    hands.press((SIDE / 2, 90));
+    assert_ne!(settings.get_page(), SettingsPage::Clipboard);
+    assert_eq!(picked.get(), 14, "another page from the list");
+
+    settings.set_page(SettingsPage::Clipboard);
+    nimb_ui::settle(settings.window());
+    hands.press(place);
+    hands.write("15");
+    settings.invoke_turn_to(SettingsPage::About);
+    nimb_ui::settle(settings.window());
+    assert_eq!(settings.get_page(), SettingsPage::About);
+    assert_eq!(picked.get(), 15, "another page from outside");
+}
+
+#[test]
+fn another_page_ends_the_wait_for_keys() {
+    let hands = Hands::new(SettingsPage::Shortcuts);
+    let shortcuts = hands.settings.global::<Shortcuts>();
+    let asked = Rc::new(Cell::new(None));
+    shortcuts.on_record({
+        let asked = asked.clone();
+        move |of| asked.set(Some(of))
+    });
+    hands.settings.invoke_turn_to(SettingsPage::About);
+    assert_eq!(asked.get(), None, "nobody was waiting");
+    shortcuts.set_recording(ShortcutOf::Panel);
+    hands.settings.invoke_turn_to(SettingsPage::Shortcuts);
+    assert_eq!(asked.take(), Some(ShortcutOf::Nothing));
+    hands.settings.invoke_finish_typing();
+    assert_eq!(asked.get(), Some(ShortcutOf::Nothing), "the window closes");
+}
+
+#[test]
 fn a_battery_level_can_be_typed() {
     let hands = Hands::new(SettingsPage::Awake);
     let picked = Rc::new(Cell::new(20));

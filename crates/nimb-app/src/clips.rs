@@ -39,6 +39,7 @@ pub struct Clips {
     panel: slint::Weak<Panel>,
     folder: Option<PathBuf>,
     board: Board,
+    enabled: Cell<bool>,
     /// The rules that were applied last.
     rules: RefCell<Option<Clipboard>>,
     running: RefCell<Option<Running>>,
@@ -61,6 +62,7 @@ impl Clips {
             panel: panel.as_weak(),
             folder,
             board,
+            enabled: Cell::new(false),
             rules: RefCell::default(),
             running: RefCell::default(),
             list: RefCell::default(),
@@ -119,6 +121,7 @@ impl Clips {
             report("shorten the clipboard history", HistoryStore::trim(folder, limits(rules)));
             self.counted.take();
         }
+        self.enabled.set(enabled);
         if let Some(panel) = self.panel.upgrade() {
             panel.global::<Page>().set_enabled(enabled);
         }
@@ -268,7 +271,8 @@ impl Clips {
             }
             _ => return 0,
         };
-        report("read the history", totals).map_or(0, |totals| totals.entries)
+        // A damaged history has something to delete too.
+        report("read the history", totals).map_or(1, |totals| totals.entries)
     }
 
     pub fn clear(&self) {
@@ -278,6 +282,10 @@ impl Clips {
             (None, None) => Ok(()),
         };
         report("clear the history", cleared);
+        // It could not be opened before.
+        if self.enabled.get() && self.running.borrow().is_none() {
+            self.running.replace(self.start());
+        }
         self.refresh();
     }
 }

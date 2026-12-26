@@ -80,10 +80,10 @@ impl AskKeys {
         });
     }
 
-    /// The keys are ours, or nobody wants them any more.
+    /// The keys are ours, or nobody wants them any more. Something else may still wait for the
+    /// permission, so looking for the answer goes on until its own end.
     pub fn withdraw(&self) {
         self.pause.stop();
-        self.look.stop();
         if let Some(notices) = self.notices.borrow().upgrade() {
             notices.withdraw(Source::Keys);
         }

@@ -67,9 +67,12 @@ impl Updates {
     }
 
     pub fn apply(&self, choices: Choices) {
-        self.choices.set(choices);
-        // "Install by itself" may have been switched on after the new version was found.
-        self.prepare_by_itself();
+        let before = self.choices.replace(choices);
+        // It may have been switched on after the new version was found. Other settings are no
+        // reason to try again what has just failed.
+        if choices.install && !before.install {
+            self.prepare_by_itself();
+        }
     }
 
     /// The panel opens. Somebody who never opens it does not need the news.
@@ -143,6 +146,10 @@ impl Updates {
         let outcome = self.outcome.lock().unwrap_or_else(PoisonError::into_inner).take();
         match outcome {
             Some(Outcome::Checked(Ok(release))) => {
+                if release.is_none() {
+                    // The wish does not count for a version of another day.
+                    self.wanted.set(false);
+                }
                 self.state.set(state_of(release.as_ref(), UpdateState::Newest));
                 self.release.replace(release);
                 self.prepare_by_itself();

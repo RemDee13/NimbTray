@@ -80,13 +80,18 @@ pub struct KeyPress {
 }
 
 /// Gets the keys for the volume and the brightness while it lives.
-pub struct LevelKeys(#[allow(dead_code)] imp::LevelKeys);
+pub struct LevelKeys(imp::LevelKeys);
 
 impl LevelKeys {
     /// `on_press` runs on the main thread, also while a key is held down. If it returns true,
     /// the system does not get the key. `None` without [`Permission::Keys`].
     pub fn new(on_press: impl Fn(KeyPress) -> bool + 'static) -> Option<Self> {
         imp::LevelKeys::new(Box::new(on_press)).map(Self)
+    }
+
+    /// False once the permission was taken away. Then only a new one works again.
+    pub fn works(&self) -> bool {
+        self.0.works()
     }
 }
 

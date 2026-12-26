@@ -12,6 +12,7 @@ mod countdown;
 mod demo;
 mod hotkeys;
 mod island;
+mod kept;
 mod limits;
 mod modules;
 mod news;

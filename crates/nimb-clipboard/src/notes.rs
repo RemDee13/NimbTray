@@ -1,7 +1,8 @@
 //! Named notes, one file each in the `notes` folder.
 //!
 //! The first line of a file is the name and the rest is the text, so the notes stay readable
-//! without the app.
+//! without the app. A file that another program has saved in another encoding is read as well as
+//! possible, and a copy of it stays beside the note before the first change.
 //!
 //! Autosave has no timer of its own. Pass every change to [`NoteStore::edit`], sleep for
 //! [`NoteStore::next_save_in`] and call [`NoteStore::save_due`]. Dropping the store saves what
@@ -9,6 +10,7 @@
 
 use crate::{Error, Result, files};
 use std::{
+    borrow::Cow,
     collections::BTreeMap,
     fmt,
     fs::{self, File},
@@ -19,6 +21,10 @@ use std::{
 
 const FOLDER: &str = "notes";
 const EXTENSION: &str = "txt";
+/// Added to the name of a file whose contents were not understood completely.
+const ORIGINAL: &str = "original";
+/// As much of a first line as is looked at.
+const MAX_NAME_BYTES: u64 = 4 * 1024;
 const MAX_NAME_CHARS: usize = 200;
 /// Saves this long after the last change.
 const QUIET: Duration = Duration::from_secs(1);
@@ -71,8 +77,10 @@ impl NoteStore {
         for file in fs::read_dir(&self.folder)? {
             let file = file?;
             let Some(id) = id_of(&file.path()) else { continue };
-            let modified = file.metadata()?.modified()?;
-            notes.push(NoteInfo { id, name: read_name(&file.path())?, modified });
+            // One file that cannot be read must not hide the others.
+            let Ok(modified) = file.metadata().and_then(|data| data.modified()) else { continue };
+            let Ok(name) = read_name(&file.path()) else { continue };
+            notes.push(NoteInfo { id, name, modified });
         }
         notes.sort_by_key(|note| std::cmp::Reverse((note.modified, note.id)));
         Ok(notes)
@@ -98,10 +106,26 @@ impl NoteStore {
         if let Some(unsaved) = self.unsaved.get(&id) {
             return Ok(unsaved.note.clone());
         }
-        let mut contents = String::new();
-        self.open_file(id)?.read_to_string(&mut contents).map_err(not_text)?;
+        let contents = self.contents(id)?;
+        let (contents, _) = decode(&contents);
         let (name, text) = contents.split_once('\n').unwrap_or((&contents, ""));
-        Ok(Note { name: name.into(), text: text.into() })
+        Ok(Note { name: clean_name(name), text: text.into() })
+    }
+
+    fn contents(&self, id: NoteId) -> Result<Vec<u8>> {
+        let mut contents = Vec::new();
+        self.open_file(id)?.read_to_end(&mut contents)?;
+        Ok(contents)
+    }
+
+    /// Keeps a copy of a file that would lose something once the note is written.
+    fn keep_original(&self, id: NoteId) -> Result<()> {
+        let contents = self.contents(id)?;
+        let copy = self.path(id).with_added_extension(ORIGINAL);
+        if decode(&contents).1 || copy.exists() {
+            return Ok(());
+        }
+        Ok(files::write_atomic(&copy, &contents)?)
     }
 
     /// Replaces the text in memory and schedules a save.
@@ -117,6 +141,7 @@ impl NoteStore {
         }
         let mut note = self.read(id)?;
         if note.text != text {
+            self.keep_original(id)?;
             note.text = text;
             self.unsaved.insert(id, Unsaved { note, due: now + QUIET, latest: now + LONGEST });
         }
@@ -164,6 +189,9 @@ impl NoteStore {
     /// Changes the name and saves the note at once.
     pub fn rename(&mut self, id: NoteId, name: &str) -> Result<()> {
         let mut note = self.read(id)?;
+        if !self.unsaved.contains_key(&id) {
+            self.keep_original(id)?;
+        }
         note.name = clean_name(name);
         self.write(id, &note)?;
         self.unsaved.remove(&id);
@@ -172,6 +200,7 @@ impl NoteStore {
 
     /// Deletes the note for good.
     pub fn delete(&mut self, id: NoteId) -> Result<()> {
+        files::remove_if_exists(&self.path(id).with_added_extension(ORIGINAL))?;
         match fs::remove_file(self.path(id)) {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 self.unsaved.remove(&id).map(|_| ()).ok_or(Error::NotFound)
@@ -214,22 +243,41 @@ fn id_of(path: &Path) -> Option<NoteId> {
 }
 
 fn read_name(path: &Path) -> Result<String> {
-    let mut name = String::new();
-    BufReader::new(File::open(path)?).read_line(&mut name).map_err(not_text)?;
-    Ok(name.trim_end_matches(['\n', '\r']).into())
+    let mut line = Vec::new();
+    BufReader::new(File::open(path)?.take(MAX_NAME_BYTES)).read_until(b'\n', &mut line)?;
+    if line.starts_with(&[0xff, 0xfe]) {
+        // The line feed has a second half.
+        line.push(0);
+    }
+    Ok(clean_name(&decode(&line).0))
+}
+
+/// The text, and whether every byte of it was understood. Editors that do not write UTF-8 usually
+/// write UTF-16 with a mark at the beginning.
+fn decode(bytes: &[u8]) -> (Cow<'_, str>, bool) {
+    let wide = |unit: fn([u8; 2]) -> u16| {
+        let units = bytes[2..].as_chunks().0.iter().map(|pair| unit(*pair));
+        let exact = char::decode_utf16(units.clone()).all(|character| character.is_ok());
+        let text: String =
+            char::decode_utf16(units).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)).collect();
+        (Cow::from(text), exact && bytes.len() % 2 == 0)
+    };
+    match bytes {
+        [0xff, 0xfe, ..] => wide(u16::from_le_bytes),
+        [0xfe, 0xff, ..] => wide(u16::from_be_bytes),
+        _ => {
+            let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+            let text = String::from_utf8_lossy(bytes);
+            let exact = matches!(text, Cow::Borrowed(_));
+            (text, exact)
+        }
+    }
 }
 
 /// The name takes one line of the file, so it cannot contain line breaks.
 fn clean_name(name: &str) -> String {
     let single_line = name.replace(|c: char| c.is_control(), " ");
     single_line.trim().chars().take(MAX_NAME_CHARS).collect()
-}
-
-fn not_text(error: io::Error) -> Error {
-    match error.kind() {
-        io::ErrorKind::InvalidData => Error::Corrupt,
-        _ => error.into(),
-    }
 }
 
 impl fmt::Debug for Note {
@@ -360,6 +408,46 @@ mod tests {
         assert_eq!(store.list().unwrap().len(), 1);
         assert!(!folder.join("5.txt.tmp").exists());
         assert!(folder.join("readme.md").exists());
+    }
+
+    #[test]
+    fn a_file_of_another_editor_hides_nothing_and_loses_nothing() {
+        let dir = TempDir::new();
+        let folder = dir.path().join(FOLDER);
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        store.create("mine").unwrap();
+        let text = "Имя\r\nпервая\nвторая";
+        let little: Vec<u8> =
+            [0xfeff].into_iter().chain(text.encode_utf16()).flat_map(u16::to_le_bytes).collect();
+        let big: Vec<u8> =
+            [0xfeff].into_iter().chain(text.encode_utf16()).flat_map(u16::to_be_bytes).collect();
+        // "Имя", a line break and "да" in Windows-1251.
+        let old = b"\xc8\xec\xff\n\xe4\xe0";
+        fs::write(folder.join("1.txt"), &little).unwrap();
+        fs::write(folder.join("2.txt"), &big).unwrap();
+        fs::write(folder.join("3.txt"), old).unwrap();
+        fs::write(folder.join("4.txt"), "\u{feff}С меткой\nтекст").unwrap();
+        fs::create_dir(folder.join("5.txt")).unwrap();
+
+        let names: BTreeMap<_, _> =
+            store.list().unwrap().into_iter().map(|note| (note.id.0, note.name)).collect();
+        assert_eq!(names.len(), 5);
+        assert_eq!((&*names[&1], &*names[&2], &*names[&4]), ("Имя", "Имя", "С меткой"));
+        for id in [1, 2] {
+            let note = store.read(NoteId(id)).unwrap();
+            assert!(note == Note { name: "Имя".into(), text: "первая\nвторая".into() });
+            store.edit(NoteId(id), "новое").unwrap();
+            assert!(!folder.join(format!("{id}.txt.original")).exists(), "nothing was lost");
+        }
+        // The old letters cannot be read, so the file stays as it was beside the changed note.
+        store.edit(NoteId(3), "more").unwrap();
+        store.rename(NoteId(3), "renamed").unwrap();
+        store.flush().unwrap();
+        assert_eq!(fs::read(folder.join("3.txt.original")).unwrap(), old);
+        assert_eq!(fs::read(folder.join("3.txt")).unwrap(), b"renamed\nmore");
+        assert_eq!(store.list().unwrap().len(), 5);
+        store.delete(NoteId(3)).unwrap();
+        assert!(!folder.join("3.txt.original").exists());
     }
 
     #[test]

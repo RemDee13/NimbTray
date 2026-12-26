@@ -6,7 +6,7 @@
 use std::{
     cell::{Cell, RefCell},
     fmt::Display,
-    path::PathBuf,
+    path::{Path, PathBuf},
     rc::{Rc, Weak},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant, SystemTime},
@@ -92,6 +92,9 @@ pub enum MenuView {
 pub struct Modules {
     panel: slint::Weak<Panel>,
     rest: slint::Weak<Rest>,
+    /// The two modules that consist of several parts, as they were applied last.
+    music: Cell<bool>,
+    controls: Cell<bool>,
     media: RefCell<Option<MediaService>>,
     playback: Arc<Mutex<Playback>>,
     sources: RefCell<Option<SourceMonitor>>,
@@ -99,6 +102,7 @@ pub struct Modules {
     sound: RefCell<Option<Sound>>,
     /// Runs while an application has yet to prove that its sound lasts.
     lasting: Timer,
+    candidate: RefCell<Option<PathBuf>>,
     audio: RefCell<Option<AudioControl>>,
     keys: RefCell<Option<LevelKeys>>,
     /// The island shows the levels, and nobody else should.
@@ -128,17 +132,20 @@ impl Modules {
     /// `folder` is where the history, the shelf and the notes live.
     pub fn new(panel: &Panel, rest: &Rest, folder: Option<PathBuf>, board: Board) -> Rc<Self> {
         let limits = Limits::new(panel, board.clone());
-        let countdown = Countdown::new(panel);
+        let countdown = Countdown::new(panel, folder.clone());
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
             island: Island::new(panel, rest, limits.clone(), countdown.clone()),
+            music: Cell::default(),
+            controls: Cell::default(),
             media: RefCell::default(),
             playback: Arc::default(),
             sources: RefCell::default(),
             playing: Arc::default(),
             sound: RefCell::default(),
             lasting: Timer::default(),
+            candidate: RefCell::default(),
             audio: RefCell::default(),
             keys: RefCell::default(),
             wants_keys: Cell::default(),
@@ -236,10 +243,11 @@ impl Modules {
             if let Some(this) = weak.upgrade()
                 && let Some(audio) = &*this.audio.borrow()
             {
+                // In this order, or the old volume is heard for a moment.
+                report("set the volume", audio.set_volume(volume));
                 if audio.level().is_ok_and(|level| level.muted == Some(true)) {
                     report("unmute", audio.set_muted(false));
                 }
-                report("set the volume", audio.set_volume(volume));
             }
         });
         let weak = Rc::downgrade(self);
@@ -257,6 +265,13 @@ impl Modules {
         self.alerts.connect(notices);
         self.ask_keys.connect(notices);
         self.connect_timer(notices);
+        let weak = Rc::downgrade(notices);
+        self.awake.on_change(move |on| {
+            // It is on again, so its end is no news any more.
+            if let Some(notices) = weak.upgrade().filter(|_| on) {
+                notices.withdraw(Source::KeepAwakeEnded);
+            }
+        });
         let (awake, notices) = (Rc::downgrade(&self.awake), Rc::downgrade(notices));
         self.awake.on_end(move |low| {
             let Some(notices) = notices.upgrade() else { return };
@@ -353,7 +368,8 @@ impl Modules {
             panel.set_page(PageKind::Home);
         }
         panel.global::<Media>().set_enabled(enabled.music);
-        if enabled.music != self.media.borrow().is_some() {
+        // Not measured by what runs, because a part of it may have failed to start.
+        if self.music.replace(enabled.music) != enabled.music {
             self.media.replace(if enabled.music { self.start_media() } else { None });
             self.sources.replace(if enabled.music { self.start_sources() } else { None });
             if !enabled.music {
@@ -363,7 +379,7 @@ impl Modules {
                 self.show_playback();
             }
         }
-        if enabled.controls != self.power.borrow().is_some() {
+        if self.controls.replace(enabled.controls) != enabled.controls {
             if enabled.controls {
                 self.start_controls(&panel);
             } else {
@@ -380,9 +396,11 @@ impl Modules {
 
     /// Call it again when the permission may have been given.
     pub fn follow_keys(self: &Rc<Self>) {
-        if !self.wants_keys.get() {
+        let works = self.keys.borrow().as_ref().is_some_and(LevelKeys::works);
+        if !self.wants_keys.get() || !works {
             self.keys.take();
-        } else if self.keys.borrow().is_none() {
+        }
+        if self.wants_keys.get() && self.keys.borrow().is_none() {
             let weak = Rc::downgrade(self);
             let keys = LevelKeys::new(move |press| {
                 weak.upgrade().is_some_and(|this| this.change_level(press))
@@ -566,18 +584,26 @@ impl Modules {
         lock(&self.playing).iter().rfind(|source| !belongs(&source.id, known)).cloned()
     }
 
-    /// Takes a new sound once it has lasted, and forgets it as soon as it ends.
+    fn plays(&self, app: &Path) -> bool {
+        lock(&self.playing).iter().any(|source| source.app == app)
+    }
+
+    /// Takes a new sound once it has lasted, and forgets it as soon as it ends. Until then the one
+    /// before stays, if it still plays: a short sound must not push it away.
     fn follow_sound(self: &Rc<Self>) {
-        let source = self.source();
-        let app = source.as_ref().map(|source| &source.app);
-        if self.sound.borrow().as_ref().map(|sound| &sound.app) == app {
+        let app = self.source().map(|source| source.app);
+        let shown = self.sound.borrow().as_ref().map(|sound| sound.app.clone());
+        if shown == app {
             self.lasting.stop();
             return;
         }
-        self.sound.take();
-        if source.is_none() {
+        if shown.is_some_and(|shown| app.is_none() || !self.plays(&shown)) {
+            self.sound.take();
+        }
+        let is_new = self.candidate.replace(app.clone()) != app;
+        if app.is_none() {
             self.lasting.stop();
-        } else if !self.lasting.running() {
+        } else if is_new || !self.lasting.running() {
             let weak = Rc::downgrade(self);
             self.lasting.start(TimerMode::SingleShot, LASTING, move || {
                 if let Some(this) = weak.upgrade() {
@@ -624,8 +650,6 @@ impl Modules {
     }
 
     fn start_controls(&self, panel: &Panel) {
-        let controls = panel.global::<Controls>();
-
         let island = self.rest.upgrade();
         let island = island.as_ref().map(|rest| rest.global::<IslandPage>());
 
@@ -661,7 +685,38 @@ impl Modules {
             show_outputs(panel, &audio.outputs().unwrap_or_default());
         }
         self.audio.replace(audio);
+        self.start_brightness(panel);
 
+        let weak = panel.as_weak();
+        let power = PowerMonitor::new(move |status| {
+            let _ = weak.upgrade_in_event_loop(move |panel| show_battery(&panel, &status));
+        });
+        self.power.replace(report("follow the battery", power));
+        if let Ok(status) = battery::status() {
+            show_battery(panel, &status);
+        }
+    }
+
+    /// The built-in display has come or gone, for example with the lid.
+    pub fn display_changed(&self) {
+        let works = self.brightness.borrow().as_ref().is_some_and(|built_in| {
+            // Asking the display is the only way to find out.
+            built_in.level().is_ok()
+        });
+        if self.controls.get()
+            && !works
+            && let Some(panel) = self.panel.upgrade()
+        {
+            self.start_brightness(&panel);
+        }
+    }
+
+    fn start_brightness(&self, panel: &Panel) {
+        // There must not be two at a time.
+        self.brightness.take();
+        let controls = panel.global::<Controls>();
+        let island = self.rest.upgrade();
+        let island = island.as_ref().map(|rest| rest.global::<IslandPage>());
         let (weak, rest) = (panel.as_weak(), self.rest.clone());
         let steps = Arc::new(Mutex::new(Steps::default()));
         let seen = steps.clone();
@@ -687,15 +742,7 @@ impl Modules {
             island.set_brightness(level.unwrap_or_default());
         }
         self.brightness.replace(brightness);
-
-        let weak = panel.as_weak();
-        let power = PowerMonitor::new(move |status| {
-            let _ = weak.upgrade_in_event_loop(move |panel| show_battery(&panel, &status));
-        });
-        self.power.replace(report("follow the battery", power));
-        if let Ok(status) = battery::status() {
-            show_battery(panel, &status);
-        }
+        tell(panel);
     }
 
     fn stop_controls(&self, panel: &Panel) {
