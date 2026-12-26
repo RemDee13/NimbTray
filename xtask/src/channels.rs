@@ -129,7 +129,8 @@ pub fn cask() -> Result<()> {
     let cask = fs::read_to_string(root().join("packaging/homebrew/nimbtray.rb"))?;
     fs::write(
         dist.join("nimbtray.rb"),
-        cask.replace("{version}", VERSION).replace("{sha256}", sum),
+        // Only the line of the version. In the address, `#{version}` is for Homebrew itself.
+        cask.replace("\"{version}\"", &format!("\"{VERSION}\"")).replace("{sha256}", sum),
     )?;
     println!("dist/nimbtray.rb");
     Ok(())
