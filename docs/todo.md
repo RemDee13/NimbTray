@@ -2,7 +2,7 @@
 
 ## Next, in this order
 
-1. **Version 0.1:** first release, then Homebrew and npm.
+1. **Version 0.1:** released, on Homebrew and npm. Next is Rustyard.
 2. **Windows:** the installer from the test build, tried by the external tester.
 3. **Output switcher, global hotkey.**
 
@@ -102,7 +102,9 @@
 - [x] README: install steps for the first release, new pictures
 - [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built
 - [x] First release: 0.1.0 on 2026-12-26, with a signed list for the updater
-- [ ] After the first release: npm, Homebrew, and an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system
+- [x] npm: four packages, later versions are published by GitHub. Installed from npm on macOS, not on Windows
+- [x] Homebrew: our own tap, checked with `brew audit` and `brew fetch`
+- [ ] After the first release: an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system
 
 ## Done
 

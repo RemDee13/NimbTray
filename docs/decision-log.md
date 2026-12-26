@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-26: The npm package for Windows has a name of our account
+
+- **Decision:** `@remdee1396/nimbtray-win32-x64` instead of `nimbtray-win32-x64`. The packages for macOS keep their names, because npm had taken them already.
+- **Why:** npm refused the name as spam. A name below an account can only be used by that account.
+- **For the user nothing changes:** the command is still `npm install --global nimbtray`.
+
 ## 2026-12-26: The first start after an update shows what is new
 
 - **Decision:** the page "About" opens once, with the lines of the changelog for every version since the last one, below a large button for a donation. The same page shows both at any time.

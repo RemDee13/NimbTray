@@ -59,6 +59,12 @@ jobs:
       - name: Publish
         working-directory: dist/npm
         run: |
-          for name in nimbtray-*-* nimbtray; do
-            npm publish "./$name" --access public
+          # A version that is there already is left out, so that a failed run can be started again.
+          for folder in nimbtray-*-* nimbtray; do
+            name=$(node -p "require('./$folder/package.json').name")
+            if curl -fso /dev/null "https://registry.npmjs.org/$name/${TAG#v}"; then
+              echo "$name ${TAG#v} is on npm already"
+            else
+              npm publish "./$folder" --access public
+            fi
           done

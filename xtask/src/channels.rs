@@ -5,11 +5,12 @@ use std::{fs, path::Path};
 use crate::package::{PACKAGES, VERSION};
 use crate::{Result, root};
 
-/// The name of a system in the packages of npm, and in our own.
-const NPM: [(&str, &str, &str); 3] = [
-    ("darwin", "arm64", "macos-apple-silicon"),
-    ("darwin", "x64", "macos-intel"),
-    ("win32", "x64", "windows-x64"),
+/// The package on npm, the name of its system there, and the name in our own packages. npm refused
+/// `nimbtray-win32-x64` as spam, so that one belongs to our account. `nimbtray.js` has the same names.
+const NPM: [(&str, &str, &str, &str); 3] = [
+    ("nimbtray-darwin-arm64", "darwin", "arm64", "macos-apple-silicon"),
+    ("nimbtray-darwin-x64", "darwin", "x64", "macos-intel"),
+    ("@remdee1396/nimbtray-win32-x64", "win32", "x64", "windows-x64"),
 ];
 
 /// Makes one package that starts NimbTray and one with the program for each system. npm installs
@@ -23,18 +24,17 @@ pub fn npm(incomplete: bool) -> Result<()> {
         fs::remove_dir_all(&target)?;
     }
     let mut programs = Vec::new();
-    for (system, processor, name) in NPM {
-        let built = dist.join(format!("NimbTray-{VERSION}-{name}"));
+    for (name, system, processor, ours) in NPM {
+        let built = dist.join(format!("NimbTray-{VERSION}-{ours}"));
         if !built.exists() {
             if incomplete {
                 continue;
             }
             return Err(format!("{} is missing", built.display()).into());
         }
-        let name = format!("nimbtray-{system}-{processor}");
-        let folder = target.join(&name);
+        let folder = target.join(format!("nimbtray-{system}-{processor}"));
         copy(&built, &folder)?;
-        fs::write(folder.join("package.json"), program_json(&name, system, processor))?;
+        fs::write(folder.join("package.json"), program_json(name, system, processor))?;
         fs::write(
             folder.join("README.md"),
             format!(
@@ -64,7 +64,7 @@ const COMMON: &str = r#""license": "GPL-3.0-or-later",
   "repository": { "type": "git", "url": "git+https://github.com/RemDee13/NimbTray.git" },
   "bugs": "https://github.com/RemDee13/NimbTray/issues""#;
 
-fn launcher_json(programs: &[String]) -> String {
+fn launcher_json(programs: &[&str]) -> String {
     // Exactly the same version, because both parts come from one release.
     let programs: Vec<_> =
         programs.iter().map(|name| format!("    \"{name}\": \"{VERSION}\"")).collect();

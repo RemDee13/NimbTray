@@ -7,9 +7,9 @@ const { spawn, spawnSync } = require("node:child_process");
 const { dirname, join } = require("node:path");
 
 const PROGRAMS = {
-  "darwin-arm64": "NimbTray.app",
-  "darwin-x64": "NimbTray.app",
-  "win32-x64": "NimbTray.exe",
+  "darwin-arm64": ["nimbtray-darwin-arm64", "NimbTray.app"],
+  "darwin-x64": ["nimbtray-darwin-x64", "NimbTray.app"],
+  "win32-x64": ["@remdee1396/nimbtray-win32-x64", "NimbTray.exe"],
 };
 
 function fail(message) {
@@ -18,24 +18,24 @@ function fail(message) {
 }
 
 const system = `${process.platform}-${process.arch}`;
-const name = PROGRAMS[system];
-if (!name) {
+if (!PROGRAMS[system]) {
   fail(`there is no package for ${system} yet, only for ${Object.keys(PROGRAMS).join(", ")}`);
 }
 
+const [name, file] = PROGRAMS[system];
 let program;
 try {
-  program = join(dirname(require.resolve(`nimbtray-${system}/package.json`)), name);
+  program = join(dirname(require.resolve(`${name}/package.json`)), file);
 } catch {
-  fail(`the package nimbtray-${system} is missing. Install again without --omit=optional`);
+  fail(`the package ${name} is missing. Install again without --omit=optional`);
 }
 
 const mac = process.platform === "darwin";
 const args = process.argv.slice(2);
 if (args.length > 0) {
   // Options are for tests, and their answer belongs into this terminal.
-  const file = mac ? join(program, "Contents/MacOS/nimbtray") : program;
-  const { status, error } = spawnSync(file, args, { stdio: "inherit" });
+  const inside = mac ? join(program, "Contents/MacOS/nimbtray") : program;
+  const { status, error } = spawnSync(inside, args, { stdio: "inherit" });
   if (error) fail(error.message);
   process.exit(status ?? 1);
 }

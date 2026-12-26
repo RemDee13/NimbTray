@@ -73,7 +73,7 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
    ```
 
 8. **Publish the draft.** Releases are immutable: afterwards no file can be added or exchanged, and a mistake needs a higher version.
-9. **README:** for the first release, replace the section about installing with `packaging/readme-install.md`, and change the note at the top, the link in the first lines and the table of platforms to match.
+9. **README:** check that the section about installing, the measured numbers and the table of platforms still match.
 10. **npm:** publishes itself with the [npm](../.github/workflows/npm.yml) workflow, see below for the first time.
 11. **Homebrew:** `cargo xtask cask` with the published disk image in `dist/`, then put `dist/nimbtray.rb` into the folder `Casks` of the tap.
 
@@ -81,9 +81,9 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
 
 npm lets a package trust a workflow only after the package exists. So the first version is published by hand, from the archives of the release unpacked into `dist/`:
 
-1. `cargo xtask npm`, then `npm login`, then `npm publish --access public` in every folder of `dist/npm`, `nimbtray` last.
-2. On npmjs.com, for each of the four packages: Settings → Trusted publisher → GitHub Actions, repository `RemDee13/NimbTray`, workflow `npm.yml`.
-3. The variable `NPM_PUBLISH` with the value `true` in the repository. From the next release on, no password or token is needed.
+1. `cargo xtask npm`, then `npm login`, then `npm publish --access public` in every folder of `dist/npm`, `nimbtray` last. npm refused the name `nimbtray-win32-x64` as spam, so the program for Windows is `@remdee1396/nimbtray-win32-x64`.
+2. For each of the four packages, with npm 11.15 or newer: `npm trust github NAME --file npm.yml --repo RemDee13/NimbTray --allow-publish`. The page Settings → Trusted publisher on npmjs.com does the same.
+3. The variable `NPM_PUBLISH` with the value `true` in the repository. From the next release on, no password or token is needed. A run that failed can be started again: it leaves out what is on npm already.
 
 ### Rustyard
 
