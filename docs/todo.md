@@ -2,9 +2,9 @@
 
 ## Next, in this order
 
-1. **Version 0.1:** released, on Homebrew and npm. Next is Rustyard.
-2. **Windows:** the installer from the test build, tried by the external tester.
-3. **Output switcher, global hotkey.**
+1. **Version 0.1.1:** the menu of the icon, the radial menu, the output switcher, shortcuts and own values are written. Before the release: the live checks below, the README and its pictures.
+2. **Rustyard:** the application is prepared.
+3. **Windows:** the installer from the test build, tried by the external tester.
 
 ## M0 spike
 
@@ -61,10 +61,18 @@
 - [ ] Volume and brightness keys: give the permission to a running copy and see that no restart is needed
 - [ ] Volume and brightness keys: the same on Windows, for the volume with `RegisterHotKey`
 - [x] About: donation button, and what is new once after an update
-- [ ] Output switcher
+- [x] Output switcher
+- [ ] Output switcher: change the output with a second device connected
+- [x] Own menu under the icon in the menu bar of macOS
+- [ ] Menu of the icon: on a second display, and with a menu bar that hides itself
+- [x] Radial menu: glass, emoji, quick texts, applications, web pages, shortcuts, settings
+- [ ] Radial menu: four fingers, emoji and typing by a person, in several applications and over full screen
+- [ ] Radial menu: type the texts and press the keys on Windows
+- [x] A field for an own value beside every ready one
 - [x] Start with the system: switch in General
 - [ ] Start with the system: sign out and in again on macOS and Windows, and once more after an update
-- [ ] Global hotkey
+- [x] Global shortcuts for the panel and the radial menu
+- [ ] Shortcuts: try them on Windows
 - [ ] Accessibility of our macOS host
 
 ## 0.2 decisions needed

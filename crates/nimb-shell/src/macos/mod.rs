@@ -1,10 +1,17 @@
 mod backdrop;
 mod banner;
+mod bubbles;
+mod chooser;
 mod drag;
 mod drops;
 mod event_loop;
+mod hotkey;
 mod keys;
 mod picture;
+mod screen;
+mod tap;
+mod touch;
+mod typing;
 mod view;
 mod window;
 
@@ -28,8 +35,13 @@ pub use banner::{
     FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
     set_opacity, watch_quiet,
 };
+pub use chooser::{CHOOSES_FILES, choose_file};
+pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use picture::{file_icon, thumbnail};
+pub use screen::{place_on, pointer, pressed_icon};
+pub use touch::{FEELS_FINGERS, FingerWatch};
+pub use typing::{TYPES, press_keys, type_text};
 
 /// Height of the window buttons, which sit on top of the content.
 pub const TITLE_BAR: f64 = 28.0;
@@ -192,6 +204,18 @@ pub fn backdrop_kind() -> BackdropKind {
 pub fn set_backdrop(window: &slint::Window, backdrop: Option<Backdrop>) {
     if let Some(host) = window::find(window) {
         host.set_backdrop(backdrop);
+    }
+}
+
+pub fn set_bubbles(window: &slint::Window, count: usize, dark: bool) {
+    if let Some(host) = window::find(window) {
+        host.set_bubbles(count, dark);
+    }
+}
+
+pub fn move_bubble(window: &slint::Window, index: usize, rect: Rect, radius: f64) {
+    if let Some(host) = window::find(window) {
+        host.move_bubble(index, rect, radius);
     }
 }
 

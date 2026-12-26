@@ -1,0 +1,161 @@
+//! What Windows offers beyond the window backend: the pointer, keys that work everywhere, and
+//! typing into the application in front.
+
+use std::{cell::RefCell, rc::Rc};
+
+use nimb_core::shortcut::Shortcut;
+use windows::{
+    Win32::{
+        Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
+        UI::{
+            Input::KeyboardAndMouse::{
+                HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
+                KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
+                MOD_WIN, RegisterHotKey, SendInput, UnregisterHotKey, VIRTUAL_KEY, VK_CONTROL,
+                VK_LWIN, VK_MENU, VK_RETURN, VK_SHIFT,
+            },
+            WindowsAndMessaging::{
+                CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_WNDPROC, GetCursorPos,
+                HWND_MESSAGE, SetWindowLongPtrW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_HOTKEY,
+            },
+        },
+    },
+    core::{PCWSTR, w},
+};
+
+/// The pointer, in pixels of the whole desktop.
+pub fn pointer() -> Option<(i32, i32)> {
+    let mut point = POINT::default();
+    // SAFETY: the result is written to a local variable.
+    unsafe { GetCursorPos(&raw mut point) }.ok()?;
+    Some((point.x, point.y))
+}
+
+type Action = Rc<dyn Fn()>;
+
+thread_local! {
+    /// The window that hears about each key, and what the key does.
+    static ACTIONS: RefCell<Vec<(HWND, Action)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The number of the only key that a window hears about.
+const ID: i32 = 1;
+
+/// Has a window of its own without a place on the screen. The window backend passes messages on
+/// to every window of this thread, but not to the thread itself.
+pub struct HotKey(HWND);
+
+impl HotKey {
+    pub fn new(shortcut: &Shortcut, action: Rc<dyn Fn()>) -> Option<Self> {
+        // SAFETY: the class exists in every process, and the name may be missing.
+        let window = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                w!("STATIC"),
+                PCWSTR::null(),
+                WINDOW_STYLE(0),
+                0,
+                0,
+                0,
+                0,
+                Some(HWND_MESSAGE),
+                None,
+                None,
+                None,
+            )
+        }
+        .ok()?;
+        // From here on the window is destroyed with this object.
+        let this = Self(window);
+        // SAFETY: the window belongs to this thread, and the procedure has the right signature.
+        unsafe { SetWindowLongPtrW(window, GWLP_WNDPROC, procedure as *const () as isize) };
+        let held = [
+            (shortcut.control, MOD_CONTROL),
+            (shortcut.option, MOD_ALT),
+            (shortcut.shift, MOD_SHIFT),
+            (shortcut.command, MOD_WIN),
+        ];
+        let held = held.iter().filter(|(on, _)| *on);
+        let modifiers = held.fold(MOD_NOREPEAT, |all: HOT_KEY_MODIFIERS, (_, one)| all | *one);
+        // SAFETY: the window belongs to this thread.
+        unsafe { RegisterHotKey(Some(window), ID, modifiers, shortcut.key.windows.into()) }.ok()?;
+        ACTIONS.with_borrow_mut(|known| known.push((window, action)));
+        Some(this)
+    }
+}
+
+impl Drop for HotKey {
+    fn drop(&mut self) {
+        ACTIONS.with_borrow_mut(|known| known.retain(|(window, _)| *window != self.0));
+        // Both fail only if there is nothing left to undo.
+        // SAFETY: the window was created by this thread and is destroyed once.
+        let _ = unsafe { UnregisterHotKey(Some(self.0), ID) };
+        // SAFETY: the same.
+        let _ = unsafe { DestroyWindow(self.0) };
+    }
+}
+
+unsafe extern "system" fn procedure(
+    window: HWND,
+    message: u32,
+    first: WPARAM,
+    second: LPARAM,
+) -> LRESULT {
+    if message == WM_HOTKEY {
+        // Cloned first, because the action may register other keys.
+        let action = ACTIONS.with_borrow(|known| {
+            known.iter().find(|(known, _)| *known == window).map(|(_, action)| action.clone())
+        });
+        if let Some(action) = action {
+            action();
+        }
+        return LRESULT(0);
+    }
+    // SAFETY: these are the arguments of the system.
+    unsafe { DefWindowProcW(window, message, first, second) }
+}
+
+fn input(key: VIRTUAL_KEY, letter: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    let ki = KEYBDINPUT { wVk: key, wScan: letter, dwFlags: flags, time: 0, dwExtraInfo: 0 };
+    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki } }
+}
+
+fn send(inputs: &[INPUT]) -> bool {
+    // SAFETY: the size belongs to the type of the list.
+    let sent = unsafe { SendInput(inputs, size_of::<INPUT>() as i32) };
+    sent as usize == inputs.len()
+}
+
+fn press(held: &[VIRTUAL_KEY], key: VIRTUAL_KEY) -> Vec<INPUT> {
+    let all = || held.iter().chain([&key]);
+    let down = all().map(|key| input(*key, 0, KEYBD_EVENT_FLAGS(0)));
+    down.chain(all().rev().map(|key| input(*key, 0, KEYEVENTF_KEYUP))).collect()
+}
+
+/// The clipboard is not touched.
+pub fn type_text(text: &str) -> bool {
+    let mut inputs = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        if index > 0 {
+            // Return alone would send the message in many applications.
+            inputs.extend(press(&[VK_SHIFT], VK_RETURN));
+        }
+        for letter in line.encode_utf16() {
+            for flags in [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP] {
+                inputs.push(input(VIRTUAL_KEY(0), letter, flags));
+            }
+        }
+    }
+    send(&inputs)
+}
+
+pub fn press_keys(shortcut: &Shortcut) -> bool {
+    let held = [
+        (shortcut.control, VK_CONTROL),
+        (shortcut.option, VK_MENU),
+        (shortcut.shift, VK_SHIFT),
+        (shortcut.command, VK_LWIN),
+    ];
+    let held: Vec<_> = held.iter().filter(|(on, _)| *on).map(|(_, key)| *key).collect();
+    send(&press(&held, VIRTUAL_KEY(shortcut.key.windows)))
+}

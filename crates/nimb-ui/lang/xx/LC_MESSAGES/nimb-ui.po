@@ -842,3 +842,90 @@ msgstr "Volume and brightness lorem ip"
 
 msgid "Hide the macOS display"
 msgstr "Hide the macOS display lorem ip"
+
+msgid "Radial menu"
+msgstr "Radial menu lore"
+
+msgid "Emoji, quick texts and tools around the pointer"
+msgstr "Emoji, quick texts and tools around the pointer lorem ipsum dolor"
+
+msgid "Tap with four fingers"
+msgstr "Tap with four fingers lorem ip"
+
+msgid "Keyboard shortcut"
+msgstr "Keyboard shortcut lorem"
+
+msgid "Taken by another app"
+msgstr "Taken by another app lorem i"
+
+msgid "Press the keys"
+msgstr "Press the keys lorem"
+
+msgid "Set"
+msgstr "Set lo"
+
+msgid "Remove"
+msgstr "Remove lo"
+
+msgid "Move back"
+msgstr "Move back lor"
+
+msgid "Move on"
+msgstr "Move on lo"
+
+msgid "Add"
+msgstr "Add lo"
+
+msgid "App or file"
+msgstr "App or file lore"
+
+msgid "Web page"
+msgstr "Web page lor"
+
+msgid "Shortcut"
+msgstr "Shortcut lor"
+
+msgid "Path"
+msgstr "Path lo"
+
+msgid "Address"
+msgstr "Address lo"
+
+msgid "Type into other apps"
+msgstr "Type into other apps lorem i"
+
+msgid "Quick text"
+msgstr "Quick text lor"
+
+msgid "Quick texts"
+msgstr "Quick texts lore"
+
+msgid "New text"
+msgstr "New text lor"
+
+msgid "No texts yet"
+msgstr "No texts yet lore"
+
+msgid "Add a text"
+msgstr "Add a text lor"
+
+msgid "Edit…"
+msgstr "Edit… lo"
+
+msgid "Emoji"
+msgstr "Emoji lo"
+
+msgid "Panel"
+msgstr "Panel lo"
+
+msgid "Quit"
+msgstr "Quit lo"
+
+msgid "Sound output"
+msgstr "Sound output lore"
+
+msgid "days"
+msgstr "days lo"
+
+msgid "s"
+msgstr "s l"

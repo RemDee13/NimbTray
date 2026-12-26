@@ -4,10 +4,12 @@
 mod alerts;
 mod ask_keys;
 mod awake;
+mod bar_menu;
 mod clips;
 mod controller;
 mod countdown;
 mod demo;
+mod hotkeys;
 mod island;
 mod limits;
 mod modules;
@@ -21,6 +23,8 @@ mod shelf;
 mod tray;
 mod updates;
 mod usage;
+mod wheel;
+mod wheel_options;
 
 use std::{
     error::Error,

@@ -63,6 +63,19 @@ The samples are taken on the main thread. They are short, so a thread of their o
 
 The work of the system's window server, which draws the glass, is not included. About half of our own time goes into converting the colours of the picture for the display. That happens in every window, so a better way to hand over pictures would help everywhere.
 
+### Radial menu
+
+2026-12-26, the same computer, optimised builds, panel closed, AI limits and music off, 40 to 45 s. Copies side by side while somebody used the trackpad almost without a break. The system then sends about 60 events a second.
+
+| Metric | Result |
+|---|---|
+| CPU, listening all the time, the first version | 0.58% of one core more than version 0.1.0 |
+| CPU, with a pause of 100 ms once the fingers cannot become a tap | 0.23 to 0.25% more |
+| CPU, tap with four fingers switched off | 0.00%, version 0.1.0 had 0.03% beside it |
+| Memory, menus closed | 18 MB, as in version 0.1.0 |
+
+Nothing comes while no finger is on the trackpad. The menu of the icon and the radial menu have a window only while they are open.
+
 ## Budgets
 
 | Metric | Target | Release blocker |
@@ -99,6 +112,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
+| Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
 

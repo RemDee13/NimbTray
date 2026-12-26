@@ -1,7 +1,7 @@
 //! Opens, closes and dresses the panel.
 
 use std::{
-    cell::{Cell, RefCell},
+    cell::{Cell, Ref, RefCell},
     path::PathBuf,
     rc::{Rc, Weak},
     time::Duration,
@@ -12,6 +12,7 @@ use nimb_core::{
     layout::{self, Display, Placement, Rect, ShellStyle, place},
     notice::Stage,
     settings::{Language, Settings, Spot, Trigger},
+    theme::Theme as ThemeChoice,
     version::Version,
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, QuietWatch};
@@ -23,15 +24,18 @@ use nimb_update::handover;
 use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 
 use crate::{
+    bar_menu::Menu,
     countdown::State,
     demo,
+    hotkeys::HotKeys,
     modules::{self, Modules},
     news,
     notices::Notices,
-    options::Options,
+    options::{Options, Popup},
     settings_window::{self, gauge_kind, theme_kind},
     tray,
     updates::Updates,
+    wheel::Wheel,
 };
 
 const OPEN_DELAY: Duration = Duration::from_millis(80);
@@ -57,6 +61,9 @@ pub struct Controller {
     settings: RefCell<Settings>,
     settings_window: RefCell<Option<SettingsWindow>>,
     tray: RefCell<Option<Tray>>,
+    menu: Menu,
+    wheel: Wheel,
+    keys: HotKeys,
     updates: Updates,
     data_dir: Option<PathBuf>,
     /// The version before an update whose news has not been shown yet.
@@ -64,6 +71,7 @@ pub struct Controller {
     /// Only while the news waits for the end of a film or a game.
     quiet: RefCell<Option<QuietWatch>>,
     shift: f64,
+    popup: Option<Popup>,
     keep_open: bool,
     /// Sample data is shown, so nothing on this computer is read or changed.
     demo: bool,
@@ -121,11 +129,15 @@ impl Controller {
             settings: RefCell::new(settings),
             settings_window: RefCell::default(),
             tray: RefCell::default(),
+            menu: Menu::default(),
+            wheel: Wheel::default(),
+            keys: HotKeys::default(),
             updates,
             data_dir: options.data_dir.clone(),
             updated_from: Cell::default(),
             quiet: RefCell::default(),
             shift: options.shift,
+            popup: options.show,
             keep_open: options.keep_open,
             demo: options.demo,
             open: Cell::new(false),
@@ -170,6 +182,7 @@ impl Controller {
                 if update {
                     this.updates.check_and_install();
                 }
+                this.show_sample();
             });
         });
         if options.open || options.keep_open {
@@ -182,12 +195,46 @@ impl Controller {
         Ok(this)
     }
 
+    fn show_sample(self: &Rc<Self>) {
+        let Some(popup) = self.popup else { return };
+        let screen = nimb_shell::pointer(self.rest.window()).map(|(screen, _, _)| screen);
+        match (popup, screen) {
+            (Popup::Menu, Some(screen)) => {
+                let icon = Rect { x: screen.width, y: 0.0, width: 0.0, height: screen.top_inset };
+                self.menu.press(self, Some((screen, icon)));
+            }
+            (Popup::Wheel, _) => self.wheel.open(self, false),
+            (Popup::Menu, None) => {}
+        }
+    }
+
     pub fn panel(&self) -> &Panel {
         &self.panel
     }
 
     pub fn rest(&self) -> &Rest {
         &self.rest
+    }
+
+    pub fn settings(&self) -> Ref<'_, Settings> {
+        self.settings.borrow()
+    }
+
+    pub fn modules(&self) -> &Modules {
+        &self.modules
+    }
+
+    /// The menu and the wheel appear for a picture, not for the user.
+    pub fn shows_samples(&self) -> bool {
+        self.popup.is_some()
+    }
+
+    pub fn menu(&self) -> &Menu {
+        &self.menu
+    }
+
+    pub fn wheel(&self) -> &Wheel {
+        &self.wheel
     }
 
     fn connect(self: &Rc<Self>) {
@@ -451,6 +498,32 @@ impl Controller {
         self.panel.global::<Shelf>().set_drop_target(dragging);
     }
 
+    /// Opens the panel until the next press, because the pointer is somewhere else.
+    pub fn keep_open(self: &Rc<Self>) {
+        self.hover.stop();
+        self.held.set(true);
+        if self.open.get() {
+            // It was only following the pointer.
+            nimb_shell::watch_presses(self.panel.window(), true);
+        }
+        self.set_open(true);
+    }
+
+    pub fn open_page(self: &Rc<Self>, page: PageKind) {
+        self.panel.set_page(page);
+        self.keep_open();
+    }
+
+    /// The hand is on the keyboard, so Escape and the arrows have to work.
+    pub fn toggle_by_keys(self: &Rc<Self>) {
+        if self.open.get() {
+            self.dismiss();
+        } else {
+            self.keep_open();
+            nimb_shell::take_keyboard(self.panel.window());
+        }
+    }
+
     /// Closes the panel whatever the pointer does.
     fn dismiss(self: &Rc<Self>) {
         self.hover.stop();
@@ -487,6 +560,7 @@ impl Controller {
         }
         self.hide.stop();
         if open {
+            self.menu.close(self);
             self.hide_details();
             self.fit_rest();
             if !self.demo {
@@ -527,6 +601,10 @@ impl Controller {
         self.over_panel.set(false);
         // Hiding a window that is already hidden is harmless.
         let _ = self.panel.hide();
+        // This page has no tab of its own, so nobody would expect it the next time.
+        if self.panel.get_page() == PageKind::Sound {
+            self.panel.set_page(PageKind::Home);
+        }
         self.typing.set(false);
         self.install_update();
         if !self.demo {
@@ -650,7 +728,7 @@ impl Controller {
         self.open_settings(page);
     }
 
-    fn open_settings(self: &Rc<Self>, page: Option<i32>) {
+    pub fn open_settings(self: &Rc<Self>, page: Option<i32>) {
         let mut slot = self.settings_window.borrow_mut();
         if slot.is_none() {
             match settings_window::create(self) {
@@ -658,6 +736,7 @@ impl Controller {
                     settings_window::show(&window, &self.settings.borrow(), self.history_length());
                     self.fill_news(&window);
                     self.updates.show(&window);
+                    self.show_shortcuts(&window);
                     window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
                     *slot = Some(window);
                 }
@@ -718,21 +797,24 @@ impl Controller {
             with(&weak, |this| {
                 this.settings_window.take();
                 this.updated_from.take();
+                // It may have been closed while it was waiting for new keys.
+                this.follow_shortcuts();
             });
         });
     }
 
     /// The user may have allowed it in the system settings.
-    pub fn follow_keys(&self) {
+    pub fn follow_keys(self: &Rc<Self>) {
         self.modules.follow_keys();
+        self.wheel.follow_fingers(self);
     }
 
     pub fn allow_keys(&self) {
         self.modules.ask_keys.allow();
     }
 
-    fn keys_allowed(&self) {
-        self.modules.follow_keys();
+    fn keys_allowed(self: &Rc<Self>) {
+        self.follow_keys();
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show_access(window);
         }
@@ -754,11 +836,33 @@ impl Controller {
             self.updates.show(window);
         }
         if let Some(tray) = &*self.tray.borrow() {
-            self.updates.show_in_menu(tray);
+            tray.set_new_version(self.updates.version());
+        }
+        self.menu.refresh(self);
+    }
+
+    /// Lets go of the keys while the user chooses new ones, or takes them again.
+    pub fn pause_shortcuts(self: &Rc<Self>, pause: bool) {
+        if pause {
+            self.keys.pause();
+        } else {
+            self.follow_shortcuts();
         }
     }
 
-    fn update_from_menu(self: &Rc<Self>) {
+    fn follow_shortcuts(self: &Rc<Self>) {
+        self.keys.apply(self, &self.settings.borrow());
+        if let Some(window) = &*self.settings_window.borrow() {
+            self.show_shortcuts(window);
+        }
+    }
+
+    fn show_shortcuts(&self, window: &SettingsWindow) {
+        let taken = (self.keys.is_panel_taken(), self.keys.is_wheel_taken());
+        settings_window::show_shortcuts(window, &self.settings.borrow(), taken);
+    }
+
+    pub fn update_from_menu(self: &Rc<Self>) {
         if self.updates.has_news() && self.updates.is_replaceable() {
             self.updates.install();
         } else {
@@ -773,6 +877,8 @@ impl Controller {
     /// Ends this version if a new one is ready to take its place, see `main`.
     fn install_update(&self) {
         let disturbs = self.open.get()
+            || self.menu.is_open()
+            || self.wheel.is_open()
             || self.settings_window.borrow().is_some()
             || self.modules.countdown.state() != State::Idle
             || self.modules.awake.is_on();
@@ -785,6 +891,8 @@ impl Controller {
     /// Nothing of this version stays on the screen while the new one starts.
     pub fn hide(&self) {
         self.tray.take();
+        self.menu.hide();
+        self.wheel.hide();
         // Hiding a window that is already hidden is harmless.
         let _ = self.settings_window.take().map(|window| window.hide());
         let _ = self.panel.hide();
@@ -803,7 +911,7 @@ impl Controller {
         }
         if let Some(tray) = &*slot {
             tray.set_awake_available(self.modules.awake.is_available());
-            self.updates.show_in_menu(tray);
+            tray.set_new_version(self.updates.version());
         }
     }
 
@@ -820,11 +928,15 @@ impl Controller {
                 Timer::single_shot(Duration::ZERO, move || with(&weak, action));
             }
         };
-        tray.on_open_panel(on(|this| {
-            // The pointer is not over the panel, so nothing else would keep it open.
-            this.held.set(true);
-            this.set_open(true);
-        }));
+        tray.on_open_panel(on(Self::keep_open));
+        tray.on_pressed({
+            let weak = weak.clone();
+            move || {
+                // The place is known only while the press is handled.
+                let icon = nimb_shell::pressed_icon();
+                later(&weak, move |this| this.menu.press(this, icon));
+            }
+        });
         tray.on_toggle_awake(on(|this| this.modules.awake.toggle()));
         tray.on_open_settings(on(|this| this.open_settings(None)));
         tray.on_update(on(Self::update_from_menu));
@@ -832,11 +944,12 @@ impl Controller {
             // Fails only when no event loop is running, and then there is nothing to stop.
             let _ = slint::quit_event_loop();
         });
-        let weak = tray.as_weak();
+        let (weak, this) = (tray.as_weak(), Rc::downgrade(self));
         self.modules.awake.on_change(move |on| {
             if let Some(tray) = weak.upgrade() {
                 tray.set_awake(on);
             }
+            with(&this, |this| this.menu.refresh(this));
         });
         tray.show()?;
         Ok(tray)
@@ -858,13 +971,15 @@ impl Controller {
         }
     }
 
-    fn apply_modules(&self) {
+    fn apply_modules(self: &Rc<Self>) {
         let settings = self.settings.borrow().clone();
         self.notices.apply(&settings, !self.demo);
         if self.demo {
             return;
         }
         self.modules.apply(&settings);
+        self.wheel.apply(self, &settings);
+        self.follow_shortcuts();
         self.updates.apply(settings.updates);
         self.show_updates();
         for window in [self.rest.window(), self.panel.window()] {
@@ -904,15 +1019,8 @@ impl Controller {
 
     fn apply_theme(&self) {
         let theme = self.settings.borrow().theme;
-        let global = self.panel.global::<Theme>();
-        global.set_kind(theme_kind(theme));
-        global.set_fill_opacity(match (theme.glass_fill(), nimb_shell::backdrop_kind()) {
-            (Some(fill), BackdropKind::Glass | BackdropKind::Blur) => fill,
-            _ => 1.0,
-        });
-        let calm = nimb_shell::reduce_motion();
-        global.set_reduce_motion(calm);
-        self.rest.global::<Theme>().set_reduce_motion(calm);
+        dress(&self.panel.global(), theme);
+        self.rest.global::<Theme>().set_reduce_motion(nimb_shell::reduce_motion());
         self.fit_backdrop();
     }
 
@@ -927,6 +1035,16 @@ impl Controller {
         });
         nimb_shell::set_backdrop(self.panel.window(), backdrop);
     }
+}
+
+/// Gives a window with glass its colours.
+pub fn dress(global: &Theme, theme: ThemeChoice) {
+    global.set_kind(theme_kind(theme));
+    global.set_fill_opacity(match (theme.glass_fill(), nimb_shell::backdrop_kind()) {
+        (Some(fill), BackdropKind::Glass | BackdropKind::Blur) => fill,
+        _ => 1.0,
+    });
+    global.set_reduce_motion(nimb_shell::reduce_motion());
 }
 
 fn speaks_russian(language: Language) -> bool {
@@ -945,6 +1063,12 @@ fn apply_language(language: Language) {
     if let Err(error) = slint::select_bundled_translation(name) {
         eprintln!("cannot change the language: {error}");
     }
+}
+
+/// For everything that starts inside a window or an event that is still busy with it.
+pub fn later(weak: &Weak<Controller>, action: impl FnOnce(&Rc<Controller>) + 'static) {
+    let weak = weak.clone();
+    Timer::single_shot(Duration::ZERO, move || with(&weak, action));
 }
 
 fn with(weak: &Weak<Controller>, action: impl FnOnce(&Rc<Controller>)) {

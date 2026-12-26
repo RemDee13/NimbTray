@@ -15,7 +15,7 @@ Behaviour, texts and layout here are our own, see the [rule about original work]
 
 - One panel. No second menu with the same controls.
 - Each module works with its defaults. At most five options per module in settings.
-- One way to do each thing, plus an optional hotkey.
+- One way to do each thing, plus an optional shortcut and a place on the [radial menu](#radial-menu-01).
 - No mascots, icon pickers or decorative animation.
 
 ## AI plan limits (0.1)
@@ -30,7 +30,7 @@ Works on macOS. The Windows code is type-checked only.
 - "Until…" starts with the first full or half hour after the running end, or after an hour. Two controls replace the choices: how long, and until what time (24-hour clock). They show the same end, so changing one changes the other. A press moves it to the next multiple of 5 minutes. Holding the button goes on, and after about 1.5 seconds in steps of 30. The end is at most a day away. Turning the row off brings the choices back.
 - The row shows the time left, refreshed once a minute and only while the panel is open. The resting island has a small cup while it is on. On a display with a camera cutout the island then reaches beyond the camera on both sides, and the cup is on the right.
 - Option: the display may turn off while the computer keeps running. Off by default.
-- Option: stop on a low battery, below 10%, 20% or 30%, or never. 20% by default. It counts only without mains power. The row then says why it is off, and it cannot be turned on again until there is power or another level.
+- Option: stop on a low battery, below 10%, 20%, 30% or a typed number, or never. 20% by default. It counts only without mains power. The row then says why it is off, and it cannot be turned on again until there is power or another level.
 - The end is a moment of the wall clock. If the computer slept past it, it is over when the computer wakes up.
 - It starts switched off after every launch. It ends when the app quits, even after a crash, because the system releases the request.
 - The module can be switched off like any other. Then the row is gone and nothing is held.
@@ -75,7 +75,7 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 
 ## Sound (0.1 and 0.2)
 
-- Now: master volume and mute. Next: choose the output device.
+- Now: master volume, mute and the output device. Beside the volume on Home a button with headphones opens the list of devices, with the volume above it. The button is there only when the computer has more than one output. Works on macOS. The Windows code is type-checked only.
 - 0.2: volume per app, mute the microphone everywhere.
 - Later: output per app, preferred devices, volume above 100%.
 
@@ -106,9 +106,28 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 
 ## Icon in the bar
 
-- An icon in the menu bar of macOS and in the notification area of Windows. Its menu opens the panel, keeps the computer awake, opens the settings and quits. On Windows a left click opens the panel at once.
+- An icon in the menu bar of macOS and in the notification area of Windows. On Windows a left click opens the panel at once, and a right click opens a menu of the system.
+- On macOS a press opens our own menu under the icon, in the look of the panel. At the top are two large switches, "Keep awake" and "Notifications", then "Open NimbTray" with its shortcut, "Radial menu" and the update, and at the bottom "Settings" and "Quit". Escape, a press outside or a second press on the icon closes it. Tab and Return work.
+- "Notifications" switches all of them off and brings back the size that was chosen before.
 - On by default, with a switch under "General". Linux: later, because it needs one more library.
 - Later: calendar, finished downloads, low battery in headphones and mice.
+
+## Radial menu (0.1)
+
+Works on macOS. The Windows code is type-checked only.
+
+- Drops of glass in a circle around the pointer, with the name of the chosen one in the middle. The direction of the pointer chooses, so it does not have to reach the drop. A press runs it. The middle, a press outside or Escape closes the menu.
+- **Opens** with a tap of four fingers on the trackpad of a Mac, with a shortcut that the user sets, or from the menu of the icon. A second tap closes it. Fingers that move, stay longer than 0.35 s or do not come together within 0.15 s do nothing.
+- **What it can hold,** up to ten things in any order: emoji, quick texts, the panel, AI limits, timer, clipboard, shelf, notes, keep awake, settings, any application or file, any web page and any shortcut. At first: emoji, quick texts, notes, timer, keep awake and the panel. A module that is off is left out.
+- **Emoji** opens the window of the system for them, in the application in front.
+- **Quick texts** turns the menu into a list. A press on a text types it into the application in front. Nothing goes through the clipboard. A line break is typed as Shift and Return, so that a messenger does not send the message.
+- Everything is set on the page "Radial menu" of the settings, which shows the menu as it will look.
+- The tap, emoji, quick texts and shortcuts need the Accessibility permission on macOS.
+
+## Shortcuts (0.1)
+
+- One shortcut for the panel and one for the radial menu, both empty at first. A press on the field records the next keys. Escape leaves it as it was, and the cross removes the shortcut.
+- A shortcut needs Control, Option or Command, or has to be a function key. If another application holds the keys, the row says so.
 
 ## Start with the system (0.1)
 
@@ -151,7 +170,7 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 - **Size:** full, minimal (one line, 32 points high) or off.
 - **Place:** under the island, or in the middle of the screen a little above the exact centre.
 - **Animation:** from the island (a drop leaves the island, holds on to it for a moment, lets go and opens, and in the end it flows back), drop, fade or none. With the reduced-motion setting of the system, movements become a fade.
-- **Stays:** 3, 5 or 10 seconds, or until pressed. 5 by default.
+- **Stays:** 3, 5 or 10 seconds, a typed number up to 600, or until pressed. 5 by default.
 - **Sound:** the alert sound of the system, at the volume of its alerts. On by default.
 - **Sources,** each with a switch: AI is done, AI limit almost used, AI limit full again, timer, keep awake, battery is low (20% and 10%, once each until there is power), battery is full (off by default).
 - **AI is done** comes for an answer that took a minute or longer, with the project and the time.
@@ -174,7 +193,7 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 
 ## Clipboard, shelf, notes (0.3)
 
-- History with search and pins, plain-text paste, exclusions, automatic cleanup.
+- History with search and pins, plain-text paste, exclusions, automatic cleanup after 1, 7 or 30 days or a typed number up to 365. A typed number counts when the field is left, because a shorter time forgets at once.
 - Files, web links and text parked on the shelf and dragged out again.
 - Notes in tabs with autosave.
 - Later: remove tracking parameters from copied links, text abbreviations that expand.

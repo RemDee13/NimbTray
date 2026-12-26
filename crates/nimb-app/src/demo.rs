@@ -9,7 +9,7 @@ use nimb_limits::{
 use nimb_ui::{
     Awake, Clip, Clips, Controls, Countdown, CountdownPhase, Island, IslandEvent, IslandRow,
     ItemKind, LimitWindow, Limits, Media, Notes, Panel, Pressure, Readouts, Rest, ServiceBrief,
-    ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, System, Usage,
+    ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System, Usage,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 
@@ -40,6 +40,13 @@ pub fn fill(panel: &Panel, rest: &Rest) {
     controls.set_brightness_available(true);
     controls.set_volume(0.62);
     controls.set_brightness(0.8);
+    let output = |name: &str| SoundOutput { id: name.into(), name: name.into() };
+    controls.set_outputs(ModelRc::from([
+        output("Laptop speakers"),
+        output("Headphones"),
+        output("Living room"),
+    ]));
+    controls.set_output("Headphones".into());
 
     let readouts = panel.global::<Readouts>();
     readouts.set_battery("82%".into());

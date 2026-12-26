@@ -10,33 +10,28 @@ use nimb_core::{
     layout::ShellStyle,
     notice::{Animation, Place, Size},
     settings::{Gauge, Language, Settings as Stored, Side, Spot, Trigger, Work},
+    shortcut::Shortcut,
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::{AtLogin, Event, Permission};
 use nimb_ui::{
     AwakeOptions, CountdownOptions, GaugeKind, NoticeOptions, NoticeSource, Options, Settings,
-    SlotKind, StyleKind, Theme, ThemeKind, Updates,
+    Shortcuts, SlotKind, StyleKind, Theme, ThemeKind, Updates, WheelOptions,
 };
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
 
-use crate::{awake, controller::Controller, modules::report, tray};
+use crate::{awake, controller::Controller, modules::report, tray, wheel, wheel_options};
 
 /// The order in the settings window.
 const WORK: [Work; 3] = [Work::Nothing, Work::Time, Work::Tokens];
 /// Matches the size in settings.slint.
 const SIZE: (f64, f64) = (640.0, 576.0);
-/// Choices on the clipboard page, in days.
-const KEEP_DAYS: [u32; 3] = [1, 7, 30];
-/// Battery levels on the page about keeping awake. 0 means never.
-const STOP_BELOW: [u32; 4] = [0, 10, 20, 30];
-/// How long a notification stays, in seconds. 0 means until it is pressed.
-const STAY: [u32; 4] = [3, 5, 10, 0];
-
 pub const GENERAL_PAGE: i32 = 0;
 /// The page about AI limits.
 pub const LIMITS_PAGE: i32 = 3;
 /// The page with the version, its news and the button for a donation.
 pub const ABOUT_PAGE: i32 = 6;
+pub const WHEEL_PAGE: i32 = 11;
 const DONATE: &str = "https://buymeacoffee.com/remdee13";
 
 pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
@@ -81,6 +76,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
 
     connect_notices(controller, &window);
     connect_updates(controller, &window);
+    wheel_options::connect(controller, &window);
     let weak = Rc::downgrade(controller);
     let change = |apply: fn(&mut Stored, i32)| {
         let weak = weak.clone();
@@ -93,14 +89,6 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
             _ => Language::System,
         };
     }));
-    options.on_pick_keep_for(change(|settings, index| {
-        let days = usize::try_from(index).ok().and_then(|index| KEEP_DAYS.get(index));
-        settings.clipboard.keep_days = days.copied().unwrap_or(settings.clipboard.keep_days);
-    }));
-    awake_options.on_pick_stop_below(change(|settings, index| {
-        let level = usize::try_from(index).ok().and_then(|index| STOP_BELOW.get(index));
-        settings.awake.stop_below = level.copied().unwrap_or(settings.awake.stop_below);
-    }));
     let countdown = window.global::<CountdownOptions>();
     let change_number = |field: fn(&mut Stored) -> &mut u32| {
         let weak = weak.clone();
@@ -110,6 +98,11 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
             }
         }
     };
+    options.on_pick_keep_for(change_number(|settings| &mut settings.clipboard.keep_days));
+    awake_options.on_pick_stop_below(change_number(|settings| &mut settings.awake.stop_below));
+    window
+        .global::<NoticeOptions>()
+        .on_pick_stay(change_number(|settings| &mut settings.notices.stay));
     countdown.on_pick_focus(change_number(|settings| &mut settings.timer.focus));
     countdown.on_pick_short_break(change_number(|settings| &mut settings.timer.short_break));
     countdown.on_pick_long_break(change_number(|settings| &mut settings.timer.long_break));
@@ -230,7 +223,11 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
         // Fails only when no event loop is running, and then there is nothing to stop.
         let _ = slint::quit_event_loop();
     });
+    let shown = window.as_weak();
     window.window().on_close_requested(move || {
+        if let Some(window) = shown.upgrade() {
+            window.invoke_finish_typing();
+        }
         if let Some(controller) = weak.upgrade() {
             controller.forget_settings_window();
         }
@@ -297,15 +294,6 @@ fn connect_notices(controller: &Rc<Controller>, window: &Settings) {
             _ => Animation::None,
         };
     }));
-    options.on_pick_stay({
-        let weak = weak.clone();
-        move |index| {
-            let stay = usize::try_from(index).ok().and_then(|index| STAY.get(index));
-            edit(&weak, |settings| {
-                settings.notices.stay = stay.copied().unwrap_or(settings.notices.stay);
-            });
-        }
-    });
     options.on_set_sound({
         let weak = weak.clone();
         move |on| edit(&weak, |settings| settings.notices.sound = on)
@@ -352,7 +340,9 @@ pub fn allow_clipboard() {
 pub fn show_access(window: &Settings) {
     let options = window.global::<Options>();
     options.set_clipboard_allowed(watcher::access() == Access::Allowed);
-    options.set_keys_allowed(nimb_shell::keys_allowed());
+    let allowed = nimb_shell::keys_allowed();
+    options.set_keys_allowed(allowed);
+    window.global::<WheelOptions>().set_allowed(allowed);
     if options.get_login_available() {
         let login = nimb_shell::at_login();
         options.set_login(login == AtLogin::On);
@@ -409,19 +399,29 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
     options.set_notes(settings.modules.notes);
     options.set_awake(settings.modules.awake);
     options.set_history_length(history_length.try_into().unwrap_or(i32::MAX));
-    options.set_keep_for(place(&KEEP_DAYS, settings.clipboard.keep_days));
+    options.set_keep_for(number(settings.clipboard.keep_days));
     let awake = window.global::<AwakeOptions>();
     awake.set_display_off(settings.awake.display_off);
-    awake.set_stop_below(place(&STOP_BELOW, settings.awake.stop_below));
+    awake.set_stop_below(number(settings.awake.stop_below));
     let countdown = window.global::<CountdownOptions>();
     countdown.set_enabled(settings.modules.timer);
     countdown.set_sound(settings.timer.sound);
-    let number = |number: u32| number.try_into().unwrap_or(i32::MAX);
     countdown.set_focus(number(settings.timer.focus));
     countdown.set_short_break(number(settings.timer.short_break));
     countdown.set_long_break(number(settings.timer.long_break));
     countdown.set_sessions(number(settings.timer.sessions));
     show_notices(window, settings);
+    wheel_options::show(window, settings);
+}
+
+/// `taken`: whether another application has the keys for the panel, and for the wheel.
+pub fn show_shortcuts(window: &Settings, settings: &Stored, taken: (bool, bool)) {
+    let shortcuts = window.global::<Shortcuts>();
+    let text = |keys: Option<Shortcut>| keys.map(|keys| wheel::written(&keys)).unwrap_or_default();
+    shortcuts.set_panel(text(settings.shortcut).into());
+    shortcuts.set_wheel(text(settings.wheel.shortcut).into());
+    shortcuts.set_panel_taken(taken.0);
+    shortcuts.set_wheel_taken(taken.1);
 }
 
 fn show_notices(window: &Settings, settings: &Stored) {
@@ -438,7 +438,7 @@ fn show_notices(window: &Settings, settings: &Stored) {
         Animation::Fade => 2,
         Animation::None => 3,
     });
-    options.set_stay(place(&STAY, notices.stay));
+    options.set_stay(number(notices.stay));
     options.set_sound(notices.sound);
     options.set_ai_finished(notices.ai_finished);
     options.set_limit_almost_used(notices.limit_almost_used);
@@ -450,9 +450,8 @@ fn show_notices(window: &Settings, settings: &Stored) {
 }
 
 /// Another number can come from the settings file, and then no choice is marked.
-fn place(choices: &[u32], value: u32) -> i32 {
-    let index = choices.iter().position(|choice| *choice == value);
-    index.and_then(|index| index.try_into().ok()).unwrap_or(-1)
+fn number(number: u32) -> i32 {
+    number.try_into().unwrap_or(i32::MAX)
 }
 
 /// The free place begins where the island is now, so nothing jumps.
@@ -500,7 +499,7 @@ pub fn theme_kind(theme: ThemeChoice) -> ThemeKind {
     }
 }
 
-fn edit(controller: &Weak<Controller>, change: impl FnOnce(&mut Stored)) {
+pub fn edit(controller: &Weak<Controller>, change: impl FnOnce(&mut Stored)) {
     if let Some(controller) = controller.upgrade() {
         controller.edit_settings(change);
     }

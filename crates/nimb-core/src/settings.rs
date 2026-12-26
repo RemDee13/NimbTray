@@ -7,7 +7,9 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{files, layout::ShellStyle, notice::Notices, theme::Theme};
+use crate::{
+    files, layout::ShellStyle, notice::Notices, shortcut::Shortcut, theme::Theme, wheel::Wheel,
+};
 
 const FILE_NAME: &str = "settings.toml";
 
@@ -19,6 +21,9 @@ pub struct Settings {
     pub theme: Theme,
     pub language: Language,
     pub trigger: Trigger,
+    /// Keys that open and close the panel in every application.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shortcut: Option<Shortcut>,
     /// The icon in the menu bar or in the notification area.
     pub tray: bool,
     pub island: Island,
@@ -28,6 +33,7 @@ pub struct Settings {
     pub awake: Awake,
     pub timer: TimerSettings,
     pub notices: Notices,
+    pub wheel: Wheel,
     pub updates: Updates,
 }
 
@@ -151,6 +157,8 @@ pub struct Modules {
     pub notes: bool,
     pub awake: bool,
     pub timer: bool,
+    /// The menu around the pointer.
+    pub wheel: bool,
 }
 
 impl Default for Modules {
@@ -165,6 +173,7 @@ impl Default for Modules {
             notes: true,
             awake: true,
             timer: true,
+            wheel: true,
         }
     }
 }
@@ -300,6 +309,7 @@ impl Default for Settings {
             theme: Theme::default(),
             language: Language::default(),
             trigger: Trigger::default(),
+            shortcut: None,
             tray: true,
             island: Island::default(),
             modules: Modules::default(),
@@ -308,6 +318,7 @@ impl Default for Settings {
             awake: Awake::default(),
             timer: TimerSettings::default(),
             notices: Notices::default(),
+            wheel: Wheel::default(),
             updates: Updates::default(),
         }
     }
@@ -419,6 +430,7 @@ mod tests {
             theme: Theme::Paper,
             style: ShellStyle::Wide,
             trigger: Trigger::Hover,
+            shortcut: Some("alt+Space".parse().unwrap()),
             tray: false,
             island: Island {
                 work: Work::Tokens,
@@ -434,6 +446,7 @@ mod tests {
                 clipboard: true,
                 awake: false,
                 timer: false,
+                wheel: false,
                 ..Default::default()
             },
             limits: Limits {

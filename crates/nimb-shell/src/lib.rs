@@ -11,9 +11,9 @@ mod imp;
 mod imp;
 mod login;
 
-use std::path::PathBuf;
+use std::{path::PathBuf, rc::Rc};
 
-use nimb_core::layout::Rect;
+use nimb_core::{layout::Rect, shortcut::Shortcut};
 
 pub use imp::{
     FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
@@ -25,6 +25,11 @@ pub use imp::{
     open_file, open_permission, place, pointer_inside, preferred_language, reduce_motion,
     request_keys, set_backdrop, start_drag, take_keyboard, target_display, thumbnail,
     watch_presses,
+};
+
+pub use imp::{
+    CHOOSES_FILES, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KeyRecorder, TYPES, choose_file,
+    move_bubble, place_on, pointer, press_keys, pressed_icon, set_bubbles, type_text,
 };
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
@@ -83,6 +88,38 @@ impl LevelKeys {
     pub fn new(on_press: impl Fn(KeyPress) -> bool + 'static) -> Option<Self> {
         imp::LevelKeys::new(Box::new(on_press)).map(Self)
     }
+}
+
+/// A display, for windows that belong to a place on it and not to the island.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Screen {
+    pub width: f64,
+    pub height: f64,
+    /// Height of the menu bar, or 0.
+    pub top_inset: f64,
+    /// The upper left corner, in the units of the system.
+    origin: (f64, f64),
+    scale: f64,
+}
+
+/// Does something whenever the user presses these keys, in every application, while it lives.
+pub struct HotKey(#[allow(dead_code, reason = "stops when it is dropped")] imp::HotKey);
+
+impl HotKey {
+    /// `None` when another application has the keys, or when the system offers no such keys.
+    pub fn new(shortcut: &Shortcut, action: impl Fn() + 'static) -> Option<Self> {
+        imp::HotKey::new(shortcut, Rc::new(action)).map(Self)
+    }
+}
+
+/// What the user has pressed while a shortcut is being chosen, see [`KeyRecorder`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Recorded {
+    Keys(Shortcut),
+    /// Backspace: no shortcut any more.
+    Cleared,
+    /// Escape: the one from before.
+    Cancelled,
 }
 
 /// Something that moves between applications by drag and drop.

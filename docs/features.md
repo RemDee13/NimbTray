@@ -1,6 +1,6 @@
 # Features and platform feasibility
 
-Status: **early development**. Music, master volume, built-in display brightness, battery, processor, memory, disk, network, temperatures, AI limits of Claude, ChatGPT and Gemini, usage of Claude Code and Codex, clipboard history, shelf, notes and keep awake work in the panel on macOS, checked on one M2 MacBook Air. Everything else in the table is design. Windows code is type-checked but has not been run. Behaviour of each module is in the [functional specification](functional-spec.md).
+Status: **first version released**. Music, master volume, built-in display brightness, battery, processor, memory, disk, network, temperatures, AI limits of Claude, ChatGPT and Gemini, usage of Claude Code and Codex, timer, clipboard history, shelf, notes, keep awake, notifications, the output switcher and the radial menu work on macOS, checked on one M2 MacBook Air. What still needs a person to try it is in the [list of open work](todo.md). The rest of the table is design. Windows code is tested on a build server, but no person has tried it. Behaviour of each module is in the [functional specification](functional-spec.md).
 
 Legend: ✅ public API, expected to work · ⚠️ works with limits, a private API or only on some hardware · ❌ not planned, the OS offers no reasonable way
 
@@ -12,6 +12,8 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Open by hover, click, hotkey | ✅ | ✅ | ⚠️ Wayland hotkeys go through a portal | none |
 | Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS | none |
 | Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
+| Radial menu with a shortcut | ✅ | ✅ not tried | ❌ not done yet | Accessibility on macOS, only to type and to press keys |
+| Radial menu with four fingers | ✅ gesture events | ❌ no public API that sees the touchpad from outside | ❌ | Accessibility on macOS |
 | Icon with a menu in the bar | ✅ | ✅ | ⚠️ needs one more library | none |
 | Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire | none |
 | Only the island shows the volume and the brightness | ✅ event tap | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
@@ -33,7 +35,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Temperatures | ⚠️ private sensors, best effort | ❌ no driver-free API that covers most PCs | ✅ hwmon | none |
 | Internet speed test | ✅ built-in `networkQuality` | ⚠️ provider not chosen | ⚠️ provider not chosen | none |
 | Per-app volume | ⚠️ Core Audio process taps, gated to 14.4+ | ✅ audio sessions | ✅ PipeWire | system audio recording on macOS |
-| Output switcher | ✅ | ⚠️ undocumented policy interface | ✅ | none |
+| Output switcher | ✅ | ⚠️ undocumented policy interface, not tried | ✅ | none |
 
 macOS has no simple per-app volume setting. The module captures an app's audio, mutes the original and plays it back at a new level. It therefore costs CPU while active, and starts only for apps whose level is not 100%.
 

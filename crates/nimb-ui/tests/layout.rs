@@ -16,8 +16,9 @@ use nimb_ui::{
     Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
     CountdownPhase, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, NewsPart,
     Notes, Options, PageKind, Panel, Pressure, Readouts, ServiceBrief, ServiceCard, ServiceKind,
-    Settings, Shelf, ShelfItem, StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage,
-    UsageBar, UsageDay, UsagePart, UsageWork,
+    Settings, Shelf, ShelfItem, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
+    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
+    WheelOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -28,6 +29,7 @@ use slint::{
 };
 
 const SCALE: f32 = 2.0;
+const WHEEL_PAGE: i32 = 11;
 const THEMES: [(ThemeKind, &str); 4] = [
     (ThemeKind::NightGlass, "night"),
     (ThemeKind::DayGlass, "day"),
@@ -87,6 +89,14 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     controls.set_brightness_available(full);
     controls.set_volume(1.0);
     controls.set_brightness(0.35);
+    // Without a level a device of its own still leaves the choice.
+    let output = |index: usize| SoundOutput {
+        id: slint::format!("{index}"),
+        name: ["Headphones", "Living room, the large loudspeaker by the window"][index % 2].into(),
+    };
+    let count = if full { 9 } else { 0 };
+    controls.set_outputs(ModelRc::from(&*(0..count).map(output).collect::<Vec<_>>()));
+    controls.set_output("1".into());
 
     let readouts = panel.global::<Readouts>();
     let show = |visible: bool, text: &str| if visible { text.into() } else { "".into() };
@@ -128,7 +138,7 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     countdown.set_long_break(180);
 }
 
-const PAGES: [(PageKind, &str); 7] = [
+const PAGES: [(PageKind, &str); 8] = [
     (PageKind::Home, "home"),
     (PageKind::Limits, "limits"),
     (PageKind::System, "system"),
@@ -136,6 +146,7 @@ const PAGES: [(PageKind, &str); 7] = [
     (PageKind::Clipboard, "clipboard"),
     (PageKind::Shelf, "shelf"),
     (PageKind::Notes, "notes"),
+    (PageKind::Sound, "sound"),
 ];
 
 /// Full: ordinary readings, a saved one with a problem, and one that is over.
@@ -753,10 +764,15 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     updates.set_version("10.20.30".into());
     updates.set_command("npm install --global nimbtray@latest".into());
     settings.global::<AwakeOptions>().set_battery(true);
+    let shortcuts = settings.global::<Shortcuts>();
+    shortcuts.set_available(true);
+    shortcuts.set_panel("⌃⌥⇧⌘F12".into());
+    shortcuts.set_panel_taken(true);
+    fill_wheel(&settings);
     let (width, height) = (640.0, 576.0);
     for language in LANGUAGES {
         slint::select_bundled_translation(language).unwrap();
-        for page in 0..11 {
+        for page in 0..12 {
             settings.set_page(page);
             resize(&window, width, height);
             nimb_ui::settle(settings.window());
@@ -769,7 +785,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             // Longer texts and taller fonts of another system may scroll a little.
             let page_height = settings.get_page_min_height();
             let limit = if language == "xx" { height * 1.15 } else { height * 1.05 };
-            if page_height > limit {
+            // What is on the wheel has no fixed length.
+            if page_height > limit && page != WHEEL_PAGE {
                 problems.push(format!("{case}: the page needs {page_height} of {height}"));
             }
             let Some(folder) = folder else { continue };
@@ -779,6 +796,30 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
         }
     }
+}
+
+fn fill_wheel(settings: &Settings) {
+    let wheel = settings.global::<WheelOptions>();
+    wheel.set_available(true);
+    wheel.set_fingers_available(true);
+    wheel.set_allowed(false);
+    let item = |kind| WheelItem { kind, ..WheelItem::default() };
+    wheel.set_items(ModelRc::from([
+        item(WheelKind::Emoji),
+        item(WheelKind::Phrases),
+        item(WheelKind::Notes),
+        item(WheelKind::Timer),
+        item(WheelKind::Awake),
+        item(WheelKind::Panel),
+    ]));
+    wheel.set_more(ModelRc::from([
+        item(WheelKind::Limits),
+        item(WheelKind::Clipboard),
+        item(WheelKind::Shelf),
+        item(WheelKind::Settings),
+    ]));
+    let texts = ["Thank you!", "I will look at it today and come back to you with an answer."];
+    wheel.set_phrases(ModelRc::from(texts.map(Into::into)));
 }
 
 fn resize(window: &MinimalSoftwareWindow, width: f32, height: f32) {

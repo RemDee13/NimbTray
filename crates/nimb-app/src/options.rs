@@ -10,10 +10,16 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes] [--notice SOURCE] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|sound] [--notice SOURCE] [--show menu|wheel] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
+
+#[derive(Clone, Copy)]
+pub enum Popup {
+    Menu,
+    Wheel,
+}
 
 #[derive(Default)]
 pub struct Options {
@@ -30,6 +36,8 @@ pub struct Options {
     pub page: PageKind,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
+    /// Open the menu of the icon or the wheel after launch, beside the screen.
+    pub show: Option<Popup>,
     /// Fill the panel with sample data.
     pub demo: bool,
     pub allow_multiple: bool,
@@ -70,6 +78,15 @@ impl Options {
                         Some(value()?.parse().map_err(|error| format!("bad page: {error}"))?);
                 }
                 "--notice" => options.notices.push(parse_notice(&value()?)?),
+                "--show" => {
+                    options.show = Some(match value()?.as_str() {
+                        "menu" => Popup::Menu,
+                        "wheel" => Popup::Wheel,
+                        other => {
+                            return Err(format!("unknown value `{other}`, expected menu or wheel"));
+                        }
+                    });
+                }
                 "--demo" => options.demo = true,
                 "--no-camera" => options.no_camera = true,
                 "--allow-multiple" => options.allow_multiple = true,
@@ -102,8 +119,9 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "clipboard" => Ok(PageKind::Clipboard),
         "shelf" => Ok(PageKind::Shelf),
         "notes" => Ok(PageKind::Notes),
+        "sound" => Ok(PageKind::Sound),
         other => Err(format!(
-            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf or notes"
+            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes or sound"
         )),
     }
 }

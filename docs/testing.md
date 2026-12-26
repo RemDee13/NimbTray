@@ -43,11 +43,18 @@ The [guide for testers](windows-testing.md) explains the download, the warnings 
 14. Sleep and wake. Everything still works.
 15. In Task Manager, after 5 minutes with the panel closed: note CPU and memory.
 16. The icon is in the notification area. A left click opens the panel, a right click the menu, and every entry works. Its colour suits a light and a dark taskbar.
-17. Quit from the settings window. No process remains.
-18. Windows Security, Protection history: nothing from NimbTray was blocked.
+17. With two sound outputs, such as speakers and headphones: the button with headphones beside the volume opens the list, and a press on a device moves the sound there.
+18. Settings, General: set a shortcut for the panel. It opens and closes the panel from any application. Keys that another application has are marked as taken.
+19. Settings, Radial menu: set a shortcut and add a quick text with two lines. The shortcut opens the menu around the pointer. Emoji opens the emoji window, and the quick text arrives in Notepad and in a messenger without being sent. The arrows, Return and `Esc` work.
+20. Quit from the settings window. No process remains.
+21. Windows Security, Protection history: nothing from NimbTray was blocked.
 
 Report: item number, what happened, screenshot. Hide private content first.
 
 ## macOS checklist additions
 
 Package downloaded with a browser: first launch through Open Anyway, then music control. Cutout and external display, several Spaces, full-screen apps, menu bar auto-hide, the question about the volume and brightness keys after the first start, "Allowed" in the settings and no display of the system once the permission is given, without a restart, permission refused, permission revoked while running, update over an older version.
+
+Menu of the icon: at the edge of the display, on a second display, with a menu bar that hides itself, a press on another icon while it is open.
+
+Radial menu: four fingers in a browser, in a messenger, over a full-screen application and near every edge of the display. Three fingers, five fingers, a swipe and Launchpad's pinch must not open it. Emoji and a quick text go into the field that had the cursor before.

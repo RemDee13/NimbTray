@@ -14,7 +14,10 @@ use std::{
 
 use nimb_clipboard::Board;
 use nimb_controls::{
-    audio::{self, AudioControl, Change, Level, Source as SoundSource, SourceMonitor},
+    audio::{
+        self, AudioControl, Change, DeviceId, Level, OutputDevice, Source as SoundSource,
+        SourceMonitor,
+    },
     battery::{self, PowerMonitor, Status},
     brightness::Brightness,
 };
@@ -23,9 +26,9 @@ use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
     Clips as ClipsPage, Controls, Countdown as CountdownPage, Island as IslandPage, LevelKind,
-    Limits as LimitsPage, Media, PageKind, Panel, Readouts, Rest,
+    Limits as LimitsPage, Media, PageKind, Panel, Readouts, Rest, SoundOutput,
 };
-use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
+use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
 use crate::{
     alerts::Alerts,
@@ -196,6 +199,15 @@ impl Modules {
 
         let controls = panel.global::<Controls>();
         let weak = Rc::downgrade(self);
+        controls.on_pick_output(move |id| {
+            if let Some(this) = weak.upgrade()
+                && let Some(audio) = &*this.audio.borrow()
+            {
+                // What has changed comes back as an event.
+                report("switch the sound output", audio.set_output(&DeviceId::new(id)));
+            }
+        });
+        let weak = Rc::downgrade(self);
         controls.on_volume_edited(move |volume| {
             if let Some(this) = weak.upgrade()
                 && let Some(audio) = &*this.audio.borrow()
@@ -311,6 +323,7 @@ impl Modules {
             PageKind::Clipboard => !enabled.clipboard,
             PageKind::Shelf => !enabled.shelf,
             PageKind::Notes => !enabled.notes,
+            PageKind::Sound => !enabled.controls,
         };
         if gone {
             panel.set_page(PageKind::Home);
@@ -575,8 +588,13 @@ impl Modules {
                         tell_level(&rest, LevelKind::Volume, loudness(level));
                     }
                 }
-                Change::Output(_) => *lock(&new_output) = Some(Instant::now()),
-                Change::Outputs(_) => {}
+                Change::Output(output) => {
+                    *lock(&new_output) = Some(Instant::now());
+                    let _ = weak.upgrade_in_event_loop(move |panel| show_output(&panel, output));
+                }
+                Change::Outputs(outputs) => {
+                    let _ = weak.upgrade_in_event_loop(move |panel| show_outputs(&panel, &outputs));
+                }
             }),
         );
         if let Some(level) = audio.as_ref().and_then(|audio| audio.level().ok()) {
@@ -584,6 +602,10 @@ impl Modules {
             if let Some(island) = &island {
                 island.set_volume(loudness(level));
             }
+        }
+        if let Some(audio) = &audio {
+            show_output(panel, audio.output().ok().flatten());
+            show_outputs(panel, &audio.outputs().unwrap_or_default());
         }
         self.audio.replace(audio);
 
@@ -629,6 +651,7 @@ impl Modules {
         let controls = panel.global::<Controls>();
         controls.set_volume_available(false);
         controls.set_brightness_available(false);
+        controls.set_outputs(ModelRc::default());
         panel.global::<Readouts>().set_battery("".into());
     }
 
@@ -710,6 +733,22 @@ fn show_position(panel: &Panel, state: &MediaState) {
         }
         None => media.set_duration("".into()),
     }
+}
+
+fn show_output(panel: &Panel, output: Option<OutputDevice>) {
+    let id = output.map(|output| output.id.as_str().to_owned()).unwrap_or_default();
+    panel.global::<Controls>().set_output(id.into());
+}
+
+fn show_outputs(panel: &Panel, outputs: &[OutputDevice]) {
+    let shown: Vec<_> = if audio::switch_support().is_available() { outputs } else { &[] }
+        .iter()
+        .map(|output| SoundOutput {
+            id: output.id.as_str().into(),
+            name: output.name.as_str().into(),
+        })
+        .collect();
+    panel.global::<Controls>().set_outputs(ModelRc::from(&*shown));
 }
 
 fn show_volume(panel: &Panel, level: Level) {

@@ -846,3 +846,90 @@ msgstr "Громкость и яркость"
 
 msgid "Hide the macOS display"
 msgstr "Скрыть индикатор macOS"
+
+msgid "Radial menu"
+msgstr "Круговое меню"
+
+msgid "Emoji, quick texts and tools around the pointer"
+msgstr "Эмодзи, частые сообщения и инструменты вокруг курсора"
+
+msgid "Tap with four fingers"
+msgstr "Касание четырьмя пальцами"
+
+msgid "Keyboard shortcut"
+msgstr "Сочетание клавиш"
+
+msgid "Taken by another app"
+msgstr "Занято другой программой"
+
+msgid "Press the keys"
+msgstr "Нажмите клавиши"
+
+msgid "Set"
+msgstr "Задать"
+
+msgid "Remove"
+msgstr "Убрать"
+
+msgid "Move back"
+msgstr "Сдвинуть назад"
+
+msgid "Move on"
+msgstr "Сдвинуть вперёд"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "App or file"
+msgstr "Программа или файл"
+
+msgid "Web page"
+msgstr "Сайт"
+
+msgid "Shortcut"
+msgstr "Клавиши"
+
+msgid "Path"
+msgstr "Путь"
+
+msgid "Address"
+msgstr "Адрес"
+
+msgid "Type into other apps"
+msgstr "Ввод в другие программы"
+
+msgid "Quick text"
+msgstr "Сообщение"
+
+msgid "Quick texts"
+msgstr "Частые сообщения"
+
+msgid "New text"
+msgstr "Новое сообщение"
+
+msgid "No texts yet"
+msgstr "Сообщений пока нет"
+
+msgid "Add a text"
+msgstr "Добавить сообщение"
+
+msgid "Edit…"
+msgstr "Изменить…"
+
+msgid "Emoji"
+msgstr "Эмодзи"
+
+msgid "Panel"
+msgstr "Панель"
+
+msgid "Quit"
+msgstr "Выйти"
+
+msgid "Sound output"
+msgstr "Вывод звука"
+
+msgid "days"
+msgstr "дн."
+
+msgid "s"
+msgstr "с"

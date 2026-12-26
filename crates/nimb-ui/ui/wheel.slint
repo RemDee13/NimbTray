@@ -1,0 +1,288 @@
+// The wheel around the pointer: drops of glass that leave the middle and stand in a circle. The
+// part of the window that the pointer is in chooses, so nobody has to aim at a drop. The list of
+// texts is the middle drop, grown.
+
+import { Theme } from "theme.slint";
+import { CountdownIcons } from "countdown.slint";
+import { Icon, Icons, PressScope, Thumb } from "controls.slint";
+
+export enum WheelKind { emoji, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, open, link, keys }
+
+export struct WheelItem {
+    kind: WheelKind,
+    // The name of a file or a page, or the keys. The others have a name of their own.
+    label: string,
+    // Instead of the sign.
+    picture: image,
+}
+
+export global WheelWords {
+    public pure function name(item: WheelItem) -> string {
+        item.label != "" ? item.label
+            : item.kind == WheelKind.emoji ? @tr("Emoji")
+            : item.kind == WheelKind.phrases ? @tr("Quick texts")
+            : item.kind == WheelKind.panel ? @tr("Panel")
+            : item.kind == WheelKind.limits ? @tr("AI limits")
+            : item.kind == WheelKind.timer ? @tr("Timer")
+            : item.kind == WheelKind.clipboard ? @tr("Clipboard")
+            : item.kind == WheelKind.shelf ? @tr("Shelf")
+            : item.kind == WheelKind.notes ? @tr("Notes")
+            : item.kind == WheelKind.awake ? @tr("Keep awake")
+            : item.kind == WheelKind.settings ? @tr("Settings") : ""
+    }
+    public pure function sign(kind: WheelKind) -> string {
+        kind == WheelKind.emoji ? Icons.smile
+            : kind == WheelKind.phrases ? Icons.bubble
+            : kind == WheelKind.panel ? Icons.panel
+            : kind == WheelKind.limits ? Icons.gauge
+            : kind == WheelKind.timer ? CountdownIcons.stopwatch
+            : kind == WheelKind.clipboard ? Icons.clipboard
+            : kind == WheelKind.shelf ? Icons.tray
+            : kind == WheelKind.notes ? Icons.page
+            : kind == WheelKind.awake ? Icons.cup
+            : kind == WheelKind.settings ? Icons.gear
+            : kind == WheelKind.link ? Icons.link
+            : kind == WheelKind.keys ? Icons.keyboard : Icons.file
+    }
+}
+
+export component Drop inherits Rectangle {
+    in property <WheelItem> item;
+    in property <color> fill: Theme.fill;
+    in property <bool> focused;
+    in property <bool> chosen;
+    // Runs right now, such as keep awake.
+    in property <bool> on;
+    in property <float> shown;
+    border-radius: self.width / 2;
+    background: root.chosen ? Theme.light : root.fill;
+    border-width: root.focused ? 2px : 1px;
+    border-color: root.focused ? Theme.accent : root.chosen ? transparent : Theme.rim;
+    animate background { duration: 100ms; }
+    if root.item.picture.width > 0: Image {
+        source: root.item.picture;
+        width: root.width * 0.62;
+        height: self.width;
+        opacity: root.shown;
+    }
+    if root.item.picture.width == 0: Icon {
+        commands: WheelWords.sign(root.item.kind);
+        tone: root.chosen ? Theme.on-light : root.on ? Theme.accent : Theme.text;
+        width: root.width * 0.42;
+        height: self.width;
+        opacity: root.shown;
+    }
+}
+
+component PhraseRow inherits Rectangle {
+    in property <string> text;
+    callback picked();
+    height: 38px;
+    border-radius: 11px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? Theme.light : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.picked(); }
+    Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: 100%;
+        text: root.text;
+        color: scope.hovered ? Theme.on-light : Theme.text;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+export component Wheel inherits Window {
+    in property <bool> open;
+    in property <[WheelItem]> items;
+    in property <bool> awake;
+    in property <[string]> phrases;
+    // The list of texts is in the place of the wheel.
+    in-out property <bool> listing;
+    // Otherwise the whole window fades, glass included.
+    in property <bool> fades-itself;
+
+    out property <length> drop: 58px;
+    private property <int> count: root.items.length;
+    // Far enough from the middle that two neighbours never touch.
+    private property <length> ring: max(100px, (root.drop + 21px) / (2 * sin(180deg / max(3, root.count))));
+    private property <length> middle: min(116px, 2 * (root.ring - root.drop / 2 - 20px));
+    // Room for a drop that grows under the pointer.
+    out property <length> side: max(2 * (root.ring + root.drop / 2 + 9px), 340px);
+
+    // The drop that the pointer points at, or -1.
+    private property <int> chosen: -1;
+    private property <float> spread: root.open && !root.listing ? 1 : 0;
+    private property <float> grown: root.open && root.listing ? 1 : 0;
+    private property <float> seen: root.open ? 1 : 0;
+    private property <float> own: root.fades-itself ? root.seen : 1;
+    animate spread, grown { duration: Theme.reduce-motion ? 0ms : 260ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate seen { duration: Theme.reduce-motion ? 0ms : 130ms; }
+
+    private property <length> list-width: 312px;
+    private property <length> list-height: min(texts.preferred-height, 330px);
+
+    // Where a piece of glass is now. The middle is the last one.
+    callback moved(int, length, length, length, length, length);
+    callback seen-changed(float);
+    callback picked(int);
+    callback picked-phrase(int);
+    callback edit-phrases();
+    callback dismissed();
+    changed seen => { root.seen-changed(root.seen); }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    forward-focus: keys;
+    width: root.side;
+    height: root.side;
+
+    pure function pointed(x: length, y: length) -> int {
+        root.count == 0 || sqrt((x / 1px) * (x / 1px) + (y / 1px) * (y / 1px)) * 1px < root.middle / 2
+            ? -1 : mod(round((atan2(y / 1px, x / 1px) + 90deg + 360deg) / (360deg / root.count)), root.count)
+    }
+
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.listing && root.count > 0) {
+                    root.listing = false;
+                } else {
+                    root.dismissed();
+                }
+                return accept;
+            }
+            if (!root.listing && (event.text == Key.RightArrow || event.text == Key.DownArrow || event.text == Key.Tab)) {
+                root.chosen = mod(root.chosen + 1, max(1, root.count));
+                return accept;
+            }
+            if (!root.listing && (event.text == Key.LeftArrow || event.text == Key.UpArrow || event.text == Key.Backtab)) {
+                root.chosen = mod(max(0, root.chosen) + root.count - 1, max(1, root.count));
+                return accept;
+            }
+            if (!root.listing && root.chosen >= 0 && (event.text == Key.Return || event.text == " ")) {
+                root.picked(root.chosen);
+                return accept;
+            }
+            reject
+        }
+
+        for item[index] in root.items: Drop {
+            private property <angle> direction: 360deg * index / root.count - 90deg;
+            private property <float> swell: root.chosen == index && !root.listing ? 1.13 : 1;
+            private property <length> reach: self.x * 3 + self.y * 5 + self.width;
+            animate swell { duration: Theme.reduce-motion ? 0ms : 140ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+            width: root.drop * (0.55 + 0.45 * root.spread) * self.swell;
+            height: self.width;
+            x: root.width / 2 + root.ring * root.spread * cos(self.direction) - self.width / 2;
+            y: root.height / 2 + root.ring * root.spread * sin(self.direction) - self.height / 2;
+            // Behind the middle drop there is nothing to see.
+            visible: root.spread > 0.02;
+            shown: clamp((root.spread - 0.35) / 0.5, 0, 1) * root.own;
+            opacity: root.own;
+            item: item;
+            chosen: root.chosen == index && !root.listing;
+            on: item.kind == WheelKind.awake && root.awake;
+            accessible-role: button;
+            accessible-label: WheelWords.name(item);
+            accessible-action-default => { root.picked(index); }
+            init => { root.moved(index, self.x, self.y, self.width, self.height, self.width / 2); }
+            changed reach => { root.moved(index, self.x, self.y, self.width, self.height, self.width / 2); }
+        }
+
+        core := Rectangle {
+            private property <length> small: root.middle * (0.7 + 0.3 * min(1, root.spread + root.grown));
+            private property <length> reach: self.width + self.height * 3 + self.border-radius;
+            width: self.small + (root.list-width - self.small) * root.grown;
+            height: self.small + (root.list-height - self.small) * root.grown;
+            border-radius: self.small / 2 + (22px - self.small / 2) * root.grown;
+            background: Theme.fill;
+            border-width: 1px;
+            border-color: Theme.rim;
+            opacity: root.own;
+            clip: true;
+            init => { root.moved(root.count, self.x, self.y, self.width, self.height, self.border-radius); }
+            changed reach => { root.moved(root.count, self.x, self.y, self.width, self.height, self.border-radius); }
+
+            if !root.listing: Rectangle {
+                opacity: clamp((root.spread - 0.4) / 0.5, 0, 1);
+                if root.chosen < 0: Icon { commands: Icons.cross; tone: Theme.muted; width: 20px; height: 20px; }
+                if root.chosen >= 0 && root.chosen < root.count: Text {
+                    width: root.middle - 16px;
+                    height: root.middle - 34px;
+                    text: WheelWords.name(root.items[root.chosen]);
+                    color: Theme.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+            }
+        }
+
+        if !root.listing: TouchArea {
+            private property <length> right: self.mouse-x - root.width / 2;
+            private property <length> down: self.mouse-y - root.height / 2;
+            moved => { root.chosen = root.pointed(self.right, self.down); }
+            changed mouse-x => { root.chosen = root.pointed(self.right, self.down); }
+            changed mouse-y => { root.chosen = root.pointed(self.right, self.down); }
+            clicked => {
+                root.chosen = root.pointed(self.right, self.down);
+                if (root.chosen < 0) {
+                    root.dismissed();
+                } else {
+                    root.picked(root.chosen);
+                }
+            }
+        }
+
+        // Always there, because its height is needed before it is shown.
+        Rectangle {
+            width: root.list-width;
+            height: root.list-height;
+            visible: root.listing && root.grown > 0.5;
+            opacity: clamp((root.grown - 0.5) / 0.5, 0, 1) * root.own;
+            clip: true;
+            flick := Flickable {
+                content-height: max(texts.preferred-height, self.height);
+                texts := VerticalLayout {
+                    width: flick.width;
+                    padding: 8px;
+                    for phrase[index] in root.phrases: PhraseRow {
+                        text: phrase;
+                        picked => { root.picked-phrase(index); }
+                    }
+                    if root.phrases.length == 0: Text {
+                        height: 44px;
+                        text: @tr("No texts yet");
+                        color: Theme.muted;
+                        font-size: 13px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    PhraseRow {
+                        text: root.phrases.length == 0 ? @tr("Add a text") : @tr("Edit…");
+                        picked => { root.edit-phrases(); }
+                    }
+                }
+            }
+            Thumb {
+                x: parent.width - self.width - 4px;
+                visible-height: flick.height;
+                content-height: flick.content-height;
+                content-y: flick.content-y;
+            }
+        }
+    }
+}

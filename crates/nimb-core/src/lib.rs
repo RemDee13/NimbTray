@@ -5,6 +5,8 @@ pub mod layout;
 pub mod link;
 pub mod notice;
 pub mod settings;
+pub mod shortcut;
 pub mod support;
 pub mod theme;
 pub mod version;
+pub mod wheel;

@@ -2,6 +2,30 @@
 
 Newest first.
 
+## 2026-12-26: Fingers on the trackpad through public events
+
+- **Decision:** the tap with four fingers comes from gesture events of the system, through a listening event tap. NimbTray has the permission for it already, because of the keys for the volume.
+- **Alternative:** the private framework for the trackpad. It can change with any version of macOS, and nobody promises that it stays.
+- **Cost:** the app wakes up while a finger is on the trackpad, see [performance.md](performance.md#radial-menu). It listens only until it is clear that no tap will come, and again 100 ms later. That cut the cost to less than a half.
+- **Learned:** the system gives the numbers of fingers again, and sends events without fingers in the middle of a touch. Only the phase of a finger says that it has just come down. Without the tap in the settings, or without the module, nothing listens.
+
+## 2026-12-26: The radial menu types, it does not paste
+
+- **Decision:** a quick text goes to the application in front as typed characters. A line break is Shift and Return.
+- **Why not the clipboard:** it would replace what the user has copied, and the history would fill up with the same texts.
+- **Not in the way:** the menu never takes the keyboard after a tap, so the cursor stays where it was. Opened with a shortcut it takes the keyboard for the arrows and gives it back before it types.
+
+## 2026-12-26: Our own menu under the icon on macOS
+
+- **Decision:** a small window with the glass of the panel instead of the menu of the system. Windows keeps the menu of the system for now.
+- **Why:** switches show their state at a glance, and it looks like the rest of the app.
+- **Cost:** keys and closing are our own work. The window exists only while it is open.
+
+## 2026-12-26: Ready values are never the only choice
+
+- **Decision:** wherever a number can be picked, there is a field for another one.
+- **The clipboard is careful:** a number counts when the field is left. On the way to "14" there is a "1", and that would delete everything older than a day.
+
 ## 2026-12-26: GitHub updates the Homebrew tap after a release
 
 - **Decision:** a workflow here writes the new version and checksum into `homebrew-tap`, with a deploy key that can write only to that repository.

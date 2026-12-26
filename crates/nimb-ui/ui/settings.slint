@@ -4,7 +4,9 @@ import { CountdownOptions, CountdownPage } from "countdown.slint";
 import { NoticesPage } from "notice.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Slot, SlotKind, SlotView } from "island.slint";
-import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton, Thumb } from "controls.slint";
+import { Amount, Heading, Icon, Icons, Line, ModuleRow, Page, Paragraph, PressScope, Segments, Switch, TextButton, Thumb } from "controls.slint";
+import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+import { WheelOptions, WheelPage } from "wheel-options.slint";
 import { Updates, UpdateState } from "updates.slint";
 
 export enum StyleKind { island, hidden, wide }
@@ -61,8 +63,8 @@ export global Options {
     in-out property <string> claude-program;
     in-out property <string> codex-program;
     in-out property <string> antigravity-program;
-    // Index of the time after which the clipboard history forgets.
-    in property <int> keep-for: 2;
+    // The clipboard history forgets after so many days.
+    in property <int> keep-for: 30;
     in property <int> history-length;
     in property <string> version;
     in property <[NewsPart]> news;
@@ -183,12 +185,6 @@ component Tile inherits VerticalLayout {
     }
 }
 
-component Heading inherits Text {
-    color: Theme.text;
-    font-size: 13px;
-    font-weight: 600;
-}
-
 component PageButton inherits Rectangle {
     in property <string> label;
     in property <bool> selected;
@@ -215,35 +211,6 @@ component PageButton inherits Rectangle {
         }
     }
     scope := PressScope { pressed => { root.picked(); } }
-}
-
-component ModuleRow inherits HorizontalLayout {
-    in property <string> title;
-    in property <string> description;
-    in property <bool> checked;
-    // The switch has no effect until the user allows something in the system settings.
-    in property <bool> blocked;
-    callback toggled(bool);
-    callback allow();
-    spacing: 16px;
-    VerticalLayout {
-        horizontal-stretch: 1;
-        spacing: 2px;
-        alignment: center;
-        Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 500; }
-        if root.description != "": Text { text: root.description; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
-    }
-    VerticalLayout {
-        alignment: center;
-        if !root.blocked: Switch { label: root.title; checked: root.checked; toggled(on) => { root.toggled(on); } }
-        if root.blocked: TextButton { label: @tr("Allow"); prominent: true; clicked => { root.allow(); } }
-    }
-}
-
-component Page inherits VerticalLayout {
-    alignment: start;
-    padding: 24px;
-    spacing: 12px;
 }
 
 // What is known about a new version, and the one step that comes next.
@@ -290,6 +257,7 @@ component GeneralPage inherits Page {
             picked(index) => { Options.pick-open-on-click(index == 1); }
         }
     }
+    if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.panel; }
     Rectangle { height: 8px; }
     Heading { text: @tr("Language"); }
     HorizontalLayout {
@@ -379,12 +347,6 @@ component AppearancePage inherits Page {
             picked => { Options.pick-style(StyleKind.wide); }
         }
     }
-}
-
-component Paragraph inherits Text {
-    color: Theme.muted;
-    font-size: 12px;
-    wrap: word-wrap;
 }
 
 // Asks before it deletes. The answers are on the other side, so a double click deletes nothing.
@@ -639,6 +601,12 @@ component ModulesPage inherits Page {
         title: @tr("Timer");
         checked: CountdownOptions.enabled;
         toggled(on) => { CountdownOptions.set-enabled(on); }
+    }
+    if WheelOptions.available: ModuleRow {
+        title: @tr("Radial menu");
+        description: @tr("Emoji, quick texts and tools around the pointer");
+        checked: WheelOptions.enabled;
+        toggled(on) => { WheelOptions.set-enabled(on); }
     }
     ModuleRow {
         title: @tr("Clipboard history");
@@ -907,10 +875,16 @@ component ClipboardPage inherits Page {
     Heading { text: @tr("Forget entries after"); }
     HorizontalLayout {
         alignment: start;
-        Segments {
+        Amount {
+            label: @tr("Forget entries after");
             options: [@tr("1 day"), @tr("7 days"), @tr("30 days")];
-            current: Options.keep-for;
-            picked(index) => { Options.pick-keep-for(index); }
+            values: [1, 7, 30];
+            unit: @tr("days");
+            value: Options.keep-for;
+            maximum: 365;
+            // The history forgets at once.
+            patient: true;
+            picked(days) => { Options.pick-keep-for(days); }
         }
     }
     Paragraph { text: @tr("Pinned entries stay until you delete them."); }
@@ -1022,11 +996,17 @@ export component Settings inherits Window {
     out property <length> page-min-height: pages.min-height + root.title-bar / 2;
     changed page => { flick.content-y = 0px; }
 
+    // Takes the cursor out of a field, so that it hands over what was typed.
+    public function finish-typing() {
+        idle.focus();
+    }
+
     title: @tr("NimbTray settings");
     width: 640px;
     height: 576px;
     background: Theme.base;
 
+    idle := FocusScope { width: 0; height: 0; focus-on-click: false; focus-on-tab-navigation: false; }
     content := HorizontalLayout {
         Rectangle {
             width: 184px;
@@ -1043,6 +1023,7 @@ export component Settings inherits Window {
                 PageButton { label: @tr("AI limits"); selected: root.page == 3; picked => { root.page = 3; } }
                 PageButton { label: @tr("Keep awake"); selected: root.page == 7; picked => { root.page = 7; } }
                 PageButton { label: @tr("Timer"); selected: root.page == 9; picked => { root.page = 9; } }
+                if WheelOptions.available: PageButton { label: @tr("Radial menu"); selected: root.page == 11; picked => { root.page = 11; } }
                 PageButton { label: @tr("Clipboard"); selected: root.page == 4; picked => { root.page = 4; } }
                 PageButton { label: @tr("Permissions"); selected: root.page == 5; picked => { root.page = 5; } }
                 PageButton { label: @tr("About"); selected: root.page == 6; picked => { root.page = 6; } }
@@ -1073,6 +1054,7 @@ export component Settings inherits Window {
                         if root.page == 8: IslandPage { }
                         if root.page == 9: CountdownPage { }
                         if root.page == 10: NoticesPage { }
+                        if root.page == 11: WheelPage { }
                     }
                 }
                 Thumb {

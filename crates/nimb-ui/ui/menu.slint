@@ -1,0 +1,214 @@
+// The menu under the icon in the menu bar of macOS. Glass like the panel, and it comes down from
+// the bar in the same way. Windows shows the menu of the system there, see tray.slint.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, PressScope } from "controls.slint";
+
+// Lit while it is on, like every other choice.
+component Toggle inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> on;
+    callback clicked();
+    private property <color> tone: root.on ? Theme.on-light : Theme.text;
+    height: 66px;
+    // Equal widths, whatever the labels say.
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    border-radius: 14px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.on ? Theme.light : scope.hovered ? Theme.hairline : Theme.trough;
+    animate background { duration: 140ms; }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    Icon { x: 11px; y: 10px; commands: root.icon; tone: root.tone; width: 22px; height: 22px; }
+    Text {
+        x: 13px;
+        y: parent.height - self.height - 9px;
+        width: parent.width - 22px;
+        text: root.label;
+        color: root.tone;
+        font-size: 13px;
+        font-weight: 600;
+        overflow: elide;
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
+component Entry inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    // At the other end, such as the keys that do the same.
+    in property <string> hint;
+    in property <bool> prominent;
+    callback clicked();
+    private property <color> tone: root.prominent ? Theme.on-light : Theme.text;
+    height: 36px;
+    border-radius: 11px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.prominent ? Theme.light : scope.hovered ? Theme.trough : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 13px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.icon; tone: root.prominent ? Theme.on-light : Theme.muted; width: 18px; height: 18px; }
+        }
+        Text {
+            text: root.label;
+            color: root.tone;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+        if root.hint != "": Text { text: root.hint; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
+component Foot inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    callback clicked();
+    height: 36px;
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    border-radius: 11px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? Theme.hairline : Theme.trough;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        alignment: center;
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 7px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+        }
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            overflow: elide;
+            min-width: 0;
+        }
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
+export component BarMenu inherits Window {
+    in property <bool> open;
+    in property <bool> awake-available;
+    in property <bool> awake;
+    in property <bool> notices;
+    in property <bool> wheel-available;
+    // The keys that open the panel, or empty.
+    in property <string> shortcut;
+    // Empty while there is none.
+    in property <string> new-version;
+    // The host sizes the window from this, and fits the glass to the visible part.
+    out property <length> content-height: content.preferred-height;
+    out property <length> content-min-width: content.min-width;
+    out property <length> shape-height: shape.height;
+    out property <length> radius: 22px;
+    callback open-panel();
+    callback open-wheel();
+    callback toggle-awake();
+    callback toggle-notices();
+    callback update();
+    callback open-settings();
+    callback quit();
+    callback dismissed();
+    callback shape-changed();
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    forward-focus: keys;
+
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.dismissed();
+                return accept;
+            }
+            reject
+        }
+        shape := Rectangle {
+            private property <float> progress: root.open ? 1 : 0;
+            y: 0;
+            height: root.height * self.progress;
+            border-radius: min(root.radius, self.height / 2);
+            background: Theme.fill;
+            clip: true;
+            animate progress { duration: Theme.reduce-motion ? 0ms : root.open ? 220ms : 120ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+            changed height => { root.shape-changed(); }
+
+            content := VerticalLayout {
+                y: 0;
+                width: root.width;
+                height: root.height;
+                opacity: clamp((shape.progress - 0.3) / 0.6, 0, 1);
+                padding: 10px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    if root.awake-available: Toggle {
+                        icon: Icons.cup;
+                        label: @tr("Keep awake");
+                        on: root.awake;
+                        clicked => { root.toggle-awake(); }
+                    }
+                    Toggle {
+                        icon: Icons.bell;
+                        label: @tr("Notifications");
+                        on: root.notices;
+                        clicked => { root.toggle-notices(); }
+                    }
+                }
+                VerticalLayout {
+                    Entry { icon: Icons.panel; label: @tr("Open NimbTray"); hint: root.shortcut; clicked => { root.open-panel(); } }
+                    if root.wheel-available: Entry { icon: Icons.wheel; label: @tr("Radial menu"); clicked => { root.open-wheel(); } }
+                    Entry {
+                        icon: Icons.refresh;
+                        label: root.new-version == "" ? @tr("Check for updates") : @tr("Update to {}", root.new-version);
+                        prominent: root.new-version != "";
+                        clicked => { root.update(); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Foot { icon: Icons.gear; label: @tr("Settings"); clicked => { root.open-settings(); } }
+                    Foot { icon: Icons.power; label: @tr("Quit"); clicked => { root.quit(); } }
+                }
+            }
+            Rectangle {
+                border-radius: parent.border-radius;
+                border-width: 1px;
+                border-color: Theme.rim;
+            }
+        }
+    }
+}

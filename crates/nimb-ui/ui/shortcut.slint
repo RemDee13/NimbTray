@@ -1,0 +1,69 @@
+// Keys that work in every application, and the field that takes them from the user.
+
+import { Theme } from "theme.slint";
+import { Icons, IconButton, PressScope } from "controls.slint";
+
+export enum ShortcutOf { nothing, panel, wheel, item }
+
+export global Shortcuts {
+    // Not every system has such keys.
+    in property <bool> available;
+    // As the system writes them, or empty.
+    in property <string> panel;
+    in property <string> wheel;
+    // Another application has them.
+    in property <bool> panel-taken;
+    in property <bool> wheel-taken;
+    // What the next keys are for.
+    in property <ShortcutOf> recording;
+    callback record(ShortcutOf);
+    callback clear(ShortcutOf);
+}
+
+export component ShortcutRow inherits HorizontalLayout {
+    in property <string> title;
+    in property <ShortcutOf> of;
+    private property <string> keys: root.of == ShortcutOf.panel ? Shortcuts.panel : Shortcuts.wheel;
+    private property <bool> taken: root.of == ShortcutOf.panel ? Shortcuts.panel-taken : Shortcuts.wheel-taken;
+    private property <bool> recording: Shortcuts.recording == root.of;
+    spacing: 6px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        alignment: center;
+        Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 500; overflow: elide; min-width: 0; }
+        if root.taken: Text { text: @tr("Taken by another app"); color: Theme.accent; font-size: 12px; overflow: elide; min-width: 0; }
+    }
+    VerticalLayout {
+        alignment: center;
+        field := Rectangle {
+            height: 28px;
+            min-width: 92px;
+            border-radius: 8px;
+            border-width: scope.has-focus || root.recording ? 2px : 0px;
+            border-color: Theme.accent;
+            background: Theme.trough;
+            accessible-role: button;
+            accessible-label: root.title;
+            accessible-value: root.keys;
+            accessible-action-default => { Shortcuts.record(root.of); }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                Text {
+                    text: root.recording ? @tr("Press the keys") : root.keys == "" ? @tr("Set") : root.keys;
+                    color: root.recording || root.keys == "" ? Theme.muted : Theme.text;
+                    font-size: 13px;
+                    font-weight: root.keys == "" || root.recording ? 400 : 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            scope := PressScope { pressed => { Shortcuts.record(root.of); } }
+        }
+    }
+    if root.keys != "" && !root.recording: VerticalLayout {
+        alignment: center;
+        IconButton { small: true; icon: Icons.cross; label: @tr("Remove"); clicked => { Shortcuts.clear(root.of); } }
+    }
+}

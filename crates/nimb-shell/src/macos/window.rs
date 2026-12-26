@@ -36,8 +36,11 @@ use slint::{
     },
 };
 
-use super::{backdrop::NativeBackdrop, drag, drops::NativeDrops, target_screen, view::SurfaceView};
-use crate::{Backdrop, DragItem, Drops, Event};
+use super::{
+    backdrop::NativeBackdrop, bubbles::NativeBubbles, drag, drops::NativeDrops, target_screen,
+    view::SurfaceView,
+};
+use crate::{Backdrop, DragItem, Drops, Event, Screen};
 
 thread_local! {
     static WINDOWS: RefCell<Vec<Weak<PanelWindow>>> = const { RefCell::new(Vec::new()) };
@@ -124,6 +127,7 @@ pub(super) struct PanelWindow {
     link: Retained<CADisplayLink>,
     backdrop: RefCell<Option<NativeBackdrop>>,
     drops: RefCell<Option<NativeDrops>>,
+    bubbles: RefCell<Option<NativeBubbles>>,
     pixels: RefCell<Vec<Pixel>>,
     size: Cell<PhysicalSize>,
     dirty: Cell<bool>,
@@ -223,6 +227,7 @@ impl PanelWindow {
                 link,
                 backdrop: RefCell::default(),
                 drops: RefCell::default(),
+                bubbles: RefCell::default(),
                 pixels: RefCell::default(),
                 size: Cell::default(),
                 dirty: Cell::new(true),
@@ -256,16 +261,19 @@ impl PanelWindow {
     }
 
     pub(super) fn place(&self, rect: Rect) {
-        let Some(screen) = target_screen(self.panel.mtm()) else { return };
-        let (frame, scale) = (screen.frame(), screen.backingScaleFactor());
+        if let Some(screen) = target_screen(self.panel.mtm()) {
+            self.place_on(&Screen::of(&screen), rect);
+        }
+    }
+
+    pub(super) fn place_on(&self, screen: &Screen, rect: Rect) {
+        let scale = screen.scale;
         // Whole pixels keep text sharp.
         let snap = |value: f64| (value * scale).round() / scale;
         let (width, height) = (snap(rect.width), snap(rect.height));
         // AppKit measures from the bottom-left corner.
-        let origin = NSPoint::new(
-            frame.origin.x + snap(rect.x),
-            frame.origin.y + frame.size.height - snap(rect.y) - height,
-        );
+        let (left, top) = screen.origin;
+        let origin = NSPoint::new(left + snap(rect.x), top - snap(rect.y) - height);
         self.panel.setFrame_display(NSRect::new(origin, NSSize::new(width, height)), false);
         self.fit(width, height, scale);
     }
@@ -330,6 +338,24 @@ impl PanelWindow {
         }
         if let Some(native) = current.as_ref() {
             native.update(self.container.bounds(), &drops);
+        }
+    }
+
+    /// Replaces all pieces. They stay hidden until they get a place.
+    pub(super) fn set_bubbles(&self, count: usize, dark: bool) {
+        let mut current = self.bubbles.borrow_mut();
+        if let Some(native) = current.take() {
+            native.remove();
+        }
+        if count > 0 {
+            self.set_dark(dark);
+            *current = NativeBubbles::new(self.panel.mtm(), &self.container, &self.surface, count);
+        }
+    }
+
+    pub(super) fn move_bubble(&self, index: usize, rect: Rect, radius: f64) {
+        if let Some(native) = &*self.bubbles.borrow() {
+            native.update(self.container.bounds(), index, rect, radius);
         }
     }
 

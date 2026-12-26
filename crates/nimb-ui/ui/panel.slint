@@ -1,12 +1,13 @@
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, Level, PressScope, Reading } from "controls.slint";
+import { Icon, IconButton, Icons, PressScope, Reading } from "controls.slint";
 import { Limits, LimitsPage, LimitsRow } from "limits.slint";
 import { Awake, AwakeRow } from "awake.slint";
 import { Countdown, CountdownIcons, CountdownRow, TimerPage } from "countdown.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
+import { Brightness, Controls, SoundPage, Volume } from "sound.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 
-export enum PageKind { home, limits, system, timer, clipboard, shelf, notes }
+export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, sound }
 
 export global Media {
     in property <bool> enabled: true;
@@ -26,18 +27,6 @@ export global Media {
     callback next();
     // Something has changed in the background.
     callback outdated();
-}
-
-export global Controls {
-    in property <bool> volume-available;
-    in property <bool> brightness-available;
-    in-out property <float> volume;
-    in-out property <float> brightness;
-    // True while the user holds a level, so updates from the system do not fight the hand.
-    in-out property <bool> volume-held;
-    in-out property <bool> brightness-held;
-    callback volume-edited(float);
-    callback brightness-edited(float);
 }
 
 component NowPlaying inherits HorizontalLayout {
@@ -111,27 +100,6 @@ component NowPlaying inherits HorizontalLayout {
             VerticalLayout { alignment: center; IconButton { icon: Icons.next; label: @tr("Next track"); clicked => { Media.next(); } } }
         }
     }
-}
-
-component Volume inherits Level {
-    // Equal widths side by side, whatever the labels say.
-    preferred-width: 120px;
-    horizontal-stretch: 1;
-    icon: Icons.speaker;
-    label: @tr("Volume");
-    value <=> Controls.volume;
-    changed held => { Controls.volume-held = self.held; }
-    edited(value) => { Controls.volume-edited(value); }
-}
-
-component Brightness inherits Level {
-    preferred-width: 120px;
-    horizontal-stretch: 1;
-    icon: Icons.sun;
-    label: @tr("Brightness");
-    value <=> Controls.brightness;
-    changed held => { Controls.brightness-held = self.held; }
-    edited(value) => { Controls.brightness-edited(value); }
 }
 
 component BatteryReading inherits Reading { value: Readouts.battery; label: @tr("Battery"); }
@@ -215,7 +183,7 @@ component Tabs inherits Rectangle {
         alignment: center;
         padding-bottom: 14px;
         spacing: root.between;
-        Tab { width: root.wide; icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home; picked => { root.page = PageKind.home; } }
+        Tab { width: root.wide; icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home || root.page == PageKind.sound; picked => { root.page = PageKind.home; } }
         if Limits.enabled: Tab { width: root.wide; icon: Icons.gauge; label: @tr("AI limits"); selected: root.page == PageKind.limits; picked => { root.page = PageKind.limits; } }
         if System.enabled: Tab { width: root.wide; icon: Icons.chip; label: @tr("System"); selected: root.page == PageKind.system; picked => { root.page = PageKind.system; } }
         if Countdown.enabled: Tab { width: root.wide; icon: CountdownIcons.stopwatch; label: @tr("Timer"); selected: root.page == PageKind.timer; picked => { root.page = PageKind.timer; } }
@@ -227,7 +195,7 @@ component Tabs inherits Rectangle {
 
 // Everything except the home page. As high as that one, so the tabs below stay where they are.
 component StoredPage inherits Rectangle {
-    in property <PageKind> page;
+    in-out property <PageKind> page;
     in property <bool> compact;
     in property <length> room;
     height: max(264px, root.room);
@@ -238,6 +206,7 @@ component StoredPage inherits Rectangle {
     if root.page == PageKind.clipboard: ClipboardPage { width: 100%; height: 100%; }
     if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
     if root.page == PageKind.notes: NotesPage { width: 100%; height: 100%; compact: root.compact; }
+    if root.page == PageKind.sound: SoundPage { width: 100%; height: 100%; back => { root.page = PageKind.home; } }
 }
 
 component SettingsButton inherits IconButton {
@@ -268,7 +237,7 @@ export component Panel inherits Window {
     // Visible part of the panel while it grows. The host fits the glass to it.
     out property <length> shape-width: shape.width;
     out property <length> shape-height: shape.height;
-    private property <bool> has-levels: Controls.volume-available || Controls.brightness-available;
+    private property <bool> has-levels: Controls.volume-available || Controls.brightness-available || Controls.outputs.length > 1;
     private property <bool> tabs: Limits.enabled || System.enabled || Countdown.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
     private property <bool> home: root.page == PageKind.home;
     // Between the margins, the last time that the home page was seen.
@@ -364,7 +333,7 @@ export component Panel inherits Window {
                     }
                     if root.columns >= 3: HorizontalLayout {
                         spacing: 28px;
-                        if !root.home: StoredPage { page: root.page; horizontal-stretch: 1; room: root.home-room; }
+                        if !root.home: StoredPage { page <=> root.page; horizontal-stretch: 1; room: root.home-room; }
                         if root.home && Media.enabled: VerticalLayout {
                             alignment: center;
                             // Shares the row by stretch, so a long title takes nothing from the levels.
@@ -377,7 +346,7 @@ export component Panel inherits Window {
                             spacing: 8px;
                             preferred-width: 240px;
                             horizontal-stretch: 2;
-                            if Controls.volume-available: Volume { }
+                            if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.page = PageKind.sound; } }
                             if Controls.brightness-available: Brightness { }
                         }
                         if root.home && root.empty: EmptyNote { }
@@ -392,16 +361,16 @@ export component Panel inherits Window {
                             }
                         }
                     }
-                    if root.columns < 3 && !root.home: StoredPage { page: root.page; compact: root.compact; room: root.home-room - 32px - Theme.gap; }
+                    if root.columns < 3 && !root.home: StoredPage { page <=> root.page; compact: root.compact; room: root.home-room - 32px - Theme.gap; }
                     if root.columns < 3 && root.home && Media.enabled: NowPlaying { compact: root.compact; }
                     if root.columns == 2 && root.home && root.has-levels: HorizontalLayout {
                         spacing: 8px;
-                        if Controls.volume-available: Volume { }
+                        if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.page = PageKind.sound; } }
                         if Controls.brightness-available: Brightness { }
                     }
                     if root.columns == 1 && root.home && root.has-levels: VerticalLayout {
                         spacing: 8px;
-                        if Controls.volume-available: Volume { }
+                        if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.page = PageKind.sound; } }
                         if Controls.brightness-available: Brightness { }
                     }
                     if root.columns == 1 && root.home && root.compact: ReadingsColumn {

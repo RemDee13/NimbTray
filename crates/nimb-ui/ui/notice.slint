@@ -5,7 +5,7 @@
 
 import { Theme } from "theme.slint";
 import { AwakeMark } from "awake.slint";
-import { Icon, Icons, PressScope, Segments, Switch, TextButton } from "controls.slint";
+import { Amount, Icon, Icons, PressScope, Segments, Switch, TextButton } from "controls.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
 
 export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app }
@@ -127,7 +127,7 @@ component Sign inherits Rectangle {
         tone: root.tint;
         commands: root.source == NoticeSource.timer ? Icons.clock
             : root.source == NoticeSource.keys ? Icons.speaker
-            : root.source == NoticeSource.app ? "M12 3 A1.4 1.4 0 0 1 13.4 4.4 V4.9 A5.8 5.8 0 0 1 17.8 10.5 V14.6 L19.5 17.2 V18.2 H4.5 V17.2 L6.2 14.6 V10.5 A5.8 5.8 0 0 1 10.6 4.9 V4.4 A1.4 1.4 0 0 1 12 3 Z M9.8 19.6 H14.2 A2.2 2.2 0 0 1 9.8 19.6 Z"
+            : root.source == NoticeSource.app ? Icons.bell
             : root.notice.service == ServiceKind.claude ? Icons.rays
             : root.notice.service == ServiceKind.chat-gpt ? Icons.hexagon : Icons.star;
     }
@@ -466,8 +466,8 @@ export global NoticeOptions {
     in property <int> place;
     // 0 from the island, 1 drop, 2 fade, 3 none.
     in property <int> animation;
-    // Index of the time that a banner stays, or -1 for another one.
-    in property <int> stay: 1;
+    // Seconds. 0 means until it is pressed.
+    in property <int> stay: 5;
     in property <bool> sound: true;
     in property <bool> ai-finished: true;
     in property <bool> limit-almost-used: true;
@@ -596,10 +596,14 @@ export component NoticesPage inherits VerticalLayout {
         HorizontalLayout {
             spacing: 12px;
             Name { text: @tr("Stays"); }
-            Segments {
+            Amount {
+                label: @tr("Stays");
                 options: [@tr("{} s", 3), @tr("{} s", 5), @tr("{} s", 10), @tr("Until pressed")];
-                current: NoticeOptions.stay;
-                picked(index) => { NoticeOptions.pick-stay(index); }
+                values: [3, 5, 10, 0];
+                unit: @tr("s");
+                value: NoticeOptions.stay;
+                maximum: 600;
+                picked(seconds) => { NoticeOptions.pick-stay(seconds); }
             }
         }
         HorizontalLayout {

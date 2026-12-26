@@ -10,7 +10,7 @@ The user picks one in settings. All three use the same pages.
 | **Hidden** | Nothing visible | Panel slides down from the top edge |
 | **Wide** | Nothing, or a thin handle | Sheet across most of the screen with widgets side by side |
 
-Triggers: click by default, hover with a short delay as an option, later a global hotkey. Closing: a click outside, a second click or `Esc`. A panel opened by hover also closes when the pointer leaves. A pin button keeps the panel open.
+Triggers: click by default, hover with a short delay as an option, and a shortcut that the user sets. Closing: a click outside, a second click or `Esc`. A panel opened by hover also closes when the pointer leaves. A pin button keeps the panel open.
 
 The panel does not open over full-screen apps unless allowed in settings.
 
@@ -20,7 +20,7 @@ The panel does not open over full-screen apps unless allowed in settings.
 |---|---|
 | Home | Now playing, volume, brightness, keep awake, timer, battery, short view of AI limits |
 | Limits | One column per AI service: gauges, reset time, pace, age of the reading. Below, what Claude Code and Codex used |
-| Sound | Output device, per-app levels |
+| Sound | Volume, output device. Opens from Home and has no tab. Later: per-app levels |
 | System | CPU, memory, disk, network, temperatures where available, speed test |
 | Timer | Timer, pomodoro, stopwatch |
 | Clipboard | Search, pinned, recent |
@@ -29,11 +29,13 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Search | Apps, calculator, commands |
 | Tools | Window layouts, screenshot |
 
-Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Island, Notifications, Modules, AI limits, Keep awake, Timer, Clipboard, Permissions, About. Planned: Hotkeys.
+Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Island, Notifications, Modules, AI limits, Keep awake, Timer, Radial menu, Clipboard, Permissions, About.
 
 Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf and Notes. A row of equal buttons at the lower edge switches between them. Every page is as high as Home, so the buttons stay where they are. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
+
+The menu of the icon and the radial menu are windows of their own. They have the glass of the panel and exist only while they are open.
 
 ## First launch
 

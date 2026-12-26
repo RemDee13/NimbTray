@@ -1,4 +1,4 @@
-//! Looks for new versions of NimbTray, and installs one when the user wants it.
+//! Looks for new versions of Nimband installs one when the user wants it.
 
 use std::{
     cell::{Cell, RefCell},
@@ -10,7 +10,7 @@ use std::{
 
 use nimb_clipboard::{Board, Content, paste};
 use nimb_core::settings::Updates as Choices;
-use nimb_ui::{Panel, Settings, Tray, UpdateState, Updates as Page};
+use nimb_ui::{Panel, Settings, UpdateState, Updates as Page};
 use nimb_update::{Origin, Prepared, Problem, Release, Updates as Updater};
 use slint::ComponentHandle;
 
@@ -192,7 +192,8 @@ impl Updates {
         self.release.borrow().is_some()
     }
 
-    fn version(&self) -> slint::SharedString {
+    /// The new one, or empty.
+    pub fn version(&self) -> slint::SharedString {
         self.release.borrow().as_ref().map(|r| r.version.to_string()).unwrap_or_default().into()
     }
 
@@ -205,10 +206,6 @@ impl Updates {
         page.set_command(self.origin.command().unwrap_or_default().into());
         page.set_state(self.state.get());
         page.set_version(self.version());
-    }
-
-    pub fn show_in_menu(&self, tray: &Tray) {
-        tray.set_new_version(self.version());
     }
 }
 

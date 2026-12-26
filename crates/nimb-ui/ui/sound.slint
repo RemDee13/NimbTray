@@ -1,0 +1,140 @@
+// Volume, brightness and the device that plays.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, Level, PressScope, Thumb } from "controls.slint";
+
+export struct SoundOutput { id: string, name: string }
+
+export global Controls {
+    in property <bool> volume-available;
+    in property <bool> brightness-available;
+    in-out property <float> volume;
+    in-out property <float> brightness;
+    // True while the user holds a level, so updates from the system do not fight the hand.
+    in-out property <bool> volume-held;
+    in-out property <bool> brightness-held;
+    // Empty where the system lets nobody else choose.
+    in property <[SoundOutput]> outputs;
+    // Identifier of the one that plays.
+    in property <string> output;
+    callback volume-edited(float);
+    callback brightness-edited(float);
+    callback pick-output(string);
+}
+
+export component VolumeLevel inherits Level {
+    icon: Icons.speaker;
+    label: @tr("Volume");
+    value <=> Controls.volume;
+    changed held => { Controls.volume-held = self.held; }
+    edited(value) => { Controls.volume-edited(value); }
+}
+
+export component Volume inherits HorizontalLayout {
+    callback choose-output();
+    // Equal widths side by side, whatever the labels say.
+    preferred-width: 120px;
+    horizontal-stretch: 1;
+    spacing: 8px;
+    if Controls.volume-available: VolumeLevel { }
+    if Controls.outputs.length > 1: Rectangle {
+        width: 44px;
+        height: 44px;
+        border-radius: Theme.inner-radius;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: scope.hovered ? Theme.hairline : Theme.trough;
+        accessible-role: button;
+        accessible-label: @tr("Sound output");
+        accessible-action-default => { root.choose-output(); }
+        Icon { commands: Icons.headphones; tone: Theme.text; }
+        scope := PressScope { pressed => { root.choose-output(); } }
+    }
+}
+
+export component Brightness inherits Level {
+    preferred-width: 120px;
+    horizontal-stretch: 1;
+    icon: Icons.sun;
+    label: @tr("Brightness");
+    value <=> Controls.brightness;
+    changed held => { Controls.brightness-held = self.held; }
+    edited(value) => { Controls.brightness-edited(value); }
+}
+
+component OutputRow inherits Rectangle {
+    in property <SoundOutput> output;
+    private property <bool> on: root.output.id == Controls.output;
+    height: 40px;
+    border-radius: Theme.inner-radius;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.on ? Theme.light : scope.hovered ? Theme.trough : transparent;
+    animate background { duration: 120ms; }
+    accessible-role: list-item;
+    accessible-label: root.output.name;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { scope.pressed(); }
+    Text {
+        x: 14px;
+        width: parent.width - 52px;
+        height: 100%;
+        text: root.output.name;
+        color: root.on ? Theme.on-light : Theme.text;
+        font-size: 13px;
+        font-weight: root.on ? 600 : 400;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.on: Icon {
+        x: parent.width - self.width - 12px;
+        commands: Icons.check;
+        tone: Theme.on-light;
+        width: 18px;
+        height: 18px;
+    }
+    scope := PressScope { pressed => { Controls.pick-output(root.output.id); } }
+}
+
+export component SoundPage inherits VerticalLayout {
+    callback back();
+    spacing: 12px;
+    HorizontalLayout {
+        height: 32px;
+        spacing: 6px;
+        IconButton { icon: Icons.previous-item; label: @tr("Home"); clicked => { root.back(); } }
+        Text {
+            text: @tr("Sound output");
+            color: Theme.text;
+            font-size: 15px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+    if Controls.volume-available: VolumeLevel { }
+    list := Rectangle {
+        vertical-stretch: 1;
+        min-height: 0;
+        clip: true;
+        flick := Flickable {
+            content-height: rows.preferred-height;
+            rows := VerticalLayout {
+                x: 0;
+                // Beside the thumb, when there is one.
+                width: list.width - (flick.content-height > list.height ? 8px : 0px);
+                spacing: 2px;
+                alignment: start;
+                for output in Controls.outputs: OutputRow { output: output; }
+            }
+        }
+        Thumb {
+            x: parent.width - self.width;
+            visible-height: list.height;
+            content-height: flick.content-height;
+            content-y: flick.content-y;
+        }
+    }
+}

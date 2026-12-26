@@ -1,7 +1,7 @@
 // Keeps the computer awake: the row on the home page, the mark on the island and the options.
 
 import { Theme } from "theme.slint";
-import { Icon, Icons, Segments, Switch } from "controls.slint";
+import { Amount, Icon, Icons, Segments, Switch } from "controls.slint";
 import { Services } from "services.slint";
 
 export global Awake {
@@ -29,7 +29,8 @@ export global Awake {
 export global AwakeOptions {
     in property <bool> display-off;
     // Index of the battery level, or -1 for another one.
-    in property <int> stop-below: 2;
+    // Percent of the battery. 0 means never.
+    in property <int> stop-below: 20;
     in property <bool> battery;
     callback set-display-off(bool);
     callback pick-stop-below(int);
@@ -37,7 +38,7 @@ export global AwakeOptions {
 
 // Shown wherever it is on.
 export component AwakeMark inherits Icon {
-    commands: "M4 8.5 H16 V14.5 A4.5 4.5 0 0 1 11.5 19 H8.5 A4.5 4.5 0 0 1 4 14.5 Z M16 9.5 H17.7 A3 3 0 0 1 17.7 15.5 H15.9 L16 14 H17.7 A1.5 1.5 0 0 0 17.7 11 H16 Z M7.2 3.5 H8.8 V6.5 H7.2 Z M11.2 3.5 H12.8 V6.5 H11.2 Z";
+    commands: Icons.cup;
     tone: Theme.accent;
 }
 
@@ -253,10 +254,14 @@ export component AwakePage inherits VerticalLayout {
     }
     if AwakeOptions.battery: HorizontalLayout {
         alignment: start;
-        Segments {
+        Amount {
+            label: @tr("Stop on low battery");
             options: [@tr("Never"), "10%", "20%", "30%"];
-            current: AwakeOptions.stop-below;
-            picked(index) => { AwakeOptions.pick-stop-below(index); }
+            values: [0, 10, 20, 30];
+            unit: "%";
+            value: AwakeOptions.stop-below;
+            maximum: 99;
+            picked(level) => { AwakeOptions.pick-stop-below(level); }
         }
     }
     if AwakeOptions.battery: Rectangle { height: 8px; }

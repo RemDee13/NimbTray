@@ -24,6 +24,9 @@ These are design rules for every module.
 - The version that ran last is kept in the data folder, so that the news of an update comes only once.
 - Logs contain no clipboard text, file names, window titles, track names or account details.
 - With the Accessibility permission NimbTray receives only media keys, the fact that a mouse button was pressed, and a few rare events of the system. It does not ask for ordinary keys, so it cannot see what is typed.
+- With the same permission, and only while the tap with four fingers is on, macOS tells NimbTray where fingers are on the trackpad. It looks only for that tap and keeps nothing.
+- A shortcut reaches NimbTray only as "these keys were pressed". While the settings wait for new keys, only that window sees them.
+- Quick texts are stored in the settings file, which only the current user can read. It is not encrypted, so it is no place for passwords. They are typed only after a press on one of them, and never logged.
 - Permissions are requested when a feature is first used, or at the start if it is on from the beginning, as with the keys for the volume and the brightness. Refusing one disables only that feature.
 
 ## Why macOS may ask
@@ -31,6 +34,6 @@ These are design rules for every module.
 | Permission | Used by |
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on |
-| Accessibility | Hiding the display of the system for the volume and the brightness. Later window layouts and paste as plain text |
+| Accessibility | Hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu. Later window layouts and paste as plain text |
 | Screen Recording | Screenshots |
 | System Audio Recording | Per-app volume. Audio is processed in memory and never saved |

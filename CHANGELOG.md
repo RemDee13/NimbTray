@@ -2,6 +2,15 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines.
 
+## 0.1.1
+
+- A radial menu around the pointer: tap the trackpad of a Mac with four fingers, or set a shortcut
+- Emoji, quick texts, apps, web pages and shortcuts in it, all of your choice
+- A new menu under the icon in the menu bar of macOS
+- Choose the sound output next to the volume
+- A shortcut for the panel
+- Type your own number wherever there were only ready ones
+
 ## 0.1.0
 
 - A panel at the top edge of the screen, with a live island around the camera

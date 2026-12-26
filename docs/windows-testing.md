@@ -33,7 +33,7 @@ The program is not signed, because a certificate costs money. Windows may theref
 
 Please do not switch off any protection and do not add exclusions.
 
-NimbTray has no icon in the taskbar or next to the clock. Look for a small capsule at the top centre of the main display. A click on it opens the panel. To quit, open the settings from the panel and choose **Quit NimbTray**.
+Look for a small capsule at the top centre of the main display. A click on it opens the panel. NimbTray also has an icon next to the clock, perhaps behind the small arrow there. To quit, right-click that icon, or open the settings from the panel and choose **Quit NimbTray**.
 
 **If nothing appears,** open the folder in Terminal, run the command below, wait a few seconds and send us `error.txt`. Look into the file first, because it can contain your user name.
 

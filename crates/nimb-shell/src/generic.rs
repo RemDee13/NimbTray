@@ -1,20 +1,35 @@
-use std::{path::Path, process::Command};
+use std::{
+    cell::RefCell,
+    path::{Path, PathBuf},
+    process::Command,
+    rc::Rc,
+};
 
-use nimb_core::layout::{Display, Rect};
+use nimb_core::{
+    layout::{Display, Rect},
+    shortcut::{Key, Shortcut},
+};
 use slint::{
-    PlatformError, Rgba8Pixel, SharedPixelBuffer,
+    PhysicalPosition, PlatformError, Rgba8Pixel, SharedPixelBuffer,
     winit_030::{
         EventResult, WinitWindowAccessor,
         winit::{
             dpi::{LogicalPosition, LogicalSize},
             event::WindowEvent,
+            keyboard::{KeyCode, ModifiersState, PhysicalKey},
             monitor::MonitorHandle,
             window::Window,
         },
     },
 };
 
-use crate::{Backdrop, BackdropKind, DragItem, Drops, Event, KeyPress, Permission};
+use crate::{
+    Backdrop, BackdropKind, DragItem, Drops, Event, KeyPress, Permission, Recorded, Screen,
+};
+
+#[cfg(windows)]
+#[path = "win.rs"]
+mod win;
 
 const OPENER: &str = if cfg!(windows) { "explorer" } else { "xdg-open" };
 
@@ -107,6 +122,9 @@ pub fn place(window: &slint::Window, rect: Rect) {
 
 pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
     window.on_winit_window_event(move |_, event| {
+        if record(event) {
+            return EventResult::PreventDefault;
+        }
         match event {
             WindowEvent::CursorEntered { .. } => callback(Event::Hover(true)),
             WindowEvent::CursorLeft { .. } => callback(Event::Hover(false)),
@@ -128,6 +146,169 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
         EventResult::Propagate
     });
 }
+
+/// The display with the pointer, and where the pointer is on it. `window` has to be visible.
+pub fn pointer(window: &slint::Window) -> Option<(Screen, f64, f64)> {
+    #[cfg(windows)]
+    return window.with_winit_window(|window| {
+        let (x, y) = win::pointer()?;
+        let holds = |monitor: &MonitorHandle| {
+            let (origin, size) = (monitor.position(), monitor.size());
+            (origin.x..origin.x + size.width as i32).contains(&x)
+                && (origin.y..origin.y + size.height as i32).contains(&y)
+        };
+        let monitor = window.available_monitors().find(holds)?;
+        let scale = monitor.scale_factor();
+        let size = monitor.size().to_logical::<f64>(scale);
+        let origin = (f64::from(monitor.position().x), f64::from(monitor.position().y));
+        let screen =
+            Screen { width: size.width, height: size.height, top_inset: 0.0, origin, scale };
+        let along = |place: i32, origin: f64| (f64::from(place) - origin) / scale;
+        Some((screen, along(x, origin.0), along(y, origin.1)))
+    })?;
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        None
+    }
+}
+
+/// The menu of the icon belongs to the system here.
+pub fn pressed_icon() -> Option<(Screen, Rect)> {
+    None
+}
+
+/// The window has a size of its own here.
+pub fn place_on(window: &slint::Window, screen: &Screen, rect: Rect) {
+    let along = |origin: f64, place: f64| (origin + place * screen.scale).round() as i32;
+    let (left, top) = screen.origin;
+    window.set_position(PhysicalPosition::new(along(left, rect.x), along(top, rect.y)));
+}
+
+pub const HAS_SHORTCUTS: bool = cfg!(windows);
+
+#[cfg(windows)]
+pub use win::HotKey;
+
+#[cfg(not(windows))]
+pub struct HotKey;
+
+#[cfg(not(windows))]
+impl HotKey {
+    pub fn new(_shortcut: &Shortcut, _action: Rc<dyn Fn()>) -> Option<Self> {
+        None
+    }
+}
+
+struct Recording {
+    on_key: Rc<dyn Fn(Recorded)>,
+    held: ModifiersState,
+}
+
+thread_local! {
+    static RECORDING: RefCell<Option<Recording>> = const { RefCell::new(None) };
+}
+
+/// Gets every key of the windows that report events while it lives.
+pub struct KeyRecorder(());
+
+impl KeyRecorder {
+    pub fn new(on_key: impl Fn(Recorded) + 'static) -> Self {
+        let held = ModifiersState::empty();
+        RECORDING.set(Some(Recording { on_key: Rc::new(on_key), held }));
+        Self(())
+    }
+}
+
+impl Drop for KeyRecorder {
+    fn drop(&mut self) {
+        RECORDING.take();
+    }
+}
+
+/// True for a key that belongs to a recording.
+fn record(event: &WindowEvent) -> bool {
+    let found = RECORDING.with_borrow_mut(|recording| {
+        let recording = recording.as_mut()?;
+        match event {
+            WindowEvent::ModifiersChanged(held) => {
+                recording.held = held.state();
+                None
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                let pressed = event.state.is_pressed() && !event.repeat;
+                let key = pressed.then(|| read(event.physical_key, recording.held)).flatten();
+                Some((recording.on_key.clone(), key))
+            }
+            _ => None,
+        }
+    });
+    let Some((on_key, key)) = found else { return false };
+    if let Some(key) = key {
+        on_key(key);
+    }
+    true
+}
+
+fn read(key: PhysicalKey, held: ModifiersState) -> Option<Recorded> {
+    let PhysicalKey::Code(code) = key else { return None };
+    match code {
+        KeyCode::Escape if held.is_empty() => return Some(Recorded::Cancelled),
+        KeyCode::Backspace if held.is_empty() => return Some(Recorded::Cleared),
+        _ => {}
+    }
+    let shortcut = Shortcut {
+        control: held.control_key(),
+        option: held.alt_key(),
+        shift: held.shift_key(),
+        command: held.super_key(),
+        // The names are those of the standard for browsers.
+        key: Key::from_place(&format!("{code:?}"))?,
+    };
+    shortcut.is_safe().then_some(Recorded::Keys(shortcut))
+}
+
+pub const TYPES: bool = cfg!(windows);
+
+pub fn type_text(text: &str) -> bool {
+    #[cfg(windows)]
+    return win::type_text(text);
+    #[cfg(not(windows))]
+    {
+        let _ = text;
+        false
+    }
+}
+
+pub fn press_keys(shortcut: &Shortcut) -> bool {
+    #[cfg(windows)]
+    return win::press_keys(shortcut);
+    #[cfg(not(windows))]
+    {
+        let _ = shortcut;
+        false
+    }
+}
+
+/// Only a trackpad driver knows about four fingers here.
+pub const FEELS_FINGERS: bool = false;
+
+pub struct FingerWatch;
+
+impl FingerWatch {
+    pub fn new(_on_tap: impl Fn() + 'static) -> Option<Self> {
+        None
+    }
+}
+
+/// Not implemented yet: the path has to be typed.
+pub const CHOOSES_FILES: bool = false;
+
+pub fn choose_file(_folder: &Path, _on_chosen: impl Fn(PathBuf) + 'static) {}
+
+pub fn set_bubbles(_window: &slint::Window, _count: usize, _dark: bool) {}
+
+pub fn move_bubble(_window: &slint::Window, _index: usize, _rect: Rect, _radius: f64) {}
 
 /// Directs the keyboard to this window.
 pub fn take_keyboard(window: &slint::Window) {
