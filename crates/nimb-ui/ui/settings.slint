@@ -5,6 +5,7 @@ import { NoticesPage } from "notice.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Slot, SlotKind, SlotView } from "island.slint";
 import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton, Thumb } from "controls.slint";
+import { Updates, UpdateState } from "updates.slint";
 
 export enum StyleKind { island, hidden, wide }
 
@@ -239,6 +240,40 @@ component Page inherits VerticalLayout {
     spacing: 12px;
 }
 
+// What is known about a new version, and the one step that comes next.
+component UpdateRow inherits HorizontalLayout {
+    private property <bool> available: Updates.state == UpdateState.available;
+    private property <bool> failed: Updates.state == UpdateState.no-answer || Updates.state == UpdateState.not-verified || Updates.state == UpdateState.not-installed;
+    spacing: 16px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text {
+            text: root.available ? @tr("New version {}", Updates.version)
+                : Updates.state == UpdateState.checking ? @tr("Checking…")
+                : Updates.state == UpdateState.installing ? @tr("Installing {}…", Updates.version)
+                : Updates.state == UpdateState.no-answer ? @tr("No answer from GitHub")
+                : Updates.state == UpdateState.not-verified ? @tr("The update is not genuine")
+                : Updates.state == UpdateState.not-installed ? @tr("Could not be installed")
+                : Updates.state == UpdateState.newest ? @tr("NimbTray {} is the newest version", Options.version)
+                : @tr("Version {}", Options.version);
+            color: root.available ? Theme.text : Theme.muted;
+            font-size: 13px;
+            font-weight: root.available ? 500 : 400;
+            wrap: word-wrap;
+        }
+        if root.available && Updates.command != "": Text { text: Updates.command; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+    }
+    VerticalLayout {
+        alignment: center;
+        if root.available && Updates.replaceable: TextButton { label: @tr("Install"); prominent: true; clicked => { Updates.install(); } }
+        if root.available && Updates.command != "": TextButton { label: @tr("Copy"); prominent: true; clicked => { Updates.copy-command(); } }
+        if root.failed || (root.available && !Updates.replaceable && Updates.command == ""): TextButton { label: @tr("Open page"); prominent: root.available; clicked => { Updates.open-page(); } }
+        if Updates.state == UpdateState.idle || Updates.state == UpdateState.newest: TextButton { label: @tr("Check now"); clicked => { Updates.check(); } }
+    }
+}
+
 component GeneralPage inherits Page {
     Heading { text: @tr("Open the panel"); }
     HorizontalLayout {
@@ -265,6 +300,18 @@ component GeneralPage inherits Page {
         checked: Options.tray;
         toggled(on) => { Options.set-tray(on); }
     }
+    Rectangle { height: 8px; }
+    ModuleRow {
+        title: @tr("Check for updates");
+        checked: Updates.enabled;
+        toggled(on) => { Updates.set-enabled(on); }
+    }
+    if Updates.replaceable: ModuleRow {
+        title: @tr("Install by itself");
+        checked: Updates.automatic;
+        toggled(on) => { Updates.set-automatic(on); }
+    }
+    UpdateRow { }
 }
 
 component AppearancePage inherits Page {

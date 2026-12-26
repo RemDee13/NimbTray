@@ -1,0 +1,64 @@
+name: npm
+
+# Publishes the programs of a published release on npm, without any password or token: npm trusts
+# this workflow. The first version has to be published by hand, because npm lets a package trust a
+# workflow only once the package exists. See docs/releasing.md.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUSTUP_TOOLCHAIN: 1.101.0
+
+jobs:
+  publish:
+    name: Publish
+    if: vars.NPM_PUBLISH == 'true' && !github.event.release.prerelease
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - name: Take the programs from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dist
+          cd dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --pattern SHA256SUMS
+          sha256sum --check --strict --ignore-missing SHA256SUMS
+          for file in *.zip; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY"
+            unzip -q "$file"
+          done
+      - run: cargo xtask npm
+      # The programs first, because `nimbtray` asks for them.
+      - name: Publish
+        working-directory: dist/npm
+        run: |
+          for name in nimbtray-*-* nimbtray; do
+            npm publish "./$name" --access public
+          done

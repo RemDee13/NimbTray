@@ -1,0 +1,16 @@
+name = "NimbTray"
+repository = "https://github.com/RemDee13/NimbTray"
+category = "productivity"
+description = "A panel at the top edge of the screen: what is left of your Claude, ChatGPT and Gemini plans, music, timers, clipboard history, notes and system readings."
+icon = "https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/icon/nimbtray.png"
+gui = true
+keywords = ["notch", "menu bar", "codex", "usage", "quota", "pomodoro", "shelf", "tray"]
+
+[install.macos]
+type = "dmg"
+asset_pattern = "NimbTray-*-macos-universal.dmg"
+
+[install.windows]
+type = "exe"
+asset_pattern = "NimbTray-*-windows-x64-setup.exe"
+arches = ["x86_64"]

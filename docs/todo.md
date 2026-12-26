@@ -15,7 +15,7 @@
 - [x] Media adapter on macOS 27
 - [ ] Hover with a real pointer, Spaces, full-screen apps, several displays
 - [ ] Panel on Windows, tried by an external tester. Type-checked only so far
-- [ ] Check that a self-signed certificate keeps macOS permissions across updates
+- [x] Check that a self-signed certificate keeps macOS permissions across updates
 
 ## 0.1 Core, in this order
 
@@ -82,10 +82,18 @@
 - [x] Issue and pull request templates
 - [x] [Guide for Windows testers](windows-testing.md)
 - [ ] Scan the Windows build with Microsoft Defender
+- [x] Updates: design and decisions, see [Updates](updates.md)
+- [x] Updates: two signing keys, made by the maintainer
+- [x] Updates: own certificate for the macOS app
+- [ ] Updates: the certificate as a secret on GitHub, together with the release workflow
+- [x] Updates: check, signature, replacing the app on macOS, way back, settings and menu
+- [ ] Updates: the rest of [the list for 0.1.0](updates.md#what-010-must-contain)
+- [x] Icon, disk image, npm packages and Homebrew cask, tried on macOS from local files, npm and Homebrew with a stand-in for the program
+- [ ] Installer for Windows: written, not built or run yet
 - [ ] Read the terms of Claude, ChatGPT and Gemini again
 - [x] README: real screenshots, measured numbers, steps to run from source
 - [ ] README: install steps for the first release
-- [ ] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built
+- [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built. Not run yet
 - [ ] After the first release: npm, Homebrew, and an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system
 
 ## Done

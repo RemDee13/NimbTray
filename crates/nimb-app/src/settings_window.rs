@@ -15,7 +15,7 @@ use nimb_core::{
 use nimb_shell::{Event, Permission};
 use nimb_ui::{
     AwakeOptions, CountdownOptions, GaugeKind, NoticeOptions, NoticeSource, Options, Settings,
-    SlotKind, StyleKind, Theme, ThemeKind,
+    SlotKind, StyleKind, Theme, ThemeKind, Updates,
 };
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
 
@@ -32,6 +32,7 @@ const STOP_BELOW: [u32; 4] = [0, 10, 20, 30];
 /// How long a notification stays, in seconds. 0 means until it is pressed.
 const STAY: [u32; 4] = [3, 5, 10, 0];
 
+pub const GENERAL_PAGE: i32 = 0;
 /// The page about AI limits.
 pub const LIMITS_PAGE: i32 = 3;
 /// The page with the version, its news and the button for a donation.
@@ -72,6 +73,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     });
 
     connect_notices(controller, &window);
+    connect_updates(controller, &window);
     let weak = Rc::downgrade(controller);
     let change = |apply: fn(&mut Stored, i32)| {
         let weak = weak.clone();
@@ -217,6 +219,32 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
         CloseRequestResponse::HideWindow
     });
     Ok(window)
+}
+
+fn connect_updates(controller: &Rc<Controller>, window: &Settings) {
+    let page = window.global::<Updates>();
+    let weak = Rc::downgrade(controller);
+    let change = |apply: fn(&mut Stored, bool)| {
+        let weak = weak.clone();
+        move |on| edit(&weak, |settings| apply(settings, on))
+    };
+    page.on_set_enabled(change(|settings, on| settings.updates.check = on));
+    page.on_set_automatic(change(|settings, on| settings.updates.install = on));
+    let on = |action: fn(&crate::updates::Updates)| {
+        let weak = weak.clone();
+        move || {
+            if let Some(controller) = weak.upgrade() {
+                action(controller.updates());
+                controller.follow_updates();
+            }
+        }
+    };
+    page.on_check(on(|updates| updates.check()));
+    page.on_install(on(|updates| updates.install()));
+    page.on_copy_command(on(|updates| updates.copy_command()));
+    page.on_open_page(|| {
+        nimb_shell::open_link(nimb_update::RELEASES);
+    });
 }
 
 /// A choice about the look is shown at once.

@@ -4,7 +4,7 @@ These are design rules for every module.
 
 - No account, analytics, telemetry or crash upload.
 - Network access happens only in these cases:
-  - Update check, **off by default**. It only asks GitHub for the latest version number.
+  - Update check. **On by default, with a switch in the settings.** At most once a day it downloads one small file from our releases on GitHub. The request contains the address of that file and the name `NimbTray`, and nothing about you or your computer: no version, system, language or identifier. GitHub sees your IP address, as with every download, and publicly counts how often the file was downloaded. Installing an update downloads one more file, whose name contains the system and the processor type. [Details](updates.md#what-goes-out).
   - Internet speed test, only when you press the button. On macOS Apple's built-in tool runs it.
   - AI plan limits, only while that module is on. NimbTray starts the service's own tool, and that tool contacts its service with its own sign-in.
 - NimbTray never reads passwords, tokens or cookies of AI services. It keeps only plan, percentages and reset times, in memory.

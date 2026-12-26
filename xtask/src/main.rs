@@ -2,10 +2,22 @@
 //!
 //! - `cargo xtask budget [seconds]` measures idle cost on macOS.
 //! - `cargo xtask package [target]` builds the archive that people download.
+//! - `cargo xtask dmg` makes the disk image from the macOS packages in `dist/`.
+//! - `cargo xtask installer` makes the installer for Windows from the package in `dist/`.
+//! - `cargo xtask npm` and `cargo xtask cask` write the files for npm and Homebrew from `dist/`.
+//! - `cargo xtask sign FOLDER` signs the files of a draft release for the updater.
 //! - `cargo xtask third-party [--check]` writes `THIRD-PARTY.md`, or checks that it is up to date.
 
+mod channels;
+#[cfg(target_os = "macos")]
+mod dmg;
+#[cfg(target_os = "macos")]
+mod ds_store;
+#[cfg(windows)]
+mod installer;
 mod package;
 mod third_party;
+mod update_list;
 
 use std::{
     error::Error,
@@ -22,8 +34,7 @@ const SETTLE: Duration = Duration::from_secs(25);
 const CPU_TARGET: f64 = 0.1;
 const CLOSED_MEMORY_TARGET_MB: f64 = 30.0;
 const OPEN_MEMORY_TARGET_MB: f64 = 60.0;
-const USAGE: &str =
-    "usage: cargo xtask budget [seconds] | package [target] | third-party [--check]";
+const USAGE: &str = "usage: cargo xtask budget [seconds] | package [target] | dmg | installer | npm [--incomplete] | cask | sign FOLDER | third-party [--check]";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -32,6 +43,14 @@ fn main() -> Result<()> {
         ["budget", seconds] => budget(seconds.parse()?),
         ["package"] => package::build(None),
         ["package", target] => package::build(Some(target)),
+        #[cfg(target_os = "macos")]
+        ["dmg"] => dmg::build(),
+        #[cfg(windows)]
+        ["installer"] => installer::build(),
+        ["npm"] => channels::npm(false),
+        ["npm", "--incomplete"] => channels::npm(true),
+        ["cask"] => channels::cask(),
+        ["sign", folder] => update_list::sign(Path::new(folder)),
         ["third-party"] => third_party::run(false),
         ["third-party", "--check"] => third_party::run(true),
         _ => Err(USAGE.into()),

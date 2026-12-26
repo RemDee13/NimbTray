@@ -12,6 +12,9 @@ export component Tray inherits SystemTrayIcon {
     callback open-panel();
     callback toggle-awake();
     callback open-settings();
+    // Empty while there is none.
+    in property <string> new-version;
+    callback update();
     callback quit();
 
     icon: Palette.color-scheme == ColorScheme.light ? root.for-light-bar : root.for-dark-bar;
@@ -34,6 +37,10 @@ export component Tray inherits SystemTrayIcon {
         MenuItem {
             title: @tr("Settings");
             activated => { root.open-settings(); }
+        }
+        MenuItem {
+            title: root.new-version == "" ? @tr("Check for updates") : @tr("Update to {}", root.new-version);
+            activated => { root.update(); }
         }
         MenuItem {
             title: @tr("Quit NimbTray");

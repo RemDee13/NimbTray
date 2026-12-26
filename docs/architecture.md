@@ -28,7 +28,8 @@ crates/
   nimb-system/     processor, memory, disk, network, temperatures
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
-xtask/             developer tasks: measuring idle cost, packages, licence list
+  nimb-update/     signed updates: check, download, replacing the app, way back
+xtask/             developer tasks: measuring idle cost, packages, installers, signing a release, licence list
 ```
 
 `nimb-core` never depends on an OS crate. `nimb-ui` never calls the OS directly. `unsafe` code lives in `nimb-shell` and the module crates, and every block has a `SAFETY` comment.

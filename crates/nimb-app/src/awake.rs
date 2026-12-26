@@ -197,9 +197,13 @@ impl Awake {
         self.panel.upgrade().is_some_and(|panel| panel.global::<Page>().get_enabled())
     }
 
+    pub fn is_on(&self) -> bool {
+        self.running.borrow().is_some()
+    }
+
     /// Without an end, or off again.
     pub fn toggle(self: &Rc<Self>) {
-        if self.running.borrow().is_some() {
+        if self.is_on() {
             self.stop();
         } else {
             self.run(Session::new(ENDLESS, SystemTime::now()));
@@ -208,7 +212,7 @@ impl Awake {
 
     /// Tells whether it is on now and whenever something about it changes.
     pub fn on_change(&self, listener: impl Fn(bool) + 'static) {
-        listener(self.running.borrow().is_some());
+        listener(self.is_on());
         self.listener.replace(Some(Box::new(listener)));
     }
 

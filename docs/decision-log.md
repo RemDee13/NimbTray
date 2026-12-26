@@ -9,6 +9,23 @@ Newest first.
 - **Where the text comes from:** `CHANGELOG.md` and a Russian file beside the code, built into the program. Nothing is downloaded for it.
 - **Not in the way:** never at the first start after an installation, and in full screen only afterwards.
 
+## 2026-12-26: One installer for each system
+
+- **macOS:** one disk image for Apple silicon and Intel together, so nobody has to know their processor. It is about twice as large as one for a single processor and stays far below the limit of 30 MB. The updater and npm take the smaller archives for one processor.
+- **The window of the disk image** is written by our own task. The usual way controls Finder with a script, which needs a permission and a visible desktop, and fails on a build server.
+- **Windows:** Inno Setup. It is free, it installs for one user without administrator rights, and the runners on GitHub include it. WiX makes packages for administrators and needs far more text for the same, NSIS would have to be downloaded for every build.
+- **npm:** a small package with the command, and one package for each system as an optional dependency. Nothing is downloaded by a script during the installation, which many people switch off for good reasons.
+- **Homebrew:** a cask in our own tap. The official one asks for notarization.
+- **Origin:** GitHub attests every file of a release, so anybody can check that it was built from this repository.
+
+## 2026-12-26: Updates are signed by us and installed by the old version
+
+- **Decision:** at most one check a day when the panel opens, on by default, with a switch. One press installs. A copy from our DMG replaces itself, waits for a sign of the new version and swaps back without one. Homebrew, npm and Linux packages are left to their own tools. On Windows 0.1.0 only opens the release page. The design is in [Updates](updates.md).
+- **Trust:** a minisign signature, checked with two keys inside the program, because an ad hoc signature proves nothing about the author. The private keys are not on GitHub. The check uses the crate `minisign-verify`, which has no dependencies.
+- **On by default:** this replaces the earlier rule. A check that is off would not reach people when there is a security hole. The request names nobody and nothing, see [Privacy](privacy.md).
+- **macOS identity:** a certificate of our own instead of ad hoc signing, from 0.1.0 on. In a trial a permission that the user had granted survived the change to another build, and with ad hoc signatures it was lost.
+- **Cost:** what the updater of 0.1.0 cannot do, no later version can add for those who have it.
+
 ## 2026-12-26: The volume and brightness keys belong to the island
 
 - **Decision:** on macOS NimbTray takes these keys with an event tap and changes the level itself. The system never sees the key, so it does not draw its own display above the island.

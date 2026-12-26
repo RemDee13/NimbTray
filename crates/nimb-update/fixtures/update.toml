@@ -1,0 +1,35 @@
+format = 1
+version = "9.0.0"
+
+[packages.macos-apple-silicon]
+file = "package.zip"
+size = 26
+system = "1.0"
+signature = """
+untrusted comment: signature from minisign secret key
+RUQY/yhvQbF2+s/NSF8X3FrRomVykiEm8zCGJ9cyv9FwCtlASyhMxljATX57+kXyGXNmsyRxzRb2bWpQBok/iu4hPs+wIg0ToA0=
+trusted comment: test
+WOTULF4BEHyhetOrI+E+FFwV6RF1Aot6bF8REN6ytYDskubdS+xMFL6frFND87W6knvbbX8+pYFm2W8EpwzcCQ==
+"""
+
+[packages.macos-intel]
+file = "package.zip"
+size = 26
+system = "1.0"
+signature = """
+untrusted comment: signature from minisign secret key
+RUQY/yhvQbF2+s/NSF8X3FrRomVykiEm8zCGJ9cyv9FwCtlASyhMxljATX57+kXyGXNmsyRxzRb2bWpQBok/iu4hPs+wIg0ToA0=
+trusted comment: test
+WOTULF4BEHyhetOrI+E+FFwV6RF1Aot6bF8REN6ytYDskubdS+xMFL6frFND87W6knvbbX8+pYFm2W8EpwzcCQ==
+"""
+
+[packages.windows-x64]
+file = "package.zip"
+size = 26
+system = "1.0"
+signature = """
+untrusted comment: signature from minisign secret key
+RUQY/yhvQbF2+s/NSF8X3FrRomVykiEm8zCGJ9cyv9FwCtlASyhMxljATX57+kXyGXNmsyRxzRb2bWpQBok/iu4hPs+wIg0ToA0=
+trusted comment: test
+WOTULF4BEHyhetOrI+E+FFwV6RF1Aot6bF8REN6ytYDskubdS+xMFL6frFND87W6knvbbX8+pYFm2W8EpwzcCQ==
+"""

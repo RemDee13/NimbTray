@@ -2,7 +2,7 @@
 
 use std::{fs, io, path::Path, rc::Rc};
 
-use nimb_core::files;
+use nimb_core::{files, version::Version};
 use nimb_ui::NewsPart;
 use slint::{ModelRc, SharedString, VecModel};
 
@@ -10,23 +10,6 @@ use slint::{ModelRc, SharedString, VecModel};
 const FILE: &str = "seen-version";
 const ENGLISH: &str = include_str!("../../../CHANGELOG.md");
 const RUSSIAN: &str = include_str!("../news/ru.md");
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Version(u32, u32, u32);
-
-impl Version {
-    pub fn current() -> Self {
-        Self::parse(env!("CARGO_PKG_VERSION")).unwrap_or(Self(0, 0, 0))
-    }
-
-    /// Knows only the three numbers. What follows a hyphen or a plus is left out.
-    fn parse(text: &str) -> Option<Self> {
-        let numbers = text.trim().split(['-', '+']).next()?;
-        let mut numbers = numbers.split('.').map(|number| number.parse().ok());
-        let version = Self(numbers.next()??, numbers.next()??, numbers.next()??);
-        numbers.next().is_none().then_some(version)
-    }
-}
 
 /// The version before this one, if the app was updated and its news has not been shown yet.
 /// After the first start there is nothing new.
@@ -39,8 +22,8 @@ pub fn updated_from(folder: &Path, current: Version) -> Option<Version> {
 }
 
 /// The news of this version will not come up by itself again.
-pub fn remember(folder: &Path, Version(major, minor, patch): Version) -> io::Result<()> {
-    files::write_atomic(&folder.join(FILE), format!("{major}.{minor}.{patch}\n").as_bytes())
+pub fn remember(folder: &Path, version: Version) -> io::Result<()> {
+    files::write_atomic(&folder.join(FILE), format!("{version}\n").as_bytes())
 }
 
 /// The news of the current version, or of all versions since the one before the update.
@@ -110,15 +93,6 @@ mod tests {
         assert_eq!(names(None, Version(0, 1, 1)), ["0.1.1"]);
         assert_eq!(names(None, Version(0, 0, 0)), ["0.2.0"]);
         assert_eq!(parse(TEXT)[0].lines, ["c", "d"]);
-    }
-
-    #[test]
-    fn versions_are_compared_as_numbers() {
-        assert!(Version::parse("0.10.0") > Version::parse("0.9.1"));
-        assert_eq!(Version::parse("1.2.3-rc.1\n"), Some(Version(1, 2, 3)));
-        for wrong in ["", "1.2", "1.2.3.4", "1.x.3", "Unreleased"] {
-            assert_eq!(Version::parse(wrong), None, "{wrong}");
-        }
     }
 
     #[test]

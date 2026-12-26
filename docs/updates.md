@@ -1,0 +1,268 @@
+# Updates
+
+**Status: built for macOS, not used in a release yet.** The code is in `crates/nimb-update`. What the maintainer has decided is under [Decisions](#decisions).
+
+NimbTray looks for a new version at most once a day and says so. One press installs it, if NimbTray came from our own DMG or installer. Homebrew, npm and Linux packages have their own way to update, so there NimbTray only shows the command.
+
+The program that replaces a version is always the **old** one. What 0.1.0 cannot do, no later version can add for the people who have it. The list for 0.1.0 is [below](#what-010-must-contain).
+
+## Who replaces what
+
+| Installed from | How NimbTray knows | A new version |
+|---|---|---|
+| DMG, macOS | `NimbTray.app` is in a folder that the user may write to, and no row below fits | NimbTray replaces itself |
+| Installer, Windows | The uninstall entry of the current user names the folder of the program | NimbTray runs the new installer. Not in 0.1.0, see [Windows](#windows) |
+| AppImage, Linux, from 0.5 | `APPIMAGE` is set and the file can be written | NimbTray replaces the file |
+| Homebrew | A folder `Caskroom/nimbtray` in `/opt/homebrew` or `/usr/local` | Shows `brew upgrade nimbtray` |
+| npm | `node_modules` is part of the path | Shows `npm install --global nimbtray@latest` |
+| `.deb` and other Linux packages, a build from source, anything unknown | None of the above | Opens the release page |
+
+The safe answer is the last row. NimbTray replaces files only where it is sure that they are its own.
+
+Two cases on macOS cannot be updated in place, and NimbTray then opens the release page:
+
+- The app was never moved out of the DMG or the downloads folder. macOS runs such a copy from a hidden read-only folder.
+- The app belongs to another user of the computer. NimbTray never asks for an administrator password.
+
+## Check
+
+- **When:** the panel opens, and the last check was more than 24 hours ago by the wall clock. A check that failed counts too. "Check for updates" in the menu asks at once.
+- **No timer and no resident updater.** Somebody who never opens the panel does not need the news.
+- **How:** the `curl` that macOS and Windows include, started once and stopped after 20 seconds at most. Only `https`, also after a redirect, and never more than 64 KB.
+- **What it asks for:** `https://github.com/RemDee13/NimbTray/releases/latest/download/update.toml`. GitHub leads this address to the newest published release. Drafts and [prereleases do not count](https://docs.github.com/en/rest/releases/releases).
+- **Cost:** 0.3 to 0.9 s and 4.7 MB of memory for the helper, measured on 2026-12-26 with a file of 2 KB in another project's release.
+
+`curl` starts with `-q` and without the user's environment, so a personal `.curlrc` cannot change the request. The price: a proxy from the system settings is not used. Where a proxy is required, the check fails and the release page is the way.
+
+### Why this and not something else
+
+| Option | Verdict |
+|---|---|
+| A small file in the release | **Chosen.** We can sign it, and nobody needs a server |
+| GitHub Releases API | Its answer cannot carry our signature, and it allows [60 requests an hour](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) for everybody behind one address |
+| `curl` of the system | **Chosen.** Sends three headers that we can name, works alike on both systems, and no network code stays in our memory |
+| Network classes of the system | Would follow the proxy settings, but add the language and the system version to a request unless every header is replaced, and need separate code per system |
+| An HTTP crate | Large, and a new dependency for one request a day |
+| Sparkle and similar frameworks | One system each, a framework inside the app, and an installer of their own. Too much for a file that is swapped |
+
+## What goes out
+
+A check sends the address of the file, `User-Agent: NimbTray`, `Accept: */*`, and nothing else. No version, no system, no language, no number that identifies anyone. Cookies that GitHub sets are dropped.
+
+- **GitHub** and its download server `release-assets.githubusercontent.com` see the IP address and the time, like with every download. We cannot see either.
+- **Everybody** can see how often a file of a release was downloaded, because GitHub counts it publicly. This is only a total.
+- **Installing** asks for one more file. Its name contains the system and the processor type.
+
+## The file `update.toml`
+
+```toml
+format = 1
+version = "0.1.1"
+
+[packages.macos-apple-silicon]
+file = "NimbTray-0.1.1-macos-apple-silicon.zip"
+size = 9000000
+system = "14.0"
+signature = """
+(minisign signature of the package)
+"""
+```
+
+- **Packages** have the names `macos-apple-silicon`, `macos-intel` and `windows-x64`. Every program knows only its own name and takes the file name from here, so files can be renamed or merged into a universal one later.
+- **`system`** is the oldest version of macOS or Windows that can run the package. On an older one the update is not offered.
+- **The address** is built by the program: our repository, the version, the file name. The file cannot send it anywhere else, and a file name with a slash is refused.
+- **macOS takes the zip,** not the DMG. It needs no mounting. Every release therefore has both.
+- **Unknown fields** are skipped. A higher `format` means: open the release page.
+
+## Signature
+
+An ad hoc signature on macOS and an unsigned program on Windows prove nothing about the author. So everything hangs on our own signature:
+
+1. `update.toml.minisig` holds the signature of `update.toml`. It is downloaded only when `update.toml` differs from the last one that was accepted.
+2. The signature is checked with a public key inside the program, **before the file is read**.
+3. The version must be higher than the running one. An old release with a valid signature therefore cannot come back.
+4. The package is downloaded into our private data folder, at most as large as `size` says, and its own signature is checked **before it is unpacked**.
+5. Any doubt stops the update and deletes the download. There is no "install anyway".
+
+**Format:** [minisign](https://jedisct1.github.io/minisign/) with Ed25519 keys, which its current version makes only with `-E`. Anybody can check `update.toml` by hand with the same tool.
+
+**Two keys are built in,** a working one and a spare one that has never been used. Both are made once, before 0.1.0, with the commands [below](#making-the-keys). If the working key is lost or stolen, the next version is signed with the spare one and brings a new pair. With one key, losing it would cut off every installed copy.
+
+**The private keys never go to GitHub.** The maintainer signs a draft on their own computer. Somebody who takes over the GitHub account or a workflow can then still not reach installed copies.
+
+### What it does not cover
+
+- **First downloads.** Whoever controls the GitHub account can put a false DMG on the release page. Only installed copies check signatures.
+- **Hidden versions.** Somebody who can disturb the connection can keep the news away. The program cannot tell this from a quiet month.
+- **Programs that already run as the user.** They can replace NimbTray without any update.
+
+## Installing on macOS
+
+1. Unpack into the hidden folder `.NimbTray-update` beside the app, because only then can the two trade places in one step.
+2. Look at the new app: signature intact and our bundle identifier. Start it once with `--version`, which shows that it runs on this system at all and is the version that `update.toml` names.
+3. Close the panel, stop all modules and give the lock file back.
+4. Swap the two apps with one system call, `renamex_np` with `RENAME_SWAP`. There is no moment without an app, and no file of the running program is overwritten.
+5. Let the system start the new app with `--after-update`. The old process waits, without a window.
+6. The new version writes the file `update-handover` into the data folder: its process number and `started` as the very first thing, then its number and `running` once its island is on the screen, the event loop runs and the modules are started. The old process sees it, deletes the old app and ends.
+7. **No sign after 30 seconds,** or the new process has ended: the old process stops the new one, swaps the apps back and starts the old app again. This version is not installed by itself any more, only after a press.
+
+Until the sign is written, the new version gives no stored file a new form. Otherwise the old version could not read its own data after a rollback. What is new is shown only after the sign.
+
+The rollback covers the first start after an update. A version that breaks a day later is replaced by the next version or by hand.
+
+A running countdown and keep awake end with the restart. An automatic installation therefore waits for a closed panel without either of them.
+
+### Tried on 2026-12-26
+
+A test app of a few kilobytes, ad hoc signed with the hardened runtime, on macOS 27.2.1 with Apple silicon, in a temporary folder:
+
+- A script fetched the new version with `curl` and unpacked it. The app then swapped itself for it, started it and saw its sign. macOS blocked nothing, and the signature was still intact after the swap.
+- With a new version that ended at once, `open` still reported success. Only the missing sign gave it away, and the swap back worked.
+
+Then with NimbTray itself, two builds that differ only in the version, in a temporary folder and with a server on the same computer:
+
+| The new version | What happened |
+|---|---|
+| Works | Found, downloaded, checked, swapped and running 4 s after the start of the old one. The old process ended, and nothing was left over |
+| Ends at once | After 30 s the old version was back and running. It remembered the version that failed |
+| Hangs | After 30 s the old version stopped it and was back |
+
+The signature of the app was intact in all three cases.
+
+**Not tried:** the folder `/Applications`, and an app that was downloaded with a browser and allowed by hand. Since macOS 13 the system guards apps against changes by programs of other developers. Apple says that apps [of the same team](https://developer.apple.com/videos/play/wwdc2022/10096/) may update each other, and says nothing about apps without a team, which ours is. If macOS refuses the swap, nothing has changed yet, and NimbTray opens the release page.
+
+## What an ad hoc signed app loses
+
+| | After an update |
+|---|---|
+| **Granted permissions** | **Lost.** For macOS every ad hoc build is a different program: its identity is the hash of that one build. In our trial with the microphone, macOS treated the new version as one that had never asked. Other permissions follow [the same rule](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements), but we have not tried each of them |
+| Which ones this means | In 0.1.0 "Paste from Other Apps", for the clipboard history. Later also Accessibility, Screen Recording, audio and others from the [list](privacy.md#why-macos-may-ask) |
+| **Quarantine** | Not there. Browsers mark downloads, `curl` does not. The new version starts without another "Open Anyway" |
+| What that means | macOS does not ask about the new version. Our signature is the only check, so it must never be skipped |
+| Settings, history, shelf, notes | Stay. They are in the data folder, not in the app |
+| Launch at login, notifications | Unknown. Both have to be tried with a package when they exist |
+
+**With Homebrew it is worse.** Homebrew marks downloads like a browser. It carries the user's approval over to a new version only if the identity is the same, which we read in the source of Homebrew 7.0.21. With ad hoc signatures it never is, so macOS will probably block NimbTray after every `brew upgrade` until the user allows it again.
+
+**The way out is a certificate that we make ourselves.** It is free. The identity is then our identifier plus this certificate, and stays the same in every version. It does not replace notarization: the first start still needs "Open Anyway". If it came only after 0.1.0, everybody would lose the permissions once more at that update.
+
+Tried on 2026-12-26 with a throwaway certificate, which is deleted again:
+
+- Two different builds had the same identity, and the second one met the identity of the first. A copy with the same identifier but another signature did not.
+- macOS did not have to trust the certificate for signing.
+- The system Perl loads a library signed this way, as it does today with an ad hoc signature. Our media helper depends on that. We tried a small library, not the helper itself.
+- **Granted permissions survive.** The user allowed the microphone for the first version of a test app. The second version had it without a question. The same test with ad hoc signatures lost it.
+
+We do not use the shortcut of an ad hoc signature with a fixed identity that names only our identifier. It would keep the permissions too, but any program could call itself the same and receive them.
+
+## Windows
+
+Nobody has run NimbTray on Windows. Therefore **0.1.0 only says that there is a new version and opens the release page** there. The new installer replaces the old version, because both have the same application identifier. The code below is switched on after a tester has seen it work.
+
+1. Rename the running `NimbTray.exe` to `NimbTray.old.exe`. Windows allows this for a running program, but not overwriting it.
+2. Run the new installer silently, for the current user and without administrator rights. It writes the program, the Start menu entry and the version in the list of installed apps.
+3. Start the new version and wait for its sign, as on macOS. The new version deletes the old file.
+4. If the installer reports an error or no sign comes, rename the old file back. The list of installed apps then shows the wrong version until the next update.
+
+- **SmartScreen** looks at files that a browser has marked. `curl` does not mark them, so we expect no warning.
+- **Smart App Control** also judges [unmarked programs](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/overview) and may block an unsigned one. The old version then comes back.
+
+## Linux, from 0.5
+
+An AppImage is one file: write the new one beside it, rename it over the old one, start it and wait for the sign, with the old file kept until then. `curl` is not part of every distribution, so the way to download is decided together with the package. A `.deb` is left to the package manager.
+
+## Settings and interface
+
+| | |
+|---|---|
+| **Check for updates** | Switch in General, on. When it is off, NimbTray asks GitHub only after a press on the menu entry |
+| **Install by itself** | Switch in General, off. Shown only where NimbTray can replace itself |
+| New version | One line in General: "New version 0.1.1" with "Install", or the command with a copy button. The menu has "Update to 0.1.1". The island shows nothing |
+| Problems | "No answer from GitHub", "The update is not genuine", "Could not be installed", each with a button for the release page |
+
+The time of the last check, the version that did not start, and the last accepted `update.toml` are kept in `updates.toml` in the data folder.
+
+## What 0.1.0 must contain
+
+Without these, 0.1.0 cannot get to 0.1.1 by itself:
+
+- [x] Both public keys. They cannot be added later.
+- [x] Check, signature, comparison of versions, and the notice.
+- [x] macOS: replace, wait for the sign, roll back.
+- [x] `--version` and `--after-update`. **Every later version has to understand both** and write the same sign, because the old version starts it.
+- [ ] In the release: `update.toml`, `update.toml.minisig`, and the zip files beside the DMG.
+- [ ] Names that never change: the repository, `update.toml`, the package names, the bundle identifier `io.github.remdee13.nimbtray`, the application identifier of the Windows installer.
+- [x] The lock is given back before the new version starts.
+- [ ] The Windows installer runs silently and does not refuse because NimbTray is running.
+
+Good to have in 0.1.0, because older versions cannot be repaired afterwards:
+
+- [x] **Settings from a newer version.** One unknown value, such as a new theme, costs only that value. The file is kept as `settings.toml.bak`.
+- [ ] **A stable identity on macOS,** see [decision 2](#decisions).
+
+If time runs short, the first two points and the release files are the part that cannot wait. 0.1.0 then opens the release page, and people replace the app once by hand.
+
+### Tests before 0.1.0
+
+- Wrong signature, cut-off file, unknown key, older version, same version, too large file, foreign file name: nothing is replaced. These run on every system, with files that were signed once by a key that is deleted.
+- A real package updates to a higher test version from a server on the same computer. Only a build with `NIMBTRAY_TRIAL_UPDATES` uses another address and key, and `cargo xtask package` removes this variable. The option `--update` presses the button.
+- The same with a version that ends at once, and with one that hangs.
+- The app in `/Applications`, downloaded with a browser and allowed by hand.
+- Clipboard permission before and after the update.
+
+## Steps of a release
+
+These come on top of the steps in [Releasing](releasing.md#steps). Only the maintainer can do 2 and 3.
+
+1. The workflow builds the packages into a draft release.
+2. Download the draft, install from it, then sign: `cargo xtask sign` lets minisign sign every package, writes `update.toml` and has it signed too. Minisign asks twice for the password of the key.
+3. Upload `update.toml` and `update.toml.minisig` to the draft, then publish. From this moment installed copies see the version.
+4. Update npm and the Homebrew tap right after, because their users see the notice at the same time.
+
+A bad release is not taken back, because copies that have it do not go down again. Publish a higher version.
+
+## Making the keys
+
+Once, by the maintainer, on their own Mac. Minisign asks for a password for each key. Nobody else needs these files or passwords.
+
+```sh
+brew install minisign
+minisign -G -E -p ~/NimbTray-keys/update.pub -s ~/NimbTray-keys/update.key
+minisign -G -E -p ~/NimbTray-keys/spare.pub -s ~/NimbTray-keys/spare.key
+```
+
+- The two `.pub` files are public and go into the program. Made on 2026-12-26:
+  - working key: `RWQOntxP+rwt0sCneIN+BRUFMWMWA4mbhP4LbgUnh1Q+/XoF8riW93tJ`
+  - spare key: `RWTINrTqbwh815Jmy9ntEYfggXaGBcILMptfq8zS90ReWBV0XTyH9Yxq`
+- `update.key` stays on this Mac, with a copy in the password manager. `spare.key` goes to another place, for example a USB stick, and is then deleted from the Mac.
+- A lost password cannot be recovered. That is what the spare key is for.
+
+### The macOS certificate
+
+Made on 2026-12-26, valid until 2046-12-21. It is not in the repository. The file and its password are with the maintainer and become two secrets of the GitHub repository together with the release workflow. Everybody can compare the certificate of a downloaded app with this SHA-256 fingerprint:
+
+```text
+DF:33:B7:55:E0:C3:8B:41:2B:69:3A:4B:95:17:84:70:65:66:28:E6:0D:45:1F:BC:77:59:6F:91:CC:9B:93:FB
+```
+
+It must not be replaced without need: a new certificate is a new identity, and everybody loses the granted permissions once.
+
+## Decisions
+
+Made by the maintainer on 2026-12-26:
+
+1. **Two key pairs for updates,** made by the maintainer, protected by passwords, never on GitHub.
+2. **Our own certificate for the macOS app,** from 0.1.0 on. The trial has shown that granted permissions survive. It has to be a secret of the GitHub repository, because packages are built there. Somebody who steals it could imitate our identity towards macOS, but could not sign updates.
+3. **`minisign-verify` as a new dependency,** in the fixed version 0.3.2. The other way was the cryptography of each system: separate unsafe code for every system, and on Windows nobody could try it.
+4. **The check is on from the start,** with a switch. A check that is off reaches almost nobody, also when there is a security hole. "Install by itself" is off.
+5. **Windows does not replace itself in 0.1.0,** until a tester has seen it work.
+6. **[Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) on GitHub.** Files and tag of a published release can no longer be exchanged, also not by somebody who has taken over the account. The text of a release stays editable. The price: a wrong file cannot be corrected, only a higher version helps. Every file must therefore be in the draft before it is published.
+
+### What we checked in `minisign-verify` 0.3.2
+
+Read on 2026-12-26, before adding it:
+
+- The download has the checksum of the crates.io index. MIT, no dependencies, no build script, no unsafe code, no network.
+- The code for Ed25519, BLAKE2b and SHA-512 is unchanged since 0.2.5. Only small helpers were rewritten, which removed the last unsafe code. Version 0.3 also added a second kind of signature, which we do not use.
+- `verify` gets `false` as its last argument, so signatures of the old form are refused.
+- We read how signatures are parsed and checked, but not the arithmetic of the curve line by line. This is not an audit by specialists.

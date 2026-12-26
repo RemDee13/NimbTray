@@ -28,6 +28,7 @@ pub struct Settings {
     pub awake: Awake,
     pub timer: TimerSettings,
     pub notices: Notices,
+    pub updates: Updates,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -275,6 +276,22 @@ impl Default for TimerSettings {
     }
 }
 
+/// Looking for new versions of NimbTray.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Updates {
+    /// Ask GitHub once a day.
+    pub check: bool,
+    /// Install a new version without a press.
+    pub install: bool,
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Self { check: true, install: false }
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -291,6 +308,7 @@ impl Default for Settings {
             awake: Awake::default(),
             timer: TimerSettings::default(),
             notices: Notices::default(),
+            updates: Updates::default(),
         }
     }
 }
@@ -298,7 +316,9 @@ impl Default for Settings {
 impl Settings {
     /// Reads the settings from `folder`. A missing file gives the defaults.
     ///
-    /// A damaged file is kept as `settings.toml.bak`, so nothing the user wrote is lost.
+    /// Values that this version does not know, such as a theme of a later one, are replaced by the
+    /// defaults. Such a file and a damaged one are kept as `settings.toml.bak`, so nothing the user
+    /// wrote is lost.
     pub fn load(folder: &Path) -> io::Result<Self> {
         let path = folder.join(FILE_NAME);
         let text = match fs::read_to_string(&path) {
@@ -310,9 +330,31 @@ impl Settings {
             Ok(settings) => Ok(settings),
             Err(_) => {
                 fs::rename(&path, path.with_extension("toml.bak"))?;
-                Ok(Self::default())
+                Ok(toml::from_str(&text).map(Self::salvage).unwrap_or_default())
             }
         }
+    }
+
+    /// Takes over every value that fits.
+    fn salvage(table: toml::Table) -> Self {
+        let mut known = toml::Table::new();
+        let fits = |table: &toml::Table| table.clone().try_into::<Self>().is_ok();
+        for (name, value) in table {
+            let toml::Value::Table(part) = value else {
+                let one = toml::Table::from_iter([(name, value)]);
+                if fits(&one) {
+                    known.extend(one);
+                }
+                continue;
+            };
+            let part = part.into_iter().filter(|(field, value)| {
+                let one = toml::Table::from_iter([(field.clone(), value.clone())]);
+                fits(&toml::Table::from_iter([(name.clone(), one.into())]))
+            });
+            let part: toml::Table = part.collect();
+            known.insert(name, part.into());
+        }
+        known.try_into().unwrap_or_default()
     }
 
     /// Writes to a temporary file first, so a crash cannot leave half a file.
@@ -419,6 +461,7 @@ mod tests {
                 timer: false,
                 ..Default::default()
             },
+            updates: Updates { check: false, install: true },
             ..Default::default()
         };
         settings.save(&folder).unwrap();
@@ -444,6 +487,27 @@ mod tests {
         assert_eq!(settings.awake, Awake { display_off: false, stop_below: 20 });
         assert_eq!(settings.timer, TimerSettings::default());
         assert!(settings.timer.sound);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn values_of_a_later_version_cost_only_themselves() {
+        let folder = folder("later");
+        fs::create_dir_all(&folder).unwrap();
+        let text = "theme = \"rainbow\"\nstyle = \"wide\"\nfuture = 1\n\
+                    [island]\nmusic = false\nleft = \"weather\"\nspot = \"left\"\n\
+                    [timer]\nfocus = -1\nsessions = 2\n[limits]\ngauge = \"rings\"\n";
+        fs::write(folder.join(FILE_NAME), text).unwrap();
+        let settings = Settings::load(&folder).unwrap();
+        let expected = Settings {
+            style: ShellStyle::Wide,
+            island: Island { music: false, spot: Spot::Left, ..Default::default() },
+            timer: TimerSettings { sessions: 2, ..Default::default() },
+            limits: Limits { gauge: Gauge::Rings, ..Default::default() },
+            ..Default::default()
+        };
+        assert_eq!(settings, expected);
+        assert_eq!(fs::read_to_string(folder.join("settings.toml.bak")).unwrap(), text);
         fs::remove_dir_all(folder).unwrap();
     }
 

@@ -4,21 +4,23 @@ Thank you for trying it. So far nobody has run NimbTray on a real Windows comput
 
 ## 1. Download
 
-Take the file `NimbTray-<version>-windows-x64.zip` from one of these places:
+There are two files: the installer `NimbTray-<version>-windows-x64-setup.exe` and the archive `NimbTray-<version>-windows-x64.zip`, which needs no installation. Please try the installer, and the archive if the installer does not work. Both are in the same places:
 
 - **A test build:** open [Packages](https://github.com/RemDee13/NimbTray/actions/workflows/packages.yml), then the newest run with a green mark, and scroll down to **Artifacts**. GitHub shows downloads there only to people who are signed in. Files are deleted after 30 days.
 - **From the maintainer,** if you have no GitHub account.
 - **A release,** once there is one, on the [releases page](https://github.com/RemDee13/NimbTray/releases).
 
-The file with the same name and `.sha256` at the end holds the checksum. To compare it, open the folder in Terminal and run this command:
+The file `SHA256SUMS`, in a test build `SHA256SUMS-windows.txt`, holds the checksums. To compare them, open the folder in Terminal and run this command:
 
 ```powershell
-Get-FileHash .\NimbTray-*-windows-x64.zip
+Get-FileHash .\NimbTray-*-windows-x64*
 ```
 
 ## 2. Start
 
-Right-click the archive, choose **Extract All**, and start `NimbTray.exe` in the new folder. There is no installer.
+**Installer:** start it. It installs NimbTray only for you, must not ask for administrator rights, and offers to start NimbTray at the end. Later you find NimbTray in the Start menu.
+
+**Archive:** right-click it, choose **Extract All**, and start `NimbTray.exe` in the new folder.
 
 The program is not signed, because a certificate costs money. Windows may therefore warn you:
 
@@ -43,6 +45,8 @@ Start-Process .\NimbTray.exe -RedirectStandardError error.txt -Wait
 
 Go through the [checklist](testing.md#windows-checklist-for-external-testers). Skip what your computer does not have, such as a second display.
 
+With the installer, please also try: start it again while NimbTray runs. NimbTray should close, and your settings should still be there afterwards.
+
 ## 4. Send back
 
 1. Name of the downloaded file and the number of the run, such as `#12`.
@@ -55,4 +59,6 @@ Hide private content in screenshots first: clipboard entries, notes, names of fi
 
 ## 5. Remove
 
-Quit NimbTray and delete the extracted folder. Settings are in `%APPDATA%\NimbTray`, clipboard history, shelf and notes in `%LOCALAPPDATA%\NimbTray`. Delete both folders if you do not need them.
+**Installed:** Settings → Apps → Installed apps → NimbTray → **Uninstall**. It asks whether to delete your settings and history as well. Tell us whether both answers did what they said.
+
+**Archive:** quit NimbTray and delete the extracted folder. Settings are in `%APPDATA%\NimbTray`, clipboard history, shelf and notes in `%LOCALAPPDATA%\NimbTray`. Delete both folders if you do not need them.

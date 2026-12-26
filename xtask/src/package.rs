@@ -11,18 +11,22 @@ use crate::{Result, output, root, run, third_party};
 
 /// The same prefix as our mark on the clipboard. macOS ties granted permissions to this name.
 const BUNDLE_ID: &str = "io.github.remdee13.nimbtray";
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// See "Supported systems" in docs/stack.md.
-const MACOS_MINIMUM: &str = "14.0";
+pub const MACOS_MINIMUM: &str = "14.0";
+pub const WINDOWS_MINIMUM: &str = "10.0.19045";
 /// The release blocker in docs/performance.md.
 const LARGEST_MB: f64 = 30.0;
+/// The parts of the application bundle that hold machine code, from the inside out.
+pub const PROGRAMS: [&str; 2] =
+    ["Contents/Frameworks/libnimb_media_helper.dylib", "Contents/MacOS/nimbtray"];
 /// What a built program shows instead of the folder of the repository.
 const PROJECT: &str = "/nimbtray";
 
 pub struct Package {
     pub target: &'static str,
     pub system: &'static str,
-    name: &'static str,
+    pub name: &'static str,
 }
 
 pub const PACKAGES: &[Package] = &[
@@ -53,24 +57,30 @@ pub fn build(target: Option<&str>) -> Result<()> {
         bundle(&built, &folder.join("NimbTray.app"))?;
     } else {
         fs::copy(built.join("nimbtray.exe"), folder.join("NimbTray.exe"))?;
+        // With an extension, a double click opens it.
+        fs::copy(root().join("LICENSE"), folder.join("LICENSE.txt"))?;
+        fs::copy(root().join(third_party::FILE), folder.join(third_party::FILE))?;
     }
-    // With an extension, a double click opens it on Windows.
-    fs::copy(root().join("LICENSE"), folder.join("LICENSE.txt"))?;
-    fs::copy(root().join(third_party::FILE), folder.join(third_party::FILE))?;
     let home = env::home_dir().ok_or("no home folder")?;
     let user = env::var(if cfg!(windows) { "USERNAME" } else { "USER" }).ok();
     refuse_traces(&folder, &traces(&home, root(), user.as_deref()))?;
 
     let archive = format!("{name}.zip");
     pack(&dist, &name, &archive)?;
-    let size = fs::metadata(dist.join(&archive))?.len() as f64 / 1e6;
+    finish(&dist.join(archive))
+}
+
+/// Checks the size of a file that people download, and writes its checksum beside it.
+pub fn finish(file: &Path) -> Result<()> {
+    let name = file.file_name().and_then(|name| name.to_str()).ok_or("the file has no name")?;
+    let size = fs::metadata(file)?.len() as f64 / 1e6;
     if size > LARGEST_MB {
-        return Err(format!("{archive} has {size:.1} MB, the limit is {LARGEST_MB} MB").into());
+        return Err(format!("{name} has {size:.1} MB, the limit is {LARGEST_MB} MB").into());
     }
-    let hash = sha256(&dist.join(&archive))?;
+    let hash = sha256(file)?;
     // The format of `shasum -c`.
-    fs::write(dist.join(format!("{archive}.sha256")), format!("{hash}  {archive}\n"))?;
-    println!("dist/{archive}, {size:.1} MB\nSHA-256 {hash}");
+    fs::write(file.with_file_name(format!("{name}.sha256")), format!("{hash}  {name}\n"))?;
+    println!("dist/{name}, {size:.1} MB\nSHA-256 {hash}");
     Ok(())
 }
 
@@ -93,7 +103,9 @@ fn compile(package: &Package) -> Result<()> {
         .arg(root().join("target"))
         .current_dir(root())
         .env("CARGO_ENCODED_RUSTFLAGS", flags.join("\x1f"))
-        .env("MACOSX_DEPLOYMENT_TARGET", MACOS_MINIMUM);
+        .env("MACOSX_DEPLOYMENT_TARGET", MACOS_MINIMUM)
+        // It would make the program take updates from somewhere else, see crates/nimb-update.
+        .env_remove("NIMBTRAY_TRIAL_UPDATES");
     run(&mut cargo)
 }
 
@@ -153,20 +165,35 @@ fn find_trace(contents: &[u8], traces: &[Vec<u8>]) -> Option<String> {
     })
 }
 
-/// Makes the application bundle. Its signature names nobody, it only lets macOS notice damage.
+/// Makes the application bundle. The licences are inside, because people keep only this part.
 fn bundle(built: &Path, app: &Path) -> Result<()> {
     let contents = app.join("Contents");
-    let helper = contents.join("Frameworks/libnimb_media_helper.dylib");
-    for folder in ["MacOS", "Frameworks"] {
+    for folder in ["MacOS", "Frameworks", "Resources"] {
         fs::create_dir_all(contents.join(folder))?;
     }
     fs::write(contents.join("Info.plist"), info_plist())?;
-    fs::copy(built.join("nimbtray"), contents.join("MacOS/nimbtray"))?;
-    fs::copy(built.join("libnimb_media_helper.dylib"), &helper)?;
+    for program in PROGRAMS {
+        let name = Path::new(program).file_name().ok_or("the program has no name")?;
+        fs::copy(built.join(name), app.join(program))?;
+    }
+    let resources = contents.join("Resources");
+    fs::copy(root().join("assets/icon/nimbtray.icns"), resources.join("NimbTray.icns"))?;
+    fs::copy(root().join("LICENSE"), resources.join("LICENSE.txt"))?;
+    fs::copy(root().join(third_party::FILE), resources.join(third_party::FILE))?;
+    sign(app)
+}
+
+/// Signs the bundle again after a change.
+///
+/// Releases are signed with the certificate of the project, whose name or hash is in
+/// `NIMBTRAY_SIGN_AS`. macOS then sees every version as the same program and keeps the permissions
+/// that the user granted. Without it the signature names nobody and only shows damage.
+pub fn sign(app: &Path) -> Result<()> {
+    let identity = env::var("NIMBTRAY_SIGN_AS").unwrap_or_else(|_| "-".into());
     // From the inside out, because the signature of the bundle covers the one of the helper. With
     // the hardened runtime macOS refuses to load foreign code into the program.
-    for part in [&helper, app] {
-        let options = ["--force", "--options", "runtime", "--sign", "-"];
+    for part in [app.join(PROGRAMS[0]), app.to_owned()] {
+        let options = ["--force", "--options", "runtime", "--timestamp=none", "--sign", &identity];
         run(Command::new("codesign").args(options).arg(part))?;
     }
     run(Command::new("codesign").args(["--verify", "--deep", "--strict"]).arg(app))
@@ -182,6 +209,8 @@ fn info_plist() -> String {
 	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>nimbtray</string>
+	<key>CFBundleIconFile</key>
+	<string>NimbTray</string>
 	<key>CFBundleIdentifier</key>
 	<string>{BUNDLE_ID}</string>
 	<key>CFBundleInfoDictionaryVersion</key>

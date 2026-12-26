@@ -7,3 +7,4 @@ pub mod notice;
 pub mod settings;
 pub mod support;
 pub mod theme;
+pub mod version;

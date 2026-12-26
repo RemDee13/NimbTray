@@ -12,22 +12,26 @@ use nimb_core::{
     layout::{self, Display, Placement, Rect, ShellStyle, place},
     notice::Stage,
     settings::{Language, Settings, Spot, Trigger},
+    version::Version,
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, QuietWatch};
 use nimb_ui::{
     Clips, Countdown, Limits, Options as SettingsOptions, PageKind, Panel, Rest,
     Settings as SettingsWindow, Shelf, SlotKind, Theme, Tray, Typing,
 };
+use nimb_update::handover;
 use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 
 use crate::{
+    countdown::State,
     demo,
     modules::{self, Modules},
-    news::{self, Version},
+    news,
     notices::Notices,
     options::Options,
     settings_window::{self, gauge_kind, theme_kind},
     tray,
+    updates::Updates,
 };
 
 const OPEN_DELAY: Duration = Duration::from_millis(80);
@@ -53,6 +57,7 @@ pub struct Controller {
     settings: RefCell<Settings>,
     settings_window: RefCell<Option<SettingsWindow>>,
     tray: RefCell<Option<Tray>>,
+    updates: Updates,
     data_dir: Option<PathBuf>,
     /// The version before an update whose news has not been shown yet.
     updated_from: Cell<Option<Version>>,
@@ -103,6 +108,8 @@ impl Controller {
         let panel = Panel::new()?;
         let rest = Rest::new()?;
         let (folder, board) = (options.content_dir.clone(), options.board.clone());
+        let update_folder = options.data_dir.clone().filter(|_| !options.demo);
+        let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
             modules: Modules::new(&panel, &rest, folder, board),
             notices: Notices::new(&panel, options.shift, {
@@ -114,6 +121,7 @@ impl Controller {
             settings: RefCell::new(settings),
             settings_window: RefCell::default(),
             tray: RefCell::default(),
+            updates,
             data_dir: options.data_dir.clone(),
             updated_from: Cell::default(),
             quiet: RefCell::default(),
@@ -138,16 +146,27 @@ impl Controller {
         this.panel.set_page(options.page);
         this.connect();
         this.modules.connect_notices(&this.notices);
+        let weak = Rc::downgrade(&this);
+        this.updates.connect(move || with(&weak, Self::follow_updates));
         this.apply_settings();
         this.rest.show()?;
         let weak = Rc::downgrade(&this);
         let samples = options.notices.clone();
+        let update = options.update;
+        let waiting = options.data_dir.clone().filter(|_| options.after_update);
         Timer::single_shot(MODULE_DELAY, move || {
             with(&weak, |this| {
                 this.apply_modules();
                 this.fit_tray();
+                // Everything runs. From now on the old version does not come back any more.
+                if let Some(folder) = &waiting {
+                    modules::report("answer the old version", handover::confirm(folder));
+                }
                 this.look_for_news();
                 samples.iter().for_each(|source| this.notices.show(demo::notice(*source)));
+                if update {
+                    this.updates.check_and_install();
+                }
             });
         });
         if options.open || options.keep_open {
@@ -469,6 +488,8 @@ impl Controller {
             self.fit_rest();
             if !self.demo {
                 self.modules.show_page(true);
+                self.updates.look();
+                self.show_updates();
             }
             self.place_panel();
             if let Err(error) = self.panel.show() {
@@ -504,6 +525,7 @@ impl Controller {
         // Hiding a window that is already hidden is harmless.
         let _ = self.panel.hide();
         self.typing.set(false);
+        self.install_update();
         if !self.demo {
             self.modules.show_page(false);
         }
@@ -632,6 +654,7 @@ impl Controller {
                 Ok(window) => {
                     settings_window::show(&window, &self.settings.borrow(), self.history_length());
                     self.fill_news(&window);
+                    self.updates.show(&window);
                     window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
                     *slot = Some(window);
                 }
@@ -701,6 +724,59 @@ impl Controller {
         self.modules.follow_keys();
     }
 
+    pub fn updates(&self) -> &Updates {
+        &self.updates
+    }
+
+    /// The user has pressed something about a new version, or a thread has a result.
+    pub fn follow_updates(self: &Rc<Self>) {
+        self.updates.follow();
+        self.show_updates();
+        self.install_update();
+    }
+
+    fn show_updates(&self) {
+        if let Some(window) = &*self.settings_window.borrow() {
+            self.updates.show(window);
+        }
+        if let Some(tray) = &*self.tray.borrow() {
+            self.updates.show_in_menu(tray);
+        }
+    }
+
+    fn update_from_menu(self: &Rc<Self>) {
+        if self.updates.has_news() && self.updates.is_replaceable() {
+            self.updates.install();
+        } else {
+            if !self.updates.has_news() {
+                self.updates.check();
+            }
+            self.open_settings(Some(settings_window::GENERAL_PAGE));
+        }
+        self.follow_updates();
+    }
+
+    /// Ends this version if a new one is ready to take its place, see `main`.
+    fn install_update(&self) {
+        let disturbs = self.open.get()
+            || self.settings_window.borrow().is_some()
+            || self.modules.countdown.state() != State::Idle
+            || self.modules.awake.is_on();
+        if self.updates.hand_over(disturbs) {
+            // Fails only when no event loop is running, and then there is nothing to stop.
+            let _ = slint::quit_event_loop();
+        }
+    }
+
+    /// Nothing of this version stays on the screen while the new one starts.
+    pub fn hide(&self) {
+        self.tray.take();
+        // Hiding a window that is already hidden is harmless.
+        let _ = self.settings_window.take().map(|window| window.hide());
+        let _ = self.panel.hide();
+        let _ = self.rest.hide();
+    }
+
     /// Puts the icon into the bar or takes it away.
     fn fit_tray(self: &Rc<Self>) {
         let settings = self.settings.borrow();
@@ -713,6 +789,7 @@ impl Controller {
         }
         if let Some(tray) = &*slot {
             tray.set_awake_available(self.modules.awake.is_available());
+            self.updates.show_in_menu(tray);
         }
     }
 
@@ -736,6 +813,7 @@ impl Controller {
         }));
         tray.on_toggle_awake(on(|this| this.modules.awake.toggle()));
         tray.on_open_settings(on(|this| this.open_settings(None)));
+        tray.on_update(on(Self::update_from_menu));
         tray.on_quit(|| {
             // Fails only when no event loop is running, and then there is nothing to stop.
             let _ = slint::quit_event_loop();
@@ -773,6 +851,8 @@ impl Controller {
             return;
         }
         self.modules.apply(&settings);
+        self.updates.apply(settings.updates);
+        self.show_updates();
         for window in [self.rest.window(), self.panel.window()] {
             nimb_shell::accept_drags(window, settings.modules.shelf);
         }

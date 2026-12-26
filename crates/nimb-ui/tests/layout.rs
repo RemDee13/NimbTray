@@ -16,8 +16,8 @@ use nimb_ui::{
     Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
     CountdownPhase, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, NewsPart,
     Notes, Options, PageKind, Panel, Pressure, Readouts, ServiceBrief, ServiceCard, ServiceKind,
-    Settings, Shelf, ShelfItem, StyleKind, System, Theme, ThemeKind, Usage, UsageBar, UsageDay,
-    UsagePart, UsageWork,
+    Settings, Shelf, ShelfItem, StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage,
+    UsageBar, UsageDay, UsagePart, UsageWork,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -744,6 +744,12 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     options.set_island_movable(true);
     options.set_island_spot(3);
     options.set_tray_available(true);
+    // Never together, but each has to fit.
+    let updates = settings.global::<Updates>();
+    updates.set_replaceable(true);
+    updates.set_state(UpdateState::Available);
+    updates.set_version("10.20.30".into());
+    updates.set_command("npm install --global nimbtray@latest".into());
     settings.global::<AwakeOptions>().set_battery(true);
     let (width, height) = (640.0, 576.0);
     for language in LANGUAGES {

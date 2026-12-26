@@ -795,3 +795,45 @@ msgstr "Угостить автора кофе"
 
 msgid "New in {}"
 msgstr "Новое в версии {}"
+
+msgid "Check for updates"
+msgstr "Искать обновления"
+
+msgid "Install by itself"
+msgstr "Устанавливать автоматически"
+
+msgid "New version {}"
+msgstr "Новая версия {}"
+
+msgid "Checking…"
+msgstr "Проверяю…"
+
+msgid "Installing {}…"
+msgstr "Устанавливаю {}…"
+
+msgid "No answer from GitHub"
+msgstr "GitHub не отвечает"
+
+msgid "The update is not genuine"
+msgstr "Подпись обновления не наша"
+
+msgid "Could not be installed"
+msgstr "Не удалось установить"
+
+msgid "NimbTray {} is the newest version"
+msgstr "NimbTray {} – последняя версия"
+
+msgid "Install"
+msgstr "Установить"
+
+msgid "Copy"
+msgstr "Копировать"
+
+msgid "Open page"
+msgstr "Открыть страницу"
+
+msgid "Check now"
+msgstr "Проверить"
+
+msgid "Update to {}"
+msgstr "Обновить до {}"

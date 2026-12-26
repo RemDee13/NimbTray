@@ -18,25 +18,36 @@ mod readings;
 mod settings_window;
 mod shelf;
 mod tray;
+mod updates;
 mod usage;
 
 use std::{
     error::Error,
+    ffi::OsString,
     fs::{File, TryLockError},
     path::Path,
 };
 
 use controller::Controller;
 use nimb_core::files;
+use nimb_update::handover;
 use options::Options;
 
 fn main() -> Result<(), Box<dyn Error>> {
+    // The version before this one asks for it, so the answer keeps its form in every version.
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        println!("NimbTray {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     let options = Options::parse(std::env::args().skip(1))?;
     for folder in options.data_dir.iter().chain(&options.content_dir) {
         modules::report("protect the data folder", files::ensure_private_dir(folder));
     }
+    if let Some(folder) = options.data_dir.as_deref().filter(|_| options.after_update) {
+        modules::report("answer the old version", handover::begin(folder));
+    }
     // Two panels at the same edge would cover each other. The lock lasts as long as the file.
-    let _lock = match &options.data_dir {
+    let lock = match &options.data_dir {
         Some(folder) if !options.allow_multiple => match lock(folder)? {
             Some(file) => Some(file),
             None => {
@@ -53,6 +64,18 @@ fn main() -> Result<(), Box<dyn Error>> {
         demo::fill(controller.panel(), controller.rest());
     }
     slint::run_event_loop_until_quit()?;
+
+    if let Some(update) = controller.updates().take() {
+        controller.hide();
+        // The new version needs the lock, and nothing of this one may still be at work.
+        drop(controller);
+        drop(lock);
+        let arguments = std::env::args_os().skip(1);
+        // Otherwise a version that has just come back would try the same again.
+        let arguments = arguments
+            .filter(|argument| argument != handover::ARGUMENT && argument != options::UPDATE);
+        update.install(&arguments.collect::<Vec<OsString>>());
+    }
     Ok(())
 }
 

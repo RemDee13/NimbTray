@@ -23,6 +23,7 @@ nimb-media.workspace = true
 nimb-shell.workspace = true
 nimb-system.workspace = true
 nimb-ui.workspace = true
+nimb-update.workspace = true
 slint.workspace = true
 
 # Uses what the system offers. Elsewhere the same feature needs one more library.

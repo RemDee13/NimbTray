@@ -5,12 +5,12 @@ A milestone is done when its exit criteria pass, not on a date.
 | Milestone | Contents | Exit criteria |
 |---|---|---|
 | **M0 Spike** | Top-edge window with a Slint panel on macOS and Windows, budget tool | Budgets measured on macOS. Hosting option A or B and renderer chosen. No focus stealing |
-| **0.1 Core** | Three shell styles, [AI plan limits](ai-limits.md), keep awake, media, volume, brightness, timer, battery, settings, EN and RU, CI and packages | macOS stable. Windows beta passes the external test checklist. Layout matrix passes. Limits match the services' own tools |
+| **0.1 Core** | Three shell styles, [AI plan limits](ai-limits.md), keep awake, media, volume, brightness, timer, battery, settings, EN and RU, CI, packages and [updates](updates.md) | macOS stable. Windows beta passes the external test checklist. Layout matrix passes. Limits match the services' own tools |
 | **0.2 System and sound** | Full readings page, internet speed test, output switcher, per-app volume, microphone mute | Closed-panel budgets unchanged |
 | **0.3 Clipboard, shelf, notes** | History, shelf, notes, plain-text paste | Concealed entries verified as not stored |
 | **0.4 Windows, capture, search** | Layouts, screenshots, launcher | Mixed-DPI, multi-display checks pass |
 | **0.5 Linux** | All modules where the desktop allows them, AppImage and deb | KDE Wayland, one wlroots compositor and X11 pass. GNOME fallback documented |
-| **1.0** | Hardening, accessibility pass, update check, docs | No release blockers on any OS |
+| **1.0** | Hardening, accessibility pass, docs | No release blockers on any OS |
 
 CI will build all three systems, so Linux does not rot while it waits.
 

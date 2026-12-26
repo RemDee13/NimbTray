@@ -4,30 +4,87 @@ Versions follow SemVer. Tags look like `v0.1.0`.
 
 ## Packages
 
-| OS | Package | First-launch note |
+| File of a release | For | First start |
 |---|---|---|
-| macOS | `.zip` for Apple silicon and for Intel first, `.dmg` and own Homebrew tap later | Not notarized. After the blocked first launch: System Settings → Privacy & Security → Open Anyway |
-| Windows | `.zip` first, installer later | SmartScreen may warn: More info → Run anyway |
-| Linux (0.5) | AppImage, `.deb` | none |
+| `NimbTray-…-macos-universal.dmg` | Everybody with a Mac | Not notarized. After the blocked first start: System Settings → Privacy & Security → Open Anyway |
+| `NimbTray-…-windows-x64-setup.exe` | Windows | SmartScreen may warn: More info → Run anyway |
+| `NimbTray-…-windows-x64.zip` | Windows without installing | The same |
+| `NimbTray-…-macos-apple-silicon.zip`, `…-macos-intel.zip` | The [updater](updates.md) and npm | No question, because no browser downloaded them |
+| `update.toml`, `update.toml.minisig` | The updater | |
+| `SHA256SUMS` | Checking a download | |
 
-`cargo xtask package [target]` builds a package into `dist/`, together with a file that holds its checksum. Every package contains `LICENSE.txt` and `THIRD-PARTY.md`.
+Linux follows in 0.5 with an AppImage and a `.deb`. The names stay as they are: npm, Homebrew, the updater and software catalogues look for them, and they expect one installer for each system.
+
+We never ask users to turn off Gatekeeper or SmartScreen for the whole system.
+
+### How they are made
+
+Every task writes into `dist/`, and nothing publishes anything.
+
+| Task | Result |
+|---|---|
+| `cargo xtask package [target]` | One archive with a checksum. It contains `LICENSE.txt` and `THIRD-PARTY.md`, on macOS inside the app |
+| `cargo xtask dmg` | The disk image. Two packages, for Apple silicon and Intel, become one universal app |
+| `cargo xtask installer` | The Windows installer. Needs Inno Setup 6, which is a part of the runners on GitHub |
+| `cargo xtask npm` | The npm packages: a small one with the command, and one with the program for each system |
+| `cargo xtask cask` | The file for our Homebrew tap, with the checksum of the disk image |
+| `cargo xtask sign FOLDER` | Signs the packages of a draft and writes `update.toml` |
 
 - **No private folders:** a compiler writes the paths of source files into a program. The task replaces the home folder and the folder of the repository, then searches every file of the package for both and for the folder of the user name. If anything is found, there is no package.
-- **macOS signature:** ad hoc for now, with the hardened runtime. macOS then refuses to load foreign code into the program, for example through `DYLD_INSERT_LIBRARIES`. The program needs no entitlements. A new feature may need one, for example for the microphone or for controlling other apps, so try new features in a package and not only in a development build.
+- **macOS signature:** our [own certificate](updates.md#the-macos-certificate), so that granted permissions survive an update, and the hardened runtime. macOS then refuses to load foreign code into the program, for example through `DYLD_INSERT_LIBRARIES`. The program needs no entitlements. A new feature may need one, for example for the microphone or for controlling other apps, so try new features in a package and not only in a development build. Without `NIMBTRAY_SIGN_AS` the signature is ad hoc.
+- **Window of the disk image:** the picture is `assets/dmg/window.svg`, and `xtask/src/ds_store.rs` writes the places of the icons, so no Finder has to be controlled for it. Finder writes the names in black in both appearances, therefore they lie on light fields.
+- **Icon:** `assets/icon/nimbtray.svg`, and `nimbtray-small.svg` for sizes up to 32 points. The `.icns`, `.ico` and `.png` files are drawn from them and only change together with them.
+- **Windows installer:** for one user, without administrator rights. Its identifier in `packaging/windows/nimbtray.iss` must never change, otherwise a new version is installed beside the old one. Removing NimbTray asks whether to delete settings and history, and keeps them if nobody answers.
 
-The [Packages](../.github/workflows/packages.yml) workflow runs it on GitHub for every system. Started by hand, it keeps the packages for 30 days for [testers](windows-testing.md). For a version tag it prepares a draft release.
-
-Each release includes `SHA256SUMS`. We never ask users to turn off Gatekeeper or SmartScreen for the whole system.
+The [Packages](../.github/workflows/packages.yml) workflow does all of this on GitHub. Started by hand, it keeps the files for 30 days for [testers](windows-testing.md). For a version tag it also attests that GitHub built the files from this repository, and prepares a **draft** release. The text comes from [CHANGELOG.md](../CHANGELOG.md) and `packaging/release-notes.md`.
 
 Antivirus programs can flag unsigned builds by mistake. Scan every Windows build before publishing, report false alarms to Microsoft, and do not tell users to add exclusions.
 
+## Once, before the first release
+
+Only the maintainer can do these, because they need accounts, passwords or keys.
+
+1. **Certificate:** two secrets of the repository, `MACOS_CERTIFICATE` with the `.p12` file in base64 and `MACOS_CERTIFICATE_PASSWORD`. Without them a tag builds nothing.
+2. **Copies of the keys:** `update.key`, `macos.p12` and all passwords into the password manager, `spare.key` to a USB stick. Losing the certificate would reset users' permissions, and losing both update keys would end updates.
+3. **Homebrew:** a public repository `homebrew-tap`.
+4. **npm:** an account with two-factor authentication.
+
 ## Steps
 
-1. Version updated, with a part of its own in [CHANGELOG.md](../CHANGELOG.md) and in the Russian [ru.md](../crates/nimb-app/news/ru.md). The app shows these lines after the update, so write them for users. A test compares both files and the version.
+1. Version updated in `Cargo.toml`, with a part of its own in [CHANGELOG.md](../CHANGELOG.md) and in the Russian [ru.md](../crates/nimb-app/news/ru.md). The app shows these lines after the update, so write them for users. A test compares both files and the version.
 2. CI green, full layout matrix passed.
 3. Budgets measured and written to [performance.md](performance.md).
 4. macOS checklist passed. Windows checklist passed by a tester, or the build is marked beta.
-5. Tag pushed by the maintainer. It must match the version in `Cargo.toml`. CI builds the packages into a **draft** release and never publishes it.
-6. Maintainer installs from the draft, then publishes it.
+5. Tag pushed by the maintainer. It must match the version in `Cargo.toml`. CI builds the packages into a draft release and never publishes it.
+6. **Try the draft:** download it, install from the disk image and start it.
 
-Once there is a macOS signing certificate, it lives in GitHub Actions secrets, with an offline backup. Losing it would reset users' permissions.
+   ```sh
+   gh release download v0.1.0 --dir dist/release
+   ```
+
+7. **Sign it for the updater.** Minisign asks twice for the password of the update key.
+
+   ```sh
+   cargo xtask sign dist/release
+   ```
+
+   ```sh
+   gh release upload v0.1.0 dist/release/update.toml dist/release/update.toml.minisig
+   ```
+
+8. **Publish the draft.** Releases are immutable: afterwards no file can be added or exchanged, and a mistake needs a higher version.
+9. **README:** for the first release, replace the section about installing with `packaging/readme-install.md`, and change the note at the top, the link in the first lines and the table of platforms to match.
+10. **npm:** publishes itself with the [npm](../.github/workflows/npm.yml) workflow, see below for the first time.
+11. **Homebrew:** `cargo xtask cask` with the published disk image in `dist/`, then put `dist/nimbtray.rb` into the folder `Casks` of the tap.
+
+### npm for the first time
+
+npm lets a package trust a workflow only after the package exists. So the first version is published by hand, from the archives of the release unpacked into `dist/`:
+
+1. `cargo xtask npm`, then `npm login`, then `npm publish --access public` in every folder of `dist/npm`, `nimbtray` last.
+2. On npmjs.com, for each of the four packages: Settings → Trusted publisher → GitHub Actions, repository `RemDee13/NimbTray`, workflow `npm.yml`.
+3. The variable `NPM_PUBLISH` with the value `true` in the repository. From the next release on, no password or token is needed.
+
+### Rustyard
+
+`packaging/rustyard/nimbtray.toml` is the entry for the catalogue. It can be proposed there once the release is public, because the catalogue reads the files of the newest release.

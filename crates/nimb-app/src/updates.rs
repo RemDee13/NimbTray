@@ -1,0 +1,221 @@
+//! Looks for new versions of NimbTray, and installs one when the user wants it.
+
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    sync::{Arc, Mutex, PoisonError},
+    thread,
+    time::SystemTime,
+};
+
+use nimb_clipboard::{Board, Content, paste};
+use nimb_core::settings::Updates as Choices;
+use nimb_ui::{Panel, Settings, Tray, UpdateState, Updates as Page};
+use nimb_update::{Origin, Prepared, Problem, Release, Updates as Updater};
+use slint::ComponentHandle;
+
+use crate::modules::report;
+
+/// What a thread brings back.
+enum Outcome {
+    Checked(Result<Option<Release>, Problem>),
+    Prepared(Result<Prepared, Problem>),
+}
+
+pub struct Updates {
+    panel: slint::Weak<Panel>,
+    board: Board,
+    /// Missing without a folder and with sample data.
+    updater: Option<Arc<Updater>>,
+    origin: Origin,
+    choices: Cell<Choices>,
+    state: Cell<UpdateState>,
+    release: RefCell<Option<Release>>,
+    /// Checked, unpacked and ready to take the place of this version.
+    prepared: RefCell<Option<Prepared>>,
+    /// The user has pressed the button, so nothing has to be waited for.
+    wanted: Cell<bool>,
+    /// This version ends for the new one, and not because the user quits.
+    handing_over: Cell<bool>,
+    outcome: Arc<Mutex<Option<Outcome>>>,
+}
+
+impl Updates {
+    pub fn new(panel: &Panel, folder: Option<PathBuf>, board: Board) -> Self {
+        let updater = folder.map(|folder| Arc::new(Updater::new(folder)));
+        let release = updater.as_ref().and_then(|updater| updater.known());
+        Self {
+            panel: panel.as_weak(),
+            board,
+            origin: Origin::find(),
+            choices: Cell::default(),
+            state: Cell::new(state_of(release.as_ref(), UpdateState::Idle)),
+            release: RefCell::new(release),
+            prepared: RefCell::default(),
+            wanted: Cell::new(false),
+            handing_over: Cell::new(false),
+            outcome: Arc::default(),
+            updater,
+        }
+    }
+
+    /// `changed` is called whenever a thread has a result, and has to call [`Self::follow`].
+    pub fn connect(&self, changed: impl Fn() + 'static) {
+        if let Some(panel) = self.panel.upgrade() {
+            panel.global::<Page>().on_finished(changed);
+        }
+    }
+
+    pub fn apply(&self, choices: Choices) {
+        self.choices.set(choices);
+        // "Install by itself" may have been switched on after the new version was found.
+        self.prepare_by_itself();
+    }
+
+    /// The panel opens. Somebody who never opens it does not need the news.
+    pub fn look(&self) {
+        let is_due = |updater: &Arc<Updater>| updater.is_due(SystemTime::now());
+        if self.choices.get().check && self.updater.as_ref().is_some_and(is_due) {
+            self.check();
+        }
+    }
+
+    pub fn check(&self) {
+        let Some(updater) = self.updater.clone().filter(|_| !self.is_busy()) else { return };
+        self.state.set(UpdateState::Checking);
+        self.start(move || Outcome::Checked(updater.check(SystemTime::now())));
+    }
+
+    /// The user wants the new version now.
+    pub fn install(&self) {
+        self.wanted.set(true);
+        self.prepare();
+    }
+
+    pub fn check_and_install(&self) {
+        self.wanted.set(true);
+        self.check();
+    }
+
+    fn prepare_by_itself(&self) {
+        let is_wanted = |release: &Release| {
+            self.wanted.get() || (self.choices.get().install && !release.failed_before)
+        };
+        if self.release.borrow().as_ref().is_some_and(is_wanted) {
+            self.prepare();
+        }
+    }
+
+    fn prepare(&self) {
+        let (Origin::Own(app), Some(release), Some(updater)) =
+            (&self.origin, self.release.borrow().clone(), self.updater.clone())
+        else {
+            return;
+        };
+        if self.is_busy() || self.prepared.borrow().is_some() {
+            return;
+        }
+        self.state.set(UpdateState::Installing);
+        let app = app.clone();
+        self.start(move || Outcome::Prepared(updater.prepare(&release, &app)));
+    }
+
+    fn is_busy(&self) -> bool {
+        matches!(self.state.get(), UpdateState::Checking | UpdateState::Installing)
+    }
+
+    fn start(&self, work: impl FnOnce() -> Outcome + Send + 'static) {
+        let (outcome, panel) = (self.outcome.clone(), self.panel.clone());
+        let started = thread::Builder::new().name("nimb-update".into()).spawn(move || {
+            let result = work();
+            *outcome.lock().unwrap_or_else(PoisonError::into_inner) = Some(result);
+            // Fails only when the event loop has ended.
+            let _ = panel.upgrade_in_event_loop(|panel| panel.global::<Page>().invoke_finished());
+        });
+        if let Err(error) = started {
+            eprintln!("cannot start the update: {error}");
+            self.state.set(UpdateState::NotInstalled);
+        }
+    }
+
+    /// Takes over what a thread has found.
+    pub fn follow(&self) {
+        let outcome = self.outcome.lock().unwrap_or_else(PoisonError::into_inner).take();
+        match outcome {
+            Some(Outcome::Checked(Ok(release))) => {
+                self.state.set(state_of(release.as_ref(), UpdateState::Newest));
+                self.release.replace(release);
+                self.prepare_by_itself();
+            }
+            Some(Outcome::Prepared(Ok(prepared))) => {
+                self.prepared.replace(Some(prepared));
+                // It may have to wait, and then a press is still possible.
+                self.state.set(UpdateState::Available);
+            }
+            Some(Outcome::Checked(Err(problem)) | Outcome::Prepared(Err(problem))) => {
+                self.wanted.set(false);
+                self.state.set(match problem {
+                    Problem::NoAnswer => UpdateState::NoAnswer,
+                    Problem::NotVerified => UpdateState::NotVerified,
+                    Problem::NotInstalled => UpdateState::NotInstalled,
+                });
+            }
+            None => {}
+        }
+    }
+
+    /// Whether the new version takes over now, and then the event loop has to end. Without a press
+    /// it waits until it disturbs nobody.
+    pub fn hand_over(&self, disturbs: bool) -> bool {
+        let ready = self.prepared.borrow().is_some() && (self.wanted.get() || !disturbs);
+        self.handing_over.set(ready);
+        ready
+    }
+
+    /// The version to install after the event loop has ended.
+    pub fn take(&self) -> Option<Prepared> {
+        self.prepared.take().filter(|_| self.handing_over.get())
+    }
+
+    /// Whether a press installs the new version, instead of showing how to get it.
+    pub fn is_replaceable(&self) -> bool {
+        matches!(self.origin, Origin::Own(_))
+    }
+
+    pub fn copy_command(&self) {
+        if let Some(command) = self.origin.command() {
+            report("copy the command", paste::put(&self.board, &Content::text(command)));
+        }
+    }
+
+    pub fn has_news(&self) -> bool {
+        self.release.borrow().is_some()
+    }
+
+    fn version(&self) -> slint::SharedString {
+        self.release.borrow().as_ref().map(|r| r.version.to_string()).unwrap_or_default().into()
+    }
+
+    pub fn show(&self, window: &Settings) {
+        let page = window.global::<Page>();
+        let choices = self.choices.get();
+        page.set_enabled(choices.check);
+        page.set_automatic(choices.install);
+        page.set_replaceable(self.is_replaceable());
+        page.set_command(self.origin.command().unwrap_or_default().into());
+        page.set_state(self.state.get());
+        page.set_version(self.version());
+    }
+
+    pub fn show_in_menu(&self, tray: &Tray) {
+        tray.set_new_version(self.version());
+    }
+}
+
+fn state_of(release: Option<&Release>, without: UpdateState) -> UpdateState {
+    match release {
+        Some(release) if release.failed_before => UpdateState::NotInstalled,
+        Some(_) => UpdateState::Available,
+        None => without,
+    }
+}

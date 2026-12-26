@@ -17,7 +17,9 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 | Memory, panel open, after reading AI limits | 32.3 MB with the helper | met |
 | Idle wakeups, panel closed, 15 s | 0 | met |
 | Cold start to the first window | about 0.4 s | **not met**, repeat on an idle computer |
-| Program size | 10.5 MB with the clipboard database, plus 0.2 MB for the helper | met |
+| Version 0.1.0 installed from its disk image, panel closed, never opened | 20 MB for the app, 5 MB for the music helper. About 0.05% of one core from 15 s after the start on, under load of other programs | met |
+| Program size | 13.8 MB with the clipboard database and the updater, plus 0.2 MB for the helper | met |
+| Download for Apple silicon | 6.8 MB as a disk image, 7.6 MB as a zip | met |
 
 The first launch of a new build takes 1.5 s or more, because macOS checks the file. Not measured yet: trigger to first frame, animation smoothness, any other computer or system.
 
@@ -98,6 +100,8 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
 
+The [update check](updates.md#check) needs no timer. It runs when the panel opens and the last check was more than 24 hours ago by the wall clock.
+
 Taking the keys for the volume and the brightness needs no timer and no thread. The system wakes the app for the media keys, for presses of the mouse buttons and for a few rare events of the same kind, not for ordinary keys or movements of the pointer.
 
 After an answer of an AI tool that took place with the panel closed, the tool of that service may be started once to read its limits, at most every 15 minutes, and only while the notification about a nearly used limit is on. A limit that was announced has one single-shot timer on the wall clock for the moment when it is full again.
@@ -109,6 +113,8 @@ Tried on 2026-12-26 with a development build and only Keep awake and the timer o
 ## Short-lived helpers
 
 AI limits and the speed test start another program, read its answer and stop it. On 2026-12-26 Codex took 1 to 2 s and up to 138 MB of resident memory, Antigravity 3 to 4 s and up to 198 MB, Claude Code 5 to 8 s and up to 176 MB. Such helpers are not part of the closed-panel budget, so they must not stay running: one at a time, always with a timeout. See the [reading rules](ai-limits.md#reading-rules).
+
+The update check starts the `curl` of the system at most once a day. A trial on 2026-12-26 took 0.3 to 0.9 s and 4.7 MB of memory.
 
 ## Rules
 

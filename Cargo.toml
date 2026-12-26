@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "xtask"]
 
 [workspace.package]
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-or-later"
@@ -19,6 +19,7 @@ nimb-media = { path = "crates/nimb-media" }
 nimb-shell = { path = "crates/nimb-shell" }
 nimb-system = { path = "crates/nimb-system" }
 nimb-ui = { path = "crates/nimb-ui" }
+nimb-update = { path = "crates/nimb-update" }
 slint = { version = "~1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path"] }
 slint-build = "~1.19.1"
 

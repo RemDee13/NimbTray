@@ -2520,6 +2520,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
+name = "minisign-verify"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "beec7eed7f5c4e28fcd0d431e33deda1cc005573e05cf652d00039e7a8877075"
+
+[[package]]
 name = "miniz_oxide"
 version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2643,7 +2649,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-app"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "nimb-clipboard",
  "nimb-controls",
@@ -2653,12 +2659,13 @@ dependencies = [
  "nimb-shell",
  "nimb-system",
  "nimb-ui",
+ "nimb-update",
  "slint",
 ]
 
 [[package]]
 name = "nimb-clipboard"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
@@ -2673,7 +2680,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-controls"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
@@ -2689,7 +2696,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "serde",
  "toml",
@@ -2697,7 +2704,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-limits"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "dispatch2",
  "libc",
@@ -2709,7 +2716,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-media"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64",
  "nimb-core",
@@ -2720,7 +2727,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-shell"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "block2 0.6.2",
  "bytemuck",
@@ -2737,7 +2744,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-system"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "libc",
  "nimb-core",
@@ -2746,11 +2753,22 @@ dependencies = [
 
 [[package]]
 name = "nimb-ui"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "nimb-core",
  "slint",
  "slint-build",
+]
+
+[[package]]
+name = "nimb-update"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "minisign-verify",
+ "nimb-core",
+ "serde",
+ "toml",
 ]
 
 [[package]]
@@ -5721,7 +5739,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "yazi"

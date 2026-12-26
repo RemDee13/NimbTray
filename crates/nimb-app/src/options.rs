@@ -6,11 +6,14 @@ use nimb_clipboard::Board;
 use nimb_core::{layout::ShellStyle, settings, theme::Theme};
 use nimb_shell::BackdropKind;
 use nimb_ui::{NoticeSource, PageKind};
+use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
 [--page home|limits|system|timer|clipboard|shelf|notes] [--notice SOURCE] [--demo] [--allow-multiple] \
-[--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME]";
+[--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
+
+pub const UPDATE: &str = "--update";
 
 #[derive(Default)]
 pub struct Options {
@@ -40,6 +43,10 @@ pub struct Options {
     pub content_dir: Option<PathBuf>,
     /// A clipboard that only this copy uses, so tests leave the real one alone.
     pub board: Board,
+    /// Look for a new version at launch and install it, as if the button was pressed.
+    pub update: bool,
+    /// The version before this one has just started it and waits for a sign.
+    pub after_update: bool,
 }
 
 impl Options {
@@ -76,6 +83,8 @@ impl Options {
                     options.content_dir = Some(folder);
                 }
                 "--page" => options.page = parse_page(&value()?)?,
+                UPDATE => options.update = true,
+                handover::ARGUMENT => options.after_update = true,
                 "--private-clipboard" => options.board = Board::Private(value()?),
                 _ => return Err(format!("unknown argument `{arg}`\nusage: {USAGE}")),
             }

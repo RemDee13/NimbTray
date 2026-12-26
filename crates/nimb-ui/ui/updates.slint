@@ -1,0 +1,23 @@
+// A new version of NimbTray: what the settings and the menu know about it.
+
+export enum UpdateState { idle, checking, newest, available, installing, no-answer, not-verified, not-installed }
+
+export global Updates {
+    in property <bool> enabled: true;
+    in property <bool> automatic;
+    // NimbTray replaces itself. Otherwise a package manager or the user does it.
+    in property <bool> replaceable;
+    in property <UpdateState> state;
+    // The new version.
+    in property <string> version;
+    // What to type into a terminal instead.
+    in property <string> command;
+    callback set-enabled(bool);
+    callback set-automatic(bool);
+    callback check();
+    callback install();
+    callback copy-command();
+    callback open-page();
+    // A thread has a result.
+    callback finished();
+}
