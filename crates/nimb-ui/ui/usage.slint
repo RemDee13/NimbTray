@@ -80,7 +80,9 @@ export global Usage {
         @tr("{}B", root.digits(number / 1000000000))
     }
     pure function digits(number: float) -> string {
-        number < 9.95 ? round(number * 10) / 10 : round(number)
+        // One division for both: a bare round() in one branch makes the other a whole number too.
+        let parts = number < 9.95 ? 10 : 1;
+        round(number * parts) / parts
     }
     public pure function date(month: int, day: int) -> string {
         @tr("{0} {1}", root.month-name(month), day)
@@ -93,7 +95,7 @@ export global Usage {
     }
 }
 
-component Label inherits Text {
+export component Label inherits Text {
     color: Theme.muted;
     font-size: 12px;
     vertical-alignment: center;

@@ -19,6 +19,8 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+/// The time zone, for everything that shows the time of day.
+pub use local::offset as local_offset;
 use logs::Log;
 pub use report::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work};
 use store::{KEEP, Store};

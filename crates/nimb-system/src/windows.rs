@@ -83,12 +83,13 @@ impl Backend {
         })
     }
 
-    /// Windows only tells whether memory is short, so `Critical` is never reported.
+    /// Windows has a single signal. It comes when only some dozens of megabytes are free, which
+    /// is as bad as it gets, so `Warning` is never reported.
     fn pressure(&self) -> Option<MemoryPressure> {
         let mut low = BOOL::default();
         // SAFETY: the handle stays open until `drop`, and `low` is a live variable.
         unsafe { QueryMemoryResourceNotification(self.low_memory?, &mut low) }.ok()?;
-        Some(if low.as_bool() { MemoryPressure::Warning } else { MemoryPressure::Normal })
+        Some(if low.as_bool() { MemoryPressure::Critical } else { MemoryPressure::Normal })
     }
 
     pub fn disk(&self) -> Option<DiskUse> {

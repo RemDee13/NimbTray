@@ -2,6 +2,49 @@
 
 Newest first.
 
+## 2026-12-26: Every corner is round
+
+- **Decision:** the panel, the grown island and the capsule are rounded alike on all four corners. The open panel floats 6 points below the menu bar or the island, so the upper corners can be seen.
+- **Reason:** square upper corners under a transparent menu bar looked like a mistake, not like something attached to it.
+
+## 2026-12-26: The island grows under the pointer, and the panel grows out of it
+
+- **Decision:** in the island style a small growth says that the island can be pressed. The panel then starts as wide as the island and widens on its way down. The other two styles have no island, so they stay still and slide down at full width.
+- **How:** the window of the island is larger only while it is grown, so at rest it covers no menus and takes no presses beside the camera. The page is laid out once at its full width and only uncovered, so opening costs no extra layout.
+- **Reduced motion:** both movements are switched off by the setting of the system.
+
+## 2026-12-26: Keep awake ends by the wall clock
+
+- **Decision:** the end is an alarm of the system, a dispatch timer on macOS and a thread pool timer on Windows, both set to a moment of the wall clock. It is not a timer of the interface.
+- **Reason:** interface timers on macOS stand still while the computer sleeps. An hour that began before the lid was closed would end hours late, and the computer would stay awake with nobody asking for it.
+- **Battery:** a running session follows the battery by itself, so the stop also works with the sound, brightness and battery module off. Nothing is followed while it is off.
+- **Own time:** one end with two controls, how long and until when, instead of two modes or a text field. Both are always visible, nothing has to be typed, and the panel keeps its height.
+- **Look:** the mark is a cup and not a dot, because a small orange dot at the top of a Mac means that the microphone is in use.
+- **Camera cutout:** the resting island is exactly as large as the cutout, so a mark on it would be under the camera, although screenshots show it. While the mark is shown, the island is 30 points wider on each side and covers that much of the menu bar.
+
+## 2026-12-26: Readings have a page, and orange there is rare
+
+- **Decision:** processor, memory, disk, network and temperatures are on a page of their own. The row at the top keeps battery, processor and memory, and a press on it opens the page. The two scales, memory and disk, follow the choice between divisions and a line. Circles stay on the AI pages, here they are divisions.
+- **Reason:** the row answers "is it busy", the page answers "with what".
+- **Memory is orange only at the highest pressure** the system reports. The level below is common: on the 8 GB test Mac it came and went while programs were compiled, so it is only a word. Windows has one signal, sent when a few dozen megabytes are left, so there it counts as the highest.
+- **A disk is orange below 10% and below 25 GB free,** both together. A tenth of a 4 TB disk is plenty, and 20 GB on a 64 GB disk is normal. 25 GB is our estimate of what a large system update and swap files need.
+- **A temperature is orange from 95 °C.** Processors slow themselves down at about 100 °C. The same limit is used for the graphics.
+- **Cost:** the page samples everything every 2 seconds while it is in front, see [performance](performance.md#system-page). On other pages only the processor and the memory are read. The graphs are gone when the panel closes.
+
+## 2026-12-26: Packages are plain zip files, built by one command
+
+- **Decision:** `cargo xtask package` builds what people download, on a developer's computer and on GitHub alike. Zip files without an installer: one for Apple silicon, one for Intel, one for Windows.
+- **Reason:** one command can be tried without a push. Two macOS files instead of a universal one keep the download at half the size, and their builds run side by side.
+- **macOS:** signed ad hoc, so an update may lose granted permissions until there is a stable certificate. The bundle identifier `io.github.remdee13.nimbtray` must not change, because macOS ties permissions to it.
+- **Windows:** the C runtime is linked into the program, because Windows does not include it.
+- **GitHub:** the workflows use Xcode 27, like development. An older SDK can change how macOS draws the glass. A version tag creates only a draft, a person publishes it.
+
+## 2026-12-26: Our own list of licences instead of a new tool
+
+- **Decision:** `cargo xtask third-party` writes `THIRD-PARTY.md` from `cargo tree` and the licence files of the crates, and refuses a licence that is not in its list.
+- **Reason:** the list shows only what is compiled into the programs, and it needs no new dependency.
+- **Cost:** licence texts that a crate leaves out are kept in `xtask/notices` by hand. Known vulnerabilities are not covered.
+
 ## 2026-12-26: The user picks how a limit is drawn
 
 - **Decision:** three gauges in the settings: divisions (default), a line, circles. The choice covers the AI page and the short view on the home page.

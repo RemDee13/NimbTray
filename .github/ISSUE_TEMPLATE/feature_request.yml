@@ -1,0 +1,28 @@
+name: Feature request
+description: Something NimbTray should do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at the [feature table](https://github.com/RemDee13/NimbTray/blob/main/docs/features.md) and the [roadmap](https://github.com/RemDee13/NimbTray/blob/main/docs/roadmap.md) first. This page is public, so leave out private content.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do
+      description: Describe the situation and what is in the way today. Use your own words instead of texts or pictures of other products.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: Where it appears and what a click does. Leave it empty if you have no idea yet.
+  - type: checkboxes
+    id: systems
+    attributes:
+      label: Systems
+      options:
+        - label: macOS
+        - label: Windows
+        - label: Linux

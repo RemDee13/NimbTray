@@ -94,8 +94,8 @@ msgstr "Previous track lorem"
 msgid "Processor"
 msgstr "Processor lor"
 
-msgid "Processor and memory load, read only while the panel is open"
-msgstr "Processor and memory load, read only while the panel is open lorem ipsum dolor sit am"
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "Processor, memory, disk, network, temperatures lorem ipsum dolor "
 
 msgid "Quit NimbTray"
 msgstr "Quit NimbTray lorem"
@@ -512,3 +512,78 @@ msgstr "in {} lo"
 
 msgid "{0} tokens, {1}% from the cache"
 msgstr "{0} tokens lorem, {1}% from the cache lorem ip"
+
+msgid "Keep awake"
+msgstr "Keep awake lor"
+
+msgid "Battery below {}%"
+msgstr "Battery below {}% lorem"
+
+msgid "Sleeps with the lid closed"
+msgstr "Sleeps with the lid closed lorem ipsu"
+
+msgid "Display may turn off"
+msgstr "Display may turn off lorem i"
+
+msgid "Stop on low battery"
+msgstr "Stop on low battery lorem i"
+
+msgid "Never"
+msgstr "Never lor"
+
+msgid "For a chosen time or until turned off"
+msgstr "For a chosen time or until turned off lorem ipsum do"
+
+msgid "Until…"
+msgstr "Until… lo"
+
+msgid "until {}"
+msgstr "until {} lor"
+
+msgid "Disk"
+msgstr "Disk l"
+
+msgid "Network"
+msgstr "Network lo"
+
+msgid "Graphics"
+msgstr "Graphics lor"
+
+msgid "download"
+msgstr "download lor"
+
+msgid "upload"
+msgstr "upload lo"
+
+msgid "normal pressure"
+msgstr "normal pressure lorem"
+
+msgid "raised pressure"
+msgstr "raised pressure lorem"
+
+msgid "high pressure"
+msgstr "high pressure lorem"
+
+msgid "{0} of {1} GB"
+msgstr "{0} of {1} GB lorem"
+
+msgid "{} used"
+msgstr "{} used lo"
+
+msgid "{} free"
+msgstr "{} free lo"
+
+msgid "{} GB"
+msgstr "{} GB l"
+
+msgid "{} TB"
+msgstr "{} TB l"
+
+msgid "{} KB/s"
+msgstr "{} KB/s lo"
+
+msgid "{} MB/s"
+msgstr "{} MB/s lo"
+
+msgid "{} GB/s"
+msgstr "{} GB/s lo"

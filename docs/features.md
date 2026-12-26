@@ -1,6 +1,6 @@
 # Features and platform feasibility
 
-Status: **early development**. Music, master volume, built-in display brightness, battery, processor, memory, AI limits of Claude, ChatGPT and Gemini, usage of Claude Code and Codex, clipboard history, shelf and notes work in the panel on macOS, checked on one M2 MacBook Air. Everything else in the table is design. Windows code is type-checked but has not been run. Behaviour of each module is in the [functional specification](functional-spec.md).
+Status: **early development**. Music, master volume, built-in display brightness, battery, processor, memory, disk, network, temperatures, AI limits of Claude, ChatGPT and Gemini, usage of Claude Code and Codex, clipboard history, shelf, notes and keep awake work in the panel on macOS, checked on one M2 MacBook Air. Everything else in the table is design. Windows code is type-checked but has not been run. Behaviour of each module is in the [functional specification](functional-spec.md).
 
 Legend: ✅ public API, expected to work · ⚠️ works with limits, a private API or only on some hardware · ❌ not planned, the OS offers no reasonable way
 
@@ -17,7 +17,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Timer and stopwatch | ✅ | ✅ | ✅ | notifications |
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
 | Autostart | ✅ SMAppService | ✅ Run key | ✅ XDG autostart | none |
-| Keep awake | ✅ IOKit power assertion, lid open | ✅ | ✅ | none |
+| Keep awake | ✅ IOKit power assertion, lid open | ✅ not tried | ✅ | none |
 | [AI usage](ai-limits.md#usage) of Claude Code and Codex: amounts, current work, models, projects, activity | ✅ | ✅ not tried | ✅ not tried | none |
 | [AI plan limits](ai-limits.md): Claude, ChatGPT, Gemini | ⚠️ needs each service's own tool, signed in | ⚠️ same, not tried | ⚠️ same, not tried | none expected |
 
@@ -25,7 +25,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
-| CPU, memory, disk, network | ✅ | ✅ | ✅ | none |
+| CPU, memory, disk, network | ✅ | ✅ not tried | ✅ | none |
 | Temperatures | ⚠️ private sensors, best effort | ❌ no driver-free API that covers most PCs | ✅ hwmon | none |
 | Internet speed test | ✅ built-in `networkQuality` | ⚠️ provider not chosen | ⚠️ provider not chosen | none |
 | Per-app volume | ⚠️ Core Audio process taps, gated to 14.4+ | ✅ audio sessions | ✅ PipeWire | system audio recording on macOS |

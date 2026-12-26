@@ -9,7 +9,7 @@ use nimb_ui::PageKind;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|clipboard|shelf|notes] [--demo] [--allow-multiple] [--shift POINTS] \
+[--page home|limits|system|clipboard|shelf|notes] [--demo] [--allow-multiple] [--shift POINTS] \
 [--data-dir FOLDER] [--private-clipboard NAME]";
 
 #[derive(Default)]
@@ -82,12 +82,13 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
     match value {
         "home" => Ok(PageKind::Home),
         "limits" => Ok(PageKind::Limits),
+        "system" => Ok(PageKind::System),
         "clipboard" => Ok(PageKind::Clipboard),
         "shelf" => Ok(PageKind::Shelf),
         "notes" => Ok(PageKind::Notes),
-        other => {
-            Err(format!("unknown page `{other}`, expected home, limits, clipboard, shelf or notes"))
-        }
+        other => Err(format!(
+            "unknown page `{other}`, expected home, limits, system, clipboard, shelf or notes"
+        )),
     }
 }
 

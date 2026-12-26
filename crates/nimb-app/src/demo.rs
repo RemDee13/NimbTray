@@ -5,14 +5,14 @@ use nimb_limits::{
     usage::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work},
 };
 use nimb_ui::{
-    Clip, Clips, Controls, ItemKind, LimitWindow, Limits, Media, Notes, Panel, Readouts,
-    ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Usage,
+    Awake, Clip, Clips, Controls, ItemKind, LimitWindow, Limits, Media, Notes, Panel, Pressure,
+    Readouts, Rest, ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, System, Usage,
 };
 use slint::{ComponentHandle, ModelRc, SharedString};
 
 use crate::usage;
 
-pub fn fill(panel: &Panel) {
+pub fn fill(panel: &Panel, rest: &Rest) {
     let media = panel.global::<Media>();
     media.set_available(true);
     media.set_title("Northern Lights".into());
@@ -40,9 +40,34 @@ pub fn fill(panel: &Panel) {
     readouts.set_processor("14%".into());
     readouts.set_memory("61%".into());
 
+    fill_awake(panel, rest);
     fill_limits(panel);
     fill_usage(panel);
+    fill_system(panel);
     fill_pages(panel);
+}
+
+/// One hour that began a while ago. The buttons work, but nothing keeps the computer awake.
+fn fill_awake(panel: &Panel, rest: &Rest) {
+    let page = panel.global::<Awake>();
+    page.set_enabled(true);
+    page.set_lid(true);
+    let (panel, rest) = (panel.as_weak(), rest.as_weak());
+    page.set_until("18:30".into());
+    let show = move |choice, left| {
+        if let (Some(panel), Some(rest)) = (panel.upgrade(), rest.upgrade()) {
+            let page = panel.global::<Awake>();
+            page.set_choice(choice);
+            page.set_left(left);
+            rest.set_awake(choice >= 0);
+        }
+    };
+    show(1, 47);
+    let pick = show.clone();
+    page.on_pick(move |choice| {
+        pick(choice, [30, 60, 120, -1, 105].get(choice as usize).copied().unwrap_or(-1));
+    });
+    page.on_stop(move || show(-1, -1));
 }
 
 fn fill_limits(panel: &Panel) {
@@ -212,6 +237,37 @@ fn sample_usage() -> Report {
             days: cells,
         },
     }
+}
+
+/// Fits the numbers in the row at the top.
+fn fill_system(panel: &Panel) {
+    let system = panel.global::<System>();
+    system.set_enabled(true);
+    system.set_cores(ModelRc::from([0.31, 0.24, 0.19, 0.12, 0.17, 0.06, 0.02, 0.01]));
+    // Newest first: calm, with two short bursts of work and two downloads.
+    let graph = |rest: f32, bursts: &[(usize, f32)]| {
+        let value = |index: usize| {
+            let wave = [0.2, 0.7, 0.4, 0.0, 0.9, 0.3, 0.6][index % 7] * rest;
+            let near = |&(at, height): &(usize, f32)| {
+                (height * (1.0 - index.abs_diff(at) as f32 / 9.0)).max(0.0)
+            };
+            (rest + wave + bursts.iter().map(near).sum::<f32>()).min(1.0)
+        };
+        ModelRc::from(&*(0..120).map(value).collect::<Vec<_>>())
+    };
+    system.set_load(graph(0.08, &[(26, 0.6), (33, 0.4), (62, 0.35)]));
+    system.set_received(graph(0.02, &[(14, 0.8), (20, 0.5), (57, 0.5)]));
+    system.set_sent(graph(0.02, &[(16, 0.2), (59, 0.12)]));
+    system.set_memory_used(9.8);
+    system.set_memory_total(16.0);
+    system.set_pressure(Pressure::Normal);
+    system.set_disk_used(312.0);
+    system.set_disk_total(494.0);
+    system.set_network(true);
+    system.set_download(1_240_000.0);
+    system.set_upload(86_000.0);
+    system.set_processor_heat(48);
+    system.set_graphics_heat(44);
 }
 
 fn fill_pages(panel: &Panel) {

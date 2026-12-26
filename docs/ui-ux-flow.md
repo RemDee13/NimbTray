@@ -28,9 +28,9 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Search | Apps, calculator, commands |
 | Tools | Window layouts, screenshot |
 
-Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Modules, AI limits, Clipboard, Permissions, About. Planned: Hotkeys.
+Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Modules, AI limits, Keep awake, Clipboard, Permissions, About. Planned: Hotkeys.
 
-Working pages: Home with music, volume, brightness, battery, processor, memory and the short view of AI limits, then Limits, Clipboard, Shelf and Notes. Tabs at the top switch between them. The other pages are planned.
+Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf and Notes. Tabs at the top switch between them. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
 
@@ -48,7 +48,7 @@ Texts are short: a name, a number, a few words, one button. Explanations belong 
 - No boxes around content, no badges, no colour without a meaning.
 - Around a camera cutout the island is pure black, so the hardware blends in.
 - System font on each OS. Tabular digits for changing numbers.
-- Motion is 180 to 240 ms and can be interrupted. Reduced-motion settings replace it with a fade.
+- Motion is 200 ms for small things and 320 ms for the opening panel, and can be interrupted. The panel grows out of the island. Reduced-motion settings switch it off.
 
 ## Responsive layout
 

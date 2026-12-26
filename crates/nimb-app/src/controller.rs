@@ -9,7 +9,7 @@ use std::{
 
 use nimb_clipboard::shelf::Item;
 use nimb_core::{
-    layout::{Placement, Rect, ShellStyle, place},
+    layout::{Display, Placement, Rect, ShellStyle, place},
     settings::{Language, Settings, Trigger},
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event};
@@ -28,7 +28,9 @@ const OPEN_DELAY: Duration = Duration::from_millis(80);
 /// Long enough to cross the menu bar between the top edge and the panel.
 const CLOSE_DELAY: Duration = Duration::from_millis(400);
 /// Slightly longer than the closing animation in panel.slint.
-const HIDE_DELAY: Duration = Duration::from_millis(220);
+const HIDE_DELAY: Duration = Duration::from_millis(240);
+/// Slightly longer than the animation of the island in panel.slint.
+const SHRINK_DELAY: Duration = Duration::from_millis(240);
 /// Lets the first frame appear before the modules start talking to the system.
 const MODULE_DELAY: Duration = Duration::from_millis(50);
 /// Lets the user see the check mark before the panel gives the keyboard back.
@@ -57,6 +59,7 @@ pub struct Controller {
     dragging: Cell<bool>,
     hover: Timer,
     hide: Timer,
+    shrink: Timer,
 }
 
 impl Controller {
@@ -75,10 +78,12 @@ impl Controller {
         settings.theme = options.theme.unwrap_or(settings.theme);
 
         let panel = Panel::new()?;
+        let rest = Rest::new()?;
+        let (folder, board) = (options.content_dir.clone(), options.board.clone());
         let this = Rc::new(Self {
-            modules: Modules::new(&panel, options.content_dir.clone(), options.board.clone()),
+            modules: Modules::new(&panel, &rest, folder, board),
             panel,
-            rest: Rest::new()?,
+            rest,
             settings: RefCell::new(settings),
             settings_window: RefCell::default(),
             data_dir: options.data_dir.clone(),
@@ -93,6 +98,7 @@ impl Controller {
             dragging: Cell::new(false),
             hover: Timer::default(),
             hide: Timer::default(),
+            shrink: Timer::default(),
         });
         this.panel.set_page(options.page);
         this.connect();
@@ -112,6 +118,10 @@ impl Controller {
 
     pub fn panel(&self) -> &Panel {
         &self.panel
+    }
+
+    pub fn rest(&self) -> &Rest {
+        &self.rest
     }
 
     fn connect(self: &Rc<Self>) {
@@ -153,6 +163,12 @@ impl Controller {
             let open = !(toggle && this.open.get());
             this.held.set(by_click && open);
             this.set_open(open);
+        }));
+        self.rest.on_awake_changed(on(|this| {
+            this.place_rest();
+            if this.open.get() {
+                this.place_panel();
+            }
         }));
         nimb_shell::on_event(self.rest.window(), {
             let weak = weak.clone();
@@ -255,7 +271,27 @@ impl Controller {
                 hover(nimb_shell::pointer_inside(window));
             }
         }
+        self.grow_island(self.over_rest.get());
         self.follow_pointer();
+    }
+
+    /// Shows that the island can be pressed. Its window is larger only while it is grown, so at
+    /// rest it covers nothing beside it.
+    fn grow_island(self: &Rc<Self>, grown: bool) {
+        if self.rest.get_grown() == grown {
+            return;
+        }
+        self.shrink.stop();
+        if grown {
+            self.rest.set_grown(true);
+            self.place_rest();
+        } else {
+            self.rest.set_grown(false);
+            let weak = Rc::downgrade(self);
+            self.shrink.start(TimerMode::SingleShot, SHRINK_DELAY, move || {
+                with(&weak, |this| this.place_rest());
+            });
+        }
     }
 
     fn set_dragging(&self, dragging: bool) {
@@ -306,7 +342,8 @@ impl Controller {
             if self.held.get() || nimb_shell::SEES_PRESSES {
                 nimb_shell::watch_presses(self.panel.window(), true);
             }
-            // Reading the closed height first gives the animation its starting point.
+            // Reading the closed size first gives the animation its starting point.
+            self.panel.get_shape_width();
             self.panel.get_shape_height();
         } else {
             self.held.set(false);
@@ -338,9 +375,19 @@ impl Controller {
     fn placement(&self, content_height: f64) -> Option<Placement> {
         let display = nimb_shell::target_display(self.rest.window())?;
         let mut placement = place(self.settings.borrow().style, display, content_height);
+        if self.has_wings(display) {
+            placement = placement.with_wings();
+        }
         placement.closed.x += self.shift;
+        placement.grown.x += self.shift;
         placement.open.x += self.shift;
         Some(placement)
+    }
+
+    /// Whether the island has to reach beyond the camera, so that its mark can be seen.
+    fn has_wings(&self, display: Display) -> bool {
+        let island = self.settings.borrow().style == ShellStyle::Island;
+        island && display.cutout.is_some() && self.rest.get_awake()
     }
 
     fn place_rest(&self) {
@@ -348,12 +395,22 @@ impl Controller {
         let Some(placement) = self.placement(0.0) else { return };
         let island = self.settings.borrow().style == ShellStyle::Island;
         self.rest.set_capsule(island && display.cutout.is_none());
-        nimb_shell::place(self.rest.window(), placement.closed);
+        self.rest.set_wings(self.has_wings(display));
+        self.rest.set_rest_width(placement.closed.width as f32);
+        self.rest.set_rest_height(placement.closed.height as f32);
+        let grown = self.rest.get_grown();
+        nimb_shell::place(
+            self.rest.window(),
+            if grown { placement.grown } else { placement.closed },
+        );
     }
 
     fn place_panel(&self) {
         // The width decides the layout, and the layout decides the height.
-        let Some(Placement { open, columns, compact, .. }) = self.placement(0.0) else { return };
+        let Some(Placement { open, mouth, columns, compact, .. }) = self.placement(0.0) else {
+            return;
+        };
+        self.panel.set_mouth(mouth as f32);
         self.panel.set_columns(columns.into());
         self.panel.set_compact(compact);
         let height = self.panel.get_content_height().into();
@@ -467,7 +524,9 @@ impl Controller {
             (Some(fill), BackdropKind::Glass | BackdropKind::Blur) => fill,
             _ => 1.0,
         });
-        global.set_reduce_motion(nimb_shell::reduce_motion());
+        let calm = nimb_shell::reduce_motion();
+        global.set_reduce_motion(calm);
+        self.rest.global::<Theme>().set_reduce_motion(calm);
         self.fit_backdrop();
     }
 
@@ -475,6 +534,7 @@ impl Controller {
     fn fit_backdrop(&self) {
         let theme = self.settings.borrow().theme;
         let backdrop = theme.glass_fill().map(|_| Backdrop {
+            width: self.panel.get_shape_width().into(),
             height: self.panel.get_shape_height().into(),
             radius: self.panel.global::<Theme>().get_panel_radius().into(),
             dark: theme.is_dark(),

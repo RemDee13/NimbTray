@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work, looks wrong or uses too much of the computer
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Before you attach a screenshot, recording or text, hide everything private: clipboard entries, notes, names of files and projects, track names, account details and AI plan data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what did you see instead? Does it happen every time?
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS on Apple silicon
+        - macOS on Intel
+        - Windows 11
+        - Windows 10
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: System version
+      description: "macOS: Apple menu, About This Mac. Windows: press Win+R and run `winver`."
+      placeholder: macOS 27.2, or Windows 11 25H2 build 26200.1234
+    validations:
+      required: true
+  - type: textarea
+    id: displays
+    attributes:
+      label: Displays and scaling
+      description: How many displays, their resolution and scaling, which one is the main display, and whether it has a camera cutout.
+      placeholder: |
+        1. Built-in, 2560 x 1664, default scaling, cutout, main display
+        2. External, 3840 x 2160, 150%
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: NimbTray build
+      description: Name of the downloaded file, or the commit if you built it yourself.
+      placeholder: NimbTray-0.1.0-windows-x64.zip
+    validations:
+      required: true
+  - type: dropdown
+    id: style
+    attributes:
+      label: Panel style
+      options: [Island, Hidden, Wide, It does not matter]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Laptop or desktop, screenshots, other apps that sit at the top edge of the screen.

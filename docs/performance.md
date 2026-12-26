@@ -34,6 +34,19 @@ The logs of Claude Code and Codex are read only while the AI page is in front. O
 | Memory with the page in front | 39 MB for the app, 64 MB at the peak of the first count |
 | Saved sums | 2.2 MB, readable only by the user |
 
+### System page
+
+2026-12-26, the same computer, `measure` build. Two copies side by side beside the screen, 25 s of rest and then 25 s of counting, twice. The computer was busy compiling, so repeat this on an idle one.
+
+| Metric | Result |
+|---|---|
+| CPU, page in front | 0.52% and 0.48% of one core |
+| CPU, home page in front | 0.36% and 0.40% of one core |
+| Memory, page in front | 33 MB for the app, 28 to 29 MB with the home page |
+| One sample of everything | 0.66 ms in the median, 1.19 ms at most |
+
+The samples are taken on the main thread. They are short, so a thread of their own would only cost memory.
+
 ## Budgets
 
 | Metric | Target | Release blocker |
@@ -57,7 +70,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Timer on the island | 1 s while a countdown is visible | the digits change |
 | Per-app volume on macOS | audio callbacks while in use | the audio passes through the app |
 | AI limits, only with the island value or alerts on | 15 min, with tolerance | the services send no change event to other apps |
-| Keep awake with an end time | one single-shot timer | the session has to end |
+| Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
 

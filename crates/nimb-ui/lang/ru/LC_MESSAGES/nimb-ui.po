@@ -94,8 +94,8 @@ msgstr "Предыдущий трек"
 msgid "Processor"
 msgstr "Процессор"
 
-msgid "Processor and memory load, read only while the panel is open"
-msgstr "Загрузка процессора и памяти, только пока панель открыта"
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "Процессор, память, диск, сеть, температуры"
 
 msgid "Quit NimbTray"
 msgstr "Завершить NimbTray"
@@ -516,3 +516,78 @@ msgstr "через {}"
 
 msgid "{0} tokens, {1}% from the cache"
 msgstr "{0} токенов, {1}% из кэша"
+
+msgid "Keep awake"
+msgstr "Не засыпать"
+
+msgid "Battery below {}%"
+msgstr "Заряд ниже {}%"
+
+msgid "Sleeps with the lid closed"
+msgstr "С закрытой крышкой уснёт"
+
+msgid "Display may turn off"
+msgstr "Экран может гаснуть"
+
+msgid "Stop on low battery"
+msgstr "Выключать при низком заряде"
+
+msgid "Never"
+msgstr "Никогда"
+
+msgid "For a chosen time or until turned off"
+msgstr "На выбранное время или пока не выключите"
+
+msgid "Until…"
+msgstr "До…"
+
+msgid "until {}"
+msgstr "до {}"
+
+msgid "Disk"
+msgstr "Диск"
+
+msgid "Network"
+msgstr "Сеть"
+
+msgid "Graphics"
+msgstr "Графика"
+
+msgid "download"
+msgstr "загрузка"
+
+msgid "upload"
+msgstr "отдача"
+
+msgid "normal pressure"
+msgstr "обычная нагрузка"
+
+msgid "raised pressure"
+msgstr "повышенная нагрузка"
+
+msgid "high pressure"
+msgstr "высокая нагрузка"
+
+msgid "{0} of {1} GB"
+msgstr "{0} из {1} ГБ"
+
+msgid "{} used"
+msgstr "занято {}"
+
+msgid "{} free"
+msgstr "свободно {}"
+
+msgid "{} GB"
+msgstr "{} ГБ"
+
+msgid "{} TB"
+msgstr "{} ТБ"
+
+msgid "{} KB/s"
+msgstr "{} КБ/с"
+
+msgid "{} MB/s"
+msgstr "{} МБ/с"
+
+msgid "{} GB/s"
+msgstr "{} ГБ/с"

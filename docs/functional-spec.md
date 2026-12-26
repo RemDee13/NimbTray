@@ -24,34 +24,42 @@ Remaining share, reset time and whether the plan lasts at the current pace, for 
 
 ## Keep awake (0.1)
 
-The system layer exists in `nimb-controls` for macOS and Windows. The interface does not.
+Works on macOS. The Windows code is type-checked only.
 
-- One switch on Home. Choices: 30 minutes, 1 hour, 2 hours, until turned off.
-- The panel shows the time left. The resting island shows a small mark while it is on.
-- Option: let the display turn off while the computer keeps running.
-- Option: stop when the battery falls below a level, 20% by default. Uses the battery events we already receive.
-- Ends when the app quits, even after a crash, because the system releases the request.
-- The end time is one single-shot timer, not a ticking one.
+- One row on Home: a switch and the choices 30 minutes, 1 hour, 2 hours, ∞ and "Until…". The switch means until turned off. Picking a time starts it from now, also while another one runs.
+- "Until…" starts with the first full or half hour after the running end, or after an hour. Two controls replace the choices: how long, and until what time (24-hour clock). They show the same end, so changing one changes the other. A press moves it to the next multiple of 5 minutes. Holding the button goes on, and after about 1.5 seconds in steps of 30. The end is at most a day away. Turning the row off brings the choices back.
+- The row shows the time left, refreshed once a minute and only while the panel is open. The resting island has a small cup while it is on. On a display with a camera cutout the island then reaches 30 points beyond the camera on both sides, and the cup is on the right.
+- Option: the display may turn off while the computer keeps running. Off by default.
+- Option: stop on a low battery, below 10%, 20% or 30%, or never. 20% by default. It counts only without mains power. The row then says why it is off, and it cannot be turned on again until there is power or another level.
+- The end is a moment of the wall clock. If the computer slept past it, it is over when the computer wakes up.
+- It starts switched off after every launch. It ends when the app quits, even after a crash, because the system releases the request.
+- The module can be switched off like any other. Then the row is gone and nothing is held.
 
-**Limit to state in the interface:** this prevents sleep from inactivity. A closed lid, the Sleep command and an empty battery still put the computer to sleep. Working with the lid closed needs administrator rights and a system-wide change, so it is a later idea with its own decision.
+**Limit stated in the interface:** this prevents sleep from inactivity. On a computer with a battery the row and the settings say "Sleeps with the lid closed". The Sleep command and an empty battery also still work. Working with the lid closed needs administrator rights and a system-wide change, so it is a later idea with its own decision.
 
 Later: turn on automatically while a chosen app runs, on mains power or with an external display.
 
 ## Readings (0.2, first part works now)
 
+They have a page of their own. The row at the top of the panel shows battery, processor and memory, and a press on it opens the page. One switch in the settings turns the page, its tab and the processor and memory in the row off.
+
 | Group | Shown | State |
 |---|---|---|
-| Processor | Total and per core, short graph | Total works on macOS |
-| Memory | Used, total, pressure | Works on macOS |
-| Disk | Used and free. Later: read and write speed | Used and free are collected, not shown |
-| Network | Download and upload rate. Later: total since start, local address | Rates are collected, not shown |
-| Temperatures | Processor, graphics | Collected on macOS, best effort, not shown |
+| Processor | Total and per core, short graph | Works on macOS |
+| Memory | Used, total, pressure: normal, raised or high | Works on macOS |
+| Disk | Used and free on the system disk. Later: read and write speed | Works on macOS |
+| Network | Download and upload rate, short graph. Later: total since start, local address | Works on macOS |
+| Temperatures | Processor, graphics | Works on macOS, best effort, checked on an M2 only |
 | Graphics | Load | To research |
 | Battery | Level, charging, time left. Later: health, cycles, temperature, power draw | Level works on macOS |
 | Computer | Time since start | Planned |
 
-- Sampling runs only while the numbers are visible, every 1 to 2 s.
+- Sampling runs only while the numbers are visible, every 2 s. Disk, network, cores and temperatures are read only while the page is in front.
+- The graphs cover up to four minutes. They are kept in memory and start empty each time the panel opens.
+- The network graph shows what is sent above the middle and what is received below it, on one scale. It fills up from 20 KB/s, so silence looks like silence.
 - A reading the computer cannot give is hidden, not shown as zero.
+- Free disk space is what programs can use right now, the same number as in `df`. Finder shows more, because it counts files that macOS may delete. Sizes of disks use the units of the system's own file manager.
+- Orange means that something runs out: the highest memory pressure, a disk with less than 10% and less than 25 GB free, a temperature from 95 °C. The reasons are in the [decision log](decision-log.md).
 - Later: apps using the most processor time or memory, and alerts for load, heat, disk space and battery. Alerts need background work, so each is off by default and needs a line in [performance.md](performance.md).
 
 ## Internet speed test (0.2)

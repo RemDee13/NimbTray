@@ -12,7 +12,7 @@
   <a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
-**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to music, volume, brightness, clipboard history, a file shelf and notes. It is written in Rust without a web engine. In our tests the closed panel used 0% CPU and 18 MB of memory.
+**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. It is written in Rust without a web engine. In our tests the closed panel used 0% CPU and 18 MB of memory.
 
 [Features](#what-works-today) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install-from-source) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
 
@@ -23,8 +23,12 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/readme/home.png" alt="Home page: current track with playback buttons, volume and brightness sliders, and a short view of AI limits"><br><b>Home.</b> Music, volume, brightness and your tightest AI limits.</td>
-    <td width="50%"><img src="assets/readme/clipboard.png" alt="Clipboard history page with search, text, links, images and files"><br><b>Clipboard.</b> Searchable history. Off until you turn it on.</td>
+    <td width="50%"><img src="assets/readme/home.png" alt="Home page: current track with playback buttons, volume and brightness sliders, the keep awake switch with its durations, and a short view of AI limits"><br><b>Home.</b> Music, volume, brightness, keep awake and your tightest AI limits.</td>
+    <td width="50%"><img src="assets/readme/limits.png" alt="AI page: what is left of the Claude, ChatGPT and Gemini plans, with reset times, and the amount used today at API prices"><br><b>AI limits.</b> What is left of each plan and when it resets.</td>
+  </tr>
+  <tr>
+    <td><img src="assets/readme/system.png" alt="System page: processor load by time and by core, memory, disk, network traffic and temperatures"><br><b>System.</b> Processor, memory, disk, network and temperatures.</td>
+    <td><img src="assets/readme/clipboard.png" alt="Clipboard history page with search, text, links, images and files"><br><b>Clipboard.</b> Searchable history. Off until you turn it on.</td>
   </tr>
   <tr>
     <td><img src="assets/readme/shelf.png" alt="Shelf page holding a file, a folder, a link and a text"><br><b>Shelf.</b> Park files, links and text for later.</td>
@@ -42,12 +46,11 @@ Screenshots show the real interface with sample data. The background is drawn.
 | AI usage | ✅ Claude Code, Codex | Amounts at API prices, current work, models, projects and 13 weeks of activity |
 | Now playing | ✅ | Track, cover, play, pause and skip for any player the system knows |
 | Volume and brightness | ✅ | Master volume, mute, built-in display brightness |
-| Battery, processor, memory | ✅ | Sampled only while the panel is open |
+| Battery, processor, memory, disk, network, temperatures | ✅ | Sampled only while the panel is open |
 | Clipboard history | ✅ | Text, links, images and files, with search and pins |
 | File shelf | ✅ Drag and drop is still being tested | Keep files, links and text at hand |
 | Notes | ✅ | Tabs, autosave, plain files |
-| Keep awake | Next | Stop the computer from sleeping for a set time |
-| Disk, network, temperatures | Next | Already collected, not shown yet |
+| Keep awake | ✅ | For a set time, until a chosen hour or until turned off. Stops on a low battery |
 | Timer, output switcher, per-app volume | Planned | |
 | Window layouts, screenshots, launcher | Planned | |
 

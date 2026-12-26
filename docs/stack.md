@@ -36,9 +36,10 @@ Known renderer limits: the software renderer has no backdrop blur, so any blur m
 
 - Prefer the standard library or a small direct binding over a large crate.
 - Turn default features off and enable only what is used.
-- Allowed licences: anything compatible with GPL-3.0, such as MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, MPL-2.0, LGPL and GPL-3.0. Not allowed: GPL-2.0-only and source-available licences.
+- Allowed licences: anything compatible with GPL-3.0, such as MIT, Apache-2.0, BSD, BSL-1.0, ISC, Zlib, Unicode, MPL-2.0, LGPL and GPL-3.0. Not allowed: GPL-2.0-only and source-available licences.
 - Libraries only. Do not copy or translate code from other applications, whatever their licence.
-- `cargo-deny` checks licences and advisories in CI.
+- After every change of dependencies run `cargo xtask third-party`. It writes [THIRD-PARTY.md](../THIRD-PARTY.md) and stops at a licence that is not in its list. CI fails when the file is out of date.
+- Known vulnerabilities are not checked yet. `cargo-deny` is planned for that.
 
 ## Licences that need an action
 
@@ -46,6 +47,8 @@ Known renderer limits: the software renderer has no backdrop blur, so any blur m
 |---|---|---|
 | Slint | GPL-3.0 option | Publish the source of every released build. Credit Slint in `THIRD-PARTY.md` |
 | MediaRemote adapter (macOS) | BSD-3-Clause | Ship its copyright notice in `THIRD-PARTY.md` |
+| All other crates | MIT, BSD, Zlib, Unicode and similar | Ship their texts. Every package contains `THIRD-PARTY.md` and `LICENSE` |
+| Microsoft C runtime (Windows) | Microsoft's own | Nothing. It is part of the compiler, a system library as defined in section 1 of the GPL |
 
 ## External services
 

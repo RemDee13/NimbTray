@@ -20,11 +20,13 @@ use nimb_controls::{
 };
 use nimb_core::settings::Settings;
 use nimb_media::{Command, MediaService, MediaState};
-use nimb_system::Sampler;
-use nimb_ui::{Clips as ClipsPage, Controls, Media, PageKind, Panel, Readouts};
+use nimb_ui::{Clips as ClipsPage, Controls, Media, PageKind, Panel, Readouts, Rest};
 use slint::{ComponentHandle, Image, Timer, TimerMode};
 
-use crate::{clips::Clips, limits::Limits, notes::Notes, shelf::Shelf, usage::Usage};
+use crate::{
+    awake::Awake, clips::Clips, limits::Limits, notes::Notes, readings::Readings, shelf::Shelf,
+    usage::Usage,
+};
 
 /// Processor use needs two samples, so the second one comes soon after opening.
 const FIRST_LOOK: Duration = Duration::from_millis(400);
@@ -33,7 +35,6 @@ const REFRESH: Duration = Duration::from_secs(1);
 const SAMPLE_EVERY: u32 = 2;
 /// Artwork is shown at 64 points, on displays with up to 2 pixels per point.
 const ARTWORK_SIDE: u32 = 128;
-const UNKNOWN: &str = "–";
 
 type Playback = Arc<Mutex<Option<MediaState>>>;
 
@@ -44,8 +45,7 @@ pub struct Modules {
     audio: RefCell<Option<AudioControl>>,
     brightness: RefCell<Option<Brightness>>,
     power: RefCell<Option<PowerMonitor>>,
-    system: Cell<bool>,
-    sampler: RefCell<Option<Sampler>>,
+    readings: Readings,
     open: Cell<bool>,
     ticks: Cell<u32>,
     refresh: Timer,
@@ -54,11 +54,12 @@ pub struct Modules {
     pub clips: Rc<Clips>,
     pub shelf: Rc<Shelf>,
     notes: Rc<Notes>,
+    awake: Rc<Awake>,
 }
 
 impl Modules {
     /// `folder` is where the history, the shelf and the notes live.
-    pub fn new(panel: &Panel, folder: Option<PathBuf>, board: Board) -> Rc<Self> {
+    pub fn new(panel: &Panel, rest: &Rest, folder: Option<PathBuf>, board: Board) -> Rc<Self> {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             media: RefCell::default(),
@@ -66,8 +67,7 @@ impl Modules {
             audio: RefCell::default(),
             brightness: RefCell::default(),
             power: RefCell::default(),
-            system: Cell::new(false),
-            sampler: RefCell::default(),
+            readings: Readings::new(panel),
             open: Cell::new(false),
             ticks: Cell::new(0),
             refresh: Timer::default(),
@@ -76,6 +76,7 @@ impl Modules {
             clips: Clips::new(panel, folder.clone(), board.clone()),
             shelf: Shelf::new(panel, folder.clone(), board),
             notes: Notes::new(panel, folder),
+            awake: Awake::new(panel, rest),
         });
         this.connect(panel);
         this
@@ -135,9 +136,11 @@ impl Modules {
         self.clips.apply(enabled.clipboard, &settings.clipboard);
         self.shelf.apply(enabled.shelf);
         self.notes.apply(enabled.notes);
+        self.awake.apply(enabled.awake, &settings.awake);
         let gone = match panel.get_page() {
             PageKind::Home => false,
             PageKind::Limits => !enabled.limits,
+            PageKind::System => !enabled.system,
             PageKind::Clipboard => !enabled.clipboard,
             PageKind::Shelf => !enabled.shelf,
             PageKind::Notes => !enabled.notes,
@@ -159,28 +162,31 @@ impl Modules {
                 self.stop_controls(&panel);
             }
         }
-        self.system.set(enabled.system);
-        self.follow_system(&panel);
+        self.readings.apply(enabled.system);
         self.follow_clock();
     }
 
     pub fn set_open(self: &Rc<Self>, open: bool) {
         self.open.set(open);
-        if let Some(panel) = self.panel.upgrade() {
-            self.follow_system(&panel);
-        }
+        self.readings.set_open(open);
         self.follow_clock();
         self.limits.set_open(open);
+        self.awake.set_open(open);
     }
 
     /// Fills the page that is in front, or empties all of them while the panel is away.
-    pub fn show_page(&self, visible: bool) {
+    pub fn show_page(self: &Rc<Self>, visible: bool) {
         let Some(panel) = self.panel.upgrade() else { return };
         let page = panel.get_page();
         self.usage.set_shown(visible && page == PageKind::Limits);
         self.clips.set_shown(visible && page == PageKind::Clipboard);
         self.shelf.set_shown(visible && page == PageKind::Shelf);
         self.notes.set_shown(visible && page == PageKind::Notes);
+        if self.readings.set_shown(visible && page == PageKind::System) {
+            // Starts again, so the second sample comes as soon as after opening.
+            self.refresh.stop();
+            self.follow_clock();
+        }
     }
 
     fn start_media(&self) -> Option<MediaService> {
@@ -266,24 +272,8 @@ impl Modules {
         panel.global::<Readouts>().set_battery("".into());
     }
 
-    /// Readings exist only while they can be seen.
-    fn follow_system(&self, panel: &Panel) {
-        let readouts = panel.global::<Readouts>();
-        if !self.system.get() {
-            self.sampler.take();
-            readouts.set_processor("".into());
-            readouts.set_memory("".into());
-        } else if !self.open.get() {
-            self.sampler.take();
-            readouts.set_processor(UNKNOWN.into());
-        } else if self.sampler.borrow().is_none() {
-            self.sampler.replace(Some(Sampler::new()));
-            self.sample(panel);
-        }
-    }
-
     fn follow_clock(self: &Rc<Self>) {
-        let needed = self.open.get() && (self.system.get() || self.media.borrow().is_some());
+        let needed = self.open.get() && (self.readings.enabled() || self.media.borrow().is_some());
         if !needed {
             self.refresh.stop();
             return;
@@ -313,22 +303,8 @@ impl Modules {
         let ticks = self.ticks.get();
         self.ticks.set(ticks.wrapping_add(1));
         if ticks.is_multiple_of(SAMPLE_EVERY) {
-            self.sample(&panel);
+            self.readings.tick();
         }
-    }
-
-    fn sample(&self, panel: &Panel) {
-        let mut sampler = self.sampler.borrow_mut();
-        let Some(sampler) = sampler.as_mut() else { return };
-        let snapshot = sampler.sample();
-        let readouts = panel.global::<Readouts>();
-        let processor = snapshot.cpu.map(|cpu| percent(cpu.total));
-        readouts.set_processor(processor.unwrap_or_else(|| UNKNOWN.into()).into());
-        let memory = snapshot
-            .memory
-            .filter(|memory| memory.total > 0)
-            .map(|memory| percent(memory.used as f32 / memory.total as f32));
-        readouts.set_memory(memory.unwrap_or_default().into());
     }
 }
 
@@ -372,7 +348,7 @@ fn show_battery(panel: &Panel, status: &Status) {
     panel.global::<Readouts>().set_battery(charge.map(percent).unwrap_or_default().into());
 }
 
-fn percent(share: f32) -> String {
+pub fn percent(share: f32) -> String {
     format!("{:.0}%", share.clamp(0.0, 1.0) * 100.0)
 }
 

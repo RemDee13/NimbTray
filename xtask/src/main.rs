@@ -1,7 +1,15 @@
-//! Developer tasks. `cargo xtask budget [seconds]` measures idle cost on macOS.
+//! Developer tasks.
+//!
+//! - `cargo xtask budget [seconds]` measures idle cost on macOS.
+//! - `cargo xtask package [target]` builds the archive that people download.
+//! - `cargo xtask third-party [--check]` writes `THIRD-PARTY.md`, or checks that it is up to date.
+
+mod package;
+mod third_party;
 
 use std::{
     error::Error,
+    path::Path,
     process::{Child, Command, Stdio},
     thread::sleep,
     time::Duration,
@@ -14,16 +22,25 @@ const SETTLE: Duration = Duration::from_secs(25);
 const CPU_TARGET: f64 = 0.1;
 const CLOSED_MEMORY_TARGET_MB: f64 = 30.0;
 const OPEN_MEMORY_TARGET_MB: f64 = 60.0;
+const USAGE: &str =
+    "usage: cargo xtask budget [seconds] | package [target] | third-party [--check]";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
-        Some("budget") => {
-            let seconds = args.get(1).map_or(Ok(40), |s| s.parse())?;
-            budget(seconds)
-        }
-        _ => Err("usage: cargo xtask budget [seconds]".into()),
+    match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["budget"] => budget(40),
+        ["budget", seconds] => budget(seconds.parse()?),
+        ["package"] => package::build(None),
+        ["package", target] => package::build(Some(target)),
+        ["third-party"] => third_party::run(false),
+        ["third-party", "--check"] => third_party::run(true),
+        _ => Err(USAGE.into()),
     }
+}
+
+/// The folder of the repository.
+fn root() -> &'static Path {
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
 }
 
 /// Stops the measured process even when a later step fails.
@@ -45,10 +62,7 @@ fn budget(seconds: u64) -> Result<()> {
     if seconds == 0 {
         return Err("the measurement needs at least one second".into());
     }
-    let status = Command::new("cargo").args(["build", "--release", "-p", "nimb-app"]).status()?;
-    if !status.success() {
-        return Err("build failed".into());
-    }
+    run(Command::new("cargo").args(["build", "--release", "-p", "nimb-app"]))?;
 
     let folder = std::env::temp_dir().join("nimbtray-budget");
     let mut running = Vec::new();
@@ -117,8 +131,17 @@ fn footprint_mb(pid: u32) -> Result<f64> {
     Ok(bytes / 1024.0 / 1024.0)
 }
 
+/// Runs a program that talks to the user directly.
+fn run(command: &mut Command) -> Result<()> {
+    let status = command.status()?;
+    if !status.success() {
+        return Err(format!("{}: {status}", command.get_program().to_string_lossy()).into());
+    }
+    Ok(())
+}
+
 fn output(program: &str, args: &[&str]) -> Result<String> {
-    let result = Command::new(program).args(args).output()?;
+    let result = Command::new(program).args(args).current_dir(root()).output()?;
     if !result.status.success() {
         return Err(format!("{program}: {}", String::from_utf8_lossy(&result.stderr)).into());
     }

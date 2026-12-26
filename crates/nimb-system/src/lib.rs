@@ -1,7 +1,8 @@
 //! CPU, memory, disk, network and temperature readings.
 //!
-//! The crate starts no thread and no timer. Create a [`Sampler`] when the page opens, call
-//! [`Sampler::sample`] every 1 to 2 seconds while it is visible, and drop it when it closes.
+//! The crate starts no thread and no timer. Create a [`Sampler`] when the panel opens, call
+//! [`Sampler::sample`] or [`Sampler::sample_load`] every 1 to 2 seconds while the numbers are
+//! visible, and drop it when the panel closes.
 
 mod history;
 mod rates;
@@ -112,13 +113,22 @@ pub struct Sampler {
 }
 
 impl Sampler {
-    /// Opens the system handles and looks for temperature sensors. This takes about 2 ms on an
-    /// M2, and up to 20 ms on a Mac whose controller does not report the hottest CPU point
-    /// itself. Groups that cannot be read stay `None` in every snapshot.
+    /// Opens the system handles. Groups that cannot be read stay `None` in every snapshot.
     pub fn new() -> Self {
         Self { backend: Backend::new(), rates: Rates::new(Backend::TICK_BITS) }
     }
 
+    /// Only the processor and the memory. The next [`Sampler::sample`] has no network rate,
+    /// because nobody counted in between.
+    pub fn sample_load(&mut self) -> Snapshot {
+        let reading = Reading { at: self.backend.now(), cpu: self.backend.cpu(), links: None };
+        let (cpu, _) = self.rates.update(reading);
+        Snapshot { cpu, memory: self.backend.memory(), ..Snapshot::default() }
+    }
+
+    /// Everything. The first call also looks for temperature sensors, which takes about 2 ms on
+    /// an M2, and up to 20 ms on a Mac whose controller does not report the hottest CPU point
+    /// itself.
     pub fn sample(&mut self) -> Snapshot {
         let reading = Reading {
             at: self.backend.now(),
@@ -156,6 +166,21 @@ mod tests {
         let snapshot = Sampler::new().sample();
         assert_eq!(snapshot.cpu, None);
         assert_eq!(snapshot.network, None);
+    }
+
+    #[test]
+    fn the_load_alone_has_nothing_else() {
+        let mut sampler = Sampler::new();
+        sampler.sample();
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let load = sampler.sample_load();
+        assert_eq!(load.cpu.is_some(), sampler.support(Group::Cpu).is_available());
+        assert_eq!(load.memory.is_some(), sampler.support(Group::Memory).is_available());
+        let rest = Snapshot { cpu: None, memory: None, ..load };
+        assert_eq!(rest, Snapshot::default());
+        // The counters of the network were not read, so there is nothing to compare with.
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert_eq!(sampler.sample().network, None);
     }
 
     #[test]

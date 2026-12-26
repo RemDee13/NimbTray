@@ -22,6 +22,7 @@ pub struct Settings {
     pub modules: Modules,
     pub limits: Limits,
     pub clipboard: Clipboard,
+    pub awake: Awake,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,6 +65,7 @@ pub struct Modules {
     pub clipboard: bool,
     pub shelf: bool,
     pub notes: bool,
+    pub awake: bool,
 }
 
 impl Default for Modules {
@@ -76,6 +78,7 @@ impl Default for Modules {
             clipboard: false,
             shelf: true,
             notes: true,
+            awake: true,
         }
     }
 }
@@ -131,6 +134,22 @@ impl Default for Clipboard {
     }
 }
 
+/// Rules for keeping the computer awake. Whether it is on now is never stored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Awake {
+    /// Let the display turn off while the computer keeps running.
+    pub display_off: bool,
+    /// Stop when the battery falls below this percentage. 0 means never.
+    pub stop_below: u32,
+}
+
+impl Default for Awake {
+    fn default() -> Self {
+        Self { display_off: false, stop_below: 20 }
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -142,6 +161,7 @@ impl Default for Settings {
             modules: Modules::default(),
             limits: Limits::default(),
             clipboard: Clipboard::default(),
+            awake: Awake::default(),
         }
     }
 }
@@ -229,7 +249,7 @@ mod tests {
             theme: Theme::Paper,
             style: ShellStyle::Wide,
             trigger: Trigger::Hover,
-            modules: Modules { system: false, clipboard: true, ..Default::default() },
+            modules: Modules { system: false, clipboard: true, awake: false, ..Default::default() },
             limits: Limits {
                 gemini: false,
                 gauge: Gauge::Rings,
@@ -237,6 +257,7 @@ mod tests {
                 ..Default::default()
             },
             clipboard: Clipboard { keep_days: 7, excluded_apps: vec!["com.example.app".into()] },
+            awake: Awake { display_off: true, stop_below: 0 },
             ..Default::default()
         };
         settings.save(&folder).unwrap();
@@ -251,6 +272,8 @@ mod tests {
         fs::write(folder.join(FILE_NAME), "theme = \"ink\"\n").unwrap();
         let settings = Settings::load(&folder).unwrap();
         assert_eq!((settings.theme, settings.version), (Theme::Ink, 1));
+        assert!(settings.modules.awake);
+        assert_eq!(settings.awake, Awake { display_off: false, stop_below: 20 });
         fs::remove_dir_all(folder).unwrap();
     }
 

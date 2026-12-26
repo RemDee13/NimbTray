@@ -63,13 +63,13 @@ impl NativeBackdrop {
 
     /// Fits the glass to the visible part of the panel.
     pub(super) fn update(&self, bounds: NSRect, backdrop: Backdrop) {
-        let Backdrop { height, radius, .. } = backdrop;
+        let Backdrop { width, height, radius, .. } = backdrop;
         self.view().setHidden(height < 1.0);
-        // The glass reaches above the window, so its upper corners are cut off and the
-        // panel looks attached to the edge it hangs from.
+        // The panel starts to open lower than two corners are high.
+        let radius = radius.min(height / 2.0);
         self.view().setFrame(NSRect::new(
-            NSPoint::new(0.0, bounds.size.height - height),
-            NSSize::new(bounds.size.width, height + radius),
+            NSPoint::new((bounds.size.width - width) / 2.0, bounds.size.height - height),
+            NSSize::new(width, height),
         ));
         match self {
             Self::Glass(glass) => glass.setCornerRadius(radius),

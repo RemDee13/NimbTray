@@ -10,6 +10,14 @@ const SIDE_MARGIN: f64 = 16.0;
 const MAX_HEIGHT_RATIO: f64 = 0.7;
 const COMPACT_WIDTH: f64 = 400.0;
 const WIDE_MAX_WIDTH: f64 = 1600.0;
+/// Room above the open panel, so that its upper corners are seen as well as the lower ones.
+const ROOM_ABOVE: f64 = 6.0;
+/// How far the island grows under the pointer, on each side and downwards.
+const GROWS_ASIDE: f64 = 7.0;
+const GROWS_DOWN: f64 = 5.0;
+
+/// Room for a small mark on each side of the camera.
+const WING: f64 = 30.0;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -64,15 +72,32 @@ pub struct Rect {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placement {
     pub closed: Rect,
+    /// The island while the pointer is over it. The other styles do not grow.
+    pub grown: Rect,
     pub open: Rect,
+    /// Width of the panel at the moment it starts to open. It widens from there.
+    pub mouth: f64,
     pub columns: u8,
     /// The open panel is too narrow for a full row of readings and controls.
     pub compact: bool,
 }
 
+impl Placement {
+    /// The island reaches beyond the camera on both sides, because nobody sees what is under it.
+    /// It covers a little of the menu bar there, so this is only for the time a mark is shown.
+    pub fn with_wings(mut self) -> Self {
+        for rect in [&mut self.closed, &mut self.grown] {
+            rect.x -= WING;
+            rect.width += 2.0 * WING;
+        }
+        self.mouth = self.grown.width.min(self.open.width);
+        self
+    }
+}
+
 /// Computes where the panel rests and where it opens.
 ///
-/// The open panel hangs below the menu bar and the resting capsule, so it never covers
+/// The open panel floats below the menu bar and the resting capsule, so it never covers
 /// either of them. `content_height` is what the page would like to have. The result is
 /// capped, and the page scrolls when it does not fit.
 pub fn place(style: ShellStyle, display: Display, content_height: f64) -> Placement {
@@ -103,12 +128,23 @@ pub fn place(style: ShellStyle, display: Display, content_height: f64) -> Placem
     let top = match style {
         ShellStyle::Island => display.top_inset.max(closed_height),
         ShellStyle::Hidden | ShellStyle::Wide => display.top_inset,
-    };
+    } + ROOM_ABOVE;
     let free_height = (display.height - top).max(0.0);
     let open_height = content_height.clamp(0.0, free_height * MAX_HEIGHT_RATIO);
 
+    let closed = centred(display.width, 0.0, closed_width.min(available), closed_height);
+    let island = style == ShellStyle::Island;
+    let grown = if island {
+        let width = (closed.width + 2.0 * GROWS_ASIDE).min(available);
+        centred(display.width, 0.0, width, closed.height + GROWS_DOWN)
+    } else {
+        closed
+    };
+
     Placement {
-        closed: centred(display.width, 0.0, closed_width.min(available), closed_height),
+        closed,
+        grown,
+        mouth: if island { grown.width.min(open_width) } else { open_width },
         open: centred(display.width, top, open_width, open_height),
         columns,
         compact: open_width < COMPACT_WIDTH,
@@ -165,7 +201,7 @@ mod tests {
     #[test]
     fn panel_stays_on_screen_and_centred() {
         for (style, display, p) in placements() {
-            for r in [p.closed, p.open] {
+            for r in [p.closed, p.grown, p.open] {
                 assert!(r.x >= 0.0 && r.y >= 0.0, "{style:?} {display:?} {r:?}");
                 assert!(r.x + r.width <= display.width, "{style:?} {display:?} {r:?}");
                 assert!(r.y + r.height <= display.height, "{style:?} {display:?} {r:?}");
@@ -177,10 +213,9 @@ mod tests {
     #[test]
     fn open_panel_covers_neither_menu_bar_nor_capsule() {
         for (style, display, p) in placements() {
-            assert!(p.open.y >= display.top_inset, "{style:?} {display:?}");
-            if style == ShellStyle::Island {
-                assert!(p.open.y >= p.closed.height, "{style:?} {display:?}");
-            }
+            assert!(p.open.y > display.top_inset, "{style:?} {display:?}");
+            // Not even while it is grown.
+            assert!(p.open.y > p.grown.height, "{style:?} {display:?}");
         }
     }
 
@@ -194,9 +229,39 @@ mod tests {
     }
 
     #[test]
+    fn only_the_island_grows_and_the_panel_starts_as_wide() {
+        for (style, display, p) in placements() {
+            if style == ShellStyle::Island {
+                assert!(p.grown.height > p.closed.height, "{display:?}");
+                assert!(p.grown.width >= p.closed.width, "{display:?}");
+                assert!(p.mouth <= p.open.width && p.mouth <= p.grown.width, "{display:?}");
+            } else {
+                assert_eq!((p.grown, p.mouth), (p.closed, p.open.width), "{style:?} {display:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn wings_make_equal_room_beside_the_camera() {
+        for (style, display, p) in placements() {
+            let Some(cutout) = display.cutout.filter(|_| style == ShellStyle::Island) else {
+                continue;
+            };
+            let winged = p.with_wings();
+            let camera = (display.width - cutout.width) / 2.0;
+            for r in [winged.closed, winged.grown] {
+                assert!(r.x >= 0.0 && r.x + WING <= camera, "{display:?} {r:?}");
+                assert!((r.x + r.width / 2.0 - display.width / 2.0).abs() < 0.001, "{r:?}");
+            }
+            assert_eq!(winged.closed.height, p.closed.height);
+            assert!(winged.mouth <= winged.open.width, "{display:?}");
+        }
+    }
+
+    #[test]
     fn tall_content_is_capped() {
         let height = place(ShellStyle::Hidden, display(1280.0, 720.0), 5000.0).open.height;
-        assert!((height - 504.0).abs() < 0.001);
+        assert!((height - (720.0 - ROOM_ABOVE) * MAX_HEIGHT_RATIO).abs() < 0.001);
     }
 
     #[test]

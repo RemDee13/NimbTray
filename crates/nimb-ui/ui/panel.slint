@@ -1,9 +1,11 @@
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, Level, PressScope, Reading } from "controls.slint";
 import { Limits, LimitsPage, LimitsRow } from "limits.slint";
+import { Awake, AwakeMark, AwakeRow } from "awake.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
+import { Readouts, System, SystemPage } from "system.slint";
 
-export enum PageKind { home, limits, clipboard, shelf, notes }
+export enum PageKind { home, limits, system, clipboard, shelf, notes }
 
 export global Media {
     in property <bool> enabled: true;
@@ -31,13 +33,6 @@ export global Controls {
     in-out property <bool> brightness-held;
     callback volume-edited(float);
     callback brightness-edited(float);
-}
-
-// Ready to show. An empty text hides the reading.
-export global Readouts {
-    in property <string> battery;
-    in property <string> processor;
-    in property <string> memory;
 }
 
 component NowPlaying inherits HorizontalLayout {
@@ -138,20 +133,43 @@ component BatteryReading inherits Reading { value: Readouts.battery; label: @tr(
 component ProcessorReading inherits Reading { value: Readouts.processor; label: @tr("Processor"); }
 component MemoryReading inherits Reading { value: Readouts.memory; label: @tr("Memory"); }
 
-component ReadingsRow inherits HorizontalLayout {
-    in property <bool> small;
-    spacing: root.small ? 16px : 22px;
-    if Readouts.battery != "": BatteryReading { small: root.small; }
-    if Readouts.processor != "": ProcessorReading { small: root.small; }
-    if Readouts.memory != "": MemoryReading { small: root.small; }
+// A press on the short view opens the page with everything.
+component Readings inherits Rectangle {
+    callback picked();
+    horizontal-stretch: 0;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-role: button;
+    accessible-label: @tr("System");
+    accessible-enabled: System.enabled;
+    accessible-action-default => { scope.pressed(); }
+    @children
+    scope := PressScope {
+        visible: System.enabled;
+        enabled: System.enabled;
+        pressed => { root.picked(); }
+    }
 }
 
-component ReadingsColumn inherits VerticalLayout {
-    spacing: 4px;
-    alignment: center;
-    if Readouts.battery != "": HorizontalLayout { alignment: start; BatteryReading { } }
-    if Readouts.processor != "": HorizontalLayout { alignment: start; ProcessorReading { } }
-    if Readouts.memory != "": HorizontalLayout { alignment: start; MemoryReading { } }
+component ReadingsRow inherits Readings {
+    in property <bool> small;
+    HorizontalLayout {
+        spacing: root.small ? 16px : 22px;
+        if Readouts.battery != "": BatteryReading { small: root.small; }
+        if Readouts.processor != "": ProcessorReading { small: root.small; }
+        if Readouts.memory != "": MemoryReading { small: root.small; }
+    }
+}
+
+component ReadingsColumn inherits Readings {
+    VerticalLayout {
+        spacing: 4px;
+        alignment: center;
+        if Readouts.battery != "": HorizontalLayout { alignment: start; BatteryReading { } }
+        if Readouts.processor != "": HorizontalLayout { alignment: start; ProcessorReading { } }
+        if Readouts.memory != "": HorizontalLayout { alignment: start; MemoryReading { } }
+    }
 }
 
 component EmptyNote inherits Text {
@@ -168,7 +186,8 @@ component Tab inherits Rectangle {
     in property <string> label;
     in property <bool> selected;
     callback picked();
-    width: 36px;
+    // All six fit next to the buttons of the narrowest panel.
+    width: 30px;
     border-radius: 9px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
@@ -189,6 +208,7 @@ component Tabs inherits Rectangle {
         spacing: 2px;
         Tab { icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home; picked => { root.page = PageKind.home; } }
         if Limits.enabled: Tab { icon: Icons.gauge; label: @tr("AI limits"); selected: root.page == PageKind.limits; picked => { root.page = PageKind.limits; } }
+        if System.enabled: Tab { icon: Icons.chip; label: @tr("System"); selected: root.page == PageKind.system; picked => { root.page = PageKind.system; } }
         if Clips.enabled: Tab { icon: Icons.clipboard; label: @tr("Clipboard"); selected: root.page == PageKind.clipboard; picked => { root.page = PageKind.clipboard; } }
         if Shelf.enabled: Tab { icon: Icons.tray; label: @tr("Shelf"); selected: root.page == PageKind.shelf; picked => { root.page = PageKind.shelf; } }
         if Notes.enabled: Tab { icon: Icons.page; label: @tr("Notes"); selected: root.page == PageKind.notes; picked => { root.page = PageKind.notes; } }
@@ -202,6 +222,7 @@ component StoredPage inherits Rectangle {
     height: 264px;
     min-width: 0;
     if root.page == PageKind.limits: LimitsPage { width: 100%; height: 100%; }
+    if root.page == PageKind.system: SystemPage { width: 100%; height: 100%; }
     if root.page == PageKind.clipboard: ClipboardPage { width: 100%; height: 100%; }
     if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
     if root.page == PageKind.notes: NotesPage { width: 100%; height: 100%; compact: root.compact; }
@@ -228,13 +249,17 @@ export component Panel inherits Window {
     // What the page needs. The host sizes the window from these.
     out property <length> content-height: content.preferred-height;
     out property <length> content-min-width: content.min-width;
-    // Visible part of the panel while it slides. The host fits the glass to it.
+    // Width of the panel at the moment it starts to open, so it seems to grow out of the island.
+    in property <length> mouth: root.width;
+    // Visible part of the panel while it grows. The host fits the glass to it.
+    out property <length> shape-width: shape.width;
     out property <length> shape-height: shape.height;
     private property <bool> has-levels: Controls.volume-available || Controls.brightness-available;
-    private property <bool> tabs: Limits.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
+    private property <bool> tabs: Limits.enabled || System.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
     private property <bool> home: root.page == PageKind.home;
     private property <bool> empty: !Media.enabled && !root.has-levels && Readouts.battery == ""
-        && Readouts.processor == "" && Readouts.memory == "" && !(Limits.enabled && Limits.briefs.length > 0);
+        && Readouts.processor == "" && Readouts.memory == "" && !Awake.enabled && !root.briefs;
+    private property <bool> briefs: Limits.enabled && Limits.briefs.length > 0;
     callback shape-changed();
     callback content-changed();
     callback open-settings();
@@ -264,29 +289,36 @@ export component Panel inherits Window {
             reject
         }
         shape := Rectangle {
+            // Both sides change together, and the host has to hear about it only once.
+            property <length> reach: self.width + self.height;
+            // How far the panel has come out of the island.
+            property <float> progress: root.open ? 1 : 0;
+            private property <length> narrow: min(root.mouth, root.width);
             y: 0;
+            width: self.narrow + (root.width - self.narrow) * self.progress;
             height: root.open ? root.height : 0;
-            border-bottom-left-radius: Theme.panel-radius;
-            border-bottom-right-radius: Theme.panel-radius;
+            border-radius: Theme.panel-radius;
             background: Theme.shade;
             clip: true;
-            animate height {
-                duration: Theme.reduce-motion ? 0ms : root.open ? 280ms : 180ms;
-                easing: cubic-bezier(0.22, 1, 0.36, 1);
+            animate progress, height {
+                duration: Theme.reduce-motion ? 0ms : root.open ? 320ms : 200ms;
+                // Starts gently, so the eye sees where the panel comes from.
+                easing: cubic-bezier(0.4, 0, 0.1, 1);
             }
-            changed height => { root.shape-changed(); }
+            changed reach => { root.shape-changed(); }
 
-            // Reaches above the panel, so only the sides and the lower edge show.
             Rectangle {
-                y: -Theme.panel-radius;
-                height: parent.height + Theme.panel-radius;
                 border-radius: Theme.panel-radius;
                 border-width: 1px;
                 border-color: Theme.rim;
             }
 
-            // Tied to the lower edge, so the page comes down with the panel.
+            // Tied to the lower edge, so the page comes down with the panel. It keeps its full
+            // width, so nothing is laid out again on the way.
             Flickable {
+                x: (shape.width - root.width) / 2;
+                // The sides cut the page while the panel is narrow, so it shows a little later.
+                opacity: clamp((shape.progress - 0.4) / 0.5, 0, 1);
                 y: shape.height - root.height;
                 width: root.width;
                 height: root.height;
@@ -301,7 +333,7 @@ export component Panel inherits Window {
                         spacing: root.compact ? 6px : 18px;
                         if root.tabs: Tabs { page <=> root.page; }
                         if root.empty && root.home: EmptyNote { }
-                        if root.columns == 2 || (!root.tabs && !root.compact): ReadingsRow { small: root.tabs; }
+                        if root.columns == 2 || (!root.tabs && !root.compact): ReadingsRow { small: root.tabs; picked => { root.page = PageKind.system; } }
                         Rectangle { horizontal-stretch: 1; }
                         HorizontalLayout {
                             if root.page == PageKind.limits && Limits.cards.length > 0: RefreshButton { }
@@ -327,7 +359,7 @@ export component Panel inherits Window {
                             if Controls.brightness-available: Brightness { }
                         }
                         if root.home && root.empty: EmptyNote { }
-                        if root.home: ReadingsColumn { }
+                        if root.home: ReadingsColumn { picked => { root.page = PageKind.system; } }
                         if root.home && !Media.enabled && !root.has-levels: Rectangle { horizontal-stretch: 1; }
                         VerticalLayout {
                             alignment: start;
@@ -354,12 +386,25 @@ export component Panel inherits Window {
                     }
                     if root.columns == 1 && root.home && root.tabs && !root.compact: HorizontalLayout {
                         alignment: start;
-                        ReadingsRow { }
+                        ReadingsRow { picked => { root.page = PageKind.system; } }
                     }
-                    if root.columns == 1 && root.home && root.compact: ReadingsColumn { }
-                    if root.home && Limits.enabled && Limits.briefs.length > 0: LimitsRow {
-                        compact: root.compact;
-                        picked => { root.page = PageKind.limits; }
+                    if root.columns == 1 && root.home && root.compact: ReadingsColumn {
+                        picked => { root.page = PageKind.system; }
+                    }
+                    if root.columns < 3 && root.home && Awake.enabled: AwakeRow { stacked: root.columns == 1; }
+                    if root.home && (root.briefs || (root.columns >= 3 && Awake.enabled)): HorizontalLayout {
+                        spacing: 28px;
+                        // One width, so the limits do not move when it is turned on.
+                        if root.columns >= 3 && Awake.enabled: AwakeRow {
+                            preferred-width: 560px;
+                            horizontal-stretch: 0;
+                        }
+                        if root.briefs: LimitsRow {
+                            compact: root.compact;
+                            horizontal-stretch: 1;
+                            picked => { root.page = PageKind.limits; }
+                        }
+                        if !root.briefs: Rectangle { horizontal-stretch: 1; }
                     }
                 }
             }
@@ -367,18 +412,40 @@ export component Panel inherits Window {
     }
 }
 
-// What stays on screen while the panel is closed. Around a camera it draws nothing.
+// What stays on screen while the panel is closed. Around a camera it draws nothing at rest.
 export component Rest inherits Window {
     in property <bool> capsule;
+    // Under the pointer the island grows to the size of its window.
+    in property <bool> grown;
+    in property <length> rest-width: root.width;
+    in property <length> rest-height: root.height;
+    in property <bool> awake;
+    // The window reaches beyond the camera, so there is something to draw at rest too.
+    in property <bool> wings;
     callback pressed();
+    callback awake-changed();
+    changed awake => { root.awake-changed(); }
     title: "NimbTray";
     no-frame: true;
     always-on-top: true;
     background: transparent;
-    if root.capsule: Rectangle {
+    shape := Rectangle {
+        y: 0;
+        width: root.grown ? root.width : min(root.rest-width, root.width);
+        height: root.grown ? root.height : min(root.rest-height, root.height);
+        visible: root.capsule || root.wings || self.height > root.rest-height;
         background: #000000;
-        border-bottom-left-radius: 12px;
-        border-bottom-right-radius: 12px;
+        border-radius: 12px;
+        animate width, height {
+            duration: Theme.reduce-motion ? 0ms : 200ms;
+            easing: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    }
+    // Not on the thin handle, and not under the camera.
+    if root.awake && (root.capsule || root.wings) && root.height >= 20px: AwakeMark {
+        x: shape.x + shape.width - self.width - 10px;
+        width: 14px;
+        height: 14px;
     }
     TouchArea {
         pointer-event(event) => {

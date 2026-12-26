@@ -12,15 +12,17 @@ use nimb_core::{
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::{Event, Permission};
-use nimb_ui::{GaugeKind, Options, Settings, StyleKind, Theme, ThemeKind};
+use nimb_ui::{AwakeOptions, GaugeKind, Options, Settings, StyleKind, Theme, ThemeKind};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
 
-use crate::controller::Controller;
+use crate::{awake, controller::Controller};
 
 /// Matches the size in settings.slint.
-const SIZE: (f64, f64) = (640.0, 480.0);
+const SIZE: (f64, f64) = (640.0, 528.0);
 /// Choices on the clipboard page, in days.
 const KEEP_DAYS: [u32; 3] = [1, 7, 30];
+/// Battery levels on the page about keeping awake. 0 means never.
+const STOP_BELOW: [u32; 4] = [0, 10, 20, 30];
 
 /// The page about AI limits.
 pub const LIMITS_PAGE: i32 = 3;
@@ -34,6 +36,9 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     options.set_version(env!("CARGO_PKG_VERSION").into());
     options.set_music_unavailable(!nimb_media::support().is_available());
     options.set_clipboard_unavailable(!watcher::support().is_available());
+    options.set_awake_unavailable(!nimb_controls::awake::support().is_available());
+    let awake_options = window.global::<AwakeOptions>();
+    awake_options.set_battery(awake::has_battery());
     options.on_allow_clipboard(allow_clipboard);
     // The user comes back from the system settings, and the answer may have changed.
     nimb_shell::on_event(window.window(), {
@@ -63,6 +68,10 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
         let days = usize::try_from(index).ok().and_then(|index| KEEP_DAYS.get(index));
         settings.clipboard.keep_days = days.copied().unwrap_or(settings.clipboard.keep_days);
     }));
+    awake_options.on_pick_stop_below(change(|settings, index| {
+        let level = usize::try_from(index).ok().and_then(|index| STOP_BELOW.get(index));
+        settings.awake.stop_below = level.copied().unwrap_or(settings.awake.stop_below);
+    }));
     let change = |apply: fn(&mut Stored, bool)| {
         let weak = weak.clone();
         move |value| edit(&weak, |settings| apply(settings, value))
@@ -82,6 +91,8 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     options.on_set_clipboard(change(|settings, on| settings.modules.clipboard = on));
     options.on_set_shelf(change(|settings, on| settings.modules.shelf = on));
     options.on_set_notes(change(|settings, on| settings.modules.notes = on));
+    options.on_set_awake(change(|settings, on| settings.modules.awake = on));
+    awake_options.on_set_display_off(change(|settings, on| settings.awake.display_off = on));
     let change = |field: fn(&mut Stored) -> &mut String| {
         let weak = weak.clone();
         move |value: SharedString| edit(&weak, |settings| *field(settings) = value.trim().into())
@@ -199,11 +210,18 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
     options.set_clipboard(settings.modules.clipboard);
     options.set_shelf(settings.modules.shelf);
     options.set_notes(settings.modules.notes);
+    options.set_awake(settings.modules.awake);
     options.set_history_length(history_length.try_into().unwrap_or(i32::MAX));
-    let days = settings.clipboard.keep_days;
-    // Another number can come from the settings file, and then no choice is marked.
-    let index = KEEP_DAYS.iter().position(|choice| *choice == days);
-    options.set_keep_for(index.and_then(|index| index.try_into().ok()).unwrap_or(-1));
+    options.set_keep_for(place(&KEEP_DAYS, settings.clipboard.keep_days));
+    let awake = window.global::<AwakeOptions>();
+    awake.set_display_off(settings.awake.display_off);
+    awake.set_stop_below(place(&STOP_BELOW, settings.awake.stop_below));
+}
+
+/// Another number can come from the settings file, and then no choice is marked.
+fn place(choices: &[u32], value: u32) -> i32 {
+    let index = choices.iter().position(|choice| *choice == value);
+    index.and_then(|index| index.try_into().ok()).unwrap_or(-1)
 }
 
 pub fn gauge_kind(gauge: Gauge) -> GaugeKind {

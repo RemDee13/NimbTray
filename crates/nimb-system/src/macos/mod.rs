@@ -2,6 +2,7 @@
 
 mod smc;
 
+use std::cell::OnceCell;
 use std::ffi::CStr;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null_mut, slice_from_raw_parts};
@@ -27,7 +28,8 @@ pub(crate) struct Backend {
     host: libc::mach_port_t,
     page_size: Option<u64>,
     memory_total: Option<u64>,
-    sensors: Option<Sensors>,
+    /// Found when a temperature is wanted for the first time.
+    sensors: OnceCell<Option<Sensors>>,
 }
 
 impl Backend {
@@ -43,7 +45,7 @@ impl Backend {
             host,
             page_size: page_size.try_into().ok(),
             memory_total: sysctl_by_name::<u64>(c"hw.memsize"),
-            sensors: Sensors::open(),
+            sensors: OnceCell::new(),
         }
     }
 
@@ -156,16 +158,19 @@ impl Backend {
         Some((1..=last).filter_map(row).collect())
     }
 
+    fn sensors(&self) -> Option<&Sensors> {
+        self.sensors.get_or_init(Sensors::open).as_ref()
+    }
+
     pub fn temperatures(&self) -> Temperatures {
-        self.sensors.as_ref().map(Sensors::read).unwrap_or_default()
+        self.sensors().map(Sensors::read).unwrap_or_default()
     }
 
     pub fn support(&self, group: Group) -> Support {
-        let sensors = self.sensors.as_ref();
         let found = match group {
             Group::Cpu | Group::Memory | Group::Disk | Group::Network => return Support::Full,
-            Group::CpuTemperature => sensors.is_some_and(Sensors::has_cpu),
-            Group::GpuTemperature => sensors.is_some_and(Sensors::has_gpu),
+            Group::CpuTemperature => self.sensors().is_some_and(Sensors::has_cpu),
+            Group::GpuTemperature => self.sensors().is_some_and(Sensors::has_gpu),
         };
         if found {
             Support::Limited(

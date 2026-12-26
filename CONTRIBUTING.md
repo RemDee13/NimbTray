@@ -11,7 +11,7 @@ Open an issue for anything larger than a small fix. Read the [architecture](docs
 - Write code from platform documentation and your own experiments.
 - Do not copy or translate code from other apps, whatever their licence or language.
 - Do not reuse other products' names, icons, artwork or text.
-- New dependencies must fit the [licence rules](docs/stack.md#dependency-rules).
+- New dependencies must fit the [licence rules](docs/stack.md#dependency-rules). Run `cargo xtask third-party` after adding one.
 
 ## Code
 

@@ -70,9 +70,10 @@ pub enum BackdropKind {
     None,
 }
 
-/// Glass behind the visible part of a panel, measured from the top of its window.
+/// Glass behind the visible part of a panel, in the middle of the upper edge of its window.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Backdrop {
+    pub width: f64,
     pub height: f64,
     pub radius: f64,
     pub dark: bool,

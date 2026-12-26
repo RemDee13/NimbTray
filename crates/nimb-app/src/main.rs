@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 //! NimbTray, a small panel at the top edge of the screen.
 
+mod awake;
 mod clips;
 mod controller;
 mod demo;
@@ -8,6 +9,7 @@ mod limits;
 mod modules;
 mod notes;
 mod options;
+mod readings;
 mod settings_window;
 mod shelf;
 mod usage;
@@ -38,7 +40,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     nimb_shell::install(options.backdrop)?;
     let controller = Controller::new(&options)?;
     if options.demo {
-        demo::fill(controller.panel());
+        demo::fill(controller.panel(), controller.rest());
     }
     slint::run_event_loop_until_quit()?;
     Ok(())

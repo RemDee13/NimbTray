@@ -1,0 +1,267 @@
+// What the computer is doing: processor, memory, disk, network and temperatures.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, Reading, Thumb } from "controls.slint";
+import { Gauge } from "services.slint";
+import { Limits } from "limits.slint";
+import { Label } from "usage.slint";
+
+export enum Pressure { unknown, normal, raised, high }
+
+// Ready to show. An empty text hides the reading.
+export global Readouts {
+    in property <string> battery;
+    in property <string> processor;
+    in property <string> memory;
+}
+
+// The rest of the page. The percentages of the processor and the memory are in Readouts.
+export global System {
+    in property <bool> enabled;
+    // Shares from 0 to 1. The graphs begin with the newest value.
+    in property <[float]> cores;
+    in property <[float]> load;
+    in property <[float]> received;
+    in property <[float]> sent;
+    // Gigabytes. A total of 0 means that nothing is known.
+    in property <float> memory-used;
+    in property <float> memory-total;
+    in property <Pressure> pressure;
+    in property <float> disk-used;
+    in property <float> disk-total;
+    in property <bool> disk-low;
+    in property <bool> network;
+    // Bytes per second, or -1 before the second sample.
+    in property <float> download: -1;
+    in property <float> upload: -1;
+    // Degrees Celsius, or 0.
+    in property <int> processor-heat;
+    in property <int> graphics-heat;
+    in property <bool> processor-hot;
+    in property <bool> graphics-hot;
+
+    public pure function digits(number: float) -> string {
+        // One division for both: a bare round() in one branch makes the other a whole number too.
+        let parts = number < 9.95 ? 10 : 1;
+        round(number * parts) / parts
+    }
+    public pure function size(gigabytes: float) -> string {
+        gigabytes < 999.5 ? @tr("{} GB", root.digits(gigabytes)) : @tr("{} TB", root.digits(gigabytes / 1000))
+    }
+    public pure function rate(bytes: float) -> string {
+        if (bytes < 0) {
+            return "–";
+        }
+        if (bytes < 999500) {
+            return @tr("{} KB/s", round(bytes / 1000));
+        }
+        bytes < 999500000 ? @tr("{} MB/s", root.digits(bytes / 1000000)) : @tr("{} GB/s", root.digits(bytes / 1000000000))
+    }
+}
+
+// The last minutes in strokes like those of a scale. The newest one is on the right.
+component Graph inherits Rectangle {
+    in property <[float]> values;
+    // Hangs from the upper edge.
+    in property <bool> hanging;
+    private property <int> count: max(1, floor((self.width + 2px) / 4px));
+    for index in root.count: Rectangle {
+        private property <length> size: root.height * clamp(root.values[index], 0, 1);
+        x: root.width - 2px - index * 4px;
+        y: root.hanging ? 0px : root.height - self.height;
+        width: 2px;
+        height: max(2px, self.size);
+        background: self.size >= 1px ? Theme.light : Theme.trough;
+    }
+}
+
+component Cores inherits Rectangle {
+    private property <int> count: System.cores.length;
+    // Few cores are not blocks, and many still fit.
+    private property <length> step: max(1px, min(8px, floor(128px / max(1, root.count) / 1px) * 1px));
+    private property <length> between: root.step > 2px ? 2px : 0px;
+    width: root.count * root.step - root.between;
+    for core[index] in System.cores: Rectangle {
+        x: index * root.step;
+        width: root.step - root.between;
+        background: Theme.trough;
+        Rectangle {
+            y: parent.height - self.height;
+            height: parent.height * clamp(core, 0, 1);
+            background: Theme.light;
+        }
+    }
+}
+
+component Group inherits VerticalLayout {
+    // Equal columns, whatever the texts say.
+    preferred-width: 100px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    accessible-role: groupbox;
+}
+
+// Keeps the name next to the number.
+component Title inherits HorizontalLayout {
+    in property <string> value;
+    in property <string> label;
+    alignment: start;
+    Reading { value: root.value; label: root.label; }
+}
+
+component Processor inherits Group {
+    in property <length> graph-height;
+    accessible-label: @tr("Processor") + " " + Readouts.processor;
+    spacing: 8px;
+    Title { value: Readouts.processor; label: @tr("Processor"); }
+    HorizontalLayout {
+        height: root.graph-height;
+        spacing: 16px;
+        Graph { horizontal-stretch: 1; min-width: 0; values: System.load; }
+        if System.cores.length > 0: Cores { }
+    }
+}
+
+// Something that can fill up.
+component Store inherits Group {
+    in property <string> value;
+    in property <string> label;
+    in property <float> share;
+    in property <string> filled;
+    in property <string> state;
+    in property <bool> short;
+    accessible-label: root.label + " " + root.value + ", " + root.state;
+    spacing: 4px;
+    Title { value: root.value; label: root.label; }
+    Gauge {
+        kind: Limits.gauge;
+        share: clamp(root.share, 0, 1);
+        tint: root.short ? Theme.accent : Theme.light;
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        Label { text: root.filled; horizontal-stretch: 1; }
+        Label { text: root.state; color: root.short ? Theme.accent : Theme.muted; }
+    }
+}
+
+component Memory inherits Store {
+    value: Readouts.memory;
+    label: @tr("Memory");
+    share: System.memory-used / max(0.001, System.memory-total);
+    filled: @tr("{0} of {1} GB", System.digits(System.memory-used), System.digits(System.memory-total));
+    state: System.pressure == Pressure.normal ? @tr("normal pressure")
+        : System.pressure == Pressure.raised ? @tr("raised pressure")
+        : System.pressure == Pressure.high ? @tr("high pressure") : "";
+    short: System.pressure == Pressure.high;
+}
+
+component Disk inherits Store {
+    value: round(self.share * 100) + "%";
+    label: @tr("Disk");
+    share: System.disk-used / max(0.001, System.disk-total);
+    filled: @tr("{} used", System.size(System.disk-used));
+    state: @tr("{} free", System.size(System.disk-total - System.disk-used));
+    short: System.disk-low;
+}
+
+component Rate inherits HorizontalLayout {
+    in property <string> icon;
+    in property <float> bytes;
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    spacing: 4px;
+    VerticalLayout {
+        alignment: center;
+        Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+    }
+    Reading { value: System.rate(root.bytes); small: true; }
+}
+
+component Network inherits Group {
+    accessible-label: @tr("Network") + ", " + @tr("download") + " " + System.rate(System.download)
+        + ", " + @tr("upload") + " " + System.rate(System.upload);
+    spacing: 8px;
+    HorizontalLayout {
+        Rate { icon: Icons.down; bytes: System.download; }
+        Rate { icon: Icons.up; bytes: System.upload; }
+    }
+    // What goes up is above the middle, what comes down is below it.
+    VerticalLayout {
+        Graph { height: 34px; values: System.sent; }
+        Graph { height: 34px; values: System.received; hanging: true; }
+    }
+}
+
+component Heat inherits HorizontalLayout {
+    in property <string> label;
+    in property <int> degrees;
+    in property <bool> hot;
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    alignment: start;
+    Reading {
+        value: root.degrees + " °C";
+        label: root.label;
+        small: true;
+        tone: root.hot ? Theme.accent : Theme.text;
+    }
+}
+
+component Temperatures inherits HorizontalLayout {
+    spacing: 12px;
+    if System.processor-heat != 0: Heat { label: @tr("Processor"); degrees: System.processor-heat; hot: System.processor-hot; }
+    if System.graphics-heat != 0: Heat { label: @tr("Graphics"); degrees: System.graphics-heat; hot: System.graphics-hot; }
+}
+
+component Column inherits VerticalLayout {
+    in property <bool> processor;
+    in property <bool> stores;
+    in property <bool> network;
+    in property <bool> temperatures;
+    preferred-width: 100px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    alignment: start;
+    spacing: 26px;
+    if root.processor && Readouts.processor != "": Processor {
+        // Alone in its column it ends where the disk beside it does.
+        graph-height: root.network || root.stores ? 72px : 116px;
+    }
+    if root.stores && System.memory-total > 0: Memory { }
+    if root.stores && System.disk-total > 0: Disk { }
+    if root.network && System.network: Network { }
+    if root.temperatures && (System.processor-heat != 0 || System.graphics-heat != 0): Temperatures { }
+}
+
+export component SystemPage inherits Rectangle {
+    private property <int> columns: self.width >= 840px ? 3 : self.width >= 500px ? 2 : 1;
+    flick := Flickable {
+        x: 0;
+        // The rest is for the thumb.
+        width: root.width - 8px;
+        height: 100%;
+        content-height: max(content.preferred-height, self.height);
+        content := HorizontalLayout {
+            // Nothing may reach the edge, so the test sees a text that is too long.
+            width: flick.width - 5px;
+            spacing: 28px;
+            Column {
+                processor: true;
+                stores: root.columns == 1;
+                network: root.columns < 3;
+                temperatures: root.columns == 1;
+            }
+            if root.columns > 1: Column { stores: true; temperatures: root.columns == 2; }
+            if root.columns > 2: Column { network: true; temperatures: true; }
+        }
+    }
+    Thumb {
+        x: root.width - self.width;
+        visible-height: flick.height;
+        content-height: flick.content-height;
+        content-y: flick.content-y;
+    }
+}

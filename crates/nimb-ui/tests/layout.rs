@@ -13,9 +13,10 @@ use std::{
 
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
-    Clip, Clips, Controls, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, Notes,
-    Options, PageKind, Panel, Readouts, ServiceBrief, ServiceCard, ServiceKind, Settings, Shelf,
-    ShelfItem, Theme, ThemeKind, Usage, UsageBar, UsageDay, UsagePart, UsageWork,
+    Awake, AwakeOptions, Clip, Clips, Controls, GaugeKind, ItemKind, LimitWindow, Limits,
+    LimitsProblem, Media, Notes, Options, PageKind, Panel, Pressure, Readouts, ServiceBrief,
+    ServiceCard, ServiceKind, Settings, Shelf, ShelfItem, System, Theme, ThemeKind, Usage,
+    UsageBar, UsageDay, UsagePart, UsageWork,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -91,11 +92,23 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     readouts.set_battery(show(full, "100%"));
     readouts.set_processor(show(content != Content::Empty, "100%"));
     readouts.set_memory(show(content != Content::Empty, "100%"));
+
+    // On with the longest time or with a chosen end, or stopped by the battery.
+    let chosen = panel.global::<Limits>().get_gauge() == GaugeKind::Line;
+    let (choice, left) = if chosen { (4, 1435) } else { (2, 119) };
+    let awake = panel.global::<Awake>();
+    awake.set_enabled(content != Content::Empty);
+    awake.set_lid(true);
+    awake.set_choice(if full { choice } else { -1 });
+    awake.set_left(if full { left } else { -1 });
+    awake.set_until("18:30".into());
+    awake.set_low(if full { 0 } else { 20 });
 }
 
-const PAGES: [(PageKind, &str); 5] = [
+const PAGES: [(PageKind, &str); 6] = [
     (PageKind::Home, "home"),
     (PageKind::Limits, "limits"),
+    (PageKind::System, "system"),
     (PageKind::Clipboard, "clipboard"),
     (PageKind::Shelf, "shelf"),
     (PageKind::Notes, "notes"),
@@ -240,7 +253,41 @@ fn fill_usage(panel: &Panel, content: Content, language: &str) {
     usage.set_streak(if full { 91 } else { 0 });
 }
 
+/// Full: everything there is, with the longest numbers.
+/// Sparse: a computer that reports neither temperatures nor network traffic.
+fn fill_system(panel: &Panel, content: Content, cores: usize) {
+    let system = panel.global::<System>();
+    let full = content == Content::Full;
+    system.set_enabled(content != Content::Empty);
+    let graph = |count: usize| {
+        let values: Vec<_> = (0..count).map(|index| (index * 7 % 11) as f32 / 10.0).collect();
+        ModelRc::from(&*values)
+    };
+    system.set_cores(graph(cores));
+    system.set_load(graph(if full { 120 } else { 1 }));
+    system.set_received(graph(120));
+    system.set_sent(graph(40));
+    system.set_memory_used(if full { 127.6 } else { 3.94 });
+    system.set_memory_total(if full { 128.0 } else { 4.0 });
+    system.set_pressure(if full { Pressure::High } else { Pressure::Unknown });
+    system.set_disk_used(if full { 994.4 } else { 0.0 });
+    system.set_disk_total(if full { 1000.0 } else { 7999.0 });
+    system.set_disk_low(full);
+    system.set_network(full);
+    system.set_download(999_499.0);
+    system.set_upload(998_000_000.0);
+    system.set_processor_heat(if full { 104 } else { 0 });
+    system.set_graphics_heat(if full { 100 } else { 0 });
+    system.set_processor_hot(true);
+}
+
 fn fill_pages(panel: &Panel, content: Content, language: &str) {
+    let cores = match language {
+        "ru" => 2,
+        "xx" => 32,
+        _ => 8,
+    };
+    fill_system(panel, content, cores);
     fill_limits(panel, content, language);
     fill_usage(panel, content, language);
     let on = content != Content::Empty;
@@ -420,48 +467,143 @@ fn the_whole_usage_fits() {
                 let rings = content == Content::Sparse;
                 let gauge = if rings { GaugeKind::Rings } else { GaugeKind::Divisions };
                 panel.global::<Limits>().set_gauge(gauge);
-                panel.set_page(PageKind::Home);
-                panel.set_columns(columns);
-                panel.set_compact(width < 400.0);
-                resize(&window, width, 1.0);
-                nimb_ui::settle(panel.window());
-                // A new page begins at its top.
-                panel.set_page(PageKind::Limits);
-                nimb_ui::settle(panel.window());
-                resize(&window, width, panel.get_content_height());
-                let top = panel.get_content_height() - 16.0 - 264.0;
-                let mut last = Vec::new();
-                for step in 0..12 {
-                    let (stride, _, pixels) = draw(&window);
-                    let case = format!("usage-{width}-{content:?}-{language}-{step}");
-                    if let Some(folder) = std::env::var_os("NIMB_SNAPSHOT_DIR") {
-                        save(&window, &Path::new(&folder).join(format!("{case}.bmp")));
-                    }
-                    // The content ends 13 before the edge of the page, and the thumb is 2 wide.
-                    // Between them is nothing. In three columns the tabs are to the right.
-                    let page = width - 16.0 - if columns == 3 { 74.0 + 28.0 } else { 0.0 };
-                    let x = ((page - 6.0) * SCALE) as usize;
-                    let rows = ((top + 2.0) * SCALE) as usize..((top + 220.0) * SCALE) as usize;
-                    let mut colours: Vec<_> = rows.map(|y| pixels[y * stride + x]).collect();
-                    colours.sort_by_key(|p| (p.r, p.g, p.b));
-                    colours.dedup();
-                    if colours.len() > 1 {
-                        problems.push(format!("{case}: {} colours on the margin", colours.len()));
-                    }
-                    if pixels == last {
-                        break;
-                    }
-                    assert!(step < 11, "{case}: the page has no end");
-                    last = pixels;
-                    let position = slint::LogicalPosition::new(width / 2.0, top + 100.0);
-                    let wheel =
-                        |delta_y| WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y };
-                    panel.window().dispatch_event_with_result(wheel(-180.0)).unwrap();
-                }
+                let case = format!("usage-{width}-{content:?}-{language}");
+                let page = (PageKind::Limits, page_end(width, columns));
+                scroll_through(&panel, &window, (width, columns), page, &[], &case, &mut problems);
             }
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn the_whole_system_page_fits() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    panel.global::<Theme>().set_kind(ThemeKind::Ink);
+    panel.global::<Theme>().set_reduce_motion(true);
+    panel.set_open(true);
+    panel.show().unwrap();
+    let mut problems = Vec::new();
+    for language in LANGUAGES {
+        slint::select_bundled_translation(language).unwrap();
+        for (width, columns) in [(341.0, 1), (480.0, 1), (560.0, 1), (640.0, 2), (1000.0, 3)] {
+            for (content, cores) in [
+                (Content::Full, 2),
+                (Content::Full, 8),
+                (Content::Full, 32),
+                (Content::Full, 192),
+                (Content::Sparse, 2),
+            ] {
+                fill(&panel, content, language);
+                fill_system(&panel, content, cores);
+                // Columns are 28 apart, and nothing may reach into that room.
+                let end = page_end(width, columns);
+                let inner = end - 13.0 - 16.0;
+                let parts = match end - 16.0 {
+                    wide if wide >= 840.0 => 3,
+                    wide if wide >= 500.0 => 2,
+                    _ => 1,
+                };
+                let part = (inner - 28.0 * (parts - 1) as f32) / parts as f32;
+                let gaps: Vec<_> =
+                    (1..parts).map(|i| 16.0 + (part + 28.0) * i as f32 - 14.0).collect();
+                let case = format!("system-{width}-{content:?}-{cores}-{language}");
+                let page = (PageKind::System, end);
+                scroll_through(
+                    &panel,
+                    &window,
+                    (width, columns),
+                    page,
+                    &gaps,
+                    &case,
+                    &mut problems,
+                );
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn small_numbers_keep_a_decimal() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let system = panel.global::<System>();
+    slint::select_bundled_translation("").unwrap();
+    for (gigabytes, text) in
+        [(5.64, "5.6 GB"), (8.0, "8 GB"), (42.4, "42 GB"), (999.4, "999 GB"), (3996.0, "4 TB")]
+    {
+        assert_eq!(system.invoke_size(gigabytes), text);
+    }
+    for (bytes, text) in [
+        (-1.0, "–"),
+        (300.0, "0 KB/s"),
+        (86_000.0, "86 KB/s"),
+        (999_600.0, "1 MB/s"),
+        (1_240_000.0, "1.2 MB/s"),
+        (118_000_000.0, "118 MB/s"),
+        (1_200_000_000.0, "1.2 GB/s"),
+    ] {
+        assert_eq!(system.invoke_rate(bytes), text);
+    }
+}
+
+/// Where a page ends when there is one tab besides the home page. In three columns the tabs are
+/// to the right.
+fn page_end(width: f32, columns: i32) -> f32 {
+    width - 16.0 - if columns == 3 { 62.0 + 28.0 } else { 0.0 }
+}
+
+/// Goes down to the end of a page and looks at places that have to stay empty: the margin
+/// between the content and the thumb, and `gaps`.
+fn scroll_through(
+    panel: &Panel,
+    window: &Rc<MinimalSoftwareWindow>,
+    (width, columns): (f32, i32),
+    (page, end): (PageKind, f32),
+    gaps: &[f32],
+    case: &str,
+    problems: &mut Vec<String>,
+) {
+    panel.set_page(PageKind::Home);
+    panel.set_columns(columns);
+    panel.set_compact(width < 400.0);
+    resize(window, width, 1.0);
+    nimb_ui::settle(panel.window());
+    // A new page begins at its top.
+    panel.set_page(page);
+    nimb_ui::settle(panel.window());
+    resize(window, width, panel.get_content_height());
+    let top = panel.get_content_height() - 16.0 - 264.0;
+    let mut last = Vec::new();
+    for step in 0..12 {
+        let (stride, _, pixels) = draw(window);
+        let case = format!("{case}-{step}");
+        if let Some(folder) = std::env::var_os("NIMB_SNAPSHOT_DIR") {
+            save(window, &Path::new(&folder).join(format!("{case}.bmp")));
+        }
+        // The content ends 13 before the edge of the page, and the thumb is 2 wide.
+        for x in gaps.iter().copied().chain([end - 6.0]) {
+            let column = (x * SCALE) as usize;
+            let rows = ((top + 2.0) * SCALE) as usize..((top + 220.0) * SCALE) as usize;
+            let mut colours: Vec<_> = rows.map(|y| pixels[y * stride + column]).collect();
+            colours.sort_by_key(|p| (p.r, p.g, p.b));
+            colours.dedup();
+            if colours.len() > 1 {
+                problems.push(format!("{case}: {} colours at {x}", colours.len()));
+            }
+        }
+        if pixels == last {
+            break;
+        }
+        assert!(step < 11, "{case}: the page has no end");
+        last = pixels;
+        let position = slint::LogicalPosition::new(width / 2.0, top + 100.0);
+        let wheel = |delta_y| WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y };
+        panel.window().dispatch_event_with_result(wheel(-180.0)).unwrap();
+    }
 }
 
 #[test]
@@ -503,7 +645,7 @@ fn check_panel(
     panel.set_open(true);
     panel.show().unwrap();
     panel.global::<Limits>().set_gauge(gauge);
-    // Only these two pages have gauges.
+    // On the other pages a gauge has the same size whatever its kind.
     let (shown, contents) = if gauge == GaugeKind::Divisions {
         (&PAGES[..], &[Content::Full, Content::Sparse, Content::Empty][..])
     } else {
@@ -558,10 +700,11 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     options.set_clipboard_allowed(false);
     settings.set_title_bar(28.0);
     options.set_history_length(500);
-    let (width, height) = (640.0, 480.0);
+    settings.global::<AwakeOptions>().set_battery(true);
+    let (width, height) = (640.0, 528.0);
     for language in LANGUAGES {
         slint::select_bundled_translation(language).unwrap();
-        for page in 0..7 {
+        for page in 0..8 {
             settings.set_page(page);
             resize(&window, width, height);
             nimb_ui::settle(settings.window());

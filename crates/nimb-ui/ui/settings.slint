@@ -1,4 +1,5 @@
 import { Theme, ThemeKind } from "theme.slint";
+import { AwakePage } from "awake.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton } from "controls.slint";
 
@@ -15,8 +16,10 @@ export global Options {
     in property <bool> clipboard;
     in property <bool> shelf: true;
     in property <bool> notes: true;
+    in property <bool> awake: true;
     in property <bool> music-unavailable;
     in property <bool> clipboard-unavailable;
+    in property <bool> awake-unavailable;
     in property <bool> clipboard-allowed: true;
     in property <bool> limits-used;
     in property <GaugeKind> gauge;
@@ -52,6 +55,7 @@ export global Options {
     callback set-clipboard(bool);
     callback set-shelf(bool);
     callback set-notes(bool);
+    callback set-awake(bool);
     callback pick-keep-for(int);
     callback clear-history();
     // Opens the system settings on the right page.
@@ -59,7 +63,7 @@ export global Options {
     callback quit();
 }
 
-// A small desktop with the panel hanging from its top edge.
+// A small desktop with the panel below its top edge.
 component Scene inherits Rectangle {
     in property <color> panel;
     in property <color> mark;
@@ -76,16 +80,14 @@ component Scene inherits Rectangle {
         width: 24px;
         height: 5px;
         background: #000000;
-        border-bottom-left-radius: 2.5px;
-        border-bottom-right-radius: 2.5px;
+        border-radius: 2.5px;
     }
     Rectangle {
-        y: root.style == StyleKind.hidden ? 0 : 5px;
+        y: 8px;
         width: root.style == StyleKind.wide ? parent.width - 14px : 62px;
         height: root.style == StyleKind.wide ? 20px : 34px;
         background: root.panel;
-        border-bottom-left-radius: 7px;
-        border-bottom-right-radius: 7px;
+        border-radius: 7px;
         Rectangle { x: 6px; y: 6px; width: 9px; height: 9px; border-radius: 2.5px; background: root.mark; }
         Rectangle { x: 19px; y: 7px; width: 20px; height: 2px; border-radius: 1px; background: root.mark; }
         Rectangle { x: 19px; y: 12px; width: 28px; height: 2px; border-radius: 1px; background: root.accent; }
@@ -287,7 +289,7 @@ component ModulesPage inherits Page {
     }
     ModuleRow {
         title: @tr("System");
-        description: @tr("Processor and memory load, read only while the panel is open");
+        description: @tr("Processor, memory, disk, network, temperatures");
         checked: Options.system;
         toggled(on) => { Options.set-system(on); }
     }
@@ -296,6 +298,12 @@ component ModulesPage inherits Page {
         description: @tr("What is left of your Claude, ChatGPT and Gemini plans");
         checked: Options.limits;
         toggled(on) => { Options.set-limits(on); }
+    }
+    ModuleRow {
+        title: @tr("Keep awake");
+        description: Options.awake-unavailable ? @tr("Not available on this system") : @tr("For a chosen time or until turned off");
+        checked: Options.awake;
+        toggled(on) => { Options.set-awake(on); }
     }
     ModuleRow {
         title: @tr("Clipboard history");
@@ -651,7 +659,7 @@ export component Settings inherits Window {
 
     title: @tr("NimbTray settings");
     width: 640px;
-    height: 480px;
+    height: 528px;
     background: Theme.base;
 
     content := HorizontalLayout {
@@ -666,6 +674,7 @@ export component Settings inherits Window {
                 PageButton { label: @tr("Appearance"); selected: root.page == 1; picked => { root.page = 1; } }
                 PageButton { label: @tr("Modules"); selected: root.page == 2; picked => { root.page = 2; } }
                 PageButton { label: @tr("AI limits"); selected: root.page == 3; picked => { root.page = 3; } }
+                PageButton { label: @tr("Keep awake"); selected: root.page == 7; picked => { root.page = 7; } }
                 PageButton { label: @tr("Clipboard"); selected: root.page == 4; picked => { root.page = 4; } }
                 PageButton { label: @tr("Permissions"); selected: root.page == 5; picked => { root.page = 5; } }
                 PageButton { label: @tr("About"); selected: root.page == 6; picked => { root.page = 6; } }
@@ -683,6 +692,7 @@ export component Settings inherits Window {
             if root.page == 4: ClipboardPage { }
             if root.page == 5: PermissionsPage { }
             if root.page == 6: AboutPage { }
+            if root.page == 7: AwakePage { }
         }
     }
 }

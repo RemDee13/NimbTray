@@ -2,11 +2,9 @@
 
 ## Next, in this order
 
-1. **Opening from the island.** The panel grows out of the camera cutout, and the island answers the pointer with a small movement. On Windows a small capsule at the top centre does the same. Opening by a press and closing by a press outside are done on macOS.
-2. **Keep awake:** switch, durations, time left, mark on the island, battery stop.
-3. **Readings:** disk, network and temperatures.
-4. **CI** for macOS and Windows, then a test build for the external Windows tester.
-5. **Version 0.1:** app icon, `THIRD-PARTY.md`, package, first release.
+1. **CI:** first run of the workflows, then a test build for the external Windows tester.
+2. **Timer, output switcher, global hotkey, launch at login.**
+3. **Version 0.1:** app icon, first release.
 
 ## M0 spike
 
@@ -29,12 +27,16 @@
 - [x] AI limits: page, states, pace mark, short view on the home page, settings
 - [x] AI usage: amounts, current work, bars, models, projects, activity, from local logs
 - [x] A press on the island opens the panel, a press outside closes it
+- [x] The island grows under the pointer, and the panel grows out of it. On Windows the capsule at the top centre should do the same, but nobody has run it there
 - [x] New look for the panel and the settings: light instead of colours and cards
 - [ ] AI limits: value on the resting island, alert
 - [ ] AI limits: file activity trace, proof that no credential file is opened
 - [ ] AI limits: own JSON file, after the three services work
-- [ ] Keep awake: switch, durations, time left, battery stop. The system layer is ready
-- [ ] Show disk, network and temperatures, which are already collected
+- [x] Keep awake: switch, durations, a chosen end, time left, mark on the island, battery stop, settings
+- [x] Keep awake: the mark is beside the camera cutout, not under it
+- [ ] Keep awake: close the lid past the end and look at `pmset -g assertions` after waking up
+- [x] Readings: page with processor, memory, disk, network and temperatures
+- [ ] Readings: try the temperatures on other Macs than an M2
 - [x] Settings window: theme, panel style, language, opening, modules
 - [x] Music, volume, brightness, battery, processor and memory with live data
 - [x] English and Russian
@@ -53,11 +55,16 @@
 
 ## Before 0.1
 
-- [ ] CI: format, clippy, tests, `cargo-deny`, builds for three systems
+- [x] CI: workflows for format, licences, clippy, tests and release builds on macOS and Windows, compile check on Linux
+- [ ] CI: first run on GitHub, nothing has run there yet
+- [ ] CI: known vulnerabilities in dependencies, for example with `cargo-deny`
+- [x] Packages: `cargo xtask package`, draft release for a version tag
+- [ ] Packages: download one with a browser on another Mac, allow it, check that music works
 - [x] Layout matrix: sizes, styles, languages, long texts, modules off
 - [ ] App icon
-- [ ] `THIRD-PARTY.md`
-- [ ] Issue templates
+- [x] `THIRD-PARTY.md`, written by `cargo xtask third-party`
+- [x] Issue and pull request templates
+- [x] [Guide for Windows testers](windows-testing.md)
 - [ ] Scan the Windows build with Microsoft Defender
 - [ ] Read the terms of Claude, ChatGPT and Gemini again
 - [x] README: real screenshots, measured numbers, steps to run from source

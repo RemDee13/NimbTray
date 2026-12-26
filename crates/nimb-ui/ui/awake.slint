@@ -1,0 +1,264 @@
+// Keeps the computer awake: the row on the home page, the mark on the island and the options.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, Segments, Switch } from "controls.slint";
+import { Services } from "services.slint";
+
+export global Awake {
+    in property <bool> enabled;
+    // Index of the time that was chosen, or -1 while it is off. 3 has no end, 4 is a chosen end.
+    in property <int> choice: -1;
+    // Minutes until the end, or -1 when there is none.
+    in property <int> left: -1;
+    // Time of day when a chosen end comes.
+    in property <string> until;
+    // A portable computer. Its lid is stronger than we are.
+    in property <bool> lid;
+    // The battery level that stopped it, or 0.
+    in property <int> low;
+    callback pick(int);
+    callback stop();
+    // To the next multiple of so many minutes, back if negative: how long, and the time of day.
+    callback change-length(int);
+    callback change-end(int);
+    // The time is over or the battery has changed, noticed in the background.
+    callback outdated();
+}
+
+// In the settings window.
+export global AwakeOptions {
+    in property <bool> display-off;
+    // Index of the battery level, or -1 for another one.
+    in property <int> stop-below: 2;
+    in property <bool> battery;
+    callback set-display-off(bool);
+    callback pick-stop-below(int);
+}
+
+// Shown wherever it is on.
+export component AwakeMark inherits Icon {
+    commands: "M4 8.5 H16 V14.5 A4.5 4.5 0 0 1 11.5 19 H8.5 A4.5 4.5 0 0 1 4 14.5 Z M16 9.5 H17.7 A3 3 0 0 1 17.7 15.5 H15.9 L16 14 H17.7 A1.5 1.5 0 0 0 17.7 11 H16 Z M7.2 3.5 H8.8 V6.5 H7.2 Z M11.2 3.5 H12.8 V6.5 H11.2 Z";
+    tone: Theme.accent;
+}
+
+component Times inherits Segments {
+    options: [@tr("{} min", 30), @tr("{} h", 1), @tr("{} h", 2), "∞", @tr("Until…")];
+    current: Awake.choice;
+    picked(index) => { Awake.pick(index); }
+}
+
+// Holding it goes on, and after a while faster.
+component StepButton inherits FocusScope {
+    in property <string> icon;
+    in property <int> direction;
+    callback step(int);
+    private property <int> ticks;
+    width: 28px;
+    focus-on-click: false;
+    key-pressed(event) => {
+        if (event.text == " " || event.text == Key.Return) {
+            root.step(5 * root.direction);
+            return accept;
+        }
+        reject
+    }
+    accessible-role: button;
+    accessible-label: root.direction < 0 ? "−" : "+";
+    accessible-action-default => { root.step(5 * root.direction); }
+    Rectangle {
+        border-radius: 8px;
+        border-width: root.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: touch.pressed ? Theme.hairline : transparent;
+        Icon {
+            width: 16px;
+            height: 16px;
+            commands: root.icon;
+            tone: touch.has-hover ? Theme.text : Theme.muted;
+        }
+    }
+    touch := TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.ticks = 0;
+                root.step(5 * root.direction);
+            }
+        }
+    }
+    Timer {
+        interval: 120ms;
+        running: touch.pressed;
+        triggered => {
+            root.ticks += 1;
+            if (root.ticks > 3) {
+                root.step((root.ticks > 12 ? 30 : 5) * root.direction);
+            }
+        }
+    }
+}
+
+component Stepper inherits Rectangle {
+    in property <string> text;
+    callback step(int);
+    height: 28px;
+    border-radius: 8px;
+    background: Theme.trough;
+    HorizontalLayout {
+        StepButton { icon: "M5 11.2 H19 V12.8 H5 Z"; direction: -1; step(minutes) => { root.step(minutes); } }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+        StepButton { icon: Icons.plus; direction: 1; step(minutes) => { root.step(minutes); } }
+    }
+}
+
+// The same end twice: how long it takes and when it comes. The widths do not depend on the texts,
+// so the buttons stay under the pointer.
+component Ends inherits HorizontalLayout {
+    // Takes the whole line.
+    in property <bool> wide;
+    spacing: 8px;
+    Stepper {
+        text: Services.span(Awake.left);
+        min-width: 136px;
+        preferred-width: 136px;
+        horizontal-stretch: root.wide ? 1 : 0;
+        step(minutes) => { Awake.change-length(minutes); }
+    }
+    Stepper {
+        text: @tr("until {}", Awake.until);
+        min-width: 128px;
+        preferred-width: 128px;
+        horizontal-stretch: root.wide ? 1 : 0;
+        step(minutes) => { Awake.change-end(minutes); }
+    }
+}
+
+component Note inherits Text {
+    text: Awake.low > 0 ? @tr("Battery below {}%", Awake.low) : @tr("Sleeps with the lid closed");
+    color: Theme.muted;
+    font-size: 12px;
+    overflow: elide;
+    min-width: 0;
+}
+
+export component AwakeRow inherits VerticalLayout {
+    // Too narrow for one line.
+    in property <bool> stacked;
+    private property <bool> on: Awake.choice >= 0;
+    private property <bool> chosen: Awake.choice == 4;
+    private property <bool> note: Awake.low > 0 || (root.on && Awake.lid);
+    spacing: 6px;
+    HorizontalLayout {
+        height: root.stacked ? 28px : 40px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            horizontal-stretch: 1;
+            VerticalLayout {
+                alignment: center;
+                AwakeMark { tone: root.on ? Theme.accent : Theme.text; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                horizontal-stretch: 1;
+                Text {
+                    text: @tr("Keep awake");
+                    color: Theme.text;
+                    font-size: 13px;
+                    font-weight: 500;
+                    overflow: elide;
+                    min-width: 0;
+                }
+                if root.note && !root.stacked: Note { }
+            }
+        }
+        if Awake.left >= 0 && !root.chosen: Text {
+            text: Services.span(Awake.left);
+            color: Theme.text;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            vertical-alignment: center;
+        }
+        if !root.stacked: VerticalLayout {
+            alignment: center;
+            if !root.chosen: Times { }
+            if root.chosen: Ends { }
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                label: @tr("Keep awake");
+                checked: root.on;
+                toggled(on) => {
+                    if (on) {
+                        Awake.pick(3);
+                    } else {
+                        Awake.stop();
+                    }
+                }
+            }
+        }
+    }
+    if root.stacked && !root.chosen: Times { }
+    if root.stacked && root.chosen: Ends { wide: true; }
+    if root.stacked && root.note: Note { }
+}
+
+export component AwakePage inherits VerticalLayout {
+    alignment: start;
+    padding: 24px;
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 16px;
+        Text {
+            text: @tr("Display may turn off");
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                label: @tr("Display may turn off");
+                checked: AwakeOptions.display-off;
+                toggled(on) => { AwakeOptions.set-display-off(on); }
+            }
+        }
+    }
+    if AwakeOptions.battery: Rectangle { height: 8px; }
+    if AwakeOptions.battery: Text {
+        text: @tr("Stop on low battery");
+        color: Theme.text;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    if AwakeOptions.battery: HorizontalLayout {
+        alignment: start;
+        Segments {
+            options: [@tr("Never"), "10%", "20%", "30%"];
+            current: AwakeOptions.stop-below;
+            picked(index) => { AwakeOptions.pick-stop-below(index); }
+        }
+    }
+    if AwakeOptions.battery: Rectangle { height: 8px; }
+    if AwakeOptions.battery: Text {
+        text: @tr("Sleeps with the lid closed");
+        color: Theme.muted;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}

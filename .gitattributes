@@ -1,0 +1,2 @@
+# The same line ends on every system, so checks and packages do not depend on the settings of Git.
+* text=auto eol=lf

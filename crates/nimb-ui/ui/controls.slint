@@ -14,6 +14,9 @@ export global Icons {
     out property <string> tray: "M4 13 H9 A3 3 0 0 0 15 13 H20 V20 H4 Z M11.2 3.5 H12.8 V8 H15.5 L12 11.5 L8.5 8 H11.2 Z";
     out property <string> page: "M5 4 H19 V15 L14 20 H5 Z M6.5 5.5 V18.5 H13 V14 H17.5 V5.5 Z M8.5 8.3 H15.5 V9.7 H8.5 Z M8.5 11.3 H11.5 V12.7 H8.5 Z";
     out property <string> gauge: "M4.64 17.25 A8.5 8.5 0 1 1 19.36 17.25 L17.98 16.45 A6.9 6.9 0 1 0 6.02 16.45 Z M10.7 12.4 L16 8.4 L13.1 14.3 A1.6 1.6 0 0 1 10.7 12.4 Z";
+    out property <string> chip: "M7 7 H17 V17 H7 Z M8.5 8.5 V15.5 H15.5 V8.5 Z M10.5 10.5 H13.5 V13.5 H10.5 Z M9.2 3.5 H10.7 V6 H9.2 Z M13.3 3.5 H14.8 V6 H13.3 Z M9.2 18 H10.7 V20.5 H9.2 Z M13.3 18 H14.8 V20.5 H13.3 Z M3.5 9.2 H6 V10.7 H3.5 Z M3.5 13.3 H6 V14.8 H3.5 Z M18 9.2 H20.5 V10.7 H18 Z M18 13.3 H20.5 V14.8 H18 Z";
+    out property <string> down: "M11.2 5 H12.8 V16 L16.9 11.9 L18 13 L12 19 L6 13 L7.1 11.9 L11.2 16 Z";
+    out property <string> up: "M11.2 19 H12.8 V8 L16.9 12.1 L18 11 L12 5 L6 11 L7.1 12.1 L11.2 8 Z";
     out property <string> refresh: "M17.3 6.7 A7.5 7.5 0 1 0 19.43 13 H17.92 A6 6 0 1 1 16.24 7.76 L13.8 10.2 H20 V4 Z";
     out property <string> pin: "M9 3.5 H15 V5 L14.3 5.6 V10.2 L17 13 V14.5 H12.8 V20.5 H11.2 V14.5 H7 V13 L9.7 10.2 V5.6 L9 5 Z";
     out property <string> bin: "M9.5 3.5 H14.5 V5 H19 V6.6 H5 V5 H9.5 Z M6.3 8 H17.7 L16.9 20.5 H7.1 Z M9.6 10 L9.9 18.5 H11.2 L11 10 Z M13 10 L12.8 18.5 H14.1 L14.4 10 Z";
@@ -256,10 +259,11 @@ export component Reading inherits HorizontalLayout {
     in property <string> label;
     // For the row that is shared with the page tabs.
     in property <bool> small;
+    in property <color> tone: Theme.text;
     spacing: root.small ? 6px : 8px;
     Text {
         text: root.value;
-        color: Theme.text;
+        color: root.tone;
         font-size: root.small ? 16px : 22px;
         font-weight: 600;
         vertical-alignment: center;

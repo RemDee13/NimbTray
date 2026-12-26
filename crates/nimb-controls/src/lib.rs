@@ -1,4 +1,4 @@
-//! Volume, output device, brightness, battery and keep awake.
+//! Volume, output device, brightness, battery, keep awake and an alarm for its end.
 //!
 //! Every module has a `support()` function and a handle. Creating a handle
 //! subscribes to system events, dropping it removes the subscriptions, and
@@ -17,6 +17,7 @@
 // The library build still checks everything outside the tests.
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
+pub mod alarm;
 pub mod audio;
 pub mod awake;
 pub mod battery;
@@ -55,6 +56,7 @@ mod tests {
         check::<brightness::Brightness>();
         check::<battery::PowerMonitor>();
         check::<awake::KeepAwake>();
+        check::<alarm::Alarm>();
     }
 
     #[test]
