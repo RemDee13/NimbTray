@@ -5,8 +5,8 @@
 use std::{
     collections::BTreeMap,
     fs,
-    io::{BufRead, BufReader, Write},
-    net::TcpListener,
+    io::{self, BufRead, BufReader, Write},
+    net::{Shutdown, TcpListener},
     path::PathBuf,
     sync::{Arc, Mutex},
     thread,
@@ -72,6 +72,11 @@ impl Server {
                 };
                 // The other side may have heard enough.
                 let _ = stream.write_all(answer.as_bytes());
+                // It hangs up first. Otherwise Windows may reset the connection, and the answer
+                // is lost.
+                let _ = stream.shutdown(Shutdown::Write);
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
+                let _ = io::copy(&mut stream, &mut io::sink());
             }
         });
         let updates = Updates { folder: folder.clone(), source, current: Version(0, 1, 0) };
