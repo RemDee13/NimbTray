@@ -587,3 +587,87 @@ msgstr "{} MB/s lo"
 
 msgid "{} GB/s"
 msgstr "{} GB/s lo"
+
+msgid "On the left"
+msgstr "On the left lorem"
+
+msgid "On the right"
+msgstr "On the right lorem"
+
+msgid "Nothing"
+msgstr "Nothing lorem"
+
+msgid "Time"
+msgstr "Time lorem"
+
+msgid "Only in the Island style"
+msgstr "Only in the Island style lorem"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}Kl"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}Ml"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}Gl"
+
+msgid "AI tasks"
+msgstr "AI tasks lorem"
+
+msgid "Off"
+msgstr "Off lorem"
+
+msgid "Tokens"
+msgstr "Tokens lorem"
+
+msgid "Timer"
+msgstr "Timer lorem"
+
+msgid "Place"
+msgstr "Place lorem"
+
+msgid "Left"
+msgstr "Left lorem"
+
+msgid "Centre"
+msgstr "Centre lorem"
+
+msgid "Right"
+msgstr "Right lorem"
+
+msgid "Free"
+msgstr "Free lorem"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "Hold the capsule for 2 seconds, then drag it lorem"
+
+msgid "Time is up"
+msgstr "Time is up lor"
+
+msgid "Start"
+msgstr "Start lo"
+
+msgid "Stop"
+msgstr "Stop lo"
+
+msgid "+{} min"
+msgstr "+{} min lo"
+
+msgid "Sound at the end"
+msgstr "Sound at the end lorem"
+
+msgid "Volume and brightness keys"
+msgstr "Volume and brightness keys lorem ips"
+
+msgid "Open NimbTray"
+msgstr "Open NimbTray lore"
+
+msgid "Icon in the menu bar"
+msgstr "Icon in the menu bar lorem"
+
+msgid "Icon in the notification area"
+msgstr "Icon in the notification area lorem ips"

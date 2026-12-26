@@ -21,6 +21,7 @@ use nimb_controls::{
     awake::{KeepAwake, Scope},
     battery::{self, PowerMonitor},
     brightness::Brightness,
+    sound,
 };
 use objc2_core_audio::{
     AudioHardwareCreateAggregateDevice, AudioHardwareDestroyAggregateDevice, AudioObjectID,
@@ -306,4 +307,14 @@ fn keep_awake_lasts_as_long_as_the_guard() {
     assert_eq!(kinds(), [true]);
     drop(display);
     assert!(kinds().is_empty());
+}
+
+#[test]
+#[ignore = "plays a sound"]
+fn a_sound_starts_without_waiting_for_its_end() {
+    let started = Instant::now();
+    sound::play().unwrap();
+    assert!(started.elapsed() < Duration::from_secs(1));
+    // The process must live until the sound is over.
+    std::thread::sleep(Duration::from_secs(2));
 }

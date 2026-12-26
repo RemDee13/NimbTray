@@ -8,17 +8,22 @@ use std::{
 use nimb_clipboard::watcher::{self, Access};
 use nimb_core::{
     layout::ShellStyle,
-    settings::{Gauge, Language, Settings as Stored, Trigger},
+    settings::{Gauge, Language, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::{Event, Permission};
-use nimb_ui::{AwakeOptions, GaugeKind, Options, Settings, StyleKind, Theme, ThemeKind};
+use nimb_ui::{
+    AwakeOptions, CountdownOptions, GaugeKind, Options, Settings, SlotKind, StyleKind, Theme,
+    ThemeKind,
+};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
 
-use crate::{awake, controller::Controller};
+use crate::{awake, controller::Controller, tray};
 
+/// The order in the settings window.
+const WORK: [Work; 3] = [Work::Nothing, Work::Time, Work::Tokens];
 /// Matches the size in settings.slint.
-const SIZE: (f64, f64) = (640.0, 528.0);
+const SIZE: (f64, f64) = (640.0, 544.0);
 /// Choices on the clipboard page, in days.
 const KEEP_DAYS: [u32; 3] = [1, 7, 30];
 /// Battery levels on the page about keeping awake. 0 means never.
@@ -79,6 +84,10 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     options.on_pick_open_on_click(change(|settings, click| {
         settings.trigger = if click { Trigger::Click } else { Trigger::Hover };
     }));
+    options.on_set_island_music(change(|settings, on| settings.island.music = on));
+    options.set_tray_available(tray::AVAILABLE);
+    options.on_set_tray(change(|settings, on| settings.tray = on));
+    options.on_set_island_levels(change(|settings, on| settings.island.levels = on));
     options.on_set_music(change(|settings, on| settings.modules.music = on));
     options.on_set_controls(change(|settings, on| settings.modules.controls = on));
     options.on_set_system(change(|settings, on| settings.modules.system = on));
@@ -93,6 +102,9 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     options.on_set_notes(change(|settings, on| settings.modules.notes = on));
     options.on_set_awake(change(|settings, on| settings.modules.awake = on));
     awake_options.on_set_display_off(change(|settings, on| settings.awake.display_off = on));
+    let countdown = window.global::<CountdownOptions>();
+    countdown.on_set_enabled(change(|settings, on| settings.modules.timer = on));
+    countdown.on_set_sound(change(|settings, on| settings.timer.sound = on));
     let change = |field: fn(&mut Stored) -> &mut String| {
         let weak = weak.clone();
         move |value: SharedString| edit(&weak, |settings| *field(settings) = value.trim().into())
@@ -106,6 +118,25 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
             if let Some(controller) = weak.upgrade() {
                 controller.clear_history();
             }
+        }
+    });
+    let change = |field: fn(&mut Stored) -> &mut Side| {
+        let weak = weak.clone();
+        move |kind| edit(&weak, |settings| *field(settings) = side(kind))
+    };
+    options.on_pick_island_left(change(|settings| &mut settings.island.left));
+    options.on_pick_island_right(change(|settings| &mut settings.island.right));
+    options.on_pick_island_spot({
+        let weak = weak.clone();
+        move |index| {
+            edit(&weak, |settings| settings.island.spot = spot(index, settings.island.spot));
+        }
+    });
+    options.on_pick_island_work({
+        let weak = weak.clone();
+        move |index| {
+            let work = usize::try_from(index).ok().and_then(|index| WORK.get(index));
+            edit(&weak, |settings| settings.island.work = work.copied().unwrap_or_default());
         }
     });
     options.on_pick_style({
@@ -193,6 +224,19 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
         ShellStyle::Hidden => StyleKind::Hidden,
         ShellStyle::Wide => StyleKind::Wide,
     });
+    options.set_island_left(slot_kind(settings.island.left));
+    options.set_island_right(slot_kind(settings.island.right));
+    let work = WORK.iter().position(|work| *work == settings.island.work);
+    options.set_island_work(work.and_then(|index| index.try_into().ok()).unwrap_or_default());
+    options.set_island_music(settings.island.music);
+    options.set_tray(settings.tray);
+    options.set_island_levels(settings.island.levels);
+    options.set_island_spot(match settings.island.spot {
+        Spot::Left => 0,
+        Spot::Centre => 1,
+        Spot::Right => 2,
+        Spot::Free { .. } => 3,
+    });
     options.set_music(settings.modules.music);
     options.set_controls(settings.modules.controls);
     options.set_system(settings.modules.system);
@@ -216,12 +260,43 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
     let awake = window.global::<AwakeOptions>();
     awake.set_display_off(settings.awake.display_off);
     awake.set_stop_below(place(&STOP_BELOW, settings.awake.stop_below));
+    let countdown = window.global::<CountdownOptions>();
+    countdown.set_enabled(settings.modules.timer);
+    countdown.set_sound(settings.timer.sound);
 }
 
 /// Another number can come from the settings file, and then no choice is marked.
 fn place(choices: &[u32], value: u32) -> i32 {
     let index = choices.iter().position(|choice| *choice == value);
     index.and_then(|index| index.try_into().ok()).unwrap_or(-1)
+}
+
+/// The free place begins where the island is now, so nothing jumps.
+fn spot(index: i32, now: Spot) -> Spot {
+    match (index, now) {
+        (0, _) => Spot::Left,
+        (2, _) => Spot::Right,
+        (3, Spot::Free { .. }) => now,
+        (3, Spot::Left) => Spot::Free { x: 0, y: 0 },
+        (3, Spot::Right) => Spot::Free { x: Spot::WHOLE, y: 0 },
+        (3, Spot::Centre) => Spot::Free { x: Spot::WHOLE / 2, y: 0 },
+        _ => Spot::Centre,
+    }
+}
+
+fn slot_kind(side: Side) -> SlotKind {
+    match side {
+        Side::Nothing => SlotKind::Nothing,
+        Side::Time => SlotKind::Time,
+        Side::Battery => SlotKind::Battery,
+        Side::Network => SlotKind::Network,
+        Side::Processor => SlotKind::Processor,
+        Side::Memory => SlotKind::Memory,
+    }
+}
+
+fn side(kind: SlotKind) -> Side {
+    Side::ALL.into_iter().find(|side| slot_kind(*side) == kind).unwrap_or(Side::Nothing)
 }
 
 pub fn gauge_kind(gauge: Gauge) -> GaugeKind {

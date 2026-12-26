@@ -57,6 +57,11 @@ export global System {
         }
         bytes < 999500000 ? @tr("{} MB/s", root.digits(bytes / 1000000)) : @tr("{} GB/s", root.digits(bytes / 1000000000))
     }
+    // For the resting island, where a sign beside it says what it is.
+    public pure function short(number: float) -> string {
+        number < 0 ? "–" : number < 999500 ? @tr("short" => "{}K", root.digits(number / 1000))
+            : number < 999500000 ? @tr("short" => "{}M", root.digits(number / 1000000)) : @tr("short" => "{}G", root.digits(number / 1000000000))
+    }
 }
 
 // The last minutes in strokes like those of a scale. The newest one is on the right.

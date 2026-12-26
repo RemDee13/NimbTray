@@ -1,0 +1,510 @@
+// What stays on screen while the panel is closed. Beside the camera, or in the capsule on a
+// display without one, there is room for a small sign on the left and a short value on the right.
+// Under the pointer the details hang below.
+
+import { Theme } from "theme.slint";
+import { AwakeMark } from "awake.slint";
+import { Clock, Icon, Icons } from "controls.slint";
+import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
+import { Limits, LimitWindow } from "limits.slint";
+import { System } from "system.slint";
+import { Usage } from "usage.slint";
+
+export enum SlotKind { nothing, task, music, timer, time, battery, network, processor, memory }
+
+// A level that somebody is changing now.
+export enum LevelKind { none, volume, brightness }
+
+// Something that can be shown as a sign, as a value, or both.
+export struct Slot {
+    kind: SlotKind,
+    // Who works on the task.
+    service: ServiceKind,
+    // A running clock, or minutes of the day. Below 0 there is none.
+    seconds: int,
+    // Tokens, bytes per second, or a share from 0 to 1. Below 0 it is unknown.
+    amount: float,
+    // The battery is charging, or more is sent than received.
+    on: bool,
+    warning: bool,
+}
+
+// Something that is going on, below the island.
+export struct IslandEvent {
+    slot: Slot,
+    title: string,
+    note: string,
+}
+
+export struct IslandRow {
+    kind: ServiceKind,
+    // The rows of a service stand together, and only the first one has its name.
+    first: bool,
+    window: LimitWindow,
+}
+
+export global Island {
+    // What is going on. The signs are on the left, and the first one has its value on the right.
+    in property <[Slot]> signs;
+    // Otherwise the values that the user has chosen.
+    in property <Slot> left;
+    in property <Slot> right;
+    in property <[IslandEvent]> events;
+    in property <[IslandRow]> rows;
+    in property <image> artwork;
+    in property <bool> playing;
+    // Takes the place of everything else for a moment.
+    in property <LevelKind> level;
+    in property <float> volume;
+    in property <float> brightness;
+    // Something has changed in the background.
+    callback outdated();
+    // From 0 to 1, by a key or in the settings of the system.
+    callback level-changed(LevelKind, float);
+}
+
+// Moves a few times a second instead of sixty, because somebody can listen for hours.
+component Bars inherits Rectangle {
+    in property <bool> moving;
+    in property <color> tone;
+    private property <int> beat;
+    private property <[float]> heights: [0.35, 0.8, 0.5, 1, 0.45, 0.7, 0.3, 0.9, 0.6];
+    width: 14px;
+    height: 12px;
+    for index in 4: Rectangle {
+        x: index * 4px;
+        width: 2px;
+        height: parent.height * (root.moving ? root.heights[mod(root.beat * (2 + index) + index * 5, 9)] : 0.25);
+        border-radius: 1px;
+        background: root.tone;
+    }
+    Timer {
+        interval: 240ms;
+        running: root.moving && root.visible;
+        triggered => { root.beat = mod(root.beat + 1, 9); }
+    }
+}
+
+component Sign inherits Rectangle {
+    in property <Slot> slot;
+    private property <bool> small: root.slot.kind != SlotKind.task && root.slot.kind != SlotKind.music && root.slot.kind != SlotKind.timer;
+    width: root.slot.kind == SlotKind.music ? 20px : root.small ? 13px : 15px;
+    height: self.width;
+    if root.slot.kind == SlotKind.music && Island.artwork.width > 0: Rectangle {
+        border-radius: 5px;
+        clip: true;
+        Image { source: Island.artwork; width: 100%; height: 100%; image-fit: cover; }
+    }
+    if root.slot.kind != SlotKind.music || Island.artwork.width == 0: Icon {
+        width: root.small ? 13px : 15px;
+        height: self.width;
+        tone: root.slot.warning || !root.small ? #ff9447 : #ffffff99;
+        commands: root.slot.kind == SlotKind.task ? (root.slot.service == ServiceKind.claude ? Icons.rays
+                : root.slot.service == ServiceKind.chat-gpt ? Icons.hexagon : Icons.star)
+            : root.slot.kind == SlotKind.music ? Icons.note
+            : root.slot.kind == SlotKind.timer ? Icons.clock
+            : root.slot.kind == SlotKind.battery ? (root.slot.on ? Icons.bolt : Icons.battery)
+            : root.slot.kind == SlotKind.network ? (root.slot.on ? Icons.up : Icons.down)
+            : root.slot.kind == SlotKind.processor ? Icons.chip : Icons.stick;
+    }
+}
+
+component Value inherits HorizontalLayout {
+    in property <Slot> slot;
+    // Close to its sign on the left, and to the edge on the right.
+    in property <bool> trailing: true;
+    in property <color> tone: root.slot.warning ? #ff9447
+        // A paused countdown.
+        : root.slot.kind == SlotKind.timer && !root.slot.on ? #ffffff80 : #ffffffd9;
+    // Seconds say nothing about something that takes hours.
+    private property <bool> long: root.slot.seconds >= 3600;
+    private property <bool> counted: root.slot.seconds < 0 || root.long;
+    if root.slot.kind == SlotKind.music: VerticalLayout {
+        alignment: center;
+        Bars { moving: Island.playing && !Theme.reduce-motion; tone: root.tone; }
+    }
+    if !root.counted: Clock { big: floor(root.slot.seconds / 60); small: mod(root.slot.seconds, 60); tone: root.tone; }
+    if root.counted && root.slot.kind != SlotKind.music: Text {
+        color: root.tone;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
+        horizontal-alignment: root.trailing ? right : left;
+        text: root.long ? Services.span(floor(root.slot.seconds / 60))
+            : root.slot.amount < 0 ? "–"
+            : root.slot.kind == SlotKind.task && root.slot.amount < 1000 ? round(root.slot.amount)
+            : root.slot.kind == SlotKind.task || root.slot.kind == SlotKind.network ? System.short(root.slot.amount)
+            : round(root.slot.amount * 100) + "%";
+        // As wide as the widest value of its kind, so the island keeps its size.
+        min-width: root.long ? 0px
+            : root.slot.kind == SlotKind.task || root.slot.kind == SlotKind.network ? max(slow.preferred-width, fast.preferred-width)
+            : full.preferred-width;
+    }
+    slow := Text { visible: false; width: 0px; text: System.short(888000); font-size: 12px; font-weight: 600; }
+    fast := Text { visible: false; width: 0px; text: System.short(8800000); font-size: 12px; font-weight: 600; }
+    full := Text { visible: false; width: 0px; text: "100%"; font-size: 12px; font-weight: 600; }
+}
+
+// Small and quiet, because it is always there. Drawn on black, whatever the theme of the window.
+export component SlotView inherits HorizontalLayout {
+    in property <Slot> slot;
+    in property <bool> sign: true;
+    in property <bool> value: true;
+    in property <bool> trailing: true;
+    spacing: root.slot.kind == SlotKind.network ? 1px : 3px;
+    if root.sign && root.slot.kind != SlotKind.nothing && root.slot.kind != SlotKind.time: VerticalLayout {
+        alignment: center;
+        Sign { slot: root.slot; }
+    }
+    if root.value && root.slot.kind != SlotKind.nothing: Value { slot: root.slot; trailing: root.trailing; }
+}
+
+// The waves come and go with the volume, the rays with the light.
+component LevelSign inherits Rectangle {
+    in property <LevelKind> kind;
+    in property <float> share;
+    width: 18px;
+    height: 18px;
+    if root.kind == LevelKind.volume: Rectangle {
+        Icon { width: 18px; height: 18px; tone: white; commands: "M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z"; }
+        Icon {
+            width: 18px;
+            height: 18px;
+            tone: white;
+            commands: "M14.5 8.6 A4.6 4.6 0 0 1 14.5 15.4 L13.6 14.3 A3.2 3.2 0 0 0 13.6 9.7 Z";
+            opacity: root.share > 0 ? 1 : 0;
+            animate opacity { duration: Theme.reduce-motion ? 0ms : 120ms; }
+        }
+        Icon {
+            width: 18px;
+            height: 18px;
+            tone: white;
+            commands: "M17 6 A8.2 8.2 0 0 1 17 18 L16 16.9 A6.7 6.7 0 0 0 16 7.1 Z";
+            opacity: root.share > 0.5 ? 1 : 0;
+            animate opacity { duration: Theme.reduce-motion ? 0ms : 120ms; }
+        }
+        Icon {
+            width: 18px;
+            height: 18px;
+            tone: white;
+            fill-rule: nonzero;
+            commands: "M14.6 9.9 L15.7 8.8 L21.1 14.2 L20 15.3 Z M20 8.8 L21.1 9.9 L15.7 15.3 L14.6 14.2 Z";
+            opacity: root.share > 0 ? 0 : 1;
+            animate opacity { duration: Theme.reduce-motion ? 0ms : 120ms; }
+        }
+    }
+    if root.kind == LevelKind.brightness: Rectangle {
+        Icon { width: 18px; height: 18px; tone: white; commands: "M12 8 A4 4 0 0 1 12 16 A4 4 0 0 1 12 8 Z"; }
+        Icon {
+            width: 18px;
+            height: 18px;
+            tone: white;
+            commands: "M11.2 3 H12.8 V6 H11.2 Z M11.2 18 H12.8 V21 H11.2 Z M3 11.2 H6 V12.8 H3 Z M18 11.2 H21 V12.8 H18 Z M5.1 6.2 L6.2 5.1 L8.3 7.2 L7.2 8.3 Z M15.7 16.8 L16.8 15.7 L18.9 17.8 L17.8 18.9 Z M17.8 5.1 L18.9 6.2 L16.8 8.3 L15.7 7.2 Z M7.2 15.7 L8.3 16.8 L6.2 18.9 L5.1 17.8 Z";
+            opacity: 0.25 + 0.75 * root.share;
+        }
+    }
+}
+
+component EventLine inherits HorizontalLayout {
+    in property <IslandEvent> event;
+    height: 24px;
+    spacing: 9px;
+    Rectangle {
+        width: 20px;
+        Sign { slot: root.event.slot; }
+    }
+    Text {
+        text: root.event.title != "" ? root.event.title
+            : root.event.slot.kind == SlotKind.timer ? @tr("Timer") : Services.name(root.event.slot.service);
+        color: Theme.text;
+        font-size: 13px;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+        min-width: 0;
+        max-width: 190px;
+    }
+    Text {
+        text: root.event.slot.kind == SlotKind.task && root.event.slot.amount >= 0
+            ? @tr("{} tokens", Usage.count(root.event.slot.amount)) : root.event.note;
+        color: Theme.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+        min-width: 0;
+        horizontal-stretch: 1;
+    }
+    Value { slot: root.event.slot; }
+}
+
+component LimitLine inherits HorizontalLayout {
+    in property <IslandRow> limit;
+    private property <LimitWindow> window: root.limit.window;
+    private property <bool> warning: root.window.used >= 0.995 || root.window.runs-out >= 0;
+    height: 22px;
+    spacing: 8px;
+    accessible-role: progress-indicator;
+    accessible-label: Services.name(root.limit.kind) + ", " + Limits.window-name(root.window);
+    accessible-value: Limits.percent(root.window.used);
+    Text {
+        width: 58px;
+        text: root.limit.first ? Services.name(root.limit.kind) : "";
+        color: Theme.text;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        width: 52px;
+        text: root.window.scope != "" ? root.window.scope : Limits.window-name(root.window);
+        color: Theme.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Gauge {
+            kind: Limits.gauge;
+            share: Limits.share(root.window.used);
+            mark: root.window.even >= 0 ? Limits.share(root.window.even) : -1;
+            tint: root.warning ? Theme.accent : Theme.light;
+        }
+    }
+    Text {
+        width: 38px;
+        text: Limits.percent(root.window.used);
+        color: root.warning ? Theme.accent : Theme.text;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    Text {
+        width: 76px;
+        text: root.window.reset >= 0 ? Services.span(root.window.reset) : "";
+        color: Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component Rest inherits Window {
+    // A black pill that is always there, for a display without a camera.
+    in property <bool> capsule;
+    // Room for values. The other styles only have a thin handle or nothing.
+    in property <bool> island;
+    // Width of the camera, which hides what is under it.
+    in property <length> camera;
+    in property <length> rest-height: root.height;
+    // The size to grow or shrink to. The window is at least as large while it moves.
+    in property <length> shape-width: root.width;
+    in property <length> shape-height: root.height;
+    // The details hang below.
+    in property <bool> detailed;
+    in property <bool> awake;
+    // No camera holds the island, so a long press takes it off its place.
+    in property <bool> movable;
+    // It follows the pointer.
+    out property <bool> lifted;
+
+    // Width that both sides and the camera need, or 0 when there is nothing to show.
+    out property <length> room: root.wing > 0 ? 2 * root.wing + root.camera : 0px;
+    out property <length> details-height: root.island && root.lines > 0
+        ? Island.events.length * 24px + Island.rows.length * 22px + (Island.events.length > 0 && Island.rows.length > 0 ? 8px : 0px) + 14px : 0px;
+    // Pressed on a value, or on nothing in particular.
+    callback pressed(SlotKind);
+    callback lift();
+    // How far the pointer is from where it took the island.
+    callback dragged(length, length);
+    callback dropped();
+    callback room-changed();
+    changed room => { root.room-changed(); }
+    changed details-height => { root.room-changed(); }
+
+    private property <int> lines: Island.events.length + Island.rows.length;
+    private property <bool> active: Island.signs.length > 0;
+    private property <Slot> value: root.active ? Island.signs[0] : Island.right;
+    private property <bool> levelled: root.island && Island.level != LevelKind.none;
+    private property <float> volume: Island.volume;
+    private property <float> brightness: Island.brightness;
+    animate volume, brightness {
+        duration: Theme.reduce-motion ? 0ms : 240ms;
+        easing: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    private property <float> level: Island.level == LevelKind.brightness ? root.brightness : root.volume;
+    private property <bool> ringed: Limits.gauge == GaugeKind.rings;
+    private property <length> content: root.levelled ? max(level-name.preferred-width, root.ringed ? 22px : 78px)
+        : max(left.preferred-width, right.preferred-width);
+    // Equal on both sides, so that the camera stays in the middle.
+    private property <length> wing: root.island && root.content > 0 ? root.content + 19px : 0px;
+    private property <bool> hanging: root.detailed && root.details-height > 0;
+    private property <bool> holding;
+    private property <length> settled-width: root.shape-width;
+    private property <length> settled-height: root.shape-height;
+    animate settled-width, settled-height {
+        duration: Theme.reduce-motion ? 0ms : 200ms;
+        easing: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    // Gives way slowly under a long press and jumps back when it comes off.
+    private property <length> squeeze: root.holding ? 8px : 0px;
+    animate squeeze {
+        delay: root.holding ? 250ms : 0ms;
+        duration: Theme.reduce-motion ? 0ms : root.holding ? 1750ms : 280ms;
+        easing: cubic-bezier(0.34, 1.3, 0.64, 1);
+    }
+
+    // Long enough that nobody moves it by accident.
+    Timer {
+        interval: 2s;
+        running: root.holding;
+        triggered => {
+            root.holding = false;
+            root.lifted = true;
+            root.lift();
+        }
+    }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    shape := Rectangle {
+        y: 0;
+        width: min(root.settled-width - 2 * root.squeeze, root.width);
+        height: min(root.settled-height - root.squeeze / 2, root.height);
+        visible: root.capsule || root.wing > 0 || self.height > root.rest-height;
+        background: #000000;
+        // Both ends are half circles until the details make it taller.
+        border-radius: min(24px, self.height / 2);
+        border-width: root.lifted ? 1.5px : 0px;
+        border-color: #ffffff73;
+    }
+    // Moves with the edges of the shape. Hidden while there is no room yet.
+    Rectangle {
+        x: shape.x;
+        y: 0;
+        width: shape.width;
+        height: min(root.rest-height, root.height);
+        opacity: !root.levelled && root.wing > 0 && root.settled-width >= root.room - 6px ? 1 : 0;
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 120ms; }
+        left := HorizontalLayout {
+            x: 12px;
+            width: self.preferred-width;
+            spacing: 5px;
+            for sign in Island.signs: SlotView { slot: sign; value: false; }
+            if !root.active && Island.left.kind != SlotKind.nothing: SlotView { slot: Island.left; trailing: false; }
+        }
+        right := HorizontalLayout {
+            x: parent.width - self.width - 12px;
+            width: self.preferred-width;
+            spacing: 5px;
+            if root.awake && root.island: VerticalLayout {
+                alignment: center;
+                AwakeMark { width: 14px; height: 14px; }
+            }
+            if root.value.kind != SlotKind.nothing: SlotView { slot: root.value; sign: !root.active; }
+        }
+    }
+    // Drawn like the limits, in the way that the user has chosen for them.
+    Rectangle {
+        x: shape.x;
+        y: 0;
+        width: shape.width;
+        height: min(root.rest-height, root.height);
+        visible: root.levelled;
+        opacity: root.levelled && root.settled-width >= root.room - 6px ? 1 : 0;
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 120ms; }
+        accessible-role: progress-indicator;
+        accessible-label: Island.level == LevelKind.brightness ? @tr("Brightness") : @tr("Volume");
+        accessible-value: round(root.level * 100) + "%";
+        level-name := HorizontalLayout {
+            x: 12px;
+            width: self.preferred-width;
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                LevelSign { kind: Island.level; share: root.level; }
+            }
+            Text {
+                text: round(root.level * 100);
+                color: white;
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+                // As wide as the widest number, so the island keeps its size.
+                min-width: hundred.preferred-width;
+            }
+        }
+        hundred := Text { visible: false; text: "100"; font-size: 13px; font-weight: 600; }
+        // As far from the round end as from the edges above and below.
+        if root.ringed: Ring {
+            x: parent.width - self.width - 8px;
+            size: 22px;
+            stroke: 3px;
+            share: root.level;
+            tint: white;
+            rest: #ffffff33;
+        }
+        if !root.ringed: Gauge {
+            x: parent.width - self.width - 14px;
+            width: 78px;
+            kind: Limits.gauge;
+            share: root.level;
+            tint: white;
+            rest: #ffffff33;
+        }
+    }
+    if root.hanging: VerticalLayout {
+        x: (root.width - self.width) / 2;
+        y: root.rest-height + 2px;
+        width: root.shape-width - 36px;
+        padding-bottom: 12px;
+        opacity: root.settled-height >= root.shape-height - 6px ? 1 : 0;
+        animate opacity { duration: Theme.reduce-motion ? 0ms : 120ms; }
+        for event in Island.events: EventLine { event: event; }
+        if Island.events.length > 0 && Island.rows.length > 0: Rectangle { height: 8px; }
+        for limit in Island.rows: LimitLine { limit: limit; }
+    }
+    area := TouchArea {
+        private property <SlotKind> target:
+            self.mouse-y > root.rest-height && root.hanging ? SlotKind.task
+            : self.mouse-x < shape.x + root.wing ? (root.active ? Island.signs[0].kind : Island.left.kind)
+            : self.mouse-x > shape.x + shape.width - root.wing ? root.value.kind
+            : SlotKind.nothing;
+        private property <length> right: self.mouse-x - self.pressed-x;
+        private property <length> down: self.mouse-y - self.pressed-y;
+        mouse-cursor: root.lifted ? MouseCursor.grabbing : MouseCursor.default;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                // A press that may become a long one counts only when it ends.
+                if (root.movable) {
+                    root.holding = true;
+                } else {
+                    root.pressed(self.target);
+                }
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                if (root.lifted) {
+                    root.lifted = false;
+                    root.dropped();
+                } else if (root.holding) {
+                    root.holding = false;
+                    if (event.kind == PointerEventKind.up) {
+                        root.pressed(self.target);
+                    }
+                }
+            }
+        }
+        moved => {
+            if (root.lifted) {
+                root.dragged(self.right, self.down);
+            } else if (max(abs(self.right / 1px), abs(self.down / 1px)) > 8) {
+                root.holding = false;
+            }
+        }
+    }
+}

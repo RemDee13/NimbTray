@@ -16,6 +16,8 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MACOS_MINIMUM: &str = "14.0";
 /// The release blocker in docs/performance.md.
 const LARGEST_MB: f64 = 30.0;
+/// What a built program shows instead of the folder of the repository.
+const PROJECT: &str = "/nimbtray";
 
 pub struct Package {
     pub target: &'static str,
@@ -55,6 +57,9 @@ pub fn build(target: Option<&str>) -> Result<()> {
     // With an extension, a double click opens it on Windows.
     fs::copy(root().join("LICENSE"), folder.join("LICENSE.txt"))?;
     fs::copy(root().join(third_party::FILE), folder.join(third_party::FILE))?;
+    let home = env::home_dir().ok_or("no home folder")?;
+    let user = env::var(if cfg!(windows) { "USERNAME" } else { "USER" }).ok();
+    refuse_traces(&folder, &traces(&home, root(), user.as_deref()))?;
 
     let archive = format!("{name}.zip");
     pack(&dist, &name, &archive)?;
@@ -75,10 +80,8 @@ fn host() -> String {
 }
 
 fn compile(package: &Package) -> Result<()> {
-    // The program must not contain the folder names of the person who built it.
-    let mut flags = Vec::new();
     let home = env::home_dir().ok_or("no home folder")?;
-    flags.push(format!("--remap-path-prefix={}=~", home.display()));
+    let mut flags = hide_folders(&home, root()).to_vec();
     if package.system == "Windows" {
         // Otherwise the program asks for a runtime that Windows does not include.
         flags.push("-Ctarget-feature=+crt-static".into());
@@ -94,6 +97,62 @@ fn compile(package: &Package) -> Result<()> {
     run(&mut cargo)
 }
 
+/// The program must not contain the folder names of the person who built it. The last flag that
+/// fits a path wins, and the repository is usually inside the home folder, so it comes second.
+fn hide_folders(home: &Path, project: &Path) -> [String; 2] {
+    [(home, "~"), (project, PROJECT)]
+        .map(|(folder, shown)| format!("--remap-path-prefix={}={shown}", folder.display()))
+}
+
+/// Texts that would tell who built a package and where, in the form of [`plain`].
+///
+/// A user name counts only as the name of a folder. On its own it can be an ordinary word, on
+/// GitHub it is `runner`.
+fn traces(home: &Path, project: &Path, user: Option<&str>) -> Vec<Vec<u8>> {
+    let mut texts = vec![home.display().to_string(), project.display().to_string()];
+    if let Ok(inside) = project.strip_prefix(home) {
+        texts.push(format!("~/{}", inside.display()));
+    }
+    for user in user.into_iter().filter(|user| !user.is_empty()) {
+        texts.extend(["/Users/", "/home/"].map(|folder| format!("{folder}{user}")));
+    }
+    texts.iter().map(|text| plain(text.as_bytes())).collect()
+}
+
+/// Windows writes one path in several ways, so letters and separators are made equal.
+fn plain(bytes: &[u8]) -> Vec<u8> {
+    let equal = |byte: &u8| if *byte == b'\\' { b'/' } else { byte.to_ascii_lowercase() };
+    bytes.iter().map(equal).collect()
+}
+
+/// Stops when a file in `folder` contains one of the traces.
+fn refuse_traces(folder: &Path, traces: &[Vec<u8>]) -> Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            refuse_traces(&path, traces)?;
+        } else if let Some(trace) = find_trace(&fs::read(&path)?, traces) {
+            return Err(format!("{} names a private folder: {trace}", path.display()).into());
+        }
+    }
+    Ok(())
+}
+
+/// The first trace with the text around it, up to the end of the path.
+fn find_trace(contents: &[u8], traces: &[Vec<u8>]) -> Option<String> {
+    let contents = plain(contents);
+    let continues = |byte: &u8| byte.is_ascii_alphanumeric() || b"-_".contains(byte);
+    traces.iter().find_map(|trace| {
+        let mut places = contents.windows(trace.len()).enumerate();
+        // `/Users/ann` is not a part of `/Users/anna`.
+        let (start, _) = places.find(|(start, text)| {
+            text == trace && !contents.get(start + trace.len()).is_some_and(continues)
+        })?;
+        let shown = contents[start..].iter().take(200).take_while(|byte| byte.is_ascii_graphic());
+        Some(shown.map(|byte| char::from(*byte)).collect())
+    })
+}
+
 /// Makes the application bundle. Its signature names nobody, it only lets macOS notice damage.
 fn bundle(built: &Path, app: &Path) -> Result<()> {
     let contents = app.join("Contents");
@@ -104,9 +163,11 @@ fn bundle(built: &Path, app: &Path) -> Result<()> {
     fs::write(contents.join("Info.plist"), info_plist())?;
     fs::copy(built.join("nimbtray"), contents.join("MacOS/nimbtray"))?;
     fs::copy(built.join("libnimb_media_helper.dylib"), &helper)?;
-    // From the inside out, because the signature of the bundle covers the one of the helper.
+    // From the inside out, because the signature of the bundle covers the one of the helper. With
+    // the hardened runtime macOS refuses to load foreign code into the program.
     for part in [&helper, app] {
-        run(Command::new("codesign").args(["--force", "--sign", "-"]).arg(part))?;
+        let options = ["--force", "--options", "runtime", "--sign", "-"];
+        run(Command::new("codesign").args(options).arg(part))?;
     }
     run(Command::new("codesign").args(["--verify", "--deep", "--strict"]).arg(app))
 }
@@ -190,6 +251,7 @@ fn find_hash(answer: &str) -> Option<&str> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -201,5 +263,72 @@ mod tests {
         assert_eq!(find_hash(&mac), Some(hash));
         assert_eq!(find_hash(&windows), Some(hash));
         assert_eq!(find_hash("CertUtil: file not found"), None);
+    }
+
+    #[test]
+    fn the_repository_is_hidden_after_the_home_folder() {
+        let flags = hide_folders(Path::new("/Users/ann"), Path::new("/Users/ann/Code/Tray"));
+        assert_eq!(
+            flags,
+            [
+                "--remap-path-prefix=/Users/ann=~",
+                "--remap-path-prefix=/Users/ann/Code/Tray=/nimbtray"
+            ]
+        );
+        assert!(root().join("Cargo.lock").exists());
+        assert!(!root().to_string_lossy().contains(".."));
+    }
+
+    #[test]
+    fn private_folders_are_found() {
+        let find = |home: &str, project: &str, user: &str, contents: &str| {
+            let traces = traces(Path::new(home), Path::new(project), Some(user));
+            find_trace(contents.as_bytes(), &traces)
+        };
+        let mac = |contents| find("/Users/ann", "/Users/ann/Code/Tray", "ann", contents);
+        // Folders of the system, of the program itself, and a public name that begins alike.
+        for clean in [
+            "~/.cargo/registry/src/a.rs\0/nimbtray/crates/a.rs\0/rustc/1a2b/library/std",
+            "io.github.ann13.tray\0https://github.com/Ann13/Tray\0/Users/anna/a",
+            "ann\0~/Code\0~/Code/Tray-2",
+        ] {
+            assert_eq!(mac(clean), None, "{clean}");
+        }
+        for (contents, found) in [
+            ("x\0/Users/ann/Code/Tray/a.rs\0y", "/users/ann/code/tray/a.rs"),
+            ("x\0/Users/ann", "/users/ann"),
+            // The home folder is hidden, but what is inside it still tells something.
+            ("x\0~/Code/Tray/copies/one/a.rs\0", "~/code/tray/copies/one/a.rs"),
+            ("/Volumes/Data/Users/ann/a", "/users/ann/a"),
+        ] {
+            assert_eq!(mac(contents).as_deref(), Some(found), "{contents}");
+        }
+
+        // The folders of the runners on GitHub. The second system knows its paths in two forms.
+        let runner = ("/Users/runner", "/Users/runner/work/Tray/Tray");
+        let ci = |contents| find(runner.0, runner.1, "runner", contents);
+        assert_eq!(ci("a test runner /nimbtray/a.rs ~/.cargo/a.rs"), None);
+        assert!(ci("~/work/Tray/Tray/target/a.rs").is_some());
+        assert!(ci("/Users/runner/.cargo/a.rs").is_some());
+        let windows = |contents| find(r"C:\Users\builder", r"D:\a\Tray\Tray", "builder", contents);
+        assert_eq!(windows(r"/nimbtray\crates\a.rs C:\Windows\a.dll"), None);
+        assert!(windows(r"D:\a\Tray\Tray\crates\a.rs").is_some());
+        assert!(windows("d:/a/Tray/Tray/crates/a.rs").is_some());
+        assert!(windows(r"c:\users\builder\.cargo\a.rs").is_some());
+    }
+
+    #[test]
+    fn a_package_with_a_private_folder_is_refused() {
+        let folder = env::temp_dir().join(format!("nimb-package-{}", std::process::id()));
+        fs::create_dir_all(folder.join("Contents/MacOS")).unwrap();
+        fs::write(folder.join("LICENSE.txt"), "free").unwrap();
+        let program = folder.join("Contents/MacOS/program");
+        let traces = traces(Path::new("/Users/ann"), Path::new("/src/Tray"), None);
+        fs::write(&program, b"\xff\0/nimbtray/a.rs\0").unwrap();
+        refuse_traces(&folder, &traces).unwrap();
+        fs::write(&program, b"\xff\0/Users/ann/a.rs\0").unwrap();
+        let error = refuse_traces(&folder, &traces).unwrap_err().to_string();
+        assert!(error.contains("program names a private folder: /users/ann/a.rs"), "{error}");
+        fs::remove_dir_all(folder).unwrap();
     }
 }

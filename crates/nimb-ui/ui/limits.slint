@@ -54,6 +54,8 @@ export global Limits {
     callback copy-command(int);
     // Opens the settings of this module.
     callback set-up();
+    // The cards and the briefs are new.
+    callback updated();
 
     public pure function share(used: float) -> float {
         clamp(root.show-used ? used : 1 - used, 0, 1)

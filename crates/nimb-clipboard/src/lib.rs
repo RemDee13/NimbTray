@@ -15,7 +15,6 @@
 
 mod content;
 mod error;
-mod files;
 pub mod history;
 mod image;
 pub mod notes;
@@ -26,6 +25,8 @@ pub mod shelf;
 #[cfg(test)]
 mod testing;
 pub mod watcher;
+
+use nimb_core::files;
 
 pub use content::{Board, Content, Kind, Rich, RichKind, SourceApp, Text};
 pub use error::{Error, Result};

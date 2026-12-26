@@ -7,7 +7,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{layout::ShellStyle, theme::Theme};
+use crate::{files, layout::ShellStyle, theme::Theme};
 
 const FILE_NAME: &str = "settings.toml";
 
@@ -19,10 +19,14 @@ pub struct Settings {
     pub theme: Theme,
     pub language: Language,
     pub trigger: Trigger,
+    /// The icon in the menu bar or in the notification area.
+    pub tray: bool,
+    pub island: Island,
     pub modules: Modules,
     pub limits: Limits,
     pub clipboard: Clipboard,
     pub awake: Awake,
+    pub timer: TimerSettings,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,6 +45,81 @@ pub enum Trigger {
     Hover,
     #[default]
     Click,
+}
+
+/// What the resting island shows beside the camera or in the capsule.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Island {
+    pub work: Work,
+    pub music: bool,
+    /// Volume and brightness while somebody changes them.
+    pub levels: bool,
+    /// The values while nothing is going on.
+    pub left: Side,
+    pub right: Side,
+    pub spot: Spot,
+}
+
+/// Where the island is on a display without a camera. Otherwise it is always behind the camera.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Spot {
+    Left,
+    #[default]
+    Centre,
+    Right,
+    /// Where the user has put it: its middle and its upper edge, in parts of [`Spot::WHOLE`] of
+    /// the display, so it survives another resolution.
+    Free {
+        x: u16,
+        y: u16,
+    },
+}
+
+impl Spot {
+    pub const WHOLE: u16 = 10_000;
+}
+
+/// What is shown while an AI tool works on a question.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Work {
+    Nothing,
+    /// How long it has been working.
+    #[default]
+    Time,
+    /// How many tokens it has written.
+    Tokens,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Side {
+    Nothing,
+    Time,
+    Battery,
+    Network,
+    Processor,
+    Memory,
+}
+
+impl Side {
+    pub const ALL: [Self; 6] =
+        [Self::Nothing, Self::Time, Self::Battery, Self::Network, Self::Processor, Self::Memory];
+}
+
+impl Default for Island {
+    fn default() -> Self {
+        Self {
+            work: Work::Time,
+            music: true,
+            levels: true,
+            left: Side::Time,
+            right: Side::Battery,
+            spot: Spot::Centre,
+        }
+    }
 }
 
 /// How a limit is drawn.
@@ -66,6 +145,7 @@ pub struct Modules {
     pub shelf: bool,
     pub notes: bool,
     pub awake: bool,
+    pub timer: bool,
 }
 
 impl Default for Modules {
@@ -79,6 +159,7 @@ impl Default for Modules {
             shelf: true,
             notes: true,
             awake: true,
+            timer: true,
         }
     }
 }
@@ -150,6 +231,22 @@ impl Default for Awake {
     }
 }
 
+/// The countdown. Whether it runs now is never stored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct TimerSettings {
+    /// Play a sound at the end.
+    pub sound: bool,
+    /// Minutes of the last countdown with a length of the user's own.
+    pub last_length: u32,
+}
+
+impl Default for TimerSettings {
+    fn default() -> Self {
+        Self { sound: true, last_length: 15 }
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -158,10 +255,13 @@ impl Default for Settings {
             theme: Theme::default(),
             language: Language::default(),
             trigger: Trigger::default(),
+            tray: true,
+            island: Island::default(),
             modules: Modules::default(),
             limits: Limits::default(),
             clipboard: Clipboard::default(),
             awake: Awake::default(),
+            timer: TimerSettings::default(),
         }
     }
 }
@@ -188,11 +288,9 @@ impl Settings {
 
     /// Writes to a temporary file first, so a crash cannot leave half a file.
     pub fn save(&self, folder: &Path) -> io::Result<()> {
-        fs::create_dir_all(folder)?;
+        files::create_private_dir(folder)?;
         let text = toml::to_string(self).map_err(io::Error::other)?;
-        let temporary = folder.join("settings.toml.tmp");
-        fs::write(&temporary, text)?;
-        fs::rename(temporary, folder.join(FILE_NAME))
+        files::write_atomic(&folder.join(FILE_NAME), text.as_bytes())
     }
 }
 
@@ -249,7 +347,22 @@ mod tests {
             theme: Theme::Paper,
             style: ShellStyle::Wide,
             trigger: Trigger::Hover,
-            modules: Modules { system: false, clipboard: true, awake: false, ..Default::default() },
+            tray: false,
+            island: Island {
+                work: Work::Tokens,
+                music: false,
+                levels: false,
+                left: Side::Nothing,
+                right: Side::Network,
+                spot: Spot::Free { x: 9_000, y: 2_500 },
+            },
+            modules: Modules {
+                system: false,
+                clipboard: true,
+                awake: false,
+                timer: false,
+                ..Default::default()
+            },
             limits: Limits {
                 gemini: false,
                 gauge: Gauge::Rings,
@@ -258,10 +371,16 @@ mod tests {
             },
             clipboard: Clipboard { keep_days: 7, excluded_apps: vec!["com.example.app".into()] },
             awake: Awake { display_off: true, stop_below: 0 },
+            timer: TimerSettings { sound: false, last_length: 90 },
             ..Default::default()
         };
         settings.save(&folder).unwrap();
         assert_eq!(Settings::load(&folder).unwrap(), settings);
+        #[cfg(unix)]
+        for (path, expected) in [(folder.clone(), 0o700), (folder.join(FILE_NAME), 0o600)] {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(fs::metadata(path).unwrap().permissions().mode() & 0o777, expected);
+        }
         fs::remove_dir_all(folder).unwrap();
     }
 
@@ -272,8 +391,10 @@ mod tests {
         fs::write(folder.join(FILE_NAME), "theme = \"ink\"\n").unwrap();
         let settings = Settings::load(&folder).unwrap();
         assert_eq!((settings.theme, settings.version), (Theme::Ink, 1));
-        assert!(settings.modules.awake);
+        assert!(settings.modules.awake && settings.modules.timer);
+        assert_eq!(settings.island, Island::default());
         assert_eq!(settings.awake, Awake { display_off: false, stop_below: 20 });
+        assert_eq!(settings.timer, TimerSettings { sound: true, last_length: 15 });
         fs::remove_dir_all(folder).unwrap();
     }
 

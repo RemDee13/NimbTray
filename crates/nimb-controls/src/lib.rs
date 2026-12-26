@@ -1,4 +1,4 @@
-//! Volume, output device, brightness, battery, keep awake and an alarm for its end.
+//! Volume, output device, brightness, battery, keep awake, an alarm and a short sound.
 //!
 //! Every module has a `support()` function and a handle. Creating a handle
 //! subscribes to system events, dropping it removes the subscriptions, and
@@ -22,6 +22,7 @@ pub mod audio;
 pub mod awake;
 pub mod battery;
 pub mod brightness;
+pub mod sound;
 
 #[cfg(windows)]
 mod com;
@@ -53,6 +54,7 @@ mod tests {
     fn handles_are_thread_safe() {
         fn check<T: Send + Sync>() {}
         check::<audio::AudioControl>();
+        check::<audio::SourceMonitor>();
         check::<brightness::Brightness>();
         check::<battery::PowerMonitor>();
         check::<awake::KeepAwake>();

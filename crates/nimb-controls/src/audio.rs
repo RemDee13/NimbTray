@@ -1,4 +1,6 @@
-//! Master volume, mute and the default output device.
+//! Master volume, mute, the default output device, and who is playing.
+
+use std::path::PathBuf;
 
 use nimb_core::support::Support;
 
@@ -6,13 +8,16 @@ use crate::{Result, unit};
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(not(target_os = "macos"))]
+#[path = "audio/no_sources.rs"]
+mod sources;
 #[cfg(not(any(target_os = "macos", windows)))]
 mod unsupported;
 #[cfg(windows)]
 mod windows;
 
 #[cfg(target_os = "macos")]
-use macos as backend;
+use macos::{self as backend, sources};
 #[cfg(not(any(target_os = "macos", windows)))]
 use unsupported as backend;
 #[cfg(windows)]
@@ -101,5 +106,30 @@ impl AudioControl {
 
     pub fn set_output(&self, id: &DeviceId) -> Result<()> {
         self.0.set_output(id)
+    }
+}
+
+/// An application that is playing sound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Source {
+    /// The application itself, not the helper that plays for it.
+    pub app: PathBuf,
+    /// Identifier of the process that plays. It begins with that of the application. Can be empty.
+    pub id: String,
+}
+
+/// Following the sound of other applications.
+pub fn sources_support() -> Support {
+    sources::support()
+}
+
+/// Tells which applications are playing sound, also those that never say what they play.
+pub struct SourceMonitor(#[allow(dead_code)] sources::Backend);
+
+impl SourceMonitor {
+    /// The latest application is the last one. See the crate documentation for the rules of
+    /// `on_change`.
+    pub fn new(on_change: impl Fn(Vec<Source>) + Send + Sync + 'static) -> Result<Self> {
+        sources::Backend::new(Box::new(on_change)).map(Self)
     }
 }

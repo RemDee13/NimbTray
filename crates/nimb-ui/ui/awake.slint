@@ -51,20 +51,22 @@ component Times inherits Segments {
 component StepButton inherits FocusScope {
     in property <string> icon;
     in property <int> direction;
+    in property <int> small;
+    in property <int> large;
     callback step(int);
     private property <int> ticks;
     width: 28px;
     focus-on-click: false;
     key-pressed(event) => {
         if (event.text == " " || event.text == Key.Return) {
-            root.step(5 * root.direction);
+            root.step(root.small * root.direction);
             return accept;
         }
         reject
     }
     accessible-role: button;
     accessible-label: root.direction < 0 ? "−" : "+";
-    accessible-action-default => { root.step(5 * root.direction); }
+    accessible-action-default => { root.step(root.small * root.direction); }
     Rectangle {
         border-radius: 8px;
         border-width: root.has-focus ? 2px : 0px;
@@ -81,7 +83,7 @@ component StepButton inherits FocusScope {
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                 root.ticks = 0;
-                root.step(5 * root.direction);
+                root.step(root.small * root.direction);
             }
         }
     }
@@ -91,20 +93,23 @@ component StepButton inherits FocusScope {
         triggered => {
             root.ticks += 1;
             if (root.ticks > 3) {
-                root.step((root.ticks > 12 ? 30 : 5) * root.direction);
+                root.step((root.ticks > 12 ? root.large : root.small) * root.direction);
             }
         }
     }
 }
 
-component Stepper inherits Rectangle {
+export component Stepper inherits Rectangle {
     in property <string> text;
+    // Minutes of one step, and of one after holding the button for a while.
+    in property <int> small: 5;
+    in property <int> large: 30;
     callback step(int);
     height: 28px;
     border-radius: 8px;
     background: Theme.trough;
     HorizontalLayout {
-        StepButton { icon: "M5 11.2 H19 V12.8 H5 Z"; direction: -1; step(minutes) => { root.step(minutes); } }
+        StepButton { icon: "M5 11.2 H19 V12.8 H5 Z"; direction: -1; small: root.small; large: root.large; step(minutes) => { root.step(minutes); } }
         Text {
             text: root.text;
             color: Theme.text;
@@ -116,7 +121,7 @@ component Stepper inherits Rectangle {
             overflow: elide;
             min-width: 0;
         }
-        StepButton { icon: Icons.plus; direction: 1; step(minutes) => { root.step(minutes); } }
+        StepButton { icon: Icons.plus; direction: 1; small: root.small; large: root.large; step(minutes) => { root.step(minutes); } }
     }
 }
 

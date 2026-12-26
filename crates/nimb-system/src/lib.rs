@@ -126,22 +126,25 @@ impl Sampler {
         Snapshot { cpu, memory: self.backend.memory(), ..Snapshot::default() }
     }
 
-    /// Everything. The first call also looks for temperature sensors, which takes about 2 ms on
-    /// an M2, and up to 20 ms on a Mac whose controller does not report the hottest CPU point
-    /// itself.
-    pub fn sample(&mut self) -> Snapshot {
+    /// The processor, the memory and the network, without the slower disk and sensors.
+    pub fn sample_brief(&mut self) -> Snapshot {
         let reading = Reading {
             at: self.backend.now(),
             cpu: self.backend.cpu(),
             links: self.backend.links(),
         };
         let (cpu, network) = self.rates.update(reading);
+        Snapshot { cpu, memory: self.backend.memory(), network, ..Snapshot::default() }
+    }
+
+    /// Everything. The first call also looks for temperature sensors, which takes about 2 ms on
+    /// an M2, and up to 20 ms on a Mac whose controller does not report the hottest CPU point
+    /// itself.
+    pub fn sample(&mut self) -> Snapshot {
         Snapshot {
-            cpu,
-            memory: self.backend.memory(),
             disk: self.backend.disk(),
-            network,
             temperatures: self.backend.temperatures(),
+            ..self.sample_brief()
         }
     }
 
@@ -181,6 +184,16 @@ mod tests {
         // The counters of the network were not read, so there is nothing to compare with.
         std::thread::sleep(std::time::Duration::from_millis(100));
         assert_eq!(sampler.sample().network, None);
+    }
+
+    #[test]
+    fn a_brief_sample_has_the_network_and_no_disk() {
+        let mut sampler = Sampler::new();
+        assert_eq!(sampler.sample_brief().network, None);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let brief = sampler.sample_brief();
+        assert_eq!(brief.network.is_some(), sampler.support(Group::Network).is_available());
+        assert_eq!((brief.disk, brief.temperatures), (None, Temperatures::default()));
     }
 
     #[test]

@@ -28,7 +28,7 @@ Works on macOS. The Windows code is type-checked only.
 
 - One row on Home: a switch and the choices 30 minutes, 1 hour, 2 hours, ∞ and "Until…". The switch means until turned off. Picking a time starts it from now, also while another one runs.
 - "Until…" starts with the first full or half hour after the running end, or after an hour. Two controls replace the choices: how long, and until what time (24-hour clock). They show the same end, so changing one changes the other. A press moves it to the next multiple of 5 minutes. Holding the button goes on, and after about 1.5 seconds in steps of 30. The end is at most a day away. Turning the row off brings the choices back.
-- The row shows the time left, refreshed once a minute and only while the panel is open. The resting island has a small cup while it is on. On a display with a camera cutout the island then reaches 30 points beyond the camera on both sides, and the cup is on the right.
+- The row shows the time left, refreshed once a minute and only while the panel is open. The resting island has a small cup while it is on. On a display with a camera cutout the island then reaches beyond the camera on both sides, and the cup is on the right.
 - Option: the display may turn off while the computer keeps running. Off by default.
 - Option: stop on a low battery, below 10%, 20% or 30%, or never. 20% by default. It counts only without mains power. The row then says why it is off, and it cannot be turned on again until there is power or another level.
 - The end is a moment of the wall clock. If the computer slept past it, it is over when the computer wakes up.
@@ -87,17 +87,47 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 ## Music and island
 
 - Now: track, cover, playback buttons. Later: queue and lyrics. Lyrics need a network source and a decision.
-- The resting island shows one thing, chosen by the user: nothing, music, battery or the tightest AI limit. A running timer or keep-awake session takes priority.
+- On macOS an application that plays sound without telling the system what it is, such as a messenger or a game, appears with its icon and name once the sound has lasted for 1.5 s. It has no buttons, because it listens to none. A track that plays comes first, then such an application, then a paused track.
+- **What is going on** has the island for itself: a small sign on the left and one short value on the right. In this order:
+  1. A countdown with the time left.
+  2. A question that Claude Code, Codex or Antigravity works on. The value is the time since it was asked or the tokens written so far, whichever the user picks. Of several questions the oldest is shown.
+  3. Music that plays: the cover and moving bars.
+- **Volume and brightness** take the place of everything else for 1.6 s when somebody changes them with the keyboard or in the system: a sign and the number on the left, and on the right the level, drawn in the way that is chosen for the AI limits. The island grows for it and shrinks again. The light sensor alone does not cause this. The settings can switch it off. The display of the system itself still appears.
+- When two things go on, the sign of the second stands beside the first. More signs would not fit.
+- **Otherwise** each side shows what the user has picked for it: nothing, the time, the battery, the network speed, the processor load or the memory.
+- The island is as wide as the widest value of its kind, so it stays still while the digits change. Both sides are equally wide, so the camera stays in the middle.
+- With the click trigger, the pointer on the island for 0.3 s lets the details hang below: every question with its project, tokens and time, the music, and the AI limits with the time until the reset. A press on a question opens the AI page, a press on a load or the network opens the system page.
+- The "Hidden" and "Wide" styles have no values.
+- **Place.** A camera holds the island: on such a display it is always behind it. Everywhere else it is a capsule in the middle of the upper edge, and the settings also offer left, right and a free place.
+- A press of two seconds takes the capsule off its place, wherever it is. It gives way slowly, jumps back with a light rim and follows the pointer until it is let go. The upper edge and the middle attract it. A shorter press opens the panel as usual.
+- The panel opens below the capsule, or above it when there is no room below.
+- The other two styles show no values, and nothing is measured for them.
+
+## Icon in the bar
+
+- An icon in the menu bar of macOS and in the notification area of Windows. Its menu opens the panel, keeps the computer awake, opens the settings and quits. On Windows a left click opens the panel at once.
+- On by default, with a switch under "General". Linux: later, because it needs one more library.
 - Later: calendar, finished downloads, low battery in headphones and mice.
 
 ## Timer (0.1)
 
-Countdown, stopwatch and a notification at the end. Later: focus sessions.
+Works on macOS. The Windows code is type-checked only.
+
+- One countdown, in one row on Home below Keep awake. Only the narrowest panel, on a display less than 432 points wide, needs two lines for it.
+- A press on 5, 10, 25 or 60 minutes starts it. Next to them is a length of one's own, from 1 minute to 8 hours. A press moves it by a minute. Holding the button goes on, and after about 1.5 seconds in steps of 5. The button at the end of the row starts it. This length is kept, also after a restart, and the four others do not change it.
+- While it runs, the row shows the time left and has buttons for one more minute, stop and pause. The button that starts, pauses and goes on is always in the same place. The digits have fixed places, so nothing moves when they change.
+- At the end the row says "Time is up", until the panel was closed or another page opened after showing it, or until 10 minutes have passed. The next one can be started right away.
+- At the end there is an alert sound of the system, at the volume that is set for alerts. Option: no sound.
+- The end is a moment of the wall clock. If the computer slept past it, it ends when the computer wakes up. The timer does not keep the computer awake.
+- A countdown ends with the app and is not stored.
+- The module can be switched off like any other. A running countdown then stops without a sound.
+
+Later: focus sessions. Several timers and a stopwatch are not planned.
 
 ## Clipboard, shelf, notes (0.3)
 
 - History with search and pins, plain-text paste, exclusions, automatic cleanup.
-- Files and text parked on the shelf and dragged out again.
+- Files, web links and text parked on the shelf and dragged out again.
 - Notes in tabs with autosave.
 - Later: remove tracking parameters from copied links, text abbreviations that expand.
 

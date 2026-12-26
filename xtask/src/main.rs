@@ -38,9 +38,10 @@ fn main() -> Result<()> {
     }
 }
 
-/// The folder of the repository.
+/// The folder of the repository. Written without `..`, because it is also searched for in packages.
 fn root() -> &'static Path {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
+    let own = Path::new(env!("CARGO_MANIFEST_DIR"));
+    own.parent().unwrap_or(own)
 }
 
 /// Stops the measured process even when a later step fails.

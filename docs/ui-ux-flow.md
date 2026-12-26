@@ -6,7 +6,7 @@ The user picks one in settings. All three use the same pages.
 
 | Style | At rest | Open |
 |---|---|---|
-| **Island** (default) | Small capsule, top centre. Wraps the camera cutout on MacBooks. Shows one chosen thing: track, battery or the tightest AI limit. A running timer or keep-awake session takes priority | Grows into a panel |
+| **Island** (default) | Small capsule, top centre. Wraps the camera cutout on MacBooks. A sign and a short value for what is going on: a countdown, an AI question, music. The volume or the brightness for a moment after a key. Otherwise a chosen value on each side. Without a camera it can be moved with a long press | Grows into a panel |
 | **Hidden** | Nothing visible | Panel slides down from the top edge |
 | **Wide** | Nothing, or a thin handle | Sheet across most of the screen with widgets side by side |
 
@@ -28,7 +28,7 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Search | Apps, calculator, commands |
 | Tools | Window layouts, screenshot |
 
-Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Modules, AI limits, Keep awake, Clipboard, Permissions, About. Planned: Hotkeys.
+Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Modules, AI limits, Keep awake, Timer, Island, Clipboard, Permissions, About. Planned: Hotkeys.
 
 Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf and Notes. Tabs at the top switch between them. The other pages are planned.
 

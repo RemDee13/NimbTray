@@ -60,14 +60,13 @@ impl Usage {
 
     pub fn apply(self: &Rc<Self>, enabled: bool, choices: &Choices) {
         let Some(panel) = self.panel.upgrade() else { return };
-        let options = std::env::home_dir().filter(|_| enabled && choices.usage).map(|home| {
+        let enabled = enabled && choices.usage;
+        let options = std::env::home_dir().filter(|_| enabled).map(|home| {
             let services = [(Service::Claude, choices.claude), (Service::ChatGpt, choices.chatgpt)];
             let services = services.into_iter().filter(|(_, on)| *on).map(|(service, _)| service);
             Options { services: services.collect(), home, folder: self.folder.clone() }
         });
-        if !choices.usage
-            && let Some(folder) = &self.folder
-        {
+        if !enabled && let Some(folder) = &self.folder {
             self.reader.take();
             report("forget the AI usage", usage::erase(folder));
         }

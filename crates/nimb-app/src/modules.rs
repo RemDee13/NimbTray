@@ -8,24 +8,27 @@ use std::{
     fmt::Display,
     path::PathBuf,
     rc::{Rc, Weak},
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
 
 use nimb_clipboard::Board;
 use nimb_controls::{
-    audio::{AudioControl, Change, Level},
+    audio::{self, AudioControl, Change, Level, Source, SourceMonitor},
     battery::{self, PowerMonitor, Status},
     brightness::Brightness,
 };
 use nimb_core::settings::Settings;
 use nimb_media::{Command, MediaService, MediaState};
-use nimb_ui::{Clips as ClipsPage, Controls, Media, PageKind, Panel, Readouts, Rest};
-use slint::{ComponentHandle, Image, Timer, TimerMode};
+use nimb_ui::{
+    Clips as ClipsPage, Controls, Island as IslandPage, LevelKind, Media, PageKind, Panel,
+    Readouts, Rest,
+};
+use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
 use crate::{
-    awake::Awake, clips::Clips, limits::Limits, notes::Notes, readings::Readings, shelf::Shelf,
-    usage::Usage,
+    awake::Awake, clips::Clips, countdown::Countdown, island::Island, limits::Limits, notes::Notes,
+    readings::Readings, shelf::Shelf, usage::Usage,
 };
 
 /// Processor use needs two samples, so the second one comes soon after opening.
@@ -35,13 +38,40 @@ const REFRESH: Duration = Duration::from_secs(1);
 const SAMPLE_EVERY: u32 = 2;
 /// Artwork is shown at 64 points, on displays with up to 2 pixels per point.
 const ARTWORK_SIDE: u32 = 128;
+/// The sound of a message or an alert is shorter than this and is not worth a place.
+const LASTING: Duration = Duration::from_millis(1500);
+/// Another output brings its own volume, which nobody has just set.
+const NEW_OUTPUT: Duration = Duration::from_millis(500);
+/// A key moves the brightness by a sixteenth at once. The light sensor needs longer for less.
+const JUMP: f32 = 0.03;
+const JUMP_TIME: Duration = Duration::from_millis(300);
 
-type Playback = Arc<Mutex<Option<MediaState>>>;
+type Picture = SharedPixelBuffer<Rgba8Pixel>;
+
+/// What the system knows about the current track.
+#[derive(Default)]
+struct Playback {
+    track: Option<MediaState>,
+    artwork: Option<Picture>,
+}
+
+/// An application that plays without a word about what it is.
+struct Sound {
+    app: PathBuf,
+    name: String,
+    icon: Image,
+}
 
 pub struct Modules {
     panel: slint::Weak<Panel>,
+    rest: slint::Weak<Rest>,
     media: RefCell<Option<MediaService>>,
-    playback: Playback,
+    playback: Arc<Mutex<Playback>>,
+    sources: RefCell<Option<SourceMonitor>>,
+    playing: Arc<Mutex<Vec<Source>>>,
+    sound: RefCell<Option<Sound>>,
+    /// Runs while an application has yet to prove that its sound lasts.
+    lasting: Timer,
     audio: RefCell<Option<AudioControl>>,
     brightness: RefCell<Option<Brightness>>,
     power: RefCell<Option<PowerMonitor>>,
@@ -54,16 +84,26 @@ pub struct Modules {
     pub clips: Rc<Clips>,
     pub shelf: Rc<Shelf>,
     notes: Rc<Notes>,
-    awake: Rc<Awake>,
+    pub awake: Rc<Awake>,
+    pub countdown: Rc<Countdown>,
+    pub island: Rc<Island>,
 }
 
 impl Modules {
     /// `folder` is where the history, the shelf and the notes live.
     pub fn new(panel: &Panel, rest: &Rest, folder: Option<PathBuf>, board: Board) -> Rc<Self> {
+        let limits = Limits::new(panel, board.clone());
+        let countdown = Countdown::new(panel);
         let this = Rc::new(Self {
             panel: panel.as_weak(),
+            rest: rest.as_weak(),
+            island: Island::new(panel, rest, limits.clone(), countdown.clone()),
             media: RefCell::default(),
-            playback: Playback::default(),
+            playback: Arc::default(),
+            sources: RefCell::default(),
+            playing: Arc::default(),
+            sound: RefCell::default(),
+            lasting: Timer::default(),
             audio: RefCell::default(),
             brightness: RefCell::default(),
             power: RefCell::default(),
@@ -71,12 +111,13 @@ impl Modules {
             open: Cell::new(false),
             ticks: Cell::new(0),
             refresh: Timer::default(),
-            limits: Limits::new(panel, board.clone()),
+            limits,
             usage: Usage::new(panel, folder.clone()),
             clips: Clips::new(panel, folder.clone(), board.clone()),
             shelf: Shelf::new(panel, folder.clone(), board),
             notes: Notes::new(panel, folder),
             awake: Awake::new(panel, rest),
+            countdown,
         });
         this.connect(panel);
         this
@@ -97,6 +138,13 @@ impl Modules {
         media.on_previous(send(Command::Previous));
         media.on_toggle(send(Command::PlayPause));
         media.on_next(send(Command::Next));
+        let weak = Rc::downgrade(self);
+        media.on_outdated(move || {
+            if let Some(this) = weak.upgrade() {
+                this.follow_sound();
+                this.show_playback();
+            }
+        });
 
         let weak = Rc::downgrade(self);
         panel.global::<ClipsPage>().on_keep(move |index| {
@@ -137,6 +185,8 @@ impl Modules {
         self.shelf.apply(enabled.shelf);
         self.notes.apply(enabled.notes);
         self.awake.apply(enabled.awake, &settings.awake);
+        self.countdown.apply(enabled.timer, &settings.timer);
+        self.island.apply(settings);
         let gone = match panel.get_page() {
             PageKind::Home => false,
             PageKind::Limits => !enabled.limits,
@@ -151,8 +201,12 @@ impl Modules {
         panel.global::<Media>().set_enabled(enabled.music);
         if enabled.music != self.media.borrow().is_some() {
             self.media.replace(if enabled.music { self.start_media() } else { None });
+            self.sources.replace(if enabled.music { self.start_sources() } else { None });
             if !enabled.music {
-                show_media(&panel, None, None);
+                *lock(&self.playback) = Playback::default();
+                lock(&self.playing).clear();
+                self.follow_sound();
+                self.show_playback();
             }
         }
         if enabled.controls != self.power.borrow().is_some() {
@@ -168,6 +222,7 @@ impl Modules {
 
     pub fn set_open(self: &Rc<Self>, open: bool) {
         self.open.set(open);
+        self.island.set_open(open);
         self.readings.set_open(open);
         self.follow_clock();
         self.limits.set_open(open);
@@ -178,6 +233,7 @@ impl Modules {
     pub fn show_page(self: &Rc<Self>, visible: bool) {
         let Some(panel) = self.panel.upgrade() else { return };
         let page = panel.get_page();
+        self.countdown.set_shown(visible && page == PageKind::Home);
         self.usage.set_shown(visible && page == PageKind::Limits);
         self.clips.set_shown(visible && page == PageKind::Clipboard);
         self.shelf.set_shown(visible && page == PageKind::Shelf);
@@ -190,13 +246,12 @@ impl Modules {
     }
 
     fn start_media(&self) -> Option<MediaService> {
-        let panel = self.panel.clone();
-        let playback = self.playback.clone();
+        let (playback, outdated) = (self.playback.clone(), self.outdated());
         let shown = Mutex::new(None);
-        let started = MediaService::start(move |state| {
+        let started = MediaService::start(move |track| {
             // Decoding happens here, on the background thread, and only for a new picture.
-            let artwork = state.as_ref().and_then(|state| state.artwork.as_ref());
-            let mut shown = shown.lock().unwrap_or_else(PoisonError::into_inner);
+            let artwork = track.as_ref().and_then(|track| track.artwork.as_ref());
+            let mut shown = lock(&shown);
             let data = artwork.map(|artwork| artwork.data.clone());
             let same = match (&*shown, &data) {
                 (Some((old, _)), Some(new)) => Arc::ptr_eq(old, new) || old == new,
@@ -208,37 +263,137 @@ impl Modules {
                     (data, picture)
                 });
             }
-            let picture = shown.as_ref().and_then(|(_, picture)| picture.clone());
-            *playback.lock().unwrap_or_else(PoisonError::into_inner) = state.clone();
-            // Fails only when the event loop has ended.
-            let _ = panel.upgrade_in_event_loop(move |panel| {
-                let picture = picture.map(Image::from_rgba8_premultiplied);
-                show_media(&panel, state.as_ref(), picture);
-            });
+            let artwork = shown.as_ref().and_then(|(_, picture)| picture.clone());
+            *lock(&playback) = Playback { track, artwork };
+            outdated();
         });
         report("follow playback", started)
+    }
+
+    /// Applications that play sound but tell the system nothing about it.
+    fn start_sources(&self) -> Option<SourceMonitor> {
+        if !audio::sources_support().is_available() {
+            return None;
+        }
+        let (playing, outdated) = (self.playing.clone(), self.outdated());
+        let started = SourceMonitor::new(move |sources| {
+            *lock(&playing) = sources;
+            outdated();
+        });
+        report("follow the sound of applications", started)
+    }
+
+    /// Asks the interface thread to look again. Runs on any thread.
+    fn outdated(&self) -> impl Fn() + Send + Sync + 'static {
+        let panel = self.panel.clone();
+        move || {
+            // Fails only when the event loop has ended.
+            let _ = panel.upgrade_in_event_loop(|panel| panel.global::<Media>().invoke_outdated());
+        }
+    }
+
+    /// The application whose sound has no track, the latest if there are several.
+    fn source(&self) -> Option<Source> {
+        let playback = lock(&self.playback);
+        let known = playback.track.as_ref().map(|track| track.source_app.as_str());
+        lock(&self.playing).iter().rfind(|source| !belongs(&source.id, known)).cloned()
+    }
+
+    /// Takes a new sound once it has lasted, and forgets it as soon as it ends.
+    fn follow_sound(self: &Rc<Self>) {
+        let source = self.source();
+        let app = source.as_ref().map(|source| &source.app);
+        if self.sound.borrow().as_ref().map(|sound| &sound.app) == app {
+            self.lasting.stop();
+            return;
+        }
+        self.sound.take();
+        if source.is_none() {
+            self.lasting.stop();
+        } else if !self.lasting.running() {
+            let weak = Rc::downgrade(self);
+            self.lasting.start(TimerMode::SingleShot, LASTING, move || {
+                if let Some(this) = weak.upgrade() {
+                    this.sound.replace(this.source().map(|source| Sound::new(source.app)));
+                    this.show_playback();
+                }
+            });
+        }
+    }
+
+    /// A track that plays comes first, then an application that only plays sound, then a track
+    /// that was paused. The island shows the same.
+    fn show_playback(&self) {
+        let (Some(panel), Some(rest)) = (self.panel.upgrade(), self.rest.upgrade()) else { return };
+        let media = panel.global::<Media>();
+        let playback = lock(&self.playback);
+        let sound = self.sound.borrow();
+        let sound = sound.as_ref().filter(|_| !playback.plays());
+        media.set_available(sound.is_some() || playback.track.is_some());
+        media.set_controllable(sound.is_none());
+        if let Some(sound) = sound {
+            media.set_artwork(sound.icon.clone());
+            media.set_title((&sound.name).into());
+            media.set_artist("".into());
+            media.set_playing(true);
+            media.set_duration("".into());
+        } else {
+            let artwork = playback.artwork.clone().map(Image::from_rgba8_premultiplied);
+            media.set_artwork(artwork.unwrap_or_default());
+            media.set_playing(false);
+        }
+        if let Some(track) = playback.track.as_ref().filter(|_| sound.is_none()) {
+            // Some players report no title for a moment between two tracks.
+            let title = if track.title.is_empty() { &track.source_app } else { &track.title };
+            media.set_title(title.into());
+            media.set_artist((&track.artist).into());
+            media.set_playing(track.playing);
+            show_position(&panel, track);
+        }
+        let island = rest.global::<IslandPage>();
+        island.set_artwork(media.get_artwork());
+        island.set_playing(media.get_playing());
+        island.invoke_outdated();
     }
 
     fn start_controls(&self, panel: &Panel) {
         let controls = panel.global::<Controls>();
 
-        let weak = panel.as_weak();
+        let island = self.rest.upgrade();
+        let island = island.as_ref().map(|rest| rest.global::<IslandPage>());
+
+        let (weak, rest) = (panel.as_weak(), self.rest.clone());
+        let new_output = Mutex::new(None);
         let audio = report(
             "control the volume",
-            AudioControl::new(move |change| {
-                if let Change::Level(level) = change {
+            AudioControl::new(move |change| match change {
+                Change::Level(level) => {
                     let _ = weak.upgrade_in_event_loop(move |panel| show_volume(&panel, level));
+                    let changed = *lock(&new_output);
+                    if changed.is_none_or(|changed: Instant| changed.elapsed() > NEW_OUTPUT) {
+                        tell_level(&rest, LevelKind::Volume, loudness(level));
+                    }
                 }
+                Change::Output(_) => *lock(&new_output) = Some(Instant::now()),
+                Change::Outputs(_) => {}
             }),
         );
         if let Some(level) = audio.as_ref().and_then(|audio| audio.level().ok()) {
             show_volume(panel, level);
+            if let Some(island) = &island {
+                island.set_volume(loudness(level));
+            }
         }
         self.audio.replace(audio);
 
-        let weak = panel.as_weak();
+        let (weak, rest) = (panel.as_weak(), self.rest.clone());
+        let steps = Arc::new(Mutex::new(Steps::default()));
+        let seen = steps.clone();
         // Many computers have no built-in display, so an error here is not worth a message.
         let brightness = Brightness::new(move |level| {
+            if lock(&seen).jumped(level, Instant::now()) {
+                tell_level(&rest, LevelKind::Brightness, level);
+            }
             let _ = weak.upgrade_in_event_loop(move |panel| {
                 let controls = panel.global::<Controls>();
                 if !controls.get_brightness_held() {
@@ -248,8 +403,12 @@ impl Modules {
         })
         .ok();
         let level = brightness.as_ref().and_then(|brightness| brightness.level().ok());
+        lock(&steps).last = level;
         controls.set_brightness_available(level.is_some());
         controls.set_brightness(level.unwrap_or_default());
+        if let Some(island) = &island {
+            island.set_brightness(level.unwrap_or_default());
+        }
         self.brightness.replace(brightness);
 
         let weak = panel.as_weak();
@@ -297,9 +456,12 @@ impl Modules {
 
     fn tick(&self) {
         let Some(panel) = self.panel.upgrade() else { return };
-        if let Some(state) = &*self.playback.lock().unwrap_or_else(PoisonError::into_inner) {
-            show_position(&panel, state);
+        let playback = lock(&self.playback);
+        let hidden = self.sound.borrow().is_some() && !playback.plays();
+        if let Some(track) = playback.track.as_ref().filter(|_| !hidden) {
+            show_position(&panel, track);
         }
+        drop(playback);
         let ticks = self.ticks.get();
         self.ticks.set(ticks.wrapping_add(1));
         if ticks.is_multiple_of(SAMPLE_EVERY) {
@@ -308,17 +470,32 @@ impl Modules {
     }
 }
 
-fn show_media(panel: &Panel, state: Option<&MediaState>, artwork: Option<Image>) {
-    let media = panel.global::<Media>();
-    media.set_available(state.is_some());
-    media.set_artwork(artwork.unwrap_or_default());
-    let Some(state) = state else { return };
-    // Some players report no title for a moment between two tracks.
-    let title = if state.title.is_empty() { &state.source_app } else { &state.title };
-    media.set_title(title.into());
-    media.set_artist((&state.artist).into());
-    media.set_playing(state.playing);
-    show_position(panel, state);
+impl Playback {
+    fn plays(&self) -> bool {
+        self.track.as_ref().is_some_and(|track| track.playing)
+    }
+}
+
+impl Sound {
+    fn new(app: PathBuf) -> Self {
+        let file = || app.file_stem().map(|name| name.to_string_lossy().into_owned());
+        let name = nimb_shell::bundle_name(&app).or_else(file).unwrap_or_default();
+        let icon = nimb_shell::file_icon(&app, ARTWORK_SIDE);
+        Self { app, name, icon: icon.map(Image::from_rgba8_premultiplied).unwrap_or_default() }
+    }
+}
+
+/// A player and its helpers are the same application. The one with the track keeps its sound for a
+/// few seconds after a pause.
+fn belongs(process: &str, player: Option<&str>) -> bool {
+    player.is_some_and(|player| {
+        let rest = process.strip_prefix(player);
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+    })
+}
+
+fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+    value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn show_position(panel: &Panel, state: &MediaState) {
@@ -338,8 +515,36 @@ fn show_volume(panel: &Panel, level: Level) {
     let controls = panel.global::<Controls>();
     controls.set_volume_available(level.volume.is_some());
     if !controls.get_volume_held() {
-        let muted = level.muted == Some(true);
-        controls.set_volume(if muted { 0.0 } else { level.volume.unwrap_or_default() });
+        controls.set_volume(loudness(level));
+    }
+}
+
+fn loudness(level: Level) -> f32 {
+    if level.muted == Some(true) { 0.0 } else { level.volume.unwrap_or_default() }
+}
+
+/// Runs on any thread.
+fn tell_level(rest: &slint::Weak<Rest>, kind: LevelKind, share: f32) {
+    // Fails only when the event loop has ended.
+    let _ = rest.upgrade_in_event_loop(move |rest| {
+        rest.global::<IslandPage>().invoke_level_changed(kind, share);
+    });
+}
+
+/// Tells keys and sliders, which jump, from the light sensor, which creeps.
+#[derive(Default)]
+struct Steps {
+    last: Option<f32>,
+    /// Where the current movement began.
+    start: Option<(f32, Instant)>,
+}
+
+impl Steps {
+    fn jumped(&mut self, level: f32, now: Instant) -> bool {
+        let last = self.last.replace(level).unwrap_or(level);
+        let start = self.start.filter(|(_, began)| now.duration_since(*began) < JUMP_TIME);
+        let (from, _) = *self.start.insert(start.unwrap_or((last, now)));
+        (level - from).abs() >= JUMP
     }
 }
 
@@ -376,6 +581,33 @@ mod tests {
         assert_eq!(clock(Duration::from_secs(5)), "0:05");
         assert_eq!(clock(Duration::from_secs(234)), "3:54");
         assert_eq!(clock(Duration::from_secs(3758)), "1:02:38");
+    }
+
+    #[test]
+    fn keys_jump_and_the_light_sensor_creeps() {
+        let (mut steps, start) = (Steps::default(), Instant::now());
+        let mut seen = |level, millis| steps.jumped(level, start + Duration::from_millis(millis));
+        assert!(!seen(0.5, 0), "nothing to compare the first level with");
+        assert!(seen(0.5625, 1000));
+        // A slider arrives in many small pieces.
+        assert!(!seen(0.58, 2000));
+        assert!(seen(0.6, 2050));
+        // The sensor takes seconds for the same way.
+        for step in 0..100_u16 {
+            let level = 0.6 - f32::from(step) * 0.002;
+            assert!(!seen(level, 3000 + u64::from(step) * 50), "{level}");
+        }
+    }
+
+    #[test]
+    fn helpers_belong_to_their_player() {
+        let player = Some("com.example.Browser");
+        assert!(belongs("com.example.Browser", player));
+        assert!(belongs("com.example.Browser.helper", player));
+        assert!(!belongs("com.example.BrowserTwo", player));
+        assert!(!belongs("com.example.Browser", None));
+        // Without a name nobody can tell, so its sound is shown.
+        assert!(!belongs("", player));
     }
 
     #[test]

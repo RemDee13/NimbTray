@@ -9,19 +9,21 @@ use std::{
 
 use nimb_clipboard::shelf::Item;
 use nimb_core::{
-    layout::{Display, Placement, Rect, ShellStyle, place},
-    settings::{Language, Settings, Trigger},
+    layout::{self, Display, Placement, Rect, ShellStyle, place},
+    settings::{Language, Settings, Spot, Trigger},
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event};
 use nimb_ui::{
-    Clips, Limits, PageKind, Panel, Rest, Settings as SettingsWindow, Shelf, Theme, Typing,
+    Clips, Countdown, Limits, Options as SettingsOptions, PageKind, Panel, Rest,
+    Settings as SettingsWindow, Shelf, SlotKind, Theme, Tray, Typing,
 };
 use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 
 use crate::{
-    modules::Modules,
+    modules::{self, Modules},
     options::Options,
     settings_window::{self, gauge_kind, theme_kind},
+    tray,
 };
 
 const OPEN_DELAY: Duration = Duration::from_millis(80);
@@ -29,8 +31,10 @@ const OPEN_DELAY: Duration = Duration::from_millis(80);
 const CLOSE_DELAY: Duration = Duration::from_millis(400);
 /// Slightly longer than the closing animation in panel.slint.
 const HIDE_DELAY: Duration = Duration::from_millis(240);
-/// Slightly longer than the animation of the island in panel.slint.
+/// Slightly longer than the animation of the island in island.slint.
 const SHRINK_DELAY: Duration = Duration::from_millis(240);
+/// The pointer often crosses the island on its way to a menu.
+const DETAILS_DELAY: Duration = Duration::from_millis(300);
 /// Lets the first frame appear before the modules start talking to the system.
 const MODULE_DELAY: Duration = Duration::from_millis(50);
 /// Lets the user see the check mark before the panel gives the keyboard back.
@@ -43,6 +47,7 @@ pub struct Controller {
     modules: Rc<Modules>,
     settings: RefCell<Settings>,
     settings_window: RefCell<Option<SettingsWindow>>,
+    tray: RefCell<Option<Tray>>,
     data_dir: Option<PathBuf>,
     shift: f64,
     keep_open: bool,
@@ -57,9 +62,18 @@ pub struct Controller {
     typing: Cell<bool>,
     /// Something is being dragged over one of the windows.
     dragging: Cell<bool>,
+    /// The island is a little larger, because the pointer is over it.
+    grown: Cell<bool>,
+    /// Where the window of the island is now.
+    rest_place: Cell<Option<Rect>>,
+    /// The place that the island gets when the user lets it go.
+    moving: Cell<Option<Spot>>,
+    /// Behaves as on a display without a camera.
+    no_camera: bool,
     hover: Timer,
     hide: Timer,
     shrink: Timer,
+    details: Timer,
 }
 
 impl Controller {
@@ -86,6 +100,7 @@ impl Controller {
             rest,
             settings: RefCell::new(settings),
             settings_window: RefCell::default(),
+            tray: RefCell::default(),
             data_dir: options.data_dir.clone(),
             shift: options.shift,
             keep_open: options.keep_open,
@@ -96,16 +111,26 @@ impl Controller {
             held: Cell::new(false),
             typing: Cell::new(false),
             dragging: Cell::new(false),
+            grown: Cell::new(false),
+            rest_place: Cell::new(None),
+            moving: Cell::new(None),
+            no_camera: options.no_camera,
             hover: Timer::default(),
             hide: Timer::default(),
             shrink: Timer::default(),
+            details: Timer::default(),
         });
         this.panel.set_page(options.page);
         this.connect();
         this.apply_settings();
         this.rest.show()?;
         let weak = Rc::downgrade(&this);
-        Timer::single_shot(MODULE_DELAY, move || with(&weak, |this| this.apply_modules()));
+        Timer::single_shot(MODULE_DELAY, move || {
+            with(&weak, |this| {
+                this.apply_modules();
+                this.fit_tray();
+            });
+        });
         if options.open || options.keep_open {
             this.held.set(true);
             this.set_open(true);
@@ -155,17 +180,27 @@ impl Controller {
                 with(&weak, |this| this.edit_settings(|settings| settings.limits.show_used = used));
             }
         });
-        self.rest.on_pressed(on(|this| {
-            this.hover.stop();
-            // Touch input sends no hover, so there a second press has to close the panel.
-            let by_click = this.settings.borrow().trigger == Trigger::Click;
-            let toggle = by_click || !this.over_rest.get();
-            let open = !(toggle && this.open.get());
-            this.held.set(by_click && open);
-            this.set_open(open);
-        }));
-        self.rest.on_awake_changed(on(|this| {
-            this.place_rest();
+        self.panel.global::<Countdown>().on_remember({
+            let weak = weak.clone();
+            move |minutes| {
+                let minutes = minutes.try_into().unwrap_or_default();
+                with(&weak, |this| {
+                    this.edit_settings(|settings| settings.timer.last_length = minutes);
+                });
+            }
+        });
+        self.rest.on_pressed({
+            let weak = weak.clone();
+            move |on| with(&weak, |this| this.press_rest(on))
+        });
+        self.rest.on_lift(on(|this| this.lift()));
+        self.rest.on_dragged({
+            let weak = weak.clone();
+            move |right, down| with(&weak, |this| this.drag(right.into(), down.into()))
+        });
+        self.rest.on_dropped(on(|this| this.drop_island()));
+        self.rest.on_room_changed(on(|this| {
+            this.fit_rest();
             if this.open.get() {
                 this.place_panel();
             }
@@ -275,23 +310,92 @@ impl Controller {
         self.follow_pointer();
     }
 
-    /// Shows that the island can be pressed. Its window is larger only while it is grown, so at
-    /// rest it covers nothing beside it.
+    /// Opens the page that belongs to the pressed value, or closes the panel.
+    fn press_rest(self: &Rc<Self>, on: SlotKind) {
+        self.hover.stop();
+        // Touch input sends no hover, so there a second press has to close the panel.
+        let by_click = self.settings.borrow().trigger == Trigger::Click;
+        let toggle = by_click || !self.over_rest.get();
+        let open = !(toggle && self.open.get());
+        let modules = self.settings.borrow().modules;
+        let page = match on {
+            SlotKind::Task if modules.limits => Some(PageKind::Limits),
+            SlotKind::Network | SlotKind::Processor | SlotKind::Memory if modules.system => {
+                Some(PageKind::System)
+            }
+            SlotKind::Music | SlotKind::Timer => Some(PageKind::Home),
+            _ => None,
+        };
+        if let Some(page) = page.filter(|_| open) {
+            self.panel.set_page(page);
+        }
+        self.held.set(by_click && open);
+        self.set_open(open);
+    }
+
+    /// Shows that the island can be pressed, and after a moment what is behind its values.
     fn grow_island(self: &Rc<Self>, grown: bool) {
-        if self.rest.get_grown() == grown {
+        if self.grown.replace(grown) == grown {
             return;
         }
-        self.shrink.stop();
-        if grown {
-            self.rest.set_grown(true);
-            self.place_rest();
-        } else {
-            self.rest.set_grown(false);
+        // Where the pointer opens the panel, the panel has all of it.
+        if grown && self.settings.borrow().trigger == Trigger::Click {
             let weak = Rc::downgrade(self);
-            self.shrink.start(TimerMode::SingleShot, SHRINK_DELAY, move || {
-                with(&weak, |this| this.place_rest());
+            self.details.start(TimerMode::SingleShot, DETAILS_DELAY, move || {
+                with(&weak, |this| this.show_details());
             });
+        } else {
+            self.hide_details();
         }
+        self.fit_rest();
+    }
+
+    /// The island comes off its place and follows the pointer.
+    fn lift(self: &Rc<Self>) {
+        self.hide_details();
+        self.dismiss();
+        self.place_rest();
+        self.moving.set(Some(self.settings.borrow().island.spot));
+    }
+
+    /// The distance is measured inside the window, so it is what the window has to move.
+    fn drag(&self, right: f64, down: f64) {
+        let (Some(rect), Some(display)) = (self.rest_place.get(), self.display()) else { return };
+        if self.moving.get().is_none() {
+            return;
+        }
+        let shift = self.shift;
+        let wanted = Rect { x: rect.x - shift + right, y: rect.y + down, ..rect };
+        let (shown, spot) = layout::drag(wanted, display);
+        let shown = Rect { x: shown.x + shift, ..shown };
+        self.moving.set(Some(spot));
+        if shown != rect {
+            self.rest_place.set(Some(shown));
+            nimb_shell::place(self.rest.window(), shown);
+        }
+    }
+
+    fn drop_island(self: &Rc<Self>) {
+        let Some(spot) = self.moving.take() else { return };
+        self.edit_settings(|settings| settings.island.spot = spot);
+        self.fit_rest();
+    }
+
+    fn show_details(self: &Rc<Self>) {
+        if self.open.get() || !self.grown.get() || self.moving.get().is_some() {
+            return;
+        }
+        if !self.demo {
+            self.modules.island.set_detailed(true);
+        }
+        self.rest.set_detailed(true);
+        self.fit_rest();
+    }
+
+    fn hide_details(&self) {
+        self.details.stop();
+        self.rest.set_detailed(false);
+        self.modules.island.set_detailed(false);
     }
 
     fn set_dragging(&self, dragging: bool) {
@@ -307,6 +411,11 @@ impl Controller {
     }
 
     fn follow_pointer(self: &Rc<Self>) {
+        // The island is being moved, so the pointer over it means nothing else.
+        if self.moving.get().is_some() {
+            self.hover.stop();
+            return;
+        }
         let by_hover = self.settings.borrow().trigger == Trigger::Hover;
         // Resting on the edge keeps an open panel open, whatever opened it.
         let edge = self.over_rest.get() && (by_hover || self.open.get());
@@ -330,6 +439,8 @@ impl Controller {
         }
         self.hide.stop();
         if open {
+            self.hide_details();
+            self.fit_rest();
             if !self.demo {
                 self.modules.show_page(true);
             }
@@ -372,37 +483,96 @@ impl Controller {
         }
     }
 
-    fn placement(&self, content_height: f64) -> Option<Placement> {
+    fn display(&self) -> Option<Display> {
         let display = nimb_shell::target_display(self.rest.window())?;
-        let mut placement = place(self.settings.borrow().style, display, content_height);
-        if self.has_wings(display) {
-            placement = placement.with_wings();
+        Some(if self.no_camera { Display { cutout: None, ..display } } else { display })
+    }
+
+    fn placement(&self, content_height: f64) -> Option<Placement> {
+        let display = self.display()?;
+        let (style, spot) = {
+            let settings = self.settings.borrow();
+            (settings.style, settings.island.spot)
+        };
+        let mut placement = place(style, display, content_height)
+            .with_room(self.rest.get_room().into(), display)
+            .with_details(self.rest.get_details_height().into());
+        if style == ShellStyle::Island {
+            placement = placement.at(spot, display);
         }
-        placement.closed.x += self.shift;
-        placement.grown.x += self.shift;
-        placement.open.x += self.shift;
+        for rect in [
+            &mut placement.closed,
+            &mut placement.grown,
+            &mut placement.detailed,
+            &mut placement.open,
+        ] {
+            rect.x += self.shift;
+        }
         Some(placement)
     }
 
-    /// Whether the island has to reach beyond the camera, so that its mark can be seen.
-    fn has_wings(&self, display: Display) -> bool {
+    /// Tells the island its size. Returns where its window belongs.
+    fn shape_rest(&self) -> Option<Rect> {
+        let display = self.display()?;
         let island = self.settings.borrow().style == ShellStyle::Island;
-        island && display.cutout.is_some() && self.rest.get_awake()
+        self.rest.set_island(island);
+        self.rest.set_capsule(island && display.cutout.is_none());
+        self.rest.set_movable(island && display.cutout.is_none());
+        self.rest.set_camera(display.cutout.map_or(0.0, |cutout| cutout.width) as f32);
+        let placement = self.placement(0.0)?;
+        self.rest.set_rest_height(placement.closed.height as f32);
+        let detailed = self.rest.get_detailed() && self.rest.get_details_height() > 0.0;
+        let rect = match (detailed, self.grown.get()) {
+            (true, _) => placement.detailed,
+            (false, true) => placement.grown,
+            (false, false) => placement.closed,
+        };
+        self.rest.set_shape_width(rect.width as f32);
+        self.rest.set_shape_height(rect.height as f32);
+        Some(rect)
     }
 
     fn place_rest(&self) {
-        let Some(display) = nimb_shell::target_display(self.rest.window()) else { return };
-        let Some(placement) = self.placement(0.0) else { return };
-        let island = self.settings.borrow().style == ShellStyle::Island;
-        self.rest.set_capsule(island && display.cutout.is_none());
-        self.rest.set_wings(self.has_wings(display));
-        self.rest.set_rest_width(placement.closed.width as f32);
-        self.rest.set_rest_height(placement.closed.height as f32);
-        let grown = self.rest.get_grown();
-        nimb_shell::place(
-            self.rest.window(),
-            if grown { placement.grown } else { placement.closed },
-        );
+        self.shrink.stop();
+        // The pointer has it.
+        if self.moving.get().is_some() {
+            return;
+        }
+        if let Some(rect) = self.shape_rest() {
+            self.rest_place.set(Some(rect));
+            nimb_shell::place(self.rest.window(), rect);
+        }
+    }
+
+    /// Lets the island move to the size it should have now. The window is only as large as
+    /// needed, so at rest it covers nothing beside the island. It gets smaller at the end.
+    fn fit_rest(self: &Rc<Self>) {
+        self.shrink.stop();
+        if self.moving.get().is_some() {
+            return;
+        }
+        let before = self.rest_place.get();
+        let Some(rect) = self.shape_rest() else { return };
+        // Growing and shrinking keep the middle and the upper edge. Anything else is a new place.
+        let middle = |rect: Rect| rect.x + rect.width / 2.0;
+        let before = before
+            .filter(|before| (middle(*before) - middle(rect)).abs() < 1.0 && before.y == rect.y);
+        let room = before.map_or(rect, |before| Rect {
+            x: rect.x.min(before.x),
+            y: rect.y,
+            width: rect.width.max(before.width),
+            height: rect.height.max(before.height),
+        });
+        if before != Some(room) {
+            self.rest_place.set(Some(room));
+            nimb_shell::place(self.rest.window(), room);
+        }
+        if room != rect {
+            let weak = Rc::downgrade(self);
+            self.shrink.start(TimerMode::SingleShot, SHRINK_DELAY, move || {
+                with(&weak, |this| this.place_rest());
+            });
+        }
     }
 
     fn place_panel(&self) {
@@ -435,6 +605,7 @@ impl Controller {
             match settings_window::create(self) {
                 Ok(window) => {
                     settings_window::show(&window, &self.settings.borrow(), self.history_length());
+                    window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
                     *slot = Some(window);
                 }
                 Err(error) => eprintln!("cannot open the settings: {error}"),
@@ -463,6 +634,55 @@ impl Controller {
         });
     }
 
+    /// Puts the icon into the bar or takes it away.
+    fn fit_tray(self: &Rc<Self>) {
+        let settings = self.settings.borrow();
+        let wanted = tray::AVAILABLE && settings.tray && !self.demo;
+        let mut slot = self.tray.borrow_mut();
+        if !wanted {
+            slot.take();
+        } else if slot.is_none() {
+            *slot = modules::report("show the icon", self.create_tray());
+        }
+        if let Some(tray) = &*slot {
+            tray.set_awake_available(self.modules.awake.is_available());
+        }
+    }
+
+    fn create_tray(self: &Rc<Self>) -> Result<Tray, PlatformError> {
+        let tray = Tray::new()?;
+        tray.set_for_dark_bar(tray::icon(true));
+        tray.set_for_light_bar(tray::icon(false));
+        let weak = Rc::downgrade(self);
+        let on = |action: fn(&Rc<Self>)| {
+            let weak = weak.clone();
+            // Later, because the menu is still closing.
+            move || {
+                let weak = weak.clone();
+                Timer::single_shot(Duration::ZERO, move || with(&weak, action));
+            }
+        };
+        tray.on_open_panel(on(|this| {
+            // The pointer is not over the panel, so nothing else would keep it open.
+            this.held.set(true);
+            this.set_open(true);
+        }));
+        tray.on_toggle_awake(on(|this| this.modules.awake.toggle()));
+        tray.on_open_settings(on(|this| this.open_settings(None)));
+        tray.on_quit(|| {
+            // Fails only when no event loop is running, and then there is nothing to stop.
+            let _ = slint::quit_event_loop();
+        });
+        let weak = tray.as_weak();
+        self.modules.awake.on_change(move |on| {
+            if let Some(tray) = weak.upgrade() {
+                tray.set_awake(on);
+            }
+        });
+        tray.show()?;
+        Ok(tray)
+    }
+
     pub fn edit_settings(self: &Rc<Self>, change: impl FnOnce(&mut Settings)) {
         let before = self.settings.borrow().clone();
         change(&mut self.settings.borrow_mut());
@@ -471,6 +691,7 @@ impl Controller {
         }
         self.apply_settings();
         self.apply_modules();
+        self.fit_tray();
         if let Some(folder) = &self.data_dir
             && let Err(error) = self.settings.borrow().save(folder)
         {
@@ -503,9 +724,10 @@ impl Controller {
     fn apply_settings(&self) {
         let settings = self.settings.borrow().clone();
         apply_language(settings.language);
-        let limits = self.panel.global::<Limits>();
-        limits.set_show_used(settings.limits.show_used);
-        limits.set_gauge(gauge_kind(settings.limits.gauge));
+        for limits in [self.panel.global::<Limits>(), self.rest.global::<Limits>()] {
+            limits.set_show_used(settings.limits.show_used);
+            limits.set_gauge(gauge_kind(settings.limits.gauge));
+        }
         self.apply_theme();
         self.place_rest();
         if self.open.get() {
@@ -513,6 +735,7 @@ impl Controller {
         }
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show(window, &settings, self.history_length());
+            window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
         }
     }
 

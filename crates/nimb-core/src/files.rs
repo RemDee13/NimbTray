@@ -12,7 +12,8 @@ use std::{
 
 const TEMP_SUFFIX: &str = ".tmp";
 
-/// Creates the folder with its missing parents. Existing folders keep their access mode.
+/// Creates the folder with its missing parents. Existing folders keep their access mode, see
+/// [`ensure_private_dir`].
 pub fn create_private_dir(dir: &Path) -> io::Result<()> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
@@ -21,10 +22,18 @@ pub fn create_private_dir(dir: &Path) -> io::Result<()> {
     builder.create(dir)
 }
 
+/// Creates the folder if there is none, and removes other users' access from an existing one.
+pub fn ensure_private_dir(dir: &Path) -> io::Result<()> {
+    create_private_dir(dir)?;
+    // Elsewhere a folder cannot be opened like a file, and there is no access mode to set.
+    if cfg!(unix) { restrict(&File::open(dir)?) } else { Ok(()) }
+}
+
 /// Creates an empty file if there is none, and removes other users' access from an existing one.
-pub fn ensure_private_file(path: &Path) -> io::Result<()> {
+pub fn ensure_private_file(path: &Path) -> io::Result<File> {
     let file = private_options().create(true).truncate(false).open(path)?;
-    restrict(&file)
+    restrict(&file)?;
+    Ok(file)
 }
 
 /// Writes a temporary file next to `path` and renames it, so a crash leaves the old or the new
@@ -76,10 +85,11 @@ fn private_options() -> OpenOptions {
 fn restrict(file: &File) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
 
-    if file.metadata()?.permissions().mode() & 0o077 == 0 {
+    let mode = file.metadata()?.permissions().mode();
+    if mode & 0o077 == 0 {
         return Ok(());
     }
-    file.set_permissions(fs::Permissions::from_mode(0o600))
+    file.set_permissions(fs::Permissions::from_mode(mode & 0o700))
 }
 
 #[cfg(not(unix))]
@@ -88,13 +98,35 @@ fn restrict(_file: &File) -> io::Result<()> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::testing::TempDir;
+
+    /// A folder that disappears with the test.
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir().join(format!("nimb-{name}-{}", std::process::id()));
+            let _ = fs::remove_dir_all(&path);
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
 
     #[test]
     fn replaces_contents_and_leaves_no_temporary_file() {
-        let dir = TempDir::new();
+        let dir = TempDir::new("replace");
         let path = dir.path().join("a.txt");
         write_atomic(&path, b"one").unwrap();
         write_atomic(&path, b"two").unwrap();
@@ -104,7 +136,7 @@ mod tests {
 
     #[test]
     fn stale_temporary_file_does_not_block_writing() {
-        let dir = TempDir::new();
+        let dir = TempDir::new("stale");
         let path = dir.path().join("a.txt");
         fs::write(temp_path(&path), b"half").unwrap();
         assert!(is_temp(&temp_path(&path)));
@@ -115,7 +147,7 @@ mod tests {
 
     #[test]
     fn failed_write_keeps_the_old_file() {
-        let dir = TempDir::new();
+        let dir = TempDir::new("failed");
         // A folder in the way makes the rename fail.
         let path = dir.path().join("taken");
         fs::create_dir(&path).unwrap();
@@ -131,10 +163,18 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
 
-        let dir = TempDir::new();
+        let dir = TempDir::new("owner");
         let nested = dir.path().join("a/b");
         create_private_dir(&nested).unwrap();
         assert_eq!(mode(&nested), 0o700);
+        for (before, after) in [(0o755, 0o700), (0o700, 0o700), (0o500, 0o500)] {
+            fs::set_permissions(&nested, fs::Permissions::from_mode(before)).unwrap();
+            ensure_private_dir(&nested).unwrap();
+            assert_eq!(mode(&nested), after);
+        }
+        fs::set_permissions(&nested, fs::Permissions::from_mode(0o700)).unwrap();
+        ensure_private_dir(&dir.path().join("c/d")).unwrap();
+        assert_eq!(mode(&dir.path().join("c/d")), 0o700);
 
         let path = nested.join("file");
         write_atomic(&path, b"x").unwrap();

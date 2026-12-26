@@ -5,10 +5,11 @@ use nimb_limits::{
     usage::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work},
 };
 use nimb_ui::{
-    Awake, Clip, Clips, Controls, ItemKind, LimitWindow, Limits, Media, Notes, Panel, Pressure,
-    Readouts, Rest, ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, System, Usage,
+    Awake, Clip, Clips, Controls, Countdown, CountdownPhase, Island, IslandEvent, IslandRow,
+    ItemKind, LimitWindow, Limits, Media, Notes, Panel, Pressure, Readouts, Rest, ServiceBrief,
+    ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, System, Usage,
 };
-use slint::{ComponentHandle, ModelRc, SharedString};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 
 use crate::usage;
 
@@ -41,7 +42,9 @@ pub fn fill(panel: &Panel, rest: &Rest) {
     readouts.set_memory("61%".into());
 
     fill_awake(panel, rest);
+    fill_countdown(panel);
     fill_limits(panel);
+    fill_island(panel, rest);
     fill_usage(panel);
     fill_system(panel);
     fill_pages(panel);
@@ -68,6 +71,24 @@ fn fill_awake(panel: &Panel, rest: &Rest) {
         pick(choice, [30, 60, 120, -1, 105].get(choice as usize).copied().unwrap_or(-1));
     });
     page.on_stop(move || show(-1, -1));
+}
+
+/// It began a while ago and stands still, so pictures can be compared.
+fn fill_countdown(panel: &Panel) {
+    let page = panel.global::<Countdown>();
+    page.set_enabled(true);
+    let panel = panel.as_weak();
+    let show = move |phase, left| {
+        if let Some(panel) = panel.upgrade() {
+            let page = panel.global::<Countdown>();
+            page.set_phase(phase);
+            page.set_left(left);
+        }
+    };
+    show(CountdownPhase::Running, 18 * 60 + 24);
+    let start = show.clone();
+    page.on_start(move |minutes| start(CountdownPhase::Running, minutes * 60));
+    page.on_stop(move || show(CountdownPhase::Idle, 0));
 }
 
 fn fill_limits(panel: &Panel) {
@@ -122,6 +143,37 @@ fn fill_limits(panel: &Panel) {
         brief(ServiceKind::ChatGpt, 0.18, false),
         brief(ServiceKind::Gemini, 0.06, false),
     ]));
+}
+
+/// Claude and Codex are at work, and music plays.
+fn fill_island(panel: &Panel, rest: &Rest) {
+    let island = rest.global::<Island>();
+    let media = panel.global::<Media>();
+    let slot = |kind, seconds, amount| Slot { kind, seconds, amount, ..Slot::default() };
+    let task = |service, seconds, amount, title: &str| IslandEvent {
+        slot: Slot { service, ..slot(SlotKind::Task, seconds, amount) },
+        title: title.into(),
+        note: SharedString::new(),
+    };
+    let events = [
+        task(ServiceKind::Claude, 27 * 60 + 13, 48_200.0, "Garden Planner"),
+        task(ServiceKind::ChatGpt, 3 * 60 + 5, 6_400.0, "Weather Station"),
+        IslandEvent {
+            slot: slot(SlotKind::Music, -1, -1.0),
+            title: media.get_title(),
+            note: media.get_artist(),
+        },
+    ];
+    island.set_playing(true);
+    island.set_signs(ModelRc::from([events[0].slot.clone(), events[2].slot.clone()]));
+    island.set_events(ModelRc::from(events));
+    let card = panel.global::<Limits>().get_cards().row_data(0).unwrap_or_default();
+    let rows = card.windows.iter().enumerate().map(|(index, window)| IslandRow {
+        kind: card.kind,
+        first: index == 0,
+        window,
+    });
+    island.set_rows(ModelRc::from(&*rows.collect::<Vec<_>>()));
 }
 
 fn fill_usage(panel: &Panel) {

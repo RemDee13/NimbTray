@@ -136,8 +136,17 @@ pub fn pointer_inside(window: &slint::Window) -> bool {
 pub fn app_name(id: &str) -> Option<String> {
     let url = NSWorkspace::sharedWorkspace()
         .URLForApplicationWithBundleIdentifier(&NSString::from_str(id))?;
-    let name = NSFileManager::defaultManager().displayNameAtPath(&*url.path()?).to_string();
-    Some(name.strip_suffix(".app").unwrap_or(&name).to_owned())
+    Some(display_name(&*url.path()?))
+}
+
+/// The name of the application in this folder. Safe to call on any thread.
+pub fn bundle_name(app: &Path) -> Option<String> {
+    Some(display_name(&NSString::from_str(app.to_str()?)))
+}
+
+fn display_name(path: &NSString) -> String {
+    let name = NSFileManager::defaultManager().displayNameAtPath(path).to_string();
+    name.strip_suffix(".app").unwrap_or(&name).to_owned()
 }
 
 /// Opens a file or a folder with its default application.
@@ -150,13 +159,14 @@ pub fn open_permission(permission: Permission) -> bool {
     let page = match permission {
         Permission::Clipboard => "Privacy_Pasteboard",
     };
-    open_link(&format!(
+    open_address(&format!(
         "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{page}"
     ))
 }
 
-pub fn open_link(link: &str) -> bool {
-    NSURL::URLWithString(&NSString::from_str(link))
+/// Takes every kind of address, so it must not get one from outside.
+pub fn open_address(address: &str) -> bool {
+    NSURL::URLWithString(&NSString::from_str(address))
         .is_some_and(|url| NSWorkspace::sharedWorkspace().openURL(&url))
 }
 

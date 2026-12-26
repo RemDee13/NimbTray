@@ -227,6 +227,35 @@ fn age_limit_counts_from_the_last_use() {
 }
 
 #[test]
+fn age_limit_also_holds_while_the_history_is_off() {
+    let dir = TempDir::new();
+    let limits = |days: u64| {
+        let max_age = Duration::from_secs(days * 24 * 60 * 60);
+        Limits { max_age, ..Limits::default() }
+    };
+    HistoryStore::trim(dir.path(), limits(1)).unwrap();
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0, "nothing is created");
+
+    let mut store = open(&dir);
+    let start = now() - 5 * 24 * HOUR;
+    store.add_at(&Content::Image(solid_png(8, 8, [1; 4])), None, start).unwrap();
+    let pinned = store.add_at(&Content::text("pinned"), None, start).unwrap().id();
+    store.set_pinned(pinned, true).unwrap();
+    store.add_at(&Content::text("fresh"), None, now()).unwrap();
+    drop(store);
+
+    // Counted without another look at the limits.
+    let entries = || {
+        let connection = schema::open(&dir.path().join(DATABASE)).unwrap();
+        connection.query_row("SELECT count(*) FROM entries", [], |r| r.get::<_, i64>(0)).unwrap()
+    };
+    HistoryStore::trim(dir.path(), limits(7)).unwrap();
+    assert_eq!((entries(), image_files(&dir)), (3, 1));
+    HistoryStore::trim(dir.path(), limits(1)).unwrap();
+    assert_eq!((entries(), image_files(&dir)), (2, 0));
+}
+
+#[test]
 fn clock_set_back_does_not_break_order_or_expiry() {
     let dir = TempDir::new();
     let mut store = open(&dir);

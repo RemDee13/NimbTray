@@ -140,6 +140,11 @@ pub fn app_name(_id: &str) -> Option<String> {
     None
 }
 
+/// Not implemented yet.
+pub fn bundle_name(_app: &Path) -> Option<String> {
+    None
+}
+
 pub fn open_file(path: &Path) -> bool {
     Command::new(OPENER).arg(path).spawn().is_ok()
 }
@@ -149,8 +154,9 @@ pub fn open_permission(_permission: Permission) -> bool {
     false
 }
 
-pub fn open_link(link: &str) -> bool {
-    Command::new(OPENER).arg(link).spawn().is_ok()
+/// Takes every kind of address, so it must not get one from outside.
+pub fn open_address(address: &str) -> bool {
+    Command::new(OPENER).arg(address).spawn().is_ok()
 }
 
 pub fn backdrop_kind() -> BackdropKind {

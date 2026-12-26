@@ -1,0 +1,227 @@
+//! Which applications are playing sound. Core Audio announces both a new process and the moment
+//! when it starts or stops, so nothing is polled, and none of this needs a permission.
+
+use std::{
+    ffi::OsStr,
+    os::unix::ffi::OsStrExt,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+};
+
+use dispatch2::{DispatchQueue, DispatchQueueAttr, DispatchRetained};
+use nimb_core::support::Support;
+use objc2_core_audio::{
+    AudioObjectID, kAudioHardwarePropertyProcessObjectList, kAudioProcessPropertyBundleID,
+    kAudioProcessPropertyDevices, kAudioProcessPropertyIsRunning,
+    kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyPID,
+};
+
+use super::{Listener, SYSTEM, global, objects, read, read_string};
+use crate::{Callback, Result, audio::Source};
+
+/// There is no announcement of the output alone. One of these two always comes with it.
+const ANNOUNCED: [u32; 2] = [kAudioProcessPropertyIsRunning, kAudioProcessPropertyDevices];
+
+pub(in crate::audio) fn support() -> Support {
+    Support::Full
+}
+
+pub(in crate::audio) struct Backend {
+    inner: Arc<Inner>,
+    _list: Listener,
+}
+
+struct Inner {
+    queue: DispatchRetained<DispatchQueue>,
+    on_change: Callback<Vec<Source>>,
+    state: Mutex<State>,
+}
+
+#[derive(Default)]
+struct State {
+    closed: bool,
+    processes: Vec<Process>,
+    /// Those that play, the latest one last.
+    playing: Vec<AudioObjectID>,
+    told: Vec<Source>,
+}
+
+struct Process {
+    object: AudioObjectID,
+    /// Nothing for services of the system, which also have no listeners.
+    source: Option<Source>,
+    _listeners: Vec<Listener>,
+}
+
+impl Backend {
+    pub(in crate::audio) fn new(on_change: Callback<Vec<Source>>) -> Result<Self> {
+        let queue = DispatchQueue::new("nimbtray.sources", DispatchQueueAttr::SERIAL);
+        let inner = Arc::new(Inner { queue, on_change, state: Mutex::default() });
+        let list = inner.listen(
+            SYSTEM,
+            kAudioHardwarePropertyProcessObjectList,
+            Inner::processes_changed,
+        )?;
+        let first = inner.clone();
+        inner.queue.exec_async(move || first.processes_changed());
+        Ok(Self { inner, _list: list })
+    }
+}
+
+impl Drop for Backend {
+    fn drop(&mut self) {
+        let processes = {
+            let mut state = self.inner.state();
+            state.closed = true;
+            std::mem::take(&mut state.processes)
+        };
+        // Removed after the lock is released, in case the system waits for a listener that is
+        // running now.
+        drop(processes);
+    }
+}
+
+impl Inner {
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn listen(
+        self: &Arc<Self>,
+        object: AudioObjectID,
+        selector: u32,
+        handler: fn(&Arc<Self>),
+    ) -> Result<Listener> {
+        // A weak reference, because the block is stored inside `self`.
+        let inner = Arc::downgrade(self);
+        Listener::new(object, global(selector), &self.queue, move || {
+            if let Some(inner) = inner.upgrade() {
+                handler(&inner);
+            }
+        })
+    }
+
+    /// Follows new processes and forgets those that have ended.
+    fn processes_changed(self: &Arc<Self>) {
+        let Ok(objects) = objects(global(kAudioHardwarePropertyProcessObjectList)) else { return };
+        let known: Vec<_> = self.state().processes.iter().map(|process| process.object).collect();
+        let new = objects.iter().filter(|object| !known.contains(object));
+        let new: Vec<_> = new.map(|object| self.follow(*object)).collect();
+        let gone = {
+            let mut state = self.state();
+            if state.closed {
+                new
+            } else {
+                state.processes.extend(new);
+                let ended = |process: &mut Process| !objects.contains(&process.object);
+                state.processes.extract_if(.., ended).collect()
+            }
+        };
+        drop(gone);
+        self.sound_changed();
+    }
+
+    fn follow(self: &Arc<Self>, object: AudioObjectID) -> Process {
+        let source = source(object);
+        let listeners = ANNOUNCED
+            .into_iter()
+            .filter(|_| source.is_some())
+            // The process may have ended a moment ago. The list changes again in that case.
+            .filter_map(|selector| self.listen(object, selector, Self::sound_changed).ok())
+            .collect();
+        Process { object, source, _listeners: listeners }
+    }
+
+    fn sound_changed(self: &Arc<Self>) {
+        let followed: Vec<_> = {
+            let state = self.state();
+            let sources = state.processes.iter().filter(|process| process.source.is_some());
+            sources.map(|process| process.object).collect()
+        };
+        let playing: Vec<_> = followed.into_iter().filter(|object| plays(*object)).collect();
+        let sources = {
+            let mut state = self.state();
+            state.playing.retain(|object| playing.contains(object));
+            for object in playing {
+                if !state.playing.contains(&object) {
+                    state.playing.push(object);
+                }
+            }
+            let sources: Vec<_> = state
+                .playing
+                .iter()
+                .filter_map(|object| {
+                    let process =
+                        state.processes.iter().find(|process| process.object == *object)?;
+                    process.source.clone()
+                })
+                .collect();
+            if state.closed || state.told == sources {
+                return;
+            }
+            state.told.clone_from(&sources);
+            sources
+        };
+        // Without the lock, so that the callback can drop the handle.
+        (self.on_change)(sources);
+    }
+}
+
+fn plays(process: AudioObjectID) -> bool {
+    // SAFETY: the property holds a UInt32.
+    let playing = unsafe { read::<u32>(process, global(kAudioProcessPropertyIsRunningOutput)) };
+    playing.is_ok_and(|playing| playing != 0)
+}
+
+fn source(process: AudioObjectID) -> Option<Source> {
+    // SAFETY: the property holds a pid_t.
+    let pid = unsafe { read::<i32>(process, global(kAudioProcessPropertyPID)) }.ok()?;
+    if u32::try_from(pid).ok()? == std::process::id() {
+        return None;
+    }
+    let app = application(&executable(pid)?)?;
+    let id = read_string(process, global(kAudioProcessPropertyBundleID)).unwrap_or_default();
+    Some(Source { app, id })
+}
+
+fn executable(pid: i32) -> Option<PathBuf> {
+    let mut buffer = [0_u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
+    // SAFETY: the buffer is as large as the call is told, and it writes no more than that.
+    let length =
+        unsafe { libc::proc_pidpath(pid, buffer.as_mut_ptr().cast(), buffer.len() as u32) };
+    let path = buffer.get(..usize::try_from(length).ok()?).filter(|path| !path.is_empty())?;
+    Some(OsStr::from_bytes(path).into())
+}
+
+/// The application that the user knows. Browsers play from helpers deep inside of it. Services
+/// of the system answer to every sound and are nobody's application.
+fn application(executable: &Path) -> Option<PathBuf> {
+    if executable.starts_with("/System/Library") {
+        return None;
+    }
+    let bundles =
+        executable.ancestors().filter(|folder| folder.extension() == Some("app".as_ref()));
+    bundles.last().map(Path::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_helper_belongs_to_its_application() {
+        let app = |path: &str| application(Path::new(path));
+        let browser = "/Applications/Browser.app";
+        let helper =
+            "Contents/Frameworks/Browser.framework/Helpers/Helper.app/Contents/MacOS/Helper";
+        assert_eq!(app(&format!("{browser}/{helper}")), Some(browser.into()));
+        assert_eq!(app(&format!("{browser}/Contents/MacOS/Browser")), Some(browser.into()));
+        assert_eq!(
+            app("/System/Applications/Music.app/Contents/MacOS/Music"),
+            Some("/System/Applications/Music.app".into())
+        );
+        assert_eq!(app("/usr/bin/afplay"), None);
+        let service = "/System/Library/CoreServices/Siri.app/Contents/MacOS/Siri";
+        assert_eq!(app(service), None);
+    }
+}

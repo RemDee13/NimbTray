@@ -2,8 +2,8 @@
 
 ## Next, in this order
 
-1. **CI:** first run of the workflows, then a test build for the external Windows tester.
-2. **Timer, output switcher, global hotkey, launch at login.**
+1. **CI:** a run without errors, then a test build for the external Windows tester.
+2. **Output switcher, global hotkey, launch at login.**
 3. **Version 0.1:** app icon, first release.
 
 ## M0 spike
@@ -29,7 +29,12 @@
 - [x] A press on the island opens the panel, a press outside closes it
 - [x] The island grows under the pointer, and the panel grows out of it. On Windows the capsule at the top centre should do the same, but nobody has run it there
 - [x] New look for the panel and the settings: light instead of colours and cards
-- [ ] AI limits: value on the resting island, alert
+- [x] Island: what goes on at rest, chosen values, details under the pointer
+- [x] Island: moving it with a long press where there is no camera
+- [ ] Island: volume and brightness after a key, applications that play sound without a track, an icon in the bar. Written, still to be tried on a Mac
+- [ ] Sound without a track on Windows, through its audio sessions
+- [ ] Icon on Linux: needs the library `ksni`, or its own code for the tray protocol
+- [ ] AI limits: alert
 - [ ] AI limits: file activity trace, proof that no credential file is opened
 - [ ] AI limits: own JSON file, after the three services work
 - [x] Keep awake: switch, durations, a chosen end, time left, mark on the island, battery stop, settings
@@ -44,7 +49,9 @@
 - [x] One-press permission button, Permissions page
 - [ ] Clipboard: try the permission question with a packaged app, drag and drop with a real pointer
 - [ ] Clipboard: settings for excluded apps
-- [ ] Timer, output switcher
+- [x] Timer: lengths, pause, one more minute, sound at the end, settings
+- [ ] Timer: close the lid past the end and listen after waking up
+- [ ] Output switcher
 - [ ] Global hotkey, launch at login
 - [ ] Accessibility of our macOS host
 
@@ -56,7 +63,8 @@
 ## Before 0.1
 
 - [x] CI: workflows for format, licences, clippy, tests and release builds on macOS and Windows, compile check on Linux
-- [ ] CI: first run on GitHub, nothing has run there yet
+- [x] CI: first run on GitHub. Two tests failed, one on macOS and one on Windows
+- [ ] CI: a run with both repaired
 - [ ] CI: known vulnerabilities in dependencies, for example with `cargo-deny`
 - [x] Packages: `cargo xtask package`, draft release for a version tag
 - [ ] Packages: download one with a browser on another Mac, allow it, check that music works

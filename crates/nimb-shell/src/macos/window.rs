@@ -22,7 +22,7 @@ use objc2_app_kit::{
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{
     CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGDataProvider, CGImage, CGImageAlphaInfo,
-    kCGColorSpaceSRGB,
+    CGImageByteOrderInfo, kCGColorSpaceSRGB,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use objc2_quartz_core::{CADisplayLink, CATransaction};
@@ -30,7 +30,9 @@ use slint::{
     LogicalSize, PhysicalSize, PlatformError, Window,
     platform::{
         Renderer, WindowAdapter, WindowEvent,
-        software_renderer::{PremultipliedRgbaColor, RepaintBufferType, SoftwareRenderer},
+        software_renderer::{
+            PremultipliedRgbaColor, RepaintBufferType, SoftwareRenderer, TargetPixel,
+        },
     },
 };
 
@@ -70,6 +72,36 @@ pub(super) enum Kind {
     },
 }
 
+/// Blue, green, red and alpha, premultiplied. Core Animation takes this order as it is, and would
+/// first draw any other one into a new picture.
+#[derive(Clone, Copy, Default)]
+#[repr(transparent)]
+struct Pixel([u8; 4]);
+
+// SAFETY: four bytes without any rule about their values, and zeros are a transparent pixel.
+unsafe impl bytemuck::Zeroable for Pixel {}
+// SAFETY: the same, with neither padding nor pointers.
+unsafe impl bytemuck::Pod for Pixel {}
+
+impl TargetPixel for Pixel {
+    fn blend(&mut self, color: PremultipliedRgbaColor) {
+        let under = u16::from(u8::MAX - color.alpha);
+        let above = [color.blue, color.green, color.red, color.alpha];
+        for (channel, above) in self.0.iter_mut().zip(above) {
+            // Premultiplied colours never add up to more than a byte.
+            *channel = ((u16::from(*channel) * under / 255) as u8).saturating_add(above);
+        }
+    }
+
+    fn from_rgb(red: u8, green: u8, blue: u8) -> Self {
+        Self([blue, green, red, u8::MAX])
+    }
+
+    fn background() -> Self {
+        Self::default()
+    }
+}
+
 thread_local! {
     static NEXT_KIND: Cell<Kind> = const { Cell::new(Kind::Panel) };
 }
@@ -91,7 +123,7 @@ pub(super) struct PanelWindow {
     surface: Retained<SurfaceView>,
     link: Retained<CADisplayLink>,
     backdrop: RefCell<Option<NativeBackdrop>>,
-    pixels: RefCell<Vec<PremultipliedRgbaColor>>,
+    pixels: RefCell<Vec<Pixel>>,
     size: Cell<PhysicalSize>,
     dirty: Cell<bool>,
     visible: Cell<bool>,
@@ -374,7 +406,7 @@ impl PanelWindow {
         let fresh = pixels.len() != width * height;
         if fresh {
             pixels.clear();
-            pixels.resize(width * height, PremultipliedRgbaColor::default());
+            pixels.resize(width * height, Pixel::default());
         }
         self.renderer.set_repaint_buffer_type(if fresh {
             RepaintBufferType::NewBuffer
@@ -427,7 +459,9 @@ impl PanelWindow {
                 32,
                 width * 4,
                 space.as_deref(),
-                CGBitmapInfo(CGImageAlphaInfo::PremultipliedLast.0),
+                CGBitmapInfo(
+                    CGImageAlphaInfo::PremultipliedFirst.0 | CGImageByteOrderInfo::Order32Little.0,
+                ),
                 provider.as_deref(),
                 ptr::null(),
                 false,
@@ -495,5 +529,21 @@ impl Drop for PanelWindow {
         // The link keeps its view alive until it is stopped.
         self.link.invalidate();
         self.panel.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn colours_keep_their_places() {
+        let mut pixel = Pixel::background();
+        pixel.blend(PremultipliedRgbaColor { red: 200, green: 100, blue: 50, alpha: 255 });
+        assert_eq!(pixel.0, Pixel::from_rgb(200, 100, 50).0);
+        assert_eq!(pixel.0, [50, 100, 200, 255]);
+        // Half of white over it.
+        pixel.blend(PremultipliedRgbaColor { red: 127, green: 127, blue: 127, alpha: 127 });
+        assert_eq!(pixel.0, [152, 177, 227, 255]);
     }
 }

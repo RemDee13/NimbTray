@@ -19,6 +19,7 @@ use super::{
 use crate::{Service, short_name};
 
 const FILE: &str = "ai-usage.bin";
+const TEMPORARY: &str = "ai-usage.bin.tmp";
 const MAGIC: &[u8; 8] = b"NIMBUSE1";
 pub const DAY: u32 = 24 * 60 * 60;
 /// Time zones differ by half hours, so this is enough to cut days at midnight.
@@ -214,9 +215,11 @@ impl Store {
 
     pub fn save(&mut self, folder: &Path) -> io::Result<()> {
         fs::create_dir_all(folder)?;
-        let temporary = folder.join(format!("{FILE}.tmp"));
+        let temporary = folder.join(TEMPORARY);
+        // A leftover of a crash would keep its own access mode.
+        remove(&temporary)?;
         let mut options = fs::OpenOptions::new();
-        options.write(true).create(true).truncate(true);
+        options.write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
         let written = options
@@ -231,10 +234,9 @@ impl Store {
     }
 
     pub fn erase(folder: &Path) -> io::Result<()> {
-        match fs::remove_file(folder.join(FILE)) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
-            _ => Ok(()),
-        }
+        // Both are tried, and then the first problem is reported.
+        let removed = [FILE, TEMPORARY].map(|name| remove(&folder.join(name)));
+        removed.into_iter().collect()
     }
 
     fn bytes(&self) -> Vec<u8> {
@@ -385,8 +387,15 @@ fn index(names: &mut Vec<String>, name: &str) -> u16 {
     index
 }
 
+fn remove(file: &Path) -> io::Result<()> {
+    match fs::remove_file(file) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
 /// The last folder of a path. Copies that the tools make for parallel work count as the project.
-fn project_name(folder: &str) -> Option<String> {
+pub(crate) fn project_name(folder: &str) -> Option<String> {
     let home = std::env::home_dir();
     if home.is_some_and(|home| home.to_str() == Some(folder)) {
         return Some("~".to_owned());
@@ -475,6 +484,9 @@ mod tests {
         mark.read = 1234;
         store.marks.insert(9, mark);
         assert!(store.changed);
+        // Left behind by a crash, and readable by others.
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join(TEMPORARY), "half").unwrap();
         store.save(&folder).unwrap();
         assert!(!store.changed);
         let mut loaded = Store::load(&folder);
@@ -497,6 +509,7 @@ mod tests {
             fs::write(&path, damaged).unwrap();
             assert!(Store::load(&folder).buckets.is_empty());
         }
+        fs::write(folder.join(TEMPORARY), "half").unwrap();
         Store::erase(&folder).unwrap();
         Store::erase(&folder).unwrap();
         fs::remove_dir(folder).unwrap();

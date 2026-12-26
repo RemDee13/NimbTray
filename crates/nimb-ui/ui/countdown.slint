@@ -1,0 +1,157 @@
+// A countdown: the row on the home page and its options. `Timer` is a name of the language.
+
+import { Theme } from "theme.slint";
+import { Clock, Icon, IconButton, Icons, Segments, Switch, TextButton } from "controls.slint";
+import { Stepper } from "awake.slint";
+
+export enum CountdownPhase { idle, running, paused, finished }
+
+export global Countdown {
+    in property <bool> enabled;
+    in property <CountdownPhase> phase;
+    // Seconds until the end while it runs or is paused.
+    in property <int> left;
+    // Minutes that the user has set, beside the fixed lengths.
+    in property <int> length: 15;
+    // With so many minutes.
+    callback start(int);
+    // Starts with this length, pauses or goes on.
+    callback toggle();
+    callback add-minute();
+    callback stop();
+    // To the next multiple of so many minutes, back if negative.
+    callback change-length(int);
+    // The time is up, noticed in the background.
+    callback outdated();
+    // The own length was used, and the settings keep it.
+    callback remember(int);
+}
+
+// In the settings window.
+export global CountdownOptions {
+    in property <bool> enabled: true;
+    in property <bool> sound: true;
+    callback set-enabled(bool);
+    callback set-sound(bool);
+}
+
+export component CountdownMark inherits Icon {
+    commands: "M12 5.8 A7.6 7.6 0 1 1 12 21 A7.6 7.6 0 1 1 12 5.8 Z M12 7.4 A6 6 0 1 0 12 19.4 A6 6 0 1 0 12 7.4 Z M9.6 2.8 H14.4 V4.4 H9.6 Z M11.2 9.6 H12.8 V14.2 H11.2 Z";
+    tone: Theme.accent;
+}
+
+// One press on a length starts it. They are never cut, the title is.
+component Lengths inherits VerticalLayout {
+    private property <[int]> lengths: [5, 10, 25, 60];
+    alignment: center;
+    min-width: segments.preferred-width;
+    segments := Segments {
+        options: ["5", "10", "25", "60"];
+        current: -1;
+        picked(index) => { Countdown.start(root.lengths[index]); }
+    }
+}
+
+component OwnLength inherits VerticalLayout {
+    alignment: center;
+    Stepper {
+        width: 112px;
+        text: @tr("{} min", Countdown.length);
+        small: 1;
+        large: 5;
+        step(minutes) => { Countdown.change-length(minutes); }
+    }
+}
+
+component MoreButton inherits VerticalLayout {
+    alignment: center;
+    TextButton { height: 28px; label: @tr("+{} min", 1); clicked => { Countdown.add-minute(); } }
+}
+
+export component CountdownRow inherits VerticalLayout {
+    // Too narrow for one line.
+    in property <bool> stacked;
+    private property <bool> going: Countdown.phase == CountdownPhase.running || Countdown.phase == CountdownPhase.paused;
+    private property <bool> finished: Countdown.phase == CountdownPhase.finished;
+    spacing: 6px;
+    HorizontalLayout {
+        height: root.stacked ? 32px : 40px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            horizontal-stretch: 1;
+            VerticalLayout {
+                alignment: center;
+                CountdownMark { tone: root.finished || Countdown.phase == CountdownPhase.running ? Theme.accent : Theme.text; }
+            }
+            Text {
+                text: root.finished ? @tr("Time is up") : @tr("Timer");
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: root.finished ? 600 : 500;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+                min-width: 0;
+            }
+        }
+        if root.going: Clock {
+            hours: floor(Countdown.left / 3600);
+            big: mod(floor(Countdown.left / 60), 60);
+            small: mod(Countdown.left, 60);
+            size: 17px;
+            tone: Countdown.phase == CountdownPhase.paused ? Theme.muted : Theme.text;
+            accessible-role: text;
+            accessible-label: (self.hours > 0 ? self.hours + ":" : "") + (self.hours > 0 && self.big < 10 ? "0" : "") + self.big
+                + (self.small < 10 ? ":0" : ":") + self.small;
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            horizontal-stretch: 0;
+            if !root.stacked && !root.going: Lengths { }
+            if !root.stacked && root.going: MoreButton { }
+            if !root.going: OwnLength { }
+            if root.going: VerticalLayout {
+                alignment: center;
+                IconButton { icon: "M6.5 6.5 H17.5 V17.5 H6.5 Z"; label: @tr("Stop"); clicked => { Countdown.stop(); } }
+            }
+            // Always the last one, so it stays under the pointer.
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Countdown.phase == CountdownPhase.running ? Icons.pause : Icons.play;
+                    label: Countdown.phase == CountdownPhase.running ? @tr("Pause") : @tr("Start");
+                    clicked => { Countdown.toggle(); }
+                }
+            }
+        }
+    }
+    if root.stacked: HorizontalLayout {
+        height: 28px;
+        alignment: start;
+        if !root.going: Lengths { }
+        if root.going: MoreButton { }
+    }
+}
+
+export component CountdownPage inherits VerticalLayout {
+    alignment: start;
+    padding: 24px;
+    HorizontalLayout {
+        spacing: 16px;
+        Text {
+            text: @tr("Sound at the end");
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+        Switch {
+            label: @tr("Sound at the end");
+            checked: CountdownOptions.sound;
+            toggled(on) => { CountdownOptions.set-sound(on); }
+        }
+    }
+}

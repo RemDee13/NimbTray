@@ -24,3 +24,7 @@ nimb-shell.workspace = true
 nimb-system.workspace = true
 nimb-ui.workspace = true
 slint.workspace = true
+
+# Uses what the system offers. Elsewhere the same feature needs one more library.
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+slint = { workspace = true, features = ["system-tray"] }

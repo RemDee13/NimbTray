@@ -110,31 +110,32 @@ fn the_island_grows_only_under_the_pointer() {
         let column = alpha.iter().skip(width / 2).step_by(width);
         (row.filter(|a| **a > 0).count(), column.filter(|a| **a > 0).count())
     };
-    rest.show().unwrap();
-    rest.set_rest_width(180.0);
+    let shape = |width: f32, height: f32| {
+        rest.set_shape_width(width);
+        rest.set_shape_height(height);
+    };
+    shape(180.0, 38.0);
     rest.set_rest_height(38.0);
+    rest.show().unwrap();
     resize(rest.window(), 180.0, 38.0);
     assert_eq!(black(180, 38), (0, 0), "around a camera nothing is drawn at rest");
     rest.set_capsule(true);
     assert_eq!(black(180, 38), (180, 38), "a capsule is always there");
     assert_eq!(outline(&draw(&window, 180, 38), 180), ROUND);
 
+    // The window gets its largest size at once, and the shape moves inside it.
     rest.set_capsule(false);
-    rest.set_grown(true);
     resize(rest.window(), 194.0, 43.0);
+    shape(194.0, 43.0);
     black(194, 43);
+    wait(60);
+    let (width, _) = black(194, 43);
+    assert!((181..194).contains(&width), "{width}");
     wait(1000);
     assert_eq!(black(194, 43), (194, 43));
     assert_eq!(outline(&draw(&window, 194, 43), 194), ROUND);
-    rest.set_grown(false);
+    shape(180.0, 38.0);
     black(194, 43);
     wait(1000);
     assert_eq!(black(194, 43), (0, 0), "nothing is left after the pointer has gone");
-
-    rest.set_rest_width(240.0);
-    rest.set_wings(true);
-    resize(rest.window(), 240.0, 38.0);
-    black(240, 38);
-    wait(1000);
-    assert_eq!(black(240, 38), (240, 38), "with a mark it is seen beside the camera");
 }

@@ -27,6 +27,8 @@ const MINUTE: Duration = Duration::from_secs(60);
 const MINUTES: [u32; 3] = [30, 60, 120];
 /// The last choice, an end that the user moves.
 const CHOSEN: i32 = 4;
+/// Until somebody turns it off.
+const ENDLESS: i32 = 3;
 /// A chosen end lies within a day, so its time of day is enough to name it.
 const LONGEST: u32 = 24 * 60;
 const SHORTEST: u32 = 5;
@@ -35,6 +37,9 @@ const SMALL_STEP: i32 = 5;
 const EARLY: Duration = Duration::from_secs(1);
 /// Shows the new minute a little late instead of the old one a moment too early.
 const LATE: Duration = Duration::from_millis(50);
+
+/// Told whether it is on.
+type Listener = Box<dyn Fn(bool)>;
 
 pub struct Awake {
     panel: slint::Weak<Panel>,
@@ -45,6 +50,7 @@ pub struct Awake {
     low: Cell<u32>,
     open: Cell<bool>,
     refresh: Timer,
+    listener: RefCell<Option<Listener>>,
 }
 
 /// Dropping it lets the computer sleep again.
@@ -65,6 +71,7 @@ impl Awake {
             low: Cell::new(0),
             open: Cell::new(false),
             refresh: Timer::default(),
+            listener: RefCell::default(),
         });
         let page = panel.global::<Page>();
         let weak = Rc::downgrade(&this);
@@ -171,6 +178,25 @@ impl Awake {
         }
     }
 
+    pub fn is_available(&self) -> bool {
+        self.panel.upgrade().is_some_and(|panel| panel.global::<Page>().get_enabled())
+    }
+
+    /// Without an end, or off again.
+    pub fn toggle(self: &Rc<Self>) {
+        if self.running.borrow().is_some() {
+            self.stop();
+        } else {
+            self.run(Session::new(ENDLESS, SystemTime::now()));
+        }
+    }
+
+    /// Tells whether it is on now and whenever something about it changes.
+    pub fn on_change(&self, listener: impl Fn(bool) + 'static) {
+        listener(self.running.borrow().is_some());
+        self.listener.replace(Some(Box::new(listener)));
+    }
+
     fn stop(self: &Rc<Self>) {
         self.running.take();
         self.low.set(0);
@@ -195,6 +221,9 @@ impl Awake {
         let session = self.running.borrow().as_ref().map(|running| running.session);
         if let Some(rest) = self.rest.upgrade() {
             rest.set_awake(session.is_some());
+        }
+        if let Some(listener) = &*self.listener.borrow() {
+            listener(session.is_some());
         }
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
@@ -266,8 +295,7 @@ impl Session {
     }
 
     fn time_of_day(&self, offset: Offset) -> Option<String> {
-        let minute = local_minute(self.end?, offset).0.rem_euclid(24 * 60);
-        Some(format!("{:02}:{:02}", minute / 60, minute % 60))
+        Some(time_of_day(self.end?, offset))
     }
 
     fn is_over(&self, now: SystemTime) -> bool {
@@ -291,6 +319,15 @@ impl Session {
 /// Seconds between a moment and what the clock on the wall shows then.
 type Offset = fn(u32) -> i64;
 
+fn time_of_day(at: SystemTime, offset: Offset) -> String {
+    let minute = minute_of_day(at, offset);
+    format!("{:02}:{:02}", minute / 60, minute % 60)
+}
+
+pub fn minute_of_day(at: SystemTime, offset: Offset) -> i64 {
+    local_minute(at, offset).0.rem_euclid(24 * 60)
+}
+
 /// Minutes since 1970 on the clock on the wall, and the offset they contain.
 fn local_minute(at: SystemTime, offset: Offset) -> (i64, i64) {
     let seconds = at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
@@ -299,7 +336,7 @@ fn local_minute(at: SystemTime, offset: Offset) -> (i64, i64) {
 }
 
 /// The closest multiple of `step` above the number, or below it if `step` is negative.
-fn next_multiple(number: i64, step: i64) -> i64 {
+pub fn next_multiple(number: i64, step: i64) -> i64 {
     let size = step.abs().max(1);
     if step > 0 {
         (number.div_euclid(size) + 1) * size

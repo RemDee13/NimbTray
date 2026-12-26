@@ -13,7 +13,7 @@ Shows how much of a Claude, ChatGPT or Gemini plan is left and when it resets. W
 - On the home page, the tightest limit of each service. Readings older than an hour are left out there, because that row has no room for the age.
 - A pace mark on the scale and the line: where use would be if spread evenly over the window. When the plan would run out before the reset, the gauge turns orange and says in how long. Circles have no mark, only the warning.
 - A refresh button next to the settings.
-- Later: the tightest limit on the resting island, and one alert when a chosen threshold is passed.
+- Later: one alert when a chosen threshold is passed.
 
 The page holds numbers and at most a few words. Where a value comes from is written here, not there. Service names are plain text. We do not use the companies' logos.
 
@@ -76,7 +76,7 @@ Checked on 2026-12-26 against a separate script that reads every line in full. C
 ## Reading rules
 
 1. Read when the panel has been open for half a second and the last reading is older than 5 minutes, or when the user presses refresh. While the panel stays open, look again every 30 seconds with the same rule.
-2. Background reading, every 15 minutes, will run only if the user turns on the island value or alerts. Neither exists yet.
+2. With the panel closed, nobody is asked. The details below the island count as open, because somebody looks at them.
 3. One helper at a time. It is stopped after its answer or a timeout: 10 s for Codex and Antigravity, 30 s for Claude. The Claude report took 5 to 8 s signed in, and 18 s in one earlier trial.
 4. The previous values stay visible while a reading runs. The panel never waits.
 5. After a failure, wait 5, 15, then 60 minutes. The refresh button always works.
@@ -140,5 +140,5 @@ Last known values stay above the text, with their age. From a saved file, only l
 
 - All three services show the same numbers as their own tools on a real account. Done on macOS on 2026-12-26.
 - Unplugged network, missing tool, signed-out tool and unknown fields each give a clear state.
-- With the island value and alerts off, a closed panel starts no helper and has no timer.
+- A closed panel starts no helper, also while an AI tool works.
 - No credential file is opened, checked with a file activity trace. Not done yet.

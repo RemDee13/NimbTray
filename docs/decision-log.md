@@ -2,6 +2,55 @@
 
 Newest first.
 
+## 2026-12-26: Protection of the repository
+
+- **Decision:** GitHub refuses to delete or overwrite `main`, and to move or delete a tag that starts with `v`. Nobody is exempt, the owner included. Published releases cannot be changed. Checks of pull requests from outside start only after an approval. Workflow steps must be pinned to a full commit. Alerts for vulnerable dependencies are on.
+- **Cost:** a wrong version tag cannot be reused. The fix is a new version.
+
+## 2026-12-26: Levels in the island, sound without a track, an icon in the bar
+
+- **Levels:** the island shows the volume and the brightness while they are changed, in the style of the limit gauges, so there is one way to draw an amount. Keys move the brightness by a sixteenth at once and the light sensor creeps, which is how they are told apart. Hiding the display of the system would need the Accessibility permission to take over the keys, so it stays.
+- **Sound without a track:** many applications play sound and never say what. Core Audio tells which process does, so the user sees at least the application. Services of the system are left out, because they answer to every sound.
+- **Icon:** a halo above the island, because a nimb is a halo. It is drawn in code from three shapes, white or black after the colour of the bar. The bar entry is the one that comes with Slint, on macOS and Windows only. It adds no library there. On Linux it would bring `ksni` and an executor for it, so that waits for a decision.
+
+## 2026-12-26: The capsule can be moved where no camera holds it
+
+- **Decision:** a long press of two seconds, then dragging. The place is stored in parts of the display, so it survives another resolution. The settings bring it back to the middle with one press.
+- **Reason for the long press:** the capsule is pressed many times a day to open the panel, and nobody should move it by accident. While it can be moved, a short press therefore counts when it ends and not when it begins.
+- **MacBooks:** the island belongs to the camera and stays there.
+- **Testing:** `--no-camera` treats the display of a laptop as one without a camera.
+
+## 2026-12-26: Frames are handed over in the byte order of Core Animation
+
+- **Decision:** the macOS window draws blue, green, red and alpha instead of red first. Core Animation drew every frame into a new picture before showing it, and that was most of the work for a clock that changes once a second.
+
+## 2026-12-26: The resting island shows what is going on
+
+- **Decision:** one sign and one short value for a running countdown, a question that an AI tool works on, or music. When nothing goes on, one quiet value on each side that the user has picked. An earlier version showed the plan of the AI tool as a gauge and a percentage. That was too loud for something that is always there, and the limits do not change while one waits.
+- **Seeing the work:** the system tells us that a file in the conversation folders of Claude Code, Codex or Antigravity has changed. macOS file events and Windows change notifications cost nothing while nobody writes.
+- **Knowing its length:** only the new lines at the end of the changed logs are read, for the time of a question, the end of its answer and the counted tokens. Text is stepped over. Antigravity writes no such log, so there the work begins with the first change and ends after two quiet minutes, without tokens.
+- **A question counts only once an answer begins,** because commands that the tools handle themselves look the same in the logs. Helpers that a session starts have logs of their own and are left out.
+- **Limits** are asked for when somebody looks at the details, no longer while a tool works. A closed panel therefore starts no program.
+- **The clock** moves once a second for an hour and then once a minute, because seconds say little about something that takes hours.
+- **Loads and the network** are measured every 2 seconds, but only while they are shown. The time waits for the next full minute, the battery for its events.
+- **Width:** it comes from the widest text of the kind, so nothing moves when a digit changes. The window is as large as the island and covers that part of the menu bar.
+
+## 2026-12-26: Safer packages, links and files
+
+- **Private folders:** a package is refused when a file in it contains the home folder, the folder of the repository or the folder of the user name. Before that only the home folder was replaced, so the rest of the path stayed readable in the program. A user name on its own is not searched for: on GitHub it is `runner`, an ordinary word.
+- **Hardened runtime:** macOS packages have it although they are signed ad hoc. Without it any program of the user could load its code into NimbTray and use the permissions that were given to NimbTray. No entitlements are needed.
+- **Links:** only `http` and `https` addresses are opened. Dropped addresses of other kinds, and those already on a shelf, become texts. Asking before opening was the other choice, but such addresses are rare on a shelf, and the question would have to explain what each kind can do.
+- **History that is off:** its age limit is applied once at every start, without a timer. Entries can therefore get older than the limit while NimbTray keeps running with the history off. Switching it off deletes nothing by itself, because it may be switched on again and deleting cannot be undone. A button to delete appears instead.
+- **Access:** the data folder gets the mode 0700 at every start, and settings, the lock and temporary files get 0600. The file helpers moved from `nimb-clipboard` to `nimb-core`, because the settings need them too.
+
+## 2026-12-26: The timer is one line and one alarm
+
+- **Decision:** one countdown, without a stopwatch, focus sessions or a list of timers. Four lengths start with one press, and a length of one's own is always visible beside them, in steps of a minute. It has no text field and no second mode.
+- **End:** a moment of the wall clock and the same alarm of the system as for Keep awake. Nothing ticks while the panel is closed. The digits are refreshed only while the home page is in front.
+- **Finished:** the row says so until it was on the screen once, or for 10 minutes. A computer that slept past the end counts them from waking up, so nobody misses it.
+- **Sound:** an alert sound through the audio services of macOS and the user's sound scheme on Windows. The system plays it, at the volume and on the device for alerts, so our process keeps no audio thread and needs no sound file or dependency.
+- **Place:** below Keep awake, because both are about time and have the same shape. A wide sheet from 1420 points puts Keep awake, the timer and the limits side by side. A narrower one has the timer under Keep awake.
+
 ## 2026-12-26: Every corner is round
 
 - **Decision:** the panel, the grown island and the capsule are rounded alike on all four corners. The open panel floats 6 points below the menu bar or the island, so the upper corners can be seen.

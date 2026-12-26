@@ -10,7 +10,10 @@ Versions follow SemVer. Tags look like `v0.1.0`.
 | Windows | `.zip` first, installer later | SmartScreen may warn: More info → Run anyway |
 | Linux (0.5) | AppImage, `.deb` | none |
 
-`cargo xtask package [target]` builds a package into `dist/`, together with a file that holds its checksum. Every package contains `LICENSE.txt` and `THIRD-PARTY.md`. macOS packages are signed ad hoc for now.
+`cargo xtask package [target]` builds a package into `dist/`, together with a file that holds its checksum. Every package contains `LICENSE.txt` and `THIRD-PARTY.md`.
+
+- **No private folders:** a compiler writes the paths of source files into a program. The task replaces the home folder and the folder of the repository, then searches every file of the package for both and for the folder of the user name. If anything is found, there is no package.
+- **macOS signature:** ad hoc for now, with the hardened runtime. macOS then refuses to load foreign code into the program, for example through `DYLD_INSERT_LIBRARIES`. The program needs no entitlements. A new feature may need one, for example for the microphone or for controlling other apps, so try new features in a package and not only in a development build.
 
 The [Packages](../.github/workflows/packages.yml) workflow runs it on GitHub for every system. Started by hand, it keeps the packages for 30 days for [testers](windows-testing.md). For a version tag it prepares a draft release.
 

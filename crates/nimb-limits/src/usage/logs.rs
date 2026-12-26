@@ -81,6 +81,18 @@ pub fn list(service: Service, folder: &Path, logs: &mut Vec<Log>) {
     walk(service, folder, DEEPEST, logs);
 }
 
+/// The logs of the sessions themselves, without those of their helpers. They are further down,
+/// in folders so many that a look at each of them takes a while.
+pub fn list_sessions(service: Service, folder: &Path, logs: &mut Vec<Log>) {
+    let depth = match service {
+        // Projects.
+        Service::Claude => 1,
+        // Years, months and days.
+        Service::ChatGpt | Service::Gemini => 3,
+    };
+    walk(service, folder, depth, logs);
+}
+
 fn walk(service: Service, folder: &Path, depth: usize, logs: &mut Vec<Log>) {
     let Ok(entries) = fs::read_dir(folder) else { return };
     for entry in entries.flatten() {
@@ -109,7 +121,20 @@ pub fn read(
     start: u64,
     mut each: impl FnMut(Option<Event<'_>>) -> bool,
 ) -> io::Result<u64> {
-    let mut file = File::open(&log.path)?;
+    read_lines(&log.path, start, |line| each(parse(log.service, line)))
+}
+
+pub fn parse(service: Service, line: &[u8]) -> Option<Event<'_>> {
+    match service {
+        Service::Claude => claude(line),
+        Service::ChatGpt => codex(line),
+        Service::Gemini => None,
+    }
+}
+
+/// The same with the lines themselves. A line that is too long is given as an empty one.
+pub fn read_lines(path: &Path, start: u64, mut each: impl FnMut(&[u8]) -> bool) -> io::Result<u64> {
+    let mut file = File::open(path)?;
     file.seek(SeekFrom::Start(start))?;
     let mut file = BufReader::with_capacity(256 << 10, file);
     let mut line = Vec::new();
@@ -130,12 +155,7 @@ pub fn read(
             return Ok(done);
         }
         done += length;
-        let event = match log.service {
-            Service::Claude => claude(&line),
-            Service::ChatGpt => codex(&line),
-            Service::Gemini => None,
-        };
-        if !each(event) {
+        if !each(&line) {
             return Ok(done);
         }
     }
@@ -321,6 +341,56 @@ fn codex(line: &[u8]) -> Option<Event<'_>> {
     }
     let Payload { model, cwd: folder, .. } = payload;
     (model.is_some() || folder.is_some()).then_some(Event::Setting { model, folder })
+}
+
+/// Something that a person told Claude Code.
+#[derive(Debug, PartialEq)]
+pub struct Question<'a> {
+    pub at: u32,
+    pub folder: Option<Cow<'a, str>>,
+    /// They stopped the answer.
+    pub stop: bool,
+}
+
+/// The text is looked at only for the words that the tool itself puts there.
+pub fn question(line: &[u8]) -> Option<Question<'_>> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Line<'a> {
+        #[serde(rename = "type", borrow)]
+        kind: Cow<'a, str>,
+        #[serde(borrow)]
+        timestamp: Cow<'a, str>,
+        #[serde(borrow)]
+        cwd: Option<Cow<'a, str>>,
+        #[serde(default)]
+        is_sidechain: bool,
+        #[serde(default)]
+        is_compact_summary: bool,
+    }
+
+    const MARK: &[u8] = br#""type":"user""#;
+    let (start, end) = (&line[..line.len().min(EDGE)], &line[line.len().saturating_sub(EDGE)..]);
+    // A quote inside a text is written as `\"`, so these can only be keys of the tool.
+    if !(contains(end, MARK) || contains(start, MARK)) || contains(line, br#""type":"tool_result""#)
+    {
+        return None;
+    }
+    let about: Line<'_> = serde_json::from_slice(line).ok()?;
+    if about.kind != "user" || about.is_sidechain || about.is_compact_summary {
+        return None;
+    }
+    let stops = [
+        &br#""text":"[Request interrupted by user"#[..],
+        br#""content":"[Request interrupted by user"#,
+    ];
+    let stop = stops.into_iter().any(|words| contains(line, words));
+    Some(Question { at: moment(&about.timestamp)?, folder: about.cwd, stop })
+}
+
+/// Whether Codex says that somebody stopped it.
+pub fn is_aborted(line: &[u8]) -> bool {
+    contains(&line[..line.len().min(256)], br#""type":"turn_aborted""#)
 }
 
 fn moment(text: &str) -> Option<u32> {

@@ -102,10 +102,19 @@ impl Limits {
 
     /// Returns at once. Services are asked one after another.
     pub fn ask(&self, ask: Ask) {
+        self.want(|entry, now| ask == Ask::Now || entry.is_due(now));
+    }
+
+    /// The same for some of the services, if their last reading is old.
+    pub fn ask_for(&self, services: &[Service]) {
+        self.want(|entry, now| services.contains(&entry.service) && entry.is_due(now));
+    }
+
+    fn want(&self, wanted: impl Fn(&Entry, SystemTime) -> bool) {
         let now = SystemTime::now();
         let mut state = self.0.lock();
         for entry in &mut state.entries {
-            entry.wanted |= ask == Ask::Now || entry.is_due(now);
+            entry.wanted |= wanted(entry, now);
         }
         if state.working || !state.entries.iter().any(|entry| entry.wanted) {
             return;

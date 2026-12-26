@@ -1,6 +1,8 @@
 //! Core Audio. Property listeners run on a serial dispatch queue, which has no
 //! thread of its own while nothing happens.
 
+pub(super) mod sources;
+
 use std::{
     ffi::c_void,
     mem::size_of,
@@ -305,7 +307,7 @@ fn outputs() -> Result<Vec<OutputDevice>> {
 
 /// Devices the system would offer as an output, without hidden ones.
 fn output_objects() -> Result<Vec<AudioObjectID>> {
-    let mut devices = device_objects()?;
+    let mut devices = objects(global(kAudioHardwarePropertyDevices))?;
     devices.retain(|device| {
         // SAFETY: both properties hold a UInt32.
         let (allowed, hidden) = unsafe {
@@ -319,10 +321,10 @@ fn output_objects() -> Result<Vec<AudioObjectID>> {
     Ok(devices)
 }
 
-fn device_objects() -> Result<Vec<AudioObjectID>> {
-    let address = global(kAudioHardwarePropertyDevices);
+/// Reads a list that belongs to the whole system.
+fn objects(address: AudioObjectPropertyAddress) -> Result<Vec<AudioObjectID>> {
     let mut size = 0;
-    // SAFETY: the address and the size outlive the call, and this property has no qualifier.
+    // SAFETY: the address and the size outlive the call, and these lists have no qualifier.
     let status = unsafe {
         AudioObjectGetPropertyDataSize(
             SYSTEM,
@@ -333,9 +335,9 @@ fn device_objects() -> Result<Vec<AudioObjectID>> {
         )
     };
     check("AudioObjectGetPropertyDataSize", status)?;
-    let mut devices = vec![kAudioObjectUnknown; size as usize / size_of::<AudioObjectID>()];
-    let Some(first) = NonNull::new(devices.as_mut_ptr()).filter(|_| !devices.is_empty()) else {
-        return Ok(devices);
+    let mut objects = vec![kAudioObjectUnknown; size as usize / size_of::<AudioObjectID>()];
+    let Some(first) = NonNull::new(objects.as_mut_ptr()).filter(|_| !objects.is_empty()) else {
+        return Ok(objects);
     };
     // SAFETY: the buffer holds `size` bytes, and the call writes at most that
     // many and stores the real number back into `size`.
@@ -350,8 +352,8 @@ fn device_objects() -> Result<Vec<AudioObjectID>> {
         )
     };
     check("AudioObjectGetPropertyData", status)?;
-    devices.truncate(size as usize / size_of::<AudioObjectID>());
-    Ok(devices)
+    objects.truncate(size as usize / size_of::<AudioObjectID>());
+    Ok(objects)
 }
 
 fn describe(device: AudioObjectID) -> Result<OutputDevice> {

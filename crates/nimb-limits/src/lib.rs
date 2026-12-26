@@ -2,8 +2,10 @@
 //!
 //! Nothing here opens a file with credentials or talks to a service itself. A tool is started
 //! only on request, answers once and is stopped. What was used on this computer is counted from
-//! the tools' own logs, in [`usage`]. The rules are in `docs/ai-limits.md`.
+//! the tools' own logs, in [`usage`]. That a tool is at work, and
+//! for how long, is seen by [`Activity`]. The rules are in `docs/ai-limits.md`.
 
+mod activity;
 mod chatgpt;
 mod claude;
 mod find;
@@ -17,6 +19,7 @@ mod window;
 
 use std::{path::PathBuf, time::SystemTime};
 
+pub use activity::{Activity, Finished, Task};
 pub use limits::{Ask, Limits, Options, Status};
 pub use window::{Forecast, Pace, Window};
 

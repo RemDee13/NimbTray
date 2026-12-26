@@ -6,6 +6,8 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
+use crate::settings::Spot;
+
 const SIDE_MARGIN: f64 = 16.0;
 const MAX_HEIGHT_RATIO: f64 = 0.7;
 const COMPACT_WIDTH: f64 = 400.0;
@@ -15,9 +17,10 @@ const ROOM_ABOVE: f64 = 6.0;
 /// How far the island grows under the pointer, on each side and downwards.
 const GROWS_ASIDE: f64 = 7.0;
 const GROWS_DOWN: f64 = 5.0;
-
-/// Room for a small mark on each side of the camera.
-const WING: f64 = 30.0;
+/// Enough for the name of a service, a scale, the percentage and the time until the reset.
+const DETAILS_WIDTH: f64 = 380.0;
+/// A dragged island jumps to the middle and to the upper edge from this far.
+const MAGNET: f64 = 14.0;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -74,6 +77,9 @@ pub struct Placement {
     pub closed: Rect,
     /// The island while the pointer is over it. The other styles do not grow.
     pub grown: Rect,
+    /// The island with details below. Its height is the height of the closed one until
+    /// [`Placement::with_details`] adds them.
+    pub detailed: Rect,
     pub open: Rect,
     /// Width of the panel at the moment it starts to open. It widens from there.
     pub mouth: f64,
@@ -83,15 +89,90 @@ pub struct Placement {
 }
 
 impl Placement {
-    /// The island reaches beyond the camera on both sides, because nobody sees what is under it.
-    /// It covers a little of the menu bar there, so this is only for the time a mark is shown.
-    pub fn with_wings(mut self) -> Self {
+    /// Makes the island at least `width` wide, so that there is room beside the camera, because
+    /// nobody sees what is under it. It covers a little of the menu bar there.
+    pub fn with_room(mut self, width: f64, display: Display) -> Self {
+        let available = (display.width - 2.0 * SIDE_MARGIN).max(0.0);
+        let added = (width.min(available) - self.closed.width).max(0.0);
         for rect in [&mut self.closed, &mut self.grown] {
-            rect.x -= WING;
-            rect.width += 2.0 * WING;
+            let width = (rect.width + added).min(available).max(rect.width);
+            *rect = centred(display.width, rect.y, width, rect.height);
         }
+        let details = self.detailed.width.max(self.grown.width);
+        self.detailed = centred(display.width, 0.0, details, self.detailed.height);
         self.mouth = self.grown.width.min(self.open.width);
         self
+    }
+
+    /// Lets the island reach down by `height`.
+    pub fn with_details(mut self, height: f64) -> Self {
+        self.detailed.height += height;
+        self
+    }
+
+    /// Moves the island and its panel to the place that the user has chosen. A camera holds the
+    /// island where it is. Comes last, because it needs the final sizes.
+    pub fn at(mut self, spot: Spot, display: Display) -> Self {
+        let edge = SIDE_MARGIN + self.closed.width / 2.0;
+        let part = |part: u16| f64::from(part) / f64::from(Spot::WHOLE);
+        let (middle, top) = match spot {
+            _ if display.cutout.is_some() => return self,
+            Spot::Centre => return self,
+            Spot::Left => (edge, 0.0),
+            Spot::Right => (display.width - edge, 0.0),
+            Spot::Free { x, y } => {
+                (part(x) * display.width, part(y) * (display.height - self.closed.height))
+            }
+        };
+        for rect in [&mut self.closed, &mut self.grown, &mut self.detailed] {
+            *rect = inside(Rect { x: middle - rect.width / 2.0, y: top, ..*rect }, display, 0.0);
+        }
+        self.open.x = middle - self.open.width / 2.0;
+        self.open = inside(self.open, display, SIDE_MARGIN);
+        if self.closed.y > 0.0 {
+            let below = self.grown.y + self.grown.height + ROOM_ABOVE;
+            let above = self.closed.y - ROOM_ABOVE;
+            let room = display.height - SIDE_MARGIN - below;
+            // Below unless only the other side has room for it.
+            if self.open.height <= room || room >= above {
+                self.open.height = self.open.height.min(room.max(0.0));
+                self.open.y = below;
+            } else {
+                self.open.height = self.open.height.min(above);
+                self.open.y = above - self.open.height;
+            }
+        }
+        self
+    }
+}
+
+/// Where an island is shown while it is dragged, and the place it gets when it is let go.
+pub fn drag(island: Rect, display: Display) -> (Rect, Spot) {
+    let mut island = inside(island, display, 0.0);
+    let centre = (display.width - island.width) / 2.0;
+    if (island.x - centre).abs() < MAGNET {
+        island.x = centre;
+    }
+    if island.y < MAGNET {
+        island.y = 0.0;
+    }
+    if island.x == centre && island.y == 0.0 {
+        return (island, Spot::Centre);
+    }
+    let part = |length: f64, whole: f64| {
+        (length / whole.max(1.0) * f64::from(Spot::WHOLE))
+            .round()
+            .clamp(0.0, f64::from(Spot::WHOLE)) as u16
+    };
+    let x = part(island.x + island.width / 2.0, display.width);
+    (island, Spot::Free { x, y: part(island.y, display.height - island.height) })
+}
+
+fn inside(rect: Rect, display: Display, margin: f64) -> Rect {
+    Rect {
+        x: rect.x.min(display.width - margin - rect.width).max(margin.min(display.width)),
+        y: rect.y.min(display.height - rect.height).max(0.0),
+        ..rect
     }
 }
 
@@ -141,9 +222,11 @@ pub fn place(style: ShellStyle, display: Display, content_height: f64) -> Placem
         closed
     };
 
+    let details = if island { grown.width.max(DETAILS_WIDTH.min(available)) } else { closed.width };
     Placement {
         closed,
         grown,
+        detailed: centred(display.width, 0.0, details, closed.height),
         mouth: if island { grown.width.min(open_width) } else { open_width },
         open: centred(display.width, top, open_width, open_height),
         columns,
@@ -201,7 +284,7 @@ mod tests {
     #[test]
     fn panel_stays_on_screen_and_centred() {
         for (style, display, p) in placements() {
-            for r in [p.closed, p.grown, p.open] {
+            for r in [p.closed, p.grown, p.detailed, p.open] {
                 assert!(r.x >= 0.0 && r.y >= 0.0, "{style:?} {display:?} {r:?}");
                 assert!(r.x + r.width <= display.width, "{style:?} {display:?} {r:?}");
                 assert!(r.y + r.height <= display.height, "{style:?} {display:?} {r:?}");
@@ -242,20 +325,80 @@ mod tests {
     }
 
     #[test]
-    fn wings_make_equal_room_beside_the_camera() {
+    fn room_is_equal_on_both_sides_of_the_camera() {
         for (style, display, p) in placements() {
-            let Some(cutout) = display.cutout.filter(|_| style == ShellStyle::Island) else {
+            if style != ShellStyle::Island {
                 continue;
-            };
-            let winged = p.with_wings();
-            let camera = (display.width - cutout.width) / 2.0;
-            for r in [winged.closed, winged.grown] {
-                assert!(r.x >= 0.0 && r.x + WING <= camera, "{display:?} {r:?}");
+            }
+            let wide = p.with_room(p.closed.width + 140.0, display);
+            for r in [wide.closed, wide.grown, wide.detailed] {
+                assert!(r.x >= 0.0 && r.x + r.width <= display.width, "{display:?} {r:?}");
                 assert!((r.x + r.width / 2.0 - display.width / 2.0).abs() < 0.001, "{r:?}");
             }
-            assert_eq!(winged.closed.height, p.closed.height);
-            assert!(winged.mouth <= winged.open.width, "{display:?}");
+            // A third of a small screen cannot give that much.
+            let added = wide.closed.width - p.closed.width;
+            assert!((added - 140.0).abs() < 0.001 || display.width < 420.0, "{display:?} {added}");
+            assert!(wide.closed.width <= wide.grown.width);
+            assert!(wide.grown.width <= wide.detailed.width);
+            assert_eq!(wide.closed.height, p.closed.height);
+            assert!(wide.mouth <= wide.open.width, "{display:?}");
+            assert_eq!(p.with_room(10.0, display), p, "there was enough room already");
         }
+    }
+
+    #[test]
+    fn details_hang_below_the_island() {
+        let p = place(ShellStyle::Island, displays()[2], 0.0);
+        let detailed = p.with_details(60.0).detailed;
+        assert_eq!((detailed.y, detailed.height), (0.0, p.closed.height + 60.0));
+        assert!(detailed.width >= p.grown.width);
+    }
+
+    #[test]
+    fn a_moved_island_stays_on_screen_with_its_panel() {
+        let whole = Spot::WHOLE;
+        let places = [0, 1_700, whole / 2, 8_800, whole];
+        let free = places.iter().flat_map(|x| places.map(|y| Spot::Free { x: *x, y }));
+        let spots: Vec<_> = free.chain([Spot::Left, Spot::Right]).collect();
+        for display in displays() {
+            for content in [0.0, 320.0, 5000.0] {
+                let p = place(ShellStyle::Island, display, content)
+                    .with_room(300.0, display)
+                    .with_details(120.0);
+                assert_eq!(p.at(Spot::Centre, display), p);
+                for spot in &spots {
+                    let moved = p.at(*spot, display);
+                    if display.cutout.is_some() {
+                        assert_eq!(moved, p, "the camera holds it");
+                        continue;
+                    }
+                    for r in [moved.closed, moved.grown, moved.detailed, moved.open] {
+                        let fits = r.x >= 0.0
+                            && r.y >= 0.0
+                            && r.x + r.width <= display.width + 0.001
+                            && r.y + r.height <= display.height + 0.001;
+                        assert!(fits, "{spot:?} {display:?} {r:?}");
+                    }
+                    let (island, open) = (moved.grown, moved.open);
+                    let apart = open.y >= island.y + island.height
+                        || open.y + open.height <= moved.closed.y;
+                    assert!(apart || open.height == 0.0, "{spot:?} {display:?} {open:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_dragged_island_stays_where_it_was_left() {
+        let display = Display { top_inset: 24.0, ..display(1920.0, 1080.0) };
+        let p = place(ShellStyle::Island, display, 0.0);
+        let at = |x, y| drag(Rect { x, y, ..p.closed }, display);
+        assert_eq!(at(866.0, 9.0), (p.closed, Spot::Centre), "both edges attract it");
+        let (shown, spot) = at(1300.0, 400.0);
+        let kept = p.at(spot, display).closed;
+        assert!((kept.x - shown.x).abs() < 0.2 && (kept.y - shown.y).abs() < 0.2, "{kept:?}");
+        let (shown, _) = at(5000.0, -80.0);
+        assert_eq!((shown.x, shown.y), (display.width - p.closed.width, 0.0));
     }
 
     #[test]

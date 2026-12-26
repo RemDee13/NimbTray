@@ -129,6 +129,12 @@ impl HistoryStore {
         data_dir.join(DATABASE).exists()
     }
 
+    /// Applies the limits while the history is not in use. Creates nothing if there is none.
+    /// No store may be open for this folder.
+    pub fn trim(data_dir: &Path, limits: Limits) -> Result<()> {
+        if Self::exists(data_dir) { Self::open(data_dir, limits).map(drop) } else { Ok(()) }
+    }
+
     /// Deletes the history files without opening them. Also works when they are damaged.
     /// No store may be open for this folder.
     pub fn erase(data_dir: &Path) -> Result<()> {

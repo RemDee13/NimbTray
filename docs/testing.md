@@ -28,20 +28,23 @@ cargo xtask package
 The [guide for testers](windows-testing.md) explains the download, the warnings of Windows and what to send back.
 
 1. App starts, and the island appears at the top centre of the main display.
-2. A click on the island opens the panel. A click outside, a second click and `Esc` close it. With "On hover" in the settings, the pointer alone opens it, and leaving closes it.
-3. While typing in another app, opening the panel does not steal the cursor.
-4. Title-bar buttons of maximized windows still work.
-5. Hidden and Wide styles work. Nothing is cut off or overlapping.
-6. Change display scaling to 100%, 125% and 150%. The panel stays sharp and centred.
-7. With a second display, best with different scaling: move the panel, unplug the display, plug it in again.
-8. Play music in a browser and in Spotify. Title, cover and buttons work.
-9. Volume follows the keyboard keys and the system slider.
-10. Brightness works on a laptop, or is reported as unavailable.
-11. The panel stays out of full-screen games, video and a browser in full-screen mode.
-12. Sleep and wake. Everything still works.
-13. In Task Manager, after 5 minutes with the panel closed: note CPU and memory.
-14. Quit from the settings window. No process remains.
-15. Windows Security, Protection history: nothing from NimbTray was blocked.
+2. The island shows the chosen values on both sides, and none is under the camera. While music plays, or Claude Code or Codex works on a question, it shows that instead. Under the pointer the details hang below, and they leave with it.
+3. A click on the island opens the panel. A click outside, a second click and `Esc` close it. With "On hover" in the settings, the pointer alone opens it, and leaving closes it.
+4. Hold the capsule for two seconds. It gives way, jumps back and follows the pointer. Leave it at the side and in the middle of the screen, open the panel there, and bring it back with "Centre" under "Island" in the settings.
+5. While typing in another app, opening the panel does not steal the cursor.
+6. Title-bar buttons of maximized windows still work.
+7. Hidden and Wide styles work. Nothing is cut off or overlapping.
+8. Change display scaling to 100%, 125% and 150%. The panel stays sharp and centred.
+9. With a second display, best with different scaling: move the panel, unplug the display, plug it in again.
+10. Play music in a browser and in Spotify. Title, cover and buttons work.
+11. Volume follows the keyboard keys and the system slider. With the panel closed the capsule shows the new level for a moment.
+12. Brightness works on a laptop, or is reported as unavailable. Its keys show the level in the capsule as well.
+13. The panel stays out of full-screen games, video and a browser in full-screen mode.
+14. Sleep and wake. Everything still works.
+15. In Task Manager, after 5 minutes with the panel closed: note CPU and memory.
+16. The icon is in the notification area. A left click opens the panel, a right click the menu, and every entry works. Its colour suits a light and a dark taskbar.
+17. Quit from the settings window. No process remains.
+18. Windows Security, Protection history: nothing from NimbTray was blocked.
 
 Report: item number, what happened, screenshot. Hide private content first.
 

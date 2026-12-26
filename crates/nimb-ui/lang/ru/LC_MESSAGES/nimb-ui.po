@@ -591,3 +591,87 @@ msgstr "{} МБ/с"
 
 msgid "{} GB/s"
 msgstr "{} ГБ/с"
+
+msgid "On the left"
+msgstr "Слева"
+
+msgid "On the right"
+msgstr "Справа"
+
+msgid "Nothing"
+msgstr "Ничего"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "Only in the Island style"
+msgstr "Только в стиле «Островок»"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}К"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}М"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}Г"
+
+msgid "AI tasks"
+msgstr "Задачи ИИ"
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "Tokens"
+msgstr "Токены"
+
+msgid "Timer"
+msgstr "Таймер"
+
+msgid "Place"
+msgstr "Место"
+
+msgid "Left"
+msgstr "Слева"
+
+msgid "Centre"
+msgstr "По центру"
+
+msgid "Right"
+msgstr "Справа"
+
+msgid "Free"
+msgstr "Свободно"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "Подержите капсулу 2 секунды, потом тяните"
+
+msgid "Time is up"
+msgstr "Время вышло"
+
+msgid "Start"
+msgstr "Запустить"
+
+msgid "Stop"
+msgstr "Остановить"
+
+msgid "+{} min"
+msgstr "+{} мин"
+
+msgid "Sound at the end"
+msgstr "Звук в конце"
+
+msgid "Volume and brightness keys"
+msgstr "Клавиши громкости и яркости"
+
+msgid "Open NimbTray"
+msgstr "Открыть NimbTray"
+
+msgid "Icon in the menu bar"
+msgstr "Значок в строке меню"
+
+msgid "Icon in the notification area"
+msgstr "Значок в области уведомлений"

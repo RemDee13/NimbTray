@@ -11,6 +11,8 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Shell: island, hidden, wide | ✅ AppKit window | ✅ Win32 window | ⚠️ layer-shell; GNOME Wayland needs a fallback | none |
 | Open by hover, click, hotkey | ✅ | ✅ | ⚠️ Wayland hotkeys go through a portal | none |
 | Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS | none |
+| Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
+| Icon with a menu in the bar | ✅ | ✅ | ⚠️ needs one more library | none |
 | Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire | none |
 | Built-in display brightness | ⚠️ private DisplayServices | ⚠️ WMI, laptops only | ✅ logind | none |
 | External display brightness | ⚠️ DDC/CI through a private API | ⚠️ DDC/CI, if the monitor supports it | ⚠️ DDC/CI over i2c | i2c access on Linux |

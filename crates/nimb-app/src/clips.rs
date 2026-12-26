@@ -20,7 +20,7 @@ use nimb_clipboard::{
     shelf::Item,
     watcher::{self, Access, Event, Options, Watcher},
 };
-use nimb_core::settings::Clipboard;
+use nimb_core::{link, settings::Clipboard};
 use nimb_ui::{Clip, Clips as Page, ItemKind, Panel};
 use slint::{ComponentHandle, Image, Model, ModelNotify, ModelRc, ModelTracker, Timer, TimerMode};
 
@@ -39,7 +39,8 @@ pub struct Clips {
     panel: slint::Weak<Panel>,
     folder: Option<PathBuf>,
     board: Board,
-    rules: RefCell<Clipboard>,
+    /// The rules that were applied last.
+    rules: RefCell<Option<Clipboard>>,
     running: RefCell<Option<Running>>,
     list: RefCell<Rc<List>>,
     shown: Cell<bool>,
@@ -96,15 +97,23 @@ impl Clips {
 
     /// Opens or closes the store and the watcher.
     pub fn apply(&self, enabled: bool, rules: &Clipboard) {
-        let changed = *self.rules.borrow() != *rules;
+        let changed = self.rules.borrow().as_ref() != Some(rules);
         if changed {
-            self.rules.replace(rules.clone());
+            self.rules.replace(Some(rules.clone()));
         }
         if enabled != self.running.borrow().is_some() || (enabled && changed) {
             // The old watcher stops first, or both would store the same copy.
             self.running.take();
             self.running.replace(if enabled { self.start() } else { None });
             self.refresh();
+        }
+        if !enabled
+            && changed
+            && let Some(folder) = &self.folder
+        {
+            // Entries get no older than promised, also when the module stays off. Looked at once
+            // after every start, which needs no timer.
+            report("shorten the clipboard history", HistoryStore::trim(folder, limits(rules)));
         }
         if let Some(panel) = self.panel.upgrade() {
             panel.global::<Page>().set_enabled(enabled);
@@ -113,7 +122,7 @@ impl Clips {
 
     fn start(&self) -> Option<Running> {
         let folder = self.folder.as_deref()?;
-        let rules = self.rules.borrow();
+        let rules = self.rules.borrow().clone().unwrap_or_default();
         let store =
             report("open the clipboard history", HistoryStore::open(folder, limits(&rules)))?;
         let store = Arc::new(Mutex::new(store));
@@ -226,8 +235,8 @@ impl Clips {
         let totals = match (&*self.running.borrow(), &self.folder) {
             (Some(running), _) => lock(&running.store).totals(),
             (None, Some(folder)) if HistoryStore::exists(folder) => {
-                HistoryStore::open(folder, limits(&self.rules.borrow()))
-                    .and_then(|store| store.totals())
+                let rules = self.rules.borrow().clone().unwrap_or_default();
+                HistoryStore::open(folder, limits(&rules)).and_then(|store| store.totals())
             }
             _ => return 0,
         };
@@ -382,9 +391,7 @@ fn file_names(preview: &str, count: usize) -> String {
 }
 
 pub fn is_link(text: &str) -> bool {
-    let text = text.trim();
-    let web = ["https://", "http://"].iter().any(|scheme| text.starts_with(scheme));
-    web && !text.contains(char::is_whitespace)
+    link::is_web(text.trim())
 }
 
 #[cfg(test)]

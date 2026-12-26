@@ -1,0 +1,619 @@
+//! What the resting island shows beside the camera or in the capsule.
+//!
+//! While something is going on, its sign is on the left and one short value on the right: what is
+//! left of the timer, how long an AI tool has been working or how many tokens it has written, or
+//! that music plays.
+//! Otherwise each side shows what the user has chosen. Only what is shown costs something: a
+//! running clock one look a second, the time one alarm a minute, the battery and the AI tools
+//! nothing but their events, the load and the network one sample every two seconds.
+
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::{Duration, SystemTime},
+};
+
+use nimb_controls::{
+    alarm::Alarm,
+    battery::{self, ChargeState, PowerMonitor},
+};
+use nimb_core::{
+    layout::ShellStyle,
+    settings::{Island as Choices, Settings, Side, Spot, Work},
+};
+use nimb_limits::{Activity, Service, Status, Task, usage::local_offset};
+use nimb_system::{Sampler, Snapshot};
+use nimb_ui::{
+    Island as Page, IslandEvent, IslandRow, LevelKind, Limits as LimitsPage, Media, Panel, Rest,
+    Slot, SlotKind,
+};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
+
+use crate::{
+    awake::minute_of_day,
+    countdown::{Countdown, State},
+    limits::{self, Limits},
+    modules::report,
+};
+
+const SECOND: Duration = Duration::from_secs(1);
+const MINUTE: Duration = Duration::from_secs(60);
+const HOUR: Duration = Duration::from_secs(60 * 60);
+const SAMPLE_EVERY: Duration = Duration::from_secs(2);
+/// The memory alone changes slowly.
+const MEMORY_EVERY: Duration = Duration::from_secs(10);
+/// Makes sure that the moment has passed when a timer ends.
+const LATE: Duration = Duration::from_millis(50);
+/// Players stop for a moment between two tracks.
+const PAUSE: Duration = Duration::from_secs(4);
+/// Long enough to press a key again, short enough not to be in the way.
+const LEVEL: Duration = Duration::from_millis(1600);
+/// Share of the charge.
+const LOW_BATTERY: f32 = 0.2;
+/// More signs would push the value away from the camera.
+const SIGNS: usize = 2;
+/// Room below the island. The oldest questions come first.
+const TASKS: usize = 4;
+
+const EMPTY: Choices = Choices {
+    work: Work::Nothing,
+    music: false,
+    levels: false,
+    left: Side::Nothing,
+    right: Side::Nothing,
+    spot: Spot::Centre,
+};
+
+pub struct Island {
+    panel: slint::Weak<Panel>,
+    rest: slint::Weak<Rest>,
+    limits: Rc<Limits>,
+    countdown: Rc<Countdown>,
+    /// The style has room for values.
+    visible: Cell<bool>,
+    choices: Cell<Choices>,
+    services: RefCell<Vec<Service>>,
+    activity: RefCell<Option<Activity>>,
+    signs: Rc<VecModel<Slot>>,
+    events: Rc<VecModel<IslandEvent>>,
+    /// The details are in sight.
+    detailed: Cell<bool>,
+    /// The panel is open and has the levels itself.
+    open: Cell<bool>,
+    level: Timer,
+    /// Music plays, or it stopped a moment ago.
+    music: Cell<bool>,
+    clock: RefCell<Option<Alarm>>,
+    power: RefCell<Option<PowerMonitor>>,
+    charge: Cell<Option<battery::Battery>>,
+    sampler: RefCell<Option<Sampler>>,
+    snapshot: RefCell<Snapshot>,
+    sample: Timer,
+    quiet: Timer,
+    second: Timer,
+    pause: Timer,
+}
+
+impl Island {
+    pub fn new(
+        panel: &Panel,
+        rest: &Rest,
+        limits: Rc<Limits>,
+        countdown: Rc<Countdown>,
+    ) -> Rc<Self> {
+        let this = Rc::new(Self {
+            panel: panel.as_weak(),
+            rest: rest.as_weak(),
+            limits,
+            countdown: countdown.clone(),
+            visible: Cell::new(false),
+            choices: Cell::new(EMPTY),
+            services: RefCell::default(),
+            activity: RefCell::default(),
+            signs: Rc::default(),
+            events: Rc::default(),
+            detailed: Cell::new(false),
+            open: Cell::new(false),
+            level: Timer::default(),
+            music: Cell::new(false),
+            clock: RefCell::default(),
+            power: RefCell::default(),
+            charge: Cell::new(None),
+            sampler: RefCell::default(),
+            snapshot: RefCell::default(),
+            sample: Timer::default(),
+            quiet: Timer::default(),
+            second: Timer::default(),
+            pause: Timer::default(),
+        });
+        let page = rest.global::<Page>();
+        page.set_signs(this.signs.clone().into());
+        page.set_events(this.events.clone().into());
+        let weak = Rc::downgrade(&this);
+        countdown.on_change(move |_| {
+            if let Some(this) = weak.upgrade() {
+                this.refresh();
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_outdated(move || {
+            if let Some(this) = weak.upgrade() {
+                this.refresh();
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_level_changed(move |kind, share| {
+            if let Some(this) = weak.upgrade() {
+                this.show_level(kind, share);
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        panel.global::<LimitsPage>().on_updated(move || {
+            if let Some(this) = weak.upgrade()
+                && this.detailed.get()
+            {
+                this.show_limits();
+            }
+        });
+        this
+    }
+
+    pub fn apply(self: &Rc<Self>, settings: &Settings) {
+        // The other styles have no room for values, so nothing runs for them.
+        self.visible.set(settings.style == ShellStyle::Island);
+        let choices = if self.visible.get() { settings.island } else { EMPTY };
+        self.choices.set(choices);
+        let services = if choices.work != Work::Nothing && settings.modules.limits {
+            limits::services(&settings.limits)
+        } else {
+            Vec::new()
+        };
+        if *self.services.borrow() != services {
+            let activity = !services.is_empty();
+            let activity = activity.then(|| Activity::new(&services, self.outdated()));
+            self.activity.replace(activity);
+            self.services.replace(services);
+        }
+        let battery = [choices.left, choices.right].contains(&Side::Battery);
+        if battery != self.power.borrow().is_some() {
+            let outdated = self.outdated();
+            let monitor = battery.then(|| PowerMonitor::new(move |_| outdated()));
+            self.power.replace(monitor.and_then(|monitor| report("follow the battery", monitor)));
+        }
+        self.refresh();
+    }
+
+    /// The details are about to be seen, or gone.
+    pub fn set_detailed(self: &Rc<Self>, detailed: bool) {
+        if self.detailed.replace(detailed) == detailed {
+            return;
+        }
+        if detailed {
+            self.show_limits();
+            // The numbers should be fresh when somebody looks at them.
+            self.limits.look();
+        }
+        self.refresh();
+    }
+
+    pub fn set_open(&self, open: bool) {
+        self.open.set(open);
+        if open {
+            self.hide_level();
+        }
+    }
+
+    /// Shows a level that has just been changed, until nobody has touched it for a moment.
+    fn show_level(self: &Rc<Self>, kind: LevelKind, share: f32) {
+        let Some(rest) = self.rest.upgrade() else { return };
+        let page = rest.global::<Page>();
+        match kind {
+            LevelKind::Volume => page.set_volume(share),
+            LevelKind::Brightness => page.set_brightness(share),
+            LevelKind::None => return,
+        }
+        if self.choices.get().levels && !self.open.get() {
+            page.set_level(kind);
+            self.later(&self.level, Some(LEVEL), |this| this.hide_level());
+        }
+    }
+
+    fn hide_level(&self) {
+        self.level.stop();
+        if let Some(rest) = self.rest.upgrade() {
+            rest.global::<Page>().set_level(LevelKind::None);
+        }
+    }
+
+    /// Asks the interface thread to look again. Runs on any thread.
+    fn outdated(&self) -> impl Fn() + Send + Sync + 'static {
+        let rest = self.rest.clone();
+        move || {
+            // Fails only when the event loop has ended.
+            let _ = rest.upgrade_in_event_loop(|rest| rest.global::<Page>().invoke_outdated());
+        }
+    }
+
+    fn refresh(self: &Rc<Self>) {
+        let Some(rest) = self.rest.upgrade() else { return };
+        self.show_events();
+        let until_quiet = self.activity.borrow().as_ref().and_then(Activity::until_quiet);
+        self.later(&self.quiet, until_quiet.map(|left| left + LATE), Self::refresh);
+
+        let choices = self.choices.get();
+        let idle = self.signs.row_count() == 0;
+        let shown = if idle { [choices.left, choices.right] } else { [Side::Nothing; 2] };
+        let now = SystemTime::now();
+        self.follow_clock(shown.contains(&Side::Time), now);
+        self.follow_load(shown);
+        if shown.contains(&Side::Battery) {
+            self.charge.set(battery::status().ok().and_then(|status| status.battery));
+        }
+        let page = rest.global::<Page>();
+        page.set_left(self.value(shown[0], now));
+        page.set_right(self.value(shown[1], now));
+    }
+
+    /// What is going on, and again when its clock shows something else.
+    fn show_events(self: &Rc<Self>) {
+        let now = SystemTime::now();
+        let tasks = self.activity.borrow().as_ref().map(Activity::tasks).unwrap_or_default();
+        let tasks = tasks.iter().take(TASKS);
+        // Each with the moment when its clock shows something else.
+        let (events, looks): (Vec<_>, Vec<_>) = self
+            .visible
+            .get()
+            .then(|| countdown_event(self.countdown.state(), now))
+            .flatten()
+            .into_iter()
+            .chain(tasks.map(|task| (task_event(task, now), Some(next_look(now, task.started)))))
+            .chain(self.music_event().map(|event| (event, None)))
+            .unzip();
+        let work = self.choices.get().work;
+        let signs = signs(&events, work);
+        // Below the island each event has its clock, in the island only the first one.
+        let seen = if self.detailed.get() {
+            looks.len()
+        } else {
+            signs.first().is_some_and(|slot| slot.seconds >= 0).into()
+        };
+        let next = looks.into_iter().take(seen).flatten().min();
+        update(&self.signs, signs);
+        update(&self.events, events);
+        self.later(&self.second, next, Self::show_events);
+    }
+
+    fn music_event(self: &Rc<Self>) -> Option<IslandEvent> {
+        let panel = self.panel.upgrade().filter(|_| self.choices.get().music)?;
+        let media = panel.global::<Media>();
+        if media.get_available() && media.get_playing() {
+            self.pause.stop();
+            self.music.set(true);
+        } else if self.music.get() && !self.pause.running() {
+            self.later(&self.pause, Some(PAUSE), |this| {
+                this.music.set(false);
+                this.refresh();
+            });
+        }
+        let event = || IslandEvent {
+            slot: slot(SlotKind::Music, -1.0),
+            title: media.get_title(),
+            note: media.get_artist(),
+        };
+        self.music.get().then(event)
+    }
+
+    fn show_limits(&self) {
+        let Some(rest) = self.rest.upgrade() else { return };
+        let working: Vec<_> = {
+            let activity = self.activity.borrow();
+            let tasks = activity.as_ref().map(Activity::tasks).unwrap_or_default();
+            tasks.iter().map(|task| task.service).collect()
+        };
+        let rows = rows(&self.limits.statuses(), &working, SystemTime::now());
+        rest.global::<Page>().set_rows(ModelRc::from(&*rows));
+    }
+
+    /// Looks once more after a while, or no longer.
+    fn later(self: &Rc<Self>, timer: &Timer, after: Option<Duration>, look: fn(&Rc<Self>)) {
+        let Some(after) = after else {
+            timer.stop();
+            return;
+        };
+        let weak = Rc::downgrade(self);
+        timer.start(TimerMode::SingleShot, after, move || {
+            if let Some(this) = weak.upgrade() {
+                look(&this);
+            }
+        });
+    }
+
+    fn follow_clock(&self, shown: bool, now: SystemTime) {
+        let alarm = shown.then(|| Alarm::new(next_minute(now), self.outdated()));
+        self.clock.replace(alarm.and_then(|alarm| report("follow the time", alarm)));
+    }
+
+    fn follow_load(self: &Rc<Self>, shown: [Side; 2]) {
+        let shows = |side| shown.contains(&side);
+        let every = if shows(Side::Network) || shows(Side::Processor) {
+            SAMPLE_EVERY
+        } else if shows(Side::Memory) {
+            MEMORY_EVERY
+        } else {
+            self.sample.stop();
+            self.sampler.take();
+            self.snapshot.take();
+            return;
+        };
+        if self.sample.running() && self.sample.interval() == every {
+            return;
+        }
+        self.measure();
+        let weak = Rc::downgrade(self);
+        self.sample.start(TimerMode::Repeated, every, move || {
+            let Some(this) = weak.upgrade() else { return };
+            this.measure();
+            if let Some(rest) = this.rest.upgrade() {
+                let page = rest.global::<Page>();
+                let (now, choices) = (SystemTime::now(), this.choices.get());
+                page.set_left(this.value(choices.left, now));
+                page.set_right(this.value(choices.right, now));
+            }
+        });
+    }
+
+    fn measure(&self) {
+        let mut sampler = self.sampler.borrow_mut();
+        let sampler = sampler.get_or_insert_with(Sampler::new);
+        let choices = self.choices.get();
+        let network = [choices.left, choices.right].contains(&Side::Network);
+        let snapshot = if network { sampler.sample_brief() } else { sampler.sample_load() };
+        self.snapshot.replace(snapshot);
+    }
+
+    fn value(&self, side: Side, now: SystemTime) -> Slot {
+        let snapshot = self.snapshot.borrow();
+        match side {
+            Side::Nothing => slot(SlotKind::Nothing, -1.0),
+            Side::Time => {
+                let minute = minute_of_day(now, local_offset).try_into().unwrap_or(-1);
+                Slot { seconds: minute, ..slot(SlotKind::Time, -1.0) }
+            }
+            Side::Battery => self.charge.get().map_or(slot(SlotKind::Nothing, -1.0), charge_slot),
+            Side::Processor => {
+                slot(SlotKind::Processor, snapshot.cpu.as_ref().map_or(-1.0, |cpu| cpu.total))
+            }
+            Side::Memory => {
+                let memory = snapshot.memory.filter(|memory| memory.total > 0);
+                let used = memory.map(|memory| memory.used as f32 / memory.total as f32);
+                slot(SlotKind::Memory, used.unwrap_or(-1.0))
+            }
+            Side::Network => {
+                let rate = snapshot.network;
+                let upload = rate.is_some_and(|rate| rate.sent > rate.received);
+                let bytes = rate.map_or(-1.0, |rate| rate.sent.max(rate.received) as f32);
+                Slot { on: upload, ..slot(SlotKind::Network, bytes) }
+            }
+        }
+    }
+}
+
+fn slot(kind: SlotKind, amount: f32) -> Slot {
+    Slot { kind, seconds: -1, amount, ..Slot::default() }
+}
+
+/// The countdown with the moment when it shows something else. A paused one stands still.
+fn countdown_event(state: State, now: SystemTime) -> Option<(IslandEvent, Option<Duration>)> {
+    if state == State::Idle {
+        return None;
+    }
+    let seconds = state.seconds_left(now);
+    let look = state.next_second(now).map(|next| {
+        // Only the minutes are shown while there are hours.
+        let hidden = if seconds >= HOUR.as_secs() as i32 { seconds % 60 } else { 0 };
+        next + Duration::from_secs(hidden.unsigned_abs().into()) + LATE
+    });
+    let slot = Slot {
+        seconds,
+        on: matches!(state, State::Running { .. }),
+        warning: matches!(state, State::Finished { .. }),
+        ..slot(SlotKind::Timer, -1.0)
+    };
+    Some((IslandEvent { slot, ..IslandEvent::default() }, look))
+}
+
+fn task_event(task: &Task, now: SystemTime) -> IslandEvent {
+    let runs = now.duration_since(task.started).unwrap_or_default().as_secs();
+    let slot = Slot {
+        service: limits::kind(task.service),
+        seconds: runs.try_into().unwrap_or(i32::MAX),
+        ..slot(SlotKind::Task, task.output.map_or(-1.0, |output| output as f32))
+    };
+    IslandEvent { slot, title: (&*task.project).into(), note: Default::default() }
+}
+
+/// The first of what is going on, and the sign of something else beside it.
+fn signs(events: &[IslandEvent], work: Work) -> Vec<Slot> {
+    let mut signs: Vec<Slot> = Vec::with_capacity(SIGNS);
+    for event in events {
+        let known =
+            |sign: &Slot| (sign.kind, sign.service) == (event.slot.kind, event.slot.service);
+        if signs.len() < SIGNS && !signs.iter().any(known) {
+            signs.push(event.slot.clone());
+        }
+    }
+    for (index, sign) in signs.iter_mut().enumerate() {
+        // Not every tool tells its tokens, and without a value nothing has to be drawn again.
+        if index > 0 || (work == Work::Tokens && sign.amount >= 0.0) {
+            sign.seconds = -1;
+        }
+    }
+    signs
+}
+
+/// The next full second, or the next full minute once seconds are no longer shown.
+fn next_look(now: SystemTime, started: SystemTime) -> Duration {
+    let runs = now.duration_since(started).unwrap_or_default();
+    let step = if runs < HOUR { SECOND } else { MINUTE };
+    let past = Duration::from_nanos((runs.as_nanos() % step.as_nanos()) as u64);
+    step - past + LATE
+}
+
+/// Changes only what is different, so the rest is not drawn again.
+fn update<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) {
+    if model.row_count() != rows.len() {
+        model.set_vec(rows);
+        return;
+    }
+    for (index, row) in rows.into_iter().enumerate() {
+        if model.row_data(index).as_ref() != Some(&row) {
+            model.set_row_data(index, row);
+        }
+    }
+}
+
+fn charge_slot(battery: battery::Battery) -> Slot {
+    let Some(charge) = battery.charge else { return slot(SlotKind::Nothing, -1.0) };
+    Slot {
+        on: battery.state == ChargeState::Charging,
+        warning: battery.state == ChargeState::Discharging && charge <= LOW_BATTERY,
+        ..slot(SlotKind::Battery, charge)
+    }
+}
+
+/// The limits below the island: of the services that work, or of all when none does.
+fn rows(statuses: &[Status], working: &[Service], now: SystemTime) -> Vec<IslandRow> {
+    let of = |wanted: &dyn Fn(Service) -> bool| -> Vec<IslandRow> {
+        let known = statuses.iter().filter(|status| wanted(status.service));
+        known
+            .filter_map(|status| Some((limits::kind(status.service), limits::recent(status, now)?)))
+            .flat_map(|(kind, reading)| {
+                let current = reading.windows.iter();
+                let current = current.filter(|window| window.is_current(reading.read_at, now));
+                current.enumerate().map(move |(index, window)| IslandRow {
+                    kind,
+                    first: index == 0,
+                    window: limits::row(window, reading.read_at, now),
+                })
+            })
+            .collect()
+    };
+    let rows = of(&|service| working.contains(&service));
+    if rows.is_empty() { of(&|_| true) } else { rows }
+}
+
+/// Time zones differ by whole minutes, so this is a full minute everywhere.
+fn next_minute(now: SystemTime) -> SystemTime {
+    let since = now.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();
+    SystemTime::UNIX_EPOCH + MINUTE * u32::try_from(since.as_secs() / 60 + 1).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use nimb_limits::{Reading, Source, Window};
+
+    use super::*;
+
+    fn now() -> SystemTime {
+        SystemTime::UNIX_EPOCH + 30_000_000 * MINUTE + Duration::from_secs(20)
+    }
+
+    fn status(service: Service, used: &[f64], age: Duration) -> Status {
+        let window = |used: &f64| Window {
+            length: Some(300 * MINUTE),
+            resets_at: Some(now() + 200 * MINUTE),
+            ..Window::new(*used)
+        };
+        let windows = used.iter().map(window).collect();
+        let reading = Reading { plan: None, windows, read_at: now() - age, source: Source::Tool };
+        Status { service, reading: Some(reading), problem: None, busy: false }
+    }
+
+    fn event(service: Service, runs: Duration, output: Option<u64>) -> IslandEvent {
+        let task = Task { service, project: "Garden".into(), started: now() - runs, output };
+        task_event(&task, now())
+    }
+
+    #[test]
+    fn the_first_question_has_its_value_on_the_right() {
+        let events = [
+            event(Service::Claude, 27 * MINUTE + 13 * SECOND, Some(12_300)),
+            event(Service::Claude, MINUTE, Some(400)),
+            event(Service::ChatGpt, MINUTE, Some(70)),
+            IslandEvent { slot: slot(SlotKind::Music, -1.0), ..IslandEvent::default() },
+        ];
+        let signs_of = |work| -> Vec<_> {
+            let signs = signs(&events, work);
+            signs.iter().map(|sign| (sign.service, sign.seconds, sign.amount)).collect()
+        };
+        let second = (limits::kind(Service::ChatGpt), -1, 70.0);
+        let first = |seconds| (limits::kind(Service::Claude), seconds, 12_300.0);
+        assert_eq!(signs_of(Work::Time), [first(27 * 60 + 13), second]);
+        assert_eq!(signs_of(Work::Tokens), [first(-1), second]);
+        assert_eq!(signs(&[], Work::Time), []);
+        // Antigravity tells no tokens, so its time is shown instead.
+        let silent = signs(&[event(Service::Gemini, MINUTE, None)], Work::Tokens);
+        assert_eq!(silent[0].seconds, 60);
+    }
+
+    #[test]
+    fn a_countdown_comes_first_and_stands_still_while_paused() {
+        let left = |seconds: u64| now() + Duration::from_secs(seconds);
+        let look = |state| countdown_event(state, now() + Duration::from_millis(300));
+        let after = |seconds| look(State::Running { end: left(seconds) }).and_then(|(_, at)| at);
+        assert_eq!(after(90), Some(Duration::from_millis(700) + LATE));
+        // One hour, one minute and five seconds: the minute goes after six seconds.
+        assert_eq!(after(3665), Some(Duration::from_millis(5700) + LATE));
+        assert_eq!(after(3600), Some(Duration::from_millis(700) + LATE));
+        assert_eq!(look(State::Idle), None);
+        let (paused, at) = look(State::Paused { left: 90 * SECOND }).unwrap_or_default();
+        assert_eq!((paused.slot.seconds, paused.slot.on, at), (90, false, None));
+        let (over, at) = look(State::Finished { at: now() }).unwrap_or_default();
+        assert_eq!((over.slot.seconds, over.slot.warning, at), (0, true, None));
+        let events = [paused, event(Service::Claude, MINUTE, None)];
+        let kinds: Vec<_> = signs(&events, Work::Time).iter().map(|sign| sign.kind).collect();
+        assert_eq!(kinds, [SlotKind::Timer, SlotKind::Task]);
+    }
+
+    #[test]
+    fn a_clock_is_looked_at_when_it_changes() {
+        let after = |runs| next_look(now() + Duration::from_millis(300), now() - runs);
+        assert_eq!(after(MINUTE), Duration::from_millis(700) + LATE);
+        assert_eq!(after(HOUR + 20 * SECOND), Duration::from_millis(39_700) + LATE);
+        assert_eq!(next_look(now(), now() + MINUTE), SECOND + LATE, "the clock was set back");
+    }
+
+    #[test]
+    fn the_rows_belong_to_those_who_work() {
+        let statuses = [
+            status(Service::Claude, &[38.0, 71.0], MINUTE),
+            status(Service::ChatGpt, &[5.0], MINUTE),
+        ];
+        let firsts = |working: &[Service]| -> Vec<_> {
+            rows(&statuses, working, now()).iter().map(|row| row.first).collect()
+        };
+        assert_eq!(firsts(&[Service::Claude]), [true, false]);
+        assert_eq!(firsts(&[]), [true, false, true]);
+        let old = [status(Service::Claude, &[40.0], 90 * MINUTE)];
+        assert_eq!(rows(&old, &[Service::Claude], now()), []);
+    }
+
+    #[test]
+    fn a_low_battery_warns_only_without_power() {
+        let battery = |charge, state| {
+            charge_slot(battery::Battery { charge: Some(charge), state, time_remaining: None })
+        };
+        assert!(battery(0.15, ChargeState::Discharging).warning);
+        assert!(!battery(0.15, ChargeState::Charging).warning);
+        assert!(battery(0.15, ChargeState::Charging).on);
+        assert!(!battery(0.8, ChargeState::Discharging).warning);
+    }
+
+    #[test]
+    fn the_clock_rings_at_full_minutes() {
+        let next = next_minute(now());
+        assert_eq!(next.duration_since(now()).unwrap(), Duration::from_secs(40));
+        assert_eq!(next_minute(next).duration_since(next).unwrap(), MINUTE);
+    }
+}

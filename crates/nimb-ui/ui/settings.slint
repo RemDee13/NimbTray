@@ -1,7 +1,9 @@
 import { Theme, ThemeKind } from "theme.slint";
 import { AwakePage } from "awake.slint";
+import { CountdownOptions, CountdownPage } from "countdown.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
-import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton } from "controls.slint";
+import { Slot, SlotKind, SlotView } from "island.slint";
+import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton, Thumb } from "controls.slint";
 
 export enum StyleKind { island, hidden, wide }
 
@@ -9,6 +11,18 @@ export global Options {
     in property <int> language;
     in property <bool> open-on-click;
     in property <StyleKind> style;
+    // What the island shows on each side while nothing is going on.
+    in property <SlotKind> island-left: SlotKind.time;
+    in property <SlotKind> island-right: SlotKind.battery;
+    // Nothing, the time or the tokens of a question that AI works on.
+    in property <int> island-work: 1;
+    in property <bool> island-music: true;
+    in property <bool> island-levels: true;
+    in property <bool> tray-available;
+    in property <bool> tray: true;
+    // Left, centre, right, or where the user has put it. A camera leaves no choice.
+    in property <bool> island-movable;
+    in property <int> island-spot: 1;
     in property <bool> music: true;
     in property <bool> controls: true;
     in property <bool> system: true;
@@ -39,6 +53,13 @@ export global Options {
     callback pick-open-on-click(bool);
     callback pick-style(StyleKind);
     callback pick-theme(ThemeKind);
+    callback pick-island-left(SlotKind);
+    callback pick-island-right(SlotKind);
+    callback pick-island-work(int);
+    callback set-island-music(bool);
+    callback set-island-levels(bool);
+    callback set-tray(bool);
+    callback pick-island-spot(int);
     callback set-music(bool);
     callback set-controls(bool);
     callback set-system(bool);
@@ -183,8 +204,9 @@ component ModuleRow inherits HorizontalLayout {
     VerticalLayout {
         horizontal-stretch: 1;
         spacing: 2px;
+        alignment: center;
         Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 500; }
-        Text { text: root.description; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+        if root.description != "": Text { text: root.description; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
     }
     VerticalLayout {
         alignment: center;
@@ -217,6 +239,12 @@ component GeneralPage inherits Page {
             current: Options.language;
             picked(index) => { Options.pick-language(index); }
         }
+    }
+    if Options.tray-available: Rectangle { height: 8px; }
+    if Options.tray-available: ModuleRow {
+        title: Platform.os == OperatingSystemType.macos ? @tr("Icon in the menu bar") : @tr("Icon in the notification area");
+        checked: Options.tray;
+        toggled(on) => { Options.set-tray(on); }
     }
 }
 
@@ -274,6 +302,222 @@ component AppearancePage inherits Page {
     }
 }
 
+component Paragraph inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+// Asks before it deletes. The answers are on the other side, so a double click deletes nothing.
+component ClearHistory inherits VerticalLayout {
+    private property <bool> confirming;
+    if !root.confirming: HorizontalLayout {
+        alignment: start;
+        TextButton { label: @tr("Clear the history"); clicked => { root.confirming = true; } }
+    }
+    if root.confirming: HorizontalLayout {
+        spacing: 16px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Paragraph { text: @tr("This deletes every entry, pinned ones too. It cannot be undone."); }
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                TextButton {
+                    label: @tr("Delete");
+                    clicked => {
+                        root.confirming = false;
+                        Options.clear-history();
+                    }
+                }
+                TextButton { label: @tr("Keep"); clicked => { root.confirming = false; } }
+            }
+        }
+    }
+}
+
+component SlotChoice inherits Rectangle {
+    in property <SlotKind> kind;
+    in property <bool> selected;
+    callback picked();
+    private property <string> label:
+        root.kind == SlotKind.time ? @tr("Time")
+        : root.kind == SlotKind.battery ? @tr("Battery")
+        : root.kind == SlotKind.network ? @tr("Network")
+        : root.kind == SlotKind.processor ? @tr("Processor")
+        : root.kind == SlotKind.memory ? @tr("Memory") : @tr("Nothing");
+    height: 28px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.selected ? Theme.light : transparent;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                width: 16px;
+                height: 16px;
+                tone: root.selected ? Theme.on-light : Theme.muted;
+                commands: root.kind == SlotKind.time ? Icons.clock
+                    : root.kind == SlotKind.battery ? Icons.battery
+                    : root.kind == SlotKind.network ? Icons.down
+                    : root.kind == SlotKind.processor ? Icons.chip
+                    : root.kind == SlotKind.memory ? Icons.stick : Icons.cross;
+            }
+        }
+        Text {
+            text: root.label;
+            color: root.selected ? Theme.on-light : Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+component SlotChoices inherits VerticalLayout {
+    in property <string> title;
+    in property <SlotKind> current;
+    callback picked(SlotKind);
+    horizontal-stretch: 1;
+    preferred-width: 0;
+    min-width: 0;
+    spacing: 2px;
+    Heading { text: root.title; }
+    Rectangle { height: 4px; }
+    for kind in [SlotKind.nothing, SlotKind.time, SlotKind.battery, SlotKind.network, SlotKind.processor, SlotKind.memory]: SlotChoice {
+        kind: kind;
+        selected: root.current == kind;
+        picked => { root.picked(kind); }
+    }
+}
+
+// The island as it will look, with sample values.
+component SampleIsland inherits Rectangle {
+    in property <Slot> left;
+    in property <Slot> right;
+    // Something is going on, so there is a sign on one side and its value on the other.
+    in property <bool> active;
+    width: 2 * max(first.preferred-width, second.preferred-width) + 84px;
+    height: 30px;
+    background: #000000;
+    border-radius: 15px;
+    animate width { duration: Theme.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    first := SlotView { x: 12px; width: self.preferred-width; height: 100%; slot: root.left; value: !root.active; trailing: false; }
+    second := SlotView {
+        x: parent.width - self.width - 12px;
+        width: self.preferred-width;
+        height: 100%;
+        slot: root.right;
+        sign: !root.active;
+    }
+}
+
+component IslandPreview inherits Rectangle {
+    pure function sample(kind: SlotKind) -> Slot {
+        { kind: kind, seconds: kind == SlotKind.time ? 1122 : -1,
+            amount: kind == SlotKind.network ? 1240000 : kind == SlotKind.battery ? 0.82 : kind == SlotKind.memory ? 0.61 : 0.14 }
+    }
+    private property <Slot> task: { kind: SlotKind.task, seconds: Options.island-work == 1 ? 1633 : -1, amount: 12300 };
+    private property <Slot> music: { kind: SlotKind.music, seconds: -1, amount: -1 };
+    height: 64px;
+    border-radius: 12px;
+    clip: true;
+    background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
+    Rectangle { y: 0; height: 22px; background: #0000004d; }
+    HorizontalLayout {
+        y: 0;
+        height: 30px;
+        alignment: space-around;
+        if Options.island-work > 0: SampleIsland { active: true; left: root.task; right: root.task; }
+        if Options.island-work == 0 && Options.island-music: SampleIsland { active: true; left: root.music; right: root.music; }
+        SampleIsland { left: root.sample(Options.island-left); right: root.sample(Options.island-right); }
+    }
+}
+
+component IslandPage inherits Page {
+    IslandPreview { }
+    HorizontalLayout {
+        spacing: 16px;
+        Text {
+            text: @tr("AI tasks");
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+        Segments {
+            options: [@tr("Off"), @tr("Time"), @tr("Tokens")];
+            current: Options.island-work;
+            picked(index) => { Options.pick-island-work(index); }
+        }
+    }
+    if Options.island-movable: VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 16px;
+            Text {
+                text: @tr("Place");
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 500;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+                min-width: 0;
+            }
+            Segments {
+                options: [@tr("Left"), @tr("Centre"), @tr("Right"), @tr("Free")];
+                current: Options.island-spot;
+                picked(index) => { Options.pick-island-spot(index); }
+            }
+        }
+        if Options.island-spot == 3: Paragraph { text: @tr("Hold the capsule for 2 seconds, then drag it"); }
+    }
+    ModuleRow {
+        title: @tr("Music");
+        checked: Options.island-music;
+        toggled(on) => { Options.set-island-music(on); }
+    }
+    ModuleRow {
+        title: @tr("Volume and brightness keys");
+        checked: Options.island-levels;
+        toggled(on) => { Options.set-island-levels(on); }
+    }
+    HorizontalLayout {
+        spacing: 20px;
+        SlotChoices {
+            title: @tr("On the left");
+            current: Options.island-left;
+            picked(kind) => { Options.pick-island-left(kind); }
+        }
+        SlotChoices {
+            title: @tr("On the right");
+            current: Options.island-right;
+            picked(kind) => { Options.pick-island-right(kind); }
+        }
+    }
+    if Options.style != StyleKind.island: Paragraph { text: @tr("Only in the Island style"); }
+}
+
 component ModulesPage inherits Page {
     ModuleRow {
         title: @tr("Music");
@@ -306,12 +550,19 @@ component ModulesPage inherits Page {
         toggled(on) => { Options.set-awake(on); }
     }
     ModuleRow {
+        title: @tr("Timer");
+        checked: CountdownOptions.enabled;
+        toggled(on) => { CountdownOptions.set-enabled(on); }
+    }
+    ModuleRow {
         title: @tr("Clipboard history");
         description: Options.clipboard-unavailable ? @tr("Not available on this system")
             : @tr("Keeps what you copy. The system may ask for permission to read the clipboard");
         checked: Options.clipboard;
         toggled(on) => { Options.set-clipboard(on); }
     }
+    // Switching the history off keeps what is stored, so this offers to delete it.
+    if !Options.clipboard && Options.history-length > 0: ClearHistory { }
     if Options.clipboard && !Options.clipboard-allowed: HorizontalLayout {
         alignment: start;
         TextButton { label: @tr("Allow reading the clipboard"); prominent: true; clicked => { Options.allow-clipboard(); } }
@@ -334,12 +585,6 @@ component ModulesPage inherits Page {
         font-size: 12px;
         wrap: word-wrap;
     }
-}
-
-component Paragraph inherits Text {
-    color: Theme.muted;
-    font-size: 12px;
-    wrap: word-wrap;
 }
 
 component ProgramField inherits Rectangle {
@@ -567,7 +812,6 @@ component LimitsPage inherits Page {
 }
 
 component ClipboardPage inherits Page {
-    private property <bool> confirming;
     Heading { text: @tr("Privacy"); }
     Paragraph {
         text: @tr("The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept.");
@@ -586,23 +830,7 @@ component ClipboardPage inherits Page {
     Paragraph { text: @tr("Pinned entries stay until you delete them."); }
     Rectangle { height: 8px; }
     Heading { text: @tr("Stored entries: {}", Options.history-length); }
-    if !root.confirming: HorizontalLayout {
-        alignment: start;
-        TextButton { label: @tr("Clear the history"); clicked => { root.confirming = true; } }
-    }
-    if root.confirming: Paragraph { text: @tr("This deletes every entry, pinned ones too. It cannot be undone."); }
-    if root.confirming: HorizontalLayout {
-        alignment: start;
-        spacing: 8px;
-        TextButton {
-            label: @tr("Delete");
-            clicked => {
-                root.confirming = false;
-                Options.clear-history();
-            }
-        }
-        TextButton { label: @tr("Keep"); clicked => { root.confirming = false; } }
-    }
+    ClearHistory { }
 }
 
 component PermissionRow inherits HorizontalLayout {
@@ -656,10 +884,13 @@ export component Settings inherits Window {
     in property <length> title-bar;
     out property <length> content-min-width: content.min-width;
     out property <length> content-min-height: content.min-height;
+    // The page scrolls when it needs more than the window has.
+    out property <length> page-min-height: pages.min-height + root.title-bar / 2;
+    changed page => { flick.content-y = 0px; }
 
     title: @tr("NimbTray settings");
     width: 640px;
-    height: 528px;
+    height: 544px;
     background: Theme.base;
 
     content := HorizontalLayout {
@@ -672,9 +903,11 @@ export component Settings inherits Window {
                 spacing: 2px;
                 PageButton { label: @tr("General"); selected: root.page == 0; picked => { root.page = 0; } }
                 PageButton { label: @tr("Appearance"); selected: root.page == 1; picked => { root.page = 1; } }
+                PageButton { label: @tr("Island"); selected: root.page == 8; picked => { root.page = 8; } }
                 PageButton { label: @tr("Modules"); selected: root.page == 2; picked => { root.page = 2; } }
                 PageButton { label: @tr("AI limits"); selected: root.page == 3; picked => { root.page = 3; } }
                 PageButton { label: @tr("Keep awake"); selected: root.page == 7; picked => { root.page = 7; } }
+                PageButton { label: @tr("Timer"); selected: root.page == 9; picked => { root.page = 9; } }
                 PageButton { label: @tr("Clipboard"); selected: root.page == 4; picked => { root.page = 4; } }
                 PageButton { label: @tr("Permissions"); selected: root.page == 5; picked => { root.page = 5; } }
                 PageButton { label: @tr("About"); selected: root.page == 6; picked => { root.page = 6; } }
@@ -685,14 +918,34 @@ export component Settings inherits Window {
         VerticalLayout {
             horizontal-stretch: 1;
             padding-top: root.title-bar / 2;
-            if root.page == 0: GeneralPage { }
-            if root.page == 1: AppearancePage { }
-            if root.page == 2: ModulesPage { }
-            if root.page == 3: LimitsPage { }
-            if root.page == 4: ClipboardPage { }
-            if root.page == 5: PermissionsPage { }
-            if root.page == 6: AboutPage { }
-            if root.page == 7: AwakePage { }
+            Rectangle {
+                min-width: pages.min-width;
+                // The pages fit, except with a tall font.
+                flick := Flickable {
+                    interactive: false;
+                    content-height: max(pages.min-height, self.height);
+                    pages := VerticalLayout {
+                        width: flick.width;
+                        height: flick.content-height;
+                        if root.page == 0: GeneralPage { }
+                        if root.page == 1: AppearancePage { }
+                        if root.page == 2: ModulesPage { }
+                        if root.page == 3: LimitsPage { }
+                        if root.page == 4: ClipboardPage { }
+                        if root.page == 5: PermissionsPage { }
+                        if root.page == 6: AboutPage { }
+                        if root.page == 7: AwakePage { }
+                        if root.page == 8: IslandPage { }
+                        if root.page == 9: CountdownPage { }
+                    }
+                }
+                Thumb {
+                    x: parent.width - self.width - 4px;
+                    visible-height: flick.height;
+                    content-height: flick.content-height;
+                    content-y: flick.content-y;
+                }
+            }
         }
     }
 }

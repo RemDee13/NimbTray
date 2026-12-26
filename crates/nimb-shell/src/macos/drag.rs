@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use nimb_core::link;
 use objc2::{AnyThread, ClassType, rc::Retained, runtime::ProtocolObject};
 use objc2_app_kit::{
     NSDraggingItem, NSPasteboard, NSPasteboardTypeFileURL, NSPasteboardTypeString,
@@ -21,7 +22,7 @@ pub(super) fn accepted_types() -> Retained<NSArray<NSString>> {
     }
 }
 
-/// Files if there are any, otherwise links, otherwise text.
+/// Files if there are any, otherwise addresses, otherwise text.
 pub(super) fn read(board: &NSPasteboard) -> Vec<DragItem> {
     let files: Vec<_> = urls(board, true)
         .iter()
@@ -34,7 +35,8 @@ pub(super) fn read(board: &NSPasteboard) -> Vec<DragItem> {
     let links: Vec<_> = urls(board, false)
         .iter()
         .filter_map(|url| url.absoluteString())
-        .map(|link| DragItem::Link(link.to_string()))
+        .map(|address| address.to_string())
+        .map(|a| if link::is_web(&a) { DragItem::Link(a) } else { DragItem::Text(a) })
         .collect();
     if !links.is_empty() {
         return links;
@@ -110,9 +112,17 @@ mod tests {
             files,
             [DragItem::File("/tmp/one file.txt".into()), DragItem::File("/tmp/Два.png".into())]
         );
-        let link = NSURL::URLWithString(&NSString::from_str("https://example.com/a?b=1"));
-        let links = put(&[ProtocolObject::from_retained(link.expect("a valid address"))]);
-        assert_eq!(links, [DragItem::Link("https://example.com/a?b=1".into())]);
+        let address = |text: &str| {
+            let url = NSURL::URLWithString(&NSString::from_str(text));
+            put(&[ProtocolObject::from_retained(url.expect("a valid address"))])
+        };
+        let link = "https://example.com/a?b=1";
+        assert_eq!(address(link), [DragItem::Link(link.into())]);
+        // Opening these could start a program, so they stay texts.
+        for other in ["ssh://server", "x-apple.systempreferences:com.apple.a", "mailto:a@b.c"] {
+            let items = address(other);
+            assert!(items == [DragItem::Text(other.into())], "{other}: {items:?}");
+        }
         let texts = put(&[ProtocolObject::from_retained(NSString::from_str("some words"))]);
         assert_eq!(texts, [DragItem::Text("some words".into())]);
         assert!(put(&[ProtocolObject::from_retained(NSString::from_str("  \n"))]).is_empty());

@@ -9,6 +9,7 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 | Metric | Result | Target |
 |---|---|---|
 | CPU, panel closed, 40 s, with AI limits, shelf and notes on | 0.000% of one core. 0.050% and 0.067% in runs under heavy load | met, but the 10 min run is still to do |
+| CPU, panel closed, 40 s, while the island counts the seconds of an AI question | 0.18% of one core, under heavy load of other programs. 19 MB for the app | none |
 | CPU, panel open, 40 s, nobody touches it | 0.63% of one core | none |
 | Memory, panel closed, never opened | 18.4 MB with the music helper | met |
 | Memory, panel closed, after 30 openings and 15 s of rest | 15.8 MB for the app, plus about 4 MB for the helper | met |
@@ -67,12 +68,23 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Module | Timer | Why |
 |---|---|---|
 | Clipboard, macOS only | about 1 s, with tolerance | macOS has no clipboard change event |
-| Timer on the island | 1 s while a countdown is visible | the digits change |
+| Island, running clock of an AI question or a countdown | one single-shot timer at the next full second, and after an hour at the next full minute | the digits change |
+| Island, music bars | 240 ms, only while music plays and nothing with a higher place hides them | they move. Reduced motion stops them |
 | Per-app volume on macOS | audio callbacks while in use | the audio passes through the app |
-| AI limits, only with the island value or alerts on | 15 min, with tolerance | the services send no change event to other apps |
+| Island, time | one single-shot timer at the next full minute, on the wall clock | the digits change |
+| Island, network or processor | 2 s | the system reports no change of a load |
+| Island, memory without the other two | 10 s | the same, but it changes slowly |
+| Island, after the last sign of work of an AI tool | one single-shot timer: 2 min for Antigravity, 30 min for the others | a tool that was closed in the middle writes no end |
+| Island, after music has stopped | one single-shot timer of 4 s | players stop for a moment between two tracks |
+| Island, volume or brightness after a key | one single-shot timer of 1.6 s | the level has to leave again |
+| Island, a pressed capsule on a display without a camera | one single-shot timer of 2 s, only while it is pressed | a long press takes it off its place |
+| Music, an application that begins to play sound without a track | one single-shot timer of 1.5 s | the sound of a message is not worth a place |
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
+| Timer | one single-shot timer on the wall clock for the end, then one 10 min later | it has to ring, also after the computer slept, and then be forgotten |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
+
+While the panel is open on the home page and a countdown runs, its digits are refreshed once a second, just after each full second. On other pages and in a closed panel this refresh stops.
 
 ## Short-lived helpers
 

@@ -10,7 +10,7 @@ use nimb_ui::PageKind;
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
 [--page home|limits|system|clipboard|shelf|notes] [--demo] [--allow-multiple] [--shift POINTS] \
-[--data-dir FOLDER] [--private-clipboard NAME]";
+[--no-camera] [--data-dir FOLDER] [--private-clipboard NAME]";
 
 #[derive(Default)]
 pub struct Options {
@@ -30,6 +30,8 @@ pub struct Options {
     pub allow_multiple: bool,
     /// Moves the panel sideways, so several copies can be compared without overlapping.
     pub shift: f64,
+    /// Places the island as on a display without a camera, so that a laptop can test it.
+    pub no_camera: bool,
     /// Settings.
     pub data_dir: Option<PathBuf>,
     /// Clipboard history, shelf and notes.
@@ -59,6 +61,7 @@ impl Options {
                         Some(value()?.parse().map_err(|error| format!("bad page: {error}"))?);
                 }
                 "--demo" => options.demo = true,
+                "--no-camera" => options.no_camera = true,
                 "--allow-multiple" => options.allow_multiple = true,
                 "--shift" => {
                     options.shift =

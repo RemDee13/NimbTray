@@ -13,10 +13,10 @@ use std::{
 
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
-    Awake, AwakeOptions, Clip, Clips, Controls, GaugeKind, ItemKind, LimitWindow, Limits,
-    LimitsProblem, Media, Notes, Options, PageKind, Panel, Pressure, Readouts, ServiceBrief,
-    ServiceCard, ServiceKind, Settings, Shelf, ShelfItem, System, Theme, ThemeKind, Usage,
-    UsageBar, UsageDay, UsagePart, UsageWork,
+    Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownPhase, GaugeKind, ItemKind,
+    LimitWindow, Limits, LimitsProblem, Media, Notes, Options, PageKind, Panel, Pressure, Readouts,
+    ServiceBrief, ServiceCard, ServiceKind, Settings, Shelf, ShelfItem, StyleKind, System, Theme,
+    ThemeKind, Usage, UsageBar, UsageDay, UsagePart, UsageWork,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -103,6 +103,18 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     awake.set_left(if full { left } else { -1 });
     awake.set_until("18:30".into());
     awake.set_low(if full { 0 } else { 20 });
+
+    // The longest time in every phase, and the longest length of the next one.
+    let countdown = panel.global::<Countdown>();
+    countdown.set_enabled(content != Content::Empty);
+    countdown.set_phase(match panel.global::<Limits>().get_gauge() {
+        _ if !full => CountdownPhase::Idle,
+        GaugeKind::Divisions => CountdownPhase::Running,
+        GaugeKind::Line => CountdownPhase::Finished,
+        GaugeKind::Rings => CountdownPhase::Paused,
+    });
+    countdown.set_left(8 * 60 * 60);
+    countdown.set_length(if full { 480 } else { 25 });
 }
 
 const PAGES: [(PageKind, &str); 6] = [
@@ -700,11 +712,16 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     options.set_clipboard_allowed(false);
     settings.set_title_bar(28.0);
     options.set_history_length(500);
+    // The island page has one more line when another style is on.
+    options.set_style(StyleKind::Hidden);
+    options.set_island_movable(true);
+    options.set_island_spot(3);
+    options.set_tray_available(true);
     settings.global::<AwakeOptions>().set_battery(true);
-    let (width, height) = (640.0, 528.0);
+    let (width, height) = (640.0, 544.0);
     for language in LANGUAGES {
         slint::select_bundled_translation(language).unwrap();
-        for page in 0..8 {
+        for page in 0..10 {
             settings.set_page(page);
             resize(&window, width, height);
             nimb_ui::settle(settings.window());
@@ -713,6 +730,12 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             let needed = (settings.get_content_min_width(), settings.get_content_min_height());
             if needed.0 > width || needed.1 > height {
                 problems.push(format!("{case}: needs {needed:?} of {width}x{height}"));
+            }
+            // Longer texts and taller fonts of another system may scroll a little.
+            let page_height = settings.get_page_min_height();
+            let limit = if language == "xx" { height * 1.15 } else { height * 1.05 };
+            if page_height > limit {
+                problems.push(format!("{case}: the page needs {page_height} of {height}"));
             }
             let Some(folder) = folder else { continue };
             for (kind, theme) in THEMES {

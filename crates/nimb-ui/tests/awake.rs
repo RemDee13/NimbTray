@@ -273,7 +273,9 @@ fn the_island_is_marked_only_while_it_is_on() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let rest = Rest::new().unwrap();
     let window = WINDOW.take().unwrap();
+    rest.global::<Theme>().set_reduce_motion(true);
     rest.set_capsule(true);
+    rest.set_island(true);
     rest.show().unwrap();
     // The capsule is black, so anything brighter is the mark.
     let marked = |on, height| {
@@ -288,5 +290,7 @@ fn the_island_is_marked_only_while_it_is_on() {
     assert_eq!(marked(false, 28.0), None);
     let (first, last) = marked(true, 28.0).unwrap();
     assert!(first > 340 && last < 392, "the mark is at {first}..{last} of 400");
+    rest.set_capsule(false);
+    rest.set_island(false);
     assert_eq!(marked(true, 3.0), None, "a thin handle has no room for it");
 }

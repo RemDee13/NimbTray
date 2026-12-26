@@ -14,7 +14,7 @@ use std::{
 use nimb_clipboard::{Board, Content, paste};
 use nimb_core::settings::Limits as Choices;
 use nimb_limits::{
-    Ask, Forecast, Limits as Reader, Options, Problem, Service, Source, Status, Window,
+    Ask, Forecast, Limits as Reader, Options, Problem, Reading, Service, Source, Status, Window,
 };
 use nimb_ui::{
     LimitWindow, Limits as Page, LimitsProblem, Panel, ServiceBrief, ServiceCard, ServiceKind,
@@ -112,17 +112,21 @@ impl Limits {
         });
     }
 
-    fn look(&self) {
+    /// The programs start here, and only for services whose last answer is old.
+    pub fn look(&self) {
         self.show();
         if let Some(reader) = &*self.reader.borrow() {
             reader.ask(Ask::WhenOld);
         }
     }
 
+    pub fn statuses(&self) -> Vec<Status> {
+        self.reader.borrow().as_ref().map(Reader::statuses).unwrap_or_default()
+    }
+
     fn show(&self) {
         let Some(panel) = self.panel.upgrade() else { return };
-        let statuses = self.reader.borrow().as_ref().map(Reader::statuses);
-        show(&panel, &statuses.unwrap_or_default());
+        show(&panel, &self.statuses());
     }
 
     fn copy_command(&self, index: i32) {
@@ -158,15 +162,20 @@ fn start(panel: &Panel, options: Options) -> Reader {
     })
 }
 
-fn options(choices: &Choices) -> Options {
-    let path = |text: &str| Some(PathBuf::from(text.trim())).filter(|path| path != Path::new(""));
-    let services = Service::ALL.into_iter().filter(|service| match service {
+/// The services that the user wants to see.
+pub fn services(choices: &Choices) -> Vec<Service> {
+    let wanted = |service: &Service| match service {
         Service::Claude => choices.claude,
         Service::ChatGpt => choices.chatgpt,
         Service::Gemini => choices.gemini,
-    });
+    };
+    Service::ALL.into_iter().filter(wanted).collect()
+}
+
+fn options(choices: &Choices) -> Options {
+    let path = |text: &str| Some(PathBuf::from(text.trim())).filter(|path| path != Path::new(""));
     Options {
-        services: services.collect(),
+        services: services(choices),
         claude: path(&choices.claude_program),
         codex: path(&choices.codex_program),
         antigravity: path(&choices.antigravity_program),
@@ -197,6 +206,7 @@ fn show(panel: &Panel, statuses: &[Status]) {
     let page = panel.global::<Page>();
     page.set_cards(ModelRc::from(&*cards));
     page.set_briefs(ModelRc::from(&*briefs));
+    page.invoke_updated();
 }
 
 fn card(status: &Status, now: SystemTime) -> ServiceCard {
@@ -233,7 +243,7 @@ fn card(status: &Status, now: SystemTime) -> ServiceCard {
     card
 }
 
-fn row(window: &Window, read_at: SystemTime, now: SystemTime) -> LimitWindow {
+pub fn row(window: &Window, read_at: SystemTime, now: SystemTime) -> LimitWindow {
     let pace = window.pace(now);
     LimitWindow {
         scope: window.scope.as_deref().unwrap_or_default().into(),
@@ -253,10 +263,15 @@ fn row(window: &Window, read_at: SystemTime, now: SystemTime) -> LimitWindow {
     }
 }
 
-/// The limit that will stop the user first is the one with the least left.
-fn brief(status: &Status, now: SystemTime) -> Option<ServiceBrief> {
+/// A reading that can stand without its age.
+pub fn recent(status: &Status, now: SystemTime) -> Option<&Reading> {
     let recent = |read_at| now.duration_since(read_at).map_or(true, |age| age < BRIEF_FOR);
-    let reading = status.reading.as_ref().filter(|reading| recent(reading.read_at))?;
+    status.reading.as_ref().filter(|reading| recent(reading.read_at))
+}
+
+/// The limit that will stop the user first is the one with the least left.
+pub fn brief(status: &Status, now: SystemTime) -> Option<ServiceBrief> {
+    let reading = recent(status, now)?;
     let current = reading.windows.iter().filter(|window| window.is_current(reading.read_at, now));
     let tightest = current.max_by(|a, b| a.used_percent.total_cmp(&b.used_percent))?;
     let runs_out = |pace: nimb_limits::Pace| pace.forecast != Forecast::LastsUntilReset;
@@ -282,7 +297,6 @@ fn minutes(time: Duration) -> i32 {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use nimb_limits::Reading;
     use slint::Model;
 
     use super::*;

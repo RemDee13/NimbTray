@@ -4,7 +4,7 @@
 //! places where reading stopped are kept in a small file. The rules are in `docs/ai-limits.md`.
 
 mod local;
-mod logs;
+pub(crate) mod logs;
 mod prices;
 mod report;
 mod store;
@@ -23,6 +23,7 @@ use std::{
 pub use local::offset as local_offset;
 use logs::Log;
 pub use report::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work};
+pub(crate) use store::project_name;
 use store::{KEEP, Store};
 
 use crate::Service;
@@ -277,7 +278,7 @@ impl Worker {
     }
 }
 
-fn seconds_now() -> u32 {
+pub(crate) fn seconds_now() -> u32 {
     let since = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
     since.map_or(0, |since| since.as_secs().try_into().unwrap_or(u32::MAX))
 }

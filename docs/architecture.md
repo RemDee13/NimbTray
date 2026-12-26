@@ -20,7 +20,7 @@ One process and one UI thread. Module crates may own background threads that sle
 ```text
 crates/
   nimb-app/        binary: startup, wiring, settings window, single instance
-  nimb-core/       settings, themes, layout rules; no OS calls
+  nimb-core/       settings, themes, layout rules, private files; no OS calls
   nimb-shell/      windows: placement, glass, pointer and keyboard, event loop
   nimb-ui/         .slint files, translations, layout matrix test
   nimb-media/      now playing and playback commands
@@ -67,6 +67,8 @@ On macOS we host Slint ourselves, see the [decision](decision-log.md). The app h
 - **Panel:** opens below the menu bar and is hidden when closed.
 - **Settings:** an ordinary window that takes focus, created on demand and dropped when closed.
 
+The icon in the menu bar is no window. Slint hands it and its menu to the system.
+
 A window appears only after AppKit reports that launch has finished. Earlier than that, AppKit makes the app active and takes focus from the user.
 
 Other systems use Slint's winit backend for now. That code is type-checked for Windows but has not been run.
@@ -87,6 +89,9 @@ Since macOS 15.4, regular apps cannot read "now playing" data directly. We use t
 - It relies on a private framework, so a macOS update can break it. The module then reports that it is unavailable.
 - It runs only while the music module is on, and exits when the app closes its pipe.
 - Access that is closed and "nothing is playing" look the same, so support is `Limited` until the first track is seen.
+- The library of the helper must lie beside the program or in `Contents/Frameworks`. Without it the module only writes one line to the log, so a copied program shows no music.
+
+Applications that never report a track are found with Core Audio: it lists the processes that use sound and announces when one starts or stops. This needs no permission and no polling. Only the path of the application is read, and nothing is stored.
 
 ## Data
 

@@ -103,33 +103,15 @@ fn draw(image: &CGImage, width: usize, height: usize) -> Option<SharedPixelBuffe
 mod tests {
     use super::*;
 
-    /// Two by one pixels, red then half-transparent blue, as an uncompressed 32-bit BMP.
-    fn sample() -> Vec<u8> {
-        let mut file = Vec::new();
-        file.extend(b"BM");
-        file.extend(130_u32.to_le_bytes());
-        file.extend([0; 4]);
-        file.extend(122_u32.to_le_bytes());
-        file.extend(108_u32.to_le_bytes());
-        file.extend(2_i32.to_le_bytes());
-        file.extend(1_i32.to_le_bytes());
-        file.extend(1_u16.to_le_bytes());
-        file.extend(32_u16.to_le_bytes());
-        file.extend(3_u32.to_le_bytes());
-        file.extend(8_u32.to_le_bytes());
-        file.extend([0; 16]);
-        for mask in [0x00ff_0000_u32, 0x0000_ff00, 0x0000_00ff, 0xff00_0000] {
-            file.extend(mask.to_le_bytes());
-        }
-        file.extend(b"BGRs");
-        file.extend([0; 48]);
-        file.extend([0, 0, 255, 255, 255, 0, 0, 128]);
-        file
-    }
+    /// Two by one pixels, red then half-transparent blue.
+    const SAMPLE: &[u8] = b"\x89PNG\r\n\x1a\n\
+          \0\0\0\rIHDR\0\0\0\x02\0\0\0\x01\x08\x06\0\0\0\xf4\"\x7f\x8a\
+          \0\0\0\x14IDATx\x01\x01\x09\0\xf6\xff\0\xff\0\0\xff\0\0\xff\x80\x0fz\x03~Jnp\x0c\
+          \0\0\0\0IEND\xaeB`\x82";
 
     #[test]
     fn a_picture_becomes_premultiplied_pixels() {
-        let picture = thumbnail(&sample(), 64).expect("a valid picture");
+        let picture = thumbnail(SAMPLE, 64).expect("a valid picture");
         assert_eq!((picture.width(), picture.height()), (2, 1));
         let pixels = picture.as_slice();
         assert_eq!((pixels[0].r, pixels[0].g, pixels[0].b, pixels[0].a), (255, 0, 0, 255));

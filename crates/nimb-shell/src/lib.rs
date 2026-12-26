@@ -13,11 +13,16 @@ mod imp;
 use std::path::PathBuf;
 
 pub use imp::{
-    SEES_PRESSES, TITLE_BAR, accept_drags, app_name, backdrop_kind, create_standard_window,
-    file_icon, install, on_display_change, on_event, open_file, open_link, open_permission, place,
-    pointer_inside, preferred_language, reduce_motion, set_backdrop, start_drag, take_keyboard,
-    target_display, thumbnail, watch_presses,
+    SEES_PRESSES, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
+    create_standard_window, file_icon, install, on_display_change, on_event, open_file,
+    open_permission, place, pointer_inside, preferred_language, reduce_motion, set_backdrop,
+    start_drag, take_keyboard, target_display, thumbnail, watch_presses,
 };
+
+/// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].
+pub fn open_link(link: &str) -> bool {
+    nimb_core::link::is_web(link) && imp::open_address(link)
+}
 
 /// What happens to a window beyond the events that the interface handles itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,6 +49,7 @@ pub enum Permission {
 #[derive(Clone, PartialEq, Eq)]
 pub enum DragItem {
     File(PathBuf),
+    /// The address of a web page. Other addresses are texts.
     Link(String),
     Text(String),
 }

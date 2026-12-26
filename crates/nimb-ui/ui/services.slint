@@ -115,8 +115,11 @@ export component Ring inherits Rectangle {
     if root.part > 0: Path {
         width: 100%;
         height: 100%;
-        viewbox-width: root.size / 1px;
-        viewbox-height: root.size / 1px;
+        // A path is made smaller by its line, so the view leaves the line out as well.
+        viewbox-x: root.stroke / 2px;
+        viewbox-y: root.stroke / 2px;
+        viewbox-width: (root.size - root.stroke) / 1px;
+        viewbox-height: (root.size - root.stroke) / 1px;
         stroke: root.tint;
         stroke-width: root.stroke;
         MoveTo { x: root.middle; y: root.middle - root.radius; }

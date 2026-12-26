@@ -4,6 +4,7 @@
 //! is small, so it is held in memory and saved to `shelf.txt` after every change.
 
 use crate::{Error, Result, files};
+use nimb_core::link;
 use std::{
     fmt, fs, io,
     path::{Path, PathBuf},
@@ -22,8 +23,15 @@ pub struct ItemId(u64);
 pub enum Item {
     /// An absolute path to a file or a folder.
     File(PathBuf),
+    /// The address of a web page. The shelf keeps other addresses as text.
     Link(String),
     Text(String),
+}
+
+impl Item {
+    fn from_address(address: String) -> Self {
+        if link::is_web(&address) { Self::Link(address) } else { Self::Text(address) }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -73,6 +81,10 @@ impl Shelf {
 
     /// Adds to the end. An item that is already there keeps its place.
     pub fn add(&mut self, item: Item) -> Result<ItemId> {
+        let item = match item {
+            Item::Link(address) => Item::from_address(address),
+            other => other,
+        };
         let size = match &item {
             Item::File(path) => {
                 path.to_str().filter(|_| path.is_absolute()).ok_or(Error::InvalidPath)?.len()
@@ -168,7 +180,8 @@ fn parse_line(line: &str) -> Option<ShelfEntry> {
     let (kind, value) = (parts.next()?, unescape(parts.next()?)?);
     let item = match kind {
         "file" => Item::File(value.into()),
-        "link" => Item::Link(value),
+        // Earlier versions stored every address as a link.
+        "link" => Item::from_address(value),
         "text" => Item::Text(value),
         _ => return None,
     };
@@ -247,6 +260,24 @@ mod tests {
         let reopened = Shelf::open(dir.path()).unwrap();
         assert!(reopened.entries() == shelf.entries());
         assert!(items(&reopened) == added);
+    }
+
+    #[test]
+    fn only_web_addresses_are_links() {
+        let dir = TempDir::new();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        let others = ["smb://server/folder", "shortcuts://run-shortcut?name=a", "mailto:a@b.c"];
+        for address in others {
+            shelf.add(Item::Link(address.into())).unwrap();
+        }
+        assert!(items(&shelf) == others.map(text));
+
+        // A file from before this rule.
+        let path = dir.path().join(FILE);
+        let lines = "1\t0\tlink\tssh://server\n2\t0\tlink\thttps://example.com\n";
+        fs::write(&path, format!("{HEADER}{VERSION}\n{lines}")).unwrap();
+        let shelf = Shelf::open(dir.path()).unwrap();
+        assert!(items(&shelf) == [text("ssh://server"), Item::Link("https://example.com".into())]);
     }
 
     #[test]
