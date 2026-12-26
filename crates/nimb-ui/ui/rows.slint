@@ -1,0 +1,210 @@
+// Lines with a name on the left and a control on the right, for the settings window and for the
+// menu under the icon.
+
+import { Theme } from "theme.slint";
+import { Icon, NumberField, PressScope, Switch } from "controls.slint";
+
+// Lines that belong together share one surface.
+export component Group inherits Rectangle {
+    border-radius: 12px;
+    background: Theme.surface;
+    VerticalLayout {
+        padding: 2px;
+        padding-left: 13px;
+        padding-right: 13px;
+        @children
+    }
+}
+
+export component Row inherits Rectangle {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> note;
+    // Something is wrong with it.
+    in property <bool> warning;
+    // Nothing stands above it, or there is no surface around it.
+    in property <bool> first;
+    // Closer together, for the menu.
+    in property <bool> tight;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+    HorizontalLayout {
+        padding-top: root.tight ? 3px : 6px;
+        padding-bottom: self.padding-top;
+        // Rather than on the line itself, which would then not grow with its text.
+        Rectangle { width: 0px; min-height: 30px; }
+        HorizontalLayout {
+            spacing: 10px;
+            if root.icon != "": VerticalLayout {
+                alignment: center;
+                Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Text { text: root.title; color: Theme.text; font-size: 13px; wrap: word-wrap; }
+                if root.note != "": Text { text: root.note; color: root.warning ? Theme.accent : Theme.muted; font-size: 12px; wrap: word-wrap; }
+            }
+            VerticalLayout {
+                horizontal-stretch: 0;
+                alignment: center;
+                HorizontalLayout {
+                    spacing: 8px;
+                    @children
+                }
+            }
+        }
+    }
+}
+
+export component SwitchRow inherits Row {
+    in property <bool> checked;
+    callback toggled(bool);
+    Switch { label: root.title; checked: root.checked; toggled(on) => { root.toggled(on); } }
+}
+
+// One out of a few, side by side in one trough.
+export component Choices inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current: -1;
+    // Takes the whole line, in equal parts.
+    in property <bool> wide;
+    in property <bool> enabled: true;
+    callback picked(int);
+    height: 29px;
+    border-radius: 9px;
+    background: Theme.trough;
+    opacity: root.enabled ? 1 : 0.5;
+    HorizontalLayout {
+        padding: 2px;
+        for option[index] in root.options: Rectangle {
+            border-radius: 7px;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            background: root.current == index ? Theme.light : transparent;
+            horizontal-stretch: 1;
+            preferred-width: root.wide ? 0 : name.preferred-width + 20px;
+            min-width: root.wide ? 0 : self.preferred-width;
+            accessible-role: radio-button;
+            accessible-label: option;
+            accessible-checkable: true;
+            accessible-checked: root.current == index;
+            accessible-action-default => { root.picked(index); }
+            name := Text {
+                width: min(self.preferred-width, parent.width - 6px);
+                text: option;
+                color: root.current == index ? Theme.on-light : Theme.text;
+                font-size: 12px;
+                font-weight: 500;
+                overflow: elide;
+            }
+            scope := PressScope { enabled: root.enabled; pressed => { root.picked(index); } }
+        }
+    }
+}
+
+// Ready numbers, and a field for any other one.
+export component Numbers inherits HorizontalLayout {
+    in property <string> label;
+    in property <[string]> options;
+    // What the options stand for.
+    in property <[int]> values;
+    in property <string> unit;
+    in property <length> unit-width: units.preferred-width;
+    in property <int> value;
+    in property <int> maximum;
+    in property <bool> patient;
+    in property <bool> wide;
+    callback picked(int);
+    private property <int> chosen: root.at(0) ? 0 : root.at(1) ? 1 : root.at(2) ? 2 : root.at(3) ? 3 : -1;
+    pure function at(index: int) -> bool { index < root.values.length && root.values[index] == root.value }
+    spacing: 7px;
+    Choices {
+        horizontal-stretch: 1;
+        wide: root.wide;
+        options: root.options;
+        current: root.chosen;
+        picked(index) => { root.picked(root.values[index]); }
+    }
+    NumberField {
+        width: 46px;
+        height: 29px;
+        label: root.label;
+        value: root.value;
+        maximum: root.maximum;
+        patient: root.patient;
+        idle: root.chosen >= 0;
+        picked(number) => { root.picked(number); }
+    }
+    units := Text { width: root.unit-width; text: root.unit; color: Theme.muted; font-size: 12px; vertical-alignment: center; overflow: elide; }
+}
+
+// On or off, side by side with others of its kind.
+export component Chip inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+    callback toggled(bool);
+    height: 28px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.checked ? Theme.light : Theme.trough;
+    animate background { duration: 140ms; }
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(!root.checked); }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        Text {
+            text: root.label;
+            color: root.checked ? Theme.on-light : Theme.muted;
+            font-size: 12px;
+            font-weight: 500;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            min-width: 0;
+        }
+    }
+    scope := PressScope { pressed => { root.toggled(!root.checked); } }
+}
+
+// A page of the settings window.
+export component Sheet inherits VerticalLayout {
+    alignment: start;
+    padding: 24px;
+    padding-top: 18px;
+}
+
+export component Title inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> note;
+    // Pages about the program have nothing to switch off.
+    in property <bool> switchable;
+    in property <bool> checked;
+    callback toggled(bool);
+    spacing: 16px;
+    padding-bottom: 10px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.text; color: Theme.text; font-size: 18px; font-weight: 600; wrap: word-wrap; }
+        if root.note != "": Text { text: root.note; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+    }
+    if root.switchable: VerticalLayout {
+        alignment: center;
+        Switch { label: root.text; checked: root.checked; toggled(on) => { root.toggled(on); } }
+    }
+}
+
+export component Section inherits VerticalLayout {
+    in property <string> text;
+    in property <bool> tight;
+    padding-top: root.tight ? 10px : 16px;
+    padding-bottom: root.tight ? 5px : 7px;
+    Text { text: root.text; color: Theme.muted; font-size: 12px; font-weight: 500; overflow: elide; min-width: 0; }
+}

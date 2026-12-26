@@ -10,30 +10,30 @@ use std::{
 use nimb_clipboard::shelf::Item;
 use nimb_core::{
     layout::{self, Display, Placement, Rect, ShellStyle, place},
-    notice::Stage,
-    settings::{Language, Settings, Spot, Trigger},
+    notice::{Size, Stage},
+    settings::{Language, Modules as Functions, Settings, Spot, Trigger},
     theme::Theme as ThemeChoice,
     version::Version,
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, QuietWatch};
 use nimb_ui::{
-    Clips, Countdown, Limits, Options as SettingsOptions, PageKind, Panel, Rest,
-    Settings as SettingsWindow, Shelf, SlotKind, Theme, Tray, Typing,
+    Awake, Clips, Countdown, Limits, Live, Options as SettingsOptions, PageKind, Panel, Rest,
+    Settings as SettingsWindow, SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
 use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 
 use crate::{
     bar_menu::Menu,
+    choices::{self, gauge_kind, theme_kind},
     countdown::State,
     demo,
     hotkeys::HotKeys,
-    modules::{self, Modules},
+    modules::{self, COPIED_DELAY, MenuView, Modules},
     news,
     notices::Notices,
     options::{Options, Popup},
-    settings_window::{self, gauge_kind, theme_kind},
-    tray,
+    settings_window, tray,
     updates::Updates,
     wheel::Wheel,
 };
@@ -49,8 +49,6 @@ const SHRINK_DELAY: Duration = Duration::from_millis(240);
 const DETAILS_DELAY: Duration = Duration::from_millis(300);
 /// Lets the first frame appear before the modules start talking to the system.
 const MODULE_DELAY: Duration = Duration::from_millis(50);
-/// Lets the user see the check mark before the panel gives the keyboard back.
-const COPIED_DELAY: Duration = Duration::from_millis(300);
 
 /// Uses single-shot timers only, so nothing ticks while the panel rests.
 pub struct Controller {
@@ -62,6 +60,10 @@ pub struct Controller {
     settings_window: RefCell<Option<SettingsWindow>>,
     tray: RefCell<Option<Tray>>,
     menu: Menu,
+    /// What the modules know is about to be shown in the other windows.
+    live: Cell<bool>,
+    /// The size of the notifications before they were switched off.
+    notice_size: Cell<Size>,
     wheel: Wheel,
     keys: HotKeys,
     updates: Updates,
@@ -130,6 +132,8 @@ impl Controller {
             settings_window: RefCell::default(),
             tray: RefCell::default(),
             menu: Menu::default(),
+            live: Cell::new(false),
+            notice_size: Cell::default(),
             wheel: Wheel::default(),
             keys: HotKeys::default(),
             updates,
@@ -260,7 +264,7 @@ impl Controller {
         });
         self.panel.on_open_settings(on(|this| this.leave_for_settings(None)));
         self.panel.global::<Limits>().on_set_up(on(|this| {
-            this.leave_for_settings(Some(settings_window::LIMITS_PAGE));
+            this.leave_for_settings(Some(SettingsPage::Limits));
         }));
         self.panel.global::<Limits>().on_pick_used({
             let weak = weak.clone();
@@ -316,7 +320,8 @@ impl Controller {
                 });
             }
         });
-        self.panel.global::<Clips>().on_allow(settings_window::allow_clipboard);
+        self.panel.global::<Clips>().on_allow(choices::allow_clipboard);
+        self.panel.global::<Live>().on_changed(on(Self::follow_live));
         self.panel.global::<Clips>().on_copy({
             let weak = weak.clone();
             move |index| {
@@ -722,22 +727,22 @@ impl Controller {
         }
     }
 
-    fn leave_for_settings(self: &Rc<Self>, page: Option<i32>) {
+    fn leave_for_settings(self: &Rc<Self>, page: Option<SettingsPage>) {
         self.over_panel.set(false);
         self.set_open(false);
         self.open_settings(page);
     }
 
-    pub fn open_settings(self: &Rc<Self>, page: Option<i32>) {
+    pub fn open_settings(self: &Rc<Self>, page: Option<SettingsPage>) {
         let mut slot = self.settings_window.borrow_mut();
         if slot.is_none() {
             match settings_window::create(self) {
                 Ok(window) => {
-                    settings_window::show(&window, &self.settings.borrow(), self.history_length());
+                    settings_window::show(&window, &self.settings.borrow());
+                    choices::show_state(self, &window);
                     self.fill_news(&window);
-                    self.updates.show(&window);
+                    self.updates.show(&window.global());
                     self.show_shortcuts(&window);
-                    window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
                     *slot = Some(window);
                 }
                 Err(error) => eprintln!("cannot open the settings: {error}"),
@@ -779,7 +784,7 @@ impl Controller {
             return;
         }
         self.quiet.take();
-        self.open_settings(Some(settings_window::ABOUT_PAGE));
+        self.open_settings(Some(SettingsPage::About));
         // The open window keeps the list of all versions since the update.
         modules::report("remember the version", news::remember(folder, Version::current()));
     }
@@ -818,6 +823,79 @@ impl Controller {
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show_access(window);
         }
+        self.menu.refresh(self);
+    }
+
+    /// The menu has opened or closed, see [`Modules::set_menu`].
+    pub fn follow_menu(self: &Rc<Self>, menu: MenuView) {
+        if !self.demo {
+            self.modules.set_menu(menu);
+        }
+        if menu == MenuView::Closed {
+            // It may have waited for the end of this.
+            self.install_update();
+        }
+    }
+
+    /// Something that the modules know has changed, often several things at once.
+    fn follow_live(self: &Rc<Self>) {
+        let watched = self.menu.is_open() || self.settings_window.borrow().is_some();
+        if watched && !self.live.replace(true) {
+            later(&Rc::downgrade(self), |this| {
+                this.live.set(false);
+                this.menu.follow(this);
+                if let Some(window) = &*this.settings_window.borrow() {
+                    choices::show_state(this, window);
+                }
+            });
+        }
+    }
+
+    /// Whoever uses a function that is off wants it on.
+    pub fn switch_on(self: &Rc<Self>, function: fn(&mut Functions)) {
+        self.edit_settings(|settings| function(&mut settings.modules));
+    }
+
+    pub fn keep_awake(self: &Rc<Self>, on: bool) {
+        if on {
+            self.switch_on(|functions| functions.awake = true);
+        }
+        if on != self.modules.awake.is_on() {
+            self.modules.awake.toggle();
+        }
+    }
+
+    /// For one of the times on the home page.
+    pub fn start_awake(self: &Rc<Self>, choice: i32) {
+        self.switch_on(|functions| functions.awake = true);
+        self.panel.global::<Awake>().invoke_pick(choice);
+    }
+
+    /// Off, or on in the size they had before.
+    pub fn turn_notices(self: &Rc<Self>, on: bool) {
+        let before = self.settings.borrow().notices.size;
+        if on == (before != Size::Off) {
+            return;
+        }
+        if !on {
+            self.notice_size.set(before);
+        }
+        let size = if on { self.notice_size.get() } else { Size::Off };
+        self.edit_settings(|settings| settings.notices.size = size);
+    }
+
+    /// Opens the panel where this function is.
+    pub fn show_function(self: &Rc<Self>, function: SettingsPage) {
+        self.open_page(match function {
+            SettingsPage::Limits => PageKind::Limits,
+            SettingsPage::System => PageKind::System,
+            SettingsPage::Timer => PageKind::Timer,
+            SettingsPage::Clipboard => PageKind::Clipboard,
+            SettingsPage::Shelf => PageKind::Shelf,
+            SettingsPage::Notes => PageKind::Notes,
+            SettingsPage::Sound => PageKind::Sound,
+            _ => PageKind::Home,
+        });
     }
 
     pub fn updates(&self) -> &Updates {
@@ -833,7 +911,7 @@ impl Controller {
 
     fn show_updates(&self) {
         if let Some(window) = &*self.settings_window.borrow() {
-            self.updates.show(window);
+            self.updates.show(&window.global());
         }
         if let Some(tray) = &*self.tray.borrow() {
             tray.set_new_version(self.updates.version());
@@ -858,8 +936,12 @@ impl Controller {
     }
 
     fn show_shortcuts(&self, window: &SettingsWindow) {
-        let taken = (self.keys.is_panel_taken(), self.keys.is_wheel_taken());
-        settings_window::show_shortcuts(window, &self.settings.borrow(), taken);
+        choices::show_shortcuts(window, &self.settings.borrow(), self.taken_shortcuts());
+    }
+
+    /// Whether another application has the keys for the panel, and for the wheel.
+    pub fn taken_shortcuts(&self) -> (bool, bool) {
+        (self.keys.is_panel_taken(), self.keys.is_wheel_taken())
     }
 
     pub fn update_from_menu(self: &Rc<Self>) {
@@ -869,7 +951,7 @@ impl Controller {
             if !self.updates.has_news() {
                 self.updates.check();
             }
-            self.open_settings(Some(settings_window::GENERAL_PAGE));
+            self.open_settings(Some(SettingsPage::General));
         }
         self.follow_updates();
     }
@@ -944,12 +1026,11 @@ impl Controller {
             // Fails only when no event loop is running, and then there is nothing to stop.
             let _ = slint::quit_event_loop();
         });
-        let (weak, this) = (tray.as_weak(), Rc::downgrade(self));
+        let weak = tray.as_weak();
         self.modules.awake.on_change(move |on| {
             if let Some(tray) = weak.upgrade() {
                 tray.set_awake(on);
             }
-            with(&this, |this| this.menu.refresh(this));
         });
         tray.show()?;
         Ok(tray)
@@ -987,7 +1068,7 @@ impl Controller {
         }
     }
 
-    fn history_length(&self) -> usize {
+    pub fn history_length(&self) -> usize {
         if self.demo { 0 } else { self.modules.clips.count() }
     }
 
@@ -1011,10 +1092,11 @@ impl Controller {
             self.place_panel();
         }
         if let Some(window) = &*self.settings_window.borrow() {
-            settings_window::show(window, &settings, self.history_length());
+            settings_window::show(window, &settings);
+            choices::show_state(self, window);
             self.fill_news(window);
-            window.global::<SettingsOptions>().set_island_movable(self.rest.get_movable());
         }
+        self.menu.refresh(self);
     }
 
     fn apply_theme(&self) {

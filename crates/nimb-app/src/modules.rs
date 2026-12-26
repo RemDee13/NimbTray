@@ -26,7 +26,7 @@ use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
     Clips as ClipsPage, Controls, Countdown as CountdownPage, Island as IslandPage, LevelKind,
-    Limits as LimitsPage, Media, PageKind, Panel, Readouts, Rest, SoundOutput,
+    Limits as LimitsPage, Live, Media, PageKind, Panel, Readouts, Rest, SettingsPage, SoundOutput,
 };
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
@@ -59,6 +59,8 @@ const NEW_OUTPUT: Duration = Duration::from_millis(500);
 /// A key moves the brightness by a sixteenth at once. The light sensor needs longer for less.
 const JUMP: f32 = 0.03;
 const JUMP_TIME: Duration = Duration::from_millis(300);
+/// Lets the user see the check mark before the window gives the keyboard back.
+pub const COPIED_DELAY: Duration = Duration::from_millis(300);
 /// Offered when the time of a timer is up.
 const MORE_MINUTES: u32 = 5;
 
@@ -76,6 +78,15 @@ struct Sound {
     app: PathBuf,
     name: String,
     icon: Image,
+}
+
+/// What the menu under the icon shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum MenuView {
+    #[default]
+    Closed,
+    List,
+    Page(SettingsPage),
 }
 
 pub struct Modules {
@@ -97,6 +108,9 @@ pub struct Modules {
     power: RefCell<Option<PowerMonitor>>,
     readings: Readings,
     open: Cell<bool>,
+    /// The page with the clipboard history is in front in the panel.
+    shows_clips: Cell<bool>,
+    menu: Cell<MenuView>,
     ticks: Cell<u32>,
     refresh: Timer,
     alerts: Rc<Alerts>,
@@ -133,6 +147,8 @@ impl Modules {
             power: RefCell::default(),
             readings: Readings::new(panel),
             open: Cell::new(false),
+            shows_clips: Cell::new(false),
+            menu: Cell::default(),
             ticks: Cell::new(0),
             refresh: Timer::default(),
             alerts: Alerts::new(panel, limits.clone()),
@@ -140,8 +156,8 @@ impl Modules {
             usage: Usage::new(panel, folder.clone()),
             clips: Clips::new(panel, folder.clone(), board.clone()),
             shelf: Shelf::new(panel, folder.clone(), board),
-            notes: Notes::new(panel, folder),
-            awake: Awake::new(panel, rest),
+            notes: Notes::new(panel, folder.clone()),
+            awake: Awake::new(panel, rest, folder),
             countdown,
         });
         this.connect(panel);
@@ -205,6 +221,14 @@ impl Modules {
             {
                 // What has changed comes back as an event.
                 report("switch the sound output", audio.set_output(&DeviceId::new(id)));
+            }
+        });
+        let weak = Rc::downgrade(self);
+        controls.on_mute(move |muted| {
+            if let Some(this) = weak.upgrade()
+                && let Some(audio) = &*this.audio.borrow()
+            {
+                report("mute", audio.set_muted(muted));
             }
         });
         let weak = Rc::downgrade(self);
@@ -439,8 +463,36 @@ impl Modules {
         self.island.set_open(open);
         self.readings.set_open(open);
         self.follow_clock();
+        self.follow_windows();
+    }
+
+    /// The menu under the icon has opened, closed or changed its page.
+    pub fn set_menu(self: &Rc<Self>, menu: MenuView) {
+        let before = self.menu.replace(menu);
+        if before == menu {
+            return;
+        }
+        self.follow_windows();
+        self.countdown.set_watched(menu != MenuView::Closed);
+        if before == MenuView::Closed {
+            self.clips.check_access();
+        }
+        if menu == MenuView::Page(SettingsPage::Timer) {
+            self.countdown.hush();
+        }
+        self.show_clips();
+    }
+
+    /// The panel and the menu show the same, so one of them is enough.
+    fn follow_windows(&self) {
+        let open = self.open.get() || self.menu.get() != MenuView::Closed;
         self.limits.set_open(open);
         self.awake.set_open(open);
+    }
+
+    fn show_clips(&self) {
+        let in_menu = self.menu.get() == MenuView::Page(SettingsPage::Clipboard);
+        self.clips.set_shown(in_menu || self.shows_clips.get());
     }
 
     /// Fills the page that is in front, or empties all of them while the panel is away.
@@ -449,7 +501,8 @@ impl Modules {
         let page = panel.get_page();
         self.countdown.set_shown(visible && matches!(page, PageKind::Home | PageKind::Timer));
         self.usage.set_shown(visible && page == PageKind::Limits);
-        self.clips.set_shown(visible && page == PageKind::Clipboard);
+        self.shows_clips.set(visible && page == PageKind::Clipboard);
+        self.show_clips();
         self.shelf.set_shown(visible && page == PageKind::Shelf);
         self.notes.set_shown(visible && page == PageKind::Notes);
         if self.readings.set_shown(visible && page == PageKind::System) {
@@ -622,6 +675,7 @@ impl Modules {
                 if !controls.get_brightness_held() {
                     controls.set_brightness(level);
                 }
+                tell(&panel);
             });
         })
         .ok();
@@ -650,8 +704,11 @@ impl Modules {
         self.power.take();
         let controls = panel.global::<Controls>();
         controls.set_volume_available(false);
+        controls.set_mutes(false);
+        controls.set_muted(false);
         controls.set_brightness_available(false);
         controls.set_outputs(ModelRc::default());
+        tell(panel);
         panel.global::<Readouts>().set_battery("".into());
     }
 
@@ -736,8 +793,20 @@ fn show_position(panel: &Panel, state: &MediaState) {
 }
 
 fn show_output(panel: &Panel, output: Option<OutputDevice>) {
+    let controls = panel.global::<Controls>();
+    controls.set_headphones(output.as_ref().is_some_and(|output| is_worn(&output.name)));
     let id = output.map(|output| output.id.as_str().to_owned()).unwrap_or_default();
-    panel.global::<Controls>().set_output(id.into());
+    controls.set_output(id.into());
+    tell(panel);
+}
+
+/// The system has no word for headphones, only the name of the device. A miss costs nothing but
+/// the right picture.
+fn is_worn(name: &str) -> bool {
+    let name = name.to_lowercase();
+    ["headphone", "headset", "airpods", "earphone", "buds", "наушник", "гарнитура"]
+        .iter()
+        .any(|word| name.contains(word))
 }
 
 fn show_outputs(panel: &Panel, outputs: &[OutputDevice]) {
@@ -749,14 +818,18 @@ fn show_outputs(panel: &Panel, outputs: &[OutputDevice]) {
         })
         .collect();
     panel.global::<Controls>().set_outputs(ModelRc::from(&*shown));
+    tell(panel);
 }
 
 fn show_volume(panel: &Panel, level: Level) {
     let controls = panel.global::<Controls>();
     controls.set_volume_available(level.volume.is_some());
+    controls.set_mutes(level.muted.is_some());
+    controls.set_muted(level.muted == Some(true));
     if !controls.get_volume_held() {
         controls.set_volume(loudness(level));
     }
+    tell(panel);
 }
 
 fn loudness(level: Level) -> f32 {
@@ -816,6 +889,11 @@ fn clock(time: Duration) -> String {
     }
 }
 
+/// Something that the menu under the icon also shows is new in the panel.
+pub fn tell(panel: &Panel) {
+    panel.global::<Live>().invoke_changed();
+}
+
 /// One missing capability must not stop the others, so problems go to the log.
 pub fn report<T, E: Display>(action: &str, result: Result<T, E>) -> Option<T> {
     result.map_err(|error| eprintln!("cannot {action}: {error}")).ok()
@@ -836,6 +914,15 @@ mod tests {
         near(next_step(0.5, true, true), 0.515_625);
         near(next_step(1.0, true, false), 1.0);
         near(next_step(0.02, false, false), 0.0);
+    }
+
+    #[test]
+    fn headphones_are_known_by_their_name() {
+        for name in ["Ann's AirPods Pro", "External Headphones", "Внешние наушники", "Galaxy Buds2"]
+        {
+            assert!(is_worn(name), "{name}");
+        }
+        assert!(!is_worn("MacBook Air Speakers"));
     }
 
     #[test]

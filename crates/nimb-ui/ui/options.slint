@@ -1,0 +1,148 @@
+// What the settings window and the menu under the icon let the user choose.
+
+import { ThemeKind } from "theme.slint";
+import { GaugeKind } from "services.slint";
+import { SlotKind } from "island.slint";
+import { Icons } from "controls.slint";
+
+export enum StyleKind { island, hidden, wide }
+
+// The modules write what they know into the globals of the panel. This tells everybody who shows
+// the same somewhere else.
+export global Live {
+    callback changed();
+}
+
+// One version and what is new in it.
+export struct NewsPart {
+    version: string,
+    lines: [string],
+}
+
+export enum SettingsPage {
+    general, appearance, capsule, shortcuts, permissions,
+    awake, notices, timer, limits, sound, music, system, wheel, clipboard, shelf, notes,
+    about
+}
+
+// A page in the list on the left.
+export struct PageLink {
+    page: SettingsPage,
+    icon: string,
+    name: string,
+    // The names of what is on it, for the search.
+    words: string,
+    // A function that is switched off.
+    off: bool,
+    hidden: bool,
+}
+
+export global Options {
+    in property <int> language;
+    in property <bool> open-on-click;
+    in property <StyleKind> style;
+    // What the island shows on each side while nothing is going on.
+    in property <SlotKind> island-left: SlotKind.time;
+    in property <SlotKind> island-right: SlotKind.battery;
+    // Nothing, the time or the tokens of a question that AI works on.
+    in property <int> island-work: 1;
+    in property <bool> island-music: true;
+    in property <bool> island-levels: true;
+    // Whether this system lets the island take the place of its own display of the levels.
+    in property <bool> keys-available;
+    in property <bool> keys-allowed: true;
+    in property <bool> hide-system-levels: true;
+    // Only the system knows the answer, and it may ask the user to confirm it there.
+    in property <bool> login-available;
+    in property <bool> login;
+    in property <bool> login-blocked;
+    in property <bool> tray-available;
+    in property <bool> tray: true;
+    // Left, centre, right, or where the user has put it. A camera leaves no choice.
+    in property <bool> island-movable;
+    in property <int> island-spot: 1;
+    in property <bool> music: true;
+    in property <bool> controls: true;
+    in property <bool> system: true;
+    in property <bool> limits: true;
+    in property <bool> clipboard;
+    in property <bool> shelf: true;
+    in property <bool> notes: true;
+    in property <bool> music-unavailable;
+    in property <bool> clipboard-unavailable;
+    in property <bool> clipboard-allowed: true;
+    in property <bool> limits-used;
+    in property <GaugeKind> gauge;
+    in property <bool> usage: true;
+    in property <bool> claude: true;
+    in property <bool> chat-gpt: true;
+    in property <bool> gemini: true;
+    // Programs that the user chose instead of the usual places.
+    in-out property <string> claude-program;
+    in-out property <string> codex-program;
+    in-out property <string> antigravity-program;
+    // The clipboard history forgets after so many days.
+    in property <int> keep-for: 30;
+    in property <int> history-length;
+    in property <string> version;
+    in property <[NewsPart]> news;
+    callback donate();
+    callback pick-language(int);
+    callback pick-open-on-click(bool);
+    callback pick-style(StyleKind);
+    callback pick-theme(ThemeKind);
+    callback pick-island-left(SlotKind);
+    callback pick-island-right(SlotKind);
+    callback pick-island-work(int);
+    callback set-island-music(bool);
+    callback set-island-levels(bool);
+    callback set-hide-system-levels(bool);
+    callback allow-keys();
+    callback set-login(bool);
+    callback allow-login();
+    callback set-tray(bool);
+    callback pick-island-spot(int);
+    callback set-music(bool);
+    callback set-controls(bool);
+    callback set-system(bool);
+    callback set-limits(bool);
+    callback set-timer(bool);
+    callback set-limits-used(bool);
+    callback pick-gauge(GaugeKind);
+    callback set-usage(bool);
+    callback set-claude(bool);
+    callback set-chat-gpt(bool);
+    callback set-gemini(bool);
+    callback set-claude-program(string);
+    callback set-codex-program(string);
+    callback set-antigravity-program(string);
+    callback set-clipboard(bool);
+    callback set-shelf(bool);
+    callback set-notes(bool);
+    callback pick-keep-for(int);
+    callback clear-history();
+    // Opens the system settings on the right page.
+    callback allow-clipboard();
+    // Opens the panel on the page of a function.
+    callback show-function(SettingsPage);
+    // Ends the whole program.
+    callback quit();
+    // Whether the words contain what was typed, and the first page of which they do.
+    pure callback matches(string, string) -> bool;
+    pure callback find([PageLink], string) -> int;
+
+    public pure function slot-name(kind: SlotKind) -> string {
+        kind == SlotKind.time ? @tr("Time")
+            : kind == SlotKind.battery ? @tr("Battery")
+            : kind == SlotKind.network ? @tr("Network")
+            : kind == SlotKind.processor ? @tr("Processor")
+            : kind == SlotKind.memory ? @tr("Memory") : @tr("Nothing")
+    }
+    public pure function slot-sign(kind: SlotKind) -> string {
+        kind == SlotKind.time ? Icons.clock
+            : kind == SlotKind.battery ? Icons.battery
+            : kind == SlotKind.network ? Icons.down
+            : kind == SlotKind.processor ? Icons.chip
+            : kind == SlotKind.memory ? Icons.stick : Icons.cross
+    }
+}

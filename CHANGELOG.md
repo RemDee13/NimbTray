@@ -6,8 +6,10 @@ The app shows these lines under "About" and once after an update. The Russian te
 
 - A radial menu around the pointer: tap the trackpad of a Mac with four fingers, or set a shortcut
 - Emoji, quick texts, apps, web pages and shortcuts in it, all of your choice
-- A new menu under the icon in the menu bar of macOS
+- A new menu under the icon in the menu bar of macOS: every function with its state, and its settings one press away
+- A new settings window with one page per function and a search
 - Choose the sound output next to the volume
+- Keep awake goes on after an update or a restart, until you turn it off or its time is over
 - A shortcut for the panel
 - Type your own number wherever there were only ready ones
 

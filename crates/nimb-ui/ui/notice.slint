@@ -5,10 +5,10 @@
 
 import { Theme } from "theme.slint";
 import { AwakeMark } from "awake.slint";
-import { Amount, Icon, Icons, PressScope, Segments, Switch, TextButton } from "controls.slint";
+import { Icon, Icons, PressScope, TextButton } from "controls.slint";
+import { NoticeOptions, NoticeSource } from "notice-options.slint";
+import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title as PageTitle } from "rows.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
-
-export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app }
 
 export struct NoticeButton {
     label: string,
@@ -458,34 +458,6 @@ export component Banner inherits Window {
     }
 }
 
-// In the settings window.
-export global NoticeOptions {
-    // 0 full, 1 minimal, 2 off.
-    in property <int> size;
-    // 0 under the island, 1 in the middle of the screen.
-    in property <int> place;
-    // 0 from the island, 1 drop, 2 fade, 3 none.
-    in property <int> animation;
-    // Seconds. 0 means until it is pressed.
-    in property <int> stay: 5;
-    in property <bool> sound: true;
-    in property <bool> ai-finished: true;
-    in property <bool> limit-almost-used: true;
-    in property <bool> limit-reset: true;
-    in property <bool> timer: true;
-    in property <bool> keep-awake-ended: true;
-    in property <bool> battery-low: true;
-    in property <bool> battery-full;
-    in property <bool> battery: true;
-    callback pick-size(int);
-    callback pick-place(int);
-    callback pick-animation(int);
-    callback pick-stay(int);
-    callback set-sound(bool);
-    callback set-source(NoticeSource, bool);
-    callback preview();
-}
-
 // The upper part of a small desktop with a banner in it.
 component SizeTile inherits VerticalLayout {
     in property <string> label;
@@ -515,7 +487,7 @@ component SizeTile inherits VerticalLayout {
             background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
             Rectangle { y: 0; height: 5px; background: #0000004d; }
             Rectangle { y: 0; width: 24px; height: 5px; border-radius: 2.5px; background: #000000; }
-            if root.size < 2: Rectangle {
+            Rectangle {
                 y: root.middle ? (parent.height - self.height) * 0.5 : 8px;
                 width: root.size == 0 ? 54px : 38px;
                 height: root.size == 0 ? 14px : 9px;
@@ -540,65 +512,53 @@ component SizeTile inherits VerticalLayout {
     }
 }
 
-component Name inherits Text {
-    color: Theme.text;
-    font-size: 13px;
-    vertical-alignment: center;
-    horizontal-stretch: 1;
-    overflow: elide;
-    min-width: 0;
-}
-
-component SourceRow inherits HorizontalLayout {
-    in property <string> name;
-    in property <bool> checked;
+component SourceRow inherits SwitchRow {
     in property <NoticeSource> source;
-    height: 22px;
-    spacing: 10px;
-    // Two equal columns, whatever the names say.
-    preferred-width: 100px;
-    min-width: 0;
-    horizontal-stretch: 1;
-    Name { text: root.name; }
-    Switch { label: root.name; checked: root.checked; toggled(on) => { NoticeOptions.set-source(root.source, on); } }
+    toggled(on) => { NoticeOptions.set-source(root.source, on); }
 }
 
-export component NoticesPage inherits VerticalLayout {
-    alignment: start;
-    padding: 24px;
-    spacing: 11px;
+export component NoticeSettings inherits Sheet {
+    PageTitle { text: @tr("Notifications"); switchable: true; checked: NoticeOptions.size < 2; toggled(on) => { NoticeOptions.turn(on); } }
+    Section { text: @tr("Tell about"); }
+    Group {
+        SourceRow { first: true; icon: Icons.rays; title: @tr("AI is done"); source: NoticeSource.ai-finished; checked: NoticeOptions.ai-finished; }
+        SourceRow { icon: Icons.gauge; title: @tr("AI limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
+        SourceRow { icon: Icons.refresh; title: @tr("AI limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
+        SourceRow { icon: Icons.clock; title: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
+        SourceRow { icon: Icons.cup; title: @tr("Keep awake is over"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
+        if NoticeOptions.battery: SourceRow { icon: Icons.battery; title: @tr("Battery is low"); source: NoticeSource.battery-low; checked: NoticeOptions.battery-low; }
+        if NoticeOptions.battery: SourceRow { icon: Icons.bolt; title: @tr("Battery is full"); source: NoticeSource.battery-full; checked: NoticeOptions.battery-full; }
+    }
+    Section { text: @tr("Look and sound"); }
     HorizontalLayout {
         spacing: 10px;
         SizeTile { label: @tr("Full"); size: 0; }
         SizeTile { label: @tr("Minimal"); size: 1; }
-        SizeTile { label: @tr("Off"); size: 2; }
     }
-    if NoticeOptions.size < 2: VerticalLayout {
-        spacing: 8px;
-        HorizontalLayout {
-            spacing: 12px;
-            Name { text: @tr("Place"); }
-            Segments {
+    Rectangle { height: 10px; }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Place");
+            Choices {
                 options: [@tr("Under the island"), @tr("Middle of the screen")];
                 current: NoticeOptions.place;
                 picked(index) => { NoticeOptions.pick-place(index); }
             }
         }
-        HorizontalLayout {
-            spacing: 12px;
-            Name { text: @tr("Animation"); }
-            Segments {
+        Row {
+            title: @tr("Animation");
+            Choices {
                 options: [@tr("From the island"), @tr("Drop"), @tr("Fade"), @tr("None")];
                 current: NoticeOptions.animation;
                 picked(index) => { NoticeOptions.pick-animation(index); }
             }
         }
-        HorizontalLayout {
-            spacing: 12px;
-            Name { text: @tr("Stays"); }
-            Amount {
+        Row {
+            title: @tr("Stays");
+            Numbers {
                 label: @tr("Stays");
-                options: [@tr("{} s", 3), @tr("{} s", 5), @tr("{} s", 10), @tr("Until pressed")];
+                options: ["3", "5", "10", @tr("Until pressed")];
                 values: [3, 5, 10, 0];
                 unit: @tr("s");
                 value: NoticeOptions.stay;
@@ -606,43 +566,10 @@ export component NoticesPage inherits VerticalLayout {
                 picked(seconds) => { NoticeOptions.pick-stay(seconds); }
             }
         }
-        HorizontalLayout {
-            spacing: 12px;
-            height: 28px;
-            Name { text: @tr("Sound"); }
-            VerticalLayout {
-                alignment: center;
-                Switch { label: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
-            }
-        }
-        HorizontalLayout {
-            alignment: start;
-            TextButton { label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
-        }
-    }
-    if NoticeOptions.size < 2: Rectangle { height: 1px; background: Theme.hairline; }
-    if NoticeOptions.size < 2: VerticalLayout {
-        spacing: 9px;
-        HorizontalLayout {
-            spacing: 28px;
-            SourceRow { name: @tr("AI is done"); source: NoticeSource.ai-finished; checked: NoticeOptions.ai-finished; }
-            SourceRow { name: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
-        }
-        HorizontalLayout {
-            spacing: 28px;
-            SourceRow { name: @tr("AI limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
-            SourceRow { name: @tr("Keep awake"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
-        }
-        HorizontalLayout {
-            spacing: 28px;
-            SourceRow { name: @tr("AI limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
-            if NoticeOptions.battery: SourceRow { name: @tr("Battery is low"); source: NoticeSource.battery-low; checked: NoticeOptions.battery-low; }
-            if !NoticeOptions.battery: Rectangle { preferred-width: 100px; horizontal-stretch: 1; }
-        }
-        if NoticeOptions.battery: HorizontalLayout {
-            spacing: 28px;
-            Rectangle { preferred-width: 100px; horizontal-stretch: 1; }
-            SourceRow { name: @tr("Battery is full"); source: NoticeSource.battery-full; checked: NoticeOptions.battery-full; }
+        SwitchRow { title: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
+        Row {
+            title: @tr("Example");
+            TextButton { small: true; label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
         }
     }
 }

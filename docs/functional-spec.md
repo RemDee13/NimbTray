@@ -13,10 +13,21 @@ Behaviour, texts and layout here are our own, see the [rule about original work]
 
 ## What "simpler" means
 
-- One panel. No second menu with the same controls.
-- Each module works with its defaults. At most five options per module in settings.
+- One panel for looking and working, one small menu under the icon for how things are and for the choices of every day, one window for everything that can be set. See [three levels](#three-levels-of-control).
+- Each module works with its defaults. The settings of a module are on one page of its own.
+- Every switch leads to its details. A bare on and off is not a finished feature.
 - One way to do each thing, plus an optional shortcut and a place on the [radial menu](#radial-menu-01).
 - No mascots, icon pickers or decorative animation.
+
+## Three levels of control
+
+| Level | Where | What it is for |
+|---|---|---|
+| Row | Menu under the icon | How the function is right now, and one action beside it |
+| Page | The same menu, after a press on the row | The choices of every day |
+| Settings | Settings window, from the gear on that page | Everything that can be set |
+
+A choice is one value. Changed on one level, it is changed on all of them at once.
 
 ## AI plan limits (0.1)
 
@@ -32,7 +43,8 @@ Works on macOS. The Windows code is type-checked only.
 - Option: the display may turn off while the computer keeps running. Off by default.
 - Option: stop on a low battery, below 10%, 20%, 30% or a typed number, or never. 20% by default. It counts only without mains power. The row then says why it is off, and it cannot be turned on again until there is power or another level.
 - The end is a moment of the wall clock. If the computer slept past it, it is over when the computer wakes up.
-- It starts switched off after every launch. It ends when the app quits, even after a crash, because the system releases the request.
+- It goes on until it is turned off or its time is over, also after an update, a crash, "Quit" or a restart of the computer: the next launch continues it with the same end. While the app does not run, nothing holds the computer awake.
+- If the battery is too low at such a launch, it does not go on, and a notification says so.
 - The module can be switched off like any other. Then the row is gone and nothing is held.
 
 **Limit stated in the interface:** this prevents sleep from inactivity. On a computer with a battery the row and the settings say "Sleeps with the lid closed". The Sleep command and an empty battery also still work. Working with the lid closed needs administrator rights and a system-wide change, so it is a later idea with its own decision.
@@ -107,9 +119,49 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 ## Icon in the bar
 
 - An icon in the menu bar of macOS and in the notification area of Windows. On Windows a left click opens the panel at once, and a right click opens a menu of the system.
-- On macOS a press opens our own menu under the icon, in the look of the panel. At the top are two large switches, "Keep awake" and "Notifications", then "Open NimbTray" with its shortcut, "Radial menu" and the update, and at the bottom "Settings" and "Quit". Escape, a press outside or a second press on the icon closes it. Tab and Return work.
-- "Notifications" switches all of them off and brings back the size that was chosen before.
+- On macOS a press opens our own menu under the icon, in the look of the panel. Escape, a press outside or a second press on the icon closes it. Tab and Return work.
 - On by default, with a switch under "General". Linux: later, because it needs one more library.
+
+### Rows of the menu
+
+A press on a row opens its page. The control at its end acts at once and opens nothing. A line under the name says how things are, in orange while something runs or runs out.
+
+| Row | What the line says | Control |
+|---|---|---|
+| Keep awake | Off, until when and how long, until turned off, stopped by the battery | Switch, without an end |
+| Notifications | Shown, shown as one line, off | Switch. Brings back the size that was chosen before |
+| Timer | The next length, the time left, paused, the part of a pomodoro, time is up | Start, pause, and stop while it rings |
+| AI limits | What is left of the tightest limit of each service, what is wrong | A button while a service needs a sign-in. It copies the command |
+| Sound and brightness | The output and its volume, muted | None |
+| Capsule | What it shows while nothing goes on, or that another style is chosen | None |
+| Radial menu | How it opens and how many buttons it has, or that a permission is missing | Switch, or "Allow" |
+| Clipboard | How many entries there are, or that a permission is missing | Switch |
+
+- A new version stands above the rows with a button that installs it. Without one there is nothing about updates here. The check by hand is under "General".
+- "Settings" and "Quit" are at the lower edge.
+- A function that is off keeps its row, so it can be found and switched on. One that this system does not have has no row.
+- Opening the panel, opening the radial menu and looking for updates are not in the menu. The panel opens at the island and the wheel with its tap, so a row for them would only repeat that.
+
+### Pages of the menu
+
+Every page has a way back, its name and a gear that opens the settings of the same function. Escape goes back, and closes the menu from the list. A page that is higher than the display scrolls.
+
+- **Keep awake:** until when, a button that turns it off, 30 minutes, 1 hour, 2 hours or no end, a number of minutes and a time of day that are typed, whether the display may turn off, and the battery level that stops it.
+- **Notifications:** what to tell about, and the sound.
+- **Timer:** the three modes, the time in large digits, start, pause, one more minute, stop, 5, 15 or 25 minutes or a typed number, and the sound at the end.
+- **AI limits:** every service as on the page of the panel, what is left or what is used, and a refresh.
+- **Sound and brightness:** volume, mute, the outputs, brightness, the levels on the capsule and the display of the system.
+- **Capsule:** the capsule as it will look, what is on the left and on the right, AI tasks, music, the levels, and how the panel opens.
+- **Radial menu:** the wheel as it will look, quick texts, the tap with four fingers and the shortcut.
+- **Clipboard:** search, the latest entries, of which a press copies one, and how many days they stay.
+
+## Settings window
+
+- On the left a search field, "Program" and "Functions". A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
+- **Program:** General, Appearance, Capsule, Shortcuts, Permissions. **Functions:** Keep awake, Notifications, Timer, AI limits, Sound and brightness, Music, System, Radial menu, Clipboard, Shelf, Notes. At the bottom "About".
+- The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
+- "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
+- Beside ready numbers there is a field that says "own" until a number is typed.
 - Later: calendar, finished downloads, low battery in headphones and mice.
 
 ## Radial menu (0.1)
@@ -117,16 +169,16 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 Works on macOS. The Windows code is type-checked only.
 
 - Drops of glass in a circle around the pointer, with the name of the chosen one in the middle. The direction of the pointer chooses, so it does not have to reach the drop. A press runs it. The middle, a press outside or Escape closes the menu.
-- **Opens** with a tap of four fingers on the trackpad of a Mac, with a shortcut that the user sets, or from the menu of the icon. A second tap closes it. Fingers that move, stay longer than 0.35 s or do not come together within 0.15 s do nothing.
+- **Opens** with a tap of four fingers on the trackpad of a Mac, or with a shortcut that the user sets. A second tap closes it. Fingers that move, stay longer than 0.35 s or do not come together within 0.15 s do nothing.
 - **What it can hold,** up to ten things in any order: emoji, quick texts, the panel, AI limits, timer, clipboard, shelf, notes, keep awake, settings, any application or file, any web page and any shortcut. At first: emoji, quick texts, notes, timer, keep awake and the panel. A module that is off is left out.
 - **Emoji** opens the window of the system for them, in the application in front.
 - **Quick texts** turns the menu into a list. A press on a text types it into the application in front. Nothing goes through the clipboard. A line break is typed as Shift and Return, so that a messenger does not send the message.
-- Everything is set on the page "Radial menu" of the settings, which shows the menu as it will look.
+- Everything is set on the page "Radial menu" of the settings, which shows the menu as it will look. The quick texts are on its page in the menu of the icon too.
 - The tap, emoji, quick texts and shortcuts need the Accessibility permission on macOS.
 
 ## Shortcuts (0.1)
 
-- One shortcut for the panel and one for the radial menu, both empty at first. A press on the field records the next keys. Escape leaves it as it was, and the cross removes the shortcut.
+- One shortcut for the panel and one for the radial menu, both empty at first, on the page "Shortcuts" of the settings. A press on the field records the next keys. Escape leaves it as it was, and the cross removes the shortcut.
 - A shortcut needs Control, Option or Command, or has to be a function key. If another application holds the keys, the row says so.
 
 ## Start with the system (0.1)

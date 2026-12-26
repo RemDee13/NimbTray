@@ -1,5 +1,5 @@
-//! The offer to delete the clipboard history after it was switched off, the donation button, and
-//! numbers, texts and keys that the user types.
+//! The offer to delete the clipboard history, the donation button, the search, and numbers, texts and
+//! keys that the user types.
 #![allow(clippy::unwrap_used)]
 
 use std::{
@@ -8,7 +8,8 @@ use std::{
 };
 
 use nimb_ui::{
-    AwakeOptions, NoticeOptions, Options, Settings, ShortcutOf, Shortcuts, Theme, WheelOptions,
+    AwakeOptions, NoticeOptions, Options, Settings, SettingsPage, ShortcutOf, Shortcuts, Theme,
+    WheelOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, PlatformError, SharedString, VecModel,
@@ -18,14 +19,10 @@ use slint::{
     },
 };
 
-const MODULES_PAGE: i32 = 2;
-const CLIPBOARD_PAGE: i32 = 4;
-const ABOUT_PAGE: i32 = 6;
-const AWAKE_PAGE: i32 = 7;
-const NOTICES_PAGE: i32 = 10;
-const WHEEL_PAGE: i32 = 11;
 /// The size in settings.slint.
-const SIZE: (f32, f32) = (640.0, 576.0);
+const SIZE: (f32, f32) = (760.0, 660.0);
+/// Where the list of pages ends and the page begins.
+const SIDE: i32 = 206;
 
 thread_local! {
     static WINDOW: RefCell<Option<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(None) };
@@ -42,13 +39,13 @@ impl Platform for TestPlatform {
 }
 
 #[test]
-fn a_history_that_is_off_is_deleted_only_after_a_second_press() {
+fn the_history_is_deleted_only_after_a_second_press() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let settings = Settings::new().unwrap();
     WINDOW.take().unwrap().set_size(LogicalSize::new(SIZE.0, SIZE.1));
     settings.show().unwrap();
     settings.global::<Theme>().set_reduce_motion(true);
-    settings.set_page(MODULES_PAGE);
+    settings.set_page(SettingsPage::Clipboard);
     let options = settings.global::<Options>();
     let deleted = Rc::new(Cell::new(0));
     options.on_clear_history({
@@ -67,16 +64,14 @@ fn a_history_that_is_off_is_deleted_only_after_a_second_press() {
         }
         nimb_ui::settle(settings.window());
     };
-    // The offer is the first thing in its row. Its button ends before `RIGHT`, whatever its label.
-    const LEFT: i32 = 184 + 24;
-    const RIGHT: i32 = LEFT + 190;
-    let ask = |y: i32| press((LEFT + 20) as f32, y as f32);
+    // The offer is at the right end of its row, and the answers are at the left end.
+    const RIGHT: i32 = SIZE.0 as i32 - 50;
+    let ask = |y: i32| press(RIGHT as f32, y as f32);
     // Asks in every place from top to bottom, and tries every answer from left to right.
     let find = || {
         (0..SIZE.1 as i32).step_by(10).find_map(|y| {
             ask(y);
-            let answers = (RIGHT..616).step_by(10);
-            let delete = answers.into_iter().find(|x| {
+            let delete = (SIDE + 20..SIDE + 200).step_by(10).find(|x| {
                 press(*x as f32, y as f32);
                 deleted.take() > 0
             });
@@ -90,24 +85,22 @@ fn a_history_that_is_off_is_deleted_only_after_a_second_press() {
     };
     for language in ["", "ru", "xx"] {
         slint::select_bundled_translation(language).unwrap();
-        set(true, 3);
-        assert_eq!(find(), None, "{language}: the history is in use");
-        set(false, 0);
+        set(true, 0);
         assert_eq!(find(), None, "{language}: nothing is stored");
         set(false, 3);
+        find().expect("a history that is off cannot be deleted");
+        set(true, 3);
         let (delete, y) = find().expect("the history cannot be deleted");
 
         // A double click on the offer, wherever its button was hit.
         ask(y);
-        for x in (LEFT..RIGHT).step_by(5) {
+        for x in (RIGHT - 60..RIGHT + 20).step_by(5) {
             press(x as f32, y as f32);
         }
         assert_eq!(deleted.get(), 0, "{language}: a double click deletes the history");
-        let needed = settings.get_content_min_height();
-        assert!(needed <= SIZE.1, "{language}: the question needs {needed} of {}", SIZE.1);
 
         // From the right, the other answer comes first and takes the question away.
-        for x in (delete..616).rev().step_by(5) {
+        for x in (delete..RIGHT).rev().step_by(5) {
             press(x as f32, y as f32);
         }
         assert_eq!(deleted.get(), 0, "{language}: the history cannot be kept");
@@ -123,7 +116,7 @@ fn the_donation_button_is_large_and_near_the_top() {
     let settings = Settings::new().unwrap();
     WINDOW.take().unwrap().set_size(LogicalSize::new(SIZE.0, SIZE.1));
     settings.show().unwrap();
-    settings.set_page(ABOUT_PAGE);
+    settings.set_page(SettingsPage::About);
     nimb_ui::settle(settings.window());
     let pressed = Rc::new(Cell::new(0));
     settings.global::<Options>().on_donate({
@@ -142,11 +135,11 @@ fn the_donation_button_is_large_and_near_the_top() {
         }
         pressed.take() == 1
     };
-    let middle = 184 + (640 - 184) / 2;
+    let middle = SIDE + (SIZE.0 as i32 - SIDE) / 2;
     let rows: Vec<i32> = (0..SIZE.1 as i32).step_by(4).filter(|y| answers(middle, *y)).collect();
     assert!((12..=16).contains(&rows.len()), "{rows:?}");
     assert!(rows[0] < 100, "{rows:?}");
-    let columns = (184..640).step_by(4).filter(|x| answers(*x, rows[6])).count();
+    let columns = (SIDE..SIZE.0 as i32).step_by(4).filter(|x| answers(*x, rows[6])).count();
     assert!(columns * 4 > 380, "{columns}");
 }
 
@@ -156,7 +149,7 @@ struct Hands {
 }
 
 impl Hands {
-    fn new(page: i32) -> Self {
+    fn new(page: SettingsPage) -> Self {
         slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
         let settings = Settings::new().unwrap();
         WINDOW.take().unwrap().set_size(LogicalSize::new(SIZE.0, SIZE.1));
@@ -199,7 +192,8 @@ impl Hands {
     /// The first place from the top left where a press and `write` have an effect.
     fn find(&self, works: impl Fn() -> bool) -> (i32, i32) {
         let places = (40..SIZE.1 as i32).step_by(12);
-        let mut places = places.flat_map(|y| (200..632).step_by(16).map(move |x| (x, y)));
+        let mut places =
+            places.flat_map(|y| (SIDE + 14..SIZE.0 as i32 - 8).step_by(16).map(move |x| (x, y)));
         places
             .find(|place| {
                 self.press(*place);
@@ -241,7 +235,7 @@ fn check_field(hands: &Hands, picked: &Cell<i32>, maximum: i32, patient: bool) {
 
 #[test]
 fn a_typed_number_of_days_counts_only_at_the_end() {
-    let hands = Hands::new(CLIPBOARD_PAGE);
+    let hands = Hands::new(SettingsPage::Clipboard);
     let picked = Rc::new(Cell::new(30));
     hands.settings.global::<Options>().on_pick_keep_for({
         let (picked, settings) = (picked.clone(), hands.settings.as_weak());
@@ -255,7 +249,7 @@ fn a_typed_number_of_days_counts_only_at_the_end() {
 
 #[test]
 fn a_battery_level_can_be_typed() {
-    let hands = Hands::new(AWAKE_PAGE);
+    let hands = Hands::new(SettingsPage::Awake);
     let picked = Rc::new(Cell::new(20));
     let options = hands.settings.global::<AwakeOptions>();
     options.set_battery(true);
@@ -272,7 +266,7 @@ fn a_battery_level_can_be_typed() {
 
 #[test]
 fn the_seconds_of_a_notification_can_be_typed() {
-    let hands = Hands::new(NOTICES_PAGE);
+    let hands = Hands::new(SettingsPage::Notices);
     let picked = Rc::new(Cell::new(5));
     hands.settings.global::<NoticeOptions>().on_pick_stay({
         let (picked, settings) = (picked.clone(), hands.settings.as_weak());
@@ -286,7 +280,7 @@ fn the_seconds_of_a_notification_can_be_typed() {
 
 #[test]
 fn quick_texts_are_typed_and_shortcuts_recorded() {
-    let hands = Hands::new(WHEEL_PAGE);
+    let hands = Hands::new(SettingsPage::Wheel);
     let settings = &hands.settings;
     let options = settings.global::<WheelOptions>();
     options.set_full(true);
@@ -313,4 +307,32 @@ fn quick_texts_are_typed_and_shortcuts_recorded() {
     let (index, text) = texts.take().remove(0);
     assert_eq!(index, 0);
     assert!(text.len() == "On my way".len() + 1 && text.contains('!'), "{text}");
+}
+
+#[test]
+fn the_search_finds_a_page_by_what_is_on_it() {
+    let hands = Hands::new(SettingsPage::General);
+    let settings = &hands.settings;
+    nimb_ui::connect_search(&settings.global::<Options>());
+    settings.global::<WheelOptions>().set_available(true);
+    slint::select_bundled_translation("ru").unwrap();
+    nimb_ui::settle(settings.window());
+    let search = (SIDE / 2, 22);
+    for (text, page) in [
+        ("буф", SettingsPage::Clipboard),
+        ("ЭМОДЗИ", SettingsPage::Wheel),
+        ("автомат", SettingsPage::General),
+        ("кофе", SettingsPage::About),
+    ] {
+        settings.set_page(SettingsPage::Shelf);
+        hands.press(search);
+        hands.write(text);
+        hands.key(Key::Return);
+        assert_eq!(settings.get_page(), page, "{text}");
+        settings.set_query("".into());
+    }
+    hands.press(search);
+    hands.write("щщщ");
+    hands.key(Key::Return);
+    assert_eq!(settings.get_page(), SettingsPage::About, "nothing is found, nothing happens");
 }

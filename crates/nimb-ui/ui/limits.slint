@@ -199,7 +199,7 @@ component WindowRing inherits WindowFace {
     }
 }
 
-component Service inherits VerticalLayout {
+export component Service inherits VerticalLayout {
     in property <ServiceCard> card;
     in property <bool> copied;
     callback copy-command();

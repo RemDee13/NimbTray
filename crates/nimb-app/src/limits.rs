@@ -17,11 +17,12 @@ use nimb_limits::{
     Ask, Forecast, Limits as Reader, Options, Problem, Reading, Service, Source, Status, Window,
 };
 use nimb_ui::{
-    LimitWindow, Limits as Page, LimitsProblem, Panel, ServiceBrief, ServiceCard, ServiceKind,
+    LimitWindow, Limits as Page, LimitsLine, LimitsProblem, Panel, ServiceBrief, ServiceCard,
+    ServiceKind,
 };
-use slint::{ComponentHandle, ModelRc, Timer, TimerMode};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode};
 
-use crate::modules::report;
+use crate::modules::{report, tell};
 
 /// A program of up to 200 MB is not started more often than this while the panel is closed.
 const AFTER_WORK: Duration = Duration::from_secs(15 * 60);
@@ -32,6 +33,8 @@ const REFRESH: Duration = Duration::from_secs(30);
 /// The home page has no room for the age of a reading, so older ones are left out there.
 const BRIEF_FOR: Duration = Duration::from_secs(60 * 60);
 const COPIED_FOR: Duration = Duration::from_millis(1200);
+/// From here on a limit runs out. The notification about it comes at the same moment.
+const URGENT: f32 = 0.9;
 
 pub struct Limits {
     panel: slint::Weak<Panel>,
@@ -88,7 +91,9 @@ impl Limits {
     }
 
     pub fn set_open(self: &Rc<Self>, open: bool) {
-        self.open.set(open);
+        if self.open.replace(open) == open {
+            return;
+        }
         if open {
             self.show();
         }
@@ -165,10 +170,12 @@ impl Limits {
         }
         let Some(panel) = self.panel.upgrade() else { return };
         panel.global::<Page>().set_copied(index);
+        tell(&panel);
         let weak = self.panel.clone();
         self.copied.start(TimerMode::SingleShot, COPIED_FOR, move || {
             if let Some(panel) = weak.upgrade() {
                 panel.global::<Page>().set_copied(-1);
+                tell(&panel);
             }
         });
     }
@@ -232,6 +239,61 @@ fn show(panel: &Panel, statuses: &[Status]) {
     page.set_cards(ModelRc::from(&*cards));
     page.set_briefs(ModelRc::from(&*briefs));
     page.invoke_updated();
+    tell(panel);
+}
+
+/// The row in the menu under the icon. `percent` writes a used share as the user wants to see it.
+///
+/// A limit that runs out stands alone. A service with a problem is named only when there is nothing
+/// to tell about the others, because somebody who never signs in to it would see nothing else.
+pub fn line(
+    cards: &[ServiceCard],
+    briefs: &[ServiceBrief],
+    percent: impl Fn(f32) -> SharedString,
+) -> LimitsLine {
+    let text = |brief: &ServiceBrief| format!("{} {}", name(brief.kind), percent(brief.used));
+    let empty = LimitsLine { reset: -1, ..LimitsLine::default() };
+    let urgent = briefs.iter().filter(|brief| brief.used >= URGENT);
+    if let Some(brief) = urgent.max_by(|a, b| a.used.total_cmp(&b.used)) {
+        let card = cards.iter().find(|card| card.kind == brief.kind);
+        let windows = card.into_iter().flat_map(|card| card.windows.iter());
+        let tightest = windows.filter(|window| window.current);
+        let tightest = tightest.max_by(|a, b| a.used.total_cmp(&b.used));
+        let reset = tightest.map_or(-1, |window| window.reset);
+        return LimitsLine { text: text(brief).into(), urgent: true, reset, ..empty };
+    }
+    if !briefs.is_empty() {
+        let text = briefs.iter().map(text).collect::<Vec<_>>().join(", ");
+        return LimitsLine { text: text.into(), ..empty };
+    }
+    let reads = |card: &ServiceCard| card.busy && card.problem == LimitsProblem::None;
+    // What the user can change comes first.
+    let problem = [
+        LimitsProblem::SignedOut,
+        LimitsProblem::TooOld,
+        LimitsProblem::Failed,
+        LimitsProblem::NotInstalled,
+    ]
+    .into_iter()
+    .find_map(|problem| cards.iter().position(|card| card.problem == problem));
+    match problem.filter(|_| !cards.iter().any(reads)) {
+        Some(index) => LimitsLine {
+            problem: cards[index].problem,
+            kind: cards[index].kind,
+            card: index.try_into().unwrap_or_default(),
+            ..empty
+        },
+        // An old answer without a problem is being replaced right now.
+        None => LimitsLine { busy: !cards.is_empty(), ..empty },
+    }
+}
+
+fn name(kind: ServiceKind) -> &'static str {
+    match kind {
+        ServiceKind::Claude => "Claude",
+        ServiceKind::ChatGpt => "ChatGPT",
+        ServiceKind::Gemini => "Gemini",
+    }
 }
 
 fn card(status: &Status, now: SystemTime) -> ServiceCard {
@@ -322,8 +384,6 @@ fn minutes(time: Duration) -> i32 {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use slint::Model;
-
     use super::*;
 
     const HOUR: Duration = Duration::from_secs(3600);
@@ -380,6 +440,35 @@ mod tests {
             brief(&status(vec![window(10.0, 5, 2), over, window(45.0, 168, 20)], None), now());
         let brief = brief.unwrap();
         assert!((brief.used - 0.45).abs() < 0.001 && !brief.warning);
+    }
+
+    #[test]
+    fn the_row_names_what_runs_out_or_everything() {
+        let percent = |used: f32| slint::format!("{}%", ((1.0 - used) * 100.0).round());
+        let brief = |kind, used| ServiceBrief { kind, used, warning: false };
+        let line = |cards: &[ServiceCard], briefs: &[ServiceBrief]| line(cards, briefs, percent);
+        let window = |used, reset| LimitWindow { used, reset, current: true, ..Default::default() };
+        let old = LimitWindow { used: 1.0, reset: 5, current: false, ..Default::default() };
+        let card = |kind, problem| ServiceCard { kind, problem, ..ServiceCard::default() };
+        let full = ServiceCard {
+            windows: ModelRc::from([window(0.3, 10), window(0.92, 40), old]),
+            ..card(ServiceKind::Claude, LimitsProblem::None)
+        };
+        let (claude, gpt) = (brief(ServiceKind::Claude, 0.38), brief(ServiceKind::ChatGpt, 0.12));
+        let calm = line(&[], &[claude.clone(), gpt.clone()]);
+        assert_eq!((calm.text.as_str(), calm.urgent), ("Claude 62%, ChatGPT 88%", false));
+        let tight = line(&[full], &[brief(ServiceKind::Claude, 0.92), gpt.clone()]);
+        assert_eq!((tight.text.as_str(), tight.urgent, tight.reset), ("Claude 8%", true, 40));
+
+        let missing = card(ServiceKind::Claude, LimitsProblem::NotInstalled);
+        let out = card(ServiceKind::ChatGpt, LimitsProblem::SignedOut);
+        let known = line(&[missing.clone(), out.clone()], &[brief(ServiceKind::Gemini, 0.5)]);
+        assert_eq!((known.text.as_str(), known.problem), ("Gemini 50%", LimitsProblem::None));
+        let wrong = line(&[missing.clone(), out.clone()], &[]);
+        assert_eq!((wrong.problem, wrong.card), (LimitsProblem::SignedOut, 1));
+        let reading = ServiceCard { busy: true, ..card(ServiceKind::Gemini, LimitsProblem::None) };
+        assert!(line(&[missing, out, reading], &[]).busy, "the answer may still come");
+        assert!(!line(&[], &[]).busy, "every service is off");
     }
 
     #[test]

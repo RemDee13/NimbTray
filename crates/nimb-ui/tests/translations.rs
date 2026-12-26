@@ -23,8 +23,10 @@ fn all_texts_are_translated() {
     let mut used = BTreeSet::new();
     for file in fs::read_dir(root.join("ui")).unwrap() {
         let source = fs::read_to_string(file.unwrap().path()).unwrap();
-        // The same text can have a shorter translation where there is little room.
-        used.extend(quoted(&source.replace("@tr(\"short\" => \"", "@tr(\""), "@tr(\""));
+        // The same text can have another translation where there is little room, or in a row that
+        // says how something is.
+        let source = source.replace("@tr(\"short\" => \"", "@tr(\"");
+        used.extend(quoted(&source.replace("@tr(\"state\" => \"", "@tr(\""), "@tr(\""));
     }
     assert!(used.len() > 40, "the texts were not found: {used:?}");
     for language in ["ru", "xx"] {

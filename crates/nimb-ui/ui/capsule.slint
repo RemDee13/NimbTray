@@ -1,0 +1,140 @@
+// How the capsule at rest looks, and what can be on its sides. For the settings and for the menu.
+
+import { Theme } from "theme.slint";
+import { Icon, PressScope } from "controls.slint";
+import { Slot, SlotKind, SlotView } from "island.slint";
+import { Options } from "options.slint";
+import { Choices, Row, SwitchRow } from "rows.slint";
+
+component SlotChoice inherits Rectangle {
+    in property <SlotKind> kind;
+    in property <bool> selected;
+    callback picked();
+    private property <string> label: Options.slot-name(root.kind);
+    height: 28px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.selected ? Theme.light : transparent;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 8px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                width: 16px;
+                height: 16px;
+                tone: root.selected ? Theme.on-light : Theme.muted;
+                commands: Options.slot-sign(root.kind);
+            }
+        }
+        Text {
+            text: root.label;
+            color: root.selected ? Theme.on-light : Theme.text;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+export component SlotChoices inherits VerticalLayout {
+    in property <SlotKind> current;
+    in property <int> columns: 1;
+    callback picked(SlotKind);
+    private property <[SlotKind]> kinds: [SlotKind.nothing, SlotKind.time, SlotKind.battery, SlotKind.network, SlotKind.processor, SlotKind.memory];
+    Rectangle {
+        height: ceil(root.kinds.length / root.columns) * 30px - 2px;
+        min-width: 0;
+        for kind[index] in root.kinds: SlotChoice {
+            x: mod(index, root.columns) * (parent.width + 4px) / root.columns;
+            y: floor(index / root.columns) * 30px;
+            width: (parent.width + 4px) / root.columns - 4px;
+            kind: kind;
+            selected: root.current == kind;
+            picked => { root.picked(kind); }
+        }
+    }
+}
+
+// The island as it will look, with sample values.
+component SampleIsland inherits Rectangle {
+    in property <Slot> left;
+    in property <Slot> right;
+    // Something is going on, so there is a sign on one side and its value on the other.
+    in property <bool> active;
+    width: 2 * max(first.preferred-width, second.preferred-width) + 84px;
+    height: 30px;
+    background: #000000;
+    border-radius: 15px;
+    animate width { duration: Theme.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    first := SlotView { x: 12px; width: self.preferred-width; height: 100%; slot: root.left; value: !root.active; trailing: false; }
+    second := SlotView {
+        x: parent.width - self.width - 12px;
+        width: self.preferred-width;
+        height: 100%;
+        slot: root.right;
+        sign: !root.active;
+    }
+}
+
+export component IslandPreview inherits Rectangle {
+    // Room for one of the two.
+    in property <bool> narrow;
+    pure function sample(kind: SlotKind) -> Slot {
+        { kind: kind, seconds: kind == SlotKind.time ? 1122 : -1,
+            amount: kind == SlotKind.network ? 1240000 : kind == SlotKind.battery ? 0.82 : kind == SlotKind.memory ? 0.61 : 0.14 }
+    }
+    private property <Slot> task: { kind: SlotKind.task, seconds: Options.island-work == 1 ? 1633 : -1, amount: 12300 };
+    private property <Slot> music: { kind: SlotKind.music, seconds: -1, amount: -1 };
+    height: 64px;
+    border-radius: 12px;
+    clip: true;
+    background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
+    Rectangle { y: 0; height: 22px; background: #0000004d; }
+    HorizontalLayout {
+        y: 0;
+        height: 30px;
+        alignment: space-around;
+        if !root.narrow && Options.island-work > 0: SampleIsland { active: true; left: root.task; right: root.task; }
+        if !root.narrow && Options.island-work == 0 && Options.island-music: SampleIsland { active: true; left: root.music; right: root.music; }
+        SampleIsland { left: root.sample(Options.island-left); right: root.sample(Options.island-right); }
+    }
+}
+
+// What takes the place of the values while it goes on.
+export component CapsuleEvents inherits VerticalLayout {
+    in property <bool> tight;
+    Row {
+        first: true;
+        tight: root.tight;
+        title: @tr("AI tasks");
+        Choices {
+            options: [@tr("Off"), @tr("Time"), @tr("Tokens")];
+            current: Options.island-work;
+            picked(index) => { Options.pick-island-work(index); }
+        }
+    }
+    SwitchRow {
+        tight: root.tight;
+        title: @tr("Music");
+        checked: Options.island-music;
+        toggled(on) => { Options.set-island-music(on); }
+    }
+    SwitchRow {
+        tight: root.tight;
+        title: @tr("Volume and brightness");
+        checked: Options.island-levels;
+        toggled(on) => { Options.set-island-levels(on); }
+    }
+}

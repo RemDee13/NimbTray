@@ -1,112 +1,18 @@
+// The settings window: a list of pages on the left and one of them on the right.
+
 import { Theme, ThemeKind } from "theme.slint";
-import { AwakePage } from "awake.slint";
-import { CountdownOptions, CountdownPage } from "countdown.slint";
-import { NoticesPage } from "notice.slint";
-import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
-import { Slot, SlotKind, SlotView } from "island.slint";
-import { Amount, Heading, Icon, Icons, Line, ModuleRow, Page, Paragraph, PressScope, Segments, Switch, TextButton, Thumb } from "controls.slint";
+import { AwakeOptions, AwakeSettings } from "awake.slint";
+import { CountdownOptions, CountdownSettings } from "countdown.slint";
+import { NoticeSettings } from "notice.slint";
+import { NoticeOptions } from "notice-options.slint";
+import { CapsuleEvents, IslandPreview, SlotChoices } from "capsule.slint";
+import { Heading, Icon, IconButton, Icons, Line, PressScope, Switch, TextButton, Thumb } from "controls.slint";
+import { ClipboardSettings, LimitsSettings, MusicSettings, NotesSettings, ShelfSettings, SoundSettings, SystemSettings } from "function-pages.slint";
+import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
+import { Choices, Group, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
-import { WheelOptions, WheelPage } from "wheel-options.slint";
+import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { Updates, UpdateState } from "updates.slint";
-
-export enum StyleKind { island, hidden, wide }
-
-// One version and what is new in it.
-export struct NewsPart {
-    version: string,
-    lines: [string],
-}
-
-export global Options {
-    in property <int> language;
-    in property <bool> open-on-click;
-    in property <StyleKind> style;
-    // What the island shows on each side while nothing is going on.
-    in property <SlotKind> island-left: SlotKind.time;
-    in property <SlotKind> island-right: SlotKind.battery;
-    // Nothing, the time or the tokens of a question that AI works on.
-    in property <int> island-work: 1;
-    in property <bool> island-music: true;
-    in property <bool> island-levels: true;
-    // Whether this system lets the island take the place of its own display of the levels.
-    in property <bool> keys-available;
-    in property <bool> keys-allowed: true;
-    in property <bool> hide-system-levels: true;
-    // Only the system knows the answer, and it may ask the user to confirm it there.
-    in property <bool> login-available;
-    in property <bool> login;
-    in property <bool> login-blocked;
-    in property <bool> tray-available;
-    in property <bool> tray: true;
-    // Left, centre, right, or where the user has put it. A camera leaves no choice.
-    in property <bool> island-movable;
-    in property <int> island-spot: 1;
-    in property <bool> music: true;
-    in property <bool> controls: true;
-    in property <bool> system: true;
-    in property <bool> limits: true;
-    in property <bool> clipboard;
-    in property <bool> shelf: true;
-    in property <bool> notes: true;
-    in property <bool> awake: true;
-    in property <bool> music-unavailable;
-    in property <bool> clipboard-unavailable;
-    in property <bool> awake-unavailable;
-    in property <bool> clipboard-allowed: true;
-    in property <bool> limits-used;
-    in property <GaugeKind> gauge;
-    in property <bool> usage: true;
-    in property <bool> claude: true;
-    in property <bool> chat-gpt: true;
-    in property <bool> gemini: true;
-    // Programs that the user chose instead of the usual places.
-    in-out property <string> claude-program;
-    in-out property <string> codex-program;
-    in-out property <string> antigravity-program;
-    // The clipboard history forgets after so many days.
-    in property <int> keep-for: 30;
-    in property <int> history-length;
-    in property <string> version;
-    in property <[NewsPart]> news;
-    callback donate();
-    callback pick-language(int);
-    callback pick-open-on-click(bool);
-    callback pick-style(StyleKind);
-    callback pick-theme(ThemeKind);
-    callback pick-island-left(SlotKind);
-    callback pick-island-right(SlotKind);
-    callback pick-island-work(int);
-    callback set-island-music(bool);
-    callback set-island-levels(bool);
-    callback set-hide-system-levels(bool);
-    callback allow-keys();
-    callback set-login(bool);
-    callback allow-login();
-    callback set-tray(bool);
-    callback pick-island-spot(int);
-    callback set-music(bool);
-    callback set-controls(bool);
-    callback set-system(bool);
-    callback set-limits(bool);
-    callback set-limits-used(bool);
-    callback pick-gauge(GaugeKind);
-    callback set-usage(bool);
-    callback set-claude(bool);
-    callback set-chat-gpt(bool);
-    callback set-gemini(bool);
-    callback set-claude-program(string);
-    callback set-codex-program(string);
-    callback set-antigravity-program(string);
-    callback set-clipboard(bool);
-    callback set-shelf(bool);
-    callback set-notes(bool);
-    callback set-awake(bool);
-    callback pick-keep-for(int);
-    callback clear-history();
-    // Opens the system settings on the right page.
-    callback allow-clipboard();
-    callback quit();
-}
 
 // A small desktop with the panel below its top edge.
 component Scene inherits Rectangle {
@@ -185,118 +91,87 @@ component Tile inherits VerticalLayout {
     }
 }
 
-component PageButton inherits Rectangle {
-    in property <string> label;
-    in property <bool> selected;
-    callback picked();
-    height: 30px;
-    border-radius: 8px;
-    border-width: scope.has-focus ? 2px : 0px;
-    border-color: Theme.accent;
-    background: root.selected ? Theme.light : transparent;
-    accessible-role: tab;
-    accessible-label: root.label;
-    accessible-action-default => { root.picked(); }
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 8px;
-        Text {
-            text: root.label;
-            color: root.selected ? Theme.on-light : Theme.muted;
-            font-size: 13px;
-            font-weight: 500;
-            vertical-alignment: center;
-            overflow: elide;
-            min-width: 0;
-        }
-    }
-    scope := PressScope { pressed => { root.picked(); } }
-}
-
 // What is known about a new version, and the one step that comes next.
-component UpdateRow inherits HorizontalLayout {
+component UpdateRow inherits Row {
     private property <bool> available: Updates.state == UpdateState.available;
     private property <bool> failed: Updates.state == UpdateState.no-answer || Updates.state == UpdateState.not-verified || Updates.state == UpdateState.not-installed;
-    spacing: 16px;
-    VerticalLayout {
-        horizontal-stretch: 1;
-        alignment: center;
-        spacing: 2px;
-        Text {
-            text: root.available ? @tr("New version {}", Updates.version)
-                : Updates.state == UpdateState.checking ? @tr("Checking…")
-                : Updates.state == UpdateState.installing ? @tr("Installing {}…", Updates.version)
-                : Updates.state == UpdateState.no-answer ? @tr("No answer from GitHub")
-                : Updates.state == UpdateState.not-verified ? @tr("The update is not genuine")
-                : Updates.state == UpdateState.not-installed ? @tr("Could not be installed")
-                : Updates.state == UpdateState.newest ? @tr("NimbTray {} is the newest version", Options.version)
-                : @tr("Version {}", Options.version);
-            color: root.available ? Theme.text : Theme.muted;
-            font-size: 13px;
-            font-weight: root.available ? 500 : 400;
-            wrap: word-wrap;
+    title: root.available ? @tr("New version {}", Updates.version)
+        : Updates.state == UpdateState.checking ? @tr("Checking…")
+        : Updates.state == UpdateState.installing ? @tr("Installing {}…", Updates.version)
+        : Updates.state == UpdateState.no-answer ? @tr("No answer from GitHub")
+        : Updates.state == UpdateState.not-verified ? @tr("The update is not genuine")
+        : Updates.state == UpdateState.not-installed ? @tr("Could not be installed")
+        : Updates.state == UpdateState.newest ? @tr("NimbTray {} is the newest version", Options.version)
+        : @tr("Version {}", Options.version);
+    note: root.available ? Updates.command : "";
+    if root.available && Updates.replaceable: TextButton { small: true; label: @tr("Install"); prominent: true; clicked => { Updates.install(); } }
+    if root.available && Updates.command != "": TextButton { small: true; label: @tr("Copy"); prominent: true; clicked => { Updates.copy-command(); } }
+    if root.failed || (root.available && !Updates.replaceable && Updates.command == ""): TextButton { small: true; label: @tr("Open page"); prominent: root.available; clicked => { Updates.open-page(); } }
+    if Updates.state == UpdateState.idle || Updates.state == UpdateState.newest: TextButton { small: true; label: @tr("Check now"); clicked => { Updates.check(); } }
+}
+
+component GeneralPage inherits Sheet {
+    Title { text: @tr("General"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Open the panel");
+            Choices {
+                options: [@tr("On hover"), @tr("On click")];
+                current: Options.open-on-click ? 1 : 0;
+                picked(index) => { Options.pick-open-on-click(index == 1); }
+            }
         }
-        if root.available && Updates.command != "": Text { text: Updates.command; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+        Row {
+            title: @tr("Language");
+            Choices {
+                options: [@tr("Same as system"), "English", "Русский"];
+                current: Options.language;
+                picked(index) => { Options.pick-language(index); }
+            }
+        }
     }
-    VerticalLayout {
-        alignment: center;
-        if root.available && Updates.replaceable: TextButton { label: @tr("Install"); prominent: true; clicked => { Updates.install(); } }
-        if root.available && Updates.command != "": TextButton { label: @tr("Copy"); prominent: true; clicked => { Updates.copy-command(); } }
-        if root.failed || (root.available && !Updates.replaceable && Updates.command == ""): TextButton { label: @tr("Open page"); prominent: root.available; clicked => { Updates.open-page(); } }
-        if Updates.state == UpdateState.idle || Updates.state == UpdateState.newest: TextButton { label: @tr("Check now"); clicked => { Updates.check(); } }
+    if Options.login-available || Options.tray-available: Rectangle { height: 12px; }
+    if Options.login-available || Options.tray-available: Group {
+        if Options.login-available: Row {
+            first: true;
+            title: @tr("Start with the system");
+            if !Options.login-blocked: Switch { label: @tr("Start with the system"); checked: Options.login; toggled(on) => { Options.set-login(on); } }
+            if Options.login-blocked: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-login(); } }
+        }
+        if Options.tray-available: SwitchRow {
+            first: !Options.login-available;
+            title: Platform.os == OperatingSystemType.macos ? @tr("Icon in the menu bar") : @tr("Icon in the notification area");
+            checked: Options.tray;
+            toggled(on) => { Options.set-tray(on); }
+        }
+    }
+    Section { text: @tr("Updates"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Check for updates");
+            checked: Updates.enabled;
+            toggled(on) => { Updates.set-enabled(on); }
+        }
+        if Updates.replaceable: SwitchRow {
+            title: @tr("Update automatically");
+            checked: Updates.automatic;
+            toggled(on) => { Updates.set-automatic(on); }
+        }
+        UpdateRow { }
+    }
+    Rectangle { height: 14px; }
+    HorizontalLayout {
+        alignment: end;
+        // The only way out while the icon in the bar is off.
+        TextButton { small: true; label: @tr("Quit NimbTray"); clicked => { Options.quit(); } }
     }
 }
 
-component GeneralPage inherits Page {
-    Heading { text: @tr("Open the panel"); }
-    HorizontalLayout {
-        alignment: start;
-        Segments {
-            options: [@tr("On hover"), @tr("On click")];
-            current: Options.open-on-click ? 1 : 0;
-            picked(index) => { Options.pick-open-on-click(index == 1); }
-        }
-    }
-    if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.panel; }
-    Rectangle { height: 8px; }
-    Heading { text: @tr("Language"); }
-    HorizontalLayout {
-        alignment: start;
-        Segments {
-            options: [@tr("Same as system"), "English", "Русский"];
-            current: Options.language;
-            picked(index) => { Options.pick-language(index); }
-        }
-    }
-    if Options.login-available || Options.tray-available: Rectangle { height: 8px; }
-    if Options.login-available: ModuleRow {
-        title: @tr("Start with the system");
-        checked: Options.login;
-        blocked: Options.login-blocked;
-        toggled(on) => { Options.set-login(on); }
-        allow => { Options.allow-login(); }
-    }
-    if Options.tray-available: ModuleRow {
-        title: Platform.os == OperatingSystemType.macos ? @tr("Icon in the menu bar") : @tr("Icon in the notification area");
-        checked: Options.tray;
-        toggled(on) => { Options.set-tray(on); }
-    }
-    Rectangle { height: 8px; }
-    ModuleRow {
-        title: @tr("Check for updates");
-        checked: Updates.enabled;
-        toggled(on) => { Updates.set-enabled(on); }
-    }
-    if Updates.replaceable: ModuleRow {
-        title: @tr("Update automatically");
-        checked: Updates.automatic;
-        toggled(on) => { Updates.set-automatic(on); }
-    }
-    UpdateRow { }
-}
-
-component AppearancePage inherits Page {
-    Heading { text: @tr("Theme"); }
+component AppearancePage inherits Sheet {
+    Title { text: @tr("Appearance"); }
+    Section { text: @tr("Theme"); }
     HorizontalLayout {
         spacing: 10px;
         Tile {
@@ -324,8 +199,7 @@ component AppearancePage inherits Page {
             picked => { Options.pick-theme(ThemeKind.paper); }
         }
     }
-    Rectangle { height: 8px; }
-    Heading { text: @tr("Panel style"); }
+    Section { text: @tr("Panel style"); }
     HorizontalLayout {
         spacing: 10px;
         Tile {
@@ -349,592 +223,93 @@ component AppearancePage inherits Page {
     }
 }
 
-// Asks before it deletes. The answers are on the other side, so a double click deletes nothing.
-component ClearHistory inherits VerticalLayout {
-    private property <bool> confirming;
-    if !root.confirming: HorizontalLayout {
-        alignment: start;
-        TextButton { label: @tr("Clear the history"); clicked => { root.confirming = true; } }
-    }
-    if root.confirming: HorizontalLayout {
-        spacing: 16px;
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            Paragraph { text: @tr("This deletes every entry, pinned ones too. It cannot be undone."); }
-        }
-        VerticalLayout {
-            alignment: center;
-            HorizontalLayout {
-                spacing: 8px;
-                TextButton {
-                    label: @tr("Delete");
-                    clicked => {
-                        root.confirming = false;
-                        Options.clear-history();
-                    }
-                }
-                TextButton { label: @tr("Keep"); clicked => { root.confirming = false; } }
-            }
+component CapsulePage inherits Sheet {
+    Title { text: @tr("Capsule"); }
+    if Options.style != StyleKind.island: Group {
+        Row {
+            first: true;
+            title: @tr("Only in the Island style");
+            TextButton { small: true; prominent: true; label: @tr("Turn on"); clicked => { Options.pick-style(StyleKind.island); } }
         }
     }
-}
-
-component SlotChoice inherits Rectangle {
-    in property <SlotKind> kind;
-    in property <bool> selected;
-    callback picked();
-    private property <string> label:
-        root.kind == SlotKind.time ? @tr("Time")
-        : root.kind == SlotKind.battery ? @tr("Battery")
-        : root.kind == SlotKind.network ? @tr("Network")
-        : root.kind == SlotKind.processor ? @tr("Processor")
-        : root.kind == SlotKind.memory ? @tr("Memory") : @tr("Nothing");
-    height: 28px;
-    border-radius: 8px;
-    border-width: scope.has-focus ? 2px : 0px;
-    border-color: Theme.accent;
-    background: root.selected ? Theme.light : transparent;
-    accessible-role: radio-button;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.selected;
-    accessible-action-default => { root.picked(); }
-    HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 8px;
-        spacing: 9px;
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                width: 16px;
-                height: 16px;
-                tone: root.selected ? Theme.on-light : Theme.muted;
-                commands: root.kind == SlotKind.time ? Icons.clock
-                    : root.kind == SlotKind.battery ? Icons.battery
-                    : root.kind == SlotKind.network ? Icons.down
-                    : root.kind == SlotKind.processor ? Icons.chip
-                    : root.kind == SlotKind.memory ? Icons.stick : Icons.cross;
-            }
-        }
-        Text {
-            text: root.label;
-            color: root.selected ? Theme.on-light : Theme.text;
-            font-size: 13px;
-            font-weight: 500;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-            overflow: elide;
-            min-width: 0;
-        }
-    }
-    scope := PressScope { pressed => { root.picked(); } }
-}
-
-component SlotChoices inherits VerticalLayout {
-    in property <string> title;
-    in property <SlotKind> current;
-    callback picked(SlotKind);
-    horizontal-stretch: 1;
-    preferred-width: 0;
-    min-width: 0;
-    spacing: 2px;
-    Heading { text: root.title; }
-    Rectangle { height: 4px; }
-    for kind in [SlotKind.nothing, SlotKind.time, SlotKind.battery, SlotKind.network, SlotKind.processor, SlotKind.memory]: SlotChoice {
-        kind: kind;
-        selected: root.current == kind;
-        picked => { root.picked(kind); }
-    }
-}
-
-// The island as it will look, with sample values.
-component SampleIsland inherits Rectangle {
-    in property <Slot> left;
-    in property <Slot> right;
-    // Something is going on, so there is a sign on one side and its value on the other.
-    in property <bool> active;
-    width: 2 * max(first.preferred-width, second.preferred-width) + 84px;
-    height: 30px;
-    background: #000000;
-    border-radius: 15px;
-    animate width { duration: Theme.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-    first := SlotView { x: 12px; width: self.preferred-width; height: 100%; slot: root.left; value: !root.active; trailing: false; }
-    second := SlotView {
-        x: parent.width - self.width - 12px;
-        width: self.preferred-width;
-        height: 100%;
-        slot: root.right;
-        sign: !root.active;
-    }
-}
-
-component IslandPreview inherits Rectangle {
-    pure function sample(kind: SlotKind) -> Slot {
-        { kind: kind, seconds: kind == SlotKind.time ? 1122 : -1,
-            amount: kind == SlotKind.network ? 1240000 : kind == SlotKind.battery ? 0.82 : kind == SlotKind.memory ? 0.61 : 0.14 }
-    }
-    private property <Slot> task: { kind: SlotKind.task, seconds: Options.island-work == 1 ? 1633 : -1, amount: 12300 };
-    private property <Slot> music: { kind: SlotKind.music, seconds: -1, amount: -1 };
-    height: 64px;
-    border-radius: 12px;
-    clip: true;
-    background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
-    Rectangle { y: 0; height: 22px; background: #0000004d; }
-    HorizontalLayout {
-        y: 0;
-        height: 30px;
-        alignment: space-around;
-        if Options.island-work > 0: SampleIsland { active: true; left: root.task; right: root.task; }
-        if Options.island-work == 0 && Options.island-music: SampleIsland { active: true; left: root.music; right: root.music; }
-        SampleIsland { left: root.sample(Options.island-left); right: root.sample(Options.island-right); }
-    }
-}
-
-component IslandPage inherits Page {
+    if Options.style != StyleKind.island: Rectangle { height: 12px; }
     IslandPreview { }
     HorizontalLayout {
-        spacing: 16px;
-        Text {
-            text: @tr("AI tasks");
-            color: Theme.text;
-            font-size: 13px;
-            font-weight: 500;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-            overflow: elide;
+        spacing: 12px;
+        for left in [true, false]: VerticalLayout {
+            preferred-width: 0;
             min-width: 0;
-        }
-        Segments {
-            options: [@tr("Off"), @tr("Time"), @tr("Tokens")];
-            current: Options.island-work;
-            picked(index) => { Options.pick-island-work(index); }
+            horizontal-stretch: 1;
+            Section { text: left ? @tr("On the left") : @tr("On the right"); }
+            Group {
+                VerticalLayout {
+                    padding: 3px;
+                    padding-left: -8px;
+                    padding-right: -8px;
+                    SlotChoices {
+                        current: left ? Options.island-left : Options.island-right;
+                        picked(kind) => {
+                            if (left) {
+                                Options.pick-island-left(kind);
+                            } else {
+                                Options.pick-island-right(kind);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-    if Options.island-movable: VerticalLayout {
-        spacing: 6px;
-        HorizontalLayout {
-            spacing: 16px;
-            Text {
-                text: @tr("Place");
-                color: Theme.text;
-                font-size: 13px;
-                font-weight: 500;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-                overflow: elide;
-                min-width: 0;
-            }
-            Segments {
+    Section { text: @tr("What goes on"); }
+    Group { CapsuleEvents { } }
+    if Options.island-movable: Rectangle { height: 12px; }
+    if Options.island-movable: Group {
+        Row {
+            first: true;
+            title: @tr("Place");
+            note: Options.island-spot == 3 ? @tr("Hold the capsule for 2 seconds, then drag it") : "";
+            Choices {
                 options: [@tr("Left"), @tr("Centre"), @tr("Right"), @tr("Free")];
                 current: Options.island-spot;
                 picked(index) => { Options.pick-island-spot(index); }
             }
         }
-        if Options.island-spot == 3: Paragraph { text: @tr("Hold the capsule for 2 seconds, then drag it"); }
-    }
-    ModuleRow {
-        title: @tr("Music");
-        checked: Options.island-music;
-        toggled(on) => { Options.set-island-music(on); }
-    }
-    ModuleRow {
-        title: @tr("Volume and brightness keys");
-        checked: Options.island-levels;
-        toggled(on) => { Options.set-island-levels(on); }
-    }
-    if Options.keys-available && Options.island-levels: ModuleRow {
-        title: @tr("Hide the display of the system");
-        checked: Options.hide-system-levels;
-        blocked: Options.hide-system-levels && !Options.keys-allowed;
-        toggled(on) => { Options.set-hide-system-levels(on); }
-        allow => { Options.allow-keys(); }
-    }
-    HorizontalLayout {
-        spacing: 20px;
-        SlotChoices {
-            title: @tr("On the left");
-            current: Options.island-left;
-            picked(kind) => { Options.pick-island-left(kind); }
-        }
-        SlotChoices {
-            title: @tr("On the right");
-            current: Options.island-right;
-            picked(kind) => { Options.pick-island-right(kind); }
-        }
-    }
-    if Options.style != StyleKind.island: Paragraph { text: @tr("Only in the Island style"); }
-}
-
-component ModulesPage inherits Page {
-    ModuleRow {
-        title: @tr("Music");
-        description: Options.music-unavailable ? @tr("Not available on this system") : @tr("Current track and playback buttons");
-        checked: Options.music;
-        toggled(on) => { Options.set-music(on); }
-    }
-    ModuleRow {
-        title: @tr("Sound, brightness and battery");
-        description: @tr("Volume and screen levels, battery charge");
-        checked: Options.controls;
-        toggled(on) => { Options.set-controls(on); }
-    }
-    ModuleRow {
-        title: @tr("System");
-        description: @tr("Processor, memory, disk, network, temperatures");
-        checked: Options.system;
-        toggled(on) => { Options.set-system(on); }
-    }
-    ModuleRow {
-        title: @tr("AI limits");
-        description: @tr("What is left of your Claude, ChatGPT and Gemini plans");
-        checked: Options.limits;
-        toggled(on) => { Options.set-limits(on); }
-    }
-    ModuleRow {
-        title: @tr("Keep awake");
-        description: Options.awake-unavailable ? @tr("Not available on this system") : @tr("For a chosen time or until turned off");
-        checked: Options.awake;
-        toggled(on) => { Options.set-awake(on); }
-    }
-    ModuleRow {
-        title: @tr("Timer");
-        checked: CountdownOptions.enabled;
-        toggled(on) => { CountdownOptions.set-enabled(on); }
-    }
-    if WheelOptions.available: ModuleRow {
-        title: @tr("Radial menu");
-        description: @tr("Emoji, quick texts and tools around the pointer");
-        checked: WheelOptions.enabled;
-        toggled(on) => { WheelOptions.set-enabled(on); }
-    }
-    ModuleRow {
-        title: @tr("Clipboard history");
-        description: Options.clipboard-unavailable ? @tr("Not available on this system")
-            : @tr("Keeps what you copy. The system may ask for permission to read the clipboard");
-        checked: Options.clipboard;
-        toggled(on) => { Options.set-clipboard(on); }
-    }
-    // Switching the history off keeps what is stored, so this offers to delete it.
-    if !Options.clipboard && Options.history-length > 0: ClearHistory { }
-    if Options.clipboard && !Options.clipboard-allowed: HorizontalLayout {
-        alignment: start;
-        TextButton { label: @tr("Allow reading the clipboard"); prominent: true; clicked => { Options.allow-clipboard(); } }
-    }
-    ModuleRow {
-        title: @tr("Shelf");
-        description: @tr("Files, links and texts to pick up later");
-        checked: Options.shelf;
-        toggled(on) => { Options.set-shelf(on); }
-    }
-    ModuleRow {
-        title: @tr("Notes");
-        description: @tr("Short texts, saved as you type");
-        checked: Options.notes;
-        toggled(on) => { Options.set-notes(on); }
-    }
-    Text {
-        text: @tr("A module that is off uses no resources.");
-        color: Theme.muted;
-        font-size: 12px;
-        wrap: word-wrap;
     }
 }
 
-component ProgramField inherits Rectangle {
-    in property <string> label;
-    in-out property <string> path;
-    callback changed-path(string);
-    height: 30px;
-    Rectangle {
-        y: parent.height - 1px;
-        height: 1px;
-        background: field.has-focus ? Theme.text : Theme.hairline;
-    }
-    if field.text == "": Text {
-        x: 0;
-        width: root.width;
-        text: @tr("Path, if it is not found");
-        color: Theme.muted;
-        font-size: 12px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-    Rectangle {
-        clip: true;
-        field := Line {
-            x: 0;
-            width: 100%;
-            height: 100%;
-            text <=> root.path;
-            accessible-role: text-input;
-            accessible-label: root.label;
-            // Not on every key, because each change starts a new reading.
-            accepted => { root.changed-path(self.text); }
-            changed has-focus => {
-                if (!self.has-focus) {
-                    root.changed-path(self.text);
-                }
-            }
-        }
+component ShortcutsPage inherits Sheet {
+    Title { text: @tr("Shortcuts"); note: @tr("Work in every application"); }
+    Group {
+        ShortcutRow { first: true; icon: Icons.panel; title: @tr("Panel"); of: ShortcutOf.panel; }
+        if WheelOptions.available: ShortcutRow { icon: Icons.wheel; title: @tr("Radial menu"); of: ShortcutOf.wheel; }
     }
 }
 
-// Decides whether a service is shown at all. The whole tile is the switch.
-component ServiceTile inherits Rectangle {
-    in property <ServiceKind> kind;
-    in property <bool> checked;
-    callback toggled(bool);
-    height: 44px;
-    // Equal widths, whatever the names say.
-    preferred-width: 80px;
-    min-width: 0;
-    horizontal-stretch: 1;
-    border-radius: 8px;
-    border-width: scope.has-focus ? 2px : 0px;
-    border-color: Theme.accent;
-    background: root.checked ? Theme.light : Theme.trough;
-    animate background { duration: 140ms; }
-    accessible-role: switch;
-    accessible-label: Services.name(root.kind);
-    accessible-checkable: true;
-    accessible-checked: root.checked;
-    accessible-action-default => { root.toggled(!root.checked); }
-    HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 12px;
-        spacing: 8px;
-        Text {
-            text: Services.name(root.kind);
-            color: root.checked ? Theme.on-light : Theme.muted;
-            font-size: 14px;
-            font-weight: 600;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-            overflow: elide;
-            min-width: 0;
-        }
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                commands: root.checked ? Icons.check : Icons.plus;
-                tone: root.checked ? Theme.on-light : Theme.muted;
-                width: 16px;
-                height: 16px;
-            }
-        }
-    }
-    scope := PressScope { pressed => { root.toggled(!root.checked); } }
-}
-
-// A way to draw the limits, shown by itself.
-component GaugeTile inherits Rectangle {
-    in property <GaugeKind> kind;
-    in property <string> name;
-    private property <bool> chosen: Options.gauge == root.kind;
-    private property <color> tone: root.chosen ? Theme.on-light : Theme.muted;
-    height: 56px;
-    // Equal widths, whatever the names say.
-    preferred-width: 80px;
-    min-width: 0;
-    horizontal-stretch: 1;
-    border-radius: 8px;
-    border-width: scope.has-focus ? 2px : 0px;
-    border-color: Theme.accent;
-    background: root.chosen ? Theme.light : Theme.trough;
-    animate background { duration: 140ms; }
-    accessible-role: radio-button;
-    accessible-label: root.name;
-    accessible-checkable: true;
-    accessible-checked: root.chosen;
-    accessible-action-default => { Options.pick-gauge(root.kind); }
-    if root.kind == GaugeKind.rings: Ring {
-        x: 14px;
-        y: 7px;
-        size: 22px;
-        stroke: 3px;
-        share: 0.7;
-        tint: root.tone;
-        rest: root.tone.with-alpha(0.25);
-    }
-    if root.kind != GaugeKind.rings: Gauge {
-        x: 14px;
-        y: 12px;
-        width: root.width - 28px;
-        kind: root.kind;
-        share: 0.7;
-        mark: 0.45;
-        tint: root.tone;
-        rest: root.tone.with-alpha(0.25);
-        mark-tint: root.tone;
-    }
-    Text {
-        x: 14px;
-        y: 33px;
-        width: root.width - 28px;
-        text: root.name;
-        color: root.tone;
-        font-size: 13px;
-        font-weight: 500;
-        overflow: elide;
-    }
-    scope := PressScope { pressed => { Options.pick-gauge(root.kind); } }
-}
-
-// The tool that answers for a service.
-component ProgramRow inherits HorizontalLayout {
-    in property <ServiceKind> kind;
-    in-out property <string> path;
-    callback changed-path(string);
-    spacing: 12px;
-    Text {
-        width: 96px;
-        text: Services.tool(root.kind);
-        color: Theme.muted;
-        font-size: 13px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-    ProgramField {
-        label: Services.tool(root.kind);
-        path <=> root.path;
-        changed-path(path) => { root.changed-path(path); }
-    }
-}
-
-component LimitsPage inherits Page {
-    spacing: 10px;
-    Heading { text: @tr("Show"); }
-    HorizontalLayout {
-        spacing: 8px;
-        ServiceTile { kind: ServiceKind.claude; checked: Options.claude; toggled(on) => { Options.set-claude(on); } }
-        ServiceTile { kind: ServiceKind.chat-gpt; checked: Options.chat-gpt; toggled(on) => { Options.set-chat-gpt(on); } }
-        ServiceTile { kind: ServiceKind.gemini; checked: Options.gemini; toggled(on) => { Options.set-gemini(on); } }
-    }
-    Rectangle { height: 2px; }
-    ModuleRow {
-        title: @tr("Usage");
-        description: @tr("From the logs of Claude Code and Codex");
-        checked: Options.usage;
-        toggled(on) => { Options.set-usage(on); }
-    }
-    Rectangle { height: 2px; }
-    Heading { text: @tr("Gauges"); }
-    HorizontalLayout {
-        spacing: 8px;
-        GaugeTile { kind: GaugeKind.divisions; name: @tr("Divisions"); }
-        GaugeTile { kind: GaugeKind.line; name: @tr("Line"); }
-        GaugeTile { kind: GaugeKind.rings; name: @tr("Circles"); }
-    }
-    HorizontalLayout {
-        spacing: 12px;
-        Text {
-            text: @tr("Numbers show");
-            color: Theme.text;
-            font-size: 13px;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-            overflow: elide;
-            min-width: 0;
-        }
-        Segments {
-            options: [@tr("What is left"), @tr("What is used")];
-            current: Options.limits-used ? 1 : 0;
-            picked(index) => { Options.set-limits-used(index == 1); }
-        }
-    }
-    if Options.limits && (Options.claude || Options.chat-gpt || Options.gemini): VerticalLayout {
-        padding-top: 6px;
-        spacing: 8px;
-        Heading { text: @tr("Programs"); }
-        if Options.claude: ProgramRow {
-            kind: ServiceKind.claude;
-            path <=> Options.claude-program;
-            changed-path(path) => { Options.set-claude-program(path); }
-        }
-        if Options.chat-gpt: ProgramRow {
-            kind: ServiceKind.chat-gpt;
-            path <=> Options.codex-program;
-            changed-path(path) => { Options.set-codex-program(path); }
-        }
-        if Options.gemini: ProgramRow {
-            kind: ServiceKind.gemini;
-            path <=> Options.antigravity-program;
-            changed-path(path) => { Options.set-antigravity-program(path); }
-        }
-    }
-}
-
-component ClipboardPage inherits Page {
-    Heading { text: @tr("Privacy"); }
-    Paragraph {
-        text: @tr("The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept.");
-    }
-    if !Options.clipboard: Paragraph { text: @tr("The history is off now. You can turn it on under Modules."); }
-    Rectangle { height: 8px; }
-    Heading { text: @tr("Forget entries after"); }
-    HorizontalLayout {
-        alignment: start;
-        Amount {
-            label: @tr("Forget entries after");
-            options: [@tr("1 day"), @tr("7 days"), @tr("30 days")];
-            values: [1, 7, 30];
-            unit: @tr("days");
-            value: Options.keep-for;
-            maximum: 365;
-            // The history forgets at once.
-            patient: true;
-            picked(days) => { Options.pick-keep-for(days); }
-        }
-    }
-    Paragraph { text: @tr("Pinned entries stay until you delete them."); }
-    Rectangle { height: 8px; }
-    Heading { text: @tr("Stored entries: {}", Options.history-length); }
-    ClearHistory { }
-}
-
-component PermissionRow inherits HorizontalLayout {
-    in property <string> title;
-    in property <string> description;
+component PermissionRow inherits Row {
     in property <bool> allowed;
     callback allow();
-    spacing: 16px;
-    VerticalLayout {
-        horizontal-stretch: 1;
-        alignment: center;
-        spacing: 2px;
-        Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 500; }
-        Paragraph { text: root.description; }
-    }
-    VerticalLayout {
-        alignment: center;
-        if root.allowed: HorizontalLayout {
-            spacing: 6px;
-            VerticalLayout {
-                alignment: center;
-                Icon { commands: Icons.check; width: 16px; height: 16px; }
-            }
-            Text { text: @tr("Allowed"); color: Theme.text; font-size: 13px; vertical-alignment: center; }
-        }
-        if !root.allowed: TextButton { label: @tr("Allow"); prominent: true; clicked => { root.allow(); } }
-    }
+    if root.allowed: Icon { commands: Icons.check; width: 16px; height: 16px; }
+    if root.allowed: Text { text: @tr("Allowed"); color: Theme.text; font-size: 13px; vertical-alignment: center; }
+    if !root.allowed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { root.allow(); } }
 }
 
-component PermissionsPage inherits Page {
-    PermissionRow {
-        title: @tr("Reading the clipboard");
-        description: @tr("Needed for the clipboard history. Nothing is read while the history is off.");
-        allowed: Options.clipboard-allowed;
-        allow => { Options.allow-clipboard(); }
+component PermissionsPage inherits Sheet {
+    Title { text: @tr("Permissions"); }
+    Group {
+        PermissionRow {
+            first: true;
+            title: @tr("Reading the clipboard");
+            note: @tr("Clipboard history");
+            allowed: Options.clipboard-allowed;
+            allow => { Options.allow-clipboard(); }
+        }
+        if Options.keys-available: PermissionRow {
+            title: @tr("Accessibility");
+            note: @tr("Volume and brightness keys, four fingers, emoji, quick texts");
+            allowed: Options.keys-allowed;
+            allow => { Options.allow-keys(); }
+        }
     }
-    if Options.keys-available: PermissionRow {
-        title: @tr("Volume and brightness keys");
-        description: @tr("Accessibility. Hides the display of the system.");
-        allowed: Options.keys-allowed;
-        allow => { Options.allow-keys(); }
-    }
-    Rectangle { height: 8px; }
-    Paragraph { text: @tr("The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."); }
 }
 
 // Has the colours of the donation page in every theme.
@@ -961,7 +336,8 @@ component CoffeeButton inherits Rectangle {
     scope := PressScope { pressed => { root.clicked(); } }
 }
 
-component AboutPage inherits Page {
+component AboutPage inherits Sheet {
+    spacing: 12px;
     HorizontalLayout {
         alignment: space-between;
         Text { text: "NimbTray"; color: Theme.text; font-size: 22px; font-weight: 600; }
@@ -986,49 +362,249 @@ component AboutPage inherits Page {
     }
 }
 
+component SideItem inherits Rectangle {
+    in property <PageLink> link;
+    in property <bool> selected;
+    callback picked();
+    private property <color> tone: root.selected ? Theme.on-light : Theme.text;
+    height: 28px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.selected ? Theme.light : scope.hovered ? Theme.trough : transparent;
+    accessible-role: tab;
+    accessible-label: root.link.name;
+    accessible-action-default => { root.picked(); }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.link.icon; tone: root.selected ? Theme.on-light : Theme.muted; width: 16px; height: 16px; }
+        }
+        Text {
+            text: root.link.name;
+            color: root.tone;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+        if root.link.off: Text { text: @tr("off"); color: root.selected ? Theme.on-light : Theme.muted; font-size: 11px; vertical-alignment: center; }
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+component SideGroup inherits VerticalLayout {
+    in property <string> title;
+    in property <[PageLink]> links;
+    in property <string> query;
+    in property <SettingsPage> current;
+    callback picked(SettingsPage);
+    private property <bool> any: root.query == "" || Options.find(root.links, root.query) >= 0;
+    spacing: 1px;
+    if root.title != "" && root.any: Rectangle {
+        height: 30px;
+        Text {
+            x: 9px;
+            y: parent.height - self.height - 5px;
+            width: parent.width - 18px;
+            text: root.title;
+            color: Theme.muted;
+            font-size: 11.5px;
+            overflow: elide;
+        }
+    }
+    for link in root.links: entry := Rectangle {
+        private property <bool> shown: !link.hidden && (root.query == "" || Options.matches(link.name + " " + link.words, root.query));
+        visible: self.shown;
+        height: self.shown ? 28px : 0px;
+        if entry.shown: SideItem {
+            link: link;
+            selected: root.current == link.page;
+            picked => { root.picked(link.page); }
+        }
+    }
+}
+
+component Search inherits Rectangle {
+    in-out property <string> text <=> field.text;
+    callback accepted();
+    height: 30px;
+    border-radius: 9px;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    Icon { x: 9px; commands: Icons.lens; tone: Theme.muted; width: 15px; height: 15px; }
+    if field.text == "": Text { x: 32px; width: parent.width - 40px; text: @tr("Search"); color: Theme.muted; font-size: 13px; overflow: elide; }
+    Rectangle {
+        x: 32px;
+        width: parent.width - (field.text == "" ? 40px : 58px);
+        clip: true;
+        field := Line {
+            width: 100%;
+            height: 100%;
+            accessible-role: text-input;
+            accessible-label: @tr("Search");
+            accepted => { root.accepted(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape && self.text != "") {
+                    self.text = "";
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+    if field.text != "": IconButton { x: parent.width - self.width - 2px; small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Clear the search"); clicked => { field.text = ""; } }
+}
+
 export component Settings inherits Window {
-    in-out property <int> page: 1;
+    in-out property <SettingsPage> page: SettingsPage.appearance;
     // Room for window buttons that sit on top of the content.
     in property <length> title-bar;
     out property <length> content-min-width: content.min-width;
-    out property <length> content-min-height: content.min-height;
-    // The page scrolls when it needs more than the window has.
+    // The page and the list scroll when they need more than the window has.
     out property <length> page-min-height: pages.min-height + root.title-bar / 2;
+    out property <length> list-min-height: side.y + list.min-height;
+    in-out property <string> query <=> search.text;
     changed page => { flick.content-y = 0px; }
+
+    private property <[PageLink]> program: [
+        {
+            page: SettingsPage.general, icon: Icons.gear, name: @tr("General"),
+            words: @tr("Open the panel") + " " + @tr("Language") + " " + @tr("Start with the system") + " " + @tr("Icon in the menu bar") + " " + @tr("Updates") + " " + @tr("Update automatically"),
+        },
+        {
+            page: SettingsPage.appearance, icon: Icons.sun, name: @tr("Appearance"),
+            words: @tr("Theme") + " " + @tr("Panel style") + " " + @tr("Night glass") + " " + @tr("Day glass") + " " + @tr("Ink") + " " + @tr("Paper"),
+        },
+        {
+            page: SettingsPage.capsule, icon: Icons.panel, name: @tr("Capsule"),
+            words: @tr("Island") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
+        },
+        {
+            page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,
+            words: @tr("Keyboard shortcut") + " " + @tr("Panel") + " " + @tr("Radial menu"),
+        },
+        {
+            page: SettingsPage.permissions, icon: Icons.check, name: @tr("Permissions"),
+            words: @tr("Allow") + " " + @tr("Accessibility") + " " + @tr("Reading the clipboard"),
+        },
+    ];
+    private property <[PageLink]> functions: [
+        {
+            page: SettingsPage.awake, icon: Icons.cup, name: @tr("Keep awake"), off: !AwakeOptions.enabled,
+            words: @tr("Display may turn off") + " " + @tr("Stop on low battery"),
+        },
+        {
+            page: SettingsPage.notices, icon: Icons.bell, name: @tr("Notifications"), off: NoticeOptions.size == 2,
+            words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done"),
+        },
+        {
+            page: SettingsPage.timer, icon: Icons.clock, name: @tr("Timer"), off: !CountdownOptions.enabled,
+            words: @tr("Pomodoro") + " " + @tr("Focus") + " " + @tr("Break") + " " + @tr("Sound at the end") + " " + @tr("Stopwatch"),
+        },
+        {
+            page: SettingsPage.limits, icon: Icons.gauge, name: @tr("AI limits"), off: !Options.limits,
+            words: "Claude ChatGPT Gemini Codex " + @tr("Services") + " " + @tr("Gauges") + " " + @tr("Usage") + " " + @tr("Programs"),
+        },
+        {
+            page: SettingsPage.sound, icon: Icons.speaker, name: @tr("Sound and brightness"), off: !Options.controls,
+            words: @tr("Volume") + " " + @tr("Hide the display of the system") + " " + @tr("Show on the capsule"),
+        },
+        {
+            page: SettingsPage.music, icon: Icons.note, name: @tr("Music"), off: !Options.music,
+            words: @tr("Show on the capsule"),
+        },
+        {
+            page: SettingsPage.system, icon: Icons.chip, name: @tr("System"), off: !Options.system,
+            words: @tr("Processor, memory, disk, network, temperatures"),
+        },
+        {
+            page: SettingsPage.wheel, icon: Icons.wheel, name: @tr("Radial menu"), off: !WheelOptions.enabled, hidden: !WheelOptions.available,
+            words: @tr("Quick texts") + " " + @tr("Tap with four fingers") + " " + @tr("Emoji") + " " + @tr("Buttons") + " " + @tr("Keyboard shortcut"),
+        },
+        {
+            page: SettingsPage.clipboard, icon: Icons.clipboard, name: @tr("Clipboard"), off: !Options.clipboard,
+            words: @tr("Clipboard history") + " " + @tr("Forget entries after") + " " + @tr("Privacy") + " " + @tr("Clear the history"),
+        },
+        { page: SettingsPage.shelf, icon: Icons.tray, name: @tr("Shelf"), off: !Options.shelf, words: @tr("Files, links and texts to pick up later") },
+        { page: SettingsPage.notes, icon: Icons.page, name: @tr("Notes"), off: !Options.notes, words: @tr("Short texts, saved as you type") },
+    ];
+    private property <[PageLink]> rest: [
+        { page: SettingsPage.about, icon: Icons.coffee, name: @tr("About"), words: @tr("Buy me a coffee") + " " + @tr("Version {}", Options.version) },
+    ];
 
     // Takes the cursor out of a field, so that it hands over what was typed.
     public function finish-typing() {
         idle.focus();
     }
+    // Whether the first match in a list is a page of this name, not only a page with it.
+    pure function named(links: [PageLink]) -> bool {
+        Options.find(links, root.query) >= 0 && Options.matches(links[Options.find(links, root.query)].name, root.query)
+    }
+    // The page of this name, or else the first one that is left.
+    function open-found() {
+        if (root.query == "") {
+            return;
+        }
+        if (root.named(root.functions) && !root.named(root.program)) {
+            root.page = root.functions[Options.find(root.functions, root.query)].page;
+        } else if (Options.find(root.program, root.query) >= 0) {
+            root.page = root.program[Options.find(root.program, root.query)].page;
+        } else if (Options.find(root.functions, root.query) >= 0) {
+            root.page = root.functions[Options.find(root.functions, root.query)].page;
+        } else if (Options.find(root.rest, root.query) >= 0) {
+            root.page = SettingsPage.about;
+        }
+    }
 
     title: @tr("NimbTray settings");
-    width: 640px;
-    height: 576px;
+    width: 760px;
+    height: 660px;
     background: Theme.base;
 
     idle := FocusScope { width: 0; height: 0; focus-on-click: false; focus-on-tab-navigation: false; }
     content := HorizontalLayout {
         Rectangle {
-            width: 184px;
+            width: 206px;
             Rectangle { x: parent.width - 1px; width: 1px; background: Theme.hairline; }
-            VerticalLayout {
-                padding: 10px;
-                padding-top: max(root.title-bar, 10px) + 6px;
-                spacing: 2px;
-                PageButton { label: @tr("General"); selected: root.page == 0; picked => { root.page = 0; } }
-                PageButton { label: @tr("Appearance"); selected: root.page == 1; picked => { root.page = 1; } }
-                PageButton { label: @tr("Island"); selected: root.page == 8; picked => { root.page = 8; } }
-                PageButton { label: @tr("Notifications"); selected: root.page == 10; picked => { root.page = 10; } }
-                PageButton { label: @tr("Modules"); selected: root.page == 2; picked => { root.page = 2; } }
-                PageButton { label: @tr("AI limits"); selected: root.page == 3; picked => { root.page = 3; } }
-                PageButton { label: @tr("Keep awake"); selected: root.page == 7; picked => { root.page = 7; } }
-                PageButton { label: @tr("Timer"); selected: root.page == 9; picked => { root.page = 9; } }
-                if WheelOptions.available: PageButton { label: @tr("Radial menu"); selected: root.page == 11; picked => { root.page = 11; } }
-                PageButton { label: @tr("Clipboard"); selected: root.page == 4; picked => { root.page = 4; } }
-                PageButton { label: @tr("Permissions"); selected: root.page == 5; picked => { root.page = 5; } }
-                PageButton { label: @tr("About"); selected: root.page == 6; picked => { root.page = 6; } }
-                Rectangle { vertical-stretch: 1; }
-                PageButton { label: @tr("Quit NimbTray"); picked => { Options.quit(); } }
+            search := Search {
+                x: 10px;
+                y: max(root.title-bar, 6px) + 4px;
+                width: parent.width - 20px;
+                accepted => { root.open-found(); }
+            }
+            side := Flickable {
+                y: search.y + search.height + 2px;
+                width: 100%;
+                height: parent.height - self.y;
+                interactive: false;
+                content-height: max(list.min-height, self.height);
+                list := VerticalLayout {
+                    width: side.width;
+                    height: side.content-height;
+                    padding: 10px;
+                    padding-top: 0;
+                    SideGroup { title: @tr("Program"); links: root.program; query: root.query; current: root.page; picked(page) => { root.page = page; } }
+                    SideGroup { title: @tr("Functions"); links: root.functions; query: root.query; current: root.page; picked(page) => { root.page = page; } }
+                    if root.query != "" && Options.find(root.program, root.query) < 0 && Options.find(root.functions, root.query) < 0 && Options.find(root.rest, root.query) < 0: Rectangle {
+                        height: 60px;
+                        Text { text: @tr("Nothing found"); color: Theme.muted; font-size: 13px; }
+                    }
+                    Rectangle { vertical-stretch: 1; min-height: 6px; }
+                    SideGroup { links: root.rest; query: root.query; current: root.page; picked(page) => { root.page = page; } }
+                }
+            }
+            Thumb {
+                x: parent.width - self.width - 3px;
+                visible-height: side.height;
+                content-height: side.content-height;
+                content-y: side.content-y;
             }
         }
         VerticalLayout {
@@ -1036,25 +612,29 @@ export component Settings inherits Window {
             padding-top: root.title-bar / 2;
             Rectangle {
                 min-width: pages.min-width;
-                // The pages fit, except with a tall font.
                 flick := Flickable {
                     interactive: false;
                     content-height: max(pages.min-height, self.height);
                     pages := VerticalLayout {
                         width: flick.width;
                         height: flick.content-height;
-                        if root.page == 0: GeneralPage { }
-                        if root.page == 1: AppearancePage { }
-                        if root.page == 2: ModulesPage { }
-                        if root.page == 3: LimitsPage { }
-                        if root.page == 4: ClipboardPage { }
-                        if root.page == 5: PermissionsPage { }
-                        if root.page == 6: AboutPage { }
-                        if root.page == 7: AwakePage { }
-                        if root.page == 8: IslandPage { }
-                        if root.page == 9: CountdownPage { }
-                        if root.page == 10: NoticesPage { }
-                        if root.page == 11: WheelPage { }
+                        if root.page == SettingsPage.general: GeneralPage { }
+                        if root.page == SettingsPage.appearance: AppearancePage { }
+                        if root.page == SettingsPage.capsule: CapsulePage { }
+                        if root.page == SettingsPage.shortcuts: ShortcutsPage { }
+                        if root.page == SettingsPage.permissions: PermissionsPage { }
+                        if root.page == SettingsPage.awake: AwakeSettings { }
+                        if root.page == SettingsPage.notices: NoticeSettings { }
+                        if root.page == SettingsPage.timer: CountdownSettings { }
+                        if root.page == SettingsPage.limits: LimitsSettings { }
+                        if root.page == SettingsPage.sound: SoundSettings { }
+                        if root.page == SettingsPage.music: MusicSettings { }
+                        if root.page == SettingsPage.system: SystemSettings { }
+                        if root.page == SettingsPage.wheel: WheelSettings { }
+                        if root.page == SettingsPage.clipboard: ClipboardSettings { }
+                        if root.page == SettingsPage.shelf: ShelfSettings { }
+                        if root.page == SettingsPage.notes: NotesSettings { }
+                        if root.page == SettingsPage.about: AboutPage { }
                     }
                 }
                 Thumb {

@@ -2,6 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { Icons, IconButton, PressScope } from "controls.slint";
+import { Row } from "rows.slint";
 
 export enum ShortcutOf { nothing, panel, wheel, item }
 
@@ -20,20 +21,13 @@ export global Shortcuts {
     callback clear(ShortcutOf);
 }
 
-export component ShortcutRow inherits HorizontalLayout {
-    in property <string> title;
+export component ShortcutRow inherits Row {
     in property <ShortcutOf> of;
     private property <string> keys: root.of == ShortcutOf.panel ? Shortcuts.panel : Shortcuts.wheel;
     private property <bool> taken: root.of == ShortcutOf.panel ? Shortcuts.panel-taken : Shortcuts.wheel-taken;
     private property <bool> recording: Shortcuts.recording == root.of;
-    spacing: 6px;
-    VerticalLayout {
-        horizontal-stretch: 1;
-        spacing: 2px;
-        alignment: center;
-        Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 500; overflow: elide; min-width: 0; }
-        if root.taken: Text { text: @tr("Taken by another app"); color: Theme.accent; font-size: 12px; overflow: elide; min-width: 0; }
-    }
+    note: root.taken ? @tr("Taken by another app") : "";
+    warning: root.taken;
     VerticalLayout {
         alignment: center;
         field := Rectangle {

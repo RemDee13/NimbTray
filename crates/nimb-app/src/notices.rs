@@ -26,7 +26,7 @@ use slint::{ComponentHandle, Image, ModelRc, PlatformError, Timer, TimerMode};
 
 pub use nimb_ui::NoticeSource as Source;
 
-use crate::{modules::report, settings_window::theme_kind};
+use crate::{choices::theme_kind, modules::report};
 use queue::{Added, Queue};
 
 /// The banner goes soon after the pointer has left it.

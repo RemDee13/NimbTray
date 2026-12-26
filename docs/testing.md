@@ -55,6 +55,6 @@ Report: item number, what happened, screenshot. Hide private content first.
 
 Package downloaded with a browser: first launch through Open Anyway, then music control. Cutout and external display, several Spaces, full-screen apps, menu bar auto-hide, the question about the volume and brightness keys after the first start, "Allowed" in the settings and no display of the system once the permission is given, without a restart, permission refused, permission revoked while running, update over an older version.
 
-Menu of the icon: at the edge of the display, on a second display, with a menu bar that hides itself, a press on another icon while it is open.
+Menu of the icon: at the edge of the display, on a second display, with a menu bar that hides itself, a press on another icon while it is open. Every row opens its page and the gear there opens the same page of the settings. A change in the menu is in the settings window at once, and the other way round. A typed number and a typed time count, also when the menu closes without Return.
 
 Radial menu: four fingers in a browser, in a messenger, over a full-screen application and near every edge of the display. Three fingers, five fingers, a swipe and Launchpad's pinch must not open it. Emoji and a quick text go into the field that had the cursor before.

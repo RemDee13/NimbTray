@@ -19,7 +19,12 @@ pub(super) fn detect() -> BackdropKind {
 }
 
 pub(super) enum NativeBackdrop {
-    Glass(Retained<NSGlassEffectView>),
+    /// The glass draws a shadow of its own as soon as its window takes the keyboard. The window
+    /// ends right at the glass and would cut the shadow to a square, so `shape` cuts it round.
+    Glass {
+        shape: Retained<NSView>,
+        glass: Retained<NSGlassEffectView>,
+    },
     Blur(Retained<NSVisualEffectView>),
 }
 
@@ -33,7 +38,10 @@ impl NativeBackdrop {
             BackdropKind::Glass => {
                 let glass = NSGlassEffectView::new(mtm);
                 glass.setStyle(NSGlassEffectViewStyle::Regular);
-                Self::Glass(glass)
+                let shape = NSView::new(mtm);
+                shape.setWantsLayer(true);
+                shape.addSubview(&glass);
+                Self::Glass { shape, glass }
             }
             BackdropKind::Blur => {
                 let blur =
@@ -56,7 +64,7 @@ impl NativeBackdrop {
 
     fn view(&self) -> &NSView {
         match self {
-            Self::Glass(view) => view,
+            Self::Glass { shape, .. } => shape,
             Self::Blur(view) => view,
         }
     }
@@ -71,15 +79,15 @@ impl NativeBackdrop {
     }
 
     pub(super) fn fit(&self, frame: NSRect, radius: f64) {
-        self.view().setFrame(frame);
-        match self {
-            Self::Glass(glass) => glass.setCornerRadius(radius),
-            Self::Blur(blur) => {
-                if let Some(layer) = blur.layer() {
-                    layer.setCornerRadius(radius);
-                    layer.setMasksToBounds(true);
-                }
-            }
+        let view = self.view();
+        view.setFrame(frame);
+        if let Some(layer) = view.layer() {
+            layer.setCornerRadius(radius);
+            layer.setMasksToBounds(true);
+        }
+        if let Self::Glass { glass, .. } = self {
+            glass.setFrame(NSRect::new(NSPoint::ZERO, frame.size));
+            glass.setCornerRadius(radius);
         }
     }
 

@@ -1,5 +1,7 @@
 //! Compiled Slint interface.
 
+use slint::Model;
+
 slint::include_modules!();
 
 /// Adds and removes conditional elements now.
@@ -9,4 +11,59 @@ slint::include_modules!();
 pub fn settle(window: &slint::Window) {
     // An exit event has no other effect, because the next movement restores hover.
     let _ = window.dispatch_event_with_result(slint::platform::WindowEvent::PointerExited);
+}
+
+/// The pages of the settings window in the order of its list, with their names on the command line.
+pub const SETTINGS_PAGES: [(&str, SettingsPage); 17] = [
+    ("general", SettingsPage::General),
+    ("appearance", SettingsPage::Appearance),
+    ("capsule", SettingsPage::Capsule),
+    ("shortcuts", SettingsPage::Shortcuts),
+    ("permissions", SettingsPage::Permissions),
+    ("awake", SettingsPage::Awake),
+    ("notices", SettingsPage::Notices),
+    ("timer", SettingsPage::Timer),
+    ("limits", SettingsPage::Limits),
+    ("sound", SettingsPage::Sound),
+    ("music", SettingsPage::Music),
+    ("system", SettingsPage::System),
+    ("wheel", SettingsPage::Wheel),
+    ("clipboard", SettingsPage::Clipboard),
+    ("shelf", SettingsPage::Shelf),
+    ("notes", SettingsPage::Notes),
+    ("about", SettingsPage::About),
+];
+
+/// Lets the search in the list of settings compare texts, which Slint cannot do.
+pub fn connect_search(options: &Options<'_>) {
+    options.on_matches(|text, query| matches(&text, &query));
+    options.on_find(|links, query| {
+        let find = |found: fn(&PageLink, &str) -> bool| {
+            links.iter().position(|link| !link.hidden && found(&link, &query))
+        };
+        // A page of this name comes before a page that only mentions it.
+        let found = find(|link, query| matches(&link.name, query)).or_else(|| {
+            find(|link, query| matches(&format!("{} {}", link.name, link.words), query))
+        });
+        found.and_then(|index| index.try_into().ok()).unwrap_or(-1)
+    });
+}
+
+/// Every word that was typed is somewhere in the text.
+fn matches(text: &str, query: &str) -> bool {
+    let text = text.to_lowercase();
+    query.to_lowercase().split_whitespace().all(|word| text.contains(word))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_search_knows_no_case_and_no_order() {
+        assert!(matches("Clipboard Forget entries after", "forget CLIP"));
+        assert!(matches("Не засыпать", "ЗАСЫ"));
+        assert!(matches("anything", "  "));
+        assert!(!matches("Timer", "timer sound"));
+    }
 }

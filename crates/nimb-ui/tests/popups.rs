@@ -5,7 +5,12 @@
 
 use std::{cell::RefCell, fs, path::Path, rc::Rc};
 
-use nimb_ui::{BarMenu, Theme, ThemeKind, Wheel, WheelItem, WheelKind};
+use nimb_ui::{
+    Awake, AwakeOptions, BarMenu, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
+    CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, NoticeOptions, Options,
+    ServiceCard, ServiceKind, SettingsPage, Shortcuts, SlotKind, SoundOutput, StyleKind, Theme,
+    ThemeKind, UpdateState, Updates, Wheel, WheelItem, WheelKind, WheelOptions,
+};
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, SharedString,
     platform::{
@@ -23,7 +28,7 @@ const THEMES: [(ThemeKind, &str); 4] = [
 ];
 const SCALE: f32 = 2.0;
 /// The width in bar_menu.rs.
-const MENU_WIDTH: f32 = 292.0;
+const MENU_WIDTH: f32 = 340.0;
 
 thread_local! {
     static WINDOW: RefCell<Option<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(None) };
@@ -39,6 +44,168 @@ impl Platform for TestPlatform {
     }
 }
 
+const PAGES: [(&str, SettingsPage); 8] = [
+    ("awake", SettingsPage::Awake),
+    ("notices", SettingsPage::Notices),
+    ("timer", SettingsPage::Timer),
+    ("limits", SettingsPage::Limits),
+    ("sound", SettingsPage::Sound),
+    ("capsule", SettingsPage::Capsule),
+    ("wheel", SettingsPage::Wheel),
+    ("clipboard", SettingsPage::Clipboard),
+];
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mood {
+    /// Everything runs, and every number is long.
+    Busy,
+    /// Something is wrong everywhere.
+    Broken,
+    /// Everything is off.
+    Off,
+}
+
+fn fill_menu(menu: &BarMenu, mood: Mood) {
+    let (busy, on) = (mood == Mood::Busy, mood != Mood::Off);
+    let awake = menu.global::<Awake>();
+    awake.set_choice(if busy { 4 } else { -1 });
+    awake.set_left(if busy { 72 } else { -1 });
+    awake.set_length(120);
+    awake.set_until(if busy { "18:30".into() } else { "".into() });
+    awake.set_low(if mood == Mood::Broken { 18 } else { 0 });
+    awake.set_lid(true);
+    let rules = menu.global::<AwakeOptions>();
+    rules.set_battery(true);
+    rules.set_stop_below(20);
+    let notices = menu.global::<NoticeOptions>();
+    notices.set_size([1, 0, 2][mood as usize]);
+    notices.set_battery(true);
+    notices.set_timer(true);
+    notices.set_ai_finished(true);
+    let countdown = menu.global::<Countdown>();
+    countdown.set_enabled(on);
+    countdown.set_mode(if busy { CountdownMode::Pomodoro } else { CountdownMode::Timer });
+    countdown.set_part(if busy { CountdownPart::Focus } else { CountdownPart::Timer });
+    countdown.set_phase(
+        [CountdownPhase::Running, CountdownPhase::Finished, CountdownPhase::Idle][mood as usize],
+    );
+    countdown.set_session(2);
+    countdown.set_sessions(4);
+    countdown.set_seconds(if busy { 10_760 } else { 0 });
+    countdown.set_length(25);
+    countdown.set_longest(180);
+    countdown.set_share(0.6);
+    let options = menu.global::<Options>();
+    options.set_limits(on);
+    options.set_controls(on);
+    options.set_clipboard(on);
+    options.set_history_length(if busy { 1240 } else { 0 });
+    options.set_keep_for(14);
+    options.set_style(if on { StyleKind::Island } else { StyleKind::Hidden });
+    options.set_island_left(SlotKind::Processor);
+    options.set_island_right(SlotKind::Battery);
+    options.set_island_work(1);
+    options.set_keys_available(true);
+    options.set_keys_allowed(busy);
+    menu.set_limits(LimitsLine {
+        text: if busy { "Claude 8%".into() } else { "".into() },
+        urgent: busy,
+        reset: if busy { 40 } else { -1 },
+        problem: if mood == Mood::Broken { LimitsProblem::SignedOut } else { LimitsProblem::None },
+        kind: ServiceKind::Gemini,
+        ..LimitsLine::default()
+    });
+    let window = |length, used| LimitWindow {
+        length,
+        used,
+        current: true,
+        reset: 220,
+        even: 0.5,
+        runs_out: if used > 0.8 { 130 } else { -1 },
+        ..LimitWindow::default()
+    };
+    let windows = [window(300, 0.38), window(10_080, 0.92)];
+    let card = |kind, problem| ServiceCard {
+        kind,
+        plan: "Max".into(),
+        age: if busy { 2 } else { -1 },
+        problem,
+        windows: ModelRc::from(if busy { &windows[..] } else { &[] }),
+        ..ServiceCard::default()
+    };
+    let limits = menu.global::<Limits>();
+    limits.set_copied(-1);
+    limits.set_enabled(on);
+    limits.set_cards(ModelRc::from(&*match mood {
+        Mood::Busy => vec![
+            card(ServiceKind::Claude, LimitsProblem::None),
+            card(ServiceKind::ChatGpt, LimitsProblem::None),
+        ],
+        Mood::Broken => vec![
+            card(ServiceKind::Claude, LimitsProblem::SignedOut),
+            card(ServiceKind::Gemini, LimitsProblem::Failed),
+        ],
+        Mood::Off => Vec::new(),
+    }));
+    let controls = menu.global::<Controls>();
+    controls.set_volume_available(on);
+    controls.set_volume(0.45);
+    controls.set_brightness_available(on);
+    controls.set_brightness(0.7);
+    let output = |id: &str, name: &str| SoundOutput { id: id.into(), name: name.into() };
+    controls.set_outputs(ModelRc::from([
+        output("1", "MacBook Air Speakers"),
+        output("2", "Living room and kitchen, everything together"),
+        output("3", "Headphones"),
+    ]));
+    controls.set_output("1".into());
+    menu.set_output("MacBook Air Speakers".into());
+    controls.set_mutes(true);
+    controls.set_muted(mood == Mood::Broken);
+    let wheel = menu.global::<WheelOptions>();
+    wheel.set_available(true);
+    wheel.set_fingers_available(true);
+    wheel.set_four_fingers(true);
+    wheel.set_enabled(on);
+    wheel.set_allowed(busy);
+    wheel.set_items(items(6));
+    let texts = ["Thank you!", "I will look at it today and come back to you with an answer."];
+    wheel.set_phrases(ModelRc::from(texts.map(Into::into)));
+    let shortcuts = menu.global::<Shortcuts>();
+    shortcuts.set_available(true);
+    shortcuts.set_wheel("⌃⌥⇧⌘F12".into());
+    let clips = menu.global::<Clips>();
+    clips.set_access_needed(mood == Mood::Broken);
+    clips.set_items(ModelRc::from(
+        &*(0..if busy { 30 } else { 0 })
+            .map(|index| Clip {
+                title: slint::format!("Entry number {index}, with a text longer than its line"),
+                source: "Text editor".into(),
+                age_unit: 1,
+                age: index,
+                pinned: index == 0,
+                ..Clip::default()
+            })
+            .collect::<Vec<_>>(),
+    ));
+    let updates = menu.global::<Updates>();
+    updates.set_version(if on { "10.20.30".into() } else { "".into() });
+    updates.set_replaceable(busy);
+    updates.set_command(if busy { "".into() } else { "brew upgrade nimbtray".into() });
+    updates.set_state(if busy { UpdateState::Available } else { UpdateState::NotInstalled });
+}
+
+/// Gives the window the height that its content needs, as the application does.
+fn fit(menu: &BarMenu, window: &MinimalSoftwareWindow) -> f32 {
+    resize(window, MENU_WIDTH, 900.0);
+    nimb_ui::settle(menu.window());
+    let height = menu.get_content_height();
+    resize(window, MENU_WIDTH, height);
+    nimb_ui::settle(menu.window());
+    assert!((menu.get_content_height() - height).abs() < 0.5, "the height changes itself");
+    height
+}
+
 #[test]
 fn the_menu_has_room_for_every_text() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
@@ -47,30 +214,34 @@ fn the_menu_has_room_for_every_text() {
     menu.global::<Theme>().set_reduce_motion(true);
     menu.show().unwrap();
     menu.set_open(true);
-    for language in LANGUAGES {
-        slint::select_bundled_translation(language).unwrap();
-        for full in [true, false] {
-            menu.set_awake_available(full);
-            menu.set_awake(full);
-            menu.set_notices(!full);
-            menu.set_wheel_available(full);
-            menu.set_shortcut(if full { "⌃⌥⇧⌘F12".into() } else { "".into() });
-            menu.set_new_version(if full { "10.20.30".into() } else { "".into() });
-            resize(&window, MENU_WIDTH, 1.0);
-            nimb_ui::settle(menu.window());
-            let height = menu.get_content_height();
-            resize(&window, MENU_WIDTH, height);
-            nimb_ui::settle(menu.window());
-            let case = format!("menu-{full}-{language}");
-            assert!(menu.get_content_min_width() <= MENU_WIDTH, "{case}");
-            assert!((menu.get_content_height() - height).abs() < 0.5, "{case}");
-            assert!((menu.get_shape_height() - height).abs() < 0.5, "{case}");
-            for (kind, theme) in THEMES {
-                menu.global::<Theme>().set_kind(kind);
-                save(&window, &format!("{case}-{theme}"));
+    let mut problems = Vec::new();
+    for mood in [Mood::Busy, Mood::Broken, Mood::Off] {
+        fill_menu(&menu, mood);
+        for language in LANGUAGES {
+            slint::select_bundled_translation(language).unwrap();
+            let pages = PAGES.iter().map(|(name, page)| (*name, Some(*page)));
+            for (name, page) in [("list", None)].into_iter().chain(pages) {
+                menu.set_listing(page.is_none());
+                menu.set_page(page.unwrap_or(SettingsPage::Awake));
+                let height = fit(&menu, &window);
+                let case = format!("menu-{name}-{mood:?}-{language}");
+                let needed = menu.get_content_min_width();
+                if needed > MENU_WIDTH {
+                    problems.push(format!("{case}: needs {needed} of {MENU_WIDTH}"));
+                }
+                // A small display has about this much. Beyond it the menu scrolls.
+                if height > 720.0 && language != "xx" {
+                    problems.push(format!("{case}: {height} is too high"));
+                }
+                assert!((menu.get_shape_height() - height).abs() < 0.5, "{case}");
+                for (kind, theme) in THEMES {
+                    menu.global::<Theme>().set_kind(kind);
+                    save(&window, &format!("{case}-{theme}"));
+                }
             }
         }
     }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
 fn items(count: usize) -> ModelRc<WheelItem> {

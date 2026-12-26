@@ -18,7 +18,7 @@ use nimb_ui::{
 };
 use slint::{ComponentHandle, Timer, TimerMode};
 
-use crate::modules::report;
+use crate::modules::{report, tell};
 
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
@@ -207,6 +207,9 @@ pub struct Countdown {
     whole: Cell<Duration>,
     /// A page that shows it is in front.
     shown: Cell<bool>,
+    /// The menu under the icon is open. Whoever looks there may want something else, so a finished
+    /// countdown has not been seen.
+    watched: Cell<bool>,
     refresh: Timer,
     ringing: Timer,
     changed: RefCell<Vec<Listener<State>>>,
@@ -223,6 +226,7 @@ impl Countdown {
             alarm: RefCell::default(),
             whole: Cell::default(),
             shown: Cell::new(false),
+            watched: Cell::new(false),
             refresh: Timer::default(),
             ringing: Timer::default(),
             changed: RefCell::default(),
@@ -307,6 +311,18 @@ impl Countdown {
             self.set(self.state().seen());
         }
         self.check();
+    }
+
+    /// Keeps the seconds going in the menu under the icon.
+    pub fn set_watched(self: &Rc<Self>, watched: bool) {
+        if self.watched.replace(watched) != watched {
+            self.check();
+        }
+    }
+
+    /// Somebody looks at it, so it need not ring any more.
+    pub fn hush(&self) {
+        self.ringing.stop();
     }
 
     pub fn state(&self) -> State {
@@ -434,8 +450,10 @@ impl Countdown {
             let page = panel.global::<Page>();
             show_state(&page, state, &self.choices(), now);
             page.set_share(state.time(now).as_secs_f32() / self.whole.get().as_secs_f32().max(1.0));
+            tell(&panel);
         }
-        let Some(next) = state.next_second(now).filter(|_| self.shown.get()) else {
+        let in_sight = self.shown.get() || self.watched.get();
+        let Some(next) = state.next_second(now).filter(|_| in_sight) else {
             self.refresh.stop();
             return;
         };

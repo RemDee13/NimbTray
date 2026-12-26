@@ -4,9 +4,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-msgid "A module that is off uses no resources."
-msgstr "Выключенный модуль не тратит ресурсы."
-
 msgid "About"
 msgstr "О программе"
 
@@ -49,9 +46,6 @@ msgstr "Язык"
 msgid "Memory"
 msgstr "Память"
 
-msgid "Modules"
-msgstr "Модули"
-
 msgid "Music"
 msgstr "Музыка"
 
@@ -68,16 +62,16 @@ msgid "Nothing playing"
 msgstr "Ничего не играет"
 
 msgid "On click"
-msgstr "По нажатию"
+msgstr "Нажатием"
 
 msgid "On hover"
-msgstr "При наведении"
+msgstr "Наведением"
 
 msgid "Open the panel"
-msgstr "Открывать панель"
+msgstr "Открывать шторку"
 
 msgid "Panel style"
-msgstr "Вид панели"
+msgstr "Вид шторки"
 
 msgid "Paper"
 msgstr "Бумага"
@@ -105,9 +99,6 @@ msgstr "Как в системе"
 
 msgid "Settings"
 msgstr "Настройки"
-
-msgid "Sound, brightness and battery"
-msgstr "Звук, яркость и батарея"
 
 msgid "System"
 msgstr "Система"
@@ -238,9 +229,6 @@ msgstr "Заметки"
 msgid "Clipboard history"
 msgstr "История буфера обмена"
 
-msgid "Keeps what you copy. The system may ask for permission to read the clipboard"
-msgstr "Хранит скопированное. Система может спросить разрешение на чтение буфера"
-
 msgid "Files, links and texts to pick up later"
 msgstr "Файлы, ссылки и тексты, которые скоро понадобятся"
 
@@ -250,29 +238,14 @@ msgstr "Короткие тексты, сохраняются во время н
 msgid "Privacy"
 msgstr "Приватность"
 
-msgid "The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept."
-msgstr "История хранится только на этом компьютере и не шифруется. То, что другие приложения помечают как личное, например пароли, никогда не сохраняется."
-
-msgid "The history is off now. You can turn it on under Modules."
-msgstr "Сейчас история выключена. Включить её можно в разделе «Модули»."
-
 msgid "Forget entries after"
 msgstr "Забывать записи через"
-
-msgid "1 day"
-msgstr "1 день"
 
 msgid "7 days"
 msgstr "7 дней"
 
 msgid "30 days"
 msgstr "30 дней"
-
-msgid "Pinned entries stay until you delete them."
-msgstr "Закреплённые записи остаются, пока вы их не удалите."
-
-msgid "Stored entries: {}"
-msgstr "Сохранено записей: {}"
 
 msgid "Clear the history"
 msgstr "Очистить историю"
@@ -289,20 +262,11 @@ msgstr "Разрешено"
 msgid "Permissions"
 msgstr "Разрешения"
 
-msgid "Allow reading the clipboard"
-msgstr "Разрешить чтение буфера обмена"
-
 msgid "Press the button and choose Allow next to NimbTray."
 msgstr "Нажмите кнопку и выберите «Разрешить» рядом с NimbTray."
 
 msgid "Reading the clipboard"
 msgstr "Чтение буфера обмена"
-
-msgid "Needed for the clipboard history. Nothing is read while the history is off."
-msgstr "Нужно для истории буфера обмена. Пока история выключена, ничего не читается."
-
-msgid "The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."
-msgstr "Кнопка открывает нужный раздел системных настроек. Выберите там «Разрешить» рядом с NimbTray. Всё остальное работает и без этого."
 
 msgid "AI limits"
 msgstr "Лимиты ИИ"
@@ -354,9 +318,6 @@ msgstr "Все сервисы выключены"
 
 msgid "Refresh"
 msgstr "Обновить"
-
-msgid "What is left of your Claude, ChatGPT and Gemini plans"
-msgstr "Сколько осталось в планах Claude, ChatGPT и Gemini"
 
 msgid "Gauges"
 msgstr "Показатели"
@@ -534,9 +495,6 @@ msgstr "Выключать при низком заряде"
 
 msgid "Never"
 msgstr "Никогда"
-
-msgid "For a chosen time or until turned off"
-msgstr "На выбранное время или пока не выключите"
 
 msgid "Until…"
 msgstr "До…"
@@ -763,17 +721,11 @@ msgstr "Нет"
 msgid "Stays"
 msgstr "Держится"
 
-msgid "{} s"
-msgstr "{} с"
-
 msgid "Until pressed"
 msgstr "До нажатия"
 
 msgid "Sound"
 msgstr "Звук"
-
-msgid "Preview"
-msgstr "Показать"
 
 msgid "AI is done"
 msgstr "ИИ закончил"
@@ -786,9 +738,6 @@ msgstr "Лимит ИИ обновился"
 
 msgid "Hide the display of the system"
 msgstr "Скрывать индикатор системы"
-
-msgid "Accessibility. Hides the display of the system."
-msgstr "Универсальный доступ. Скрывает индикатор системы."
 
 msgid "Buy me a coffee"
 msgstr "Угостить автора кофе"
@@ -849,9 +798,6 @@ msgstr "Скрыть индикатор macOS"
 
 msgid "Radial menu"
 msgstr "Круговое меню"
-
-msgid "Emoji, quick texts and tools around the pointer"
-msgstr "Эмодзи, частые сообщения и инструменты вокруг курсора"
 
 msgid "Tap with four fingers"
 msgstr "Касание четырьмя пальцами"
@@ -920,7 +866,7 @@ msgid "Emoji"
 msgstr "Эмодзи"
 
 msgid "Panel"
-msgstr "Панель"
+msgstr "Шторка"
 
 msgid "Quit"
 msgstr "Выйти"
@@ -933,3 +879,215 @@ msgstr "дн."
 
 msgid "s"
 msgstr "с"
+
+msgid "Tell when it is over"
+msgstr "Сообщить, когда закончится"
+
+msgid "Notifications are off"
+msgstr "Уведомления выключены"
+
+msgid "Show in the panel"
+msgstr "Показывать в шторке"
+
+msgid "own"
+msgstr "своё"
+
+msgid "At the end"
+msgstr "В конце"
+
+msgid "Notification"
+msgstr "Уведомление"
+
+msgid "Services"
+msgstr "Сервисы"
+
+msgid "Tell about"
+msgstr "О чём сообщать"
+
+msgid "Show on the capsule"
+msgstr "Показывать на капсуле"
+
+msgid "Sound and brightness"
+msgstr "Звук и яркость"
+
+msgid "Page in the panel"
+msgstr "Страница в шторке"
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Entries: {}"
+msgstr "Записей: {}"
+
+msgid "Pinned entries stay"
+msgstr "Закреплённые остаются"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "Хранится только на этом компьютере, не шифруется"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "Скрытое программой, например пароли, не записывается"
+
+msgctxt "state"
+msgid "Off"
+msgstr "Выключено"
+
+msgid "Turn on"
+msgstr "Включить"
+
+msgid "Until {}"
+msgstr "До {}"
+
+msgid "Until you turn it off"
+msgstr "Пока не выключите"
+
+msgid "Turn off"
+msgstr "Выключить"
+
+msgid "For a time of your own"
+msgstr "На своё время"
+
+msgid "Until a time of day"
+msgstr "До точного времени"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "Лимит кончается"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "Лимит обновился"
+
+msgid "Keep awake is over"
+msgstr "«Не засыпать» закончилось"
+
+msgid "Example"
+msgstr "Пример"
+
+msgid "Silence"
+msgstr "Выключить звонок"
+
+msgid "Go on"
+msgstr "Дальше"
+
+msgid "Next one"
+msgstr "Следующий"
+
+msgid "No reading yet"
+msgstr "Данных пока нет"
+
+msgid "Updated just now"
+msgstr "Обновлено только что"
+
+msgid "Updated {}"
+msgstr "Обновлено {}"
+
+msgid "Mute"
+msgstr "Без звука"
+
+msgid "Add a button"
+msgstr "Добавить кнопку"
+
+msgid "What is new"
+msgstr "Что нового"
+
+msgid "buttons: {}"
+msgstr "кнопок: {}"
+
+msgid "Until {}, {} left"
+msgstr "До {}, осталось {}"
+
+msgid "Stopped: battery below {}%"
+msgstr "Остановлено: заряд ниже {}%"
+
+msgid "Shown in one line"
+msgstr "Показываются одной строкой"
+
+msgid "Shown"
+msgstr "Показываются"
+
+msgid "Paused at {}"
+msgstr "Пауза на {}"
+
+msgid "Paste the command into a terminal"
+msgstr "Вставьте команду в терминал"
+
+msgid "{}, resets in {}"
+msgstr "{}, сброс через {}"
+
+msgid "Sign in"
+msgstr "Войти"
+
+msgid "Muted"
+msgstr "Без звука"
+
+msgid "Capsule"
+msgstr "Капсула"
+
+msgid "Empty"
+msgstr "Пусто"
+
+msgid "{} and {}"
+msgstr "{} и {}"
+
+msgid "Needs a permission"
+msgstr "Нужно разрешение"
+
+msgid "4 fingers"
+msgstr "4 пальца"
+
+msgid "Nothing opens it"
+msgstr "Не выбрано, чем открывать"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Look and sound"
+msgstr "Вид и звук"
+
+msgid "Updates"
+msgstr "Обновления"
+
+msgid "What goes on"
+msgstr "Когда что-то идёт"
+
+msgid "Shortcuts"
+msgstr "Клавиши"
+
+msgid "Work in every application"
+msgstr "Работают в любой программе"
+
+msgid "Accessibility"
+msgstr "Универсальный доступ"
+
+msgid "Volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "Клавиши громкости и яркости, четыре пальца, эмодзи, частые сообщения"
+
+msgid "off"
+msgstr "выкл."
+
+msgid "Search"
+msgstr "Найти"
+
+msgid "Buttons"
+msgstr "Кнопки"
+
+msgid "Program"
+msgstr "Программа"
+
+msgid "Functions"
+msgstr "Функции"
+
+msgid "How to open it"
+msgstr "Как открывать"
+
+msgid "Preview"
+msgstr "Показать"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "Остаток"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "Расход"

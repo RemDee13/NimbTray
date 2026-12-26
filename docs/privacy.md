@@ -17,6 +17,7 @@ These are design rules for every module.
 - Entries marked as concealed or transient by password managers are never stored. Apps can be excluded in the settings file. An app is recognised by being in front at the moment of copying.
 - Clipboard history has limits by count, size and age, plus a "clear all" button. Pinned entries stay until they are deleted.
 - Switching the history off keeps what is stored, and the settings then offer to delete it. The age limit still holds: it is applied every time NimbTray starts.
+- While the computer is kept awake, a small file holds until when, so that it goes on after a restart.
 - The data folder and the files in it can be read only by the current user. Windows gives this access to the folders of a user by itself.
 - The shelf opens only `http` and `https` addresses. Any other address is kept as text with its full form visible, because opening it could start a program or change a setting. A press copies it.
 - The donation button opens a web page in the browser, and only when it is pressed. NimbTray does not learn whether somebody has donated.

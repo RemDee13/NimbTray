@@ -15,10 +15,10 @@ use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
     Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
     CountdownPhase, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, NewsPart,
-    Notes, Options, PageKind, Panel, Pressure, Readouts, ServiceBrief, ServiceCard, ServiceKind,
-    Settings, Shelf, ShelfItem, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
-    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
-    WheelOptions,
+    Notes, Options, PageKind, Panel, Pressure, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard,
+    ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, Shortcuts, SoundOutput, StyleKind,
+    System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart,
+    UsageWork, WheelItem, WheelKind, WheelOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -29,7 +29,6 @@ use slint::{
 };
 
 const SCALE: f32 = 2.0;
-const WHEEL_PAGE: i32 = 11;
 const THEMES: [(ThemeKind, &str); 4] = [
     (ThemeKind::NightGlass, "night"),
     (ThemeKind::DayGlass, "day"),
@@ -769,24 +768,28 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     shortcuts.set_panel("⌃⌥⇧⌘F12".into());
     shortcuts.set_panel_taken(true);
     fill_wheel(&settings);
-    let (width, height) = (640.0, 576.0);
+    nimb_ui::connect_search(&options);
+    let (width, height) = (760.0, 660.0);
     for language in LANGUAGES {
         slint::select_bundled_translation(language).unwrap();
-        for page in 0..12 {
+        for (name, page) in SETTINGS_PAGES {
             settings.set_page(page);
             resize(&window, width, height);
             nimb_ui::settle(settings.window());
             draw(&window);
-            let case = format!("settings-{page}-{language}");
-            let needed = (settings.get_content_min_width(), settings.get_content_min_height());
-            if needed.0 > width || needed.1 > height {
-                problems.push(format!("{case}: needs {needed:?} of {width}x{height}"));
+            let case = format!("settings-{name}-{language}");
+            let needed = settings.get_content_min_width();
+            if needed > width {
+                problems.push(format!("{case}: needs {needed} of {width}"));
             }
-            // Longer texts and taller fonts of another system may scroll a little.
+            let list = settings.get_list_min_height();
+            if list > height {
+                problems.push(format!("{case}: the list needs {list} of {height}"));
+            }
             let page_height = settings.get_page_min_height();
-            let limit = if language == "xx" { height * 1.15 } else { height * 1.05 };
-            // What is on the wheel has no fixed length.
-            if page_height > limit && page != WHEEL_PAGE {
+            // A long page scrolls a little. What is on the wheel has no fixed length.
+            let limit = height * 1.2;
+            if page_height > limit && page != SettingsPage::Wheel {
                 problems.push(format!("{case}: the page needs {page_height} of {height}"));
             }
             let Some(folder) = folder else { continue };
@@ -848,6 +851,9 @@ fn save(window: &Rc<MinimalSoftwareWindow>, path: &Path) {
     if !path.file_name().unwrap().to_str().unwrap().contains(&wanted) {
         return;
     }
+    // Colours that were just changed get there in a moment.
+    draw(window);
+    std::thread::sleep(std::time::Duration::from_millis(200));
     let (width, height, pixels) = draw(window);
     let row = (width * 3).next_multiple_of(4);
     let mut file = Vec::with_capacity(54 + row * height);

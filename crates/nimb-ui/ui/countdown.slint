@@ -2,7 +2,9 @@
 // `Timer` is a name of the language, so they are called a countdown here.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, NumberField, PressScope, Segments, Switch, TextButton } from "controls.slint";
+import { Icon, IconButton, Icons, NumberField, PressScope, TextButton } from "controls.slint";
+import { NoticeOptions, NoticeSource } from "notice-options.slint";
+import { Group, Numbers, Row, Section, Sheet, SwitchRow, Title as PageTitle } from "rows.slint";
 import { Gauge } from "services.slint";
 
 export enum CountdownMode { timer, pomodoro, stopwatch }
@@ -46,6 +48,10 @@ export global Countdown {
     public pure function name(mode: CountdownMode) -> string {
         mode == CountdownMode.timer ? @tr("Timer") : mode == CountdownMode.pomodoro ? @tr("Pomodoro") : @tr("Stopwatch")
     }
+    public pure function time(seconds: int) -> string {
+        (seconds >= 3600 ? floor(seconds / 3600) + (mod(floor(seconds / 60), 60) < 10 ? ":0" : ":") : "")
+            + mod(floor(seconds / 60), 60) + (mod(seconds, 60) < 10 ? ":0" : ":") + mod(seconds, 60)
+    }
     public pure function title() -> string {
         if (phase == CountdownPhase.finished) {
             return @tr("Time is up");
@@ -58,7 +64,7 @@ export global Countdown {
     }
 }
 
-// In the settings window.
+// In the settings window and in the menu under the icon.
 export global CountdownOptions {
     in property <bool> enabled: true;
     in property <bool> sound: true;
@@ -167,10 +173,11 @@ component Digit inherits Text {
 }
 
 // Each digit has a place of its own, so the others stay still.
-component Clock inherits HorizontalLayout {
+export component TimeDigits inherits HorizontalLayout {
     in property <int> seconds;
     in property <color> tone;
     in property <length> size: 20px;
+    in property <int> weight: 600;
     // Always two digits of minutes, for a clock that stands by itself.
     in property <bool> padded;
     private property <int> hours: floor(root.seconds / 3600);
@@ -186,15 +193,15 @@ component Clock inherits HorizontalLayout {
     accessible-role: text;
     accessible-label: (root.hours > 0 ? root.hours + ":" : "") + (root.hours > 0 && root.minutes < 10 ? "0" : "") + root.minutes
         + (mod(root.seconds, 60) < 10 ? ":0" : ":") + mod(root.seconds, 60);
-    zero := Digit { visible: false; width: 0px; digit: 0; font-size: root.size; }
-    four := Digit { visible: false; width: 0px; digit: 4; font-size: root.size; }
-    if root.hours > 0: Digit { digit: root.hours; width: root.step * root.hour-digits; color: root.tone; font-size: root.size; }
-    if root.hours > 0: Digit { text: ":"; width: root.step * 0.5; color: root.tone; font-size: root.size; }
-    if root.hours > 0 || root.minutes >= 10 || root.padded: Digit { digit: floor(root.minutes / 10); width: root.step; color: root.tone; font-size: root.size; }
-    Digit { digit: mod(root.minutes, 10); width: root.step; color: root.tone; font-size: root.size; }
-    Digit { text: ":"; width: root.step * 0.5; color: root.tone; font-size: root.size; }
-    Digit { digit: floor(mod(root.seconds, 60) / 10); width: root.step; color: root.tone; font-size: root.size; }
-    Digit { digit: mod(root.seconds, 10); width: root.step; color: root.tone; font-size: root.size; }
+    zero := Digit { visible: false; width: 0px; digit: 0; font-size: root.size; font-weight: root.weight; }
+    four := Digit { visible: false; width: 0px; digit: 4; font-size: root.size; font-weight: root.weight; }
+    if root.hours > 0: Digit { digit: root.hours; width: root.step * root.hour-digits; color: root.tone; font-size: root.size; font-weight: root.weight; }
+    if root.hours > 0: Digit { text: ":"; width: root.step * 0.5; color: root.tone; font-size: root.size; font-weight: root.weight; }
+    if root.hours > 0 || root.minutes >= 10 || root.padded: Digit { digit: floor(root.minutes / 10); width: root.step; color: root.tone; font-size: root.size; font-weight: root.weight; }
+    Digit { digit: mod(root.minutes, 10); width: root.step; color: root.tone; font-size: root.size; font-weight: root.weight; }
+    Digit { text: ":"; width: root.step * 0.5; color: root.tone; font-size: root.size; font-weight: root.weight; }
+    Digit { digit: floor(mod(root.seconds, 60) / 10); width: root.step; color: root.tone; font-size: root.size; font-weight: root.weight; }
+    Digit { digit: mod(root.seconds, 10); width: root.step; color: root.tone; font-size: root.size; font-weight: root.weight; }
 }
 
 // A scale of minutes that moves under a mark in its middle. It can be dragged, scrolled or pressed
@@ -362,7 +369,7 @@ export component CountdownRow inherits VerticalLayout {
         HorizontalLayout {
             spacing: 6px;
             horizontal-stretch: 0;
-            Clock {
+            TimeDigits {
                 seconds: root.scale ? Countdown.length * 60 : Countdown.seconds;
                 steady: !Countdown.going;
                 tone: Countdown.phase == CountdownPhase.running ? Theme.text : Theme.muted;
@@ -435,8 +442,7 @@ export component TimerPage inherits Rectangle {
             if !root.watch: VerticalLayout {
                 alignment: center;
                 IconButton {
-                    icon: Countdown.sound ? Icons.speaker
-                        : "M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z M14.6 9.7 L15.7 8.6 L18 10.9 L20.3 8.6 L21.4 9.7 L19.1 12 L21.4 14.3 L20.3 15.4 L18 13.1 L15.7 15.4 L14.6 14.3 L16.9 12 Z";
+                    icon: Countdown.sound ? Icons.speaker : Icons.muted;
                     label: @tr("Sound at the end");
                     tone: Countdown.sound ? Theme.text : Theme.muted;
                     clicked => { Countdown.set-sound(!Countdown.sound); }
@@ -446,7 +452,7 @@ export component TimerPage inherits Rectangle {
         HorizontalLayout {
             height: root.narrow ? 52px : 72px;
             spacing: 8px;
-            Clock {
+            TimeDigits {
                 // Hours have to share the line with the buttons.
                 size: !root.narrow ? 60px : self.seconds >= 3600 ? 27px : 38px;
                 padded: true;
@@ -529,92 +535,70 @@ export component TimerPage inherits Rectangle {
     }
 }
 
-// A few usual numbers, and a field for any other one.
-component Choice inherits HorizontalLayout {
-    in property <string> title;
+component Lengths inherits Row {
     in property <[int]> usual;
     in property <int> value;
     in property <int> maximum: Countdown.longest;
     in property <bool> minutes: true;
     callback picked(int);
-    spacing: 8px;
-    Text {
-        text: root.title;
-        color: Theme.text;
-        font-size: 13px;
-        vertical-alignment: center;
-        horizontal-stretch: 1;
-        overflow: elide;
-        min-width: 0;
-    }
-    for number in root.usual: Segments {
-        width: 40px;
-        options: [number];
-        current: root.value == number ? 0 : -1;
-        picked => { root.picked(number); }
-    }
-    NumberField {
+    Numbers {
         label: root.title;
+        options: [root.usual[0], root.usual[1], root.usual[2]];
+        values: root.usual;
         value: root.value;
         maximum: root.maximum;
+        // The same width without a unit, so the fields stand under each other.
+        unit: root.minutes ? @tr("min") : "";
+        unit-width: 32px;
         picked(number) => { root.picked(number); }
     }
-    // The same width without a unit, so the fields stand under each other.
-    Unit { width: 34px; text: root.minutes ? @tr("min") : ""; overflow: elide; }
 }
 
-export component CountdownPage inherits VerticalLayout {
-    alignment: start;
-    padding: 24px;
-    spacing: 12px;
-    HorizontalLayout {
-        spacing: 16px;
-        Text {
-            text: @tr("Sound at the end");
-            color: Theme.text;
-            font-size: 13px;
-            font-weight: 500;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-            wrap: word-wrap;
+export component CountdownSettings inherits Sheet {
+    PageTitle { text: @tr("Timer"); switchable: true; checked: CountdownOptions.enabled; toggled(on) => { CountdownOptions.set-enabled(on); } }
+    Section { text: @tr("Pomodoro"); }
+    Group {
+        Lengths {
+            first: true;
+            title: @tr("Focus");
+            usual: [25, 45, 50];
+            value: CountdownOptions.focus;
+            picked(minutes) => { CountdownOptions.pick-focus(minutes); }
         }
-        Switch {
-            label: @tr("Sound at the end");
+        Lengths {
+            title: @tr("Break");
+            usual: [3, 5, 10];
+            value: CountdownOptions.short-break;
+            picked(minutes) => { CountdownOptions.pick-short-break(minutes); }
+        }
+        Lengths {
+            title: @tr("Long break");
+            usual: [15, 20, 30];
+            value: CountdownOptions.long-break;
+            picked(minutes) => { CountdownOptions.pick-long-break(minutes); }
+        }
+        Lengths {
+            title: @tr("Focus sessions");
+            usual: [2, 4, 6];
+            value: CountdownOptions.sessions;
+            maximum: 20;
+            minutes: false;
+            picked(sessions) => { CountdownOptions.pick-sessions(sessions); }
+        }
+    }
+    Section { text: @tr("At the end"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Sound at the end");
             checked: CountdownOptions.sound;
             toggled(on) => { CountdownOptions.set-sound(on); }
         }
-    }
-    Rectangle { height: 8px; }
-    Text {
-        text: @tr("Pomodoro");
-        color: Theme.text;
-        font-size: 13px;
-        font-weight: 600;
-    }
-    Choice {
-        title: @tr("Focus");
-        usual: [25, 45, 50];
-        value: CountdownOptions.focus;
-        picked(minutes) => { CountdownOptions.pick-focus(minutes); }
-    }
-    Choice {
-        title: @tr("Break");
-        usual: [3, 5, 10];
-        value: CountdownOptions.short-break;
-        picked(minutes) => { CountdownOptions.pick-short-break(minutes); }
-    }
-    Choice {
-        title: @tr("Long break");
-        usual: [15, 20, 30];
-        value: CountdownOptions.long-break;
-        picked(minutes) => { CountdownOptions.pick-long-break(minutes); }
-    }
-    Choice {
-        title: @tr("Focus sessions");
-        usual: [2, 4, 6];
-        value: CountdownOptions.sessions;
-        maximum: 20;
-        minutes: false;
-        picked(sessions) => { CountdownOptions.pick-sessions(sessions); }
+        SwitchRow {
+            title: @tr("Notification");
+            note: NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
+            checked: NoticeOptions.timer;
+            toggled(on) => { NoticeOptions.set-source(NoticeSource.timer, on); }
+        }
     }
 }

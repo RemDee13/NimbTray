@@ -2,6 +2,20 @@
 
 Newest first.
 
+## 2026-12-27: Keep awake survives a restart of the app
+
+- **What happened:** "until turned off" was on, the app was replaced by a new version, and two hours later the display went dark. The new version had started with it off, and nothing said so.
+- **Decision:** the running session is written to a small file of its own and goes on at the next launch, with the same end. Turning it off, its end, a low battery and switching the function off remove the file.
+- **Replaces** the rule that it is off after every launch. That rule was meant to save the battery, and the battery has its own limit.
+- **Not in the settings:** it is a state and not a choice, and it changes without the user.
+
+## 2026-12-27: A row, a page and a window for every function
+
+- **Decision:** the menu under the icon lists the functions with their state. A press opens the choices of every day in the same menu, and a gear there opens the page with everything. The settings window has one page per function, and the page with ten bare switches is gone.
+- **Why:** two switches and five links told nothing and led nowhere. Whoever sees a switch wants to know what it does and to change it there.
+- **Replaces** the rule of one panel without a second menu, and the limit of five options per module.
+- **How it stays light:** the menu exists only while it is open. The modules write their state into the panel as before and say that something has changed, and only an open menu copies it. Nothing new runs while it is closed.
+
 ## 2026-12-26: Fingers on the trackpad through public events
 
 - **Decision:** the tap with four fingers comes from gesture events of the system, through a listening event tap. NimbTray has the permission for it already, because of the keys for the volume.

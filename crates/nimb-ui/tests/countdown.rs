@@ -9,7 +9,7 @@ use std::{
 
 use nimb_ui::{
     Controls, Countdown, CountdownMode as Mode, CountdownOptions, CountdownPart as Part,
-    CountdownPhase as Phase, Media, PageKind, Panel, Settings, Theme,
+    CountdownPhase as Phase, Media, PageKind, Panel, Settings, SettingsPage, Theme,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, PlatformError, Rgb8Pixel,
@@ -501,10 +501,10 @@ fn the_page_has_everything() {
 fn any_number_can_be_typed_in_the_settings() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let settings = Settings::new().unwrap();
-    settings.set_page(9);
+    settings.set_page(SettingsPage::Timer);
     settings.show().unwrap();
     let window = settings.window();
-    window.set_size(LogicalSize::new(640.0, 576.0));
+    window.set_size(LogicalSize::new(760.0, 660.0));
     let log = Rc::new(RefCell::new(Vec::new()));
     let options = settings.global::<CountdownOptions>();
     let (breaks, weak) = (log.clone(), settings.as_weak());
@@ -526,17 +526,29 @@ fn any_number_can_be_typed_in_the_settings() {
         send(WindowEvent::KeyPressed { text: text.clone() });
         send(WindowEvent::KeyReleased { text });
     };
-    // The field ends before the unit, and the line is where the usual break of 10 minutes is.
-    let x = 640.0 - 24.0 - 34.0 - 8.0 - 26.0;
-    let y = (60..300)
-        .map(|y| y as f32)
-        .find(|y| {
-            click(x - 26.0 - 8.0 - 15.0, *y);
-            !log.borrow().is_empty()
+    // The line of the short break is the one where a press picks 10 minutes.
+    let places = (60..400).step_by(5).flat_map(|y| (400..740).step_by(8).map(move |x| (x, y)));
+    let (x, y) = places
+        .map(|(x, y)| (x as f32, y as f32))
+        .find(|(x, y)| {
+            click(*x, *y);
+            log.take() == [10]
         })
-        .unwrap()
-        + 14.0;
-    assert_eq!(log.take(), [10]);
+        .unwrap();
+    // The field is on the right of the ready numbers.
+    let x = (x as i32..740)
+        .step_by(8)
+        .map(|x| x as f32)
+        .find(|x| {
+            click(*x, y);
+            let is_ready_number = !log.take().is_empty();
+            key("7".into());
+            log.take() == [7] && !is_ready_number
+        })
+        .unwrap();
+    key("6".into());
+    assert_eq!(log.take(), [76]);
+    key(Key::Return.into());
 
     // What is typed replaces the old number and counts at once.
     click(x, y);

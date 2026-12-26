@@ -2,9 +2,15 @@
 
 ## Next, in this order
 
-1. **Version 0.1.1:** the menu of the icon, the radial menu, the output switcher, shortcuts and own values are written. Before the release: the live checks below, the README and its pictures.
-2. **Rustyard:** the application is prepared.
-3. **Windows:** the installer from the test build, tried by the external tester.
+1. **The menu and the settings, in five steps,** with a trial version after each. The logic is in [functional-spec.md](functional-spec.md#three-levels-of-control).
+   1. Menu with rows and pages, a settings window with one page per function. Built, waits for a trial.
+   2. Shortcuts for everything on one page. The radial menu: own names, signs and keys, groups, dragging, more ways to open it, more actions.
+   3. Notifications: a pause, quiet hours, the latest ones, own thresholds, a choice of sounds. Keep awake that turns itself on.
+   4. Clipboard: a pause, excluded apps, kinds, how many entries. Timer, AI limits, sound and capsule: the rest of their choices.
+   5. Music, System, Shelf, Notes: their choices. Rows of the menu that can be hidden and moved.
+2. **Version 0.1.1** after that. Before the release: the live checks below, the README and its pictures.
+3. **Rustyard:** the application is prepared.
+4. **Windows:** the installer from the test build, tried by the external tester.
 
 ## M0 spike
 
@@ -64,6 +70,8 @@
 - [x] Output switcher
 - [ ] Output switcher: change the output with a second device connected
 - [x] Own menu under the icon in the menu bar of macOS
+- [x] Menu with rows and pages, settings window with one page per function and a search
+- [ ] The new menu and settings window tried by a person
 - [ ] Menu of the icon: on a second display, and with a menu bar that hides itself
 - [x] Radial menu: glass, emoji, quick texts, applications, web pages, shortcuts, settings
 - [ ] Radial menu: four fingers, emoji and typing by a person, in several applications and over full screen

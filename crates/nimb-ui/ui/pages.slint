@@ -250,6 +250,8 @@ export component ClipboardPage inherits VerticalLayout {
     // Fills a wide panel with several columns.
     private property <int> columns: max(1, floor(self.width / 380px));
     private property <int> count: Clips.items.length;
+    // In the menu, whose own edge is close.
+    in property <bool> narrow;
     spacing: 8px;
 
     Rectangle {
@@ -260,9 +262,9 @@ export component ClipboardPage inherits VerticalLayout {
             background: search.has-focus ? Theme.text : Theme.hairline;
         }
         HorizontalLayout {
-            padding-left: 16px;
+            padding-left: root.narrow ? 10px : 16px;
             padding-right: 6px;
-            spacing: 18px;
+            spacing: root.narrow ? 10px : 18px;
             VerticalLayout {
                 alignment: center;
                 Icon { commands: Icons.lens; tone: Theme.muted; width: 16px; height: 16px; }

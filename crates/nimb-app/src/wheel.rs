@@ -14,13 +14,12 @@ use nimb_core::{
     wheel::{Item, around},
 };
 use nimb_shell::{Event, FingerWatch};
-use nimb_ui::{PageKind, Wheel as Window, WheelItem, WheelKind};
+use nimb_ui::{PageKind, SettingsPage, Wheel as Window, WheelItem, WheelKind};
 use slint::{ComponentHandle, Image, ModelRc, PlatformError, SharedString, Timer, TimerMode};
 
 use crate::{
     controller::{Controller, dress, later},
     modules::report,
-    settings_window,
 };
 
 /// Pixels of the icon of a file.
@@ -54,10 +53,6 @@ enum After {
 impl Wheel {
     pub fn is_open(&self) -> bool {
         self.window.borrow().is_some()
-    }
-
-    pub fn is_available(&self) -> bool {
-        self.enabled.get()
     }
 
     /// Starts to feel for fingers, or stops.
@@ -254,7 +249,7 @@ fn connect(controller: &Rc<Controller>, wheel: &Window) {
         move || {
             later(&weak, |controller| {
                 controller.wheel().close(controller, After::Nothing);
-                controller.open_settings(Some(settings_window::WHEEL_PAGE));
+                controller.open_settings(Some(SettingsPage::Wheel));
             });
         }
     });

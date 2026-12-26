@@ -29,13 +29,13 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Search | Apps, calculator, commands |
 | Tools | Window layouts, screenshot |
 
-Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Island, Notifications, Modules, AI limits, Keep awake, Timer, Radial menu, Clipboard, Permissions, About.
+Settings open in a normal window from the gear in the panel, and from the gear on a page of the [menu under the icon](functional-spec.md#rows-of-the-menu) at the page of the same function. Every function has [one page](functional-spec.md#settings-window).
 
 Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf and Notes. A row of equal buttons at the lower edge switches between them. Every page is as high as Home, so the buttons stay where they are. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
 
-The menu of the icon and the radial menu are windows of their own. They have the glass of the panel and exist only while they are open.
+The menu of the icon and the radial menu are windows of their own. They have the glass of the panel and exist only while they are open. The menu is 340 points wide. Its rows are 48 points high: a sign, a name, a line about the state, one control and an arrow. The menu changes its height with the page.
 
 ## First launch
 
@@ -48,7 +48,7 @@ The menu of the icon and the radial menu are windows of their own. They have the
 - Four themes: Night glass (default), Day glass, Ink and Paper. The glass themes use the system glass with our own tint, so text stays readable on any background. Without system glass they become opaque.
 - Smoked glass without a tint. What is on, chosen or left is lit: near white in dark themes, near black in light ones.
 - One orange accent, only for what runs right now and for a limit that runs out early.
-- No boxes around content, no badges, no colour without a meaning.
+- No boxes around content in the panel and in the menu, no badges, no colour without a meaning. In the settings window lines that belong together share one quiet surface.
 - Around a camera cutout the island is pure black, so the hardware blends in.
 - Notifications are clearer glass than the panel, with a light edge. They are about as wide as the island and never larger.
 - System font on each OS. Tabular digits for changing numbers.

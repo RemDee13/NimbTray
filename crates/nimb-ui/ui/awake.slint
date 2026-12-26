@@ -1,7 +1,9 @@
 // Keeps the computer awake: the row on the home page, the mark on the island and the options.
 
 import { Theme } from "theme.slint";
-import { Amount, Icon, Icons, Segments, Switch } from "controls.slint";
+import { Icon, Icons, NumberField, Segments, Switch } from "controls.slint";
+import { NoticeOptions, NoticeSource } from "notice-options.slint";
+import { Group, Numbers, Row, Sheet, SwitchRow, Title } from "rows.slint";
 import { Services } from "services.slint";
 
 export global Awake {
@@ -10,13 +12,18 @@ export global Awake {
     in property <int> choice: -1;
     // Minutes until the end, or -1 when there is none.
     in property <int> left: -1;
-    // Time of day when a chosen end comes.
+    // The whole length of a chosen end.
+    in property <int> length;
+    // Time of day when the end comes.
     in property <string> until;
     // A portable computer. Its lid is stronger than we are.
     in property <bool> lid;
     // The battery level that stopped it, or 0.
     in property <int> low;
     callback pick(int);
+    // For so many minutes, or until a time of day. False if the text is no time.
+    callback pick-length(int);
+    callback pick-until(string) -> bool;
     callback stop();
     // To the next multiple of so many minutes, back if negative: how long, and the time of day.
     callback change-length(int);
@@ -25,13 +32,20 @@ export global Awake {
     callback outdated();
 }
 
-// In the settings window.
+// In the settings window and in the menu under the icon.
 export global AwakeOptions {
+    in property <bool> unavailable;
+    in property <bool> enabled: true;
+    // The computer is kept awake now.
+    in property <bool> on;
     in property <bool> display-off;
-    // Index of the battery level, or -1 for another one.
     // Percent of the battery. 0 means never.
     in property <int> stop-below: 20;
     in property <bool> battery;
+    callback set-enabled(bool);
+    callback turn(bool);
+    // One of the times on the home page, also while the function is off.
+    callback start(int);
     callback set-display-off(bool);
     callback pick-stop-below(int);
 }
@@ -221,40 +235,20 @@ export component AwakeRow inherits VerticalLayout {
     if root.stacked && root.note: Note { }
 }
 
-export component AwakePage inherits VerticalLayout {
-    alignment: start;
-    padding: 24px;
-    spacing: 12px;
-    HorizontalLayout {
-        spacing: 16px;
-        Text {
-            text: @tr("Display may turn off");
-            color: Theme.text;
-            font-size: 13px;
-            font-weight: 500;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-            wrap: word-wrap;
-        }
-        VerticalLayout {
-            alignment: center;
-            Switch {
-                label: @tr("Display may turn off");
-                checked: AwakeOptions.display-off;
-                toggled(on) => { AwakeOptions.set-display-off(on); }
-            }
-        }
+// Also in the menu under the icon.
+export component AwakeEnds inherits VerticalLayout {
+    in property <bool> tight;
+    SwitchRow {
+        first: true;
+        tight: root.tight;
+        title: @tr("Display may turn off");
+        checked: AwakeOptions.display-off;
+        toggled(on) => { AwakeOptions.set-display-off(on); }
     }
-    if AwakeOptions.battery: Rectangle { height: 8px; }
-    if AwakeOptions.battery: Text {
-        text: @tr("Stop on low battery");
-        color: Theme.text;
-        font-size: 13px;
-        font-weight: 600;
-    }
-    if AwakeOptions.battery: HorizontalLayout {
-        alignment: start;
-        Amount {
+    if AwakeOptions.battery: Row {
+        tight: root.tight;
+        title: @tr("Stop on low battery");
+        if !root.tight: Numbers {
             label: @tr("Stop on low battery");
             options: [@tr("Never"), "10%", "20%", "30%"];
             values: [0, 10, 20, 30];
@@ -263,12 +257,40 @@ export component AwakePage inherits VerticalLayout {
             maximum: 99;
             picked(level) => { AwakeOptions.pick-stop-below(level); }
         }
+        if root.tight: NumberField {
+            label: @tr("Stop on low battery");
+            value: AwakeOptions.stop-below;
+            minimum: 0;
+            maximum: 99;
+            picked(level) => { AwakeOptions.pick-stop-below(level); }
+        }
+        if root.tight: Text { text: "%"; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
     }
-    if AwakeOptions.battery: Rectangle { height: 8px; }
-    if AwakeOptions.battery: Text {
-        text: @tr("Sleeps with the lid closed");
-        color: Theme.muted;
-        font-size: 12px;
-        wrap: word-wrap;
+}
+
+export component AwakeSettings inherits Sheet {
+    Title {
+        text: @tr("Keep awake");
+        note: AwakeOptions.unavailable ? @tr("Not available on this system") : AwakeOptions.battery ? @tr("Sleeps with the lid closed") : "";
+        // Whether it is on now, as everywhere else.
+        switchable: !AwakeOptions.unavailable;
+        checked: AwakeOptions.on;
+        toggled(on) => { AwakeOptions.turn(on); }
+    }
+    Group { AwakeEnds { } }
+    Rectangle { height: 12px; }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Tell when it is over");
+            note: NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
+            checked: NoticeOptions.keep-awake-ended;
+            toggled(on) => { NoticeOptions.set-source(NoticeSource.keep-awake-ended, on); }
+        }
+        SwitchRow {
+            title: @tr("Show in the panel");
+            checked: AwakeOptions.enabled;
+            toggled(on) => { AwakeOptions.set-enabled(on); }
+        }
     }
 }

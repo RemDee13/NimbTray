@@ -17,6 +17,12 @@ export global Controls {
     in property <[SoundOutput]> outputs;
     // Identifier of the one that plays.
     in property <string> output;
+    // Only where the output can be muted.
+    in property <bool> mutes;
+    in property <bool> muted;
+    // By its name, for the sign beside it.
+    in property <bool> headphones;
+    callback mute(bool);
     callback volume-edited(float);
     callback brightness-edited(float);
     callback pick-output(string);
@@ -62,7 +68,7 @@ export component Brightness inherits Level {
     edited(value) => { Controls.brightness-edited(value); }
 }
 
-component OutputRow inherits Rectangle {
+export component OutputRow inherits Rectangle {
     in property <SoundOutput> output;
     private property <bool> on: root.output.id == Controls.output;
     height: 40px;

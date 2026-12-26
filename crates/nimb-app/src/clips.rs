@@ -24,7 +24,7 @@ use nimb_core::{link, settings::Clipboard};
 use nimb_ui::{Clip, Clips as Page, ItemKind, Panel};
 use slint::{ComponentHandle, Image, Model, ModelNotify, ModelRc, ModelTracker, Timer, TimerMode};
 
-use crate::modules::report;
+use crate::modules::{report, tell};
 
 /// Pictures are shown at 36 points, on displays with up to 2 pixels per point.
 const PICTURE_SIDE: u32 = 72;
@@ -44,6 +44,8 @@ pub struct Clips {
     running: RefCell<Option<Running>>,
     list: RefCell<Rc<List>>,
     shown: Cell<bool>,
+    /// The number of entries, until something changes.
+    counted: Cell<Option<usize>>,
     copied: Timer,
 }
 
@@ -63,6 +65,7 @@ impl Clips {
             running: RefCell::default(),
             list: RefCell::default(),
             shown: Cell::new(false),
+            counted: Cell::new(None),
             copied: Timer::default(),
         });
         let page = panel.global::<Page>();
@@ -114,6 +117,7 @@ impl Clips {
             // Entries get no older than promised, also when the module stays off. Looked at once
             // after every start, which needs no timer.
             report("shorten the clipboard history", HistoryStore::trim(folder, limits(rules)));
+            self.counted.take();
         }
         if let Some(panel) = self.panel.upgrade() {
             panel.global::<Page>().set_enabled(enabled);
@@ -157,13 +161,25 @@ impl Clips {
         }
     }
 
+    /// The permission may have been given or taken away since the last look.
+    pub fn check_access(&self) {
+        if let Some(panel) = self.panel.upgrade() {
+            panel.global::<Page>().set_access_needed(self.needs_access());
+        }
+    }
+
+    fn needs_access(&self) -> bool {
+        let blocked = || watcher::access() == Access::Blocked;
+        self.running.borrow().is_some() && self.board == Board::System && blocked()
+    }
+
     fn refresh(&self) {
+        self.counted.take();
         let Some(panel) = self.panel.upgrade() else { return };
         let page = panel.global::<Page>();
         page.set_copied(-1);
+        page.set_access_needed(self.needs_access());
         let running = self.running.borrow();
-        let blocked = self.board == Board::System && watcher::access() == Access::Blocked;
-        page.set_access_needed(running.is_some() && blocked);
         let list = running.as_ref().filter(|_| self.shown.get()).and_then(|running| {
             let query = Query { text: page.get_query().into(), ..Query::default() };
             let entries = report("list the history", lock(&running.store).list(&query))?;
@@ -172,6 +188,7 @@ impl Clips {
         let list = Rc::new(list.unwrap_or_default());
         self.list.replace(list.clone());
         page.set_items(ModelRc::from(list));
+        tell(&panel);
     }
 
     fn change(
@@ -209,10 +226,12 @@ impl Clips {
         }
         let Some(panel) = self.panel.upgrade() else { return true };
         panel.global::<Page>().set_copied(index);
+        tell(&panel);
         let weak = self.panel.clone();
         self.copied.start(TimerMode::SingleShot, COPIED_FOR, move || {
             if let Some(panel) = weak.upgrade() {
                 panel.global::<Page>().set_copied(-1);
+                tell(&panel);
             }
         });
         true
@@ -232,6 +251,15 @@ impl Clips {
 
     /// Number of stored entries, also while the module is off.
     pub fn count(&self) -> usize {
+        if let Some(counted) = self.counted.get() {
+            return counted;
+        }
+        let count = self.count_now();
+        self.counted.set(Some(count));
+        count
+    }
+
+    fn count_now(&self) -> usize {
         let totals = match (&*self.running.borrow(), &self.folder) {
             (Some(running), _) => lock(&running.store).totals(),
             (None, Some(folder)) if HistoryStore::exists(folder) => {

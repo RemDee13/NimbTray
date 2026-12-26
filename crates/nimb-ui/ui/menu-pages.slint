@@ -1,0 +1,441 @@
+// The pages of the menu under the icon: for every function the choices of every day. Everything
+// else is one press on the gear away, in the settings window.
+
+import { Theme } from "theme.slint";
+import { Awake, AwakeEnds, AwakeOptions } from "awake.slint";
+import { CapsuleEvents, IslandPreview, SlotChoices } from "capsule.slint";
+import { Icon, Icons, Line, NumberField, PressScope, TextButton } from "controls.slint";
+import { Countdown, CountdownMode, CountdownPhase, TimeDigits } from "countdown.slint";
+import { LevelRows } from "function-pages.slint";
+import { SlotKind } from "island.slint";
+import { Limits, Service } from "limits.slint";
+import { NoticeOptions, NoticeSource } from "notice-options.slint";
+import { Options, StyleKind } from "options.slint";
+import { ClipboardPage } from "pages.slint";
+import { Chip, Choices, Numbers, Row, Section, SwitchRow } from "rows.slint";
+import { Gauge, Services } from "services.slint";
+import { Brightness, Controls, OutputRow, VolumeLevel } from "sound.slint";
+import { Phrases, WheelOptions, WheelSample, WheelWays } from "wheel-options.slint";
+
+// The function is off, and the page says so before anything else.
+component OffRow inherits Rectangle {
+    callback clicked();
+    height: 46px;
+    HorizontalLayout {
+        padding-bottom: 8px;
+        padding-left: 12px;
+        padding-right: 6px;
+        Text { text: @tr("state" => "Off"); color: Theme.text; font-size: 13px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: center;
+            TextButton { small: true; prominent: true; label: @tr("Turn on"); clicked => { root.clicked(); } }
+        }
+    }
+    Rectangle { y: 0; height: 38px; border-radius: 11px; border-width: 1px; border-color: Theme.hairline; }
+}
+
+component Labelled inherits VerticalLayout {
+    in property <string> label;
+    preferred-width: 0;
+    min-width: 0;
+    horizontal-stretch: 1;
+    spacing: 5px;
+    Text { text: root.label; color: Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 7px;
+        @children
+    }
+}
+
+// A time of day that is typed, with a colon, a point or nothing between its parts.
+component TimeField inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    private property <bool> wrong;
+    width: 62px;
+    height: 29px;
+    border-radius: 8px;
+    border-width: field.has-focus || root.wrong ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    changed value => {
+        if (!field.has-focus) {
+            field.text = root.value;
+        }
+    }
+    if field.text == "" && !field.has-focus: Text { text: @tr("own"); color: Theme.muted; font-size: 12px; }
+    field := Line {
+        x: 6px;
+        width: root.width - 12px;
+        height: 100%;
+        font-weight: 600;
+        horizontal-alignment: center;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        init => { self.text = root.value; }
+        edited => {
+            root.wrong = false;
+            Awake.pick-until(self.text);
+        }
+        accepted => {
+            // The hour alone is enough.
+            root.wrong = !Awake.pick-until(self.text) && !Awake.pick-until(self.text + ":00");
+            if (!root.wrong) {
+                self.clear-focus();
+            }
+        }
+        changed has-focus => {
+            if (self.has-focus) {
+                self.select-all();
+            } else {
+                root.wrong = false;
+                self.text = root.value;
+            }
+        }
+    }
+}
+
+export component AwakeMenu inherits VerticalLayout {
+    private property <bool> on: Awake.choice >= 0;
+    private property <bool> ends: root.on && Awake.left >= 0;
+    HorizontalLayout {
+        padding-top: 4px;
+        padding-bottom: 14px;
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.ends ? @tr("Until {}", Awake.until) : root.on ? @tr("Until you turn it off") : @tr("state" => "Off");
+                color: Theme.text;
+                font-size: root.on && !root.ends ? 17px : 23px;
+                font-weight: 600;
+                letter-spacing: -0.4px;
+                wrap: word-wrap;
+            }
+            if root.ends || Awake.low > 0 || (root.on && Awake.lid): Text {
+                text: root.ends ? @tr("{} left", Services.span(Awake.left))
+                    : Awake.low > 0 ? @tr("Battery below {}%", Awake.low) : @tr("Sleeps with the lid closed");
+                color: root.ends ? Theme.accent : Theme.muted;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+        if root.on: VerticalLayout {
+            alignment: center;
+            TextButton { label: @tr("Turn off"); clicked => { Awake.stop(); } }
+        }
+    }
+    Choices {
+        wide: true;
+        options: [@tr("{} min", 30), @tr("{} h", 1), @tr("{} h", 2), "∞"];
+        current: Awake.choice;
+        picked(index) => { AwakeOptions.start(index); }
+    }
+    HorizontalLayout {
+        padding-top: 12px;
+        padding-bottom: 8px;
+        spacing: 14px;
+        Labelled {
+            label: @tr("For a time of your own");
+            NumberField {
+                width: 52px;
+                height: 29px;
+                label: @tr("For a time of your own");
+                value: Awake.choice == 4 ? Awake.length : 0;
+                idle: Awake.choice != 4;
+                maximum: 1440;
+                picked(minutes) => { Awake.pick-length(minutes); }
+            }
+            Text { text: @tr("min"); color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        }
+        Labelled {
+            label: @tr("Until a time of day");
+            TimeField { label: @tr("Until a time of day"); value: Awake.until; }
+        }
+    }
+    AwakeEnds { tight: true; }
+}
+
+component SourceChip inherits Chip {
+    in property <NoticeSource> source;
+    preferred-width: 0;
+    min-width: 0;
+    horizontal-stretch: 1;
+    toggled(on) => { NoticeOptions.set-source(root.source, on); }
+}
+
+export component NoticesMenu inherits VerticalLayout {
+    if NoticeOptions.size == 2: OffRow { clicked => { NoticeOptions.turn(true); } }
+    Section { tight: true; text: @tr("Tell about"); }
+    VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 6px;
+            SourceChip { label: @tr("AI is done"); source: NoticeSource.ai-finished; checked: NoticeOptions.ai-finished; }
+            SourceChip { label: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            SourceChip { label: @tr("short" => "Limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
+            SourceChip { label: @tr("short" => "Limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
+        }
+        if NoticeOptions.battery: HorizontalLayout {
+            spacing: 6px;
+            SourceChip { label: @tr("Battery is low"); source: NoticeSource.battery-low; checked: NoticeOptions.battery-low; }
+            SourceChip { label: @tr("Battery is full"); source: NoticeSource.battery-full; checked: NoticeOptions.battery-full; }
+        }
+        SourceChip { label: @tr("Keep awake is over"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
+    }
+    Rectangle { height: 8px; }
+    SwitchRow { first: true; tight: true; title: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
+    Row {
+        tight: true;
+        title: @tr("Example");
+        TextButton { small: true; label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
+    }
+}
+
+export component TimerMenu inherits VerticalLayout {
+    private property <bool> watch: Countdown.mode == CountdownMode.stopwatch;
+    private property <bool> running: Countdown.phase == CountdownPhase.running;
+    private property <bool> finished: Countdown.phase == CountdownPhase.finished;
+    if !Countdown.enabled: OffRow { clicked => { Options.set-timer(true); } }
+    Choices {
+        wide: true;
+        options: [Countdown.name(CountdownMode.timer), Countdown.name(CountdownMode.pomodoro), Countdown.name(CountdownMode.stopwatch)];
+        current: Countdown.mode == CountdownMode.timer ? 0 : Countdown.mode == CountdownMode.pomodoro ? 1 : 2;
+        // What runs would lose its name.
+        enabled: !Countdown.going;
+        picked(index) => { Countdown.pick-mode(index == 0 ? CountdownMode.timer : index == 1 ? CountdownMode.pomodoro : CountdownMode.stopwatch); }
+    }
+    Rectangle {
+        height: 92px;
+        HorizontalLayout {
+            y: 4px;
+            height: 64px;
+            alignment: center;
+            TimeDigits {
+                size: 52px;
+                weight: 300;
+                padded: true;
+                seconds: Countdown.going || root.watch || root.finished ? Countdown.seconds : Countdown.length * 60;
+                tone: root.running ? Theme.text : Theme.muted;
+            }
+        }
+        if root.finished || (Countdown.going && Countdown.mode == CountdownMode.pomodoro): Text {
+            y: parent.height - self.height - 10px;
+            text: Countdown.title();
+            color: Theme.accent;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    }
+    if !root.watch: Gauge { share: Countdown.going ? Countdown.share : root.finished ? 0 : 1; tint: root.running ? Theme.light : Theme.muted; }
+    HorizontalLayout {
+        padding-top: 12px;
+        padding-bottom: 4px;
+        spacing: 8px;
+        alignment: center;
+        if root.finished: TextButton { icon: Icons.bell; prominent: true; label: @tr("Silence"); clicked => { Countdown.stop(); } }
+        if !root.finished: TextButton {
+            icon: root.running ? Icons.pause : Icons.play;
+            prominent: true;
+            label: root.running ? @tr("Pause") : Countdown.going ? @tr("Go on") : @tr("Start");
+            clicked => { Countdown.toggle(); }
+        }
+        if Countdown.going && !root.watch: TextButton { label: @tr("+{} min", 1); clicked => { Countdown.add-minute(); } }
+        if Countdown.going: TextButton { label: @tr("Stop"); clicked => { Countdown.stop(); } }
+    }
+    if !root.watch: Section { tight: true; text: Countdown.mode == CountdownMode.pomodoro ? @tr("Focus") : @tr("Next one"); }
+    if !root.watch: Numbers {
+        label: Countdown.name(Countdown.mode);
+        wide: true;
+        options: Countdown.mode == CountdownMode.pomodoro ? ["25", "45", "50"] : ["5", "15", "25"];
+        values: Countdown.mode == CountdownMode.pomodoro ? [25, 45, 50] : [5, 15, 25];
+        unit: @tr("min");
+        value: Countdown.length;
+        maximum: Countdown.longest;
+        picked(minutes) => { Countdown.pick-length(minutes); }
+    }
+    if !root.watch: Rectangle { height: 8px; }
+    if !root.watch: SwitchRow { first: true; tight: true; title: @tr("Sound at the end"); checked: Countdown.sound; toggled(on) => { Countdown.set-sound(on); } }
+}
+
+export component LimitsMenu inherits VerticalLayout {
+    if !Options.limits: OffRow { clicked => { Options.set-limits(true); } }
+    VerticalLayout {
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 18px;
+        for card[index] in Limits.cards: Service {
+            card: card;
+            copied: Limits.copied == index;
+            copy-command => { Limits.copy-command(index); }
+        }
+        if Options.limits && Limits.cards.length == 0: Text { text: @tr("Every service is off"); color: Theme.muted; font-size: 13px; }
+    }
+    Rectangle { height: 8px; }
+    Row {
+        first: true;
+        tight: true;
+        title: @tr("Show");
+        Choices {
+            options: [@tr("short" => "What is left"), @tr("short" => "What is used")];
+            current: Limits.show-used ? 1 : 0;
+            picked(index) => { Limits.pick-used(index == 1); }
+        }
+    }
+    if Limits.cards.length > 0: Row {
+        private property <int> age: Limits.cards[0].age;
+        tight: true;
+        title: Limits.cards[0].busy ? @tr("Reading…") : self.age < 0 ? @tr("No reading yet") : self.age == 0 ? @tr("Updated just now") : @tr("Updated {}", Services.age(self.age));
+        TextButton { small: true; label: @tr("Refresh"); clicked => { Limits.refresh(); } }
+    }
+}
+
+export component SoundMenu inherits VerticalLayout {
+    if !Options.controls: OffRow { clicked => { Options.set-controls(true); } }
+    if Controls.volume-available: HorizontalLayout {
+        spacing: 8px;
+        VolumeLevel { }
+        if Controls.mutes: Rectangle {
+            width: 44px;
+            height: 44px;
+            border-radius: Theme.inner-radius;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            background: Controls.muted ? Theme.light : scope.hovered ? Theme.hairline : Theme.trough;
+            accessible-role: switch;
+            accessible-label: @tr("Mute");
+            accessible-checkable: true;
+            accessible-checked: Controls.muted;
+            accessible-action-default => { Controls.mute(!Controls.muted); }
+            Icon { commands: Icons.muted; tone: Controls.muted ? Theme.on-light : Theme.text; }
+            scope := PressScope { pressed => { Controls.mute(!Controls.muted); } }
+        }
+    }
+    // One output is no choice.
+    if Controls.outputs.length > 1: Section { tight: true; text: @tr("Sound output"); }
+    if Controls.outputs.length > 1: VerticalLayout {
+        spacing: 2px;
+        for output in Controls.outputs: OutputRow { output: output; }
+    }
+    if Controls.brightness-available: Rectangle { height: 8px; }
+    if Controls.brightness-available: Brightness { }
+    Rectangle { height: 8px; }
+    LevelRows { tight: true; }
+}
+
+// What is on one side. A press shows the choices below.
+component SideRow inherits VerticalLayout {
+    in property <string> title;
+    in property <bool> first;
+    in property <SlotKind> kind;
+    in property <bool> open;
+    callback clicked();
+    callback picked(SlotKind);
+    Rectangle {
+        Row {
+            first: root.first;
+            tight: true;
+            title: root.title;
+            Text { horizontal-stretch: 0; text: Options.slot-name(root.kind); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: root.open ? Icons.less : Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+            }
+        }
+        scope := PressScope { pressed => { root.clicked(); } }
+        Rectangle {
+            border-radius: 8px;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            accessible-role: button;
+            accessible-label: root.title;
+            accessible-value: Options.slot-name(root.kind);
+            accessible-action-default => { root.clicked(); }
+        }
+    }
+    if root.open: VerticalLayout {
+        padding-bottom: 8px;
+        SlotChoices { columns: 2; current: root.kind; picked(kind) => { root.picked(kind); } }
+    }
+}
+
+export component CapsuleMenu inherits VerticalLayout {
+    // 1 left, 2 right.
+    private property <int> open;
+    if Options.style != StyleKind.island: VerticalLayout {
+        padding-bottom: 8px;
+        Row {
+            first: true;
+            tight: true;
+            title: @tr("Only in the Island style");
+            TextButton { small: true; prominent: true; label: @tr("Turn on"); clicked => { Options.pick-style(StyleKind.island); } }
+        }
+    }
+    IslandPreview { narrow: true; }
+    Rectangle { height: 8px; }
+    SideRow {
+        first: true;
+        title: @tr("On the left");
+        kind: Options.island-left;
+        open: root.open == 1;
+        clicked => { root.open = root.open == 1 ? 0 : 1; }
+        picked(kind) => { Options.pick-island-left(kind); }
+    }
+    SideRow {
+        title: @tr("On the right");
+        kind: Options.island-right;
+        open: root.open == 2;
+        clicked => { root.open = root.open == 2 ? 0 : 2; }
+        picked(kind) => { Options.pick-island-right(kind); }
+    }
+    Rectangle { height: 1px; background: Theme.seam; }
+    CapsuleEvents { tight: true; }
+    Row {
+        tight: true;
+        title: @tr("Open the panel");
+        Choices {
+            options: [@tr("On hover"), @tr("On click")];
+            current: Options.open-on-click ? 1 : 0;
+            picked(index) => { Options.pick-open-on-click(index == 1); }
+        }
+    }
+}
+
+export component WheelMenu inherits VerticalLayout {
+    callback more();
+    if !WheelOptions.enabled: OffRow { clicked => { WheelOptions.set-enabled(true); } }
+    WheelSample { }
+    HorizontalLayout {
+        padding-top: 8px;
+        alignment: center;
+        TextButton { small: true; icon: Icons.plus; label: @tr("Add a button"); clicked => { root.more(); } }
+    }
+    Section { tight: true; text: @tr("Quick texts"); }
+    Phrases { }
+    Rectangle { height: 8px; }
+    WheelWays { tight: true; }
+}
+
+export component ClipboardMenu inherits VerticalLayout {
+    if !Options.clipboard: OffRow { clicked => { Options.set-clipboard(true); } }
+    ClipboardPage { height: 292px; narrow: true; }
+    Section { tight: true; text: @tr("Forget entries after"); }
+    Numbers {
+        label: @tr("Forget entries after");
+        wide: true;
+        options: ["1", "7", "30"];
+        values: [1, 7, 30];
+        unit: @tr("days");
+        value: Options.keep-for;
+        maximum: 365;
+        // The history forgets at once.
+        patient: true;
+        picked(days) => { Options.pick-keep-for(days); }
+    }
+}

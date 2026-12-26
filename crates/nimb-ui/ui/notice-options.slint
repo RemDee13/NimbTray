@@ -1,0 +1,33 @@
+// What the user can choose about notifications.
+
+export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app }
+
+// In the settings window and in the menu under the icon.
+export global NoticeOptions {
+    // 0 full, 1 minimal, 2 off.
+    in property <int> size;
+    // 0 under the island, 1 in the middle of the screen.
+    in property <int> place;
+    // 0 from the island, 1 drop, 2 fade, 3 none.
+    in property <int> animation;
+    // Seconds. 0 means until it is pressed.
+    in property <int> stay: 5;
+    in property <bool> sound: true;
+    in property <bool> ai-finished: true;
+    in property <bool> limit-almost-used: true;
+    in property <bool> limit-reset: true;
+    in property <bool> timer: true;
+    in property <bool> keep-awake-ended: true;
+    in property <bool> battery-low: true;
+    in property <bool> battery-full;
+    in property <bool> battery: true;
+    // Off, and back to the size before.
+    callback turn(bool);
+    callback pick-size(int);
+    callback pick-place(int);
+    callback pick-animation(int);
+    callback pick-stay(int);
+    callback set-sound(bool);
+    callback set-source(NoticeSource, bool);
+    callback preview();
+}

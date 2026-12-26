@@ -229,7 +229,7 @@ impl Default for Clipboard {
     }
 }
 
-/// Rules for keeping the computer awake. Whether it is on now is never stored.
+/// Rules for keeping the computer awake. Whether it is on now is kept outside of the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Awake {

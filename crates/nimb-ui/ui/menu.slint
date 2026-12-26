@@ -1,81 +1,95 @@
 // The menu under the icon in the menu bar of macOS. Glass like the panel, and it comes down from
-// the bar in the same way. Windows shows the menu of the system there, see tray.slint.
+// the bar in the same way. A row says how a function is, and a press on it opens the page with the
+// choices of every day. Windows shows the menu of the system there, see tray.slint.
 
 import { Theme } from "theme.slint";
-import { Icon, Icons, PressScope } from "controls.slint";
+import { Awake, AwakeOptions } from "awake.slint";
+import { Icon, IconButton, Icons, PressScope, Switch, TextButton, Thumb } from "controls.slint";
+import { Countdown, CountdownMode, CountdownPhase } from "countdown.slint";
+import { SlotKind } from "island.slint";
+import { LimitsProblem } from "limits.slint";
+import { AwakeMenu, CapsuleMenu, ClipboardMenu, LimitsMenu, NoticesMenu, SoundMenu, TimerMenu, WheelMenu } from "menu-pages.slint";
+import { NoticeOptions } from "notice-options.slint";
+import { Options, SettingsPage, StyleKind } from "options.slint";
+import { Clips } from "pages.slint";
+import { ServiceKind, Services } from "services.slint";
+import { Controls } from "sound.slint";
+import { Shortcuts } from "shortcut.slint";
+import { Updates, UpdateState } from "updates.slint";
+import { WheelOptions } from "wheel-options.slint";
 
-// Lit while it is on, like every other choice.
-component Toggle inherits Rectangle {
-    in property <string> icon;
-    in property <string> label;
-    in property <bool> on;
-    callback clicked();
-    private property <color> tone: root.on ? Theme.on-light : Theme.text;
-    height: 66px;
-    // Equal widths, whatever the labels say.
-    preferred-width: 80px;
-    min-width: 0;
-    horizontal-stretch: 1;
-    border-radius: 14px;
-    border-width: scope.has-focus ? 2px : 0px;
-    border-color: Theme.accent;
-    background: root.on ? Theme.light : scope.hovered ? Theme.hairline : Theme.trough;
-    animate background { duration: 140ms; }
-    accessible-role: switch;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.on;
-    accessible-action-default => { root.clicked(); }
-    Icon { x: 11px; y: 10px; commands: root.icon; tone: root.tone; width: 22px; height: 22px; }
-    Text {
-        x: 13px;
-        y: parent.height - self.height - 9px;
-        width: parent.width - 22px;
-        text: root.label;
-        color: root.tone;
-        font-size: 13px;
-        font-weight: 600;
-        overflow: elide;
-    }
-    scope := PressScope { pressed => { root.clicked(); } }
+// What the row about AI limits says.
+export struct LimitsLine {
+    // Names and shares, ready to show.
+    text: string,
+    // One of them runs out. Then it stands alone, with the minutes until its reset or -1.
+    urgent: bool,
+    reset: int,
+    // Something is wrong with this service.
+    problem: LimitsProblem,
+    kind: ServiceKind,
+    card: int,
+    busy: bool,
 }
 
-component Entry inherits Rectangle {
+component MenuRow inherits Rectangle {
     in property <string> icon;
-    in property <string> label;
-    // At the other end, such as the keys that do the same.
-    in property <string> hint;
-    in property <bool> prominent;
-    callback clicked();
-    private property <color> tone: root.prominent ? Theme.on-light : Theme.text;
-    height: 36px;
-    border-radius: 11px;
+    in property <string> title;
+    in property <string> state;
+    // It runs, or it runs out.
+    in property <bool> lit;
+    callback opened();
+    height: 48px;
+    border-radius: 12px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
-    background: root.prominent ? Theme.light : scope.hovered ? Theme.trough : transparent;
+    background: scope.hovered ? Theme.trough : transparent;
     accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
+    accessible-label: root.title;
+    accessible-value: root.state;
+    accessible-action-default => { root.opened(); }
+    scope := PressScope { pressed => { root.opened(); } }
     HorizontalLayout {
-        padding-left: 11px;
-        padding-right: 13px;
+        padding-left: 10px;
+        padding-right: 6px;
         spacing: 11px;
         VerticalLayout {
             alignment: center;
-            Icon { commands: root.icon; tone: root.prominent ? Theme.on-light : Theme.muted; width: 18px; height: 18px; }
+            Icon { commands: root.icon; tone: root.lit ? Theme.accent : Theme.text; }
         }
-        Text {
-            text: root.label;
-            color: root.tone;
-            font-size: 13px;
-            font-weight: 500;
-            vertical-alignment: center;
+        VerticalLayout {
             horizontal-stretch: 1;
-            overflow: elide;
-            min-width: 0;
+            alignment: center;
+            spacing: 1px;
+            Text { text: root.title; color: Theme.text; font-size: 13px; font-weight: 550; overflow: elide; min-width: 0; }
+            Text { text: root.state; color: root.lit ? Theme.accent : Theme.muted; font-size: 11.5px; overflow: elide; min-width: 0; }
         }
-        if root.hint != "": Text { text: root.hint; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.next-item; tone: Theme.muted; width: 14px; height: 14px; }
+        }
     }
+}
+
+component Round inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> lit;
+    callback clicked();
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.lit ? Theme.light : scope.hovered ? Theme.hairline : Theme.trough;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Icon { commands: root.icon; tone: root.lit ? Theme.on-light : Theme.text; width: 16px; height: 16px; }
     scope := PressScope { pressed => { root.clicked(); } }
 }
 
@@ -116,30 +130,279 @@ component Foot inherits Rectangle {
     scope := PressScope { pressed => { root.clicked(); } }
 }
 
+// A new version, and the one step to it.
+component News inherits Rectangle {
+    private property <bool> installing: Updates.state == UpdateState.installing;
+    private property <bool> copied;
+    height: 48px;
+    border-radius: 13px;
+    background: Theme.light;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 9px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.refresh; tone: Theme.on-light; width: 18px; height: 18px; }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0;
+            accessible-role: button;
+            accessible-label: @tr("What is new");
+            accessible-action-default => { Updates.open-page(); }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: root.installing ? @tr("Installing {}…", Updates.version) : @tr("Version {}", Updates.version);
+                    color: Theme.on-light;
+                    font-size: 13px;
+                    font-weight: 600;
+                    overflow: elide;
+                    min-width: 0;
+                }
+                Text {
+                    text: Updates.state == UpdateState.not-verified ? @tr("The update is not genuine")
+                        : Updates.state == UpdateState.not-installed ? @tr("Could not be installed")
+                        : Updates.state == UpdateState.no-answer ? @tr("No answer from GitHub") : @tr("What is new");
+                    color: Theme.on-light.with-alpha(0.65);
+                    font-size: 11.5px;
+                    overflow: elide;
+                    min-width: 0;
+                }
+            }
+            TouchArea { mouse-cursor: pointer; clicked => { Updates.open-page(); } }
+        }
+        if !root.installing: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 28px;
+                border-radius: 8px;
+                border-width: scope.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                background: Theme.on-light;
+                accessible-role: button;
+                accessible-label: go.text;
+                accessible-action-default => { scope.pressed(); }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    go := Text {
+                        text: Updates.replaceable ? @tr("Install") : root.copied ? @tr("Copied") : Updates.command != "" ? @tr("Copy") : @tr("Open page");
+                        color: Theme.light;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+                scope := PressScope {
+                    pressed => {
+                        if (Updates.replaceable) {
+                            Updates.install();
+                        } else if (Updates.command != "") {
+                            Updates.copy-command();
+                            root.copied = true;
+                        } else {
+                            Updates.open-page();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Home inherits VerticalLayout {
+    in property <LimitsLine> limits;
+    in property <bool> command-copied;
+    in property <string> output;
+    callback opened(SettingsPage);
+    callback sign-in(int);
+    callback open-settings();
+    callback quit();
+    private property <string> off: @tr("state" => "Off");
+    private property <int> volume: round(Controls.volume * 100);
+    private property <string> buttons: @tr("buttons: {}", WheelOptions.items.length);
+
+    if Updates.version != "": VerticalLayout {
+        padding-bottom: 8px;
+        News { }
+    }
+    if !AwakeOptions.unavailable: MenuRow {
+        icon: Icons.cup;
+        title: @tr("Keep awake");
+        lit: Awake.choice >= 0;
+        state: Awake.choice >= 0 && Awake.left >= 0 ? @tr("Until {}, {} left", Awake.until, Services.span(Awake.left))
+            : Awake.choice >= 0 ? @tr("Until you turn it off")
+            : Awake.low > 0 ? @tr("Stopped: battery below {}%", Awake.low) : root.off;
+        opened => { root.opened(SettingsPage.awake); }
+        Switch { label: @tr("Keep awake"); checked: Awake.choice >= 0; toggled(on) => { AwakeOptions.turn(on); } }
+    }
+    MenuRow {
+        icon: Icons.bell;
+        title: @tr("Notifications");
+        state: NoticeOptions.size == 2 ? root.off : NoticeOptions.size == 1 ? @tr("Shown in one line") : @tr("Shown");
+        opened => { root.opened(SettingsPage.notices); }
+        Switch { label: @tr("Notifications"); checked: NoticeOptions.size < 2; toggled(on) => { NoticeOptions.turn(on); } }
+    }
+    MenuRow {
+        private property <bool> idle: Countdown.phase == CountdownPhase.idle;
+        private property <bool> finished: Countdown.phase == CountdownPhase.finished;
+        private property <bool> running: Countdown.phase == CountdownPhase.running;
+        icon: Icons.clock;
+        title: self.idle || !Countdown.enabled ? @tr("Timer") : self.finished ? Countdown.name(Countdown.mode) : Countdown.title();
+        lit: Countdown.enabled && (self.running || self.finished);
+        state: !Countdown.enabled ? root.off
+            : self.finished ? @tr("Time is up")
+            : self.idle && Countdown.mode == CountdownMode.stopwatch ? Countdown.name(Countdown.mode)
+            : self.idle && Countdown.mode == CountdownMode.pomodoro ? Countdown.name(Countdown.mode) + ", " + Services.span(Countdown.length)
+            : self.idle ? Services.span(Countdown.length)
+            : Countdown.phase == CountdownPhase.paused ? @tr("Paused at {}", Countdown.time(Countdown.seconds))
+            : Countdown.mode == CountdownMode.stopwatch ? Countdown.time(Countdown.seconds) : @tr("{} left", Countdown.time(Countdown.seconds));
+        opened => { root.opened(SettingsPage.timer); }
+        if !Countdown.enabled: Switch { label: @tr("Timer"); toggled(on) => { Options.set-timer(on); } }
+        if Countdown.enabled: Round {
+            private property <bool> rings: Countdown.phase == CountdownPhase.finished;
+            private property <bool> runs: Countdown.phase == CountdownPhase.running;
+            lit: self.rings || self.runs;
+            icon: self.rings ? Icons.bell : self.runs ? Icons.pause : Icons.play;
+            label: self.rings ? @tr("Silence") : self.runs ? @tr("Pause") : @tr("Start");
+            clicked => {
+                if (self.rings) {
+                    Countdown.stop();
+                } else {
+                    Countdown.toggle();
+                }
+            }
+        }
+    }
+    MenuRow {
+        icon: Icons.gauge;
+        title: @tr("AI limits");
+        lit: Options.limits && root.limits.urgent;
+        state: !Options.limits ? root.off
+            : root.command-copied ? @tr("Paste the command into a terminal")
+            : root.limits.problem == LimitsProblem.signed-out ? @tr("Sign in to {}", Services.tool(root.limits.kind))
+            : root.limits.problem == LimitsProblem.not-installed ? @tr("No {}", Services.tool(root.limits.kind))
+            : root.limits.problem == LimitsProblem.too-old ? @tr("Update {}", Services.tool(root.limits.kind))
+            : root.limits.problem == LimitsProblem.failed ? @tr("No answer")
+            : root.limits.urgent && root.limits.reset >= 0 ? @tr("{}, resets in {}", root.limits.text, Services.span(root.limits.reset))
+            : root.limits.text != "" ? root.limits.text
+            : root.limits.busy ? @tr("Reading…") : @tr("Every service is off");
+        opened => { root.opened(SettingsPage.limits); }
+        if !Options.limits: Switch { label: @tr("AI limits"); toggled(on) => { Options.set-limits(on); } }
+        if Options.limits && root.limits.problem == LimitsProblem.signed-out && !root.command-copied: TextButton {
+            small: true;
+            prominent: true;
+            label: @tr("Sign in");
+            clicked => { root.sign-in(root.limits.card); }
+        }
+    }
+    MenuRow {
+        icon: Controls.headphones ? Icons.headphones : Icons.speaker;
+        title: @tr("Sound and brightness");
+        state: !Options.controls ? root.off
+            : Controls.muted ? @tr("Muted")
+            : !Controls.volume-available ? root.output
+            : root.output != "" ? root.output + ", " + root.volume + "%" : @tr("Volume") + " " + root.volume + "%";
+        opened => { root.opened(SettingsPage.sound); }
+        if !Options.controls: Switch { label: @tr("Sound and brightness"); toggled(on) => { Options.set-controls(on); } }
+    }
+    MenuRow {
+        icon: Icons.panel;
+        title: @tr("Capsule");
+        state: Options.style != StyleKind.island ? @tr("Only in the Island style")
+            : Options.island-left == SlotKind.nothing && Options.island-right == SlotKind.nothing ? @tr("Empty")
+            : Options.island-left == SlotKind.nothing ? Options.slot-name(Options.island-right)
+            : Options.island-right == SlotKind.nothing || Options.island-right == Options.island-left ? Options.slot-name(Options.island-left)
+            : @tr("{} and {}", Options.slot-name(Options.island-left), Options.slot-name(Options.island-right).to-lowercase());
+        opened => { root.opened(SettingsPage.capsule); }
+    }
+    if WheelOptions.available: MenuRow {
+        private property <bool> blocked: WheelOptions.enabled && !WheelOptions.allowed;
+        icon: Icons.wheel;
+        title: @tr("Radial menu");
+        state: !WheelOptions.enabled ? root.off
+            : self.blocked ? @tr("Needs a permission")
+            : WheelOptions.fingers-available && WheelOptions.four-fingers ? @tr("4 fingers") + ", " + root.buttons
+            : Shortcuts.wheel != "" ? Shortcuts.wheel + ", " + root.buttons : @tr("Nothing opens it");
+        opened => { root.opened(SettingsPage.wheel); }
+        if !WheelOptions.enabled || WheelOptions.allowed: Switch { label: @tr("Radial menu"); checked: WheelOptions.enabled; toggled(on) => { WheelOptions.set-enabled(on); } }
+        if WheelOptions.enabled && !WheelOptions.allowed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { WheelOptions.allow(); } }
+    }
+    if !Options.clipboard-unavailable: MenuRow {
+        icon: Icons.clipboard;
+        title: @tr("Clipboard");
+        state: !Options.clipboard ? root.off
+            : Clips.access-needed ? @tr("Needs a permission")
+            : Options.history-length == 0 ? @tr("Empty") : @tr("Entries: {}", Options.history-length);
+        opened => { root.opened(SettingsPage.clipboard); }
+        if !Options.clipboard || !Clips.access-needed: Switch { label: @tr("Clipboard"); checked: Options.clipboard; toggled(on) => { Options.set-clipboard(on); } }
+        if Options.clipboard && Clips.access-needed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-clipboard(); } }
+    }
+    HorizontalLayout {
+        padding-top: 10px;
+        spacing: 8px;
+        Foot { icon: Icons.gear; label: @tr("Settings"); clicked => { root.open-settings(); } }
+        Foot { icon: Icons.power; label: @tr("Quit"); clicked => { root.quit(); } }
+    }
+}
+
+component PageHead inherits Rectangle {
+    in property <string> title;
+    callback back();
+    callback open-settings();
+    height: 36px;
+    IconButton { x: 0; icon: Icons.previous-item; label: @tr("Back"); clicked => { root.back(); } }
+    Text { width: parent.width - 80px; text: root.title; color: Theme.text; font-size: 14px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+    IconButton { x: parent.width - self.width; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { root.open-settings(); } }
+}
+
 export component BarMenu inherits Window {
     in property <bool> open;
-    in property <bool> awake-available;
-    in property <bool> awake;
-    in property <bool> notices;
-    in property <bool> wheel-available;
-    // The keys that open the panel, or empty.
-    in property <string> shortcut;
-    // Empty while there is none.
-    in property <string> new-version;
+    // The list of functions, or the page of one of them.
+    in-out property <bool> listing: true;
+    in-out property <SettingsPage> page: SettingsPage.awake;
+    in property <LimitsLine> limits;
+    // The command for signing in was copied a moment ago.
+    in property <bool> command-copied;
+    // Name of the device that plays, if the system tells.
+    in property <string> output;
     // The host sizes the window from this, and fits the glass to the visible part.
-    out property <length> content-height: content.preferred-height;
-    out property <length> content-min-width: content.min-width;
+    out property <length> content-height: root.listing ? home.preferred-height + 20px
+        : head.height + body.preferred-height + 30px;
+    out property <length> content-min-width: max(home.min-width + 20px, body.min-width + 28px);
     out property <length> shape-height: shape.height;
     out property <length> radius: 22px;
-    callback open-panel();
-    callback open-wheel();
-    callback toggle-awake();
-    callback toggle-notices();
-    callback update();
+    callback sign-in(int);
+    // Of the whole program, or of the page that is in front.
     callback open-settings();
+    callback open-page-settings(SettingsPage);
     callback quit();
     callback dismissed();
     callback shape-changed();
+    // The list or another page is in front.
+    callback page-changed();
+    // The list or a page needs another height.
+    callback resized();
+    changed content-height => { root.resized(); }
+
+    function show(page: SettingsPage) {
+        root.page = page;
+        root.listing = false;
+        flick.content-y = 0px;
+        root.page-changed();
+    }
+    function back() {
+        // Hands over what was typed.
+        keys.focus();
+        root.listing = true;
+        flick.content-y = 0px;
+        root.page-changed();
+    }
+    public function finish-typing() {
+        keys.focus();
+    }
 
     title: "NimbTray";
     no-frame: true;
@@ -151,7 +414,11 @@ export component BarMenu inherits Window {
         focus-on-click: false;
         key-pressed(event) => {
             if (event.text == Key.Escape) {
-                root.dismissed();
+                if (root.listing) {
+                    root.dismissed();
+                } else {
+                    root.back();
+                }
                 return accept;
             }
             reject
@@ -166,42 +433,71 @@ export component BarMenu inherits Window {
             animate progress { duration: Theme.reduce-motion ? 0ms : root.open ? 220ms : 120ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
             changed height => { root.shape-changed(); }
 
-            content := VerticalLayout {
+            content := Rectangle {
                 y: 0;
                 width: root.width;
                 height: root.height;
                 opacity: clamp((shape.progress - 0.3) / 0.6, 0, 1);
-                padding: 10px;
-                spacing: 8px;
-                HorizontalLayout {
-                    spacing: 8px;
-                    if root.awake-available: Toggle {
-                        icon: Icons.cup;
-                        label: @tr("Keep awake");
-                        on: root.awake;
-                        clicked => { root.toggle-awake(); }
-                    }
-                    Toggle {
-                        icon: Icons.bell;
-                        label: @tr("Notifications");
-                        on: root.notices;
-                        clicked => { root.toggle-notices(); }
-                    }
+                if !root.listing: PageHead {
+                    x: 10px;
+                    y: 10px;
+                    width: root.width - 20px;
+                    title: root.page == SettingsPage.awake ? @tr("Keep awake")
+                        : root.page == SettingsPage.notices ? @tr("Notifications")
+                        : root.page == SettingsPage.timer ? @tr("Timer")
+                        : root.page == SettingsPage.limits ? @tr("AI limits")
+                        : root.page == SettingsPage.sound ? @tr("Sound and brightness")
+                        : root.page == SettingsPage.capsule ? @tr("Capsule")
+                        : root.page == SettingsPage.wheel ? @tr("Radial menu") : @tr("Clipboard");
+                    back => { root.back(); }
+                    open-settings => { root.open-page-settings(root.page); }
                 }
-                VerticalLayout {
-                    Entry { icon: Icons.panel; label: @tr("Open NimbTray"); hint: root.shortcut; clicked => { root.open-panel(); } }
-                    if root.wheel-available: Entry { icon: Icons.wheel; label: @tr("Radial menu"); clicked => { root.open-wheel(); } }
-                    Entry {
-                        icon: Icons.refresh;
-                        label: root.new-version == "" ? @tr("Check for updates") : @tr("Update to {}", root.new-version);
-                        prominent: root.new-version != "";
-                        clicked => { root.update(); }
+                head := Rectangle { visible: false; width: 0; height: 36px; }
+                view := Rectangle {
+                    x: 0;
+                    y: root.listing ? 0px : 10px + head.height + 6px;
+                    width: root.width;
+                    height: root.height - self.y;
+                    clip: true;
+                    flick := Flickable {
+                        interactive: false;
+                        content-height: max(self.height, root.listing ? home.preferred-height + 20px : body.preferred-height + 14px);
+                        home := VerticalLayout {
+                            x: 10px;
+                            y: 10px;
+                            width: root.width - 20px;
+                            height: self.preferred-height;
+                            if root.listing: Home {
+                                limits: root.limits;
+                                command-copied: root.command-copied;
+                                output: root.output;
+                                opened(page) => { root.show(page); }
+                                sign-in(card) => { root.sign-in(card); }
+                                open-settings => { root.open-settings(); }
+                                quit => { root.quit(); }
+                            }
+                        }
+                        body := VerticalLayout {
+                            x: 14px;
+                            y: 0;
+                            width: root.width - 28px;
+                            height: self.preferred-height;
+                            if !root.listing && root.page == SettingsPage.awake: AwakeMenu { }
+                            if !root.listing && root.page == SettingsPage.notices: NoticesMenu { }
+                            if !root.listing && root.page == SettingsPage.timer: TimerMenu { }
+                            if !root.listing && root.page == SettingsPage.limits: LimitsMenu { }
+                            if !root.listing && root.page == SettingsPage.sound: SoundMenu { }
+                            if !root.listing && root.page == SettingsPage.capsule: CapsuleMenu { }
+                            if !root.listing && root.page == SettingsPage.wheel: WheelMenu { more => { root.open-page-settings(SettingsPage.wheel); } }
+                            if !root.listing && root.page == SettingsPage.clipboard: ClipboardMenu { }
+                        }
                     }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Foot { icon: Icons.gear; label: @tr("Settings"); clicked => { root.open-settings(); } }
-                    Foot { icon: Icons.power; label: @tr("Quit"); clicked => { root.quit(); } }
+                    Thumb {
+                        x: parent.width - self.width - 3px;
+                        visible-height: flick.height;
+                        content-height: flick.content-height;
+                        content-y: flick.content-y;
+                    }
                 }
             }
             Rectangle {

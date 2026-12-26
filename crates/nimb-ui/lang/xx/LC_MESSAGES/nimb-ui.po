@@ -4,9 +4,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-msgid "A module that is off uses no resources."
-msgstr "A module that is off uses no resources. lorem ipsum dol"
-
 msgid "About"
 msgstr "About lor"
 
@@ -48,9 +45,6 @@ msgstr "Language lor"
 
 msgid "Memory"
 msgstr "Memory lor"
-
-msgid "Modules"
-msgstr "Modules lor"
 
 msgid "Music"
 msgstr "Music lor"
@@ -105,9 +99,6 @@ msgstr "Same as system lorem"
 
 msgid "Settings"
 msgstr "Settings lor"
-
-msgid "Sound, brightness and battery"
-msgstr "Sound, brightness and battery lorem ipsum"
 
 msgid "System"
 msgstr "System lor"
@@ -238,9 +229,6 @@ msgstr "Notes l"
 msgid "Clipboard history"
 msgstr "Clipboard history lorem"
 
-msgid "Keeps what you copy. The system may ask for permission to read the clipboard"
-msgstr "Keeps what you copy. The system may ask for permission to read the clipboard lorem ipsum dolor sit amet con"
-
 msgid "Files, links and texts to pick up later"
 msgstr "Files, links and texts to pick up later lorem ipsum dol"
 
@@ -250,29 +238,14 @@ msgstr "Short texts, saved as you type lorem ipsum"
 msgid "Privacy"
 msgstr "Privacy lo"
 
-msgid "The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept."
-msgstr "The history is stored only on this computer and is not encrypted. Copies that other apps mark as private, such as passwords, are never kept. lorem ipsum dolor sit amet consectetur adipiscing elit"
-
-msgid "The history is off now. You can turn it on under Modules."
-msgstr "The history is off now. You can turn it on under Modules. lorem ipsum dolor sit"
-
 msgid "Forget entries after"
 msgstr "Forget entries after lorem i"
-
-msgid "1 day"
-msgstr "1 day l"
 
 msgid "7 days"
 msgstr "7 days lo"
 
 msgid "30 days"
 msgstr "30 days lo"
-
-msgid "Pinned entries stay until you delete them."
-msgstr "Pinned entries stay until you delete them. lorem ipsum dolo"
-
-msgid "Stored entries: {}"
-msgstr "Stored entries: {} lorem i"
 
 msgid "Clear the history"
 msgstr "Clear the history lorem"
@@ -289,20 +262,11 @@ msgstr "Allowed lo"
 msgid "Permissions"
 msgstr "Permissions lore"
 
-msgid "Allow reading the clipboard"
-msgstr "Allow reading the clipboard lorem ipsu"
-
 msgid "Press the button and choose Allow next to NimbTray."
 msgstr "Press the button and choose Allow next to NimbTray. lorem ipsum dolor si"
 
 msgid "Reading the clipboard"
 msgstr "Reading the clipboard lorem ip"
-
-msgid "Needed for the clipboard history. Nothing is read while the history is off."
-msgstr "Needed for the clipboard history. Nothing is read while the history is off. lorem ipsum dolor sit amet co"
-
-msgid "The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."
-msgstr "The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this. lorem ipsum dolor sit amet consectetur adipiscing eli"
 
 msgid "AI limits"
 msgstr "AI limits lor"
@@ -354,9 +318,6 @@ msgstr "Every service is off lorem i"
 
 msgid "Refresh"
 msgstr "Refresh lo"
-
-msgid "What is left of your Claude, ChatGPT and Gemini plans"
-msgstr "What is left of your Claude, ChatGPT and Gemini plans lorem ipsum dolor sit"
 
 msgid "Gauges"
 msgstr "Gauges lor"
@@ -530,9 +491,6 @@ msgstr "Stop on low battery lorem i"
 
 msgid "Never"
 msgstr "Never lor"
-
-msgid "For a chosen time or until turned off"
-msgstr "For a chosen time or until turned off lorem ipsum do"
 
 msgid "Until…"
 msgstr "Until… lo"
@@ -759,17 +717,11 @@ msgstr "None lor"
 msgid "Stays"
 msgstr "Stays lor"
 
-msgid "{} s"
-msgstr "{} s lor"
-
 msgid "Until pressed"
 msgstr "Until pressed lorem"
 
 msgid "Sound"
 msgstr "Sound lor"
-
-msgid "Preview"
-msgstr "Preview lor"
 
 msgid "AI is done"
 msgstr "AI is done lorem"
@@ -782,9 +734,6 @@ msgstr "AI limit full again lorem ip"
 
 msgid "Hide the display of the system"
 msgstr "Hide the display of the system lorem ips"
-
-msgid "Accessibility. Hides the display of the system."
-msgstr "Accessibility. Hides the display of the system. lorem ipsum"
 
 msgid "Buy me a coffee"
 msgstr "Buy me a coffee lorem"
@@ -845,9 +794,6 @@ msgstr "Hide the macOS display lorem ip"
 
 msgid "Radial menu"
 msgstr "Radial menu lore"
-
-msgid "Emoji, quick texts and tools around the pointer"
-msgstr "Emoji, quick texts and tools around the pointer lorem ipsum dolor"
 
 msgid "Tap with four fingers"
 msgstr "Tap with four fingers lorem ip"
@@ -929,3 +875,215 @@ msgstr "days lo"
 
 msgid "s"
 msgstr "s l"
+
+msgid "Tell when it is over"
+msgstr "Tell when it is over lorem i"
+
+msgid "Notifications are off"
+msgstr "Notifications are off lorem ip"
+
+msgid "Show in the panel"
+msgstr "Show in the panel lorem"
+
+msgid "own"
+msgstr "own lo"
+
+msgid "At the end"
+msgstr "At the end lore"
+
+msgid "Notification"
+msgstr "Notification lorem"
+
+msgid "Services"
+msgstr "Services lor"
+
+msgid "Tell about"
+msgstr "Tell about lore"
+
+msgid "Show on the capsule"
+msgstr "Show on the capsule lorem i"
+
+msgid "Sound and brightness"
+msgstr "Sound and brightness lorem i"
+
+msgid "Page in the panel"
+msgstr "Page in the panel lorem"
+
+msgid "Open"
+msgstr "Open lo"
+
+msgid "Entries: {}"
+msgstr "Entries: {} lore"
+
+msgid "Pinned entries stay"
+msgstr "Pinned entries stay lorem i"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "Stored only on this computer, not encrypted lorem ipsum dolo"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "Copies marked as private, such as passwords, are never kept lorem ipsum dolor sit"
+
+msgctxt "state"
+msgid "Off"
+msgstr "Off lo"
+
+msgid "Turn on"
+msgstr "Turn on lor"
+
+msgid "Until {}"
+msgstr "Until {} lor"
+
+msgid "Until you turn it off"
+msgstr "Until you turn it off lorem ip"
+
+msgid "Turn off"
+msgstr "Turn off lor"
+
+msgid "For a time of your own"
+msgstr "For a time of your own lorem ip"
+
+msgid "Until a time of day"
+msgstr "Until a time of day lorem i"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "Limit almost used lorem"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "Limit full again lorem"
+
+msgid "Keep awake is over"
+msgstr "Keep awake is over lorem i"
+
+msgid "Example"
+msgstr "Example lor"
+
+msgid "Silence"
+msgstr "Silence lor"
+
+msgid "Go on"
+msgstr "Go on lo"
+
+msgid "Next one"
+msgstr "Next one lor"
+
+msgid "No reading yet"
+msgstr "No reading yet lorem"
+
+msgid "Updated just now"
+msgstr "Updated just now lorem"
+
+msgid "Updated {}"
+msgstr "Updated {} lore"
+
+msgid "Mute"
+msgstr "Mute lo"
+
+msgid "Add a button"
+msgstr "Add a button lorem"
+
+msgid "What is new"
+msgstr "What is new lore"
+
+msgid "buttons: {}"
+msgstr "buttons: {} lore"
+
+msgid "Until {}, {} left"
+msgstr "Until {}, {} left lorem"
+
+msgid "Stopped: battery below {}%"
+msgstr "Stopped: battery below {}% lorem ipsu"
+
+msgid "Shown in one line"
+msgstr "Shown in one line lorem"
+
+msgid "Shown"
+msgstr "Shown lo"
+
+msgid "Paused at {}"
+msgstr "Paused at {} lorem"
+
+msgid "Paste the command into a terminal"
+msgstr "Paste the command into a terminal lorem ipsum"
+
+msgid "{}, resets in {}"
+msgstr "{}, resets in {} lorem"
+
+msgid "Sign in"
+msgstr "Sign in lor"
+
+msgid "Muted"
+msgstr "Muted lo"
+
+msgid "Capsule"
+msgstr "Capsule lor"
+
+msgid "Empty"
+msgstr "Empty lo"
+
+msgid "{} and {}"
+msgstr "{} and {} lore"
+
+msgid "Needs a permission"
+msgstr "Needs a permission lorem i"
+
+msgid "4 fingers"
+msgstr "4 fingers lore"
+
+msgid "Nothing opens it"
+msgstr "Nothing opens it lorem"
+
+msgid "Back"
+msgstr "Back lo"
+
+msgid "Look and sound"
+msgstr "Look and sound lorem"
+
+msgid "Updates"
+msgstr "Updates lor"
+
+msgid "What goes on"
+msgstr "What goes on lorem"
+
+msgid "Shortcuts"
+msgstr "Shortcuts lore"
+
+msgid "Work in every application"
+msgstr "Work in every application lorem ips"
+
+msgid "Accessibility"
+msgstr "Accessibility lorem"
+
+msgid "Volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "Volume and brightness keys, four fingers, emoji, quick texts lorem ipsum dolor sit"
+
+msgid "off"
+msgstr "off lo"
+
+msgid "Search"
+msgstr "Search lor"
+
+msgid "Buttons"
+msgstr "Buttons lor"
+
+msgid "Program"
+msgstr "Program lor"
+
+msgid "Functions"
+msgstr "Functions lore"
+
+msgid "How to open it"
+msgstr "How to open it lorem"
+
+msgid "Preview"
+msgstr "Preview lore"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "What is left lo"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "What is used lo"

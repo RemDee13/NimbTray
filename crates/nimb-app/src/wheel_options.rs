@@ -12,20 +12,20 @@ use nimb_core::{
     wheel::{Item, MOST_ITEMS},
 };
 use nimb_shell::{KeyRecorder, Recorded};
-use nimb_ui::{Settings, ShortcutOf, Shortcuts, WheelItem, WheelOptions};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
+use nimb_ui::{ShortcutOf, WheelItem};
+use slint::{Model, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{
+    choices::{Choices, edit},
     controller::Controller,
-    settings_window::edit,
     wheel::{AVAILABLE, kind, look},
 };
 
 const APPLICATIONS: &str = "/Applications";
 
-pub fn connect(controller: &Rc<Controller>, window: &Settings) {
+pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     connect_shortcuts(controller, window);
-    let options = window.global::<WheelOptions>();
+    let options = window.wheel_options();
     options.set_available(AVAILABLE);
     options.set_fingers_available(nimb_shell::FEELS_FINGERS);
     options.set_chooses_files(nimb_shell::CHOOSES_FILES);
@@ -142,8 +142,8 @@ fn address(text: &str) -> Option<Item> {
     (text.contains('.') && link::is_web(&page)).then_some(Item::Link(page))
 }
 
-fn connect_shortcuts(controller: &Rc<Controller>, window: &Settings) {
-    let shortcuts = window.global::<Shortcuts>();
+fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
+    let shortcuts = window.shortcuts();
     shortcuts.set_available(nimb_shell::HAS_SHORTCUTS);
     let recorder = Rc::new(RefCell::new(None));
     let store = {
@@ -171,7 +171,7 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &Settings) {
     let (window, weak) = (window.as_weak(), Rc::downgrade(controller));
     shortcuts.on_record(move |of| {
         let (Some(shown), Some(controller)) = (window.upgrade(), weak.upgrade()) else { return };
-        let shortcuts = shown.global::<Shortcuts>();
+        let shortcuts = shown.shortcuts();
         // A second press ends it.
         let of = if shortcuts.get_recording() == of { ShortcutOf::Nothing } else { of };
         shortcuts.set_recording(of);
@@ -191,7 +191,7 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &Settings) {
                     return;
                 }
                 if let Some(window) = window.upgrade() {
-                    window.global::<Shortcuts>().set_recording(ShortcutOf::Nothing);
+                    window.shortcuts().set_recording(ShortcutOf::Nothing);
                 }
                 store(of, recorded);
                 if let Some(controller) = weak.upgrade() {
@@ -203,8 +203,8 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &Settings) {
 }
 
 /// Shows the current choices.
-pub fn show(window: &Settings, settings: &Stored) {
-    let options = window.global::<WheelOptions>();
+pub fn show(window: &impl Choices, settings: &Stored) {
+    let options = window.wheel_options();
     options.set_enabled(settings.modules.wheel);
     options.set_four_fingers(settings.wheel.four_fingers);
     let items = &settings.wheel.items;

@@ -1,7 +1,8 @@
 // The page about the wheel around the pointer: what is on it, how it opens, and the texts.
 
 import { Theme } from "theme.slint";
-import { Heading, Icon, IconButton, Icons, Line, ModuleRow, Page, PressScope, TextButton } from "controls.slint";
+import { Icon, IconButton, Icons, Line, PressScope, Switch, TextButton } from "controls.slint";
+import { Group, Row, Section, Sheet, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { Drop, WheelItem, WheelKind, WheelWords } from "wheel.slint";
 
@@ -41,7 +42,7 @@ component Tools inherits Rectangle {
 }
 
 // The wheel as it will look. A press chooses the item to move or to remove.
-component Sample inherits Rectangle {
+export component WheelSample inherits Rectangle {
     in-out property <int> chosen: -1;
     private property <int> count: WheelOptions.items.length;
     private property <length> ring: 84px;
@@ -198,7 +199,70 @@ component Field inherits Rectangle {
     }
 }
 
-export component WheelPage inherits Page {
+// Also in the menu under the icon.
+export component WheelWays inherits VerticalLayout {
+    in property <bool> tight;
+    private property <bool> blocked: WheelOptions.four-fingers && !WheelOptions.allowed;
+    if WheelOptions.fingers-available: Row {
+        first: true;
+        tight: root.tight;
+        title: @tr("Tap with four fingers");
+        if !root.blocked: Switch { label: @tr("Tap with four fingers"); checked: WheelOptions.four-fingers; toggled(on) => { WheelOptions.set-four-fingers(on); } }
+        if root.blocked: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { WheelOptions.allow(); } }
+    }
+    if Shortcuts.available: ShortcutRow { first: !WheelOptions.fingers-available; tight: root.tight; title: @tr("Keyboard shortcut"); of: ShortcutOf.wheel; }
+}
+
+export component Phrases inherits VerticalLayout {
+    spacing: 6px;
+    if !WheelOptions.allowed: Row {
+        first: true;
+        title: @tr("Type into other apps");
+        TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { WheelOptions.allow(); } }
+    }
+    for phrase[index] in WheelOptions.phrases: HorizontalLayout {
+        spacing: 6px;
+        text := Field {
+            label: @tr("Quick text");
+            long: true;
+            private property <string> stored: phrase;
+            init => { self.text = phrase; }
+            changed stored => {
+                if (self.text != self.stored) {
+                    self.text = self.stored;
+                }
+            }
+            edited => { WheelOptions.change-phrase(index, self.text); }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { small: true; icon: Icons.cross; label: @tr("Remove"); clicked => { WheelOptions.remove-phrase(index); } }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        fresh := Field {
+            label: @tr("New text");
+            hint: @tr("New text");
+            long: true;
+        }
+        VerticalLayout {
+            alignment: center;
+            TextButton {
+                label: @tr("Add");
+                clicked => {
+                    if (fresh.text != "") {
+                        WheelOptions.add-phrase(fresh.text);
+                        fresh.text = "";
+                    }
+                    fresh.start();
+                }
+            }
+        }
+    }
+}
+
+export component WheelSettings inherits Sheet {
     private property <int> chosen: -1;
     // The field for a page or a path is open.
     private property <bool> asking;
@@ -217,21 +281,12 @@ export component WheelPage inherits Page {
         }
     }
 
-    ModuleRow {
-        title: @tr("Radial menu");
-        checked: WheelOptions.enabled;
-        toggled(on) => { WheelOptions.set-enabled(on); }
-    }
-    if WheelOptions.fingers-available: ModuleRow {
-        title: @tr("Tap with four fingers");
-        checked: WheelOptions.four-fingers;
-        blocked: WheelOptions.four-fingers && !WheelOptions.allowed;
-        toggled(on) => { WheelOptions.set-four-fingers(on); }
-        allow => { WheelOptions.allow(); }
-    }
-    if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.wheel; }
-    Sample { }
-    if !WheelOptions.full: Heading { text: @tr("Add"); }
+    Title { text: @tr("Radial menu"); switchable: true; checked: WheelOptions.enabled; toggled(on) => { WheelOptions.set-enabled(on); } }
+    Section { text: @tr("How to open it"); }
+    Group { WheelWays { } }
+    Section { text: @tr("Buttons"); }
+    WheelSample { }
+    if !WheelOptions.full: Section { text: @tr("Add"); }
     if !WheelOptions.full: Rectangle {
         height: ceil((root.plain + 3) / root.columns) * 42px - 8px;
         for item[index] in WheelOptions.more: AddTile {
@@ -284,7 +339,8 @@ export component WheelPage inherits Page {
         spacing: 8px;
         // Hidden rather than absent, so its text can be read from outside.
         visible: root.asking && !WheelOptions.full;
-        height: self.visible ? 30px : 0px;
+        height: self.visible ? 38px : 0px;
+        padding-top: 8px;
         address := Field {
             label: root.asking-path ? @tr("Path") : @tr("Address");
             hint: root.asking-path ? @tr("Path") : "https://";
@@ -294,51 +350,6 @@ export component WheelPage inherits Page {
         }
         TextButton { label: @tr("Add"); prominent: true; clicked => { root.add-address(); } }
     }
-    Rectangle { height: 2px; }
-    Heading { text: @tr("Quick texts"); }
-    if !WheelOptions.allowed: ModuleRow {
-        title: @tr("Type into other apps");
-        blocked: true;
-        allow => { WheelOptions.allow(); }
-    }
-    for phrase[index] in WheelOptions.phrases: HorizontalLayout {
-        spacing: 6px;
-        text := Field {
-            label: @tr("Quick text");
-            long: true;
-            private property <string> stored: phrase;
-            init => { self.text = phrase; }
-            changed stored => {
-                if (self.text != self.stored) {
-                    self.text = self.stored;
-                }
-            }
-            edited => { WheelOptions.change-phrase(index, self.text); }
-        }
-        VerticalLayout {
-            alignment: center;
-            IconButton { small: true; icon: Icons.cross; label: @tr("Remove"); clicked => { WheelOptions.remove-phrase(index); } }
-        }
-    }
-    HorizontalLayout {
-        spacing: 8px;
-        fresh := Field {
-            label: @tr("New text");
-            hint: @tr("New text");
-            long: true;
-        }
-        VerticalLayout {
-            alignment: center;
-            TextButton {
-                label: @tr("Add");
-                clicked => {
-                    if (fresh.text != "") {
-                        WheelOptions.add-phrase(fresh.text);
-                        fresh.text = "";
-                    }
-                    fresh.start();
-                }
-            }
-        }
-    }
+    Section { text: @tr("Quick texts"); }
+    Phrases { }
 }

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use nimb_clipboard::Board;
 use nimb_core::{layout::ShellStyle, settings, theme::Theme};
 use nimb_shell::BackdropKind;
-use nimb_ui::{NoticeSource, PageKind};
+use nimb_ui::{NoticeSource, PageKind, SETTINGS_PAGES, SettingsPage};
 use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
@@ -31,7 +31,7 @@ pub struct Options {
     /// Open at launch, and no press closes the panel. For measurements beside the screen.
     pub keep_open: bool,
     /// Open the settings window at launch, on this page.
-    pub settings_page: Option<i32>,
+    pub settings_page: Option<SettingsPage>,
     /// The page that is in front at launch.
     pub page: PageKind,
     /// Show samples of these notifications after launch.
@@ -74,8 +74,7 @@ impl Options {
                 "--open" => options.open = true,
                 "--keep-open" => options.keep_open = true,
                 "--settings" => {
-                    options.settings_page =
-                        Some(value()?.parse().map_err(|error| format!("bad page: {error}"))?);
+                    options.settings_page = Some(parse_settings_page(&value()?)?);
                 }
                 "--notice" => options.notices.push(parse_notice(&value()?)?),
                 "--show" => {
@@ -108,6 +107,14 @@ impl Options {
         }
         Ok(options)
     }
+}
+
+fn parse_settings_page(value: &str) -> Result<SettingsPage, String> {
+    let page = SETTINGS_PAGES.iter().find(|(name, _)| *name == value);
+    page.map(|(_, page)| *page).ok_or_else(|| {
+        let names = SETTINGS_PAGES.map(|(name, _)| name).join(", ");
+        format!("unknown page `{value}`, expected one of {names}")
+    })
 }
 
 fn parse_page(value: &str) -> Result<PageKind, String> {

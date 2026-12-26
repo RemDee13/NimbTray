@@ -6,6 +6,8 @@
 
 use std::{
     cell::{Cell, RefCell},
+    fs,
+    path::{Path, PathBuf},
     rc::Rc,
     time::{Duration, SystemTime},
 };
@@ -15,12 +17,12 @@ use nimb_controls::{
     awake::{KeepAwake, Scope},
     battery::{self, PowerMonitor, PowerSource, Status},
 };
-use nimb_core::settings::Awake as Choices;
+use nimb_core::{files, settings::Awake as Choices};
 use nimb_limits::usage::local_offset;
 use nimb_ui::{Awake as Page, Panel, Rest};
 use slint::{ComponentHandle, Timer, TimerMode};
 
-use crate::modules::report;
+use crate::modules::{report, tell};
 
 const MINUTE: Duration = Duration::from_secs(60);
 /// The times on the home page, in minutes. The one after them has no end.
@@ -31,12 +33,17 @@ const CHOSEN: i32 = 4;
 const ENDLESS: i32 = 3;
 /// A chosen end lies within a day, so its time of day is enough to name it.
 const LONGEST: u32 = 24 * 60;
+const DAY: i64 = 24 * 60;
 const SHORTEST: u32 = 5;
 const SMALL_STEP: i32 = 5;
 /// The alarm may ring a moment early, and it rings only once.
 const EARLY: Duration = Duration::from_secs(1);
 /// Shows the new minute a little late instead of the old one a moment too early.
 const LATE: Duration = Duration::from_millis(50);
+
+/// Holds the running session, so that it goes on after an update, a crash or a restart of the
+/// computer. The file exists only while a session runs.
+const FILE: &str = "keep-awake";
 
 /// Told whether it is on.
 type Listener = Box<dyn Fn(bool)>;
@@ -45,6 +52,11 @@ pub struct Awake {
     panel: slint::Weak<Panel>,
     rest: slint::Weak<Rest>,
     choices: Cell<Choices>,
+    folder: Option<PathBuf>,
+    /// The first look at the settings is over, and with it the search for an unfinished session.
+    started: Cell<bool>,
+    /// What the file holds.
+    kept: Cell<Option<Session>>,
     running: RefCell<Option<Running>>,
     /// The battery level that stopped it, or 0.
     low: Cell<u32>,
@@ -66,11 +78,14 @@ struct Running {
 }
 
 impl Awake {
-    pub fn new(panel: &Panel, rest: &Rest) -> Rc<Self> {
+    pub fn new(panel: &Panel, rest: &Rest, folder: Option<PathBuf>) -> Rc<Self> {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
             choices: Cell::default(),
+            folder,
+            started: Cell::new(false),
+            kept: Cell::new(None),
             running: RefCell::default(),
             low: Cell::new(0),
             open: Cell::new(false),
@@ -90,6 +105,22 @@ impl Awake {
                     Session::new(choice, now)
                 });
             }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_pick_length(move |minutes| {
+            if let Some(this) = weak.upgrade()
+                && let Some(session) = Session::lasting(minutes, SystemTime::now())
+            {
+                this.run(session);
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_pick_until(move |text| {
+            let (Some(this), Some(minute)) = (weak.upgrade(), parse_time(&text)) else {
+                return false;
+            };
+            this.run(Session::until(minute, SystemTime::now(), local_offset));
+            true
         });
         let weak = Rc::downgrade(&this);
         page.on_change_length(move |step| {
@@ -134,6 +165,7 @@ impl Awake {
         let page = panel.global::<Page>();
         page.set_enabled(enabled);
         page.set_lid(enabled && has_battery());
+        tell(&panel);
         let changed = self.choices.replace(*choices) != *choices;
         let session = self.running.borrow().as_ref().map(|running| running.session);
         match session {
@@ -141,6 +173,47 @@ impl Awake {
             Some(_) if !enabled => self.stop(),
             _ => {}
         }
+        if !self.started.replace(true) {
+            self.go_on(enabled);
+        }
+    }
+
+    /// Goes on with the session that was running when the app ended.
+    fn go_on(self: &Rc<Self>, enabled: bool) {
+        let Some(folder) = &self.folder else { return };
+        let Ok(text) = fs::read_to_string(folder.join(FILE)) else { return };
+        let session = Session::parse(&text, SystemTime::now()).filter(|_| enabled);
+        let Some(session) = session else {
+            return self.forget(folder);
+        };
+        self.kept.set(Some(session));
+        self.run(session);
+        // Nobody is left to believe that the computer stays awake.
+        if self.low.get() > 0
+            && let Some(callback) = &*self.on_end.borrow()
+        {
+            callback(self.low.get());
+        }
+    }
+
+    /// Writes down what runs now, if that is something else than before.
+    fn keep(&self, session: Option<Session>) {
+        let Some(folder) = self.folder.as_ref().filter(|_| self.kept.get() != session) else {
+            return;
+        };
+        self.kept.set(session);
+        match session {
+            Some(session) => {
+                let text = session.written();
+                let written = files::write_atomic(&folder.join(FILE), text.as_bytes());
+                report("remember to stay awake", written);
+            }
+            None => self.forget(folder),
+        }
+    }
+
+    fn forget(&self, folder: &Path) {
+        report("forget to stay awake", files::remove_if_exists(&folder.join(FILE)));
     }
 
     pub fn set_open(self: &Rc<Self>, open: bool) {
@@ -240,6 +313,7 @@ impl Awake {
     fn show(self: &Rc<Self>) {
         let now = SystemTime::now();
         let session = self.running.borrow().as_ref().map(|running| running.session);
+        self.keep(session);
         if let Some(rest) = self.rest.upgrade() {
             rest.set_awake(session.is_some());
         }
@@ -250,10 +324,11 @@ impl Awake {
             let page = panel.global::<Page>();
             page.set_choice(session.map_or(-1, |session| session.choice));
             page.set_left(session.and_then(|session| session.minutes_left(now)).unwrap_or(-1));
-            let until = session.filter(|session| session.choice == CHOSEN);
-            let until = until.and_then(|session| session.time_of_day(local_offset));
+            page.set_length(session.map_or(0, |session| session.length));
+            let until = session.and_then(|session| session.time_of_day(local_offset));
             page.set_until(until.unwrap_or_default().into());
             page.set_low(self.low.get().try_into().unwrap_or(i32::MAX));
+            tell(&panel);
         }
         let next = session.and_then(|session| session.next_minute(now));
         let Some(next) = next.filter(|_| self.open.get()) else {
@@ -273,6 +348,8 @@ impl Awake {
 struct Session {
     /// Place among the choices on the home page.
     choice: i32,
+    /// The whole time in minutes, or 0 without an end.
+    length: i32,
     /// A moment of the wall clock, because the computer can sleep in between.
     end: Option<SystemTime>,
 }
@@ -280,18 +357,68 @@ struct Session {
 impl Session {
     fn new(choice: i32, now: SystemTime) -> Self {
         let minutes = usize::try_from(choice).ok().and_then(|index| MINUTES.get(index));
-        Self { choice, end: minutes.map(|minutes| now + *minutes * MINUTE) }
+        Self { choice, length: 0, end: minutes.map(|minutes| now + *minutes * MINUTE) }
+            .measured(now)
+    }
+
+    /// The choice, the length and the end in seconds since 1970, or 0 without an end.
+    fn written(&self) -> String {
+        let since = |end: SystemTime| end.duration_since(SystemTime::UNIX_EPOCH).ok();
+        let end = self.end.and_then(since).unwrap_or_default().as_secs();
+        format!("{} {} {end}\n", self.choice, self.length)
+    }
+
+    /// Nothing if it is over by now, or if the file makes no sense.
+    fn parse(text: &str, now: SystemTime) -> Option<Self> {
+        let mut parts = text.split_whitespace();
+        let choice = parts.next()?.parse().ok()?;
+        let length = parts.next()?.parse().ok()?;
+        let end: u64 = parts.next()?.parse().ok()?;
+        if choice == ENDLESS {
+            return (end == 0).then(|| Self::new(ENDLESS, now));
+        }
+        let end = SystemTime::UNIX_EPOCH.checked_add(Duration::from_secs(end))?;
+        let left = end.duration_since(now).ok()?;
+        let fits = (0..=CHOSEN).contains(&choice)
+            && (0..=LONGEST as i32).contains(&length)
+            && left > EARLY
+            && left <= LONGEST * MINUTE;
+        fits.then_some(Self { choice, length, end: Some(end) })
+    }
+
+    /// For so many minutes, at most a day.
+    fn lasting(minutes: i32, now: SystemTime) -> Option<Self> {
+        let length = u32::try_from(minutes).ok().filter(|length| (1..=LONGEST).contains(length))?;
+        Some(Self { choice: CHOSEN, length: minutes, end: Some(now + length * MINUTE) })
+    }
+
+    /// Until the clock on the wall shows this minute of the day the next time.
+    fn until(minute: i64, now: SystemTime, offset: Offset) -> Self {
+        let (today, zone) = local_minute(now, offset);
+        // The current minute has already begun, so its next beginning is tomorrow.
+        let ahead = (minute - today - 1).rem_euclid(DAY) + 1;
+        let moment = |zone: i64| {
+            let seconds = u64::try_from((today + ahead) * 60 - zone).unwrap_or_default();
+            SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)
+        };
+        // The clock may be changed before that.
+        let zone = local_minute(moment(zone), offset).1;
+        Self { choice: CHOSEN, length: 0, end: Some(moment(zone)) }.measured(now)
+    }
+
+    fn measured(self, now: SystemTime) -> Self {
+        Self { length: self.minutes_left(now).unwrap_or(0), ..self }
     }
 
     /// Begins with the first full or half hour after the running end, or after an hour.
     fn chosen(running: Option<SystemTime>, now: SystemTime, offset: Offset) -> Self {
         let end = running.unwrap_or(now + 60 * MINUTE);
-        Self { choice: CHOSEN, end: Some(end) }.with_time(30, now, offset)
+        Self { choice: CHOSEN, length: 0, end: Some(end) }.with_time(30, now, offset)
     }
 
     /// Moves the time left to the next multiple of `step` minutes, back if it is negative.
     fn with_length(self, step: i32, now: SystemTime) -> Self {
-        self.moved(step, |step| {
+        self.moved(step, now, |step| {
             let length = next_multiple(self.minutes_left(now)?.into(), step);
             let length = u32::try_from(length).ok().filter(|length| *length >= SHORTEST)?;
             (length <= LONGEST).then(|| now + length * MINUTE)
@@ -300,7 +427,7 @@ impl Session {
 
     /// Moves the time of day at the end in the same way.
     fn with_time(self, step: i32, now: SystemTime, offset: Offset) -> Self {
-        self.moved(step, |step| {
+        self.moved(step, now, |step| {
             let (minute, zone) = local_minute(self.end?, offset);
             let seconds = next_multiple(minute, step) * 60 - zone;
             let end = SystemTime::UNIX_EPOCH + Duration::from_secs(seconds.try_into().ok()?);
@@ -310,9 +437,10 @@ impl Session {
     }
 
     /// Where a large step would go too far, a small one may still fit.
-    fn moved(self, step: i32, end: impl Fn(i64) -> Option<SystemTime>) -> Self {
+    fn moved(self, step: i32, now: SystemTime, end: impl Fn(i64) -> Option<SystemTime>) -> Self {
         let small = step.signum() * SMALL_STEP;
-        Self { end: end(step.into()).or_else(|| end(small.into())).or(self.end), ..self }
+        let end = end(step.into()).or_else(|| end(small.into()));
+        end.map_or(self, |end| Self { end: Some(end), ..self }.measured(now))
     }
 
     fn time_of_day(&self, offset: Offset) -> Option<String> {
@@ -335,6 +463,26 @@ impl Session {
         let part = left.as_nanos() % MINUTE.as_nanos();
         Some(if part == 0 { MINUTE } else { Duration::from_nanos(part as u64) })
     }
+}
+
+/// The minute of the day in "18:30", "18.30" or "1830". The hour alone is not enough, because the
+/// user may still be typing.
+fn parse_time(text: &str) -> Option<i64> {
+    let text = text.trim();
+    if !text.is_ascii() {
+        return None;
+    }
+    let (hours, minutes) = match text.split_once([':', '.', ',', ' ', '-']) {
+        Some(parts) => parts,
+        None if text.len() == 4 => text.split_at(2),
+        None => return None,
+    };
+    let digits = |text: &str| text.bytes().all(|byte| byte.is_ascii_digit());
+    if hours.len() > 2 || minutes.len() != 2 || !digits(hours) || !digits(minutes) {
+        return None;
+    }
+    let (hours, minutes): (i64, i64) = (hours.parse().ok()?, minutes.parse().ok()?);
+    (hours < 24 && minutes < 60).then_some(hours * 60 + minutes)
 }
 
 /// Seconds between a moment and what the clock on the wall shows then.
@@ -402,6 +550,25 @@ mod tests {
     }
 
     #[test]
+    fn a_session_goes_on_after_a_restart() {
+        let later = |session: Session, minutes: u32| {
+            Session::parse(&session.written(), now() + minutes * MINUTE)
+        };
+        let endless = Session::new(ENDLESS, now());
+        assert_eq!(later(endless, 60 * 24 * 30), Some(endless), "nobody has turned it off");
+        let hour = Session::new(1, now());
+        assert_eq!(later(hour, 59), Some(hour), "the end stays where it was");
+        assert_eq!(later(hour, 60), None, "it was over in the meantime");
+        let own = Session::lasting(95, now()).unwrap();
+        assert_eq!(later(own, 10), Some(own));
+        // The clock was set back by days.
+        assert_eq!(Session::parse(&own.written(), now() - 3 * 24 * 60 * MINUTE), None);
+        for text in ["", "3", "3 0", "3 0 5", "1 60 0", "x 0 0", "9 60 1800000060", "1 60 -5"] {
+            assert_eq!(Session::parse(text, now()), None, "{text:?}");
+        }
+    }
+
+    #[test]
     fn every_choice_ends_at_its_moment() {
         let ends = [0, 1, 2, 3].map(|choice| Session::new(choice, now()).end);
         let after = |minutes: u32| Some(now() + minutes * MINUTE);
@@ -460,6 +627,62 @@ mod tests {
     }
 
     #[test]
+    fn a_length_of_ones_own_is_at_most_a_day() {
+        let session = Session::lasting(95, now()).unwrap();
+        assert_eq!((session.choice, session.length), (CHOSEN, 95));
+        assert_eq!(session.minutes_left(now()), Some(95));
+        assert_eq!(Session::lasting(24 * 60, now()).unwrap().length, 24 * 60);
+        assert!([0, -5, 24 * 60 + 1].iter().all(|m| Session::lasting(*m, now()).is_none()));
+        assert_eq!(Session::new(ENDLESS, now()).length, 0);
+        assert_eq!(session.with_length(5, now()).length, 100);
+    }
+
+    #[test]
+    fn a_time_of_day_is_the_next_one() {
+        // 13:30 on the wall, and 20 seconds.
+        let now = now() + Duration::from_secs(20);
+        let until = |text: &str| {
+            let session = Session::until(parse_time(text).unwrap(), now, zone);
+            (session.time_of_day(zone).unwrap(), session.length)
+        };
+        assert_eq!(until("18:30"), ("18:30".into(), 300));
+        assert_eq!(until("13:31"), ("13:31".into(), 1));
+        assert_eq!(until("13:30"), ("13:30".into(), 24 * 60), "tomorrow");
+        assert_eq!(until("0:05"), ("00:05".into(), 10 * 60 + 35));
+        // One hour less from three in the morning on.
+        fn summer(at: u32) -> i64 {
+            zone(at) - if at > 1_800_000_000 + 13 * 3600 + 1800 { 3600 } else { 0 }
+        }
+        let session = Session::until(8 * 60, now, summer);
+        assert_eq!(session.time_of_day(summer).unwrap(), "08:00");
+        assert_eq!(session.length, 19 * 60 + 30);
+    }
+
+    #[test]
+    fn a_time_can_be_written_in_several_ways() {
+        for text in ["18:30", "18.30", "1830", " 18 30 ", "18,30", "18-30"] {
+            assert_eq!(parse_time(text), Some(18 * 60 + 30), "{text}");
+        }
+        assert_eq!(parse_time("7:05"), Some(7 * 60 + 5));
+        for wrong in [
+            "",
+            "1",
+            "18",
+            "18:",
+            "18:3",
+            "183",
+            "24:00",
+            "12:60",
+            "ab:cd",
+            "18:300",
+            "+1:30",
+            "١٨:٣٠",
+        ] {
+            assert_eq!(parse_time(wrong), None, "{wrong}");
+        }
+    }
+
+    #[test]
     fn the_time_left_is_rounded_up() {
         let session = Session::new(1, now());
         let left = |passed| session.minutes_left(now() + Duration::from_secs(passed));
@@ -502,13 +725,13 @@ mod tests {
     }
 
     #[test]
-    fn it_tells_about_its_own_end_and_not_about_a_stop_by_hand() {
+    fn it_ends_only_by_hand_or_by_itself() {
         if !nimb_controls::awake::support().is_available() {
             return;
         }
         slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
         let (panel, rest) = (Panel::new().unwrap(), Rest::new().unwrap());
-        let awake = Awake::new(&panel, &rest);
+        let awake = Awake::new(&panel, &rest, None);
         let told = Rc::new(Cell::new(0));
         awake.on_end({
             let told = told.clone();
@@ -523,10 +746,46 @@ mod tests {
         assert!(rest.get_awake());
         awake.stop();
         assert_eq!(told.get(), 0);
-        awake.run(Session { choice: 1, end: Some(SystemTime::now()) });
+        awake.run(Session { choice: 1, length: 60, end: Some(SystemTime::now()) });
         awake.check();
         awake.check();
         assert_eq!((told.get(), rest.get_awake()), (1, false));
+        drop(awake);
+
+        // The app ends and starts again.
+        let folder = std::env::temp_dir().join(format!("nimb-awake-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let choices = Choices { stop_below: 0, ..Choices::default() };
+        let start = |enabled: bool| {
+            rest.set_awake(false);
+            let awake = Awake::new(&panel, &rest, Some(folder.clone()));
+            awake.apply(enabled, &choices);
+            awake
+        };
+        let awake = start(true);
+        assert!(!awake.is_on(), "nothing was on before");
+        awake.toggle();
+        drop(awake);
+        let awake = start(true);
+        assert!(awake.is_on() && rest.get_awake(), "nobody has turned it off");
+        awake.one_more_hour();
+        let written = |awake: &Awake| {
+            awake.running.borrow().as_ref().map(|running| running.session.written())
+        };
+        let hour = written(&awake);
+        drop(awake);
+        let awake = start(true);
+        assert!(hour.is_some() && written(&awake) == hour, "with the same end");
+        awake.toggle();
+        drop(awake);
+        let awake = start(true);
+        assert!(!awake.is_on(), "it was turned off");
+        awake.toggle();
+        drop(awake);
+        // Somebody who switches the function off does not want it back later.
+        drop(start(false));
+        assert!(!start(true).is_on() && !folder.join(FILE).exists());
+        fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]
