@@ -10,6 +10,7 @@ use std::{
 use nimb_clipboard::shelf::Item;
 use nimb_core::{
     layout::{self, Display, Placement, Rect, ShellStyle, place},
+    notice::Stage,
     settings::{Language, Settings, Spot, Trigger},
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event};
@@ -20,7 +21,9 @@ use nimb_ui::{
 use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
 
 use crate::{
+    demo,
     modules::{self, Modules},
+    notices::Notices,
     options::Options,
     settings_window::{self, gauge_kind, theme_kind},
     tray,
@@ -45,6 +48,7 @@ pub struct Controller {
     panel: Panel,
     rest: Rest,
     modules: Rc<Modules>,
+    notices: Rc<Notices>,
     settings: RefCell<Settings>,
     settings_window: RefCell<Option<SettingsWindow>>,
     tray: RefCell<Option<Tray>>,
@@ -94,8 +98,12 @@ impl Controller {
         let panel = Panel::new()?;
         let rest = Rest::new()?;
         let (folder, board) = (options.content_dir.clone(), options.board.clone());
-        let this = Rc::new(Self {
+        let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
             modules: Modules::new(&panel, &rest, folder, board),
+            notices: Notices::new(&panel, options.shift, {
+                let weak = weak.clone();
+                move || weak.upgrade()?.stage()
+            }),
             panel,
             rest,
             settings: RefCell::new(settings),
@@ -122,13 +130,16 @@ impl Controller {
         });
         this.panel.set_page(options.page);
         this.connect();
+        this.modules.connect_notices(&this.notices);
         this.apply_settings();
         this.rest.show()?;
         let weak = Rc::downgrade(&this);
+        let samples = options.notices.clone();
         Timer::single_shot(MODULE_DELAY, move || {
             with(&weak, |this| {
                 this.apply_modules();
                 this.fit_tray();
+                samples.iter().for_each(|source| this.notices.show(demo::notice(*source)));
             });
         });
         if options.open || options.keep_open {
@@ -180,15 +191,10 @@ impl Controller {
                 with(&weak, |this| this.edit_settings(|settings| settings.limits.show_used = used));
             }
         });
-        self.panel.global::<Countdown>().on_remember({
-            let weak = weak.clone();
-            move |minutes| {
-                let minutes = minutes.try_into().unwrap_or_default();
-                with(&weak, |this| {
-                    this.edit_settings(|settings| settings.timer.last_length = minutes);
-                });
-            }
-        });
+        self.panel.global::<Countdown>().on_remember(on(|this| {
+            let timer = this.modules.countdown.choices();
+            this.edit_settings(|settings| settings.timer = timer);
+        }));
         self.rest.on_pressed({
             let weak = weak.clone();
             move |on| with(&weak, |this| this.press_rest(on))
@@ -253,7 +259,19 @@ impl Controller {
             if this.open.get() {
                 this.place_panel();
             }
+            this.notices.refresh();
         }));
+    }
+
+    /// Where notifications come from: the island as it is now.
+    fn stage(&self) -> Option<Stage> {
+        let display = nimb_shell::target_display(self.rest.window())?;
+        let closed = self.placement(0.0)?.closed;
+        Some(Stage { display, closed: Rect { x: closed.x - self.shift, ..closed } })
+    }
+
+    pub fn preview_notice(&self) {
+        self.notices.preview();
     }
 
     fn window_event(self: &Rc<Self>, event: Event, rest: bool) {
@@ -634,6 +652,11 @@ impl Controller {
         });
     }
 
+    /// The user may have allowed it in the system settings.
+    pub fn follow_keys(&self) {
+        self.modules.follow_keys();
+    }
+
     /// Puts the icon into the bar or takes it away.
     fn fit_tray(self: &Rc<Self>) {
         let settings = self.settings.borrow();
@@ -700,10 +723,11 @@ impl Controller {
     }
 
     fn apply_modules(&self) {
+        let settings = self.settings.borrow().clone();
+        self.notices.apply(&settings, !self.demo);
         if self.demo {
             return;
         }
-        let settings = self.settings.borrow().clone();
         self.modules.apply(&settings);
         for window in [self.rest.window(), self.panel.window()] {
             nimb_shell::accept_drags(window, settings.modules.shelf);

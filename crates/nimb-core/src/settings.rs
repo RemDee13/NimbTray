@@ -7,7 +7,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{files, layout::ShellStyle, theme::Theme};
+use crate::{files, layout::ShellStyle, notice::Notices, theme::Theme};
 
 const FILE_NAME: &str = "settings.toml";
 
@@ -27,6 +27,7 @@ pub struct Settings {
     pub clipboard: Clipboard,
     pub awake: Awake,
     pub timer: TimerSettings,
+    pub notices: Notices,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,6 +56,8 @@ pub struct Island {
     pub music: bool,
     /// Volume and brightness while somebody changes them.
     pub levels: bool,
+    /// Only the island shows them, not the system as well.
+    pub hide_system_levels: bool,
     /// The values while nothing is going on.
     pub left: Side,
     pub right: Side,
@@ -115,6 +118,7 @@ impl Default for Island {
             work: Work::Time,
             music: true,
             levels: true,
+            hide_system_levels: true,
             left: Side::Time,
             right: Side::Battery,
             spot: Spot::Centre,
@@ -231,19 +235,43 @@ impl Default for Awake {
     }
 }
 
-/// The countdown. Whether it runs now is never stored.
+/// What the timer does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TimerMode {
+    #[default]
+    Timer,
+    Pomodoro,
+    Stopwatch,
+}
+
+/// Lengths are in minutes. Whether it runs now is never stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct TimerSettings {
     /// Play a sound at the end.
     pub sound: bool,
-    /// Minutes of the last countdown with a length of the user's own.
+    /// What was used last. The next start does the same.
+    pub mode: TimerMode,
     pub last_length: u32,
+    pub focus: u32,
+    pub short_break: u32,
+    pub long_break: u32,
+    /// Sessions of a pomodoro before the long break.
+    pub sessions: u32,
 }
 
 impl Default for TimerSettings {
     fn default() -> Self {
-        Self { sound: true, last_length: 15 }
+        Self {
+            sound: true,
+            mode: TimerMode::default(),
+            last_length: 15,
+            focus: 25,
+            short_break: 5,
+            long_break: 15,
+            sessions: 4,
+        }
     }
 }
 
@@ -262,6 +290,7 @@ impl Default for Settings {
             clipboard: Clipboard::default(),
             awake: Awake::default(),
             timer: TimerSettings::default(),
+            notices: Notices::default(),
         }
     }
 }
@@ -325,6 +354,7 @@ pub fn default_content_folder() -> Option<PathBuf> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use crate::notice::{Animation, Place, Size};
 
     fn folder(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("nimb-{name}-{}", std::process::id()));
@@ -352,6 +382,7 @@ mod tests {
                 work: Work::Tokens,
                 music: false,
                 levels: false,
+                hide_system_levels: false,
                 left: Side::Nothing,
                 right: Side::Network,
                 spot: Spot::Free { x: 9_000, y: 2_500 },
@@ -371,7 +402,23 @@ mod tests {
             },
             clipboard: Clipboard { keep_days: 7, excluded_apps: vec!["com.example.app".into()] },
             awake: Awake { display_off: true, stop_below: 0 },
-            timer: TimerSettings { sound: false, last_length: 90 },
+            timer: TimerSettings {
+                sound: false,
+                mode: TimerMode::Pomodoro,
+                last_length: 90,
+                focus: 50,
+                short_break: 10,
+                long_break: 30,
+                sessions: 2,
+            },
+            notices: Notices {
+                size: Size::Minimal,
+                place: Place::Middle,
+                animation: Animation::Drop,
+                stay: 0,
+                timer: false,
+                ..Default::default()
+            },
             ..Default::default()
         };
         settings.save(&folder).unwrap();
@@ -393,8 +440,10 @@ mod tests {
         assert_eq!((settings.theme, settings.version), (Theme::Ink, 1));
         assert!(settings.modules.awake && settings.modules.timer);
         assert_eq!(settings.island, Island::default());
+        assert_eq!(settings.notices, Notices::default());
         assert_eq!(settings.awake, Awake { display_off: false, stop_below: 20 });
-        assert_eq!(settings.timer, TimerSettings { sound: true, last_length: 15 });
+        assert_eq!(settings.timer, TimerSettings::default());
+        assert!(settings.timer.sound);
         fs::remove_dir_all(folder).unwrap();
     }
 

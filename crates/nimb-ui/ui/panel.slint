@@ -2,11 +2,11 @@ import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, Level, PressScope, Reading } from "controls.slint";
 import { Limits, LimitsPage, LimitsRow } from "limits.slint";
 import { Awake, AwakeRow } from "awake.slint";
-import { Countdown, CountdownRow } from "countdown.slint";
+import { Countdown, CountdownIcons, CountdownRow, TimerPage } from "countdown.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 
-export enum PageKind { home, limits, system, clipboard, shelf, notes }
+export enum PageKind { home, limits, system, timer, clipboard, shelf, notes }
 
 export global Media {
     in property <bool> enabled: true;
@@ -158,12 +158,11 @@ component Readings inherits Rectangle {
 }
 
 component ReadingsRow inherits Readings {
-    in property <bool> small;
     HorizontalLayout {
-        spacing: root.small ? 16px : 22px;
-        if Readouts.battery != "": BatteryReading { small: root.small; }
-        if Readouts.processor != "": ProcessorReading { small: root.small; }
-        if Readouts.memory != "": MemoryReading { small: root.small; }
+        spacing: 22px;
+        if Readouts.battery != "": BatteryReading { }
+        if Readouts.processor != "": ProcessorReading { }
+        if Readouts.memory != "": MemoryReading { }
     }
 }
 
@@ -191,12 +190,10 @@ component Tab inherits Rectangle {
     in property <string> label;
     in property <bool> selected;
     callback picked();
-    // All six fit next to the buttons of the narrowest panel.
-    width: 30px;
-    border-radius: 9px;
+    border-radius: Theme.inner-radius;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
-    background: root.selected ? Theme.light : transparent;
+    background: root.selected ? Theme.light : scope.hovered ? Theme.trough : transparent;
     accessible-role: tab;
     accessible-label: root.label;
     accessible-checkable: true;
@@ -208,26 +205,36 @@ component Tab inherits Rectangle {
 
 component Tabs inherits Rectangle {
     in-out property <PageKind> page;
-    height: 30px;
+    private property <length> between: 4px;
+    private property <int> count: 1 + (Limits.enabled ? 1 : 0) + (System.enabled ? 1 : 0) + (Countdown.enabled ? 1 : 0)
+        + (Clips.enabled ? 1 : 0) + (Shelf.enabled ? 1 : 0) + (Notes.enabled ? 1 : 0);
+    // Equal, and in the middle where there is more room than they need.
+    private property <length> wide: min(84px, (self.width - 2 * Theme.gap + root.between) / root.count - root.between);
+    height: 36px + 14px;
     HorizontalLayout {
-        spacing: 2px;
-        Tab { icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home; picked => { root.page = PageKind.home; } }
-        if Limits.enabled: Tab { icon: Icons.gauge; label: @tr("AI limits"); selected: root.page == PageKind.limits; picked => { root.page = PageKind.limits; } }
-        if System.enabled: Tab { icon: Icons.chip; label: @tr("System"); selected: root.page == PageKind.system; picked => { root.page = PageKind.system; } }
-        if Clips.enabled: Tab { icon: Icons.clipboard; label: @tr("Clipboard"); selected: root.page == PageKind.clipboard; picked => { root.page = PageKind.clipboard; } }
-        if Shelf.enabled: Tab { icon: Icons.tray; label: @tr("Shelf"); selected: root.page == PageKind.shelf; picked => { root.page = PageKind.shelf; } }
-        if Notes.enabled: Tab { icon: Icons.page; label: @tr("Notes"); selected: root.page == PageKind.notes; picked => { root.page = PageKind.notes; } }
+        alignment: center;
+        padding-bottom: 14px;
+        spacing: root.between;
+        Tab { width: root.wide; icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home; picked => { root.page = PageKind.home; } }
+        if Limits.enabled: Tab { width: root.wide; icon: Icons.gauge; label: @tr("AI limits"); selected: root.page == PageKind.limits; picked => { root.page = PageKind.limits; } }
+        if System.enabled: Tab { width: root.wide; icon: Icons.chip; label: @tr("System"); selected: root.page == PageKind.system; picked => { root.page = PageKind.system; } }
+        if Countdown.enabled: Tab { width: root.wide; icon: CountdownIcons.stopwatch; label: @tr("Timer"); selected: root.page == PageKind.timer; picked => { root.page = PageKind.timer; } }
+        if Clips.enabled: Tab { width: root.wide; icon: Icons.clipboard; label: @tr("Clipboard"); selected: root.page == PageKind.clipboard; picked => { root.page = PageKind.clipboard; } }
+        if Shelf.enabled: Tab { width: root.wide; icon: Icons.tray; label: @tr("Shelf"); selected: root.page == PageKind.shelf; picked => { root.page = PageKind.shelf; } }
+        if Notes.enabled: Tab { width: root.wide; icon: Icons.page; label: @tr("Notes"); selected: root.page == PageKind.notes; picked => { root.page = PageKind.notes; } }
     }
 }
 
-// Everything except the home page. The height is fixed, so the panel does not jump.
+// Everything except the home page. As high as that one, so the tabs below stay where they are.
 component StoredPage inherits Rectangle {
     in property <PageKind> page;
     in property <bool> compact;
-    height: 264px;
+    in property <length> room;
+    height: max(264px, root.room);
     min-width: 0;
     if root.page == PageKind.limits: LimitsPage { width: 100%; height: 100%; }
     if root.page == PageKind.system: SystemPage { width: 100%; height: 100%; }
+    if root.page == PageKind.timer: TimerPage { width: 100%; height: 100%; }
     if root.page == PageKind.clipboard: ClipboardPage { width: 100%; height: 100%; }
     if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
     if root.page == PageKind.notes: NotesPage { width: 100%; height: 100%; compact: root.compact; }
@@ -252,16 +259,20 @@ export component Panel inherits Window {
     in property <int> columns: 2;
     in property <bool> compact;
     // What the page needs. The host sizes the window from these.
-    out property <length> content-height: content.preferred-height;
+    out property <length> content-height: content.preferred-height + root.tabs-height;
     out property <length> content-min-width: content.min-width;
+    // The part of it that the tabs take, at the lower edge.
+    out property <length> tabs-height: root.tabs ? bar.height : 0px;
     // Width of the panel at the moment it starts to open, so it seems to grow out of the island.
     in property <length> mouth: root.width;
     // Visible part of the panel while it grows. The host fits the glass to it.
     out property <length> shape-width: shape.width;
     out property <length> shape-height: shape.height;
     private property <bool> has-levels: Controls.volume-available || Controls.brightness-available;
-    private property <bool> tabs: Limits.enabled || System.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
+    private property <bool> tabs: Limits.enabled || System.enabled || Countdown.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
     private property <bool> home: root.page == PageKind.home;
+    // Between the margins, the last time that the home page was seen.
+    private property <length> home-room;
     private property <bool> empty: !Media.enabled && !root.has-levels && Readouts.battery == ""
         && Readouts.processor == "" && Readouts.memory == "" && !Awake.enabled && !Countdown.enabled && !root.briefs;
     private property <bool> briefs: Limits.enabled && Limits.briefs.length > 0;
@@ -274,7 +285,12 @@ export component Panel inherits Window {
     // Escape was pressed and nothing else wanted it.
     callback dismissed();
     changed page => { root.page-changed(); }
-    changed content-height => { root.content-changed(); }
+    changed content-height => {
+        if (root.home) {
+            root.home-room = content.preferred-height - content.padding-top - content.padding-bottom;
+        }
+        root.content-changed();
+    }
 
     // Takes the cursor out of a text field.
     public function stop-typing() {
@@ -328,19 +344,18 @@ export component Panel inherits Window {
                 opacity: clamp((shape.progress - 0.4) / 0.5, 0, 1);
                 y: shape.height - root.height;
                 width: root.width;
-                height: root.height;
+                height: root.height - root.tabs-height;
                 content-height: max(content.preferred-height, self.height);
 
                 content := VerticalLayout {
                     padding: Theme.gap;
+                    padding-bottom: root.tabs ? 14px : Theme.gap;
                     spacing: Theme.gap;
-                    // On top, because the lower edge moves from page to page.
                     if root.columns < 3: HorizontalLayout {
                         height: 32px;
-                        spacing: root.compact ? 6px : 18px;
-                        if root.tabs: Tabs { page <=> root.page; }
+                        spacing: root.compact ? 4px : 14px;
                         if root.empty && root.home: EmptyNote { }
-                        if root.columns == 2 || (!root.tabs && !root.compact): ReadingsRow { small: root.tabs; picked => { root.page = PageKind.system; } }
+                        if !root.compact: ReadingsRow { picked => { root.page = PageKind.system; } }
                         Rectangle { horizontal-stretch: 1; }
                         HorizontalLayout {
                             if root.page == PageKind.limits && Limits.cards.length > 0: RefreshButton { }
@@ -349,7 +364,7 @@ export component Panel inherits Window {
                     }
                     if root.columns >= 3: HorizontalLayout {
                         spacing: 28px;
-                        if !root.home: StoredPage { page: root.page; horizontal-stretch: 1; }
+                        if !root.home: StoredPage { page: root.page; horizontal-stretch: 1; room: root.home-room; }
                         if root.home && Media.enabled: VerticalLayout {
                             alignment: center;
                             // Shares the row by stretch, so a long title takes nothing from the levels.
@@ -370,16 +385,14 @@ export component Panel inherits Window {
                         if root.home && !Media.enabled && !root.has-levels: Rectangle { horizontal-stretch: 1; }
                         VerticalLayout {
                             alignment: start;
-                            spacing: 8px;
-                            if root.tabs: Tabs { page <=> root.page; }
+                            horizontal-stretch: 0;
                             HorizontalLayout {
-                                alignment: end;
                                 if root.page == PageKind.limits && Limits.cards.length > 0: RefreshButton { }
                                 SettingsButton { clicked => { root.open-settings(); } }
                             }
                         }
                     }
-                    if root.columns < 3 && !root.home: StoredPage { page: root.page; compact: root.compact; }
+                    if root.columns < 3 && !root.home: StoredPage { page: root.page; compact: root.compact; room: root.home-room - 32px - Theme.gap; }
                     if root.columns < 3 && root.home && Media.enabled: NowPlaying { compact: root.compact; }
                     if root.columns == 2 && root.home && root.has-levels: HorizontalLayout {
                         spacing: 8px;
@@ -391,15 +404,11 @@ export component Panel inherits Window {
                         if Controls.volume-available: Volume { }
                         if Controls.brightness-available: Brightness { }
                     }
-                    if root.columns == 1 && root.home && root.tabs && !root.compact: HorizontalLayout {
-                        alignment: start;
-                        ReadingsRow { picked => { root.page = PageKind.system; } }
-                    }
                     if root.columns == 1 && root.home && root.compact: ReadingsColumn {
                         picked => { root.page = PageKind.system; }
                     }
                     if root.columns < 3 && root.home && Awake.enabled: AwakeRow { stacked: root.columns == 1; }
-                    if root.columns < 3 && root.home && Countdown.enabled: CountdownRow { stacked: root.compact; }
+                    if root.columns < 3 && root.home && Countdown.enabled: CountdownRow { stacked: root.compact; named: root.width >= 540px; }
                     if root.home && (root.briefs || (root.columns >= 3 && (Awake.enabled || Countdown.enabled))): HorizontalLayout {
                         spacing: 28px;
                         // One width, so the limits do not move when it is turned on.
@@ -408,7 +417,7 @@ export component Panel inherits Window {
                             horizontal-stretch: 0;
                             spacing: 8px;
                             if Awake.enabled: AwakeRow { }
-                            if Countdown.enabled && !root.roomy: CountdownRow { }
+                            if Countdown.enabled && !root.roomy: CountdownRow { named: true; }
                         }
                         if root.columns >= 3 && Countdown.enabled && root.roomy: CountdownRow {
                             preferred-width: 440px;
@@ -425,6 +434,14 @@ export component Panel inherits Window {
                         if !root.briefs: Rectangle { horizontal-stretch: 1; }
                     }
                 }
+            }
+            bar := Tabs {
+                visible: root.tabs;
+                x: (shape.width - root.width) / 2;
+                y: shape.height - self.height;
+                width: root.width;
+                opacity: clamp((shape.progress - 0.4) / 0.5, 0, 1);
+                page <=> root.page;
             }
         }
     }

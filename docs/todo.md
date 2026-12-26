@@ -42,6 +42,11 @@
 - [ ] Keep awake: close the lid past the end and look at `pmset -g assertions` after waking up
 - [x] Readings: page with processor, memory, disk, network and temperatures
 - [ ] Readings: try the temperatures on other Macs than an M2
+- [x] Notifications: banner, settings, battery and keep awake
+- [x] Notifications: connect AI and the timer
+- [ ] Notifications: wait for a real AI limit at 90% and for its reset
+- [ ] Notifications: try them with an application in full screen, a mirrored display and a locked screen
+- [ ] Notifications: Do not disturb on Windows, through `NotificationMode`
 - [x] Settings window: theme, panel style, language, opening, modules
 - [x] Music, volume, brightness, battery, processor and memory with live data
 - [x] English and Russian
@@ -49,8 +54,10 @@
 - [x] One-press permission button, Permissions page
 - [ ] Clipboard: try the permission question with a packaged app, drag and drop with a real pointer
 - [ ] Clipboard: settings for excluded apps
-- [x] Timer: lengths, pause, one more minute, sound at the end, settings
+- [x] Timer, pomodoro, stopwatch: page and row, scale of minutes, typed numbers, pause, one more minute, sounds, settings
 - [ ] Timer: close the lid past the end and listen after waking up
+- [x] Volume and brightness keys: only the island shows the level on macOS
+- [ ] Volume and brightness keys: the same on Windows, for the volume with `RegisterHotKey`
 - [ ] Output switcher
 - [ ] Global hotkey, launch at login
 - [ ] Accessibility of our macOS host
@@ -77,6 +84,8 @@
 - [ ] Read the terms of Claude, ChatGPT and Gemini again
 - [x] README: real screenshots, measured numbers, steps to run from source
 - [ ] README: install steps for the first release
+- [ ] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built
+- [ ] After the first release: npm, Homebrew, and an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system
 
 ## Done
 

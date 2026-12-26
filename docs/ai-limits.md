@@ -140,5 +140,5 @@ Last known values stay above the text, with their age. From a saved file, only l
 
 - All three services show the same numbers as their own tools on a real account. Done on macOS on 2026-12-26.
 - Unplugged network, missing tool, signed-out tool and unknown fields each give a clear state.
-- A closed panel starts no helper, also while an AI tool works.
+- A closed panel starts no helper while an AI tool works. After the answer it may start one for the service that worked, at most every 15 minutes, and only while the notification about a nearly used limit is on.
 - No credential file is opened, checked with a file activity trace. Not done yet.

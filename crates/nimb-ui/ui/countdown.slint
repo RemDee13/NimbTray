@@ -1,121 +1,372 @@
-// A countdown: the row on the home page and its options. `Timer` is a name of the language.
+// The timer, the pomodoro and the stopwatch: their row on the home page and their options.
+// `Timer` is a name of the language, so they are called a countdown here.
 
 import { Theme } from "theme.slint";
-import { Clock, Icon, IconButton, Icons, Segments, Switch, TextButton } from "controls.slint";
-import { Stepper } from "awake.slint";
+import { Icon, IconButton, Icons, NumberField, PressScope, Segments, Switch, TextButton } from "controls.slint";
+import { Gauge } from "services.slint";
 
+export enum CountdownMode { timer, pomodoro, stopwatch }
 export enum CountdownPhase { idle, running, paused, finished }
+export enum CountdownPart { timer, focus, short-break, long-break }
 
 export global Countdown {
     in property <bool> enabled;
+    in property <CountdownMode> mode;
     in property <CountdownPhase> phase;
-    // Seconds until the end while it runs or is paused.
-    in property <int> left;
-    // Minutes that the user has set, beside the fixed lengths.
+    // What is counted down, and which session of how many it belongs to.
+    in property <CountdownPart> part;
+    in property <int> session;
+    in property <int> sessions: 4;
+    in property <int> short-break: 5;
+    in property <int> long-break: 15;
+    in property <bool> sound: true;
+    // Until the end, or since the start of the stopwatch.
+    in property <int> seconds;
+    // The part of the time that is left.
+    in property <float> share;
+    // Minutes of the next one, and the most that can be chosen.
     in property <int> length: 15;
-    // With so many minutes.
-    callback start(int);
-    // Starts with this length, pauses or goes on.
+    in property <int> longest: 180;
+    callback pick-mode(CountdownMode);
+    callback pick-length(int);
+    callback pick-short-break(int);
+    callback pick-long-break(int);
+    callback pick-sessions(int);
+    callback set-sound(bool);
+    // Starts, pauses or goes on.
     callback toggle();
     callback add-minute();
     callback stop();
-    // To the next multiple of so many minutes, back if negative.
-    callback change-length(int);
-    // The time is up, noticed in the background.
+    // Something is due, noticed in the background.
     callback outdated();
-    // The own length was used, and the settings keep it.
-    callback remember(int);
+    // Something was started or set, and the settings keep it.
+    callback remember();
+
+    out property <bool> going: phase == CountdownPhase.running || phase == CountdownPhase.paused;
+    public pure function name(mode: CountdownMode) -> string {
+        mode == CountdownMode.timer ? @tr("Timer") : mode == CountdownMode.pomodoro ? @tr("Pomodoro") : @tr("Stopwatch")
+    }
+    public pure function title() -> string {
+        if (phase == CountdownPhase.finished) {
+            return @tr("Time is up");
+        }
+        if (!going || mode != CountdownMode.pomodoro) {
+            return name(mode);
+        }
+        part == CountdownPart.focus ? @tr("Focus {}/{}", session, sessions)
+            : part == CountdownPart.short-break ? @tr("Break") : @tr("Long break")
+    }
 }
 
 // In the settings window.
 export global CountdownOptions {
     in property <bool> enabled: true;
     in property <bool> sound: true;
+    // Minutes, and how many sessions a pomodoro has.
+    in property <int> focus: 25;
+    in property <int> short-break: 5;
+    in property <int> long-break: 15;
+    in property <int> sessions: 4;
     callback set-enabled(bool);
     callback set-sound(bool);
+    callback pick-focus(int);
+    callback pick-short-break(int);
+    callback pick-long-break(int);
+    callback pick-sessions(int);
+}
+
+// An hourglass, a tomato and a stopwatch.
+export global CountdownIcons {
+    out property <string> timer: "M6 3.5 H18 V5 H17 V8 L13 12 L17 16 V19 H18 V20.5 H6 V19 H7 V16 L11 12 L7 8 V5 H6 Z M8.6 5 V7.4 L12 10.8 L15.4 7.4 V5 Z M12 13.2 L8.6 16.6 V19 H15.4 V16.6 Z";
+    out property <string> pomodoro: "M12 7.4 A8.2 6.9 0 1 1 12 21.2 A8.2 6.9 0 1 1 12 7.4 Z M11.2 3 H12.8 V6.8 L17.4 8.4 L14 9.7 L14.6 13 L12 10.8 L9.4 13 L10 9.7 L6.6 8.4 L11.2 6.8 Z";
+    out property <string> stopwatch: "M12 5.8 A7.6 7.6 0 1 1 12 21 A7.6 7.6 0 1 1 12 5.8 Z M12 7.4 A6 6 0 1 0 12 19.4 A6 6 0 1 0 12 7.4 Z M9.6 2.8 H14.4 V4.4 H9.6 Z M11.2 9.6 H12.8 V14.2 H11.2 Z";
 }
 
 export component CountdownMark inherits Icon {
-    commands: "M12 5.8 A7.6 7.6 0 1 1 12 21 A7.6 7.6 0 1 1 12 5.8 Z M12 7.4 A6 6 0 1 0 12 19.4 A6 6 0 1 0 12 7.4 Z M9.6 2.8 H14.4 V4.4 H9.6 Z M11.2 9.6 H12.8 V14.2 H11.2 Z";
+    in property <CountdownMode> mode;
+    commands: root.mode == CountdownMode.timer ? CountdownIcons.timer
+        : root.mode == CountdownMode.pomodoro ? CountdownIcons.pomodoro : CountdownIcons.stopwatch;
     tone: Theme.accent;
 }
 
-// One press on a length starts it. They are never cut, the title is.
-component Lengths inherits VerticalLayout {
-    private property <[int]> lengths: [5, 10, 25, 60];
-    alignment: center;
-    min-width: segments.preferred-width;
-    segments := Segments {
-        options: ["5", "10", "25", "60"];
-        current: -1;
-        picked(index) => { Countdown.start(root.lengths[index]); }
+component ModeButton inherits Rectangle {
+    in property <CountdownMode> mode;
+    // Its name is beside it.
+    in property <bool> named;
+    private property <bool> chosen: Countdown.mode == root.mode;
+    height: 28px;
+    min-width: 28px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.chosen ? Theme.light : transparent;
+    accessible-role: radio-button;
+    accessible-label: Countdown.name(root.mode);
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { Countdown.pick-mode(root.mode); }
+    HorizontalLayout {
+        padding-left: 5px;
+        padding-right: root.named ? 10px : 5px;
+        spacing: 5px;
+        VerticalLayout {
+            alignment: center;
+            CountdownMark {
+                mode: root.mode;
+                width: 18px;
+                height: 18px;
+                tone: root.chosen ? Theme.on-light : Theme.muted;
+            }
+        }
+        if root.named: Text {
+            text: Countdown.name(root.mode);
+            color: root.chosen ? Theme.on-light : Theme.muted;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+    scope := PressScope { pressed => { Countdown.pick-mode(root.mode); } }
+}
+
+component Modes inherits HorizontalLayout {
+    // The chosen one has its name, or all have theirs.
+    in property <bool> named;
+    in property <bool> all-named;
+    spacing: 2px;
+    for mode in [CountdownMode.timer, CountdownMode.pomodoro, CountdownMode.stopwatch]: VerticalLayout {
+        alignment: center;
+        ModeButton { mode: mode; named: root.all-named || (root.named && Countdown.mode == mode); }
     }
 }
 
-component OwnLength inherits VerticalLayout {
-    alignment: center;
-    Stepper {
-        width: 112px;
-        text: @tr("{} min", Countdown.length);
-        small: 1;
-        large: 5;
-        step(minutes) => { Countdown.change-length(minutes); }
+// What runs now, or that it is over.
+component Title inherits HorizontalLayout {
+    spacing: 10px;
+    VerticalLayout {
+        alignment: center;
+        CountdownMark { mode: Countdown.mode; tone: Countdown.phase == CountdownPhase.paused ? Theme.text : Theme.accent; }
+    }
+    Text {
+        text: Countdown.title();
+        color: Theme.text;
+        font-size: 13px;
+        font-weight: Countdown.phase == CountdownPhase.finished ? 600 : 500;
+        vertical-alignment: center;
+        overflow: elide;
+        min-width: 0;
     }
 }
 
-component MoreButton inherits VerticalLayout {
-    alignment: center;
-    TextButton { height: 28px; label: @tr("+{} min", 1); clicked => { Countdown.add-minute(); } }
+component Digit inherits Text {
+    in property <int> digit;
+    text: root.digit;
+    font-weight: 600;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+}
+
+// Each digit has a place of its own, so the others stay still.
+component Clock inherits HorizontalLayout {
+    in property <int> seconds;
+    in property <color> tone;
+    in property <length> size: 20px;
+    // Always two digits of minutes, for a clock that stands by itself.
+    in property <bool> padded;
+    private property <int> hours: floor(root.seconds / 3600);
+    private property <int> minutes: mod(floor(root.seconds / 60), 60);
+    // The stopwatch can run for days.
+    private property <int> hour-digits: root.hours >= 100 ? 3 : root.hours >= 10 ? 2 : 1;
+    private property <length> step: max(zero.preferred-width, four.preferred-width);
+    // Keeps room for the hours, because a scale beside it must not move under the hand.
+    in property <bool> steady;
+    // Otherwise for two digits of minutes, so nothing in front of it moves either.
+    alignment: end;
+    min-width: root.step * (root.hours > 0 || root.steady ? 5 + root.hour-digits : 4.5);
+    accessible-role: text;
+    accessible-label: (root.hours > 0 ? root.hours + ":" : "") + (root.hours > 0 && root.minutes < 10 ? "0" : "") + root.minutes
+        + (mod(root.seconds, 60) < 10 ? ":0" : ":") + mod(root.seconds, 60);
+    zero := Digit { visible: false; width: 0px; digit: 0; font-size: root.size; }
+    four := Digit { visible: false; width: 0px; digit: 4; font-size: root.size; }
+    if root.hours > 0: Digit { digit: root.hours; width: root.step * root.hour-digits; color: root.tone; font-size: root.size; }
+    if root.hours > 0: Digit { text: ":"; width: root.step * 0.5; color: root.tone; font-size: root.size; }
+    if root.hours > 0 || root.minutes >= 10 || root.padded: Digit { digit: floor(root.minutes / 10); width: root.step; color: root.tone; font-size: root.size; }
+    Digit { digit: mod(root.minutes, 10); width: root.step; color: root.tone; font-size: root.size; }
+    Digit { text: ":"; width: root.step * 0.5; color: root.tone; font-size: root.size; }
+    Digit { digit: floor(mod(root.seconds, 60) / 10); width: root.step; color: root.tone; font-size: root.size; }
+    Digit { digit: mod(root.seconds, 10); width: root.step; color: root.tone; font-size: root.size; }
+}
+
+// A scale of minutes that moves under a mark in its middle. It can be dragged, scrolled or pressed
+// at a minute. What is chosen is lit.
+component Ruler inherits FocusScope {
+    private property <int> length: Countdown.length;
+    // The minutes under the mark. Between two of them only while a hand moves the scale.
+    private property <float> chosen: 15;
+    private property <float> shown: root.chosen;
+    // For a page of its own.
+    in property <bool> large;
+    private property <length> step: root.large ? 10px : 8px;
+    private property <length> middle: root.width / 2;
+    private property <float> grabbed;
+    private property <bool> dragged;
+    private property <bool> scrolled;
+    private property <int> reach: ceil(root.middle / root.step);
+    private property <int> first: floor(root.shown) - root.reach;
+
+    height: root.large ? 56px : 40px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    focus-on-click: false;
+    animate shown {
+        duration: touch.pressed || root.scrolled || Theme.reduce-motion ? 0ms : 200ms;
+        easing: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    init => { root.chosen = root.length; }
+    changed length => {
+        if (round(root.chosen) != root.length) {
+            root.chosen = root.length;
+        }
+    }
+    function choose(minutes: float) {
+        root.chosen = clamp(minutes, 1, Countdown.longest);
+        if (round(root.chosen) != Countdown.length) {
+            Countdown.pick-length(round(root.chosen));
+        }
+    }
+    key-pressed(event) => {
+        if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+            root.choose(root.length + 1);
+            return accept;
+        }
+        if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+            root.choose(root.length - 1);
+            return accept;
+        }
+        reject
+    }
+    accessible-role: slider;
+    accessible-label: Countdown.name(Countdown.mode);
+    accessible-value: root.length;
+    accessible-value-minimum: 1;
+    accessible-value-maximum: Countdown.longest;
+    accessible-value-step: 1;
+    accessible-action-increment => { root.choose(root.length + 1); }
+    accessible-action-decrement => { root.choose(root.length - 1); }
+
+    Rectangle {
+        clip: true;
+        border-radius: 8px;
+        border-width: root.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        for index in 2 * root.reach + 2: Rectangle {
+            private property <int> minute: root.first + index;
+            private property <bool> lit: self.minute <= round(root.shown);
+            private property <bool> marked: self.minute == round(root.shown);
+            private property <bool> named: mod(self.minute, 5) == 0 || self.minute == 1;
+            x: root.middle + (self.minute - root.shown) * root.step - self.width / 2;
+            width: 2px;
+            visible: self.minute >= 1 && self.minute <= Countdown.longest;
+            // Fades towards both ends.
+            opacity: clamp((root.middle - abs(self.x + 1px - root.middle)) / 40px, 0, 1);
+            if self.minute >= 1 && self.minute <= Countdown.longest: Rectangle {
+                y: root.large ? (marked ? 20px : 26px) : marked ? 17px : 21px;
+                width: 2px;
+                height: root.large ? (marked ? 32px : 20px) : marked ? 20px : 12px;
+                background: lit ? Theme.light : Theme.hairline;
+            }
+            // The mark is taller, and its number has to be read above it.
+            if named && self.minute >= 1 && self.minute <= Countdown.longest: Text {
+                x: (parent.width - self.width) / 2;
+                y: 2px;
+                width: 28px;
+                height: root.large ? 15px : 13px;
+                text: minute;
+                color: marked ? Theme.text : Theme.muted;
+                font-size: root.large ? 12px : 10px;
+                font-weight: marked ? 700 : 500;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: ew-resize;
+        pointer-event(event) => {
+            if (event.button != PointerEventButton.left) {
+                return;
+            }
+            if (event.kind == PointerEventKind.down) {
+                root.scrolled = false;
+                root.dragged = false;
+                root.grabbed = root.chosen;
+            } else if (event.kind == PointerEventKind.up) {
+                root.choose(round(root.dragged ? root.chosen : root.chosen + (self.mouse-x - root.middle) / root.step));
+            }
+        }
+        moved => {
+            if (abs(self.mouse-x - self.pressed-x) > 3px) {
+                root.dragged = true;
+            }
+            if (root.dragged) {
+                root.choose(root.grabbed - (self.mouse-x - self.pressed-x) / root.step);
+            }
+        }
+        scroll-event(event) => {
+            root.scrolled = true;
+            settle.restart();
+            root.choose(root.chosen + (abs(event.delta-x) > abs(event.delta-y) ? -event.delta-x / root.step : event.delta-y / (2 * root.step)));
+            accept
+        }
+    }
+    // A scale that is scrolled stops at a full minute.
+    settle := Timer {
+        interval: 150ms;
+        running: root.scrolled;
+        triggered => {
+            root.scrolled = false;
+            root.choose(round(root.chosen));
+        }
+    }
+}
+
+component Going inherits HorizontalLayout {
+    spacing: 4px;
+    if Countdown.mode != CountdownMode.stopwatch: VerticalLayout {
+        alignment: center;
+        TextButton { height: 28px; label: @tr("+{} min", 1); clicked => { Countdown.add-minute(); } }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton { icon: Icons.cross; label: @tr("Stop"); clicked => { Countdown.stop(); } }
+    }
 }
 
 export component CountdownRow inherits VerticalLayout {
     // Too narrow for one line.
     in property <bool> stacked;
-    private property <bool> going: Countdown.phase == CountdownPhase.running || Countdown.phase == CountdownPhase.paused;
-    private property <bool> finished: Countdown.phase == CountdownPhase.finished;
-    spacing: 6px;
+    // Enough room for the name of the chosen mode.
+    in property <bool> named;
+    private property <bool> idle: Countdown.phase == CountdownPhase.idle;
+    private property <bool> scale: !Countdown.going && Countdown.mode != CountdownMode.stopwatch;
+    spacing: 2px;
     HorizontalLayout {
         height: root.stacked ? 32px : 40px;
         spacing: 12px;
+        if root.idle: Modes { named: root.named; horizontal-stretch: 0; }
+        if !root.idle: Title { horizontal-stretch: 0; }
+        if !root.stacked && root.scale: Ruler { }
+        if root.stacked || !root.scale: Rectangle { horizontal-stretch: 1; min-width: 0; }
+        if !root.stacked && Countdown.going: Going { horizontal-stretch: 0; }
+        // The next time stands where it will run, and the button stays under the pointer.
         HorizontalLayout {
-            spacing: 10px;
-            horizontal-stretch: 1;
-            VerticalLayout {
-                alignment: center;
-                CountdownMark { tone: root.finished || Countdown.phase == CountdownPhase.running ? Theme.accent : Theme.text; }
-            }
-            Text {
-                text: root.finished ? @tr("Time is up") : @tr("Timer");
-                color: Theme.text;
-                font-size: 13px;
-                font-weight: root.finished ? 600 : 500;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-                overflow: elide;
-                min-width: 0;
-            }
-        }
-        if root.going: Clock {
-            hours: floor(Countdown.left / 3600);
-            big: mod(floor(Countdown.left / 60), 60);
-            small: mod(Countdown.left, 60);
-            size: 17px;
-            tone: Countdown.phase == CountdownPhase.paused ? Theme.muted : Theme.text;
-            accessible-role: text;
-            accessible-label: (self.hours > 0 ? self.hours + ":" : "") + (self.hours > 0 && self.big < 10 ? "0" : "") + self.big
-                + (self.small < 10 ? ":0" : ":") + self.small;
-        }
-        HorizontalLayout {
-            spacing: 4px;
+            spacing: 6px;
             horizontal-stretch: 0;
-            if !root.stacked && !root.going: Lengths { }
-            if !root.stacked && root.going: MoreButton { }
-            if !root.going: OwnLength { }
-            if root.going: VerticalLayout {
-                alignment: center;
-                IconButton { icon: "M6.5 6.5 H17.5 V17.5 H6.5 Z"; label: @tr("Stop"); clicked => { Countdown.stop(); } }
+            Clock {
+                seconds: root.scale ? Countdown.length * 60 : Countdown.seconds;
+                steady: !Countdown.going;
+                tone: Countdown.phase == CountdownPhase.running ? Theme.text : Theme.muted;
             }
-            // Always the last one, so it stays under the pointer.
             VerticalLayout {
                 alignment: center;
                 IconButton {
@@ -127,16 +378,195 @@ export component CountdownRow inherits VerticalLayout {
         }
     }
     if root.stacked: HorizontalLayout {
-        height: 28px;
-        alignment: start;
-        if !root.going: Lengths { }
-        if root.going: MoreButton { }
+        height: 40px;
+        if root.scale: Ruler { }
+        if Countdown.going: Going { horizontal-stretch: 0; }
+        if !root.scale: Rectangle { horizontal-stretch: 1; }
     }
+}
+
+component Unit inherits Text {
+    text: @tr("min");
+    color: Theme.muted;
+    font-size: 13px;
+    vertical-alignment: center;
+}
+
+// A name and a number of one's own.
+component Entry inherits HorizontalLayout {
+    in property <string> title;
+    in property <int> value;
+    in property <int> maximum: Countdown.longest;
+    in property <bool> minutes: true;
+    callback picked(int);
+    spacing: 8px;
+    Text {
+        text: root.title;
+        color: Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+        min-width: 0;
+    }
+    NumberField {
+        label: root.title;
+        value: root.value;
+        maximum: root.maximum;
+        picked(number) => { root.picked(number); }
+    }
+    if root.minutes: Unit { }
+}
+
+// Everything about the timer in one place.
+export component TimerPage inherits Rectangle {
+    private property <bool> narrow: self.width < 420px;
+    private property <bool> watch: Countdown.mode == CountdownMode.stopwatch;
+    private property <bool> idle: Countdown.phase == CountdownPhase.idle;
+    VerticalLayout {
+        alignment: start;
+        spacing: root.narrow ? 8px : 16px;
+        HorizontalLayout {
+            height: 32px;
+            spacing: 12px;
+            if root.idle: Modes { named: true; all-named: !root.narrow; horizontal-stretch: 0; }
+            if !root.idle: Title { horizontal-stretch: 0; }
+            Rectangle { horizontal-stretch: 1; min-width: 0; }
+            if !root.watch: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Countdown.sound ? Icons.speaker
+                        : "M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z M14.6 9.7 L15.7 8.6 L18 10.9 L20.3 8.6 L21.4 9.7 L19.1 12 L21.4 14.3 L20.3 15.4 L18 13.1 L15.7 15.4 L14.6 14.3 L16.9 12 Z";
+                    label: @tr("Sound at the end");
+                    tone: Countdown.sound ? Theme.text : Theme.muted;
+                    clicked => { Countdown.set-sound(!Countdown.sound); }
+                }
+            }
+        }
+        HorizontalLayout {
+            height: root.narrow ? 52px : 72px;
+            spacing: 8px;
+            Clock {
+                // Hours have to share the line with the buttons.
+                size: !root.narrow ? 60px : self.seconds >= 3600 ? 27px : 38px;
+                padded: true;
+                seconds: Countdown.going || root.watch ? Countdown.seconds : Countdown.length * 60;
+                tone: Countdown.phase == CountdownPhase.running ? Theme.text : Theme.muted;
+            }
+            Rectangle { horizontal-stretch: 1; min-width: 0; }
+            if Countdown.going: Going { horizontal-stretch: 0; }
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    prominent: true;
+                    icon: Countdown.phase == CountdownPhase.running ? Icons.pause : Icons.play;
+                    label: Countdown.phase == CountdownPhase.running ? @tr("Pause") : @tr("Start");
+                    clicked => { Countdown.toggle(); }
+                }
+            }
+        }
+        if !root.watch && !Countdown.going: HorizontalLayout {
+            spacing: 8px;
+            Ruler { large: true; }
+            VerticalLayout {
+                alignment: center;
+                NumberField {
+                    label: Countdown.name(Countdown.mode);
+                    value: Countdown.length;
+                    maximum: Countdown.longest;
+                    picked(minutes) => { Countdown.pick-length(minutes); }
+                }
+            }
+            Unit { }
+        }
+        // Runs out where the scale was.
+        if !root.watch && Countdown.going: VerticalLayout {
+            height: 56px;
+            alignment: center;
+            Gauge { share: Countdown.share; tint: Countdown.phase == CountdownPhase.running ? Theme.light : Theme.muted; }
+        }
+        if Countdown.mode == CountdownMode.pomodoro && !root.narrow: HorizontalLayout {
+            height: 28px;
+            spacing: 24px;
+            Entry {
+                title: @tr("Break");
+                value: Countdown.short-break;
+                picked(minutes) => { Countdown.pick-short-break(minutes); }
+            }
+            Entry {
+                title: @tr("Long break");
+                value: Countdown.long-break;
+                picked(minutes) => { Countdown.pick-long-break(minutes); }
+            }
+            Entry {
+                title: @tr("Focus sessions");
+                value: Countdown.sessions;
+                maximum: 20;
+                minutes: false;
+                picked(sessions) => { Countdown.pick-sessions(sessions); }
+            }
+        }
+        if Countdown.mode == CountdownMode.pomodoro && root.narrow: VerticalLayout {
+            spacing: 4px;
+            Entry {
+                title: @tr("Break");
+                value: Countdown.short-break;
+                picked(minutes) => { Countdown.pick-short-break(minutes); }
+            }
+            Entry {
+                title: @tr("Long break");
+                value: Countdown.long-break;
+                picked(minutes) => { Countdown.pick-long-break(minutes); }
+            }
+            Entry {
+                title: @tr("Focus sessions");
+                value: Countdown.sessions;
+                maximum: 20;
+                minutes: false;
+                picked(sessions) => { Countdown.pick-sessions(sessions); }
+            }
+        }
+    }
+}
+
+// A few usual numbers, and a field for any other one.
+component Choice inherits HorizontalLayout {
+    in property <string> title;
+    in property <[int]> usual;
+    in property <int> value;
+    in property <int> maximum: Countdown.longest;
+    in property <bool> minutes: true;
+    callback picked(int);
+    spacing: 8px;
+    Text {
+        text: root.title;
+        color: Theme.text;
+        font-size: 13px;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+        min-width: 0;
+    }
+    for number in root.usual: Segments {
+        width: 40px;
+        options: [number];
+        current: root.value == number ? 0 : -1;
+        picked => { root.picked(number); }
+    }
+    NumberField {
+        label: root.title;
+        value: root.value;
+        maximum: root.maximum;
+        picked(number) => { root.picked(number); }
+    }
+    // The same width without a unit, so the fields stand under each other.
+    Unit { width: 34px; text: root.minutes ? @tr("min") : ""; overflow: elide; }
 }
 
 export component CountdownPage inherits VerticalLayout {
     alignment: start;
     padding: 24px;
+    spacing: 12px;
     HorizontalLayout {
         spacing: 16px;
         Text {
@@ -153,5 +583,38 @@ export component CountdownPage inherits VerticalLayout {
             checked: CountdownOptions.sound;
             toggled(on) => { CountdownOptions.set-sound(on); }
         }
+    }
+    Rectangle { height: 8px; }
+    Text {
+        text: @tr("Pomodoro");
+        color: Theme.text;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    Choice {
+        title: @tr("Focus");
+        usual: [25, 45, 50];
+        value: CountdownOptions.focus;
+        picked(minutes) => { CountdownOptions.pick-focus(minutes); }
+    }
+    Choice {
+        title: @tr("Break");
+        usual: [3, 5, 10];
+        value: CountdownOptions.short-break;
+        picked(minutes) => { CountdownOptions.pick-short-break(minutes); }
+    }
+    Choice {
+        title: @tr("Long break");
+        usual: [15, 20, 30];
+        value: CountdownOptions.long-break;
+        picked(minutes) => { CountdownOptions.pick-long-break(minutes); }
+    }
+    Choice {
+        title: @tr("Focus sessions");
+        usual: [2, 4, 6];
+        value: CountdownOptions.sessions;
+        maximum: 20;
+        minutes: false;
+        picked(sessions) => { CountdownOptions.pick-sessions(sessions); }
     }
 }

@@ -1,7 +1,7 @@
 //! The cards with AI plan limits.
 //!
-//! Services are asked only while the panel is open. A closed panel has no timer and starts no
-//! program; at most, the one that is already running gives its answer.
+//! Services are asked while the panel is open. A closed panel has no timer. It asks only after an AI
+//! tool has finished some work, and only for the alert about a limit.
 
 use std::{
     cell::{Cell, RefCell},
@@ -23,6 +23,8 @@ use slint::{ComponentHandle, ModelRc, Timer, TimerMode};
 
 use crate::modules::report;
 
+/// A program of up to 200 MB is not started more often than this while the panel is closed.
+const AFTER_WORK: Duration = Duration::from_secs(15 * 60);
 /// The pointer often crosses the top edge by accident, and that must not start any program.
 const FIRST_LOOK: Duration = Duration::from_millis(500);
 /// Ages and times are shown in minutes.
@@ -117,6 +119,29 @@ impl Limits {
         self.show();
         if let Some(reader) = &*self.reader.borrow() {
             reader.ask(Ask::WhenOld);
+        }
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.open.get()
+    }
+
+    /// An AI tool has done something, so its numbers are different now.
+    pub fn ask_after_work(&self, services: &[Service]) {
+        let now = SystemTime::now();
+        let old = |status: &Status| {
+            let read_at = status.reading.as_ref().map(|reading| reading.read_at);
+            let age = read_at.and_then(|read_at| now.duration_since(read_at).ok());
+            services.contains(&status.service) && age.is_none_or(|age| age >= AFTER_WORK)
+        };
+        let old: Vec<_> = self
+            .statuses()
+            .iter()
+            .filter(|status| old(status))
+            .map(|status| status.service)
+            .collect();
+        if let Some(reader) = &*self.reader.borrow() {
+            reader.ask_for(&old);
         }
     }
 

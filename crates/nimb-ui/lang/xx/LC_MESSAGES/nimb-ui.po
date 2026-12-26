@@ -671,3 +671,117 @@ msgstr "Icon in the menu bar lorem"
 
 msgid "Icon in the notification area"
 msgstr "Icon in the notification area lorem ips"
+
+msgid "Pomodoro"
+msgstr "Pomodoro lor"
+
+msgid "Stopwatch"
+msgstr "Stopwatch lore"
+
+msgid "Focus {}/{}"
+msgstr "Focus {}/{} lor"
+
+msgid "Break"
+msgstr "Break lo"
+
+msgid "Long break"
+msgstr "Long break lore"
+
+msgid "Focus sessions"
+msgstr "Focus sessions lorem"
+
+msgid "min"
+msgstr "min l"
+
+msgid "Focus"
+msgstr "Focus lo"
+
+msgid "{} is done"
+msgstr "{} is done lorem"
+
+msgid "{} limit is almost used"
+msgstr "{} limit is almost used lorem ipsu"
+
+msgid "{} limit is used up"
+msgstr "{} limit is used up lorem i"
+
+msgid "{} limit is full again"
+msgstr "{} limit is full again lorem ips"
+
+msgid "Keep awake is off"
+msgstr "Keep awake is off lorem i"
+
+msgid "Battery is low"
+msgstr "Battery is low lorem"
+
+msgid "Battery is full"
+msgstr "Battery is full lorem i"
+
+msgid "Notifications"
+msgstr "Notifications lorem"
+
+msgid "{} left"
+msgstr "{} left lor"
+
+msgid "This is how they look"
+msgstr "This is how they look lorem ips"
+
+msgid "Close"
+msgstr "Close lor"
+
+msgid "Full"
+msgstr "Full lor"
+
+msgid "Minimal"
+msgstr "Minimal lor"
+
+msgid "Under the island"
+msgstr "Under the island lorem i"
+
+msgid "Middle of the screen"
+msgstr "Middle of the screen lorem ips"
+
+msgid "Animation"
+msgstr "Animation lore"
+
+msgid "From the island"
+msgstr "From the island lorem i"
+
+msgid "Drop"
+msgstr "Drop lor"
+
+msgid "Fade"
+msgstr "Fade lor"
+
+msgid "None"
+msgstr "None lor"
+
+msgid "Stays"
+msgstr "Stays lor"
+
+msgid "{} s"
+msgstr "{} s lor"
+
+msgid "Until pressed"
+msgstr "Until pressed lorem"
+
+msgid "Sound"
+msgstr "Sound lor"
+
+msgid "Preview"
+msgstr "Preview lor"
+
+msgid "AI is done"
+msgstr "AI is done lorem"
+
+msgid "AI limit almost used"
+msgstr "AI limit almost used lorem ips"
+
+msgid "AI limit full again"
+msgstr "AI limit full again lorem ip"
+
+msgid "Hide the display of the system"
+msgstr "Hide the display of the system lorem ips"
+
+msgid "Accessibility. Hides the display of the system."
+msgstr "Accessibility. Hides the display of the system. lorem ipsum"

@@ -19,13 +19,13 @@ use nimb_controls::{
 };
 use nimb_core::{
     layout::ShellStyle,
+    notice::Size,
     settings::{Island as Choices, Settings, Side, Spot, Work},
 };
-use nimb_limits::{Activity, Service, Status, Task, usage::local_offset};
+use nimb_limits::{Activity, Finished, Service, Status, Task, usage::local_offset};
 use nimb_system::{Sampler, Snapshot};
 use nimb_ui::{
-    Island as Page, IslandEvent, IslandRow, LevelKind, Limits as LimitsPage, Media, Panel, Rest,
-    Slot, SlotKind,
+    Island as Page, IslandEvent, IslandRow, LevelKind, Media, Panel, Rest, Slot, SlotKind,
 };
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 
@@ -35,6 +35,8 @@ use crate::{
     limits::{self, Limits},
     modules::report,
 };
+
+type OnFinished = Box<dyn Fn(&[Finished])>;
 
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
@@ -59,6 +61,7 @@ const EMPTY: Choices = Choices {
     work: Work::Nothing,
     music: false,
     levels: false,
+    hide_system_levels: false,
     left: Side::Nothing,
     right: Side::Nothing,
     spot: Spot::Centre,
@@ -74,6 +77,7 @@ pub struct Island {
     choices: Cell<Choices>,
     services: RefCell<Vec<Service>>,
     activity: RefCell<Option<Activity>>,
+    finished: RefCell<Option<OnFinished>>,
     signs: Rc<VecModel<Slot>>,
     events: Rc<VecModel<IslandEvent>>,
     /// The details are in sight.
@@ -110,6 +114,7 @@ impl Island {
             choices: Cell::new(EMPTY),
             services: RefCell::default(),
             activity: RefCell::default(),
+            finished: RefCell::default(),
             signs: Rc::default(),
             events: Rc::default(),
             detailed: Cell::new(false),
@@ -147,14 +152,6 @@ impl Island {
                 this.show_level(kind, share);
             }
         });
-        let weak = Rc::downgrade(&this);
-        panel.global::<LimitsPage>().on_updated(move || {
-            if let Some(this) = weak.upgrade()
-                && this.detailed.get()
-            {
-                this.show_limits();
-            }
-        });
         this
     }
 
@@ -163,7 +160,11 @@ impl Island {
         self.visible.set(settings.style == ShellStyle::Island);
         let choices = if self.visible.get() { settings.island } else { EMPTY };
         self.choices.set(choices);
-        let services = if choices.work != Work::Nothing && settings.modules.limits {
+        // Notifications about the work of the tools come in every style.
+        let notices = &settings.notices;
+        let told = notices.size != Size::Off && (notices.ai_finished || notices.limit_almost_used);
+        let watched = choices.work != Work::Nothing || told;
+        let services = if watched && settings.modules.limits {
             limits::services(&settings.limits)
         } else {
             Vec::new()
@@ -181,6 +182,18 @@ impl Island {
             self.power.replace(monitor.and_then(|monitor| report("follow the battery", monitor)));
         }
         self.refresh();
+    }
+
+    /// Calls back with the questions that were answered.
+    pub fn on_finished(&self, listener: impl Fn(&[Finished]) + 'static) {
+        self.finished.replace(Some(Box::new(listener)));
+    }
+
+    /// There is a new reading.
+    pub fn limits_changed(&self) {
+        if self.detailed.get() {
+            self.show_limits();
+        }
     }
 
     /// The details are about to be seen, or gone.
@@ -236,6 +249,12 @@ impl Island {
 
     fn refresh(self: &Rc<Self>) {
         let Some(rest) = self.rest.upgrade() else { return };
+        let answers = self.activity.borrow().as_ref().map(Activity::take_finished);
+        if let (Some(answers), Some(finished)) = (answers, &*self.finished.borrow())
+            && !answers.is_empty()
+        {
+            finished(&answers);
+        }
         self.show_events();
         let until_quiet = self.activity.borrow().as_ref().and_then(Activity::until_quiet);
         self.later(&self.quiet, until_quiet.map(|left| left + LATE), Self::refresh);
@@ -257,7 +276,11 @@ impl Island {
     /// What is going on, and again when its clock shows something else.
     fn show_events(self: &Rc<Self>) {
         let now = SystemTime::now();
-        let tasks = self.activity.borrow().as_ref().map(Activity::tasks).unwrap_or_default();
+        let work = self.choices.get().work;
+        let tasks = match &*self.activity.borrow() {
+            Some(activity) if work != Work::Nothing => activity.tasks(),
+            _ => Vec::new(),
+        };
         let tasks = tasks.iter().take(TASKS);
         // Each with the moment when its clock shows something else.
         let (events, looks): (Vec<_>, Vec<_>) = self
@@ -269,7 +292,6 @@ impl Island {
             .chain(tasks.map(|task| (task_event(task, now), Some(next_look(now, task.started)))))
             .chain(self.music_event().map(|event| (event, None)))
             .unzip();
-        let work = self.choices.get().work;
         let signs = signs(&events, work);
         // Below the island each event has its clock, in the island only the first one.
         let seen = if self.detailed.get() {
@@ -402,20 +424,24 @@ fn slot(kind: SlotKind, amount: f32) -> Slot {
     Slot { kind, seconds: -1, amount, ..Slot::default() }
 }
 
-/// The countdown with the moment when it shows something else. A paused one stands still.
+/// The timer with the moment when it shows something else. A paused one stands still.
 fn countdown_event(state: State, now: SystemTime) -> Option<(IslandEvent, Option<Duration>)> {
     if state == State::Idle {
         return None;
     }
-    let seconds = state.seconds_left(now);
-    let look = state.next_second(now).map(|next| {
-        // Only the minutes are shown while there are hours.
-        let hidden = if seconds >= HOUR.as_secs() as i32 { seconds % 60 } else { 0 };
-        next + Duration::from_secs(hidden.unsigned_abs().into()) + LATE
-    });
+    let seconds = state.seconds(now);
+    let look = if let State::Counting { since } = state {
+        Some(next_look(now, since))
+    } else {
+        state.next_second(now).map(|next| {
+            // Only the minutes are shown while there are hours.
+            let hidden = if seconds >= HOUR.as_secs() as i32 { seconds % 60 } else { 0 };
+            next + Duration::from_secs(hidden.unsigned_abs().into()) + LATE
+        })
+    };
     let slot = Slot {
         seconds,
-        on: matches!(state, State::Running { .. }),
+        on: matches!(state, State::Running { .. } | State::Counting { .. }),
         warning: matches!(state, State::Finished { .. }),
         ..slot(SlotKind::Timer, -1.0)
     };
@@ -514,6 +540,7 @@ mod tests {
     use nimb_limits::{Reading, Source, Window};
 
     use super::*;
+    use crate::countdown::Part;
 
     fn now() -> SystemTime {
         SystemTime::UNIX_EPOCH + 30_000_000 * MINUTE + Duration::from_secs(20)
@@ -561,16 +588,28 @@ mod tests {
     fn a_countdown_comes_first_and_stands_still_while_paused() {
         let left = |seconds: u64| now() + Duration::from_secs(seconds);
         let look = |state| countdown_event(state, now() + Duration::from_millis(300));
-        let after = |seconds| look(State::Running { end: left(seconds) }).and_then(|(_, at)| at);
+        let after = |seconds| {
+            look(State::Running { end: left(seconds), part: Part::Timer }).and_then(|(_, at)| at)
+        };
         assert_eq!(after(90), Some(Duration::from_millis(700) + LATE));
         // One hour, one minute and five seconds: the minute goes after six seconds.
         assert_eq!(after(3665), Some(Duration::from_millis(5700) + LATE));
         assert_eq!(after(3600), Some(Duration::from_millis(700) + LATE));
         assert_eq!(look(State::Idle), None);
-        let (paused, at) = look(State::Paused { left: 90 * SECOND }).unwrap_or_default();
+        let (paused, at) =
+            look(State::Paused { left: 90 * SECOND, part: Part::Focus(1) }).unwrap_or_default();
         assert_eq!((paused.slot.seconds, paused.slot.on, at), (90, false, None));
         let (over, at) = look(State::Finished { at: now() }).unwrap_or_default();
         assert_eq!((over.slot.seconds, over.slot.warning, at), (0, true, None));
+        // A stopwatch goes up. After an hour only its minutes are shown.
+        let (watch, at) = look(State::Counting { since: now() - 90 * SECOND }).unwrap_or_default();
+        assert_eq!((watch.slot.seconds, watch.slot.on), (90, true));
+        assert_eq!(at, Some(Duration::from_millis(700) + LATE));
+        let (_, at) =
+            look(State::Counting { since: now() - HOUR - 5 * SECOND }).unwrap_or_default();
+        assert_eq!(at, Some(Duration::from_millis(54_700) + LATE));
+        let (watch, at) = look(State::Stopped { passed: 90 * SECOND }).unwrap_or_default();
+        assert_eq!((watch.slot.seconds, watch.slot.on, at), (90, false, None));
         let events = [paused, event(Service::Claude, MINUTE, None)];
         let kinds: Vec<_> = signs(&events, Work::Time).iter().map(|sign| sign.kind).collect();
         assert_eq!(kinds, [SlotKind::Timer, SlotKind::Task]);

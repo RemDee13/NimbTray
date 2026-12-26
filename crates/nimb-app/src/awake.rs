@@ -51,7 +51,11 @@ pub struct Awake {
     open: Cell<bool>,
     refresh: Timer,
     listener: RefCell<Option<Listener>>,
+    on_end: RefCell<Option<EndCallback>>,
 }
+
+/// Gets the battery level that ended it, or 0 when the time was over.
+type EndCallback = Box<dyn Fn(u32)>;
 
 /// Dropping it lets the computer sleep again.
 struct Running {
@@ -72,6 +76,7 @@ impl Awake {
             open: Cell::new(false),
             refresh: Timer::default(),
             listener: RefCell::default(),
+            on_end: RefCell::default(),
         });
         let page = panel.global::<Page>();
         let weak = Rc::downgrade(&this);
@@ -111,6 +116,16 @@ impl Awake {
             }
         });
         this
+    }
+
+    /// Calls back when it ends by itself, not when the user stops it.
+    pub fn on_end(&self, callback: impl Fn(u32) + 'static) {
+        self.on_end.replace(Some(Box::new(callback)));
+    }
+
+    /// Starts an hour, as on the home page.
+    pub fn one_more_hour(self: &Rc<Self>) {
+        self.run(Session::new(1, SystemTime::now()));
     }
 
     pub fn apply(self: &Rc<Self>, enabled: bool, choices: &Choices) {
@@ -210,10 +225,12 @@ impl Awake {
         if session.is_some() || self.low.get() > 0 {
             self.low.set(low_level(self.choices.get().stop_below));
         }
-        if session.is_some_and(|session| session.is_over(SystemTime::now())) || self.low.get() > 0 {
-            self.running.take();
-        }
+        let over = session.is_some_and(|session| session.is_over(SystemTime::now()));
+        let ended = (over || self.low.get() > 0) && self.running.take().is_some();
         self.show();
+        if ended && let Some(callback) = &*self.on_end.borrow() {
+            callback(self.low.get());
+        }
     }
 
     fn show(self: &Rc<Self>) {
@@ -366,6 +383,13 @@ pub fn has_battery() -> bool {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use nimb_controls::battery::{Battery, ChargeState};
+    use slint::{
+        PlatformError,
+        platform::{
+            Platform, WindowAdapter,
+            software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+        },
+    };
 
     use super::*;
 
@@ -463,6 +487,42 @@ mod tests {
         // A little early is close enough, because the alarm rings only once.
         assert!(session.is_over(now() + 30 * MINUTE - Duration::from_millis(5)));
         assert!(!Session::new(3, now()).is_over(now() + 9 * 60 * MINUTE));
+    }
+
+    struct TestPlatform;
+
+    impl Platform for TestPlatform {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+            Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+        }
+    }
+
+    #[test]
+    fn it_tells_about_its_own_end_and_not_about_a_stop_by_hand() {
+        if !nimb_controls::awake::support().is_available() {
+            return;
+        }
+        slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+        let (panel, rest) = (Panel::new().unwrap(), Rest::new().unwrap());
+        let awake = Awake::new(&panel, &rest);
+        let told = Rc::new(Cell::new(0));
+        awake.on_end({
+            let told = told.clone();
+            move |low| {
+                assert_eq!(low, 0, "the time was over");
+                told.set(told.get() + 1);
+            }
+        });
+        awake.apply(true, &Choices { stop_below: 0, ..Choices::default() });
+        awake.one_more_hour();
+        awake.check();
+        assert!(rest.get_awake());
+        awake.stop();
+        assert_eq!(told.get(), 0);
+        awake.run(Session { choice: 1, end: Some(SystemTime::now()) });
+        awake.check();
+        awake.check();
+        assert_eq!((told.get(), rest.get_awake()), (1, false));
     }
 
     #[test]

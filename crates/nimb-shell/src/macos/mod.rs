@@ -1,6 +1,9 @@
 mod backdrop;
+mod banner;
 mod drag;
+mod drops;
 mod event_loop;
+mod keys;
 mod picture;
 mod view;
 mod window;
@@ -21,10 +24,18 @@ use slint::PlatformError;
 
 use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
 
+pub use banner::{
+    FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
+    set_opacity, watch_quiet,
+};
+pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use picture::{file_icon, thumbnail};
 
 /// Height of the window buttons, which sit on top of the content.
 pub const TITLE_BAR: f64 = 28.0;
+
+/// Keys can be taken from the system.
+pub const TAKES_KEYS: bool = true;
 
 /// Presses outside the panels are visible without the keyboard.
 pub const SEES_PRESSES: bool = true;
@@ -158,6 +169,7 @@ pub fn open_file(path: &Path) -> bool {
 pub fn open_permission(permission: Permission) -> bool {
     let page = match permission {
         Permission::Clipboard => "Privacy_Pasteboard",
+        Permission::Keys => "Privacy_Accessibility",
     };
     open_address(&format!(
         "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{page}"

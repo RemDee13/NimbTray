@@ -1,8 +1,8 @@
-//! A countdown with a sound at its end.
+//! A countdown, a pomodoro and a stopwatch, one of them at a time.
 //!
-//! While it runs, it is a moment of the wall clock and one alarm of the system, so nothing ticks
-//! while the panel is closed. The digits are refreshed once a second only while the home page is
-//! in front.
+//! What runs is a moment of the wall clock and at most one alarm of the system, so nothing ticks
+//! while the panel is closed. The digits are refreshed once a second only while the home page or
+//! the page of the timer is in front.
 
 use std::{
     cell::{Cell, RefCell},
@@ -11,23 +11,60 @@ use std::{
 };
 
 use nimb_controls::{alarm::Alarm, sound};
-use nimb_core::settings::TimerSettings;
-use nimb_ui::{Countdown as Page, CountdownPhase as Phase, Panel};
+use nimb_core::settings::{TimerMode as Mode, TimerSettings};
+use nimb_ui::{
+    Countdown as Page, CountdownMode as PageMode, CountdownPart as PagePart,
+    CountdownPhase as Phase, Panel,
+};
 use slint::{ComponentHandle, Timer, TimerMode};
 
-use crate::{awake::next_multiple, modules::report};
+use crate::modules::report;
 
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
 /// In minutes.
 const SHORTEST: u32 = 1;
-const LONGEST: u32 = 8 * 60;
+const LONGEST: u32 = 3 * 60;
 /// How long a finished countdown waits for somebody to see it.
 const KEPT: Duration = Duration::from_secs(10 * 60);
+/// Its sound comes again until somebody looks, but not for ever.
+const RINGS_FOR: Duration = Duration::from_secs(5 * 60);
+const RINGS_EVERY: Duration = Duration::from_secs(4);
 /// The alarm may ring a moment early, and it rings only once.
 const EARLY: Duration = Duration::from_millis(250);
 /// Shows the new second a little late instead of the old one a moment too early.
 const LATE: Duration = Duration::from_millis(20);
+
+/// What is counted down. The sessions of a pomodoro are numbered from 1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    Timer,
+    Focus(u32),
+    ShortBreak(u32),
+    LongBreak,
+}
+
+impl Part {
+    fn minutes(self, rules: &TimerSettings) -> u32 {
+        let minutes = match self {
+            Self::Timer => rules.last_length,
+            Self::Focus(_) => rules.focus,
+            Self::ShortBreak(_) => rules.short_break,
+            Self::LongBreak => rules.long_break,
+        };
+        minutes.clamp(SHORTEST, LONGEST)
+    }
+
+    /// A pomodoro ends with the long break after its last session.
+    fn next(self, rules: &TimerSettings) -> Option<Self> {
+        match self {
+            Self::Focus(session) if session < rules.sessions => Some(Self::ShortBreak(session)),
+            Self::Focus(_) => Some(Self::LongBreak),
+            Self::ShortBreak(session) => Some(Self::Focus(session + 1)),
+            Self::Timer | Self::LongBreak => None,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum State {
@@ -36,26 +73,47 @@ pub enum State {
     /// Until a moment of the wall clock, because the computer can sleep in between.
     Running {
         end: SystemTime,
+        part: Part,
     },
     Paused {
         left: Duration,
+        part: Part,
     },
     /// It ended at this moment, and nobody has seen it yet.
     Finished {
         at: SystemTime,
     },
+    /// The stopwatch, as if it had never been stopped.
+    Counting {
+        since: SystemTime,
+    },
+    Stopped {
+        passed: Duration,
+    },
 }
 
 impl State {
-    fn started(minutes: u32, now: SystemTime) -> Self {
-        Self::Running { end: now + minutes * MINUTE }
+    fn started(part: Part, rules: &TimerSettings, now: SystemTime) -> Self {
+        Self::Running { end: now + part.minutes(rules) * MINUTE, part }
+    }
+
+    fn first(rules: &TimerSettings, now: SystemTime) -> Self {
+        match rules.mode {
+            Mode::Timer => Self::started(Part::Timer, rules, now),
+            Mode::Pomodoro => Self::started(Part::Focus(1), rules, now),
+            Mode::Stopwatch => Self::Counting { since: now },
+        }
     }
 
     /// Pauses or goes on, if there is something to pause.
     fn toggled(self, now: SystemTime) -> Option<Self> {
         match self {
-            Self::Running { .. } => Some(Self::Paused { left: self.left(now) }),
-            Self::Paused { left } => Some(Self::Running { end: now + left }),
+            Self::Running { part, .. } => Some(Self::Paused { left: self.time(now), part }),
+            Self::Paused { left, part } => Some(Self::Running { end: now + left, part }),
+            Self::Counting { .. } => Some(Self::Stopped { passed: self.time(now) }),
+            Self::Stopped { passed } => {
+                Some(Self::Counting { since: now.checked_sub(passed).unwrap_or(now) })
+            }
             Self::Idle | Self::Finished { .. } => None,
         }
     }
@@ -63,8 +121,12 @@ impl State {
     fn with_minute(self, now: SystemTime) -> Self {
         let longest = LONGEST * MINUTE;
         match self {
-            Self::Running { end } => Self::Running { end: (end + MINUTE).min(now + longest) },
-            Self::Paused { left } => Self::Paused { left: (left + MINUTE).min(longest) },
+            Self::Running { end, part } => {
+                Self::Running { end: (end + MINUTE).min(now + longest), part }
+            }
+            Self::Paused { left, part } => {
+                Self::Paused { left: (left + MINUTE).min(longest), part }
+            }
             other => other,
         }
     }
@@ -74,10 +136,15 @@ impl State {
     }
 
     /// What has become of it by itself.
-    fn after(self, now: SystemTime) -> Self {
+    ///
+    /// Everything after an end is counted from now, because the computer may have slept long past
+    /// it, and nobody works or rests during that time.
+    fn after(self, rules: &TimerSettings, now: SystemTime) -> Self {
         match self {
-            // Counted from now, because the computer may have slept long past the end.
-            Self::Running { end } if end <= now + EARLY => Self::Finished { at: now },
+            Self::Running { end, part } if end <= now + EARLY => match part.next(rules) {
+                Some(next) => Self::started(next, rules, now),
+                None => Self::Finished { at: now },
+            },
             Self::Finished { at } if at + KEPT <= now + EARLY => Self::Idle,
             other => other,
         }
@@ -86,66 +153,83 @@ impl State {
     /// When it becomes something else by itself.
     fn next_change(self) -> Option<SystemTime> {
         match self {
-            Self::Running { end } => Some(end),
+            Self::Running { end, .. } => Some(end),
             Self::Finished { at } => Some(at + KEPT),
-            Self::Idle | Self::Paused { .. } => None,
+            _ => None,
         }
     }
 
-    fn left(self, now: SystemTime) -> Duration {
+    fn rings_again(self, now: SystemTime) -> bool {
+        matches!(self, Self::Finished { at } if now + RINGS_EVERY < at + RINGS_FOR)
+    }
+
+    /// The time left, or what has passed on the stopwatch.
+    fn time(self, now: SystemTime) -> Duration {
         match self {
-            Self::Running { end } => end.duration_since(now).unwrap_or_default(),
-            Self::Paused { left } => left,
+            Self::Running { end, .. } => end.duration_since(now).unwrap_or_default(),
+            Self::Paused { left, .. } => left,
+            Self::Counting { since } => now.duration_since(since).unwrap_or_default(),
+            Self::Stopped { passed } => passed,
             Self::Idle | Self::Finished { .. } => Duration::ZERO,
         }
     }
 
-    /// Rounded up, so it starts with the whole time, and 0 is the end.
-    pub fn seconds_left(self, now: SystemTime) -> i32 {
-        let seconds = self.left(now).as_nanos().div_ceil(SECOND.as_nanos());
-        seconds.try_into().unwrap_or(i32::MAX)
+    /// A countdown is rounded up, so it starts with the whole time, and 0 is its end.
+    pub fn seconds(self, now: SystemTime) -> i32 {
+        let time = self.time(now);
+        let up = matches!(self, Self::Running { .. } | Self::Paused { .. });
+        let part = up && time.subsec_nanos() > 0;
+        i32::try_from(time.as_secs()).unwrap_or(i32::MAX - 1) + i32::from(part)
     }
 
-    /// Until another number of seconds is left.
+    /// Until the number of seconds is another one.
     pub fn next_second(self, now: SystemTime) -> Option<Duration> {
-        let running = matches!(self, Self::Running { .. });
-        let part = Duration::from_nanos(self.left(now).subsec_nanos().into());
-        running.then_some(if part.is_zero() { SECOND } else { part })
+        let part = Duration::from_nanos(self.time(now).subsec_nanos().into());
+        match self {
+            Self::Running { .. } if !part.is_zero() => Some(part),
+            Self::Running { .. } | Self::Counting { .. } => Some(SECOND - part),
+            _ => None,
+        }
     }
 }
 
-type Listener<T> = RefCell<Option<Rc<dyn Fn(T)>>>;
+type Listener<T> = Rc<dyn Fn(T)>;
 
 pub struct Countdown {
     panel: slint::Weak<Panel>,
     state: Cell<State>,
-    /// Minutes that the user has set. The fixed lengths do not change them.
-    length: Cell<u32>,
+    /// What the settings say, and with changes on the page that were not used yet.
+    stored: Cell<TimerSettings>,
     choices: Cell<TimerSettings>,
     /// Rings when the state changes by itself.
     alarm: RefCell<Option<Alarm>>,
-    /// The home page is in front.
+    /// The longest time that the current part had left, to show how much of it is over.
+    whole: Cell<Duration>,
+    /// A page that shows it is in front.
     shown: Cell<bool>,
     refresh: Timer,
-    changed: Listener<State>,
-    ended: Listener<()>,
+    ringing: Timer,
+    changed: RefCell<Vec<Listener<State>>>,
+    ended: RefCell<Option<Listener<Part>>>,
 }
 
 impl Countdown {
     pub fn new(panel: &Panel) -> Rc<Self> {
-        let choices = TimerSettings::default();
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             state: Cell::default(),
-            length: Cell::new(choices.last_length),
-            choices: Cell::new(choices),
+            stored: Cell::default(),
+            choices: Cell::default(),
             alarm: RefCell::default(),
+            whole: Cell::default(),
             shown: Cell::new(false),
             refresh: Timer::default(),
+            ringing: Timer::default(),
             changed: RefCell::default(),
             ended: RefCell::default(),
         });
         let page = panel.global::<Page>();
+        page.set_longest(LONGEST.try_into().unwrap_or(i32::MAX));
         let on = |action: fn(&Rc<Self>)| {
             let weak = Rc::downgrade(&this);
             move || {
@@ -158,37 +242,67 @@ impl Countdown {
         page.on_stop(on(Self::stop));
         page.on_add_minute(on(|this| this.set(this.state().with_minute(SystemTime::now()))));
         page.on_outdated(on(Self::check));
-        let on = |action: fn(&Rc<Self>, i32)| {
+        let weak = Rc::downgrade(&this);
+        page.on_pick_length(move |minutes| {
+            let minutes = minutes.try_into().unwrap_or(SHORTEST).clamp(SHORTEST, LONGEST);
+            if let Some(this) = weak.upgrade() {
+                this.choose(|choices| match choices.mode {
+                    Mode::Pomodoro => choices.focus = minutes,
+                    Mode::Timer | Mode::Stopwatch => choices.last_length = minutes,
+                });
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_pick_mode(move |mode| {
+            if let Some(this) = weak.upgrade() {
+                this.choose(|choices| {
+                    choices.mode = match mode {
+                        PageMode::Timer => Mode::Timer,
+                        PageMode::Pomodoro => Mode::Pomodoro,
+                        PageMode::Stopwatch => Mode::Stopwatch,
+                    };
+                });
+            }
+        });
+        // Unlike a length, these are settings, so they are kept right away.
+        let on = |change: fn(&mut TimerSettings, u32)| {
             let weak = Rc::downgrade(&this);
-            move |number| {
-                if let Some(this) = weak.upgrade() {
-                    action(&this, number);
+            move |number: i32| {
+                if let (Some(this), Ok(number)) = (weak.upgrade(), number.try_into()) {
+                    this.choose(|choices| change(choices, number));
+                    this.remember();
                 }
             }
         };
-        page.on_start(on(|this, minutes| this.start(minutes.try_into().unwrap_or(SHORTEST))));
-        page.on_change_length(on(|this, step| {
-            this.length.set(with_step(this.length.get(), step));
-            this.show();
-        }));
+        page.on_pick_short_break(on(|choices, minutes| choices.short_break = minutes));
+        page.on_pick_long_break(on(|choices, minutes| choices.long_break = minutes));
+        page.on_pick_sessions(on(|choices, sessions| choices.sessions = sessions));
+        let weak = Rc::downgrade(&this);
+        page.on_set_sound(move |sound| {
+            if let Some(this) = weak.upgrade() {
+                this.choose(|choices| choices.sound = sound);
+                this.remember();
+            }
+        });
         this
     }
 
-    pub fn apply(self: &Rc<Self>, enabled: bool, choices: &TimerSettings) {
+    pub fn apply(self: &Rc<Self>, enabled: bool, stored: &TimerSettings) {
         let Some(panel) = self.panel.upgrade() else { return };
         panel.global::<Page>().set_enabled(enabled);
-        // Another change of the settings must not undo steps that were not started yet.
-        if self.choices.replace(*choices).last_length != choices.last_length {
-            self.length.set(choices.last_length.clamp(SHORTEST, LONGEST));
-        }
+        let before = self.stored.replace(*stored);
+        self.choices.set(merged(before, *stored, self.choices.get()));
         if !enabled {
             self.stop();
         }
         self.show();
     }
 
-    /// The home page has come to the front, or it is gone and a finished countdown was seen.
+    /// A page that shows it has come to the front, or is gone and a finished countdown was seen.
     pub fn set_shown(self: &Rc<Self>, shown: bool) {
+        if shown {
+            self.ringing.stop();
+        }
         if self.shown.replace(shown) && !shown {
             self.set(self.state().seen());
         }
@@ -199,30 +313,39 @@ impl Countdown {
         self.state.get()
     }
 
-    /// Calls back after every change of the state, but not every second. There is one listener.
-    pub fn on_change(&self, listener: impl Fn(State) + 'static) {
-        self.changed.replace(Some(Rc::new(listener)));
+    /// With the mode and the lengths that were used last.
+    pub fn choices(&self) -> TimerSettings {
+        self.choices.get()
     }
 
-    /// Calls back when the time is up. There is one listener.
-    #[allow(dead_code, reason = "for the notification")]
-    pub fn on_end(&self, listener: impl Fn(()) + 'static) {
+    /// Calls back after every change of the state, but not every second.
+    pub fn on_change(&self, listener: impl Fn(State) + 'static) {
+        self.changed.borrow_mut().push(Rc::new(listener));
+    }
+
+    /// Calls back when the time of a part is up, also when a pomodoro goes on with the next one.
+    /// There is one listener.
+    pub fn on_end(&self, listener: impl Fn(Part) + 'static) {
         self.ended.replace(Some(Rc::new(listener)));
     }
 
-    /// Starts with the user's own length, pauses or goes on.
+    /// Starts what was used last, pauses or goes on.
     pub fn toggle(self: &Rc<Self>) {
         // The end may have come a moment ago.
         self.check();
-        if let Some(state) = self.state().toggled(SystemTime::now()) {
+        let now = SystemTime::now();
+        if let Some(state) = self.state().toggled(now) {
             self.set(state);
             return;
         }
-        let minutes = self.length.get();
-        self.start(minutes);
-        if let Some(panel) = self.panel.upgrade() {
-            panel.global::<Page>().invoke_remember(minutes.try_into().unwrap_or(i32::MAX));
-        }
+        self.set(State::first(&self.choices(), now));
+        self.remember();
+    }
+
+    /// Rings again after so many minutes from now.
+    pub fn again(self: &Rc<Self>, minutes: u32) {
+        let end = SystemTime::now() + minutes * MINUTE;
+        self.set(State::Running { end, part: Part::Timer });
     }
 
     /// Ends it without a sound. Also for a finished one that was seen.
@@ -230,12 +353,22 @@ impl Countdown {
         self.set(State::Idle);
     }
 
-    fn start(self: &Rc<Self>, minutes: u32) {
-        self.set(State::started(minutes.clamp(SHORTEST, LONGEST), SystemTime::now()));
+    /// Asks the controller to store the choices.
+    fn remember(&self) {
+        if let Some(panel) = self.panel.upgrade() {
+            panel.global::<Page>().invoke_remember();
+        }
+    }
+
+    fn choose(self: &Rc<Self>, change: impl FnOnce(&mut TimerSettings)) {
+        let mut choices = self.choices.get();
+        change(&mut choices);
+        self.choices.set(choices);
+        self.show();
     }
 
     fn check(self: &Rc<Self>) {
-        self.set(self.state().after(SystemTime::now()));
+        self.set(self.state().after(&self.choices(), SystemTime::now()));
     }
 
     fn set(self: &Rc<Self>, mut state: State) {
@@ -249,24 +382,38 @@ impl Countdown {
             }
             self.alarm.replace(alarm);
             self.state.set(state);
+            if part_of(before) != part_of(state) {
+                self.whole.set(Duration::ZERO);
+            }
         }
         self.show();
         if state == before {
             return;
         }
+        self.ringing.stop();
         let changed = self.changed.borrow().clone();
-        if let Some(changed) = changed {
-            changed(state);
-        }
-        if matches!(state, State::Finished { .. }) {
-            if self.choices.get().sound {
-                report("play a sound", sound::play());
-            }
+        changed.iter().for_each(|changed| changed(state));
+        if let Some(part) = over(before, state) {
+            self.ring();
             let ended = self.ended.borrow().clone();
             if let Some(ended) = ended {
-                ended(());
+                ended(part);
             }
         }
+    }
+
+    /// Once if something else follows or the row is in sight, otherwise until somebody looks.
+    fn ring(self: &Rc<Self>) {
+        let rang = self.choices().sound && report("play a sound", sound::play()).is_some();
+        if !rang || self.shown.get() || !self.state().rings_again(SystemTime::now()) {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        self.ringing.start(TimerMode::SingleShot, RINGS_EVERY, move || {
+            if let Some(this) = weak.upgrade() {
+                this.ring();
+            }
+        });
     }
 
     /// Asks the interface thread to look again. Runs on any thread.
@@ -282,16 +429,11 @@ impl Countdown {
 
     fn show(self: &Rc<Self>) {
         let (state, now) = (self.state(), SystemTime::now());
+        self.whole.set(self.whole.get().max(state.time(now)));
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
-            page.set_phase(match state {
-                State::Idle => Phase::Idle,
-                State::Running { .. } => Phase::Running,
-                State::Paused { .. } => Phase::Paused,
-                State::Finished { .. } => Phase::Finished,
-            });
-            page.set_left(state.seconds_left(now));
-            page.set_length(self.length.get().try_into().unwrap_or(i32::MAX));
+            show_state(&page, state, &self.choices(), now);
+            page.set_share(state.time(now).as_secs_f32() / self.whole.get().as_secs_f32().max(1.0));
         }
         let Some(next) = state.next_second(now).filter(|_| self.shown.get()) else {
             self.refresh.stop();
@@ -306,17 +448,86 @@ impl Countdown {
     }
 }
 
-/// The next multiple of `step` minutes, or the one before if it is negative.
-fn with_step(minutes: u32, step: i32) -> u32 {
-    let next = next_multiple(minutes.into(), step.into());
-    let next = next.clamp(SHORTEST.into(), LONGEST.into());
-    next.try_into().unwrap_or(minutes)
+fn show_state(page: &Page, state: State, choices: &TimerSettings, now: SystemTime) {
+    let number = |number: u32| number.try_into().unwrap_or(i32::MAX);
+    page.set_mode(match choices.mode {
+        Mode::Timer => PageMode::Timer,
+        Mode::Pomodoro => PageMode::Pomodoro,
+        Mode::Stopwatch => PageMode::Stopwatch,
+    });
+    page.set_phase(match state {
+        State::Idle => Phase::Idle,
+        State::Running { .. } | State::Counting { .. } => Phase::Running,
+        State::Paused { .. } | State::Stopped { .. } => Phase::Paused,
+        State::Finished { .. } => Phase::Finished,
+    });
+    if let Some(part) = part_of(state) {
+        let (part, session) = match part {
+            Part::Timer => (PagePart::Timer, 0),
+            Part::Focus(session) => (PagePart::Focus, session),
+            Part::ShortBreak(session) => (PagePart::ShortBreak, session),
+            Part::LongBreak => (PagePart::LongBreak, choices.sessions),
+        };
+        page.set_part(part);
+        page.set_session(number(session));
+    }
+    page.set_sessions(number(choices.sessions));
+    page.set_short_break(number(choices.short_break));
+    page.set_long_break(number(choices.long_break));
+    page.set_sound(choices.sound);
+    page.set_seconds(state.seconds(now));
+    page.set_length(number(match choices.mode {
+        Mode::Pomodoro => Part::Focus(1).minutes(choices),
+        Mode::Timer | Mode::Stopwatch => Part::Timer.minutes(choices),
+    }));
+}
+
+fn part_of(state: State) -> Option<Part> {
+    match state {
+        State::Running { part, .. } | State::Paused { part, .. } => Some(part),
+        _ => None,
+    }
+}
+
+/// The part whose time was up between two states.
+fn over(before: State, after: State) -> Option<Part> {
+    match (before, after) {
+        (State::Running { part, .. }, State::Finished { .. }) => Some(part),
+        (State::Running { part, .. }, State::Running { part: next, .. }) if part != next => {
+            Some(part)
+        }
+        _ => None,
+    }
+}
+
+/// Another change of the settings must not undo what was chosen on the page and not used yet.
+fn merged(before: TimerSettings, stored: TimerSettings, page: TimerSettings) -> TimerSettings {
+    TimerSettings {
+        mode: if before.mode == stored.mode { page.mode } else { stored.mode },
+        last_length: if before.last_length == stored.last_length {
+            page.last_length
+        } else {
+            stored.last_length
+        },
+        focus: if before.focus == stored.focus { page.focus } else { stored.focus },
+        ..stored
+    }
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    const RULES: TimerSettings = TimerSettings {
+        sound: true,
+        mode: Mode::Timer,
+        last_length: 1,
+        focus: 25,
+        short_break: 5,
+        long_break: 15,
+        sessions: 3,
+    };
 
     fn now() -> SystemTime {
         SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000)
@@ -326,89 +537,173 @@ mod tests {
         now() + Duration::from_millis(milliseconds)
     }
 
+    fn timer(minutes: u32) -> State {
+        State::Running { end: now() + minutes * MINUTE, part: Part::Timer }
+    }
+
+    fn paused(left: Duration) -> State {
+        State::Paused { left, part: Part::Timer }
+    }
+
+    #[test]
+    fn every_mode_starts_in_its_way() {
+        let first = |mode| State::first(&TimerSettings { mode, ..RULES }, now());
+        assert_eq!(first(Mode::Timer), timer(1));
+        let focus = State::Running { end: now() + 25 * MINUTE, part: Part::Focus(1) };
+        assert_eq!(first(Mode::Pomodoro), focus);
+        assert_eq!(first(Mode::Stopwatch), State::Counting { since: now() });
+        // A strange number in the settings file is brought into range.
+        let strange = TimerSettings { last_length: 0, ..RULES };
+        assert_eq!(State::first(&strange, now()), timer(1));
+    }
+
     #[test]
     fn a_pause_takes_nothing_away() {
-        let running = State::started(25, now());
-        assert_eq!(running, State::Running { end: now() + 25 * MINUTE });
-        let paused = running.toggled(later(60_400)).unwrap();
-        assert_eq!(paused, State::Paused { left: 24 * MINUTE - Duration::from_millis(400) });
-        let again = paused.toggled(later(3_600_400));
-        assert_eq!(again, Some(State::Running { end: later(3_600_000) + 24 * MINUTE }));
+        let stopped = timer(25).toggled(later(60_400)).unwrap();
+        assert_eq!(stopped, paused(24 * MINUTE - Duration::from_millis(400)));
+        let again = State::Running { end: later(3_600_000) + 24 * MINUTE, part: Part::Timer };
+        assert_eq!(stopped.toggled(later(3_600_400)), Some(again));
         for nothing in [State::Idle, State::Finished { at: now() }] {
             assert_eq!(nothing.toggled(now()), None);
         }
+        // The stopwatch goes on with what it had.
+        let stopped = State::Counting { since: now() }.toggled(later(2_500)).unwrap();
+        assert_eq!(stopped, State::Stopped { passed: Duration::from_millis(2_500) });
+        assert_eq!(stopped.toggled(later(9_500)), Some(State::Counting { since: later(7_000) }));
     }
 
     #[test]
     fn a_minute_can_be_added_while_there_is_time_left() {
-        let running = State::started(5, now());
-        assert_eq!(running.with_minute(later(100)), State::started(6, now()));
-        let paused = State::Paused { left: MINUTE };
-        assert_eq!(paused.with_minute(now()), State::Paused { left: 2 * MINUTE });
-        assert_eq!(State::Idle.with_minute(now()), State::Idle);
-        let finished = State::Finished { at: now() };
-        assert_eq!(finished.with_minute(now()), finished);
-        let longest = State::started(LONGEST, now());
-        assert_eq!(longest.with_minute(now()), longest);
-        let longest = State::Paused { left: LONGEST * MINUTE };
-        assert_eq!(longest.with_minute(now()), longest);
+        assert_eq!(timer(5).with_minute(later(100)), timer(6));
+        assert_eq!(paused(MINUTE).with_minute(now()), paused(2 * MINUTE));
+        let same = [
+            State::Idle,
+            State::Finished { at: now() },
+            State::Counting { since: now() },
+            timer(LONGEST),
+            paused(LONGEST * MINUTE),
+        ];
+        for state in same {
+            assert_eq!(state.with_minute(now()), state);
+        }
     }
 
     #[test]
     fn it_finishes_once_and_is_forgotten_after_a_while() {
-        let running = State::started(1, now());
+        let running = timer(1);
         assert_eq!(running.next_change(), Some(later(60_000)));
-        assert_eq!(running.after(later(59_000)), running);
+        assert_eq!(running.after(&RULES, later(59_000)), running);
         // A little early is close enough, because the alarm rings only once.
-        let finished = running.after(later(59_990));
+        let finished = running.after(&RULES, later(59_990));
         assert_eq!(finished, State::Finished { at: later(59_990) });
-        assert_eq!(finished.after(later(60_050)), finished);
+        assert_eq!(over(running, finished), Some(Part::Timer));
+        assert_eq!(finished.after(&RULES, later(60_050)), finished);
         assert_eq!(finished.next_change(), Some(later(659_990)));
-        assert_eq!(finished.after(later(600_000)), finished);
-        assert_eq!(finished.after(later(659_990)), State::Idle);
+        assert_eq!(finished.after(&RULES, later(600_000)), finished);
+        assert_eq!(finished.after(&RULES, later(659_990)), State::Idle);
         assert_eq!((finished.seen(), running.seen()), (State::Idle, running));
+        // A stop, a pause and one more minute are not the end.
+        for other in [State::Idle, paused(MINUTE), timer(2)] {
+            assert_eq!(over(running, other), None);
+        }
+    }
+
+    #[test]
+    fn a_pomodoro_goes_through_all_its_parts() {
+        let mut state = State::first(&TimerSettings { mode: Mode::Pomodoro, ..RULES }, now());
+        let (mut parts, mut minutes) = (Vec::new(), 0);
+        while let State::Running { end, part } = state {
+            minutes = end.duration_since(now()).unwrap().as_secs() / 60;
+            let next = state.after(&RULES, end);
+            assert_eq!(over(state, next), Some(part), "every part is heard");
+            parts.push(part);
+            state = next;
+        }
+        let expected = [
+            Part::Focus(1),
+            Part::ShortBreak(1),
+            Part::Focus(2),
+            Part::ShortBreak(2),
+            Part::Focus(3),
+            Part::LongBreak,
+        ];
+        assert_eq!((&parts[..], minutes), (&expected[..], 3 * 25 + 2 * 5 + 15));
+        assert!(matches!(state, State::Finished { .. }));
+        // With one session there is no short break. Zero in the settings file means the same.
+        for sessions in [0, 1] {
+            let rules = TimerSettings { sessions, ..RULES };
+            assert_eq!(Part::Focus(1).next(&rules), Some(Part::LongBreak));
+        }
     }
 
     #[test]
     fn it_waits_to_be_seen_even_if_the_computer_slept_past_the_end() {
         let morning = now() + 9 * 60 * MINUTE;
-        let finished = State::started(1, now()).after(morning);
+        let finished = timer(1).after(&RULES, morning);
         assert_eq!(finished, State::Finished { at: morning });
-        assert_eq!(finished.after(morning + 5 * MINUTE), finished);
-        // A pause does not end by itself.
-        let paused = State::Paused { left: MINUTE };
-        assert_eq!((paused.after(morning), paused.next_change()), (paused, None));
+        assert_eq!(finished.after(&RULES, morning + 5 * MINUTE), finished);
+        // A pomodoro goes on with the next part, which begins now.
+        let focus = State::Running { end: now(), part: Part::Focus(1) };
+        let rest = State::Running { end: morning + 5 * MINUTE, part: Part::ShortBreak(1) };
+        assert_eq!(focus.after(&RULES, morning), rest);
+        // What stands still or has no end does not change by itself.
+        for state in [paused(MINUTE), State::Counting { since: now() }] {
+            assert_eq!((state.after(&RULES, morning), state.next_change()), (state, None));
+        }
     }
 
     #[test]
-    fn the_seconds_are_rounded_up() {
-        let state = State::started(1, now());
-        let left = |milliseconds| state.seconds_left(later(milliseconds));
+    fn a_countdown_is_rounded_up_and_the_stopwatch_down() {
+        let left = |milliseconds| timer(1).seconds(later(milliseconds));
         assert_eq!((left(0), left(1), left(999), left(1000)), (60, 60, 60, 59));
         assert_eq!((left(59_001), left(60_000), left(70_000)), (1, 0, 0));
-        let paused = State::Paused { left: Duration::from_millis(59_001) };
-        assert_eq!((paused.seconds_left(now()), State::Idle.seconds_left(now())), (60, 0));
+        assert_eq!(paused(Duration::from_millis(59_001)).seconds(now()), 60);
+        assert_eq!(State::Idle.seconds(now()), 0);
+        let watch = State::Counting { since: now() };
+        let passed = |milliseconds| watch.seconds(later(milliseconds));
+        assert_eq!((passed(0), passed(999), passed(1000), passed(61_500)), (0, 0, 1, 61));
+        // The user has set the clock back.
+        assert_eq!(watch.seconds(now() - MINUTE), 0);
     }
 
     #[test]
     fn the_digits_are_refreshed_when_they_change() {
-        let state = State::started(1, now());
-        let mut time = later(300);
-        for seconds in (0..60).rev() {
+        let (state, watch) = (timer(1), State::Counting { since: now() });
+        let (mut time, mut watched) = (later(300), later(300));
+        for second in 0..60 {
             time += state.next_second(time).unwrap();
-            assert_eq!(state.seconds_left(time), seconds);
+            assert_eq!(state.seconds(time), 59 - second);
+            watched += watch.next_second(watched).unwrap();
+            assert_eq!(watch.seconds(watched), second + 1);
         }
         assert_eq!(state.next_second(later(300)), Some(Duration::from_millis(700)));
-        for still in [State::Idle, State::Paused { left: MINUTE }, State::Finished { at: now() }] {
-            assert_eq!(still.next_second(now()), None);
+        let still = [
+            State::Idle,
+            paused(MINUTE),
+            State::Finished { at: now() },
+            State::Stopped { passed: MINUTE },
+        ];
+        for state in still {
+            assert_eq!(state.next_second(now()), None);
         }
     }
 
     #[test]
-    fn a_length_moves_in_steps_and_stays_in_range() {
-        assert_eq!((with_step(25, 1), with_step(25, -1)), (26, 24));
-        assert_eq!((with_step(26, 5), with_step(26, -5)), (30, 25));
-        assert_eq!((with_step(1, -1), with_step(3, -5)), (1, 1));
-        assert_eq!((with_step(LONGEST, 1), with_step(478, 5)), (LONGEST, LONGEST));
+    fn it_rings_for_a_few_minutes_at_most() {
+        let finished = State::Finished { at: now() };
+        assert!(finished.rings_again(now()) && finished.rings_again(later(290_000)));
+        assert!(!finished.rings_again(later(296_000)));
+        // A new part of a pomodoro is announced once.
+        assert!(!State::Idle.rings_again(now()) && !timer(1).rings_again(now()));
+    }
+
+    #[test]
+    fn other_settings_do_not_undo_a_choice_on_the_page() {
+        let page = TimerSettings { mode: Mode::Pomodoro, last_length: 40, focus: 50, ..RULES };
+        let stored = TimerSettings { sound: false, long_break: 30, ..RULES };
+        let expected = TimerSettings { sound: false, long_break: 30, ..page };
+        assert_eq!(merged(RULES, stored, page), expected);
+        // What was used comes back from the settings.
+        assert_eq!(merged(RULES, page, page), page);
     }
 }

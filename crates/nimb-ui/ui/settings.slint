@@ -1,6 +1,7 @@
 import { Theme, ThemeKind } from "theme.slint";
 import { AwakePage } from "awake.slint";
 import { CountdownOptions, CountdownPage } from "countdown.slint";
+import { NoticesPage } from "notice.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Slot, SlotKind, SlotView } from "island.slint";
 import { Icon, Icons, Line, PressScope, Segments, Switch, TextButton, Thumb } from "controls.slint";
@@ -18,6 +19,10 @@ export global Options {
     in property <int> island-work: 1;
     in property <bool> island-music: true;
     in property <bool> island-levels: true;
+    // Whether this system lets the island take the place of its own display of the levels.
+    in property <bool> keys-available;
+    in property <bool> keys-allowed: true;
+    in property <bool> hide-system-levels: true;
     in property <bool> tray-available;
     in property <bool> tray: true;
     // Left, centre, right, or where the user has put it. A camera leaves no choice.
@@ -58,6 +63,8 @@ export global Options {
     callback pick-island-work(int);
     callback set-island-music(bool);
     callback set-island-levels(bool);
+    callback set-hide-system-levels(bool);
+    callback allow-keys();
     callback set-tray(bool);
     callback pick-island-spot(int);
     callback set-music(bool);
@@ -199,7 +206,10 @@ component ModuleRow inherits HorizontalLayout {
     in property <string> title;
     in property <string> description;
     in property <bool> checked;
+    // The switch has no effect until the user allows something in the system settings.
+    in property <bool> blocked;
     callback toggled(bool);
+    callback allow();
     spacing: 16px;
     VerticalLayout {
         horizontal-stretch: 1;
@@ -210,7 +220,8 @@ component ModuleRow inherits HorizontalLayout {
     }
     VerticalLayout {
         alignment: center;
-        Switch { label: root.title; checked: root.checked; toggled(on) => { root.toggled(on); } }
+        if !root.blocked: Switch { label: root.title; checked: root.checked; toggled(on) => { root.toggled(on); } }
+        if root.blocked: TextButton { label: @tr("Allow"); prominent: true; clicked => { root.allow(); } }
     }
 }
 
@@ -501,6 +512,13 @@ component IslandPage inherits Page {
         title: @tr("Volume and brightness keys");
         checked: Options.island-levels;
         toggled(on) => { Options.set-island-levels(on); }
+    }
+    if Options.keys-available && Options.island-levels: ModuleRow {
+        title: @tr("Hide the display of the system");
+        checked: Options.hide-system-levels;
+        blocked: Options.hide-system-levels && !Options.keys-allowed;
+        toggled(on) => { Options.set-hide-system-levels(on); }
+        allow => { Options.allow-keys(); }
     }
     HorizontalLayout {
         spacing: 20px;
@@ -867,6 +885,12 @@ component PermissionsPage inherits Page {
         allowed: Options.clipboard-allowed;
         allow => { Options.allow-clipboard(); }
     }
+    if Options.keys-available: PermissionRow {
+        title: @tr("Volume and brightness keys");
+        description: @tr("Accessibility. Hides the display of the system.");
+        allowed: Options.keys-allowed;
+        allow => { Options.allow-keys(); }
+    }
     Rectangle { height: 8px; }
     Paragraph { text: @tr("The button opens the system settings on the right page. Choose Allow next to NimbTray there. The rest of NimbTray works without this."); }
 }
@@ -890,7 +914,7 @@ export component Settings inherits Window {
 
     title: @tr("NimbTray settings");
     width: 640px;
-    height: 544px;
+    height: 576px;
     background: Theme.base;
 
     content := HorizontalLayout {
@@ -904,6 +928,7 @@ export component Settings inherits Window {
                 PageButton { label: @tr("General"); selected: root.page == 0; picked => { root.page = 0; } }
                 PageButton { label: @tr("Appearance"); selected: root.page == 1; picked => { root.page = 1; } }
                 PageButton { label: @tr("Island"); selected: root.page == 8; picked => { root.page = 8; } }
+                PageButton { label: @tr("Notifications"); selected: root.page == 10; picked => { root.page = 10; } }
                 PageButton { label: @tr("Modules"); selected: root.page == 2; picked => { root.page = 2; } }
                 PageButton { label: @tr("AI limits"); selected: root.page == 3; picked => { root.page = 3; } }
                 PageButton { label: @tr("Keep awake"); selected: root.page == 7; picked => { root.page = 7; } }
@@ -937,6 +962,7 @@ export component Settings inherits Window {
                         if root.page == 7: AwakePage { }
                         if root.page == 8: IslandPage { }
                         if root.page == 9: CountdownPage { }
+                        if root.page == 10: NoticesPage { }
                     }
                 }
                 Thumb {

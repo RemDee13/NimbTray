@@ -3,7 +3,7 @@
 
 use std::{
     ffi::c_void,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -44,7 +44,7 @@ pub(super) fn watch(folders: &[PathBuf], on_change: &OnChange) -> Vec<Watch> {
 }
 
 impl Watch {
-    fn new(folder: &PathBuf, on_change: &OnChange) -> Option<Self> {
+    fn new(folder: &Path, on_change: &OnChange) -> Option<Self> {
         let news =
             FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_SIZE | FILE_NOTIFY_CHANGE_LAST_WRITE;
         // SAFETY: the path ends with a zero and lives until the call returns.

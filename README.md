@@ -45,13 +45,15 @@ Screenshots show the real interface with sample data. The background is drawn.
 | AI plan limits | ✅ Claude, ChatGPT, Gemini | Percentage left, reset time, and a warning when the plan runs out early |
 | AI usage | ✅ Claude Code, Codex | Amounts at API prices, current work, models, projects and 13 weeks of activity |
 | Now playing | ✅ | Track, cover, play, pause and skip for any player the system knows |
-| Volume and brightness | ✅ | Master volume, mute, built-in display brightness |
+| Volume and brightness | ✅ | Master volume, mute, built-in display brightness. On macOS the island can take the place of the system's own display |
 | Battery, processor, memory, disk, network, temperatures | ✅ | Sampled only while the panel is open |
 | Clipboard history | ✅ | Text, links, images and files, with search and pins |
 | File shelf | ✅ Drag and drop is still being tested | Keep files, links and text at hand |
 | Notes | ✅ | Tabs, autosave, plain files |
 | Keep awake | ✅ | For a set time, until a chosen hour or until turned off. Stops on a low battery |
-| Timer, output switcher, per-app volume | Planned | |
+| Timer, pomodoro, stopwatch | ✅ | From 1 minute to 3 hours, with pause and a sound at the end |
+| Notifications | ✅ | A small drop of glass for AI answers, AI limits, the timer, keep awake and the battery |
+| Output switcher, per-app volume | Planned | |
 | Window layouts, screenshots, launcher | Planned | |
 
 Every module has a switch. A module that is off runs no threads, timers or helpers. System limits are listed in the [feature table](docs/features.md).

@@ -61,10 +61,11 @@ The panel must stay above other windows, not steal focus, follow the active disp
 | Windows | Topmost tool window with no-activate style, per-monitor DPI v2 |
 | Linux | `zwlr_layer_shell_v1`, overlay layer, anchored to the top. X11 dock window. GNOME Wayland fallback decided before 0.5 |
 
-On macOS we host Slint ourselves, see the [decision](decision-log.md). The app has three kinds of window:
+On macOS we host Slint ourselves, see the [decision](decision-log.md). The app has four kinds of window:
 
 - **Rest:** as large as the camera cutout or the capsule. It is always on screen and receives the pointer.
 - **Panel:** opens below the menu bar and is hidden when closed.
+- **Banner:** one notification. Created with the first one and dropped 20 seconds after the last. It is behind the island, so that it can come out from there.
 - **Settings:** an ordinary window that takes focus, created on demand and dropped when closed.
 
 The icon in the menu bar is no window. Slint hands it and its menu to the system.

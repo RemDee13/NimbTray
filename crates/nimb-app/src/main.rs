@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 //! NimbTray, a small panel at the top edge of the screen.
 
+mod alerts;
 mod awake;
 mod clips;
 mod controller;
@@ -10,6 +11,7 @@ mod island;
 mod limits;
 mod modules;
 mod notes;
+mod notices;
 mod options;
 mod readings;
 mod settings_window;

@@ -65,12 +65,13 @@ impl NativeBackdrop {
     pub(super) fn update(&self, bounds: NSRect, backdrop: Backdrop) {
         let Backdrop { width, height, radius, .. } = backdrop;
         self.view().setHidden(height < 1.0);
+        let origin = NSPoint::new((bounds.size.width - width) / 2.0, bounds.size.height - height);
         // The panel starts to open lower than two corners are high.
-        let radius = radius.min(height / 2.0);
-        self.view().setFrame(NSRect::new(
-            NSPoint::new((bounds.size.width - width) / 2.0, bounds.size.height - height),
-            NSSize::new(width, height),
-        ));
+        self.fit(NSRect::new(origin, NSSize::new(width, height)), radius.min(height / 2.0));
+    }
+
+    pub(super) fn fit(&self, frame: NSRect, radius: f64) {
+        self.view().setFrame(frame);
         match self {
             Self::Glass(glass) => glass.setCornerRadius(radius),
             Self::Blur(blur) => {

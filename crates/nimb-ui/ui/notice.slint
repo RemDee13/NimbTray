@@ -1,0 +1,640 @@
+// Notifications: the banner and the page of the settings about it.
+//
+// The banner is a drop of glass that leaves the island and opens. It shows a sign, a few words and
+// one large number.
+
+import { Theme } from "theme.slint";
+import { AwakeMark } from "awake.slint";
+import { Icon, Icons, PressScope, Segments, Switch, TextButton } from "controls.slint";
+import { Ring, ServiceKind, Services } from "services.slint";
+
+export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, app }
+
+export struct NoticeButton {
+    label: string,
+    // Without a label it is a button for so many minutes more.
+    minutes: int,
+}
+
+export struct NoticeContent {
+    source: NoticeSource,
+    // Which service an AI notice is about.
+    service: ServiceKind,
+    // Empty for the usual words of the source.
+    title: string,
+    text: string,
+    // From 0 to 1, or below 0 when there is none.
+    share: float,
+    // How long it took or how long is left, or below 0.
+    minutes: int,
+    // Instead of the sign.
+    picture: image,
+    // At most two. The last one is the more likely choice.
+    buttons: [NoticeButton],
+}
+
+// Something has changed in the background.
+export global NoticeEvents {
+    callback power-changed();
+}
+
+global Words {
+    public pure function title(notice: NoticeContent) -> string {
+        notice.title != "" ? notice.title
+            : notice.source == NoticeSource.ai-finished ? @tr("{} is done", Services.name(notice.service))
+            : notice.source == NoticeSource.limit-almost-used && notice.share >= 0.995 ? @tr("{} limit is used up", Services.name(notice.service))
+            : notice.source == NoticeSource.limit-almost-used ? @tr("{} limit is almost used", Services.name(notice.service))
+            : notice.source == NoticeSource.limit-reset ? @tr("{} limit is full again", Services.name(notice.service))
+            : notice.source == NoticeSource.timer ? @tr("Time is up")
+            : notice.source == NoticeSource.keep-awake-ended ? @tr("Keep awake is off")
+            : notice.source == NoticeSource.battery-low ? @tr("Battery is low")
+            : notice.source == NoticeSource.battery-full ? @tr("Battery is full") : @tr("Notifications")
+    }
+    public pure function text(notice: NoticeContent) -> string {
+        notice.text != "" ? notice.text
+            : notice.source == NoticeSource.keep-awake-ended && notice.share >= 0 ? @tr("Battery below {}%", round(notice.share * 100))
+            : notice.source == NoticeSource.limit-almost-used && notice.minutes >= 0 ? @tr("Resets in {}", Services.span(notice.minutes))
+            : notice.source == NoticeSource.battery-low && notice.minutes >= 0 ? @tr("{} left", Services.span(notice.minutes))
+            : notice.source == NoticeSource.app && notice.title == "" ? @tr("This is how they look") : ""
+    }
+    public pure function value(notice: NoticeContent) -> string {
+        notice.source == NoticeSource.keep-awake-ended ? ""
+            : notice.share >= 0 ? round(notice.share * 100) + "%"
+            : notice.minutes >= 0 ? Services.span(notice.minutes) : ""
+    }
+    public pure function urgent(notice: NoticeContent) -> bool {
+        notice.source == NoticeSource.limit-almost-used || notice.source == NoticeSource.battery-low
+    }
+}
+
+// What is left is lit.
+component Charge inherits Rectangle {
+    in property <float> share;
+    in property <color> tint;
+    private property <length> edge: max(2.5px, self.width * 0.085);
+    height: self.width * 0.5;
+    Rectangle {
+        x: 0;
+        width: parent.width - 3px;
+        border-radius: root.height * 0.28;
+        border-width: root.edge / 2;
+        border-color: Theme.muted;
+        Rectangle {
+            x: root.edge;
+            y: root.edge;
+            width: max(2px, (parent.width - 2 * root.edge) * clamp(root.share, 0, 1));
+            height: parent.height - 2 * root.edge;
+            border-radius: 1px;
+            background: root.tint;
+        }
+    }
+    Rectangle { x: parent.width - 2px; width: 2px; height: root.height * 0.45; border-radius: 1px; background: Theme.muted; }
+}
+
+component Sign inherits Rectangle {
+    in property <NoticeContent> notice;
+    in property <length> size;
+    private property <color> tint: Words.urgent(root.notice) ? Theme.accent : Theme.light;
+    private property <NoticeSource> source: root.notice.source;
+    private property <bool> pictured: root.notice.picture.width > 0;
+    private property <bool> drawn: root.source == NoticeSource.battery-low || root.source == NoticeSource.battery-full
+        || root.source == NoticeSource.limit-almost-used || root.source == NoticeSource.limit-reset || root.source == NoticeSource.keep-awake-ended;
+    width: root.size;
+    height: root.size;
+    if root.pictured: Rectangle {
+        border-radius: root.size / 4;
+        clip: true;
+        Image { source: root.notice.picture; width: 100%; height: 100%; image-fit: cover; }
+    }
+    if !root.pictured && (root.source == NoticeSource.battery-low || root.source == NoticeSource.battery-full): Charge {
+        // Wider than high, so it needs a little more to look as large as the others.
+        width: root.size + 2px;
+        share: root.notice.share;
+        tint: root.tint;
+    }
+    if !root.pictured && (root.source == NoticeSource.limit-almost-used || root.source == NoticeSource.limit-reset): Ring {
+        size: root.size - 2px;
+        stroke: max(2.5px, root.size * 0.12);
+        share: root.notice.share;
+        tint: root.tint;
+    }
+    if !root.pictured && root.source == NoticeSource.keep-awake-ended: AwakeMark { width: root.size; height: root.size; tone: root.tint; }
+    if !root.pictured && !root.drawn: Icon {
+        width: root.size;
+        height: root.size;
+        tone: root.tint;
+        commands: root.source == NoticeSource.timer ? Icons.clock
+            : root.source == NoticeSource.app ? "M12 3 A1.4 1.4 0 0 1 13.4 4.4 V4.9 A5.8 5.8 0 0 1 17.8 10.5 V14.6 L19.5 17.2 V18.2 H4.5 V17.2 L6.2 14.6 V10.5 A5.8 5.8 0 0 1 10.6 4.9 V4.4 A1.4 1.4 0 0 1 12 3 Z M9.8 19.6 H14.2 A2.2 2.2 0 0 1 9.8 19.6 Z"
+            : root.notice.service == ServiceKind.claude ? Icons.rays
+            : root.notice.service == ServiceKind.chat-gpt ? Icons.hexagon : Icons.star;
+    }
+}
+
+// The theme's quiet tone is made for darker glass.
+global Soft {
+    out property <color> tone: Theme.fill-opacity < 1 ? Theme.text.with-alpha(0.84) : Theme.muted;
+}
+
+component Title inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    font-weight: 600;
+    vertical-alignment: center;
+    overflow: elide;
+    min-width: 0;
+}
+
+// Under the pointer the sign becomes a cross, so it needs no room of its own.
+component Mark inherits Rectangle {
+    in property <NoticeContent> notice;
+    in property <bool> hovered;
+    in property <length> size;
+    // The sign grows to its size.
+    in property <float> scale: 1;
+    callback closed();
+    width: root.size;
+    if !root.hovered: Sign {
+        notice: root.notice;
+        size: root.size * root.scale;
+    }
+    if root.hovered: Icon {
+        width: 14px;
+        height: 14px;
+        commands: Icons.cross;
+        tone: touch.has-hover ? Theme.text : Soft.tone;
+    }
+    touch := TouchArea {
+        x: -17px;
+        width: root.size + 24px;
+        height: 100%;
+        enabled: root.hovered;
+        accessible-role: button;
+        accessible-label: @tr("Close");
+        accessible-action-default => { root.closed(); }
+        clicked => { root.closed(); }
+    }
+}
+
+// The last one is lit, because it is the more likely choice.
+component Choice inherits Rectangle {
+    in property <NoticeButton> choice;
+    in property <bool> lit;
+    private property <string> name: root.choice.label != "" ? root.choice.label : "+" + Services.span(root.choice.minutes);
+    private property <length> margin: root.lit ? 12px : 5px;
+    callback clicked();
+    height: 26px;
+    min-width: min(label.preferred-width, 72px) + 2 * root.margin;
+    preferred-width: self.min-width;
+    horizontal-stretch: 0;
+    border-radius: 13px;
+    background: !root.lit ? transparent : touch.pressed ? Theme.light.with-alpha(0.75) : Theme.light;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.clicked(); }
+    label := Text {
+        x: root.margin;
+        width: parent.width - 2 * root.margin;
+        height: 100%;
+        text: root.name;
+        color: root.lit ? Theme.on-light : touch.has-hover ? Theme.text : Soft.tone;
+        font-size: 13px;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    // Larger than it looks, so that it can be hit without aiming.
+    touch := TouchArea {
+        y: -8px;
+        height: parent.height + 16px;
+        clicked => { root.clicked(); }
+    }
+}
+
+component LineContent inherits HorizontalLayout {
+    in property <NoticeContent> notice;
+    in property <bool> hovered;
+    in property <float> words: 1;
+    callback closed();
+    padding-left: 13px;
+    padding-right: 14px;
+    spacing: 8px;
+    opacity: root.words;
+    Mark { notice: root.notice; hovered: root.hovered; size: 16px; closed => { root.closed(); } }
+    Title { text: Words.title(root.notice); font-size: 13px; horizontal-stretch: 1; }
+    if Words.value(root.notice) != "": Text {
+        text: Words.value(root.notice);
+        color: Words.urgent(root.notice) ? Theme.accent : Soft.tone;
+        font-size: 13px;
+        font-weight: 600;
+        vertical-alignment: center;
+        horizontal-stretch: 0;
+    }
+}
+
+component FullContent inherits HorizontalLayout {
+    in property <NoticeContent> notice;
+    in property <bool> hovered;
+    // The sign comes first, then the words, then the rest.
+    in property <float> words: 1;
+    callback acted(int);
+    callback closed();
+    private property <float> first: clamp(root.words * 1.5, 0, 1);
+    private property <float> second: clamp(root.words * 1.5 - 0.25, 0, 1);
+    private property <float> third: clamp(root.words * 1.5 - 0.5, 0, 1);
+    private property <string> text: Words.text(root.notice);
+    private property <string> value: Words.value(root.notice);
+    private property <bool> choices: root.notice.buttons.length > 0;
+    // Next to a button there is no room for a large value.
+    private property <string> small-value: root.choices ? root.value : "";
+    private property <bool> two-lines: root.text != "" || root.small-value != "";
+    padding-left: 18px;
+    padding-right: 19px;
+    spacing: 14px;
+    Mark {
+        notice: root.notice;
+        hovered: root.hovered;
+        size: 25px;
+        scale: 0.6 + 0.4 * root.first;
+        opacity: root.first;
+        closed => { root.closed(); }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        min-width: 0;
+        preferred-width: max(title.preferred-width, below.preferred-width);
+        opacity: root.second;
+        title := Title {
+            x: 0;
+            y: (parent.height - (root.two-lines ? 33px : 18px)) / 2 + (1 - root.second) * 6px;
+            width: 100%;
+            height: 18px;
+            text: Words.title(root.notice);
+        }
+        below := HorizontalLayout {
+            x: 0;
+            y: parent.height / 2 + 1px + (1 - root.second) * 6px;
+            width: 100%;
+            height: 15px;
+            spacing: 6px;
+            if root.text != "": Text {
+                text: root.text;
+                color: Soft.tone;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+                min-width: 0;
+                horizontal-stretch: root.small-value != "" ? 0 : 1;
+            }
+            if root.small-value != "": Text {
+                text: root.small-value;
+                color: Soft.tone;
+                font-size: 12px;
+                font-weight: 600;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    // The number is what the eye looks for, so it is the largest thing here.
+    if root.value != "" && !root.choices: Text {
+        text: root.value;
+        color: Words.urgent(root.notice) ? Theme.accent : Theme.text;
+        font-size: root.notice.share >= 0 ? 20px : 14px;
+        font-weight: 600;
+        letter-spacing: root.notice.share >= 0 ? -0.3px : 0px;
+        vertical-alignment: center;
+        horizontal-stretch: 0;
+        opacity: root.third;
+    }
+    if root.choices: HorizontalLayout {
+        spacing: 4px;
+        horizontal-stretch: 0;
+        opacity: root.third;
+        for choice[index] in root.notice.buttons: VerticalLayout {
+            alignment: center;
+            Choice {
+                choice: choice;
+                lit: index == root.notice.buttons.length - 1;
+                clicked => { root.acted(index); }
+            }
+        }
+    }
+}
+
+export component Banner inherits Window {
+    in property <NoticeContent> notice;
+    in property <bool> minimal;
+    // The size at rest. The words are laid out for it once and only uncovered.
+    in property <length> full-width;
+    in property <length> full-height;
+    // The visible shape at this moment, in the middle of the window.
+    in property <length> shape-top;
+    in property <length> shape-width;
+    in property <length> shape-height;
+    in property <length> shape-radius;
+    in property <float> words;
+    // Glass that still hangs on the island is clear, like the glass between them.
+    in property <float> tint: 1;
+    in property <float> fade: 1;
+    // Moves by one for every movement. The host turns it into sizes.
+    in property <float> goal;
+    in property <duration> length;
+    // What the words need.
+    out property <length> needed-width: measure.preferred-width;
+    out property <float> clock: root.goal;
+    animate clock { duration: root.length; }
+    callback tick();
+    callback pressed();
+    callback acted(int);
+    callback closed();
+    // By hand, upwards.
+    callback pulled(length);
+    callback released();
+    callback scrolled(length);
+    callback hover-changed(bool);
+
+    // A banner can come right under a pointer that nobody moves. After somebody scrolls there, the
+    // interface repeats the place of the pointer by itself, and that is not a movement.
+    private property <bool> touched;
+    private property <length> seen-x: -1px;
+    private property <length> seen-y;
+    private property <bool> dragged;
+    private property <bool> hovered: root.touched && area.has-hover;
+    private property <bool> glass: Theme.fill-opacity < 1;
+    changed clock => { root.tick(); }
+    changed hovered => { root.hover-changed(root.hovered); }
+    public function forget-pointer() {
+        root.touched = false;
+        root.seen-x = -1px;
+    }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+
+    // Only for its width.
+    measure := HorizontalLayout {
+        visible: false;
+        width: 0px;
+        if root.minimal: LineContent { notice: root.notice; }
+        if !root.minimal: FullContent { notice: root.notice; }
+    }
+
+    shape := Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.shape-top;
+        width: root.shape-width;
+        height: root.shape-height;
+        border-radius: root.shape-radius;
+        background: root.glass ? Theme.base.with-alpha(Theme.fill-opacity * root.tint) : Theme.base;
+        opacity: root.fade;
+        clip: true;
+        area := TouchArea {
+            width: 100%;
+            height: 100%;
+            accessible-role: button;
+            accessible-label: Words.title(root.notice);
+            accessible-description: Words.text(root.notice);
+            accessible-action-default => { root.pressed(); }
+            clicked => {
+                if (!root.dragged) {
+                    root.pressed();
+                }
+            }
+            moved => {
+                if (abs(self.pressed-y - self.mouse-y) > 4px) {
+                    root.dragged = true;
+                }
+                if (root.dragged) {
+                    root.pulled(self.pressed-y - self.mouse-y);
+                }
+            }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.dragged = false;
+                } else if (event.kind == PointerEventKind.move) {
+                    if (self.mouse-x != root.seen-x || self.mouse-y != root.seen-y) {
+                        root.touched = true;
+                    }
+                } else if (root.dragged) {
+                    root.released();
+                }
+            }
+            scroll-event(event) => {
+                if (root.hovered) {
+                    root.scrolled(event.delta-y);
+                } else {
+                    root.seen-x = self.mouse-x;
+                    root.seen-y = self.mouse-y;
+                }
+                accept
+            }
+
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: root.full-width;
+                height: root.full-height;
+                if root.minimal: LineContent {
+                    notice: root.notice;
+                    hovered: root.hovered;
+                    words: root.words;
+                    closed => { root.closed(); }
+                }
+                if !root.minimal: FullContent {
+                    notice: root.notice;
+                    hovered: root.hovered;
+                    words: root.words;
+                    acted(index) => { root.acted(index); }
+                    closed => { root.closed(); }
+                }
+            }
+        }
+    }
+}
+
+// In the settings window.
+export global NoticeOptions {
+    // 0 full, 1 minimal, 2 off.
+    in property <int> size;
+    // 0 under the island, 1 in the middle of the screen.
+    in property <int> place;
+    // 0 from the island, 1 drop, 2 fade, 3 none.
+    in property <int> animation;
+    // Index of the time that a banner stays, or -1 for another one.
+    in property <int> stay: 1;
+    in property <bool> sound: true;
+    in property <bool> ai-finished: true;
+    in property <bool> limit-almost-used: true;
+    in property <bool> limit-reset: true;
+    in property <bool> timer: true;
+    in property <bool> keep-awake-ended: true;
+    in property <bool> battery-low: true;
+    in property <bool> battery-full;
+    in property <bool> battery: true;
+    callback pick-size(int);
+    callback pick-place(int);
+    callback pick-animation(int);
+    callback pick-stay(int);
+    callback set-sound(bool);
+    callback set-source(NoticeSource, bool);
+    callback preview();
+}
+
+// The upper part of a small desktop with a banner in it.
+component SizeTile inherits VerticalLayout {
+    in property <string> label;
+    in property <int> size;
+    private property <bool> selected: NoticeOptions.size == root.size;
+    private property <bool> middle: NoticeOptions.place == 1;
+    spacing: 6px;
+    horizontal-stretch: 1;
+    // Equal widths, whatever the labels say.
+    preferred-width: 90px;
+    min-width: 76px;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { NoticeOptions.pick-size(root.size); }
+    Rectangle {
+        height: 66px;
+        border-radius: 13px;
+        border-width: root.selected || scope.has-focus ? 2px : 0px;
+        border-color: root.selected ? Theme.light : Theme.muted;
+        Rectangle {
+            width: parent.width - 8px;
+            height: 58px;
+            border-radius: 9px;
+            clip: true;
+            background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
+            Rectangle { y: 0; height: 5px; background: #0000004d; }
+            Rectangle { y: 0; width: 24px; height: 5px; border-radius: 2.5px; background: #000000; }
+            if root.size < 2: Rectangle {
+                y: root.middle ? (parent.height - self.height) * 0.5 : 8px;
+                width: root.size == 0 ? 54px : 38px;
+                height: root.size == 0 ? 14px : 9px;
+                border-radius: root.size == 0 ? 5.5px : 4.5px;
+                border-width: 1px;
+                border-color: #ffffff40;
+                background: #0a0b0d80;
+                Rectangle { x: 4px; width: root.size == 0 ? 6px : 3px; height: self.width; border-radius: self.width / 2; background: #f4f5f7; }
+                Rectangle { x: root.size == 0 ? 13px : 10px; y: root.size == 0 ? 4px : (parent.height - 2px) / 2; width: root.size == 0 ? 20px : 22px; height: 2px; border-radius: 1px; background: #f4f5f7; }
+                if root.size == 0: Rectangle { x: 13px; y: 8px; width: 14px; height: 1.5px; background: #ffffff80; }
+                if root.size == 0: Rectangle { x: parent.width - 14px; width: 9px; height: 4px; border-radius: 2px; background: #f4f5f7; }
+            }
+        }
+        scope := PressScope { pressed => { NoticeOptions.pick-size(root.size); } }
+    }
+    Text {
+        text: root.label;
+        color: root.selected ? Theme.text : Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+component Name inherits Text {
+    color: Theme.text;
+    font-size: 13px;
+    vertical-alignment: center;
+    horizontal-stretch: 1;
+    overflow: elide;
+    min-width: 0;
+}
+
+component SourceRow inherits HorizontalLayout {
+    in property <string> name;
+    in property <bool> checked;
+    in property <NoticeSource> source;
+    height: 22px;
+    spacing: 10px;
+    // Two equal columns, whatever the names say.
+    preferred-width: 100px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    Name { text: root.name; }
+    Switch { label: root.name; checked: root.checked; toggled(on) => { NoticeOptions.set-source(root.source, on); } }
+}
+
+export component NoticesPage inherits VerticalLayout {
+    alignment: start;
+    padding: 24px;
+    spacing: 11px;
+    HorizontalLayout {
+        spacing: 10px;
+        SizeTile { label: @tr("Full"); size: 0; }
+        SizeTile { label: @tr("Minimal"); size: 1; }
+        SizeTile { label: @tr("Off"); size: 2; }
+    }
+    if NoticeOptions.size < 2: VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 12px;
+            Name { text: @tr("Place"); }
+            Segments {
+                options: [@tr("Under the island"), @tr("Middle of the screen")];
+                current: NoticeOptions.place;
+                picked(index) => { NoticeOptions.pick-place(index); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Name { text: @tr("Animation"); }
+            Segments {
+                options: [@tr("From the island"), @tr("Drop"), @tr("Fade"), @tr("None")];
+                current: NoticeOptions.animation;
+                picked(index) => { NoticeOptions.pick-animation(index); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Name { text: @tr("Stays"); }
+            Segments {
+                options: [@tr("{} s", 3), @tr("{} s", 5), @tr("{} s", 10), @tr("Until pressed")];
+                current: NoticeOptions.stay;
+                picked(index) => { NoticeOptions.pick-stay(index); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            height: 28px;
+            Name { text: @tr("Sound"); }
+            VerticalLayout {
+                alignment: center;
+                Switch { label: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            TextButton { label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
+        }
+    }
+    if NoticeOptions.size < 2: Rectangle { height: 1px; background: Theme.hairline; }
+    if NoticeOptions.size < 2: VerticalLayout {
+        spacing: 9px;
+        HorizontalLayout {
+            spacing: 28px;
+            SourceRow { name: @tr("AI is done"); source: NoticeSource.ai-finished; checked: NoticeOptions.ai-finished; }
+            SourceRow { name: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
+        }
+        HorizontalLayout {
+            spacing: 28px;
+            SourceRow { name: @tr("AI limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
+            SourceRow { name: @tr("Keep awake"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
+        }
+        HorizontalLayout {
+            spacing: 28px;
+            SourceRow { name: @tr("AI limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
+            if NoticeOptions.battery: SourceRow { name: @tr("Battery is low"); source: NoticeSource.battery-low; checked: NoticeOptions.battery-low; }
+            if !NoticeOptions.battery: Rectangle { preferred-width: 100px; horizontal-stretch: 1; }
+        }
+        if NoticeOptions.battery: HorizontalLayout {
+            spacing: 28px;
+            Rectangle { preferred-width: 100px; horizontal-stretch: 1; }
+            SourceRow { name: @tr("Battery is full"); source: NoticeSource.battery-full; checked: NoticeOptions.battery-full; }
+        }
+    }
+}

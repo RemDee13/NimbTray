@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use nimb_clipboard::Board;
 use nimb_core::{layout::ShellStyle, settings, theme::Theme};
 use nimb_shell::BackdropKind;
-use nimb_ui::PageKind;
+use nimb_ui::{NoticeSource, PageKind};
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|clipboard|shelf|notes] [--demo] [--allow-multiple] [--shift POINTS] \
-[--no-camera] [--data-dir FOLDER] [--private-clipboard NAME]";
+[--page home|limits|system|timer|clipboard|shelf|notes] [--notice SOURCE] [--demo] [--allow-multiple] \
+[--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME]";
 
 #[derive(Default)]
 pub struct Options {
@@ -25,6 +25,8 @@ pub struct Options {
     pub settings_page: Option<i32>,
     /// The page that is in front at launch.
     pub page: PageKind,
+    /// Show samples of these notifications after launch.
+    pub notices: Vec<NoticeSource>,
     /// Fill the panel with sample data.
     pub demo: bool,
     pub allow_multiple: bool,
@@ -60,6 +62,7 @@ impl Options {
                     options.settings_page =
                         Some(value()?.parse().map_err(|error| format!("bad page: {error}"))?);
                 }
+                "--notice" => options.notices.push(parse_notice(&value()?)?),
                 "--demo" => options.demo = true,
                 "--no-camera" => options.no_camera = true,
                 "--allow-multiple" => options.allow_multiple = true,
@@ -86,11 +89,29 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "home" => Ok(PageKind::Home),
         "limits" => Ok(PageKind::Limits),
         "system" => Ok(PageKind::System),
+        "timer" => Ok(PageKind::Timer),
         "clipboard" => Ok(PageKind::Clipboard),
         "shelf" => Ok(PageKind::Shelf),
         "notes" => Ok(PageKind::Notes),
         other => Err(format!(
-            "unknown page `{other}`, expected home, limits, system, clipboard, shelf or notes"
+            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf or notes"
+        )),
+    }
+}
+
+fn parse_notice(value: &str) -> Result<NoticeSource, String> {
+    match value {
+        "ai" => Ok(NoticeSource::AiFinished),
+        "limit" => Ok(NoticeSource::LimitAlmostUsed),
+        "reset" => Ok(NoticeSource::LimitReset),
+        "timer" => Ok(NoticeSource::Timer),
+        "awake" => Ok(NoticeSource::KeepAwakeEnded),
+        "battery-low" => Ok(NoticeSource::BatteryLow),
+        "battery-full" => Ok(NoticeSource::BatteryFull),
+        "preview" => Ok(NoticeSource::App),
+        other => Err(format!(
+            "unknown notification `{other}`, expected ai, limit, reset, timer, awake, \
+             battery-low, battery-full or preview"
         )),
     }
 }

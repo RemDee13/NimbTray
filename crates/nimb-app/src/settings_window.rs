@@ -8,13 +8,14 @@ use std::{
 use nimb_clipboard::watcher::{self, Access};
 use nimb_core::{
     layout::ShellStyle,
+    notice::{Animation, Place, Size},
     settings::{Gauge, Language, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::{Event, Permission};
 use nimb_ui::{
-    AwakeOptions, CountdownOptions, GaugeKind, Options, Settings, SlotKind, StyleKind, Theme,
-    ThemeKind,
+    AwakeOptions, CountdownOptions, GaugeKind, NoticeOptions, NoticeSource, Options, Settings,
+    SlotKind, StyleKind, Theme, ThemeKind,
 };
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError, SharedString, Timer};
 
@@ -23,11 +24,13 @@ use crate::{awake, controller::Controller, tray};
 /// The order in the settings window.
 const WORK: [Work; 3] = [Work::Nothing, Work::Time, Work::Tokens];
 /// Matches the size in settings.slint.
-const SIZE: (f64, f64) = (640.0, 544.0);
+const SIZE: (f64, f64) = (640.0, 576.0);
 /// Choices on the clipboard page, in days.
 const KEEP_DAYS: [u32; 3] = [1, 7, 30];
 /// Battery levels on the page about keeping awake. 0 means never.
 const STOP_BELOW: [u32; 4] = [0, 10, 20, 30];
+/// How long a notification stays, in seconds. 0 means until it is pressed.
+const STAY: [u32; 4] = [3, 5, 10, 0];
 
 /// The page about AI limits.
 pub const LIMITS_PAGE: i32 = 3;
@@ -45,18 +48,24 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     let awake_options = window.global::<AwakeOptions>();
     awake_options.set_battery(awake::has_battery());
     options.on_allow_clipboard(allow_clipboard);
+    options.set_keys_available(nimb_shell::TAKES_KEYS);
+    options.on_allow_keys(allow_keys);
     // The user comes back from the system settings, and the answer may have changed.
     nimb_shell::on_event(window.window(), {
-        let window = window.as_weak();
+        let (window, controller) = (window.as_weak(), Rc::downgrade(controller));
         move |event| {
             if event == Event::Keyboard(true)
                 && let Some(window) = window.upgrade()
             {
                 show_access(&window);
+                if let Some(controller) = controller.upgrade() {
+                    controller.follow_keys();
+                }
             }
         }
     });
 
+    connect_notices(controller, &window);
     let weak = Rc::downgrade(controller);
     let change = |apply: fn(&mut Stored, i32)| {
         let weak = weak.clone();
@@ -77,6 +86,19 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
         let level = usize::try_from(index).ok().and_then(|index| STOP_BELOW.get(index));
         settings.awake.stop_below = level.copied().unwrap_or(settings.awake.stop_below);
     }));
+    let countdown = window.global::<CountdownOptions>();
+    let change_number = |field: fn(&mut Stored) -> &mut u32| {
+        let weak = weak.clone();
+        move |number: i32| {
+            if let Ok(number) = number.try_into() {
+                edit(&weak, |settings| *field(settings) = number);
+            }
+        }
+    };
+    countdown.on_pick_focus(change_number(|settings| &mut settings.timer.focus));
+    countdown.on_pick_short_break(change_number(|settings| &mut settings.timer.short_break));
+    countdown.on_pick_long_break(change_number(|settings| &mut settings.timer.long_break));
+    countdown.on_pick_sessions(change_number(|settings| &mut settings.timer.sessions));
     let change = |apply: fn(&mut Stored, bool)| {
         let weak = weak.clone();
         move |value| edit(&weak, |settings| apply(settings, value))
@@ -88,6 +110,9 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     options.set_tray_available(tray::AVAILABLE);
     options.on_set_tray(change(|settings, on| settings.tray = on));
     options.on_set_island_levels(change(|settings, on| settings.island.levels = on));
+    options.on_set_hide_system_levels(change(|settings, on| {
+        settings.island.hide_system_levels = on;
+    }));
     options.on_set_music(change(|settings, on| settings.modules.music = on));
     options.on_set_controls(change(|settings, on| settings.modules.controls = on));
     options.on_set_system(change(|settings, on| settings.modules.system = on));
@@ -102,7 +127,6 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     options.on_set_notes(change(|settings, on| settings.modules.notes = on));
     options.on_set_awake(change(|settings, on| settings.modules.awake = on));
     awake_options.on_set_display_off(change(|settings, on| settings.awake.display_off = on));
-    let countdown = window.global::<CountdownOptions>();
     countdown.on_set_enabled(change(|settings, on| settings.modules.timer = on));
     countdown.on_set_sound(change(|settings, on| settings.timer.sound = on));
     let change = |field: fn(&mut Stored) -> &mut String| {
@@ -189,6 +213,76 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     Ok(window)
 }
 
+/// A choice about the look is shown at once.
+fn connect_notices(controller: &Rc<Controller>, window: &Settings) {
+    let options = window.global::<NoticeOptions>();
+    options.set_battery(awake::has_battery());
+    let weak = Rc::downgrade(controller);
+    let change = |apply: fn(&mut Stored, i32)| {
+        let weak = weak.clone();
+        move |index| {
+            edit(&weak, |settings| apply(settings, index));
+            if let Some(controller) = weak.upgrade() {
+                controller.preview_notice();
+            }
+        }
+    };
+    options.on_pick_size(change(|settings, index| {
+        settings.notices.size = match index {
+            0 => Size::Full,
+            1 => Size::Minimal,
+            _ => Size::Off,
+        };
+    }));
+    options.on_pick_place(change(|settings, index| {
+        settings.notices.place = if index == 1 { Place::Middle } else { Place::UnderIsland };
+    }));
+    options.on_pick_animation(change(|settings, index| {
+        settings.notices.animation = match index {
+            0 => Animation::FromIsland,
+            1 => Animation::Drop,
+            2 => Animation::Fade,
+            _ => Animation::None,
+        };
+    }));
+    options.on_pick_stay({
+        let weak = weak.clone();
+        move |index| {
+            let stay = usize::try_from(index).ok().and_then(|index| STAY.get(index));
+            edit(&weak, |settings| {
+                settings.notices.stay = stay.copied().unwrap_or(settings.notices.stay);
+            });
+        }
+    });
+    options.on_set_sound({
+        let weak = weak.clone();
+        move |on| edit(&weak, |settings| settings.notices.sound = on)
+    });
+    options.on_set_source({
+        let weak = weak.clone();
+        move |source, on| {
+            edit(&weak, |settings| {
+                let notices = &mut settings.notices;
+                match source {
+                    NoticeSource::AiFinished => notices.ai_finished = on,
+                    NoticeSource::LimitAlmostUsed => notices.limit_almost_used = on,
+                    NoticeSource::LimitReset => notices.limit_reset = on,
+                    NoticeSource::Timer => notices.timer = on,
+                    NoticeSource::KeepAwakeEnded => notices.keep_awake_ended = on,
+                    NoticeSource::BatteryLow => notices.battery_low = on,
+                    NoticeSource::BatteryFull => notices.battery_full = on,
+                    NoticeSource::App => {}
+                }
+            });
+        }
+    });
+    options.on_preview(move || {
+        if let Some(controller) = weak.upgrade() {
+            controller.preview_notice();
+        }
+    });
+}
+
 /// One press is enough: the system asks if it has not done so yet, which also puts the
 /// application on its list, and then the right page opens.
 pub fn allow_clipboard() {
@@ -203,9 +297,20 @@ pub fn allow_clipboard() {
     });
 }
 
+/// The same for the keys of the volume and the brightness.
+fn allow_keys() {
+    Timer::single_shot(Duration::ZERO, || {
+        nimb_shell::request_keys();
+        if !nimb_shell::keys_allowed() && !nimb_shell::open_permission(Permission::Keys) {
+            eprintln!("cannot open the system settings");
+        }
+    });
+}
+
 fn show_access(window: &Settings) {
-    let allowed = watcher::access() == Access::Allowed;
-    window.global::<Options>().set_clipboard_allowed(allowed);
+    let options = window.global::<Options>();
+    options.set_clipboard_allowed(watcher::access() == Access::Allowed);
+    options.set_keys_allowed(nimb_shell::keys_allowed());
 }
 
 /// Shows the current choices.
@@ -231,6 +336,7 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
     options.set_island_music(settings.island.music);
     options.set_tray(settings.tray);
     options.set_island_levels(settings.island.levels);
+    options.set_hide_system_levels(settings.island.hide_system_levels);
     options.set_island_spot(match settings.island.spot {
         Spot::Left => 0,
         Spot::Centre => 1,
@@ -263,6 +369,37 @@ pub fn show(window: &Settings, settings: &Stored, history_length: usize) {
     let countdown = window.global::<CountdownOptions>();
     countdown.set_enabled(settings.modules.timer);
     countdown.set_sound(settings.timer.sound);
+    let number = |number: u32| number.try_into().unwrap_or(i32::MAX);
+    countdown.set_focus(number(settings.timer.focus));
+    countdown.set_short_break(number(settings.timer.short_break));
+    countdown.set_long_break(number(settings.timer.long_break));
+    countdown.set_sessions(number(settings.timer.sessions));
+    show_notices(window, settings);
+}
+
+fn show_notices(window: &Settings, settings: &Stored) {
+    let (options, notices) = (window.global::<NoticeOptions>(), &settings.notices);
+    options.set_size(match notices.size {
+        Size::Full => 0,
+        Size::Minimal => 1,
+        Size::Off => 2,
+    });
+    options.set_place((notices.place == Place::Middle).into());
+    options.set_animation(match notices.animation {
+        Animation::FromIsland => 0,
+        Animation::Drop => 1,
+        Animation::Fade => 2,
+        Animation::None => 3,
+    });
+    options.set_stay(place(&STAY, notices.stay));
+    options.set_sound(notices.sound);
+    options.set_ai_finished(notices.ai_finished);
+    options.set_limit_almost_used(notices.limit_almost_used);
+    options.set_limit_reset(notices.limit_reset);
+    options.set_timer(notices.timer);
+    options.set_keep_awake_ended(notices.keep_awake_ended);
+    options.set_battery_low(notices.battery_low);
+    options.set_battery_full(notices.battery_full);
 }
 
 /// Another number can come from the settings file, and then no choice is marked.

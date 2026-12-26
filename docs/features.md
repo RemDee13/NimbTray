@@ -14,9 +14,11 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
 | Icon with a menu in the bar | ✅ | ✅ | ⚠️ needs one more library | none |
 | Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire | none |
+| Only the island shows the volume and the brightness | ✅ event tap | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
 | Built-in display brightness | ⚠️ private DisplayServices | ⚠️ WMI, laptops only | ✅ logind | none |
 | External display brightness | ⚠️ DDC/CI through a private API | ⚠️ DDC/CI, if the monitor supports it | ⚠️ DDC/CI over i2c | i2c access on Linux |
-| Timer and stopwatch | ✅ | ✅ | ✅ | notifications |
+| Timer and stopwatch | ✅ | ✅ | ✅ | none |
+| Own notifications | ✅ | ✅ not tried | ⚠️ not tried | none |
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
 | Autostart | ✅ SMAppService | ✅ Run key | ✅ XDG autostart | none |
 | Keep awake | ✅ IOKit power assertion, lid open | ✅ not tried | ✅ | none |

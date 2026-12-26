@@ -12,6 +12,7 @@ These are design rules for every module.
 - If Codex gives no answer, limits are taken from the end of its latest local session file. That file also contains conversation text, which is skipped, never shown, stored or logged.
 - AI usage is counted from the logs that Claude Code and Codex keep on this computer. They hold conversations. NimbTray takes only times, models, token counts and the name of the project folder, and never shows, stores or logs the text. The sums are in `ai-usage.bin`, which only the current user can read. Nothing is sent anywhere. The part has a switch, and switching it or the whole module off deletes the file.
 - To know that an AI tool works and for how long, NimbTray lets the system report changes in the conversation folders of Claude Code, Codex and Antigravity. From the new lines of the Claude Code and Codex logs it takes the same as for the usage, and whether a question was asked, answered or stopped. This stays in memory only. Files of Antigravity are not opened.
+- Notifications show what a module knows already: the name of a service or a project folder, a percentage, a time, the name of a timer. They are kept in memory until they have been shown, and nothing is stored or logged. They need no permission, because NimbTray draws them itself. Notifications of other applications are not read.
 - Clipboard history is off until enabled. It is stored locally in a file only the current user can read. It is not encrypted, and the settings page says so.
 - Entries marked as concealed or transient by password managers are never stored. Apps can be excluded in the settings file. An app is recognised by being in front at the moment of copying.
 - Clipboard history has limits by count, size and age, plus a "clear all" button. Pinned entries stay until they are deleted.
@@ -19,6 +20,7 @@ These are design rules for every module.
 - The data folder and the files in it can be read only by the current user. Windows gives this access to the folders of a user by itself.
 - The shelf opens only `http` and `https` addresses. Any other address is kept as text with its full form visible, because opening it could start a program or change a setting. A press copies it.
 - Logs contain no clipboard text, file names, window titles, track names or account details.
+- With the Accessibility permission NimbTray receives only media keys, the fact that a mouse button was pressed, and a few rare events of the system. It does not ask for ordinary keys, so it cannot see what is typed.
 - Permissions are requested when a feature is first used, with a plain explanation. Refusing one disables only that feature.
 
 ## Why macOS may ask
@@ -26,7 +28,6 @@ These are design rules for every module.
 | Permission | Used by |
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on |
-| Accessibility | Window layouts, paste as plain text |
+| Accessibility | Hiding the display of the system for the volume and the brightness. Later window layouts and paste as plain text |
 | Screen Recording | Screenshots |
 | System Audio Recording | Per-app volume. Audio is processed in memory and never saved |
-| Notifications | Timer |

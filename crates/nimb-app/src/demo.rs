@@ -1,5 +1,7 @@
 //! Sample data for screenshots and layout checks.
 
+use std::rc::Rc;
+
 use nimb_limits::{
     Service,
     usage::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work},
@@ -11,7 +13,10 @@ use nimb_ui::{
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 
-use crate::usage;
+use crate::{
+    notices::{Button, Notice, Source},
+    usage,
+};
 
 pub fn fill(panel: &Panel, rest: &Rest) {
     let media = panel.global::<Media>();
@@ -50,6 +55,24 @@ pub fn fill(panel: &Panel, rest: &Rest) {
     fill_pages(panel);
 }
 
+/// What a notification of this source looks like.
+pub fn notice(source: Source) -> Notice {
+    let empty = Notice::new(source);
+    let more = |minutes| Button { label: String::new(), minutes, run: Rc::new(|| {}) };
+    match source {
+        Source::AiFinished => Notice { text: "garden-planner".into(), minutes: Some(12), ..empty },
+        Source::LimitAlmostUsed => Notice { share: Some(0.92), minutes: Some(100), ..empty },
+        Source::LimitReset => Notice { share: Some(1.0), ..empty },
+        Source::Timer => {
+            Notice { text: "Pasta".into(), minutes: Some(10), buttons: vec![more(5)], ..empty }
+        }
+        Source::KeepAwakeEnded => Notice { buttons: vec![more(60)], ..empty },
+        Source::BatteryLow => Notice { share: Some(0.1), minutes: Some(24), ..empty },
+        Source::BatteryFull => Notice { share: Some(1.0), ..empty },
+        Source::App => empty,
+    }
+}
+
 /// One hour that began a while ago. The buttons work, but nothing keeps the computer awake.
 fn fill_awake(panel: &Panel, rest: &Rest) {
     let page = panel.global::<Awake>();
@@ -82,12 +105,11 @@ fn fill_countdown(panel: &Panel) {
         if let Some(panel) = panel.upgrade() {
             let page = panel.global::<Countdown>();
             page.set_phase(phase);
-            page.set_left(left);
+            page.set_seconds(left);
+            page.set_share(0.74);
         }
     };
     show(CountdownPhase::Running, 18 * 60 + 24);
-    let start = show.clone();
-    page.on_start(move |minutes| start(CountdownPhase::Running, minutes * 60));
     page.on_stop(move || show(CountdownPhase::Idle, 0));
 }
 

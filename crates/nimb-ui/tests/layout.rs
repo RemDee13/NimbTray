@@ -13,10 +13,11 @@ use std::{
 
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
-    Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownPhase, GaugeKind, ItemKind,
-    LimitWindow, Limits, LimitsProblem, Media, Notes, Options, PageKind, Panel, Pressure, Readouts,
-    ServiceBrief, ServiceCard, ServiceKind, Settings, Shelf, ShelfItem, StyleKind, System, Theme,
-    ThemeKind, Usage, UsageBar, UsageDay, UsagePart, UsageWork,
+    Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
+    CountdownPhase, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, Notes, Options,
+    PageKind, Panel, Pressure, Readouts, ServiceBrief, ServiceCard, ServiceKind, Settings, Shelf,
+    ShelfItem, StyleKind, System, Theme, ThemeKind, Usage, UsageBar, UsageDay, UsagePart,
+    UsageWork,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -113,14 +114,25 @@ fn fill(panel: &Panel, content: Content, language: &str) {
         GaugeKind::Line => CountdownPhase::Finished,
         GaugeKind::Rings => CountdownPhase::Paused,
     });
-    countdown.set_left(8 * 60 * 60);
-    countdown.set_length(if full { 480 } else { 25 });
+    countdown.set_seconds(3 * 60 * 60);
+    // The longest title that runs, and every mode at rest.
+    countdown.set_mode(match panel.global::<Limits>().get_gauge() {
+        GaugeKind::Divisions if !full => CountdownMode::Stopwatch,
+        GaugeKind::Rings if !full => CountdownMode::Timer,
+        _ => CountdownMode::Pomodoro,
+    });
+    countdown.set_part(CountdownPart::LongBreak);
+    countdown.set_length(if full { 180 } else { 25 });
+    countdown.set_share(0.7);
+    countdown.set_sessions(20);
+    countdown.set_long_break(180);
 }
 
-const PAGES: [(PageKind, &str); 6] = [
+const PAGES: [(PageKind, &str); 7] = [
     (PageKind::Home, "home"),
     (PageKind::Limits, "limits"),
     (PageKind::System, "system"),
+    (PageKind::Timer, "timer"),
     (PageKind::Clipboard, "clipboard"),
     (PageKind::Shelf, "shelf"),
     (PageKind::Notes, "notes"),
@@ -450,8 +462,8 @@ fn three_limits_fit_on_a_card() {
                 &Path::new(&folder).join(format!("three-limits-{gauge:?}-{language}.bmp")),
             );
         }
-        // The panel ends with a margin of 16. A text that is cut would leave its colour above it.
-        let line = height - ((16.0 + 2.0) * SCALE) as usize;
+        // A margin of 14 is above the tabs. A text that is cut would leave its colour above it.
+        let line = height - ((panel.get_tabs_height() + 14.0 + 2.0) * SCALE) as usize;
         let row = &pixels[line * width..][(28.0 * SCALE) as usize..(612.0 * SCALE) as usize];
         assert!(row.iter().all(|p| *p == row[0]), "{language}, {gauge:?}: the last limit is cut");
     }
@@ -480,7 +492,7 @@ fn the_whole_usage_fits() {
                 let gauge = if rings { GaugeKind::Rings } else { GaugeKind::Divisions };
                 panel.global::<Limits>().set_gauge(gauge);
                 let case = format!("usage-{width}-{content:?}-{language}");
-                let page = (PageKind::Limits, page_end(width, columns));
+                let page = (PageKind::Limits, page_end(width, columns, PageKind::Limits));
                 scroll_through(&panel, &window, (width, columns), page, &[], &case, &mut problems);
             }
         }
@@ -511,7 +523,7 @@ fn the_whole_system_page_fits() {
                 fill(&panel, content, language);
                 fill_system(&panel, content, cores);
                 // Columns are 28 apart, and nothing may reach into that room.
-                let end = page_end(width, columns);
+                let end = page_end(width, columns, PageKind::System);
                 let inner = end - 13.0 - 16.0;
                 let parts = match end - 16.0 {
                     wide if wide >= 840.0 => 3,
@@ -562,10 +574,10 @@ fn small_numbers_keep_a_decimal() {
     }
 }
 
-/// Where a page ends when there is one tab besides the home page. In three columns the tabs are
-/// to the right.
-fn page_end(width: f32, columns: i32) -> f32 {
-    width - 16.0 - if columns == 3 { 62.0 + 28.0 } else { 0.0 }
+/// Where a page ends. In three columns the buttons are to the right, and the limits have two.
+fn page_end(width: f32, columns: i32, page: PageKind) -> f32 {
+    let buttons = if page == PageKind::Limits { 64.0 } else { 32.0 };
+    width - 16.0 - if columns == 3 { buttons + 28.0 } else { 0.0 }
 }
 
 /// Goes down to the end of a page and looks at places that have to stay empty: the margin
@@ -588,7 +600,8 @@ fn scroll_through(
     panel.set_page(page);
     nimb_ui::settle(panel.window());
     resize(window, width, panel.get_content_height());
-    let top = panel.get_content_height() - 16.0 - 264.0;
+    // Under the row with the readings, which three columns do not have.
+    let top = if columns == 3 { 16.0 } else { 64.0 };
     let mut last = Vec::new();
     for step in 0..12 {
         let (stride, _, pixels) = draw(window);
@@ -661,7 +674,7 @@ fn check_panel(
     let (shown, contents) = if gauge == GaugeKind::Divisions {
         (&PAGES[..], &[Content::Full, Content::Sparse, Content::Empty][..])
     } else {
-        (&PAGES[..2], &[Content::Full, Content::Sparse][..])
+        (&PAGES[..4], &[Content::Full, Content::Sparse][..])
     };
     let cases = languages.iter().flat_map(|l| contents.iter().map(move |c| (*l, *c)));
     for (language, content) in cases {
@@ -710,6 +723,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     // The longest form of the pages: the history is on, but not allowed.
     options.set_clipboard(true);
     options.set_clipboard_allowed(false);
+    options.set_keys_available(true);
+    options.set_keys_allowed(false);
     settings.set_title_bar(28.0);
     options.set_history_length(500);
     // The island page has one more line when another style is on.
@@ -718,10 +733,10 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     options.set_island_spot(3);
     options.set_tray_available(true);
     settings.global::<AwakeOptions>().set_battery(true);
-    let (width, height) = (640.0, 544.0);
+    let (width, height) = (640.0, 576.0);
     for language in LANGUAGES {
         slint::select_bundled_translation(language).unwrap();
-        for page in 0..10 {
+        for page in 0..11 {
             settings.set_page(page);
             resize(&window, width, height);
             nimb_ui::settle(settings.window());

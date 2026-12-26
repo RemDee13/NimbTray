@@ -14,7 +14,7 @@ use slint::{
     },
 };
 
-use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
+use crate::{Backdrop, BackdropKind, DragItem, Drops, Event, KeyPress, Permission};
 
 const OPENER: &str = if cfg!(windows) { "explorer" } else { "xdg-open" };
 
@@ -23,6 +23,23 @@ pub const TITLE_BAR: f64 = 0.0;
 
 /// Presses outside are visible only as a loss of the keyboard.
 pub const SEES_PRESSES: bool = false;
+
+/// Not done yet, so the display of the system stays.
+pub const TAKES_KEYS: bool = false;
+
+pub struct LevelKeys;
+
+impl LevelKeys {
+    pub fn new(_on_press: Box<dyn Fn(KeyPress) -> bool>) -> Option<Self> {
+        None
+    }
+}
+
+pub fn keys_allowed() -> bool {
+    true
+}
+
+pub fn request_keys() {}
 
 /// Windows are ordinary ones here unless the interface asks for no frame.
 pub fn create_standard_window<T>(
@@ -170,4 +187,99 @@ pub fn on_display_change(_callback: impl Fn() + 'static) {}
 
 pub fn reduce_motion() -> bool {
     false
+}
+
+/// The interface has to fade its own picture.
+pub const FADES_WINDOWS: bool = false;
+
+pub fn set_opacity(_window: &slint::Window, _opacity: f64) {}
+
+pub fn set_drops(_window: &slint::Window, _drops: Option<Drops>) {}
+
+/// Windows shown later are in front here.
+pub fn set_in_front(_window: &slint::Window, _front: bool) {}
+
+/// Keeps the keyboard with the user's application when the banner is pressed. Call it after the
+/// window was shown, because it does not exist earlier.
+pub fn prepare_banner(window: &slint::Window) {
+    #[cfg(windows)]
+    window.with_winit_window(banner::keep_inactive);
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
+pub fn play_sound() {
+    #[cfg(windows)]
+    banner::play_sound();
+}
+
+/// Whether an application is in full screen or the user gives a presentation. Do not disturb is
+/// not included, because this interface does not report it.
+pub fn is_quiet() -> bool {
+    #[cfg(windows)]
+    return banner::is_quiet();
+    #[cfg(not(windows))]
+    false
+}
+
+/// Watches while it lives.
+pub struct QuietWatch(#[allow(dead_code, reason = "stops when it is dropped")] slint::Timer);
+
+/// Calls back whenever [`is_quiet`] may have changed. Windows sends no event for that, so this
+/// asks again from time to time. Use it only while something waits.
+pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
+    let timer = slint::Timer::default();
+    timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(10), callback);
+    QuietWatch(timer)
+}
+
+/// Four functions do not justify another crate.
+#[cfg(windows)]
+mod banner {
+    use slint::winit_030::winit::{
+        raw_window_handle::{HasWindowHandle, RawWindowHandle},
+        window::Window,
+    };
+
+    const GWL_EXSTYLE: i32 = -20;
+    const WS_EX_NOACTIVATE: isize = 0x0800_0000;
+    const MB_ICONINFORMATION: u32 = 0x40;
+    /// Locked, an application in full screen, a game in full screen, a presentation.
+    const QUIET: std::ops::RangeInclusive<i32> = 1..=4;
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetWindowLongPtrW(window: isize, index: i32) -> isize;
+        fn SetWindowLongPtrW(window: isize, index: i32, value: isize) -> isize;
+        fn MessageBeep(kind: u32) -> i32;
+    }
+
+    #[link(name = "shell32")]
+    unsafe extern "system" {
+        fn SHQueryUserNotificationState(state: *mut i32) -> i32;
+    }
+
+    pub fn keep_inactive(window: &Window) {
+        let Ok(handle) = window.window_handle() else { return };
+        if let RawWindowHandle::Win32(handle) = handle.as_raw() {
+            let window = handle.hwnd.get();
+            // SAFETY: the handle belongs to a living window of this thread.
+            unsafe {
+                let style = GetWindowLongPtrW(window, GWL_EXSTYLE);
+                SetWindowLongPtrW(window, GWL_EXSTYLE, style | WS_EX_NOACTIVATE);
+            }
+        }
+    }
+
+    pub fn play_sound() {
+        // SAFETY: the function has no requirements. Without sound nothing is lost.
+        unsafe { MessageBeep(MB_ICONINFORMATION) };
+    }
+
+    pub fn is_quiet() -> bool {
+        let mut state = 0;
+        // SAFETY: the result is written to a local variable.
+        let status = unsafe { SHQueryUserNotificationState(&raw mut state) };
+        status >= 0 && QUIET.contains(&state)
+    }
 }

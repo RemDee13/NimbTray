@@ -2,6 +2,28 @@
 
 Newest first.
 
+## 2026-12-26: The volume and brightness keys belong to the island
+
+- **Decision:** on macOS NimbTray takes these keys with an event tap and changes the level itself. The system never sees the key, so it does not draw its own display above the island.
+- **Permission:** Accessibility, given by hand with one button in the settings. Without it everything works as before, with two displays. The tap asks for system-defined events only, so ordinary keys never reach the app.
+- **Considered and refused:** stopping the process of the system that draws the display. It changes with every macOS version and leaves the system without a part of itself.
+- **Left to the system:** full screen, outputs without a volume of their own, the keys for the keyboard light, and Option alone, which opens the system settings.
+
+## 2026-12-26: Pages are switched at the lower edge
+
+- **Decision:** a row of equal buttons at the lower edge, and the readings alone at the top. All pages are as high as Home, so the row does not move when the page changes.
+- **Tried before:** the same signs at the top beside the readings, where they were crowded. Buttons drawn like the keys of a piano were too much.
+
+## 2026-12-26: Notifications of our own, as a small drop of glass
+
+- **Decision:** NimbTray draws its notifications itself. A drop of system glass leaves the island, opens into a banner 310 to 360 points wide and 50 high, and flows back.
+- **Tried before:** a black banner that was a part of the island, with the words around the camera, and glass banners of 440 by 88, 372 by 74 and about 230 by 48 points. The large ones covered too much of a small laptop display, the last one was hard to read. Wide and low won.
+- **Reason for our own:** the notifications of the system need a permission, look the same for every application, and appear in the corner. Ours need none.
+- **How:** a movement is a pure function of time in `nimb-core`. The clock of the interface drives it, and it stops with the banner. The flowing glass is the public `NSGlassEffectContainerView`. Before macOS 26 there is a blurred shape without the flow.
+- **Queue:** at most one notice of each source, so nobody has to click away a pile.
+- **Quiet:** full screen, mirroring, sleep and lock are visible without a permission. A Focus and a shared screen are not, so they are not respected yet.
+- **Other applications:** their notifications are not shown. macOS has no interface for reading them. The ways around that need a strong permission, and they are a separate decision.
+
 ## 2026-12-26: Protection of the repository
 
 - **Decision:** GitHub refuses to delete or overwrite `main`, and to move or delete a tag that starts with `v`. Nobody is exempt, the owner included. Published releases cannot be changed. Checks of pull requests from outside start only after an approval. Workflow steps must be pinned to a full commit. Alerts for vulnerable dependencies are on.
@@ -9,7 +31,7 @@ Newest first.
 
 ## 2026-12-26: Levels in the island, sound without a track, an icon in the bar
 
-- **Levels:** the island shows the volume and the brightness while they are changed, in the style of the limit gauges, so there is one way to draw an amount. Keys move the brightness by a sixteenth at once and the light sensor creeps, which is how they are told apart. Hiding the display of the system would need the Accessibility permission to take over the keys, so it stays.
+- **Levels:** the island shows the volume and the brightness while they are changed, in the style of the limit gauges, so there is one way to draw an amount. Keys move the brightness by a sixteenth at once and the light sensor creeps, which is how they are told apart. Hiding the display of the system needs a permission, see the entry about the keys above.
 - **Sound without a track:** many applications play sound and never say what. Core Audio tells which process does, so the user sees at least the application. Services of the system are left out, because they answer to every sound.
 - **Icon:** a halo above the island, because a nimb is a halo. It is drawn in code from three shapes, white or black after the colour of the bar. The bar entry is the one that comes with Slint, on macOS and Windows only. It adds no library there. On Linux it would bring `ksni` and an executor for it, so that waits for a decision.
 
@@ -43,12 +65,14 @@ Newest first.
 - **History that is off:** its age limit is applied once at every start, without a timer. Entries can therefore get older than the limit while NimbTray keeps running with the history off. Switching it off deletes nothing by itself, because it may be switched on again and deleting cannot be undone. A button to delete appears instead.
 - **Access:** the data folder gets the mode 0700 at every start, and settings, the lock and temporary files get 0600. The file helpers moved from `nimb-clipboard` to `nimb-core`, because the settings need them too.
 
-## 2026-12-26: The timer is one line and one alarm
+## 2026-12-26: Timer, pomodoro and stopwatch share one page and one alarm
 
-- **Decision:** one countdown, without a stopwatch, focus sessions or a list of timers. Four lengths start with one press, and a length of one's own is always visible beside them, in steps of a minute. It has no text field and no second mode.
-- **End:** a moment of the wall clock and the same alarm of the system as for Keep awake. Nothing ticks while the panel is closed. The digits are refreshed only while the home page is in front.
+- **Decision:** a page of its own with everything, and a short row on Home. The row alone was not enough: nobody looks for the breaks of a pomodoro in the settings, and three signs without names have to be learned. One of the three modes runs at a time, and they give way to what runs, because nobody switches then. Several timers, laps and tenths of a second are left out.
+- **A scale instead of buttons:** the first version had four fixed lengths and a field with plus and minus. A scale of minutes that moves under a mark does the work of both in the same line. A length on it is one press or one movement away, and the last one is already chosen.
+- **Pomodoro:** its parts follow each other without a press. The length of a session is on the scale, the breaks and the number of sessions are fields below it.
+- **End:** a moment of the wall clock and the same alarm of the system as for Keep awake. Nothing ticks while the panel is closed, not even for the stopwatch. The digits are refreshed only while Home or the page of the timer is in front.
 - **Finished:** the row says so until it was on the screen once, or for 10 minutes. A computer that slept past the end counts them from waking up, so nobody misses it.
-- **Sound:** an alert sound through the audio services of macOS and the user's sound scheme on Windows. The system plays it, at the volume and on the device for alerts, so our process keeps no audio thread and needs no sound file or dependency.
+- **Sound:** an alert sound through the audio services of macOS and the user's sound scheme on Windows. The system plays it, at the volume and on the device for alerts, so our process keeps no audio thread and needs no sound file or dependency. It is short, so at the end it comes again until somebody looks, for 5 minutes at most.
 - **Place:** below Keep awake, because both are about time and have the same shape. A wide sheet from 1420 points puts Keep awake, the timer and the limits side by side. A narrower one has the timer under Keep awake.
 
 ## 2026-12-26: Every corner is round

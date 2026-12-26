@@ -22,15 +22,16 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Limits | One column per AI service: gauges, reset time, pace, age of the reading. Below, what Claude Code and Codex used |
 | Sound | Output device, per-app levels |
 | System | CPU, memory, disk, network, temperatures where available, speed test |
+| Timer | Timer, pomodoro, stopwatch |
 | Clipboard | Search, pinned, recent |
 | Shelf | Files, links and text dropped in |
 | Notes | Tabs, autosave |
 | Search | Apps, calculator, commands |
 | Tools | Window layouts, screenshot |
 
-Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Modules, AI limits, Keep awake, Timer, Island, Clipboard, Permissions, About. Planned: Hotkeys.
+Settings open in a normal window from the gear in the panel. Working now: General, Appearance, Island, Notifications, Modules, AI limits, Keep awake, Timer, Clipboard, Permissions, About. Planned: Hotkeys.
 
-Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf and Notes. Tabs at the top switch between them. The other pages are planned.
+Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf and Notes. A row of equal buttons at the lower edge switches between them. Every page is as high as Home, so the buttons stay where they are. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
 
@@ -47,6 +48,7 @@ Texts are short: a name, a number, a few words, one button. Explanations belong 
 - One orange accent, only for what runs right now and for a limit that runs out early.
 - No boxes around content, no badges, no colour without a meaning.
 - Around a camera cutout the island is pure black, so the hardware blends in.
+- Notifications are clearer glass than the panel, with a light edge. They are about as wide as the island and never larger.
 - System font on each OS. Tabular digits for changing numbers.
 - Motion is 200 ms for small things and 320 ms for the opening panel, and can be interrupted. The panel grows out of the island. Reduced-motion settings switch it off.
 

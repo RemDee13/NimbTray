@@ -36,8 +36,8 @@ use slint::{
     },
 };
 
-use super::{backdrop::NativeBackdrop, drag, target_screen, view::SurfaceView};
-use crate::{Backdrop, DragItem, Event};
+use super::{backdrop::NativeBackdrop, drag, drops::NativeDrops, target_screen, view::SurfaceView};
+use crate::{Backdrop, DragItem, Drops, Event};
 
 thread_local! {
     static WINDOWS: RefCell<Vec<Weak<PanelWindow>>> = const { RefCell::new(Vec::new()) };
@@ -123,6 +123,7 @@ pub(super) struct PanelWindow {
     surface: Retained<SurfaceView>,
     link: Retained<CADisplayLink>,
     backdrop: RefCell<Option<NativeBackdrop>>,
+    drops: RefCell<Option<NativeDrops>>,
     pixels: RefCell<Vec<Pixel>>,
     size: Cell<PhysicalSize>,
     dirty: Cell<bool>,
@@ -221,6 +222,7 @@ impl PanelWindow {
                 surface,
                 link,
                 backdrop: RefCell::default(),
+                drops: RefCell::default(),
                 pixels: RefCell::default(),
                 size: Cell::default(),
                 dirty: Cell::new(true),
@@ -306,6 +308,41 @@ impl PanelWindow {
         self.kind == Kind::Panel
     }
 
+    pub(super) fn set_opacity(&self, opacity: f64) {
+        self.panel.setAlphaValue(opacity);
+    }
+
+    pub(super) fn set_in_front(&self, front: bool) {
+        self.panel.setLevel(NSStatusWindowLevel + if front { 1 } else { 0 });
+    }
+
+    pub(super) fn set_drops(&self, drops: Option<Drops>) {
+        let mut current = self.drops.borrow_mut();
+        let Some(drops) = drops else {
+            if let Some(native) = current.take() {
+                native.remove();
+            }
+            return;
+        };
+        self.set_dark(drops.dark);
+        if current.is_none() {
+            *current = NativeDrops::new(self.panel.mtm(), &self.container, &self.surface);
+        }
+        if let Some(native) = current.as_ref() {
+            native.update(self.container.bounds(), &drops);
+        }
+    }
+
+    fn set_dark(&self, dark: bool) {
+        // SAFETY: both constants are set by AppKit before any code runs.
+        let name = unsafe { if dark { NSAppearanceNameDarkAqua } else { NSAppearanceNameAqua } };
+        self.panel.setAppearance(NSAppearance::appearanceNamed(name).as_deref());
+    }
+
+    pub(super) fn add_behavior(&self, behavior: NSWindowCollectionBehavior) {
+        self.panel.setCollectionBehavior(self.panel.collectionBehavior() | behavior);
+    }
+
     pub(super) fn take_keyboard(&self) {
         self.panel.makeKeyWindow();
     }
@@ -384,10 +421,7 @@ impl PanelWindow {
             }
             return;
         };
-        // SAFETY: both constants are set by AppKit before any code runs.
-        let name =
-            unsafe { if backdrop.dark { NSAppearanceNameDarkAqua } else { NSAppearanceNameAqua } };
-        self.panel.setAppearance(NSAppearance::appearanceNamed(name).as_deref());
+        self.set_dark(backdrop.dark);
         if current.is_none() {
             *current = NativeBackdrop::new(self.panel.mtm(), &self.container, &self.surface);
         }

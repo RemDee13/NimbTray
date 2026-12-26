@@ -63,7 +63,8 @@ export component PressScope inherits FocusScope {
         }
         reject
     }
-    TouchArea { clicked => { root.pressed(); } }
+    out property <bool> hovered: touch.has-hover;
+    touch := TouchArea { clicked => { root.pressed(); } }
 }
 
 export component IconButton inherits Rectangle {
@@ -167,6 +168,53 @@ export component Line inherits TextInput {
     }
 }
 
+// A number that is typed. Everything that is not in range is ignored and gone with the cursor.
+export component NumberField inherits Rectangle {
+    in property <string> label;
+    in property <int> value;
+    in property <int> minimum: 1;
+    in property <int> maximum;
+    callback picked(int);
+    width: 52px;
+    height: 28px;
+    border-radius: 8px;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    clip: true;
+    changed value => {
+        if (field.text.to-float() != root.value) {
+            field.text = root.value;
+        }
+    }
+    field := Line {
+        x: 6px;
+        width: root.width - 12px;
+        height: 100%;
+        text: "";
+        input-type: InputType.number;
+        font-weight: 600;
+        horizontal-alignment: center;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        init => { self.text = root.value; }
+        // On every key, because the window can be closed right after the last one.
+        edited => {
+            if (self.text.to-float() >= root.minimum && self.text.to-float() <= root.maximum && self.text.to-float() != root.value) {
+                root.picked(self.text.to-float());
+            }
+        }
+        accepted => { self.clear-focus(); }
+        changed has-focus => {
+            if (self.has-focus) {
+                self.select-all();
+            } else {
+                self.text = root.value;
+            }
+        }
+    }
+}
+
 component LevelFace inherits HorizontalLayout {
     in property <string> icon;
     in property <string> label;
@@ -265,7 +313,7 @@ export component Level inherits Rectangle {
 export component Reading inherits HorizontalLayout {
     in property <string> value;
     in property <string> label;
-    // For the row that is shared with the page tabs.
+    // For the lines of the system page.
     in property <bool> small;
     in property <color> tone: Theme.text;
     spacing: root.small ? 6px : 8px;

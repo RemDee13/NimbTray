@@ -675,3 +675,117 @@ msgstr "Значок в строке меню"
 
 msgid "Icon in the notification area"
 msgstr "Значок в области уведомлений"
+
+msgid "Pomodoro"
+msgstr "Помодоро"
+
+msgid "Stopwatch"
+msgstr "Секундомер"
+
+msgid "Focus {}/{}"
+msgstr "Фокус {}/{}"
+
+msgid "Break"
+msgstr "Перерыв"
+
+msgid "Long break"
+msgstr "Длинный перерыв"
+
+msgid "Focus sessions"
+msgstr "Сессий фокуса"
+
+msgid "min"
+msgstr "мин"
+
+msgid "Focus"
+msgstr "Фокус"
+
+msgid "{} is done"
+msgstr "{}: готово"
+
+msgid "{} limit is almost used"
+msgstr "Лимит {} на исходе"
+
+msgid "{} limit is used up"
+msgstr "Лимит {} исчерпан"
+
+msgid "{} limit is full again"
+msgstr "Лимит {} обновился"
+
+msgid "Keep awake is off"
+msgstr "«Не засыпать» выключено"
+
+msgid "Battery is low"
+msgstr "Низкий заряд"
+
+msgid "Battery is full"
+msgstr "Батарея заряжена"
+
+msgid "Notifications"
+msgstr "Уведомления"
+
+msgid "{} left"
+msgstr "Осталось {}"
+
+msgid "This is how they look"
+msgstr "Вот так они выглядят"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Full"
+msgstr "Полный"
+
+msgid "Minimal"
+msgstr "Минимальный"
+
+msgid "Under the island"
+msgstr "Под островком"
+
+msgid "Middle of the screen"
+msgstr "Посреди экрана"
+
+msgid "Animation"
+msgstr "Анимация"
+
+msgid "From the island"
+msgstr "Из островка"
+
+msgid "Drop"
+msgstr "Падение"
+
+msgid "Fade"
+msgstr "Проявление"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Stays"
+msgstr "Держится"
+
+msgid "{} s"
+msgstr "{} с"
+
+msgid "Until pressed"
+msgstr "До нажатия"
+
+msgid "Sound"
+msgstr "Звук"
+
+msgid "Preview"
+msgstr "Показать"
+
+msgid "AI is done"
+msgstr "ИИ закончил"
+
+msgid "AI limit almost used"
+msgstr "Лимит ИИ на исходе"
+
+msgid "AI limit full again"
+msgstr "Лимит ИИ обновился"
+
+msgid "Hide the display of the system"
+msgstr "Скрывать индикатор системы"
+
+msgid "Accessibility. Hides the display of the system."
+msgstr "Универсальный доступ. Скрывает индикатор системы."

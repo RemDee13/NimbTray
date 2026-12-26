@@ -9,26 +9,36 @@ use std::{
     path::PathBuf,
     rc::{Rc, Weak},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use nimb_clipboard::Board;
 use nimb_controls::{
-    audio::{self, AudioControl, Change, Level, Source, SourceMonitor},
+    audio::{self, AudioControl, Change, Level, Source as SoundSource, SourceMonitor},
     battery::{self, PowerMonitor, Status},
     brightness::Brightness,
 };
-use nimb_core::settings::Settings;
+use nimb_core::{layout::ShellStyle, settings::Settings};
 use nimb_media::{Command, MediaService, MediaState};
+use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
-    Clips as ClipsPage, Controls, Island as IslandPage, LevelKind, Media, PageKind, Panel,
-    Readouts, Rest,
+    Clips as ClipsPage, Controls, Countdown as CountdownPage, Island as IslandPage, LevelKind,
+    Limits as LimitsPage, Media, PageKind, Panel, Readouts, Rest,
 };
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
 use crate::{
-    awake::Awake, clips::Clips, countdown::Countdown, island::Island, limits::Limits, notes::Notes,
-    readings::Readings, shelf::Shelf, usage::Usage,
+    alerts::Alerts,
+    awake::Awake,
+    clips::Clips,
+    countdown::{Countdown, Part, State},
+    island::Island,
+    limits::Limits,
+    notes::Notes,
+    notices::{Action, Button, Notice, Notices, Source},
+    readings::Readings,
+    shelf::Shelf,
+    usage::Usage,
 };
 
 /// Processor use needs two samples, so the second one comes soon after opening.
@@ -45,6 +55,8 @@ const NEW_OUTPUT: Duration = Duration::from_millis(500);
 /// A key moves the brightness by a sixteenth at once. The light sensor needs longer for less.
 const JUMP: f32 = 0.03;
 const JUMP_TIME: Duration = Duration::from_millis(300);
+/// Offered when the time of a timer is up.
+const MORE_MINUTES: u32 = 5;
 
 type Picture = SharedPixelBuffer<Rgba8Pixel>;
 
@@ -68,17 +80,21 @@ pub struct Modules {
     media: RefCell<Option<MediaService>>,
     playback: Arc<Mutex<Playback>>,
     sources: RefCell<Option<SourceMonitor>>,
-    playing: Arc<Mutex<Vec<Source>>>,
+    playing: Arc<Mutex<Vec<SoundSource>>>,
     sound: RefCell<Option<Sound>>,
     /// Runs while an application has yet to prove that its sound lasts.
     lasting: Timer,
     audio: RefCell<Option<AudioControl>>,
+    keys: RefCell<Option<LevelKeys>>,
+    /// The island shows the levels, and nobody else should.
+    wants_keys: Cell<bool>,
     brightness: RefCell<Option<Brightness>>,
     power: RefCell<Option<PowerMonitor>>,
     readings: Readings,
     open: Cell<bool>,
     ticks: Cell<u32>,
     refresh: Timer,
+    alerts: Rc<Alerts>,
     limits: Rc<Limits>,
     usage: Rc<Usage>,
     pub clips: Rc<Clips>,
@@ -105,12 +121,15 @@ impl Modules {
             sound: RefCell::default(),
             lasting: Timer::default(),
             audio: RefCell::default(),
+            keys: RefCell::default(),
+            wants_keys: Cell::default(),
             brightness: RefCell::default(),
             power: RefCell::default(),
             readings: Readings::new(panel),
             open: Cell::new(false),
             ticks: Cell::new(0),
             refresh: Timer::default(),
+            alerts: Alerts::new(panel, limits.clone()),
             limits,
             usage: Usage::new(panel, folder.clone()),
             clips: Clips::new(panel, folder.clone(), board.clone()),
@@ -124,6 +143,19 @@ impl Modules {
     }
 
     fn connect(self: &Rc<Self>, panel: &Panel) {
+        let alerts = Rc::downgrade(&self.alerts);
+        self.island.on_finished(move |answers| {
+            if let Some(alerts) = alerts.upgrade() {
+                alerts.finished(answers);
+            }
+        });
+        let weak = Rc::downgrade(self);
+        panel.global::<LimitsPage>().on_updated(move || {
+            if let Some(this) = weak.upgrade() {
+                this.island.limits_changed();
+                this.alerts.limits_changed();
+            }
+        });
         let media = panel.global::<Media>();
         let send = |command| {
             let weak = Rc::downgrade(self);
@@ -175,6 +207,80 @@ impl Modules {
         });
     }
 
+    /// Tells the user what happens in the modules while the panel is closed.
+    pub fn connect_notices(&self, notices: &Rc<Notices>) {
+        self.alerts.connect(notices);
+        self.connect_timer(notices);
+        let (awake, notices) = (Rc::downgrade(&self.awake), Rc::downgrade(notices));
+        self.awake.on_end(move |low| {
+            let Some(notices) = notices.upgrade() else { return };
+            let awake = awake.clone();
+            let more = move || {
+                if let Some(awake) = awake.upgrade() {
+                    awake.one_more_hour();
+                }
+            };
+            let more = Button { label: String::new(), minutes: 60, run: Rc::new(more) };
+            notices.show(Notice {
+                share: (low > 0).then_some(low as f32 / 100.0),
+                // The battery would end it again at once.
+                buttons: if low > 0 { Vec::new() } else { vec![more] },
+                ..Notice::new(Source::KeepAwakeEnded)
+            });
+        });
+    }
+
+    fn connect_timer(&self, notices: &Rc<Notices>) {
+        let weak = Rc::downgrade(notices);
+        self.countdown.on_change(move |state| {
+            // It was seen, or something else runs by now.
+            if let Some(notices) = weak.upgrade()
+                && !matches!(state, State::Finished { .. })
+            {
+                notices.withdraw(Source::Timer);
+            }
+        });
+        let (panel, weak) = (self.panel.clone(), Rc::downgrade(notices));
+        let countdown = Rc::downgrade(&self.countdown);
+        self.countdown.on_end(move |part| {
+            let (Some(notices), Some(panel)) = (weak.upgrade(), panel.upgrade()) else { return };
+            let run = |action: fn(&Rc<Countdown>)| -> Action {
+                let countdown = countdown.clone();
+                Rc::new(move || {
+                    if let Some(countdown) = countdown.upgrade() {
+                        action(&countdown);
+                    }
+                })
+            };
+            let Some(state) = countdown.upgrade().map(|countdown| countdown.state()) else {
+                return;
+            };
+            notices.show(if let State::Running { end, .. } = state {
+                // A pomodoro goes on by itself, so the next part is the news.
+                let left = end.duration_since(SystemTime::now()).unwrap_or_default();
+                Notice {
+                    title: panel.global::<CountdownPage>().invoke_title().into(),
+                    minutes: left.as_secs().div_ceil(60).try_into().ok(),
+                    ..Notice::new(Source::Timer)
+                }
+            } else {
+                let more = Button {
+                    label: String::new(),
+                    minutes: MORE_MINUTES,
+                    run: run(|countdown| countdown.again(MORE_MINUTES)),
+                };
+                Notice {
+                    action: Some(run(Countdown::stop)),
+                    dismissed: Some(run(Countdown::stop)),
+                    // It rings until somebody looks, and this is where it can be silenced.
+                    lasting: true,
+                    buttons: if part == Part::Timer { vec![more] } else { Vec::new() },
+                    ..Notice::new(Source::Timer)
+                }
+            });
+        });
+    }
+
     /// Starts what is switched on and drops the rest.
     pub fn apply(self: &Rc<Self>, settings: &Settings) {
         let Some(panel) = self.panel.upgrade() else { return };
@@ -191,6 +297,7 @@ impl Modules {
             PageKind::Home => false,
             PageKind::Limits => !enabled.limits,
             PageKind::System => !enabled.system,
+            PageKind::Timer => !enabled.timer,
             PageKind::Clipboard => !enabled.clipboard,
             PageKind::Shelf => !enabled.shelf,
             PageKind::Notes => !enabled.notes,
@@ -218,10 +325,73 @@ impl Modules {
         }
         self.readings.apply(enabled.system);
         self.follow_clock();
+        let island = &settings.island;
+        let shown = settings.style == ShellStyle::Island && island.levels && enabled.controls;
+        self.wants_keys.set(shown && island.hide_system_levels);
+        self.follow_keys();
+    }
+
+    /// Call it again when the permission may have been given.
+    pub fn follow_keys(self: &Rc<Self>) {
+        if !self.wants_keys.get() {
+            self.keys.take();
+        } else if self.keys.borrow().is_none() {
+            let weak = Rc::downgrade(self);
+            let keys = LevelKeys::new(move |press| {
+                weak.upgrade().is_some_and(|this| this.change_level(press))
+            });
+            self.keys.replace(keys);
+        }
+    }
+
+    /// Does what the system would do. False leaves the key to the system: there is nothing to
+    /// change, or nobody would see the island.
+    fn change_level(&self, press: KeyPress) -> bool {
+        if nimb_shell::is_quiet() {
+            return false;
+        }
+        let changed = match press.key {
+            LevelKey::BrightnessUp | LevelKey::BrightnessDown => self.change_brightness(press),
+            LevelKey::VolumeUp | LevelKey::VolumeDown | LevelKey::Mute => self.change_volume(press),
+        };
+        let (Some((kind, share)), Some(rest)) = (changed, self.rest.upgrade()) else {
+            return false;
+        };
+        // Also at the end of the scale, where nothing changes and nobody would tell.
+        rest.global::<IslandPage>().invoke_level_changed(kind, share);
+        true
+    }
+
+    fn change_brightness(&self, press: KeyPress) -> Option<(LevelKind, f32)> {
+        let brightness = self.brightness.borrow();
+        let brightness = brightness.as_ref()?;
+        let level =
+            next_step(brightness.level().ok()?, press.key == LevelKey::BrightnessUp, press.fine);
+        brightness.set_level(level).ok()?;
+        Some((LevelKind::Brightness, level))
+    }
+
+    fn change_volume(&self, press: KeyPress) -> Option<(LevelKind, f32)> {
+        let audio = self.audio.borrow();
+        let audio = audio.as_ref()?;
+        let level = audio.level().ok()?;
+        let volume = level.volume?;
+        if press.key == LevelKey::Mute {
+            let muted = !level.muted?;
+            audio.set_muted(muted).ok()?;
+            return Some((LevelKind::Volume, if muted { 0.0 } else { volume }));
+        }
+        let volume = next_step(volume, press.key == LevelKey::VolumeUp, press.fine);
+        audio.set_volume(volume).ok()?;
+        if level.muted == Some(true) {
+            audio.set_muted(false).ok()?;
+        }
+        Some((LevelKind::Volume, volume))
     }
 
     pub fn set_open(self: &Rc<Self>, open: bool) {
         self.open.set(open);
+        self.follow_keys();
         self.island.set_open(open);
         self.readings.set_open(open);
         self.follow_clock();
@@ -233,7 +403,7 @@ impl Modules {
     pub fn show_page(self: &Rc<Self>, visible: bool) {
         let Some(panel) = self.panel.upgrade() else { return };
         let page = panel.get_page();
-        self.countdown.set_shown(visible && page == PageKind::Home);
+        self.countdown.set_shown(visible && matches!(page, PageKind::Home | PageKind::Timer));
         self.usage.set_shown(visible && page == PageKind::Limits);
         self.clips.set_shown(visible && page == PageKind::Clipboard);
         self.shelf.set_shown(visible && page == PageKind::Shelf);
@@ -293,7 +463,7 @@ impl Modules {
     }
 
     /// The application whose sound has no track, the latest if there are several.
-    fn source(&self) -> Option<Source> {
+    fn source(&self) -> Option<SoundSource> {
         let playback = lock(&self.playback);
         let known = playback.track.as_ref().map(|track| track.source_app.as_str());
         lock(&self.playing).iter().rfind(|source| !belongs(&source.id, known)).cloned()
@@ -523,6 +693,15 @@ fn loudness(level: Level) -> f32 {
     if level.muted == Some(true) { 0.0 } else { level.volume.unwrap_or_default() }
 }
 
+/// The next line on a scale of sixteen, or of four times as many.
+fn next_step(level: f32, up: bool, fine: bool) -> f32 {
+    let lines = if fine { 64.0 } else { 16.0 };
+    // A level that is almost on a line counts as being on it.
+    let line =
+        if up { (level * lines + 0.1).floor() + 1.0 } else { (level * lines - 0.1).ceil() - 1.0 };
+    (line / lines).clamp(0.0, 1.0)
+}
+
 /// Runs on any thread.
 fn tell_level(rest: &slint::Weak<Rest>, kind: LevelKind, share: f32) {
     // Fails only when the event loop has ended.
@@ -575,6 +754,19 @@ pub fn report<T, E: Display>(action: &str, result: Result<T, E>) -> Option<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_go_from_line_to_line() {
+        let near = |level: f32, wanted: f32| assert!((level - wanted).abs() < 1e-4, "{level}");
+        near(next_step(0.5, true, false), 0.5625);
+        near(next_step(0.5, false, false), 0.4375);
+        near(next_step(0.499_9, true, false), 0.5625);
+        near(next_step(0.3, true, false), 0.3125);
+        near(next_step(0.3, false, false), 0.25);
+        near(next_step(0.5, true, true), 0.515_625);
+        near(next_step(1.0, true, false), 1.0);
+        near(next_step(0.02, false, false), 0.0);
+    }
 
     #[test]
     fn times_are_short_and_padded() {

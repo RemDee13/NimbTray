@@ -48,6 +48,19 @@ The logs of Claude Code and Codex are read only while the AI page is in front. O
 
 The samples are taken on the main thread. They are short, so a thread of their own would only cost memory.
 
+### Notifications
+
+2026-12-26, the same computer, `measure` build, display at 60 Hz. A copy that shows one banner for 4 seconds next to a copy that shows none. The computer was busy.
+
+| Metric | Result |
+|---|---|
+| CPU, one banner from beginning to end | 0.29 s of one core, about 0.16 s to come and 0.13 s to go |
+| CPU while it stands still, 4 s | 1 ms |
+| CPU after it has gone | the same as without a banner, apart from one time when its window is released |
+| Memory | 5 MB more while it is on the screen. The system took it back within 10 s in one run, and not within 30 s in another |
+
+The work of the system's window server, which draws the glass, is not included. About half of our own time goes into converting the colours of the picture for the display. That happens in every window, so a better way to hand over pictures would help everywhere.
+
 ## Budgets
 
 | Metric | Target | Release blocker |
@@ -80,11 +93,18 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island, a pressed capsule on a display without a camera | one single-shot timer of 2 s, only while it is pressed | a long press takes it off its place |
 | Music, an application that begins to play sound without a track | one single-shot timer of 1.5 s | the sound of a message is not worth a place |
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
-| Timer | one single-shot timer on the wall clock for the end, then one 10 min later | it has to ring, also after the computer slept, and then be forgotten |
+| Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
+| Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
 
-While the panel is open on the home page and a countdown runs, its digits are refreshed once a second, just after each full second. On other pages and in a closed panel this refresh stops.
+Taking the keys for the volume and the brightness needs no timer and no thread. The system wakes the app for the media keys, for presses of the mouse buttons and for a few rare events of the same kind, not for ordinary keys or movements of the pointer.
+
+After an answer of an AI tool that took place with the panel closed, the tool of that service may be started once to read its limits, at most every 15 minutes, and only while the notification about a nearly used limit is on. A limit that was announced has one single-shot timer on the wall clock for the moment when it is full again.
+
+While the panel is open on Home or on the page of the timer, and the timer, a pomodoro or the stopwatch runs, its digits are refreshed once a second, just after each full second. On other pages and in a closed panel this refresh stops.
+
+Tried on 2026-12-26 with a development build and only Keep awake and the timer on: a running countdown used 0.00 s of processor time in 40 s with the panel closed, and 0.14 s in 45 s with the panel open.
 
 ## Short-lived helpers
 

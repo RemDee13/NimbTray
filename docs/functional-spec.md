@@ -92,7 +92,8 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
   1. A countdown with the time left.
   2. A question that Claude Code, Codex or Antigravity works on. The value is the time since it was asked or the tokens written so far, whichever the user picks. Of several questions the oldest is shown.
   3. Music that plays: the cover and moving bars.
-- **Volume and brightness** take the place of everything else for 1.6 s when somebody changes them with the keyboard or in the system: a sign and the number on the left, and on the right the level, drawn in the way that is chosen for the AI limits. The island grows for it and shrinks again. The light sensor alone does not cause this. The settings can switch it off. The display of the system itself still appears.
+- **Volume and brightness** take the place of everything else for 1.6 s when somebody changes them with the keyboard or in the system: a sign and the number on the left, and on the right the level, drawn in the way that is chosen for the AI limits. The island grows for it and shrinks again. The light sensor alone does not cause this. The settings can switch it off.
+- **Instead of the display of the system:** on macOS NimbTray can take the keys for the volume and the brightness, so that only the island shows the level. This needs the Accessibility permission and has a switch, which is on. Steps are the same sixteen, and Option and Shift together make them four times smaller. In full screen, where the island is not visible, and for an output without a volume of its own, the keys stay with the system.
 - When two things go on, the sign of the second stands beside the first. More signs would not fit.
 - **Otherwise** each side shows what the user has picked for it: nothing, the time, the battery, the network speed, the processor load or the memory.
 - The island is as wide as the widest value of its kind, so it stays still while the digits change. Both sides are equally wide, so the camera stays in the middle.
@@ -109,20 +110,56 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 - On by default, with a switch under "General". Linux: later, because it needs one more library.
 - Later: calendar, finished downloads, low battery in headphones and mice.
 
-## Timer (0.1)
+## Timer, pomodoro, stopwatch (0.1)
 
 Works on macOS. The Windows code is type-checked only.
 
-- One countdown, in one row on Home below Keep awake. Only the narrowest panel, on a display less than 432 points wide, needs two lines for it.
-- A press on 5, 10, 25 or 60 minutes starts it. Next to them is a length of one's own, from 1 minute to 8 hours. A press moves it by a minute. Holding the button goes on, and after about 1.5 seconds in steps of 5. The button at the end of the row starts it. This length is kept, also after a restart, and the four others do not change it.
-- While it runs, the row shows the time left and has buttons for one more minute, stop and pause. The button that starts, pauses and goes on is always in the same place. The digits have fixed places, so nothing moves when they change.
-- At the end the row says "Time is up", until the panel was closed or another page opened after showing it, or until 10 minutes have passed. The next one can be started right away.
-- At the end there is an alert sound of the system, at the volume that is set for alerts. Option: no sound.
-- The end is a moment of the wall clock. If the computer slept past it, it ends when the computer wakes up. The timer does not keep the computer awake.
-- A countdown ends with the app and is not stored.
-- The module can be switched off like any other. A running countdown then stops without a sound.
+They have a page of their own with everything in one place, and a short row on Home below Keep awake. One of the three runs at a time.
 
-Later: focus sessions. Several timers and a stopwatch are not planned.
+- The page has the three modes by name, the time in large digits, the scale of minutes, a field for a number that is typed, the breaks and sessions of the pomodoro, and a switch for the sound. While something runs, a line shows how much of it is left.
+- The row on Home has the same modes, scale and buttons without the fields. Only the narrowest panel, on a display less than 432 points wide, needs two lines for it.
+
+- At rest, three signs on Home choose between the timer, the pomodoro and the stopwatch. The chosen one has its name beside it where there is room. What was started last is chosen again, also after a restart.
+- The length of the timer, or of one focus session, is chosen on a scale of minutes that moves under a mark, from 1 minute to 3 hours. It can be dragged, scrolled with two fingers or a wheel, moved with the arrow keys, or pressed at a minute. What is chosen is lit. On the page it can also be typed.
+- One button starts, pauses and goes on, always in the same place. Beside it is the time, in grey while nothing runs.
+- While something runs, the row says what it is, and has buttons for one more minute and for stop. The stopwatch has only the stop, which also sets it to zero. The digits have fixed places, so nothing moves when they change.
+- **Pomodoro:** focus sessions with short breaks between them and a long break after the last one. The parts follow each other by themselves, each with one sound. The row says "Focus 2/4", "Break" or "Long break". The length of a session, of both breaks and the number of sessions can be typed on the page, up to 180 minutes and 20 sessions. The settings have the same fields with a few usual numbers beside them.
+- At the end of the timer and of the whole pomodoro the row says "Time is up", until the panel was closed or another page opened after showing it, or until 10 minutes have passed. The next one can be started right away.
+- The sound is an alert sound of the system, at the volume that is set for alerts. At the end it comes again every 4 seconds until Home or the page of the timer is opened, for 5 minutes at most. If one of them is in front, it sounds once. Option: no sound.
+- All moments are those of the wall clock. If the computer slept past an end, it comes when the computer wakes up, and the next part of a pomodoro begins then. The stopwatch counts the sleep too. Nothing of this keeps the computer awake.
+- What runs ends with the app and is not stored.
+- The module can be switched off like any other. What runs then stops without a sound.
+
+Not planned: several timers at once, laps, tenths of a second.
+
+## Notifications (0.1)
+
+NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
+
+- A small drop of system glass, 310 to 360 points wide and 50 high. It shows a sign, a title, one line of text, and a large number or up to two buttons. The width follows the words, is at most 22% of a wide display, and longer words are cut. The opaque themes and systems without glass have an opaque banner.
+- **Size:** full, minimal (one line, 32 points high) or off.
+- **Place:** under the island, or in the middle of the screen a little above the exact centre.
+- **Animation:** from the island (a drop leaves the island, holds on to it for a moment, lets go and opens, and in the end it flows back), drop, fade or none. With the reduced-motion setting of the system, movements become a fade.
+- **Stays:** 3, 5 or 10 seconds, or until pressed. 5 by default.
+- **Sound:** the alert sound of the system, at the volume of its alerts. On by default.
+- **Sources,** each with a switch: AI is done, AI limit almost used, AI limit full again, timer, keep awake, battery is low (20% and 10%, once each until there is power), battery is full (off by default).
+- **AI is done** comes for an answer that took a minute or longer, with the project and the time.
+- **AI limit almost used** comes once at 90%, with the time until the reset, unless the panel is open. **Full again** comes only for a limit that was announced before.
+- **Timer** stays until it is answered, because it rings. A press, the cross or a swipe silences it, and a button adds 5 minutes. In a pomodoro the notice names the part that begins and leaves by itself.
+- Choosing a size, a place or an animation shows an example at once. The button repeats it.
+
+| What the user does | What happens |
+|---|---|
+| Presses the banner | It closes and does what the notice is about, if there is something |
+| Points at it | It waits, and the sign becomes a cross. It goes 2 seconds after the pointer has left |
+| Pulls or scrolls it | It follows the hand and goes. Less than 24 points, and it comes back |
+| Nothing | It goes by itself |
+
+- One banner at a time. A newer notice replaces the older one of the same source. While others wait, each stays 3 seconds at most, also with "until pressed", and only the words change. The cross and the swipe send the waiting ones away too, except those about something that runs out.
+- A warning about a low battery disappears when power is connected.
+- It never takes the keyboard, and it covers only its own area as soon as it stands still.
+
+**Quiet:** while an application is in full screen, the display is mirrored, asleep or locked, notices wait and come afterwards. The timer comes through, because the user has set it. Known gaps: macOS tells about a Focus only with a permission, and has no public way to say that the screen is shared. On Windows full screen and presentations are respected, and Do not disturb is not read yet. Quiet was not tried with a real application in full screen.
 
 ## Clipboard, shelf, notes (0.3)
 

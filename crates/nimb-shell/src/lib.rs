@@ -12,11 +12,18 @@ mod imp;
 
 use std::path::PathBuf;
 
+use nimb_core::layout::Rect;
+
 pub use imp::{
-    SEES_PRESSES, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
-    create_standard_window, file_icon, install, on_display_change, on_event, open_file,
-    open_permission, place, pointer_inside, preferred_language, reduce_motion, set_backdrop,
-    start_drag, take_keyboard, target_display, thumbnail, watch_presses,
+    FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
+    set_opacity, watch_quiet,
+};
+pub use imp::{
+    SEES_PRESSES, TAKES_KEYS, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
+    create_standard_window, file_icon, install, keys_allowed, on_display_change, on_event,
+    open_file, open_permission, place, pointer_inside, preferred_language, reduce_motion,
+    request_keys, set_backdrop, start_drag, take_keyboard, target_display, thumbnail,
+    watch_presses,
 };
 
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].
@@ -43,6 +50,36 @@ pub enum Event {
 pub enum Permission {
     /// Reading what other applications copy.
     Clipboard,
+    /// Taking keys before the system gets them, see [`LevelKeys`].
+    Keys,
+}
+
+/// A key for the volume or the brightness.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LevelKey {
+    VolumeUp,
+    VolumeDown,
+    Mute,
+    BrightnessUp,
+    BrightnessDown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeyPress {
+    pub key: LevelKey,
+    /// Option and Shift are held for a quarter of a step.
+    pub fine: bool,
+}
+
+/// Gets the keys for the volume and the brightness while it lives.
+pub struct LevelKeys(#[allow(dead_code)] imp::LevelKeys);
+
+impl LevelKeys {
+    /// `on_press` runs on the main thread, also while a key is held down. If it returns true,
+    /// the system does not get the key. `None` without [`Permission::Keys`].
+    pub fn new(on_press: impl Fn(KeyPress) -> bool + 'static) -> Option<Self> {
+        imp::LevelKeys::new(Box::new(on_press)).map(Self)
+    }
 }
 
 /// Something that moves between applications by drag and drop.
@@ -74,6 +111,17 @@ pub enum BackdropKind {
     Blur,
     /// Nothing, so the interface must be opaque.
     None,
+}
+
+/// Glass of a banner and of the island that it comes from, relative to the window of the banner.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Drops {
+    pub shape: Rect,
+    pub radius: f64,
+    pub source: Rect,
+    /// The two flow together when they are as close as this. 0 separates them.
+    pub neck: f64,
+    pub dark: bool,
 }
 
 /// Glass behind the visible part of a panel, in the middle of the upper edge of its window.

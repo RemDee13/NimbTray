@@ -157,7 +157,8 @@ fn values_stay_beside_the_camera() {
             let case = format!("{name}{}", if awake { "-awake" } else { "" });
             stage.show(&shown);
             let room = stage.rest.get_room();
-            assert!((CAMERA + 60.0..CAMERA + 190.0).contains(&room), "{case}: {room}");
+            // The digits of the system font are a little wider on Windows.
+            assert!((CAMERA + 60.0..CAMERA + 200.0).contains(&room), "{case}: {room}");
             let bright = stage.bright_columns(room, HEIGHT, &case);
             let (wing, edge) = ((room - CAMERA) / 2.0 * SCALE, 6.0 * SCALE);
             let camera = wing as usize..bright.len() - wing as usize;

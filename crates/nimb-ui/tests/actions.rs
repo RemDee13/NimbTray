@@ -38,6 +38,14 @@ impl Pointer<'_> {
         self.send(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) });
     }
 
+    /// One of the `count` pages at the lower edge.
+    fn press_tab(&self, index: usize, count: usize) {
+        let size = self.0.window().size().to_logical(self.0.window().scale_factor());
+        let step = ((size.width - 28.0) / count as f32).min(88.0);
+        let middle = (count - 1) as f32 / 2.0;
+        self.click(size.width / 2.0 + (index as f32 - middle) * step, size.height - 30.0);
+    }
+
     fn click(&self, x: f32, y: f32) {
         // Twice, because the buttons of a row appear only under the pointer.
         self.move_to(x, y);
@@ -140,14 +148,13 @@ fn presses_do_what_the_page_shows() {
     notes.set_name("First".into());
     panel.set_open(true);
     panel.show().unwrap();
-    panel.window().set_size(LogicalSize::new(640.0, 344.0));
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
 
     let log = follow(&panel);
     let take = || std::mem::take(&mut *log.borrow_mut());
     let pointer = Pointer(&panel);
 
-    // The tabs start at 16, are 30 wide and 2 apart.
-    pointer.click(65.0, 30.0);
+    pointer.press_tab(1, 4);
     assert_eq!(panel.get_page(), PageKind::Clipboard);
 
     pointer.click(200.0, 128.0);
@@ -208,7 +215,7 @@ fn presses_do_what_the_page_shows() {
     ]));
     limits.set_briefs(ModelRc::from([ServiceBrief { used: 0.5, ..ServiceBrief::default() }]));
     // The second tab now.
-    pointer.click(65.0, 30.0);
+    pointer.press_tab(1, 5);
     assert_eq!(panel.get_page(), PageKind::Limits);
     // Each card has one button, somewhere under its text.
     for (x, expected) in [(50.0, "set up"), (260.0, "copy command 1"), (470.0, "refresh")] {
@@ -264,14 +271,14 @@ fn readings_lead_to_their_page() {
     let pointer = Pointer(&panel);
 
     // The second tab, then back.
-    panel.window().set_size(LogicalSize::new(640.0, 344.0));
-    pointer.click(65.0, 30.0);
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
+    pointer.press_tab(1, 2);
     assert_eq!(panel.get_page(), PageKind::System);
-    pointer.click(27.0, 30.0);
+    pointer.press_tab(0, 2);
     assert_eq!(panel.get_page(), PageKind::Home);
 
-    // The row next to the tabs: each of its numbers, and nothing to the right of it.
-    for x in [120.0, 220.0, 310.0] {
+    // Each number of the first row, and nothing to the right of it.
+    for x in [40.0, 180.0, 320.0] {
         panel.set_page(PageKind::Home);
         pointer.click(x, 32.0);
         assert_eq!(panel.get_page(), PageKind::System, "at {x}");
@@ -280,24 +287,18 @@ fn readings_lead_to_their_page() {
     pointer.click(540.0, 32.0);
     assert_eq!(panel.get_page(), PageKind::Home);
 
-    // Elsewhere the readings are on the home page: under the rest, or to the right of it.
+    // They are in the same row, or on the home page: under the rest, or to the right of it.
     for (width, columns, compact, x) in
-        [(560.0, 1, false, 40.0), (341.0, 1, true, 40.0), (1000.0, 3, false, 800.0)]
+        [(560.0, 1, false, 40.0), (341.0, 1, true, 40.0), (1000.0, 3, false, 860.0)]
     {
         panel.set_page(PageKind::Home);
         panel.set_columns(columns);
         panel.set_compact(compact);
-        panel.window().set_size(LogicalSize::new(width, 344.0));
-        let hits = (60..330).step_by(10).any(|y| {
+        panel.window().set_size(LogicalSize::new(width, 392.0));
+        let hits = (20..330).step_by(10).any(|y| {
             pointer.click(x, y as f32);
             panel.get_page() == PageKind::System
         });
-        // In three columns there is no row above them.
-        let hits = hits
-            || columns == 3 && {
-                pointer.click(x, 40.0);
-                panel.get_page() == PageKind::System
-            };
         assert!(hits, "the readings at {width} do not open the page");
     }
 
@@ -307,7 +308,7 @@ fn readings_lead_to_their_page() {
     readouts.set_memory("".into());
     panel.set_page(PageKind::Home);
     panel.set_columns(2);
-    panel.window().set_size(LogicalSize::new(640.0, 344.0));
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
     for x in (20..560).step_by(20) {
         pointer.click(x as f32, 32.0);
     }

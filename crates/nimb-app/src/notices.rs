@@ -1,0 +1,1043 @@
+//! Shows notifications, one banner at a time.
+//!
+//! The window exists only while there is something to show and a short time after. A movement is a
+//! pure function of time in `nimb_core::notice`. The clock of the interface drives it, and the
+//! clock stands still together with the banner. Otherwise there are only single-shot timers.
+
+mod battery;
+mod queue;
+
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::Duration,
+};
+
+use nimb_controls::battery::{self as power, PowerMonitor};
+use nimb_core::{
+    layout::Rect,
+    notice::{Animation, Frame, Motion, NECK, Notices as Choices, Size, Spot, Stage},
+    settings::Settings,
+    theme::Theme as ThemeChoice,
+};
+use nimb_shell::{BackdropKind, Drops, QuietWatch};
+use nimb_ui::{Banner, NoticeButton, NoticeContent, NoticeEvents, Panel, ServiceKind, Theme};
+use slint::{ComponentHandle, Image, ModelRc, PlatformError, Timer, TimerMode};
+
+pub use nimb_ui::NoticeSource as Source;
+
+use crate::{modules::report, settings_window::theme_kind};
+use queue::{Added, Queue};
+
+/// The banner goes soon after the pointer has left it.
+const AFTER_POINTER: Duration = Duration::from_secs(2);
+/// Enough to draw a banner for the first time.
+const FIRST_PICTURE: Duration = Duration::from_millis(20);
+/// A window that was just needed is often needed again soon.
+const RELEASE: Duration = Duration::from_secs(20);
+/// A wheel has no end that could be seen, so a pause is the end.
+const SCROLL_PAUSE: Duration = Duration::from_millis(160);
+/// The system reports a change a moment before it is complete.
+const QUIET_PAUSE: Duration = Duration::from_millis(600);
+/// Pulled this far, the banner goes away by itself. Less, and it comes back.
+const PULLED_AWAY: f64 = 24.0;
+/// How far a hand would have to move for the whole way back.
+const PULL_LENGTH: f64 = 140.0;
+/// How much of the theme colour is in the glass. Enough to read the words over a white page.
+const CLEAR_DARK: f32 = 0.42;
+const CLEAR_LIGHT: f32 = 0.4;
+/// A banner has room for this many buttons.
+const BUTTONS: usize = 2;
+
+pub type Action = Rc<dyn Fn()>;
+
+pub struct Button {
+    pub label: String,
+    /// Without a label it is a button for so many minutes more.
+    pub minutes: u32,
+    pub run: Action,
+}
+
+/// Everything but the source can be left out: `Notice { text, ..Notice::new(source) }`.
+pub struct Notice {
+    pub source: Source,
+    /// Which service an AI notice is about.
+    pub service: ServiceKind,
+    /// Empty for the usual words of the source, which are translated.
+    pub title: String,
+    pub text: String,
+    /// What is left of a battery or used of a limit, from 0 to 1.
+    pub share: Option<f32>,
+    /// How long it took, or how long is left.
+    pub minutes: Option<u32>,
+    /// Shown instead of the sign.
+    pub picture: Option<Image>,
+    /// What a press on the banner does, besides closing it.
+    pub action: Option<Action>,
+    /// What sending it away by hand does.
+    pub dismissed: Option<Action>,
+    /// At most two. The last one is the more likely choice.
+    pub buttons: Vec<Button>,
+    /// It still goes on, such as a timer that rings. The banner stays until it is answered or
+    /// withdrawn, whatever the user has chosen, and others wait for it.
+    pub lasting: bool,
+}
+
+impl Notice {
+    pub fn new(source: Source) -> Self {
+        Self {
+            source,
+            service: ServiceKind::default(),
+            title: String::new(),
+            text: String::new(),
+            share: None,
+            minutes: None,
+            picture: None,
+            action: None,
+            dismissed: None,
+            buttons: Vec::new(),
+            lasting: false,
+        }
+    }
+
+    fn content(&self) -> NoticeContent {
+        let button = |button: &Button| NoticeButton {
+            label: (&button.label).into(),
+            minutes: button.minutes.try_into().unwrap_or(i32::MAX),
+        };
+        let buttons: Vec<_> = self.buttons.iter().take(BUTTONS).map(button).collect();
+        NoticeContent {
+            source: self.source,
+            service: self.service,
+            title: (&self.title).into(),
+            text: (&self.text).into(),
+            share: self.share.unwrap_or(-1.0),
+            minutes: self.minutes.and_then(|minutes| minutes.try_into().ok()).unwrap_or(-1),
+            picture: self.picture.clone().unwrap_or_default(),
+            buttons: ModelRc::from(&*buttons),
+        }
+    }
+}
+
+trait Rules {
+    /// It was asked for by hand, so it comes even over a film.
+    fn breaks_quiet(self) -> bool;
+    /// Something runs out. Sending other banners away does not send this one away.
+    fn needs_attention(self) -> bool;
+    fn wanted_by(self, choices: &Choices) -> bool;
+}
+
+impl Rules for Source {
+    fn breaks_quiet(self) -> bool {
+        matches!(self, Self::Timer | Self::App)
+    }
+
+    fn needs_attention(self) -> bool {
+        matches!(self, Self::LimitAlmostUsed | Self::BatteryLow)
+    }
+
+    fn wanted_by(self, choices: &Choices) -> bool {
+        choices.size != Size::Off
+            && match self {
+                Self::AiFinished => choices.ai_finished,
+                Self::LimitAlmostUsed => choices.limit_almost_used,
+                Self::LimitReset => choices.limit_reset,
+                Self::Timer => choices.timer,
+                Self::KeepAwakeEnded => choices.keep_awake_ended,
+                Self::BatteryLow => choices.battery_low,
+                Self::BatteryFull => choices.battery_full,
+                Self::App => true,
+            }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum State {
+    Away,
+    Arriving,
+    Resting,
+    /// The words go, so that others can take their place.
+    Changing,
+    Leaving,
+}
+
+/// A movement, and the part of the clock that belongs to it.
+#[derive(Clone, Copy)]
+struct Run {
+    motion: Motion,
+    start: f32,
+    goal: f32,
+}
+
+pub struct Notices {
+    panel: slint::Weak<Panel>,
+    /// What is on the display now, and how far this copy is moved sideways.
+    stage: Box<dyn Fn() -> Option<Stage>>,
+    shift: f64,
+    choices: RefCell<Choices>,
+    theme: Cell<ThemeChoice>,
+    queue: RefCell<Queue>,
+    banner: RefCell<Option<Banner>>,
+    state: Cell<State>,
+    /// Where the banner belongs, and how it looks at this moment.
+    place: Cell<Option<(Stage, Spot)>>,
+    frame: Cell<Option<Frame>>,
+    window: Cell<Option<Rect>>,
+    run: Cell<Option<Run>>,
+    hovered: Cell<bool>,
+    scrolled: Cell<f64>,
+    pulled: Cell<f64>,
+    stay: Timer,
+    scroll_end: Timer,
+    release: Timer,
+    quiet: RefCell<Option<QuietWatch>>,
+    battery: Cell<battery::Watch>,
+    power: RefCell<Option<PowerMonitor>>,
+}
+
+impl Notices {
+    pub fn new(panel: &Panel, shift: f64, stage: impl Fn() -> Option<Stage> + 'static) -> Rc<Self> {
+        let this = Rc::new(Self {
+            panel: panel.as_weak(),
+            stage: Box::new(stage),
+            shift,
+            choices: RefCell::default(),
+            theme: Cell::default(),
+            queue: RefCell::default(),
+            banner: RefCell::default(),
+            state: Cell::new(State::Away),
+            place: Cell::new(None),
+            frame: Cell::new(None),
+            window: Cell::new(None),
+            run: Cell::new(None),
+            hovered: Cell::new(false),
+            scrolled: Cell::new(0.0),
+            pulled: Cell::new(0.0),
+            stay: Timer::default(),
+            scroll_end: Timer::default(),
+            release: Timer::default(),
+            quiet: RefCell::default(),
+            battery: Cell::default(),
+            power: RefCell::default(),
+        });
+        let check = this.later(|this| this.check_battery());
+        panel.global::<NoticeEvents>().on_power_changed(check);
+        this
+    }
+
+    /// Without `events`, only what is shown by hand appears.
+    pub fn apply(self: &Rc<Self>, settings: &Settings, events: bool) {
+        self.choices.replace(settings.notices.clone());
+        self.theme.set(settings.theme);
+        let wanted = |source: Source| source.wanted_by(&settings.notices);
+        if !wanted(Source::App) {
+            self.queue.borrow_mut().clear();
+            self.quiet.take();
+            if self.state.get() != State::Away {
+                self.leave();
+            }
+        }
+        let battery = events && (wanted(Source::BatteryLow) || wanted(Source::BatteryFull));
+        if battery != self.power.borrow().is_some() {
+            self.power.replace(if battery { self.follow_battery() } else { None });
+        }
+    }
+
+    pub fn wants(&self, source: Source) -> bool {
+        source.wanted_by(&self.choices.borrow())
+    }
+
+    pub fn show(self: &Rc<Self>, notice: Notice) {
+        if !notice.source.wanted_by(&self.choices.borrow()) {
+            return;
+        }
+        let added = self.queue.borrow_mut().add(notice);
+        match (added, self.state.get()) {
+            (Added::Replaced, State::Arriving | State::Resting) => self.change(),
+            (Added::Waits, State::Away) => self.go_on(),
+            // It is soon the turn of another one.
+            (Added::Waits, State::Resting) if !self.hovered.get() => self.wait(None),
+            _ => {}
+        }
+    }
+
+    /// Takes back what is not true any more.
+    pub fn withdraw(self: &Rc<Self>, source: Source) {
+        if self.queue.borrow_mut().withdraw(source) {
+            self.finish();
+        }
+    }
+
+    /// Shows an example at once, from the beginning.
+    pub fn preview(self: &Rc<Self>) {
+        // Without notifications the last one is on its way out, and nothing follows.
+        if Source::App.wanted_by(&self.choices.borrow()) {
+            self.put_away();
+            self.queue.borrow_mut().force(Notice::new(Source::App));
+            self.appear();
+        }
+    }
+
+    /// The display or the island has changed.
+    pub fn refresh(self: &Rc<Self>) {
+        match self.state.get() {
+            State::Away => {}
+            State::Leaving => self.gone(),
+            _ => {
+                if self.fill() {
+                    self.rest();
+                }
+            }
+        }
+    }
+
+    /// Runs `action` with this object, if it still exists.
+    fn later(self: &Rc<Self>, action: fn(&Rc<Self>)) -> impl Fn() + 'static {
+        let weak = Rc::downgrade(self);
+        move || {
+            if let Some(this) = weak.upgrade() {
+                action(&this);
+            }
+        }
+    }
+
+    fn animation(&self) -> Animation {
+        match self.choices.borrow().animation {
+            Animation::None => Animation::None,
+            // Nothing moves then, and appearing slowly is easier on the eyes than a flash.
+            _ if nimb_shell::reduce_motion() => Animation::Fade,
+            chosen => chosen,
+        }
+    }
+
+    /// Shows the next one that waits, if it is a good moment.
+    fn go_on(self: &Rc<Self>) {
+        self.quiet.take();
+        if !self.queue.borrow().is_waiting() {
+            return;
+        }
+        if self.queue.borrow_mut().go_on(nimb_shell::is_quiet()) {
+            self.appear();
+        } else {
+            let again = self.later(|this| {
+                if this.state.get() == State::Away {
+                    this.go_on();
+                }
+            });
+            let again = Rc::new(again);
+            self.quiet.replace(Some(nimb_shell::watch_quiet(move || {
+                let again = again.clone();
+                Timer::single_shot(QUIET_PAUSE, move || again());
+            })));
+        }
+    }
+
+    fn appear(self: &Rc<Self>) {
+        self.release.stop();
+        let new = self.banner.borrow().is_none();
+        if new {
+            match self.create() {
+                Ok(banner) => {
+                    self.banner.replace(Some(banner));
+                }
+                Err(error) => {
+                    eprintln!("cannot create a notification: {error}");
+                    self.queue.borrow_mut().clear();
+                    return;
+                }
+            }
+        }
+        if !self.fill() {
+            self.queue.borrow_mut().clear();
+            return;
+        }
+        self.hovered.set(false);
+        self.pulled.set(0.0);
+        self.scrolled.set(0.0);
+        let Some((stage, spot)) = self.place.get() else { return };
+        let motion = stage.arrive(self.animation(), &spot, None);
+        self.draw(motion.at(0.0), motion.window(&motion.at(0.0)));
+        if let Some(banner) = &*self.banner.borrow() {
+            banner.invoke_forget_pointer();
+            // It comes out from behind the island, but an open panel would hide it.
+            let open = self.panel.upgrade().is_some_and(|panel| panel.get_open());
+            nimb_shell::set_in_front(banner.window(), open);
+            if let Err(error) = banner.show() {
+                eprintln!("cannot show a notification: {error}");
+            }
+            if new {
+                nimb_shell::prepare_banner(banner.window());
+            }
+        }
+        self.state.set(State::Arriving);
+        // The first picture takes longer than the others. The movement begins after it.
+        let begin = self.later(|this| this.begin());
+        Timer::single_shot(FIRST_PICTURE, begin);
+        // The timer has a sound of its own, and a switch for it.
+        let silent =
+            self.queue.borrow().shown().is_some_and(|notice| notice.source == Source::Timer);
+        if self.choices.borrow().sound && !silent {
+            nimb_shell::play_sound();
+        }
+    }
+
+    fn begin(self: &Rc<Self>) {
+        if let (State::Arriving, None, Some((stage, spot))) =
+            (self.state.get(), self.run.get(), self.place.get())
+        {
+            self.start(stage.arrive(self.animation(), &spot, None), State::Arriving);
+        }
+    }
+
+    fn create(self: &Rc<Self>) -> Result<Banner, PlatformError> {
+        let banner = Banner::new()?;
+        banner.on_tick(self.later(|this| this.tick()));
+        banner.on_closed(self.later(|this| this.send_away()));
+        banner.on_released(self.later(|this| this.let_go()));
+        banner.on_pressed(self.later(|this| {
+            let action = this.queue.borrow().shown().and_then(|notice| notice.action.clone());
+            this.answer(action);
+        }));
+        let weak = Rc::downgrade(self);
+        banner.on_acted(move |index| {
+            let Some(this) = weak.upgrade() else { return };
+            let find = |notice: &Notice| {
+                let button = notice.buttons.get(usize::try_from(index).ok()?)?;
+                Some(button.run.clone())
+            };
+            let action = this.queue.borrow().shown().and_then(find);
+            this.answer(action);
+        });
+        let weak = Rc::downgrade(self);
+        banner.on_pulled(move |distance| {
+            if let Some(this) = weak.upgrade() {
+                // The banner moves with the hand, and the distance is measured inside it.
+                let moved = this.place.get().zip(this.frame.get());
+                let moved = moved.map_or(0.0, |((_, spot), frame)| spot.rect.y - frame.shape.y);
+                this.pull(f64::from(distance) + moved);
+            }
+        });
+        let weak = Rc::downgrade(self);
+        banner.on_scrolled(move |distance| {
+            if let Some(this) = weak.upgrade() {
+                this.scroll(distance.into());
+            }
+        });
+        let weak = Rc::downgrade(self);
+        banner.on_hover_changed(move |hovered| {
+            let Some(this) = weak.upgrade() else { return };
+            this.hovered.set(hovered);
+            if hovered {
+                this.stay.stop();
+            } else if this.state.get() == State::Resting {
+                this.wait(Some(AFTER_POINTER));
+            }
+        });
+        Ok(banner)
+    }
+
+    /// Puts the current notice into the banner and finds its place. Nothing moves yet.
+    fn fill(&self) -> bool {
+        let (banner, queue) = (self.banner.borrow(), self.queue.borrow());
+        let (Some(banner), Some(notice), Some(stage)) = (&*banner, queue.shown(), (self.stage)())
+        else {
+            return false;
+        };
+        let (place, size) = {
+            let choices = self.choices.borrow();
+            (choices.place, choices.size)
+        };
+        if self.window.get().is_none() {
+            // Tells it how large a pixel is. Words that are measured before that are too narrow.
+            let shifted = Rect { x: stage.closed.x + self.shift, ..stage.closed };
+            nimb_shell::place(banner.window(), shifted);
+        }
+        banner.set_minimal(size == Size::Minimal);
+        banner.set_notice(notice.content());
+        nimb_ui::settle(banner.window());
+        let spot = stage.spot(place, size, banner.get_needed_width().into());
+        banner.set_full_width(spot.rect.width as f32);
+        banner.set_full_height(spot.rect.height as f32);
+        let (theme, look) = (self.theme.get(), banner.global::<Theme>());
+        look.set_kind(theme_kind(theme));
+        look.set_fill_opacity(self.glass().unwrap_or(1.0));
+        look.set_reduce_motion(nimb_shell::reduce_motion());
+        self.place.set(Some((stage, spot)));
+        true
+    }
+
+    /// How opaque the banner is over the glass of the system, if it has any.
+    fn glass(&self) -> Option<f32> {
+        let theme = self.theme.get();
+        let panel = theme.glass_fill()?;
+        match nimb_shell::backdrop_kind() {
+            // Clearer than the panel. There are only a few words, and they are large.
+            BackdropKind::Glass => Some(if theme.is_dark() { CLEAR_DARK } else { CLEAR_LIGHT }),
+            BackdropKind::Blur => Some(panel),
+            BackdropKind::None => None,
+        }
+    }
+
+    fn draw(&self, frame: Frame, window: Rect) {
+        let banner = self.banner.borrow();
+        let (Some(banner), Some((stage, _))) = (&*banner, self.place.get()) else { return };
+        let before = self.frame.replace(Some(frame));
+        if self.window.replace(Some(window)) != Some(window) {
+            let shifted = Rect { x: window.x + self.shift, ..window };
+            nimb_shell::place(banner.window(), shifted);
+        }
+        if before.map(|before| before.opacity) != Some(frame.opacity) {
+            nimb_shell::set_opacity(banner.window(), frame.opacity);
+        }
+        if !nimb_shell::FADES_WINDOWS {
+            banner.set_fade(frame.opacity as f32);
+        }
+        banner.set_shape_top((frame.shape.y - window.y) as f32);
+        banner.set_shape_width(frame.shape.width as f32);
+        banner.set_shape_height(frame.shape.height as f32);
+        banner.set_shape_radius(frame.radius() as f32);
+        banner.set_words(frame.words as f32);
+        banner.set_tint((1.0 - frame.neck / NECK) as f32);
+        let inside = |rect: Rect| Rect { x: rect.x - window.x, y: rect.y - window.y, ..rect };
+        let drops = self.glass().map(|_| Drops {
+            shape: inside(frame.shape),
+            radius: frame.radius(),
+            source: inside(stage.closed),
+            neck: frame.neck,
+            dark: self.theme.get().is_dark(),
+        });
+        nimb_shell::set_drops(banner.window(), drops);
+    }
+
+    fn start(&self, motion: Motion, state: State) {
+        self.stay.stop();
+        self.state.set(state);
+        let banner = self.banner.borrow();
+        let Some(banner) = &*banner else { return };
+        let start = banner.get_clock();
+        let goal = start.floor() + 1.0;
+        self.run.set(Some(Run { motion, start, goal }));
+        banner.set_length(motion.duration().as_millis().try_into().unwrap_or(0));
+        banner.set_goal(goal);
+    }
+
+    fn tick(self: &Rc<Self>) {
+        let clock = self.banner.borrow().as_ref().map(Banner::get_clock);
+        let (Some(clock), Some(Run { motion, start, goal })) = (clock, self.run.get()) else {
+            return;
+        };
+        let time = f64::from((clock - start) / (goal - start));
+        let frame = motion.at(time);
+        self.draw(frame, motion.window(&frame));
+        if time < 1.0 {
+            return;
+        }
+        self.run.set(None);
+        // Later, because the interface is still handling the clock.
+        Timer::single_shot(Duration::ZERO, self.later(|this| this.arrived()));
+    }
+
+    fn arrived(self: &Rc<Self>) {
+        // Another movement has begun in the meantime.
+        let (None, Some(frame)) = (self.run.get(), self.frame.get()) else { return };
+        match self.state.get() {
+            State::Arriving => self.rest(),
+            State::Changing => {
+                let now = frame.without_words();
+                if self.fill()
+                    && let Some((stage, spot)) = self.place.get()
+                {
+                    self.start(stage.arrive(self.animation(), &spot, Some(now)), State::Arriving);
+                } else {
+                    self.gone();
+                }
+            }
+            State::Leaving => self.gone(),
+            State::Away | State::Resting => {}
+        }
+    }
+
+    /// The banner stands still, and its window is not larger than it.
+    fn rest(self: &Rc<Self>) {
+        self.run.set(None);
+        self.state.set(State::Resting);
+        if let Some((_, spot)) = self.place.get() {
+            self.draw(Frame::still(&spot), spot.rect);
+        }
+        if !self.hovered.get() {
+            self.wait(None);
+        }
+    }
+
+    /// Lets the banner stay as long as the user has chosen, or for `at_most`.
+    fn wait(self: &Rc<Self>, at_most: Option<Duration>) {
+        if self.queue.borrow().shown().is_some_and(|notice| notice.lasting) {
+            self.stay.stop();
+            return;
+        }
+        let crowded = {
+            let queue = self.queue.borrow();
+            queue.is_waiting() && queue.has_next(nimb_shell::is_quiet())
+        };
+        let Some(stay) = queue::stay(self.choices.borrow().stay, crowded) else {
+            self.stay.stop();
+            return;
+        };
+        let stay = at_most.map_or(stay, |most| stay.min(most));
+        self.stay.start(TimerMode::SingleShot, stay, self.later(|this| this.finish()));
+    }
+
+    /// This one is over. The next one takes its place without the banner going away.
+    fn finish(self: &Rc<Self>) {
+        let next = self.queue.borrow_mut().go_on(nimb_shell::is_quiet());
+        match self.state.get() {
+            State::Away => {}
+            _ if next => self.change(),
+            _ => self.leave(),
+        }
+    }
+
+    fn change(&self) {
+        if let Some(frame) = self.frame.get() {
+            let animation = match self.choices.borrow().animation {
+                Animation::None => Animation::None,
+                _ => Animation::Fade,
+            };
+            self.start(Motion::hush(frame, animation), State::Changing);
+        }
+    }
+
+    fn leave(self: &Rc<Self>) {
+        if let (Some(frame), Some((stage, spot))) = (self.frame.get(), self.place.get()) {
+            self.start(stage.leave(self.animation(), &spot, frame), State::Leaving);
+        } else {
+            self.gone();
+        }
+    }
+
+    fn answer(self: &Rc<Self>, action: Option<Action>) {
+        if matches!(self.state.get(), State::Leaving | State::Changing) {
+            return;
+        }
+        self.finish();
+        if let Some(action) = action {
+            action();
+        }
+    }
+
+    /// The cross, or a movement of the hand upwards.
+    fn send_away(self: &Rc<Self>) {
+        let dismissed = self.queue.borrow().shown().and_then(|notice| notice.dismissed.clone());
+        self.queue.borrow_mut().send_away();
+        self.finish();
+        if let Some(dismissed) = dismissed {
+            dismissed();
+        }
+    }
+
+    /// The hand plays the way back.
+    fn pull(&self, distance: f64) {
+        let (Some((stage, spot)), State::Resting) = (self.place.get(), self.state.get()) else {
+            return;
+        };
+        let distance = distance.max(0.0);
+        self.pulled.set(distance);
+        let motion = stage.leave(self.animation(), &spot, Frame::still(&spot));
+        let frame = motion.at((distance / PULL_LENGTH).min(0.6));
+        self.draw(frame, motion.window(&frame));
+    }
+
+    fn let_go(self: &Rc<Self>) {
+        self.scroll_end.stop();
+        self.scrolled.set(0.0);
+        let pulled = self.pulled.replace(0.0);
+        if self.state.get() != State::Resting || pulled == 0.0 {
+            return;
+        }
+        if pulled >= PULLED_AWAY {
+            self.send_away();
+        } else if let (Some(frame), Some((stage, spot))) = (self.frame.get(), self.place.get()) {
+            let back = stage.arrive(self.animation(), &spot, Some(frame));
+            self.start(back, State::Arriving);
+        }
+    }
+
+    /// Both directions count. Which one is upwards depends on a setting of the system, and there
+    /// is nothing else to scroll here.
+    fn scroll(self: &Rc<Self>, distance: f64) {
+        if self.state.get() != State::Resting {
+            return;
+        }
+        let scrolled = self.scrolled.get() + distance;
+        self.scrolled.set(scrolled);
+        self.pull(scrolled.abs());
+        if scrolled.abs() >= PULLED_AWAY {
+            self.let_go();
+        } else {
+            let end = self.later(|this| this.let_go());
+            self.scroll_end.start(TimerMode::SingleShot, SCROLL_PAUSE, end);
+        }
+    }
+
+    /// The window is hidden and holds no picture.
+    fn put_away(&self) {
+        for timer in [&self.stay, &self.scroll_end] {
+            timer.stop();
+        }
+        self.state.set(State::Away);
+        self.run.set(None);
+        self.frame.set(None);
+        self.window.set(None);
+        if let Some(banner) = &*self.banner.borrow() {
+            nimb_shell::set_drops(banner.window(), None);
+            // Hiding a window that is already hidden is harmless.
+            let _ = banner.hide();
+        }
+    }
+
+    fn gone(self: &Rc<Self>) {
+        self.put_away();
+        let release = self.later(|this| {
+            this.banner.take();
+        });
+        self.release.start(TimerMode::SingleShot, RELEASE, release);
+        self.go_on();
+    }
+
+    fn follow_battery(self: &Rc<Self>) -> Option<PowerMonitor> {
+        let status = power::status().ok().filter(|status| status.battery.is_some())?;
+        let mut watch = battery::Watch::default();
+        watch.step(&status);
+        self.battery.set(watch);
+        let panel = self.panel.clone();
+        let monitor = PowerMonitor::new(move |_| {
+            // Fails only when the event loop has ended.
+            let _ = panel.upgrade_in_event_loop(|panel| {
+                panel.global::<NoticeEvents>().invoke_power_changed();
+            });
+        });
+        report("follow the battery", monitor)
+    }
+
+    fn check_battery(self: &Rc<Self>) {
+        let Ok(status) = power::status() else { return };
+        let mut watch = self.battery.get();
+        let event = watch.step(&status);
+        self.battery.set(watch);
+        match event {
+            Some(battery::Event::Low { charge, left }) => self.show(Notice {
+                share: Some(charge),
+                minutes: left.and_then(|left| u32::try_from(left.as_secs() / 60).ok()),
+                ..Notice::new(Source::BatteryLow)
+            }),
+            Some(battery::Event::Full) => {
+                self.withdraw(Source::BatteryLow);
+                self.show(Notice { share: Some(1.0), ..Notice::new(Source::BatteryFull) });
+            }
+            Some(battery::Event::Connected) => self.withdraw(Source::BatteryLow),
+            None => {}
+        }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use nimb_core::{layout::Display, notice::Place};
+    use slint::{
+        LogicalPosition,
+        platform::{
+            Platform, PointerEventButton, WindowAdapter, WindowEvent,
+            software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+        },
+    };
+
+    use super::*;
+
+    thread_local! {
+        static TIME: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+    }
+
+    struct TestPlatform;
+
+    impl Platform for TestPlatform {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+            Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+        }
+
+        fn duration_since_start(&self) -> Duration {
+            TIME.get()
+        }
+    }
+
+    /// Lets time pass in the steps of a display.
+    fn wait(milliseconds: u64) {
+        for _ in 0..milliseconds.div_ceil(16) {
+            TIME.set(TIME.get() + Duration::from_millis(16));
+            slint::platform::update_timers_and_animations();
+        }
+    }
+
+    /// Longer than any banner needs to come, to go, or to change its words.
+    const MOVES: u64 = 1300;
+
+    fn notices(change: impl FnOnce(&mut Choices)) -> (Rc<Notices>, Panel) {
+        // Another test on this thread may have done it already.
+        let _ = slint::platform::set_platform(Box::new(TestPlatform));
+        let panel = Panel::new().unwrap();
+        let display = Display { width: 1470.0, height: 956.0, cutout: None, top_inset: 24.0 };
+        let closed = Rect { x: 635.0, y: 0.0, width: 200.0, height: 24.0 };
+        let notices = Notices::new(&panel, 0.0, move || Some(Stage { display, closed }));
+        let mut settings = Settings::default();
+        settings.notices.sound = false;
+        change(&mut settings.notices);
+        notices.apply(&settings, false);
+        (notices, panel)
+    }
+
+    fn shown(notices: &Notices) -> Option<Source> {
+        let queue = notices.queue.borrow();
+        queue.shown().map(|notice| notice.source)
+    }
+
+    fn state(notices: &Notices) -> State {
+        notices.state.get()
+    }
+
+    /// Sends one event to a place on the banner, wherever the banner is in its window.
+    fn send(notices: &Notices, y: f32, event: impl FnOnce(LogicalPosition) -> WindowEvent) {
+        let banner = notices.banner.borrow().as_ref().unwrap().clone_strong();
+        let (window, shape) = (notices.window.get().unwrap(), notices.frame.get().unwrap().shape);
+        let size = slint::LogicalSize::new(window.width as f32, window.height as f32);
+        banner.window().set_size(size);
+        let left = (shape.x - window.x) as f32;
+        let top = (shape.y - window.y) as f32;
+        let position = LogicalPosition::new(left + 100.0, top + y);
+        banner.window().dispatch_event_with_result(event(position)).unwrap();
+        wait(16);
+    }
+
+    fn hover(notices: &Notices) {
+        send(notices, 30.0, |position| WindowEvent::PointerMoved { position });
+    }
+
+    fn scroll(notices: &Notices) {
+        send(notices, 30.0, |position| WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.0,
+            delta_y: -9.0,
+        });
+    }
+
+    #[test]
+    fn a_banner_comes_stays_and_leaves_nothing_behind() {
+        let (notices, _panel) = notices(|_| {});
+        assert!(notices.banner.borrow().is_none(), "there is no window before the first one");
+        notices.show(Notice::new(Source::AiFinished));
+        assert_eq!(state(&notices), State::Arriving);
+        wait(MOVES);
+        assert_eq!(state(&notices), State::Resting);
+        let (_, spot) = notices.place.get().unwrap();
+        assert_eq!(notices.window.get(), Some(spot.rect), "nothing beside it is covered");
+        assert!(!notices.banner.borrow().as_ref().unwrap().window().has_active_animations());
+
+        wait(3000);
+        assert_eq!(state(&notices), State::Resting);
+        wait(1500 + MOVES);
+        assert_eq!((state(&notices), shown(&notices)), (State::Away, None));
+        assert!(notices.banner.borrow().is_some(), "the next one may come soon");
+        wait(21_000);
+        assert!(notices.banner.borrow().is_none(), "the window is gone");
+        for timer in [&notices.stay, &notices.scroll_end, &notices.release] {
+            assert!(!timer.running());
+        }
+        assert!(notices.quiet.borrow().is_none());
+    }
+
+    #[test]
+    fn several_take_turns_in_one_banner() {
+        let (notices, _panel) = notices(|choices| choices.stay = 0);
+        for source in [Source::AiFinished, Source::Timer, Source::BatteryFull] {
+            notices.show(Notice::new(source));
+        }
+        wait(MOVES);
+        assert_eq!(shown(&notices), Some(Source::AiFinished));
+        wait(3000 + MOVES);
+        assert_eq!(shown(&notices), Some(Source::Timer), "it does not wait to be pressed");
+        assert_eq!(state(&notices), State::Resting);
+        // Full batteries are not wanted, so this is the last one, and it stays.
+        wait(60_000);
+        assert_eq!((state(&notices), shown(&notices)), (State::Resting, Some(Source::Timer)));
+
+        // The same source again: other words in the same banner.
+        notices.show(Notice { title: "Tea".into(), ..Notice::new(Source::Timer) });
+        assert_eq!(state(&notices), State::Changing);
+        wait(MOVES);
+        let banner = notices.banner.borrow().as_ref().unwrap().clone_strong();
+        assert_eq!(banner.get_notice().title, "Tea");
+        assert_eq!(state(&notices), State::Resting);
+    }
+
+    #[test]
+    fn a_timer_that_rings_stays_until_it_is_answered() {
+        let (notices, _panel) = notices(|choices| choices.stay = 3);
+        let ring = || Notice { lasting: true, ..Notice::new(Source::Timer) };
+        notices.show(ring());
+        wait(MOVES);
+        notices.show(Notice::new(Source::AiFinished));
+        hover(&notices);
+        send(&notices, 30.0, |_| WindowEvent::PointerExited);
+        wait(60_000);
+        assert_eq!((state(&notices), shown(&notices)), (State::Resting, Some(Source::Timer)));
+        // It was silenced somewhere else, and the other one has waited for that.
+        notices.withdraw(Source::Timer);
+        wait(MOVES);
+        assert_eq!(shown(&notices), Some(Source::AiFinished));
+        wait(3000 + MOVES);
+        assert_eq!(state(&notices), State::Away);
+        notices.show(ring());
+        wait(MOVES);
+        let banner = notices.banner.borrow().as_ref().unwrap().clone_strong();
+        banner.invoke_pressed();
+        wait(MOVES);
+        assert_eq!(state(&notices), State::Away);
+    }
+
+    #[test]
+    fn it_waits_under_the_pointer() {
+        let (notices, _panel) = notices(|choices| choices.stay = 3);
+        notices.show(Notice::new(Source::AiFinished));
+        wait(MOVES);
+        hover(&notices);
+        wait(30_000);
+        assert_eq!(state(&notices), State::Resting);
+        // Another one has to wait as well.
+        notices.show(Notice::new(Source::Timer));
+        wait(30_000);
+        assert_eq!(shown(&notices), Some(Source::AiFinished));
+        send(&notices, 30.0, |_| WindowEvent::PointerExited);
+        wait(2000 + MOVES);
+        assert_eq!(shown(&notices), Some(Source::Timer));
+    }
+
+    #[test]
+    fn a_swipe_sends_it_away_and_half_a_swipe_does_not() {
+        for animation in [Animation::FromIsland, Animation::Drop, Animation::Fade, Animation::None]
+        {
+            let (notices, _panel) = notices(|choices| {
+                choices.stay = 0;
+                choices.animation = animation;
+            });
+            notices.show(Notice::new(Source::AiFinished));
+            notices.show(Notice::new(Source::LimitReset));
+            wait(MOVES);
+            hover(&notices);
+            scroll(&notices);
+            wait(MOVES);
+            assert_eq!(state(&notices), State::Resting, "{animation:?}");
+            assert_eq!(notices.frame.get().unwrap().shape, notices.window.get().unwrap());
+            for _ in 0..3 {
+                scroll(&notices);
+            }
+            wait(MOVES);
+            assert_eq!((state(&notices), shown(&notices)), (State::Away, None), "{animation:?}");
+        }
+    }
+
+    #[test]
+    fn a_hand_can_pull_it_up() {
+        let (notices, _panel) = notices(|choices| choices.stay = 0);
+        notices.show(Notice::new(Source::AiFinished));
+        wait(MOVES);
+        let button = PointerEventButton::Left;
+        // How far the hand moves upwards on the display, and what becomes of the banner.
+        for (distance, left) in [(15.0, State::Resting), (30.0, State::Away)] {
+            let start = notices.place.get().unwrap().1.rect.y as f32 + 40.0;
+            hover(&notices);
+            send(&notices, 40.0, |position| WindowEvent::PointerPressed { position, button });
+            for step in [0.5, 0.8, 1.0] {
+                let top = notices.frame.get().unwrap().shape.y as f32;
+                let y = start - distance * step - top;
+                send(&notices, y, |position| WindowEvent::PointerMoved { position });
+                assert!((notices.pulled.get() as f32 - distance * step).abs() < 0.01);
+            }
+            assert_eq!(state(&notices), State::Resting, "it is still in the hand");
+            send(&notices, 10.0, |position| WindowEvent::PointerReleased { position, button });
+            wait(MOVES);
+            assert_eq!(state(&notices), left, "{distance}");
+        }
+    }
+
+    #[test]
+    fn a_press_answers_once() {
+        let (notices, _panel) = notices(|_| {});
+        let count = Rc::new(Cell::new(0));
+        let add = |number: i32| -> Action {
+            let count = count.clone();
+            Rc::new(move || count.set(count.get() + number))
+        };
+        notices.show(Notice {
+            action: Some(add(1)),
+            buttons: vec![Button { label: String::new(), minutes: 5, run: add(10) }],
+            ..Notice::new(Source::Timer)
+        });
+        wait(MOVES);
+        let banner = notices.banner.borrow().as_ref().unwrap().clone_strong();
+        banner.invoke_acted(0);
+        assert_eq!((count.get(), state(&notices)), (10, State::Leaving));
+        banner.invoke_pressed();
+        banner.invoke_acted(0);
+        assert_eq!(count.get(), 10, "it is on its way out");
+        wait(MOVES);
+        notices.show(Notice { action: Some(add(1)), ..Notice::new(Source::Timer) });
+        wait(MOVES);
+        banner.invoke_acted(7);
+        assert_eq!(count.get(), 10, "there is no such button");
+        wait(MOVES);
+        notices.show(Notice { action: Some(add(1)), ..Notice::new(Source::Timer) });
+        wait(MOVES);
+        banner.invoke_pressed();
+        assert_eq!(count.get(), 11);
+    }
+
+    #[test]
+    fn what_is_switched_off_does_not_come() {
+        let (notices, _panel) = notices(|choices| choices.ai_finished = false);
+        notices.show(Notice::new(Source::AiFinished));
+        assert_eq!(state(&notices), State::Away);
+        notices.show(Notice::new(Source::Timer));
+        wait(MOVES);
+        let mut settings = Settings::default();
+        settings.notices.size = Size::Off;
+        notices.apply(&settings, false);
+        notices.preview();
+        assert_eq!(state(&notices), State::Leaving, "it may finish its way");
+        wait(MOVES);
+        assert_eq!((state(&notices), shown(&notices)), (State::Away, None));
+        notices.show(Notice::new(Source::Timer));
+        assert_eq!(state(&notices), State::Away);
+        wait(21_000);
+        assert!(notices.banner.borrow().is_none(), "nothing keeps the window");
+    }
+
+    #[test]
+    fn a_preview_starts_again_every_time() {
+        let (notices, _panel) = notices(|choices| choices.place = Place::Middle);
+        for _ in 0..3 {
+            notices.preview();
+            assert_eq!((state(&notices), shown(&notices)), (State::Arriving, Some(Source::App)));
+            wait(300);
+        }
+        notices.show(Notice::new(Source::Timer));
+        wait(MOVES);
+        assert_eq!(shown(&notices), Some(Source::App));
+        wait(3000 + MOVES);
+        assert_eq!(shown(&notices), Some(Source::Timer));
+        // Power is back, a display was changed, and it was withdrawn.
+        notices.refresh();
+        assert_eq!(state(&notices), State::Resting);
+        notices.withdraw(Source::Timer);
+        wait(MOVES);
+        assert_eq!(state(&notices), State::Away);
+    }
+}
