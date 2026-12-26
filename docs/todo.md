@@ -8,6 +8,12 @@
    3. Notifications: a pause, quiet hours, the latest ones, own thresholds, a choice of sounds. Keep awake that turns itself on.
    4. Clipboard: a pause, excluded apps, kinds, how many entries. Timer, AI limits, sound and capsule: the rest of their choices.
    5. Music, System, Shelf, Notes: their choices. Rows of the menu that can be hidden and moved.
+   Found by the full check of 2026-12-27, to be settled within these steps:
+   - The shelf refuses a text over 256 KB and says nothing. "Clear the shelf" asks nothing.
+   - The banner of the timer leaves after 10 minutes. It could stay until it is answered.
+   - A long quick text (4000 characters) holds the interface for about 0.6 s while it is typed.
+   - A number above the limit keeps the digits that fit: 25 becomes 2 where 12 is the most.
+   - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
 2. **Version 0.1.1** after that. Before the release: the live checks below, the README and its pictures.
 3. **Rustyard:** the application is prepared.
 4. **Windows:** the installer from the test build, tried by the external tester.
