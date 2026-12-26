@@ -71,6 +71,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         demo::fill(controller.panel(), controller.rest());
     }
     slint::run_event_loop_until_quit()?;
+    controller.save();
 
     if let Some(update) = controller.updates().take() {
         controller.hide();

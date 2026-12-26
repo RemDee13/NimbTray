@@ -270,3 +270,29 @@ fn not_installed(error: io::Error) -> Problem {
     eprintln!("cannot prepare the update: {error}");
     Problem::NotInstalled
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_swap_is_not_tried_again() {
+        let folder = std::env::temp_dir().join(format!("nimb-update-swap-{}", std::process::id()));
+        files::create_private_dir(&folder).unwrap();
+        let known = State { checked: 7, ..State::default() };
+        known.save(&folder).unwrap();
+        let version = Version::parse("9.9.9").unwrap();
+        // Neither application exists, so they cannot trade places and nothing starts.
+        let prepared = Prepared {
+            folder: folder.clone(),
+            app: folder.join("NimbTray.app"),
+            workshop: folder.join(WORKSHOP),
+            fresh: folder.join(WORKSHOP).join("NimbTray.app"),
+            version,
+        };
+        prepared.install(&[]);
+        assert_eq!(State::load(&folder), State { failed: Some(version.to_string()), ..known });
+        fs::remove_dir_all(folder).unwrap();
+    }
+}

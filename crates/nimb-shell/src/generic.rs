@@ -378,6 +378,9 @@ pub fn set_backdrop(_window: &slint::Window, _backdrop: Option<Backdrop>) {}
 /// Not implemented yet: panels follow display changes the next time they open.
 pub fn on_display_change(_callback: impl Fn() + 'static) {}
 
+/// Not implemented yet: what was typed in the last seconds before the user logs out can be lost.
+pub fn on_terminate(_callback: impl Fn() + 'static) {}
+
 pub fn reduce_motion() -> bool {
     false
 }

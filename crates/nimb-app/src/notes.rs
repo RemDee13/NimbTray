@@ -104,6 +104,14 @@ impl Notes {
         }
     }
 
+    /// Saves everything when the application ends, also a name that is not confirmed yet.
+    pub fn finish(&self) {
+        if self.shown.get() {
+            self.keep_name();
+        }
+        self.flush();
+    }
+
     /// Saves what is still waiting, because nothing may be lost when the panel goes away.
     pub fn flush(&self) {
         self.save.stop();

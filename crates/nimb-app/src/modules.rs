@@ -697,6 +697,11 @@ impl Modules {
         }
     }
 
+    /// Stores what is still being typed, because the application ends.
+    pub fn save(&self) {
+        self.notes.finish();
+    }
+
     /// The built-in display has come or gone, for example with the lid.
     pub fn display_changed(&self) {
         let works = self.brightness.borrow().as_ref().is_some_and(|built_in| {

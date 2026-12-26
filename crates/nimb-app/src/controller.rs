@@ -344,6 +344,12 @@ impl Controller {
             }
             this.follow_live();
         }));
+        nimb_shell::on_terminate(on(|this| this.save()));
+    }
+
+    /// Stores what is still being typed. Call it when the application ends.
+    pub fn save(&self) {
+        self.modules.save();
     }
 
     /// Where notifications come from: the island as it is now.

@@ -22,10 +22,12 @@ use nimb_core::layout::{Cutout, Display, Rect};
 use objc2::{MainThreadMarker, rc::Retained};
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy,
-    NSApplicationDidChangeScreenParametersNotification, NSScreen, NSWorkspace,
+    NSApplicationDidChangeScreenParametersNotification, NSApplicationWillTerminateNotification,
+    NSScreen, NSWorkspace,
 };
 use objc2_foundation::{
-    NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSString, NSURL,
+    NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName, NSString,
+    NSURL,
 };
 use slint::PlatformError;
 
@@ -225,11 +227,23 @@ pub fn reduce_motion() -> bool {
 
 /// Calls back when displays are added, removed, moved or rescaled.
 pub fn on_display_change(callback: impl Fn() + 'static) {
+    // SAFETY: the constant is set by AppKit before any code runs.
+    observe(unsafe { NSApplicationDidChangeScreenParametersNotification }, callback);
+}
+
+/// Calls back when the system ends the application, for example because the user logs out. The
+/// event loop does not return then, and nothing is dropped.
+pub fn on_terminate(callback: impl Fn() + 'static) {
+    // SAFETY: the constant is set by AppKit before any code runs.
+    observe(unsafe { NSApplicationWillTerminateNotification }, callback);
+}
+
+fn observe(name: &NSNotificationName, callback: impl Fn() + 'static) {
     let block = RcBlock::new(move |_: NonNull<NSNotification>| callback());
-    // SAFETY: AppKit posts this notification on the main thread, where the callback was made.
+    // SAFETY: AppKit posts its notifications on the main thread, where the callback was made.
     let observer = unsafe {
         NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
-            Some(NSApplicationDidChangeScreenParametersNotification),
+            Some(name),
             None,
             None,
             &block,
