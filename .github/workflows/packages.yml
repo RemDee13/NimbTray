@@ -76,6 +76,17 @@ jobs:
       - name: Close the certificate
         if: always()
         run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+      - run: cat dist/*.sha256 > dist/SHA256SUMS-macos.txt
+      # Every file is uploaded as it is, so a tester unpacks nothing twice.
+      # Before the trial, so that the files are there even if it fails.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: dist/*.dmg, archive: false, if-no-files-found: error, retention-days: 30 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: dist/*-apple-silicon.zip, archive: false, if-no-files-found: error, retention-days: 30 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: dist/*-intel.zip, archive: false, if-no-files-found: error, retention-days: 30 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: dist/SHA256SUMS-macos.txt, archive: false, if-no-files-found: error, retention-days: 30 }
       # Shows only that the program starts and keeps running. Nobody looks at the window.
       # The runner cannot be relied on to start Intel programs.
       - name: Install from the disk image and start
@@ -86,20 +97,10 @@ jobs:
           hdiutil detach -quiet "$RUNNER_TEMP/image"
           program="$RUNNER_TEMP/applications/NimbTray.app/Contents/MacOS/nimbtray"
           codesign --verify --deep --strict "$RUNNER_TEMP/applications/NimbTray.app"
-          lipo "$program" -verify_arch arm64 x86_64
+          for processor in arm64 x86_64; do lipo "$program" -verify_arch "$processor"; done
           "$program" --open --data-dir "$RUNNER_TEMP/nimbtray" &
           sleep 15
           kill $!
-      - run: cat dist/*.sha256 > dist/SHA256SUMS-macos.txt
-      # Every file is uploaded as it is, so a tester unpacks nothing twice.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { path: dist/*.dmg, archive: false, if-no-files-found: error, retention-days: 30 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { path: dist/*-apple-silicon.zip, archive: false, if-no-files-found: error, retention-days: 30 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { path: dist/*-intel.zip, archive: false, if-no-files-found: error, retention-days: 30 }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { path: dist/SHA256SUMS-macos.txt, archive: false, if-no-files-found: error, retention-days: 30 }
 
   windows:
     name: Windows
