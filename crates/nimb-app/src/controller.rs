@@ -147,6 +147,8 @@ impl Controller {
         this.connect();
         this.modules.connect_notices(&this.notices);
         let weak = Rc::downgrade(&this);
+        this.modules.ask_keys.on_allowed(move || with(&weak, |this| this.keys_allowed()));
+        let weak = Rc::downgrade(&this);
         this.updates.connect(move || with(&weak, Self::follow_updates));
         this.apply_settings();
         this.rest.show()?;
@@ -163,6 +165,7 @@ impl Controller {
                     modules::report("answer the old version", handover::confirm(folder));
                 }
                 this.look_for_news();
+                this.modules.ask_at_start();
                 samples.iter().for_each(|source| this.notices.show(demo::notice(*source)));
                 if update {
                     this.updates.check_and_install();
@@ -722,6 +725,17 @@ impl Controller {
     /// The user may have allowed it in the system settings.
     pub fn follow_keys(&self) {
         self.modules.follow_keys();
+    }
+
+    pub fn allow_keys(&self) {
+        self.modules.ask_keys.allow();
+    }
+
+    fn keys_allowed(&self) {
+        self.modules.follow_keys();
+        if let Some(window) = &*self.settings_window.borrow() {
+            settings_window::show_access(window);
+        }
     }
 
     pub fn updates(&self) -> &Updates {

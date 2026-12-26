@@ -53,7 +53,7 @@ pub type Action = Rc<dyn Fn()>;
 
 pub struct Button {
     pub label: String,
-    /// Without a label it is a button for so many minutes more.
+    /// Without a label it is a button for so many minutes more, or with 0 for a permission.
     pub minutes: u32,
     pub run: Action,
 }
@@ -122,6 +122,8 @@ impl Notice {
 trait Rules {
     /// It was asked for by hand, so it comes even over a film.
     fn breaks_quiet(self) -> bool;
+    /// The timer has a sound of its own, and a switch for it. A question is no event.
+    fn has_sound(self) -> bool;
     /// Something runs out. Sending other banners away does not send this one away.
     fn needs_attention(self) -> bool;
     fn wanted_by(self, choices: &Choices) -> bool;
@@ -130,6 +132,10 @@ trait Rules {
 impl Rules for Source {
     fn breaks_quiet(self) -> bool {
         matches!(self, Self::Timer | Self::App)
+    }
+
+    fn has_sound(self) -> bool {
+        !matches!(self, Self::Timer | Self::Keys)
     }
 
     fn needs_attention(self) -> bool {
@@ -146,7 +152,7 @@ impl Rules for Source {
                 Self::KeepAwakeEnded => choices.keep_awake_ended,
                 Self::BatteryLow => choices.battery_low,
                 Self::BatteryFull => choices.battery_full,
-                Self::App => true,
+                Self::Keys | Self::App => true,
             }
     }
 }
@@ -373,10 +379,8 @@ impl Notices {
         // The first picture takes longer than the others. The movement begins after it.
         let begin = self.later(|this| this.begin());
         Timer::single_shot(FIRST_PICTURE, begin);
-        // The timer has a sound of its own, and a switch for it.
-        let silent =
-            self.queue.borrow().shown().is_some_and(|notice| notice.source == Source::Timer);
-        if self.choices.borrow().sound && !silent {
+        let loud = self.queue.borrow().shown().is_some_and(|notice| notice.source.has_sound());
+        if self.choices.borrow().sound && loud {
             nimb_shell::play_sound();
         }
     }
@@ -740,25 +744,24 @@ impl Notices {
     }
 }
 
+/// A clock that stands still between the steps of a test.
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
-mod tests {
-    use nimb_core::{layout::Display, notice::Place};
+pub mod testing {
+    use std::{cell::Cell, rc::Rc, time::Duration};
+
     use slint::{
-        LogicalPosition,
+        PlatformError,
         platform::{
-            Platform, PointerEventButton, WindowAdapter, WindowEvent,
+            Platform, WindowAdapter,
             software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
         },
     };
-
-    use super::*;
 
     thread_local! {
         static TIME: Cell<Duration> = const { Cell::new(Duration::ZERO) };
     }
 
-    struct TestPlatform;
+    pub struct TestPlatform;
 
     impl Platform for TestPlatform {
         fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
@@ -771,12 +774,30 @@ mod tests {
     }
 
     /// Lets time pass in the steps of a display.
-    fn wait(milliseconds: u64) {
+    pub fn wait(milliseconds: u64) {
+        // Another test on this thread may have done it already.
+        let _ = slint::platform::set_platform(Box::new(TestPlatform));
         for _ in 0..milliseconds.div_ceil(16) {
             TIME.set(TIME.get() + Duration::from_millis(16));
             slint::platform::update_timers_and_animations();
         }
     }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use nimb_core::{layout::Display, notice::Place};
+    use slint::{
+        LogicalPosition,
+        platform::{PointerEventButton, WindowEvent},
+    };
+
+    use super::{
+        testing::{TestPlatform, wait},
+        *,
+    };
+    use crate::ask_keys::AskKeys;
 
     /// Longer than any banner needs to come, to go, or to change its words.
     const MOVES: u64 = 1300;
@@ -876,6 +897,39 @@ mod tests {
         let banner = notices.banner.borrow().as_ref().unwrap().clone_strong();
         assert_eq!(banner.get_notice().title, "Tea");
         assert_eq!(state(&notices), State::Resting);
+    }
+
+    #[test]
+    fn the_question_about_the_keys_comes_at_the_start_and_once_more() {
+        let (notices, _panel) = notices(|_| {});
+        let ask = AskKeys::new(None);
+        ask.connect(&notices);
+        ask.ask();
+        wait(1500);
+        assert_eq!(shown(&notices), None, "the island comes first");
+        wait(600 + MOVES);
+        assert_eq!((state(&notices), shown(&notices)), (State::Resting, Some(Source::Keys)));
+        wait(10_000);
+        assert_eq!(state(&notices), State::Away);
+
+        // Nobody has answered, and now the system shows a level as well.
+        ask.remind();
+        wait(2100 + MOVES);
+        assert_eq!(shown(&notices), Some(Source::Keys));
+        // The permission was given somewhere else.
+        ask.withdraw();
+        wait(MOVES);
+        assert_eq!(state(&notices), State::Away);
+        ask.remind();
+        wait(10_000);
+        assert_eq!(shown(&notices), None, "every level would be too often");
+
+        let ask = AskKeys::new(None);
+        ask.connect(&notices);
+        ask.ask();
+        ask.withdraw();
+        wait(10_000);
+        assert_eq!(shown(&notices), None, "it was given before the question came");
     }
 
     #[test]

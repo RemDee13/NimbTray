@@ -193,12 +193,12 @@ Without these, 0.1.0 cannot get to 0.1.1 by itself:
 - [ ] In the release: `update.toml`, `update.toml.minisig`, and the zip files beside the DMG.
 - [ ] Names that never change: the repository, `update.toml`, the package names, the bundle identifier `io.github.remdee13.nimbtray`, the application identifier of the Windows installer.
 - [x] The lock is given back before the new version starts.
-- [ ] The Windows installer runs silently and does not refuse because NimbTray is running.
+- [x] The Windows installer runs silently and does not refuse because NimbTray is running. Tried on GitHub, not on a computer of a user.
 
 Good to have in 0.1.0, because older versions cannot be repaired afterwards:
 
 - [x] **Settings from a newer version.** One unknown value, such as a new theme, costs only that value. The file is kept as `settings.toml.bak`.
-- [ ] **A stable identity on macOS,** see [decision 2](#decisions).
+- [x] **A stable identity on macOS,** see [decision 2](#decisions).
 
 If time runs short, the first two points and the release files are the part that cannot wait. 0.1.0 then opens the release page, and people replace the app once by hand.
 

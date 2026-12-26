@@ -8,11 +8,11 @@ import { AwakeMark } from "awake.slint";
 import { Icon, Icons, PressScope, Segments, Switch, TextButton } from "controls.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
 
-export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, app }
+export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app }
 
 export struct NoticeButton {
     label: string,
-    // Without a label it is a button for so many minutes more.
+    // Without a label it is a button for so many minutes more, or with 0 for a permission.
     minutes: int,
 }
 
@@ -48,13 +48,15 @@ global Words {
             : notice.source == NoticeSource.timer ? @tr("Time is up")
             : notice.source == NoticeSource.keep-awake-ended ? @tr("Keep awake is off")
             : notice.source == NoticeSource.battery-low ? @tr("Battery is low")
-            : notice.source == NoticeSource.battery-full ? @tr("Battery is full") : @tr("Notifications")
+            : notice.source == NoticeSource.battery-full ? @tr("Battery is full")
+            : notice.source == NoticeSource.keys ? @tr("Volume and brightness") : @tr("Notifications")
     }
     public pure function text(notice: NoticeContent) -> string {
         notice.text != "" ? notice.text
             : notice.source == NoticeSource.keep-awake-ended && notice.share >= 0 ? @tr("Battery below {}%", round(notice.share * 100))
             : notice.source == NoticeSource.limit-almost-used && notice.minutes >= 0 ? @tr("Resets in {}", Services.span(notice.minutes))
             : notice.source == NoticeSource.battery-low && notice.minutes >= 0 ? @tr("{} left", Services.span(notice.minutes))
+            : notice.source == NoticeSource.keys ? @tr("Hide the macOS display")
             : notice.source == NoticeSource.app && notice.title == "" ? @tr("This is how they look") : ""
     }
     public pure function value(notice: NoticeContent) -> string {
@@ -124,6 +126,7 @@ component Sign inherits Rectangle {
         height: root.size;
         tone: root.tint;
         commands: root.source == NoticeSource.timer ? Icons.clock
+            : root.source == NoticeSource.keys ? Icons.speaker
             : root.source == NoticeSource.app ? "M12 3 A1.4 1.4 0 0 1 13.4 4.4 V4.9 A5.8 5.8 0 0 1 17.8 10.5 V14.6 L19.5 17.2 V18.2 H4.5 V17.2 L6.2 14.6 V10.5 A5.8 5.8 0 0 1 10.6 4.9 V4.4 A1.4 1.4 0 0 1 12 3 Z M9.8 19.6 H14.2 A2.2 2.2 0 0 1 9.8 19.6 Z"
             : root.notice.service == ServiceKind.claude ? Icons.rays
             : root.notice.service == ServiceKind.chat-gpt ? Icons.hexagon : Icons.star;
@@ -179,7 +182,8 @@ component Mark inherits Rectangle {
 component Choice inherits Rectangle {
     in property <NoticeButton> choice;
     in property <bool> lit;
-    private property <string> name: root.choice.label != "" ? root.choice.label : "+" + Services.span(root.choice.minutes);
+    private property <string> name: root.choice.label != "" ? root.choice.label
+        : root.choice.minutes > 0 ? "+" + Services.span(root.choice.minutes) : @tr("Allow");
     private property <length> margin: root.lit ? 12px : 5px;
     callback clicked();
     height: 26px;

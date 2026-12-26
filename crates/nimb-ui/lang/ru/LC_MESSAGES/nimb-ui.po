@@ -837,3 +837,9 @@ msgstr "Проверить"
 
 msgid "Update to {}"
 msgstr "Обновить до {}"
+
+msgid "Volume and brightness"
+msgstr "Громкость и яркость"
+
+msgid "Hide the macOS display"
+msgstr "Скрыть индикатор macOS"

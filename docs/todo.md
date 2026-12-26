@@ -2,9 +2,9 @@
 
 ## Next, in this order
 
-1. **CI:** a run without errors, then a test build for the external Windows tester.
-2. **Output switcher, global hotkey, launch at login.**
-3. **Version 0.1:** app icon, first release.
+1. **Version 0.1:** first release, then Homebrew and npm.
+2. **Windows:** the installer from the test build, tried by the external tester.
+3. **Output switcher, global hotkey, launch at login.**
 
 ## M0 spike
 
@@ -57,6 +57,8 @@
 - [x] Timer, pomodoro, stopwatch: page and row, scale of minutes, typed numbers, pause, one more minute, sounds, settings
 - [ ] Timer: close the lid past the end and listen after waking up
 - [x] Volume and brightness keys: only the island shows the level on macOS
+- [x] Volume and brightness keys: a notification asks for the permission after the start
+- [ ] Volume and brightness keys: give the permission to a running copy and see that no restart is needed
 - [ ] Volume and brightness keys: the same on Windows, for the volume with `RegisterHotKey`
 - [x] About: donation button, and what is new once after an update
 - [ ] Output switcher
@@ -72,12 +74,13 @@
 
 - [x] CI: workflows for format, licences, clippy, tests and release builds on macOS and Windows, compile check on Linux
 - [x] CI: first run on GitHub. Two tests failed, one on macOS and one on Windows
-- [ ] CI: a run with both repaired
+- [x] CI: a run with both repaired
 - [ ] CI: known vulnerabilities in dependencies, for example with `cargo-deny`
 - [x] Packages: `cargo xtask package`, draft release for a version tag
-- [ ] Packages: download one with a browser on another Mac, allow it, check that music works
+- [x] Packages: download the disk image with a browser, allow it, start it from Applications
+- [ ] Packages: the same on another Mac, with an Intel processor if possible
 - [x] Layout matrix: sizes, styles, languages, long texts, modules off
-- [ ] App icon
+- [x] App icon
 - [x] `THIRD-PARTY.md`, written by `cargo xtask third-party`
 - [x] Issue and pull request templates
 - [x] [Guide for Windows testers](windows-testing.md)
@@ -85,12 +88,13 @@
 - [x] Updates: design and decisions, see [Updates](updates.md)
 - [x] Updates: two signing keys, made by the maintainer
 - [x] Updates: own certificate for the macOS app
-- [ ] Updates: the certificate as a secret on GitHub, together with the release workflow
+- [x] Updates: the certificate as a secret on GitHub, together with the release workflow
 - [x] Updates: check, signature, replacing the app on macOS, way back, settings and menu
 - [ ] Updates: the rest of [the list for 0.1.0](updates.md#what-010-must-contain)
 - [x] Icon, disk image, npm packages and Homebrew cask, tried on macOS from local files, npm and Homebrew with a stand-in for the program
-- [ ] Installer for Windows: written, not built or run yet
-- [ ] Read the terms of Claude, ChatGPT and Gemini again
+- [x] Installer for Windows: built, installed, repeated over a running copy and removed on GitHub
+- [ ] Installer for Windows: tried by a person
+- [x] Read the terms of Claude, ChatGPT and Gemini again, see [AI limits](ai-limits.md#terms)
 - [x] README: real screenshots, measured numbers, steps to run from source
 - [ ] README: install steps for the first release
 - [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built. Not run yet

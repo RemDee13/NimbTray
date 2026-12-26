@@ -50,4 +50,4 @@ Report: item number, what happened, screenshot. Hide private content first.
 
 ## macOS checklist additions
 
-Package downloaded with a browser: first launch through Open Anyway, then music control. Cutout and external display, several Spaces, full-screen apps, menu bar auto-hide, permission refused, permission revoked while running, update over an older version.
+Package downloaded with a browser: first launch through Open Anyway, then music control. Cutout and external display, several Spaces, full-screen apps, menu bar auto-hide, the question about the volume and brightness keys after the first start, "Allowed" in the settings and no display of the system once the permission is given, without a restart, permission refused, permission revoked while running, update over an older version.

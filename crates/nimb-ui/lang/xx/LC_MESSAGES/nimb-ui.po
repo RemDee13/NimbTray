@@ -833,3 +833,9 @@ msgstr "Check now lore"
 
 msgid "Update to {}"
 msgstr "Update to {} lorem"
+
+msgid "Volume and brightness"
+msgstr "Volume and brightness lorem ip"
+
+msgid "Hide the macOS display"
+msgstr "Hide the macOS display lorem ip"

@@ -95,7 +95,7 @@ pub fn stay(seconds: u32, others_wait: bool) -> Option<Duration> {
 mod tests {
     use super::*;
 
-    const ALL: [Source; 8] = [
+    const ALL: [Source; 9] = [
         Source::AiFinished,
         Source::LimitAlmostUsed,
         Source::LimitReset,
@@ -103,6 +103,7 @@ mod tests {
         Source::KeepAwakeEnded,
         Source::BatteryLow,
         Source::BatteryFull,
+        Source::Keys,
         Source::App,
     ];
 

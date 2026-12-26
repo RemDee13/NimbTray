@@ -29,6 +29,7 @@ use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, Timer, TimerM
 
 use crate::{
     alerts::Alerts,
+    ask_keys::AskKeys,
     awake::Awake,
     clips::Clips,
     countdown::{Countdown, Part, State},
@@ -88,6 +89,7 @@ pub struct Modules {
     keys: RefCell<Option<LevelKeys>>,
     /// The island shows the levels, and nobody else should.
     wants_keys: Cell<bool>,
+    pub ask_keys: Rc<AskKeys>,
     brightness: RefCell<Option<Brightness>>,
     power: RefCell<Option<PowerMonitor>>,
     readings: Readings,
@@ -123,6 +125,7 @@ impl Modules {
             audio: RefCell::default(),
             keys: RefCell::default(),
             wants_keys: Cell::default(),
+            ask_keys: AskKeys::new(folder.clone()),
             brightness: RefCell::default(),
             power: RefCell::default(),
             readings: Readings::new(panel),
@@ -147,6 +150,12 @@ impl Modules {
         self.island.on_finished(move |answers| {
             if let Some(alerts) = alerts.upgrade() {
                 alerts.finished(answers);
+            }
+        });
+        let weak = Rc::downgrade(self);
+        self.island.on_level(move || {
+            if let Some(this) = weak.upgrade() {
+                this.level_shown();
             }
         });
         let weak = Rc::downgrade(self);
@@ -210,6 +219,7 @@ impl Modules {
     /// Tells the user what happens in the modules while the panel is closed.
     pub fn connect_notices(&self, notices: &Rc<Notices>) {
         self.alerts.connect(notices);
+        self.ask_keys.connect(notices);
         self.connect_timer(notices);
         let (awake, notices) = (Rc::downgrade(&self.awake), Rc::downgrade(notices));
         self.awake.on_end(move |low| {
@@ -341,6 +351,27 @@ impl Modules {
                 weak.upgrade().is_some_and(|this| this.change_level(press))
             });
             self.keys.replace(keys);
+        }
+        if !self.wants_keys.get() || self.keys.borrow().is_some() {
+            self.ask_keys.withdraw();
+        }
+    }
+
+    /// The island shows a level. If the key was not ours, so does the system.
+    fn level_shown(self: &Rc<Self>) {
+        if !nimb_shell::TAKES_KEYS || !self.wants_keys.get() || self.keys.borrow().is_some() {
+            return;
+        }
+        self.follow_keys();
+        if self.keys.borrow().is_none() {
+            self.ask_keys.remind();
+        }
+    }
+
+    /// Asks for what is switched on but not permitted yet. Call it once, after `apply`.
+    pub fn ask_at_start(&self) {
+        if nimb_shell::TAKES_KEYS && self.wants_keys.get() && self.keys.borrow().is_none() {
+            self.ask_keys.ask();
         }
     }
 

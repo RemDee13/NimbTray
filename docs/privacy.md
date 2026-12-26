@@ -20,10 +20,11 @@ These are design rules for every module.
 - The data folder and the files in it can be read only by the current user. Windows gives this access to the folders of a user by itself.
 - The shelf opens only `http` and `https` addresses. Any other address is kept as text with its full form visible, because opening it could start a program or change a setting. A press copies it.
 - The donation button opens a web page in the browser, and only when it is pressed. NimbTray does not learn whether somebody has donated.
+- That the question about the keys for the volume and the brightness was answered is kept in the data folder as an empty file, so that it does not come again.
 - The version that ran last is kept in the data folder, so that the news of an update comes only once.
 - Logs contain no clipboard text, file names, window titles, track names or account details.
 - With the Accessibility permission NimbTray receives only media keys, the fact that a mouse button was pressed, and a few rare events of the system. It does not ask for ordinary keys, so it cannot see what is typed.
-- Permissions are requested when a feature is first used, with a plain explanation. Refusing one disables only that feature.
+- Permissions are requested when a feature is first used, or at the start if it is on from the beginning, as with the keys for the volume and the brightness. Refusing one disables only that feature.
 
 ## Why macOS may ask
 

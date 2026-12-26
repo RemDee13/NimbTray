@@ -2,6 +2,7 @@
 //! NimbTray, a small panel at the top edge of the screen.
 
 mod alerts;
+mod ask_keys;
 mod awake;
 mod clips;
 mod controller;

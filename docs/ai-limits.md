@@ -48,7 +48,18 @@ Documentation: [Claude usage report](https://code.claude.com/docs/en/agent-sdk/t
 - **Claude:** the report format is marked experimental. The plan name comes from `claude auth status`. That answer also holds the email address and the organisation, and NimbTray drops them at once. Signing in to the desktop app does not sign in the command-line tool, so the user signs in once with `claude auth login`. The desktop file is undocumented and can change without notice. NimbTray started as its own application read it on macOS 27.2, and the system asked no question.
 - **ChatGPT:** these are the Codex limits of a ChatGPT plan. We found no local source for message limits in ChatGPT chats. Treat the session file format as unstable. These files also hold conversations and can be large, 92 MB in one case, so read only the end of the newest file and take only the limit record.
 - **Gemini:** these are the Antigravity limits of a Google account. We found no local source for the Gemini chat app. [Gemini CLI stopped serving personal accounts](https://developers.googleblog.com/en/an-important-update-transitioning-gemini-cli-to-antigravity-cli/) on 2026-06-18, so it is not used. The command does not work with a Gemini API key. Our trial returned only a weekly window, other accounts also report a 5-hour one. A reset time in 1970 is reported for groups that were never used: show no reset time.
-- **Terms:** Anthropic does not let other products handle Claude sign-in or credentials, see its [rules](https://code.claude.com/docs/en/legal-and-compliance). Our approach stays away from both. Read the terms of all three services again before the first release.
+
+### Terms
+
+Read again on 2026-12-26. NimbTray handles no sign-in, password, token or cookie of any service. It only starts the program that the user has installed and signed in to.
+
+| Service | What the documents say | What follows |
+|---|---|---|
+| Gemini | The [terms of Antigravity](https://antigravity.google/terms) allow the unmodified command-line tool without its window | Allowed |
+| ChatGPT | [Codex app-server](https://learn.chatgpt.com/docs/app-server) documents the request for the limits. Local and open-source apps that use its sign-in may go on, commercial and hosted services may not. New local apps are not mentioned | Documented, with one open point |
+| Claude | [`claude -p`](https://code.claude.com/docs/en/headless) is documented for scripts, and the usage report in the [Agent SDK](https://code.claude.com/docs/en/agent-sdk/typescript), marked experimental. The [rules](https://code.claude.com/docs/en/legal-and-compliance) forbid other products to handle Claude credentials. They do not mention a local app that starts the tool. The [consumer terms](https://www.anthropic.com/legal/consumer-terms) limit automated access that is not permitted | Documented, not expressly permitted |
+
+The [status line](https://code.claude.com/docs/en/statusline) of Claude Code is the one place where Anthropic hands the 5-hour and the weekly limit to a program of the user by design. It needs a change in the user's Claude Code settings, there can be only one such command, and it brings numbers only while a session is open.
 
 ### Logs for usage
 
@@ -71,7 +82,7 @@ Checked on 2026-12-26 against a separate script that reads every line in full. C
 - **Own file:** the user picks a local JSON file with a name and limit windows, and any script can fill it. This covers every other service without code for each. Local files only, no web addresses.
 - **Several accounts:** grouped by service, one compact row each.
 - **GitHub Copilot, Cursor and other tools**, once each has a source that needs no credentials.
-- Claude Code can also push limits to a [status line command](https://code.claude.com/docs/en/statusline) without an extra process, but that means changing the user's Claude Code settings.
+- **Status line of Claude Code** as a second source, only if the user switches it on and without replacing a status line that is already there.
 
 ## Reading rules
 

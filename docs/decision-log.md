@@ -29,7 +29,8 @@ Newest first.
 ## 2026-12-26: The volume and brightness keys belong to the island
 
 - **Decision:** on macOS NimbTray takes these keys with an event tap and changes the level itself. The system never sees the key, so it does not draw its own display above the island.
-- **Permission:** Accessibility, given by hand with one button in the settings. Without it everything works as before, with two displays. The tap asks for system-defined events only, so ordinary keys never reach the app.
+- **Permission:** Accessibility, given by hand. Without it everything works as before, with two displays. NimbTray asks with one of its own notifications after the start, and once more at the first level that both displays show. The settings have the same button. Once the notification is answered or closed by hand, it does not come back. The first build had only the button in the settings, and nobody found it.
+- **Noticing the permission:** `AXIsProcessTrusted`, once a second for 3 minutes after "Allow" was pressed. `CGPreflightPostEventAccess` asks the system only once and repeats that answer until the program ends, so the first build needed a restart. Measured on macOS 27.2: five calls, one request to the system. The tap asks for system-defined events only, so ordinary keys never reach the app.
 - **Considered and refused:** stopping the process of the system that draws the display. It changes with every macOS version and leaves the system without a part of itself.
 - **Left to the system:** full screen, outputs without a volume of their own, the keys for the keyboard light, and Option alone, which opens the system settings.
 

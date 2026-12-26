@@ -107,6 +107,10 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
         ),
         ("low", NoticeContent { share: 0.2, minutes: 119, ..content(NoticeSource::BatteryLow) }),
         ("full", NoticeContent { share: 1.0, ..content(NoticeSource::BatteryFull) }),
+        (
+            "keys",
+            NoticeContent { buttons: ModelRc::from([more(0)]), ..content(NoticeSource::Keys) },
+        ),
         ("preview", content(NoticeSource::App)),
     ]
 }

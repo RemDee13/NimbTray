@@ -69,6 +69,7 @@ pub fn notice(source: Source) -> Notice {
         Source::KeepAwakeEnded => Notice { buttons: vec![more(60)], ..empty },
         Source::BatteryLow => Notice { share: Some(0.1), minutes: Some(24), ..empty },
         Source::BatteryFull => Notice { share: Some(1.0), ..empty },
+        Source::Keys => Notice { buttons: vec![more(0)], ..empty },
         Source::App => empty,
     }
 }

@@ -21,6 +21,7 @@ mod update_list;
 
 use std::{
     error::Error,
+    fs,
     path::Path,
     process::{Child, Command, Stdio},
     thread::sleep,
@@ -87,9 +88,13 @@ fn budget(seconds: u64) -> Result<()> {
     let folder = std::env::temp_dir().join("nimbtray-budget");
     let mut running = Vec::new();
     for (name, extra) in [("closed", None), ("open", Some("--keep-open"))] {
+        let data = folder.join(name);
+        fs::create_dir_all(&data)?;
+        // The question about the keys is only for the first starts, so it is not measured.
+        fs::write(data.join("keys-asked"), "")?;
         let child = Command::new("target/release/nimbtray")
             .arg("--data-dir")
-            .arg(folder.join(name))
+            .arg(data)
             .args(extra)
             // Beside the screen, where nobody presses anything and nothing is in the way.
             .args(["--shift", "10000"])

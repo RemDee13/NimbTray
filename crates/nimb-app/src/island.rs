@@ -78,6 +78,7 @@ pub struct Island {
     services: RefCell<Vec<Service>>,
     activity: RefCell<Option<Activity>>,
     finished: RefCell<Option<OnFinished>>,
+    level_shown: RefCell<Option<Box<dyn Fn()>>>,
     signs: Rc<VecModel<Slot>>,
     events: Rc<VecModel<IslandEvent>>,
     /// The details are in sight.
@@ -115,6 +116,7 @@ impl Island {
             services: RefCell::default(),
             activity: RefCell::default(),
             finished: RefCell::default(),
+            level_shown: RefCell::default(),
             signs: Rc::default(),
             events: Rc::default(),
             detailed: Cell::new(false),
@@ -189,6 +191,11 @@ impl Island {
         self.finished.replace(Some(Box::new(listener)));
     }
 
+    /// Calls back whenever a changed level comes into sight.
+    pub fn on_level(&self, listener: impl Fn() + 'static) {
+        self.level_shown.replace(Some(Box::new(listener)));
+    }
+
     /// There is a new reading.
     pub fn limits_changed(&self) {
         if self.detailed.get() {
@@ -228,6 +235,9 @@ impl Island {
         if self.choices.get().levels && !self.open.get() {
             page.set_level(kind);
             self.later(&self.level, Some(LEVEL), |this| this.hide_level());
+            if let Some(listener) = &*self.level_shown.borrow() {
+                listener();
+            }
         }
     }
 

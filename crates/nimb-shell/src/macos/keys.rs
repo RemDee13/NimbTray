@@ -5,11 +5,12 @@ use std::{cell::Cell, ffi::c_void, ptr::NonNull};
 
 use objc2_app_kit::{NSEvent, NSEventModifierFlags};
 use objc2_core_foundation::{
-    CFMachPort, CFRetained, CFRunLoop, CFRunLoopSource, kCFRunLoopCommonModes,
+    CFBoolean, CFDictionary, CFMachPort, CFRetained, CFRunLoop, CFRunLoopSource, CFString,
+    kCFRunLoopCommonModes,
 };
 use objc2_core_graphics::{
     CGEvent, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventTapProxy,
-    CGEventType, CGPreflightPostEventAccess, CGRequestPostEventAccess,
+    CGEventType,
 };
 
 use crate::{KeyPress, LevelKey};
@@ -20,14 +21,27 @@ const SYSTEM_DEFINED: u32 = 14;
 const MEDIA_KEYS: i16 = 8;
 const PRESSED: isize = 0x0A;
 
-/// Whether the system lets NimbTray take keys. Asks nobody.
-pub fn keys_allowed() -> bool {
-    CGPreflightPostEventAccess()
+// SAFETY: the declarations match `AXUIElement.h`. Both functions may be called at any time.
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    static kAXTrustedCheckOptionPrompt: &'static CFString;
+    safe fn AXIsProcessTrusted() -> u8;
+    safe fn AXIsProcessTrustedWithOptions(options: &CFDictionary<CFString, CFBoolean>) -> u8;
 }
 
-/// Puts NimbTray on the list in the system settings. The system asks the user only once.
+/// Whether the system lets NimbTray take keys. Asks nobody.
+///
+/// `CGPreflightPostEventAccess` would keep its first answer until the program ends. A tap may
+/// rely on the same answer, so nothing here asks it.
+pub fn keys_allowed() -> bool {
+    AXIsProcessTrusted() != 0
+}
+
+/// Puts NimbTray on the list in the system settings, and lets the system explain it.
 pub fn request_keys() {
-    CGRequestPostEventAccess();
+    // SAFETY: the constant is set by the system before any code runs.
+    let prompt = unsafe { kAXTrustedCheckOptionPrompt };
+    AXIsProcessTrustedWithOptions(&CFDictionary::from_slices(&[prompt], &[CFBoolean::new(true)]));
 }
 
 struct Handler {

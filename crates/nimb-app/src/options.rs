@@ -117,10 +117,11 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "awake" => Ok(NoticeSource::KeepAwakeEnded),
         "battery-low" => Ok(NoticeSource::BatteryLow),
         "battery-full" => Ok(NoticeSource::BatteryFull),
+        "keys" => Ok(NoticeSource::Keys),
         "preview" => Ok(NoticeSource::App),
         other => Err(format!(
             "unknown notification `{other}`, expected ai, limit, reset, timer, awake, \
-             battery-low, battery-full or preview"
+             battery-low, battery-full, keys or preview"
         )),
     }
 }

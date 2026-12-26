@@ -56,7 +56,14 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
         nimb_shell::open_link(DONATE);
     });
     options.set_keys_available(nimb_shell::TAKES_KEYS);
-    options.on_allow_keys(allow_keys);
+    options.on_allow_keys({
+        let weak = Rc::downgrade(controller);
+        move || {
+            if let Some(controller) = weak.upgrade() {
+                controller.allow_keys();
+            }
+        }
+    });
     // The user comes back from the system settings, and the answer may have changed.
     nimb_shell::on_event(window.window(), {
         let (window, controller) = (window.as_weak(), Rc::downgrade(controller));
@@ -305,7 +312,7 @@ fn connect_notices(controller: &Rc<Controller>, window: &Settings) {
                     NoticeSource::KeepAwakeEnded => notices.keep_awake_ended = on,
                     NoticeSource::BatteryLow => notices.battery_low = on,
                     NoticeSource::BatteryFull => notices.battery_full = on,
-                    NoticeSource::App => {}
+                    NoticeSource::Keys | NoticeSource::App => {}
                 }
             });
         }
@@ -331,17 +338,7 @@ pub fn allow_clipboard() {
     });
 }
 
-/// The same for the keys of the volume and the brightness.
-fn allow_keys() {
-    Timer::single_shot(Duration::ZERO, || {
-        nimb_shell::request_keys();
-        if !nimb_shell::keys_allowed() && !nimb_shell::open_permission(Permission::Keys) {
-            eprintln!("cannot open the system settings");
-        }
-    });
-}
-
-fn show_access(window: &Settings) {
+pub fn show_access(window: &Settings) {
     let options = window.global::<Options>();
     options.set_clipboard_allowed(watcher::access() == Access::Allowed);
     options.set_keys_allowed(nimb_shell::keys_allowed());

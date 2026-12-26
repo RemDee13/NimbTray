@@ -92,6 +92,8 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island, after the last sign of work of an AI tool | one single-shot timer: 2 min for Antigravity, 30 min for the others | a tool that was closed in the middle writes no end |
 | Island, after music has stopped | one single-shot timer of 4 s | players stop for a moment between two tracks |
 | Island, volume or brightness after a key | one single-shot timer of 1.6 s | the level has to leave again |
+| Question about the keys, only on macOS and only until it is answered | one single-shot timer of 2 s, at most twice in a run: after the start and after the first level that the system shows as well | the question comes after the island or the level, not over it |
+| Answer to that question, after "Allow" was pressed | 1 s, until the permission is there, 3 min at most | macOS documents no event for it |
 | Island, a pressed capsule on a display without a camera | one single-shot timer of 2 s, only while it is pressed | a long press takes it off its place |
 | Music, an application that begins to play sound without a track | one single-shot timer of 1.5 s | the sound of a message is not worth a place |
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
