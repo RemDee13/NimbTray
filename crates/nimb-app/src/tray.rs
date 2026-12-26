@@ -1,4 +1,4 @@
-//! The icon in the menu bar of macOS or in the notification area of Windows: the island with a halo.
+//! The icon in the menu bar of macOS or in the notification area of Windows: a halo.
 
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
@@ -11,27 +11,17 @@ const SCALE: f32 = 2.0;
 /// As strong as the icons of the system beside it, which are not fully opaque either.
 const STRENGTH: f32 = 230.0;
 
-/// The middle of the island, half of its width and of its height. Its ends are round.
-const ISLAND: (f32, f32) = (9.0, 12.6);
-const ISLAND_SIZE: (f32, f32) = (7.3, 2.45);
-/// The middle of the halo and how far it is tilted, as sine and cosine of 12 degrees.
-const HALO: (f32, f32) = (9.0, 5.0);
-const TILT: (f32, f32) = (0.207_9, 0.978_1);
+/// How far the halo is tilted, as sine and cosine of 30 degrees.
+const TILT: (f32, f32) = (0.5, 0.866);
 /// Half of its width and of its height, outside and inside. The hole is higher than the middle,
 /// so the front looks nearer than the back.
-const OUTER: (f32, f32) = (6.3, 2.75);
-const HOLE: (f32, f32) = (4.7, 1.3);
-const HOLE_UP: f32 = 0.25;
+const OUTER: (f32, f32) = (8.4, 5.3);
+const HOLE: (f32, f32) = (6.3, 3.4);
+const HOLE_UP: f32 = 0.35;
 
-/// How far a point is from the edge of the island, below zero inside.
-fn island(x: f32, y: f32) -> f32 {
-    let (width, height) = ISLAND_SIZE;
-    let beyond = ((x - ISLAND.0).abs() - (width - height)).max(0.0);
-    beyond.hypot(y - ISLAND.1) - height
-}
-
+/// How far a point is from the edge of the halo, below zero inside.
 fn halo(x: f32, y: f32) -> f32 {
-    let (x, y) = (x - HALO.0, y - HALO.1);
+    let (x, y) = (x - SIZE / 2.0, y - SIZE / 2.0);
     let (x, y) = (x * TILT.1 - y * TILT.0, x * TILT.0 + y * TILT.1);
     ellipse(x, y, OUTER).max(-ellipse(x, y + HOLE_UP, HOLE))
 }
@@ -53,7 +43,7 @@ pub fn icon(white: bool) -> Image {
         let index = index as u32;
         let (x, y) = (index % side, index / side);
         let (x, y) = ((x as f32 + 0.5) / SCALE, (y as f32 + 0.5) / SCALE);
-        let distance = island(x, y).min(halo(x, y));
+        let distance = halo(x, y);
         let cover = (0.5 - distance * SCALE).clamp(0.0, 1.0);
         *pixel = Rgba8Pixel::new(tone, tone, tone, (cover * STRENGTH).round() as u8);
     }
@@ -65,7 +55,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_halo_floats_above_the_island() {
+    fn the_halo_is_whole_and_empty_inside() {
         let icon = icon(true).to_rgba8().expect("the icon is made of pixels");
         assert_eq!((icon.width(), icon.height()), (36, 36));
         if let Some(path) = std::env::var_os("NIMB_ICON") {
@@ -74,10 +64,12 @@ mod tests {
         }
         let covered = |x: usize, y: usize| icon.as_slice()[y * 36 + x].a;
         let full = STRENGTH as u8;
-        assert_eq!(covered(18, 25), full, "the island");
-        assert_eq!(covered(18, 14), full, "the front of the halo");
-        assert_eq!(covered(18, 9), 0, "its hole");
-        assert_eq!(covered(18, 18), 0, "the space between them");
+        assert_eq!(covered(18, 18), 0, "its hole");
+        assert_eq!(covered(22, 26), full, "the front");
+        assert_eq!(covered(13, 9), full, "the back");
+        // From the lower left to the upper right.
+        assert!(covered(4, 25) == full && covered(31, 10) == full);
+        assert!(covered(4, 10) == 0 && covered(31, 25) == 0);
         for edge in 0..36 {
             for (x, y) in [(edge, 0), (edge, 35), (0, edge), (35, edge)] {
                 assert_eq!(covered(x, y), 0, "nothing is cut off: {x} {y}");

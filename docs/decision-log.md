@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 2026-12-27: The sign is a halo and nothing else
+
+- **Decision:** the icon is one large tilted halo out of divisions, white with an orange front. In the menu bar it is one plain ring. The bar below it is gone.
+- **Reason:** a ring above a bar looked like something from a bathroom. The divisions, the tilt and the two colours keep it apart from signs that are a letter O.
+
 ## 2026-12-27: Keep awake means also with the lid closed
 
 - **What happened:** "Keep awake" was on, the lid was closed, and the Mac slept 12 seconds later with "Clamshell Sleep" in its log. A line in the interface had said so, but a line does not keep a computer awake.
