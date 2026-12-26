@@ -99,8 +99,9 @@
 - [ ] Installer for Windows: tried by a person
 - [x] Read the terms of Claude, ChatGPT and Gemini again, see [AI limits](ai-limits.md#terms)
 - [x] README: real screenshots, measured numbers, steps to run from source
-- [ ] README: install steps for the first release
-- [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built. Not run yet
+- [x] README: install steps for the first release, new pictures
+- [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built
+- [x] First release: 0.1.0 on 2026-12-26, with a signed list for the updater
 - [ ] After the first release: npm, Homebrew, and an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system
 
 ## Done

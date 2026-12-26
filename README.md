@@ -1,60 +1,69 @@
 <p align="center">
-  <img src="assets/readme/hero.png" width="100%" alt="NimbTray panel open under the MacBook notch. Thin scales show what is left of the Claude, ChatGPT and Gemini plans, with reset times and a pace mark on each scale.">
+  <img src="assets/readme/hero.png" width="100%" alt="NimbTray open under the MacBook notch: music, volume, brightness, keep awake, a timer and what is left of the Claude, ChatGPT and Gemini plans. The pages for AI limits and the system are behind it.">
+</p>
+
+<p align="center">
+  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows beta"></a><a href="https://buymeacoffee.com/remdee13"><img src="assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
 </p>
 
 # NimbTray: a notch panel for macOS with AI limits, music and everyday tools
 
-<p>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-132540" alt="License: GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-132540?logo=apple&logoColor=white" alt="macOS 14 or newer">
-  <img src="https://img.shields.io/badge/Rust-1.95%2B-132540?logo=rust&logoColor=white" alt="Rust 1.95 or newer">
-  <img src="https://img.shields.io/badge/status-early_development-e79a5c" alt="Status: early development">
-  <a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+<p align="center">
+  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="https://img.shields.io/github/v/release/RemDee13/NimbTray?color=ff9447&labelColor=1b1d21" alt="Newest release"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-1b1d21?logo=apple&logoColor=white" alt="macOS 14 or newer">
+  <img src="https://img.shields.io/badge/Windows-beta-1b1d21" alt="Windows beta">
+  <img src="https://img.shields.io/badge/Rust-no_Electron-1b1d21?logo=rust&logoColor=white" alt="Written in Rust, no Electron">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-1b1d21" alt="License: GPL-3.0-or-later"></a>
 </p>
 
-**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. It is written in Rust without a web engine. In our tests the closed panel used 0% CPU and 18 MB of memory.
+**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. It is written in Rust without a web engine. With the panel closed, version 0.1.0 used 25 MB of memory and about 0.05% of one processor core.
 
-[Features](#what-works-today) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install-from-source) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
+[See it](#see-it) · [Features](#features) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
 
 > [!NOTE]
-> **Early development.** NimbTray runs from source on macOS. There is no download yet, and the Windows version has not been run on a real computer. Watch the repository to catch the first release.
+> **This is the first version.** The Windows version is a beta: the installer is tested automatically, but we have not tried the panel by hand yet. [Tell us what you see](https://github.com/RemDee13/NimbTray/issues).
 
 ## See it
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/readme/home.png" alt="Home page: current track with playback buttons, volume and brightness sliders, the keep awake switch with its durations, and a short view of AI limits"><br><b>Home.</b> Music, volume, brightness, keep awake and your tightest AI limits.</td>
+    <td width="50%"><img src="assets/readme/home.png" alt="Home page: current track with playback buttons, volume and brightness, keep awake, a running timer and a short view of AI limits"><br><b>Home.</b> Music, volume, brightness, keep awake, the timer and your tightest AI limits.</td>
     <td width="50%"><img src="assets/readme/limits.png" alt="AI page: what is left of the Claude, ChatGPT and Gemini plans, with reset times, and the amount used today at API prices"><br><b>AI limits.</b> What is left of each plan and when it resets.</td>
   </tr>
   <tr>
-    <td><img src="assets/readme/system.png" alt="System page: processor load by time and by core, memory, disk, network traffic and temperatures"><br><b>System.</b> Processor, memory, disk, network and temperatures.</td>
-    <td><img src="assets/readme/clipboard.png" alt="Clipboard history page with search, text, links, images and files"><br><b>Clipboard.</b> Searchable history. Off until you turn it on.</td>
+    <td width="50%"><img src="assets/readme/usage.png" alt="AI page, usage: bars for seven days, the amount of one day at API prices, and the projects being worked on right now"><br><b>AI usage.</b> What Claude Code and Codex have used, and what they work on now.</td>
+    <td width="50%"><img src="assets/readme/system.png" alt="System page: processor load by time and by core, memory, disk, network traffic and temperatures"><br><b>System.</b> Processor, memory, disk, network and temperatures.</td>
   </tr>
   <tr>
-    <td><img src="assets/readme/shelf.png" alt="Shelf page holding a file, a folder, a link and a text"><br><b>Shelf.</b> Park files, links and text for later.</td>
-    <td><img src="assets/readme/notes.png" alt="Notes page with a list of notes and an open note"><br><b>Notes.</b> Plain text files with autosave.</td>
+    <td width="50%"><img src="assets/readme/timer.png" alt="Timer page with 18 minutes and 24 seconds left"><br><b>Timer.</b> Countdown, pomodoro and stopwatch.</td>
+    <td width="50%"><img src="assets/readme/clipboard.png" alt="Clipboard history page with search, text, links, images and files"><br><b>Clipboard.</b> Searchable history. Off until you turn it on.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/shelf.png" alt="Shelf page holding a file, a folder, a link and a text"><br><b>Shelf.</b> Park files, links and text for later.</td>
+    <td width="50%"><img src="assets/readme/notes.png" alt="Notes page with a list of notes and an open note"><br><b>Notes.</b> Plain text files with autosave.</td>
   </tr>
 </table>
 
-Screenshots show the real interface with sample data. The background is drawn.
+The pictures show the real interface with sample data. The background is drawn, and the picture at the top shows three pages at once.
 
-## What works today
+## Features
 
-| Module | macOS | What it does |
-|---|---|---|
-| AI plan limits | ✅ Claude, ChatGPT, Gemini | Percentage left, reset time, and a warning when the plan runs out early |
-| AI usage | ✅ Claude Code, Codex | Amounts at API prices, current work, models, projects and 13 weeks of activity |
-| Now playing | ✅ | Track, cover, play, pause and skip for any player the system knows |
-| Volume and brightness | ✅ | Master volume, mute, built-in display brightness. On macOS the island can take the place of the system's own display |
-| Battery, processor, memory, disk, network, temperatures | ✅ | Sampled only while the panel is open |
-| Clipboard history | ✅ | Text, links, images and files, with search and pins |
-| File shelf | ✅ Drag and drop is still being tested | Keep files, links and text at hand |
-| Notes | ✅ | Tabs, autosave, plain files |
-| Keep awake | ✅ | For a set time, until a chosen hour or until turned off. Stops on a low battery |
-| Timer, pomodoro, stopwatch | ✅ | From 1 minute to 3 hours, with pause and a sound at the end |
-| Notifications | ✅ | A small drop of glass for AI answers, AI limits, the timer, keep awake and the battery |
-| Output switcher, per-app volume | Planned | |
-| Window layouts, screenshots, launcher | Planned | |
+| Module | What it does |
+|---|---|
+| **Live island** | What is going on now, in the notch: AI at work, music, a timer, keep awake. At rest the time, the battery or other values of your choice |
+| **AI plan limits** | Claude, ChatGPT and Gemini: percentage left, reset time, and a warning when the plan runs out early |
+| **AI usage** | Claude Code and Codex: amounts at API prices, current work, models, projects and 13 weeks of activity |
+| **Now playing** | Track, cover, play, pause and skip for any player the system knows |
+| **Volume and brightness** | Sliders in the panel. On macOS the island can take the place of the system's own display |
+| **System** | Battery, processor, memory, disk, network and temperatures, sampled only while the panel is open |
+| **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
+| **Keep awake** | For a set time, until a chosen hour or until turned off. Stops on a low battery |
+| **Notifications** | A small drop of glass for AI answers, AI limits, the timer, keep awake and the battery |
+| **Clipboard history** | Text, links, images and files, with search and pins |
+| **File shelf** | Files, links and text at hand. Drag and drop is still being tested |
+| **Notes** | Tabs, autosave, plain files |
+
+This is the state on macOS. **Planned:** an output switcher, volume for single apps, window layouts, screenshots and a launcher.
 
 Every module has a switch. A module that is off runs no threads, timers or helpers. System limits are listed in the [feature table](docs/features.md).
 
@@ -75,8 +84,6 @@ NimbTray asks the command-line tool you have already signed in to, takes the per
 
 ### Claude Code and Codex usage
 
-<img src="assets/readme/usage.png" width="100%" alt="Usage part of the AI page: bars for seven days, the amount of one day at API prices, and the projects being worked on right now with their time and model">
-
 NimbTray counts tokens in the logs that Claude Code and Codex already keep on your computer, and shows today, 7 days or 30 days: what the work would cost at API prices, the share that came from the cache, what is running now, and the models and projects that used the most. A calendar covers 13 weeks.
 
 - **Local only.** Nothing is sent anywhere. Conversation text is never shown, stored or logged.
@@ -89,10 +96,10 @@ Details, limits of each source and the exact commands are in [AI plan limits](do
 
 | Measured on a MacBook Air M2 | Panel closed | Panel open |
 |---|---|---|
-| CPU, share of one core | 0.0% | 0.6% |
-| Memory, helpers included | 18.4 MB | 32.3 MB |
+| CPU, share of one core | about 0.05% | 0.6% |
+| Memory, helpers included | 25 MB | 32 MB |
 
-Development build, macOS 27.2, 40 seconds each, 26 December 2026. [All results, conditions and budgets](docs/performance.md).
+macOS 27.2, 26 December 2026. Closed: version 0.1.0, installed from its disk image, while other programs kept the computer busy. Open: a development build of the same day. [All results, conditions and budgets](docs/performance.md).
 
 - **Rust and [Slint](https://slint.dev), no Electron.** The interface is compiled and redraws only when something changes.
 - **Events instead of polling.** The few exceptions are [listed with reasons](docs/performance.md#allowed-background-timers).
@@ -108,7 +115,24 @@ Pick a theme and one of three styles. **Island** sits at the camera cutout, **Hi
 
 The interface speaks English and Russian.
 
-## Install from source
+## Install
+
+| System | How |
+|---|---|
+| **macOS 14 or newer** | Download the [disk image](https://github.com/RemDee13/NimbTray/releases/latest), open it and drag NimbTray to Applications |
+| **macOS, Homebrew** | `brew install --cask remdee13/tap/nimbtray` |
+| **Windows 10 22H2 or 11,** 64-bit, beta | Download the [installer](https://github.com/RemDee13/NimbTray/releases/latest). It needs no administrator rights |
+
+**The first start** needs one more step, because NimbTray is not registered with Apple or Microsoft:
+
+- **macOS:** open NimbTray, close the message, then choose **System Settings → Privacy & Security → Open Anyway**.
+- **Windows:** in the SmartScreen window choose **More info**, then **Run anyway**.
+
+Click the notch, or the top centre of the screen, and the panel opens. Click anywhere else to close it. Opening on hover is a setting.
+
+NimbTray looks for a new version once a day and installs it after a press, or by itself if you turn that on. These switches are in the settings under General, next to the one that starts NimbTray with the system. [What it sends](docs/updates.md#what-goes-out).
+
+### From source
 
 You need a Mac, [Rust](https://rustup.rs) 1.95 or newer and the Xcode command line tools.
 
@@ -118,14 +142,12 @@ cd NimbTray
 cargo run --release -p nimb-app
 ```
 
-Click the notch, or the top centre of the screen, and the panel opens. Click anywhere else to close it. Opening on hover is a setting.
-
 ## Platforms
 
 | System | State |
 |---|---|
-| macOS 14 or newer | Runs from source. Tested on macOS 27.2 with Apple silicon |
-| Windows 11 | Code is written and type-checked, not run yet. First release as a beta |
+| macOS 14 or newer | Tested on macOS 27.2 with Apple silicon. Built for Intel too, not tried there yet |
+| Windows 10 22H2 or 11 | Beta. Installed and started automatically on a test machine, not tried by hand yet |
 | Linux | Planned for version 0.5 |
 
 ## FAQ
@@ -160,11 +182,11 @@ It is designed to: a small capsule takes the place of the notch. So far it has b
 
 ### Does it collect data?
 
-No. There is no telemetry, crash upload or cloud. Clipboard history is off by default and stays on your computer. [Read the privacy rules](docs/privacy.md).
+No. There is no telemetry, crash upload or cloud. Once a day NimbTray asks GitHub for a new version, and you can turn that off. Clipboard history is off by default and stays on your computer. [Read the privacy rules](docs/privacy.md).
 
 ### Is there a Windows version?
 
-Not yet. The Windows code compiles, but nobody has run it on a real computer.
+Yes, as a beta. A test machine installs and starts it, but nobody has tried the panel by hand yet, so expect rough edges.
 
 ## Contribute
 
@@ -174,7 +196,9 @@ Ideas, bug reports and platform knowledge are welcome in [issues](https://github
 
 If NimbTray is useful to you, a coffee helps it move faster.
 
-<a href="https://buymeacoffee.com/remdee13"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" height="40" alt="Buy me a coffee"></a>
+<p align="center">
+  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows beta"></a><a href="https://buymeacoffee.com/remdee13"><img src="assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
+</p>
 
 ## License
 
