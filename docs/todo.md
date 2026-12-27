@@ -16,7 +16,6 @@
    - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
 2. **After version 0.2.0:** the live checks below that need a person: the calendar with real accounts, text from the screen, two displays, a real external disk. Also from 0.1.2: search for GIFs and pictures with real keys, and inserting them into Messages, Telegram and a browser.
    - Calculator: a button for it on the radial menu, and a trial on Windows.
-   - World time: zones on Windows.
 3. **Rustyard:** the application is prepared.
 4. **Windows:** the installer from the test build, tried by the external tester.
 
@@ -57,7 +56,8 @@
 - [x] Keep awake: a real lid, on battery, closed for 14 s on 2026-12-27. No sleep, no "Clamshell Sleep" in `pmset -g log`. Without the setting the same computer slept after 5 s
 - [ ] Keep awake: the lid closed for an hour or longer, then the same look into the log
 - [ ] Keep awake: the lid on Windows and on Linux
-- [ ] World time: zones on Windows, from its own library or from a database in the program
+- [x] World time: zones on Windows, from its own library ICU
+- [ ] World time: a look at the page on a real Windows, and at the zone it finds there
 - [ ] World time: real borders of the zones, if the nearest city turns out to be wrong too often
 - [ ] World time: Russian names of the smaller cities, read by a second person
 - [x] Readings: page with processor, memory, disk, network and temperatures

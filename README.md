@@ -78,7 +78,7 @@ The pictures show the real interface with sample data. The background is drawn, 
 | **Menu bar readings** | On macOS beside the icon: processor, memory, temperature, battery, network, disk, AI limits, timer. Off at first |
 | **Calendar** | On macOS the events of all your calendars, to read, create and change. Holidays of 245 countries and territories, days of your own, and a reminder that joins the call |
 | **Calculator and converter** | "100 thousand baht in dollars", "15% of 4200 + 380", "6 feet 2 inches in cm". 166 currencies and 13 kinds of units |
-| **World time** | On macOS: a map of time zones, two clocks, about 5,800 cities and every country calling code |
+| **World time** | A map of time zones, two clocks, about 5,800 cities and every country calling code. Written for Windows too, not tried there yet |
 | **Text from screen** | On macOS: draw a rectangle over any picture, video or window, and its text is on the clipboard. Read on your computer, never sent |
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
 | **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Pauses on a low battery until there is power |

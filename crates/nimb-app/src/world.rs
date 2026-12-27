@@ -620,8 +620,7 @@ impl World {
 
 /// The zone with this name, also under one that the system knew before.
 pub fn read(name: &str) -> Option<Zone> {
-    let names = std::iter::once(name).chain(places::before(name));
-    names.filter_map(|name| zones::read(name).ok()).find_map(|bytes| Zone::read(&bytes))
+    std::iter::once(name).chain(places::before(name)).find_map(zones::read)
 }
 
 fn now() -> i64 {

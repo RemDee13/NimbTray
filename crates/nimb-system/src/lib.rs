@@ -6,6 +6,8 @@
 
 mod disks;
 mod history;
+#[cfg(any(windows, all(test, target_os = "macos")))]
+mod icu;
 mod rates;
 pub mod zones;
 

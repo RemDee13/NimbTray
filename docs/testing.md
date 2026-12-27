@@ -46,8 +46,9 @@ The [guide for testers](windows-testing.md) explains the download, the warnings 
 17. With two sound outputs, such as speakers and headphones: the button with headphones beside the volume opens the list, and a press on a device moves the sound there.
 18. Settings, General: set a shortcut for the panel. It opens and closes the panel from any application. Keys that another application has are marked as taken.
 19. Settings, Radial menu: set a shortcut and add a quick text with two lines. The shortcut opens the menu around the pointer. Emoji opens the emoji window, and the quick text arrives in Notepad and in a messenger without being sent. The arrows, Return and `Esc` work.
-20. Quit from the settings window. No process remains.
-21. Windows Security, Protection history: nothing from NimbTray was blocked.
+20. World time: the left clock shows the time of the computer and a city of your country. Lisbon, New York and Tokyo show the right time. The first look at the map is not slow. After a change of the time zone in the settings of Windows, the page shows the new one when it is opened again.
+21. Quit from the settings window. No process remains.
+22. Windows Security, Protection history: nothing from NimbTray was blocked.
 
 Report: item number, what happened, screenshot. Hide private content first.
 

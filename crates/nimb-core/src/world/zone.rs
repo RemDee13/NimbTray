@@ -43,6 +43,15 @@ impl Meaning {
 impl Zone {
     pub const UTC: Self = Self { changes: Vec::new(), first: 0, rule: None };
 
+    /// For a system that has no files but can list the changes, in seconds since 1970 with the
+    /// seconds east of Greenwich from then on. After the last one everything stays as it is.
+    pub fn from_changes(first: i32, changes: Vec<(i64, i32)>) -> Option<Self> {
+        let in_order = changes.is_sorted_by(|(before, _), (after, _)| before < after);
+        let mut offsets = changes.iter().map(|(_, offset)| *offset).chain([first]);
+        let known = in_order && offsets.all(|offset| offset.abs() <= FURTHEST);
+        known.then_some(Self { changes, first, rule: None })
+    }
+
     /// Reads the bytes of a file. `None` if they are something else.
     pub fn read(bytes: &[u8]) -> Option<Self> {
         if bytes.len() > LONGEST {
@@ -441,6 +450,20 @@ pub mod tests {
         assert_eq!(offsets, [1_800, 3_600, 3_600, 10_800]);
         let bytes = file(&[1_800, 3_600, 7_200], &[(first, 1), (second, 2)], "");
         assert_eq!(Zone::read(&bytes).unwrap().offset(second), 7_200, "no rule");
+    }
+
+    #[test]
+    fn a_list_of_changes_is_enough() {
+        let zone = Zone::from_changes(0, vec![(10, 3_600), (20, 0)]).unwrap();
+        assert_eq!(
+            [9, 10, 19, 20, i64::MAX / 2].map(|at| zone.offset(at)),
+            [0, 3_600, 3_600, 0, 0]
+        );
+        assert_eq!(Zone::from_changes(3_600, Vec::new()).unwrap().offset(0), 3_600);
+        for changes in [vec![(20, 0), (10, 0)], vec![(10, 0), (10, 1)], vec![(10, 200_000)]] {
+            assert_eq!(Zone::from_changes(0, changes.clone()), None, "{changes:?}");
+        }
+        assert_eq!(Zone::from_changes(-200_000, Vec::new()), None);
     }
 
     #[test]

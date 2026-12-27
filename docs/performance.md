@@ -21,7 +21,7 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 | Version 0.1.2 from its disk image beside version 0.1.1, panel closed, never opened, notifications of other applications off, 2026-12-28 | 18 MB for the app, as 0.1.1, and 4 MB for the music helper. Both used 0.07 s of processor time in 30 s, about 0.2% of one core, on a busy computer | the same as 0.1.1 |
 | Version 0.2.0 before its release beside version 0.1.2, both just started, panel closed, 2026-12-28 | 17 MB for the app and 15 MB for 0.1.2. 0.03 s and 0.02 s of processor time in 30 s, about 0.1% of one core | met |
 | Readings in the menu bar, every 2 s, the first 9 s after the start | 35 ms of processor time in 5 s with three of them, 43 ms with six, under 1% of one core. 5 ms while an application fills the screen, because nothing is measured or drawn then | met |
-| Text of a picture in another process | 0.3 s of processor time and 0.7 s to wait. After an update of macOS the first time takes a minute and a half, because the system prepares its model | met |
+| Text of a picture in another process | 0.3 s of processor time and 0.7 s to wait. The very first time took 100 s, because the system prepares its model | met |
 | Program size | 13.8 MB with the clipboard database and the updater, plus 0.2 MB for the helper | met |
 | Download for Apple silicon | 6.8 MB as a disk image, 7.6 MB as a zip | met |
 
@@ -107,6 +107,7 @@ Nothing comes while no finger is on the trackpad. The menu of the icon and the r
 
 - The tables are read when the page is opened for the first time. The map is drawn once for its size and colours.
 - With the page closed nothing of it runs.
+- Windows has the zones in its library ICU, which is loaded with the first look at the page and stays until the end of the program. All 374 zones of the map took 54 to 108 ms with the same library on macOS, in a build without optimisations. Not measured on Windows.
 
 ### Emoji, GIFs, pictures and stickers
 

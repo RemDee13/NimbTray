@@ -11,7 +11,7 @@ The app shows these lines under "About" and once after an update. The Russian te
 - Calendar: the events of your macOS calendars, iCloud, Google and Exchange, created, changed and deleted in the panel. One typed line is enough: "Call tomorrow at 15:00 for an hour"
 - Holidays of 245 countries and territories, days of your own, and a reminder with a button that joins the call
 - Calculator: type "100 thousand baht in dollars", "15% of 4200 + 380" or "6 feet 2 inches in cm" and see the answer at once. It knows 166 currencies and 13 kinds of units
-- World time: a map of time zones, two clocks to plan a call, and a search by city, country, phone code or whole number. On macOS for now
+- World time: a map of time zones, two clocks to plan a call, and a search by city, country, phone code or whole number. On Windows nobody has tried it yet
 - Readings beside the icon in the menu bar of macOS: processor, memory, temperature, battery, network, disk, AI limits, timer and keep awake, in any order and number. Off at first
 - Text from screen: draw a rectangle over any picture, video or window on a Mac, and its text is on the clipboard. By a shortcut, a quick button or the radial menu
 - The same for pictures in the clipboard history and on the shelf

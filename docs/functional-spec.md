@@ -548,7 +548,7 @@ The pointer rests on the island, and the notifications of the last hours hang be
 
 ## World time
 
-Works on macOS. On Windows the page is hidden, because the system has no time zone database in the usual form.
+Works on macOS. The Windows code asks the library ICU of the system for the zones. It was compared with the zone files on macOS, which has the same library, and nobody has seen the page on Windows yet.
 
 - **Two clocks.** The own place is at the left, the other one at the right, with the difference between them. Either time and either date can be typed, and the other clock follows. It says so when it is already tomorrow there. Summer time is right for later dates too, because the rule of the zone is used and not the present difference.
 - **What can be typed:** `15:00`, `15.30`, `1530`, `9`, `3pm`. A date as `28.12`, `28.12.2026` or `2026-12-28`. A date without a year is the next one.
