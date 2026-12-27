@@ -1114,12 +1114,6 @@ msgstr "Zamanlayıcı çalışıyor"
 msgid "Timer is paused"
 msgstr "Zamanlayıcı duraklatıldı"
 
-msgid "This microphone cannot be turned off"
-msgstr "Bu mikrofon kapatılamıyor"
-
-msgid "Microphone is on"
-msgstr "Mikrofon açık"
-
 msgid "Microphone is off"
 msgstr "Mikrofon kapalı"
 
@@ -1350,12 +1344,6 @@ msgstr "İşlemci çok sıcak"
 
 msgid "Disk is almost full"
 msgstr "Disk neredeyse dolu"
-
-msgid "Turn the microphone on"
-msgstr "Mikrofonu aç"
-
-msgid "Turn the microphone off"
-msgstr "Mikrofonu kapat"
 
 msgid "No readings to show"
 msgstr "Gösterilecek veri yok"
@@ -1965,10 +1953,10 @@ msgstr "Metnin dili"
 msgid "Detect"
 msgstr "Algıla"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0}, {n} satır daha"
-msgstr[1] "{0}, {n} satır daha"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "{n} satır daha"
+msgstr[1] "{n} satır daha"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "Şehirler geonames.org’dan (CC BY 4.0), harita Natural Earth’ten."
@@ -2408,3 +2396,322 @@ msgstr "Cmt"
 msgctxt "column"
 msgid "Sun"
 msgstr "Paz"
+
+msgid "Focus mode"
+msgstr "Odak modu"
+
+msgid "Focus mode with a sound"
+msgstr "Sesli odak modu"
+
+msgid "{} hears you"
+msgstr "{} sizi duyuyor"
+
+msgid "Microphone is on again"
+msgstr "Mikrofon yeniden açık"
+
+msgid "Turn it off in the app that listens"
+msgstr "Dinleyen uygulamada kapatın"
+
+msgid "Turned on"
+msgstr "Açıldı"
+
+msgid "Turned off"
+msgstr "Kapatıldı"
+
+msgid "Quick buttons"
+msgstr "Hızlı düğmeler"
+
+msgid "Tabs, in this order"
+msgstr "Sekmeler, bu sırayla"
+
+msgid "Buttons, in this order"
+msgstr "Düğmeler, bu sırayla"
+
+msgid "Captions under the buttons"
+msgstr "Düğmelerin altında yazı"
+
+msgid "In a row"
+msgstr "Satır başına"
+
+msgid "What a press does"
+msgstr "Basınca ne olur"
+
+msgid "Screenshot"
+msgstr "Ekran resmi"
+
+msgid "Area"
+msgstr "Alan"
+
+msgid "Window"
+msgstr "Pencere"
+
+msgid "Screen"
+msgstr "Ekran"
+
+msgid "Where the picture goes"
+msgstr "Resim nereye gitsin"
+
+msgid "File"
+msgstr "Dosya"
+
+msgid "Keys"
+msgstr "Tuşlar"
+
+msgid "Dark"
+msgstr "Koyu"
+
+msgid "Shot"
+msgstr "Görüntü"
+
+msgid "Output"
+msgstr "Çıkış"
+
+msgid "Next"
+msgstr "Sonraki"
+
+msgid "Keyboard light"
+msgstr "Klavye parlaklığı"
+
+msgid "By hand"
+msgstr "Elle"
+
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgid "Screen off"
+msgstr "Ekranı kapat"
+
+msgid "Dark appearance"
+msgstr "Koyu görünüm"
+
+msgid "Lock"
+msgstr "Kilitle"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "Odak"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "Karart"
+
+msgctxt "short"
+msgid "Play"
+msgstr "Oynat"
+
+msgid "Currency"
+msgstr "Para birimi"
+
+msgid "Length"
+msgstr "Uzunluk"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "Hacim"
+
+msgid "Weight"
+msgstr "Ağırlık"
+
+msgid "Temperature"
+msgstr "Sıcaklık"
+
+msgid "Speed"
+msgstr "Hız"
+
+msgid "Data"
+msgstr "Veri"
+
+msgid "Pressure"
+msgstr "Basınç"
+
+msgid "Energy"
+msgstr "Enerji"
+
+msgid "Power"
+msgstr "Güç"
+
+msgid "Angle"
+msgstr "Açı"
+
+msgid "Fuel"
+msgstr "Yakıt"
+
+msgid "rate of January {}"
+msgstr "{} Ocak kuru"
+
+msgid "rate of February {}"
+msgstr "{} Şubat kuru"
+
+msgid "rate of March {}"
+msgstr "{} Mart kuru"
+
+msgid "rate of April {}"
+msgstr "{} Nisan kuru"
+
+msgid "rate of May {}"
+msgstr "{} Mayıs kuru"
+
+msgid "rate of June {}"
+msgstr "{} Haziran kuru"
+
+msgid "rate of July {}"
+msgstr "{} Temmuz kuru"
+
+msgid "rate of August {}"
+msgstr "{} Ağustos kuru"
+
+msgid "rate of September {}"
+msgstr "{} Eylül kuru"
+
+msgid "rate of October {}"
+msgstr "{} Ekim kuru"
+
+msgid "rate of November {}"
+msgstr "{} Kasım kuru"
+
+msgid "rate of December {}"
+msgstr "{} Aralık kuru"
+
+msgid "Impossible"
+msgstr "Hesaplanamaz"
+
+msgid "Copy {}"
+msgstr "Kopyala: {}"
+
+msgid "Loading the rates"
+msgstr "Kurlar yükleniyor"
+
+msgid "Change {}"
+msgstr "Değiştir: {}"
+
+msgid "More"
+msgstr "Diğer"
+
+msgid "Swap"
+msgstr "Yer değiştir"
+
+msgid "First amount"
+msgstr "İlk değer"
+
+msgid "Second amount"
+msgstr "İkinci değer"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars"
+
+msgid "Calculator"
+msgstr "Hesap makinesi"
+
+msgid "Add {}"
+msgstr "Ekle: {}"
+
+msgid "Favourite currencies"
+msgstr "Favori para birimleri"
+
+msgid "Add a currency"
+msgstr "Para birimi ekle"
+
+msgid "Results"
+msgstr "Sonuçlar"
+
+msgid "Places after the point"
+msgstr "Ondalık basamak"
+
+msgid "Last calculations"
+msgstr "Son hesaplamalar"
+
+msgid "Calculations: {}"
+msgstr "Hesaplama: {}"
+
+msgid "This cannot be undone."
+msgstr "Bu işlem geri alınamaz."
+
+msgid "Exchange rates"
+msgstr "Döviz kurları"
+
+msgid "Converter"
+msgstr "Dönüştürücü"
+
+msgid "KB"
+msgstr "KB"
+
+msgid "MB"
+msgstr "MB"
+
+msgid "TB"
+msgstr "TB"
+
+msgid "Time left"
+msgstr "Kalan süre"
+
+msgid "Percent"
+msgstr "Yüzde"
+
+msgid "Used"
+msgstr "Dolu"
+
+msgid "Menu bar"
+msgstr "Menü çubuğu"
+
+msgid "Sign and number"
+msgstr "Simge ve sayı"
+
+msgid "Two lines"
+msgstr "İki satır"
+
+msgid "Orange"
+msgstr "Turuncu"
+
+msgid "Processor above"
+msgstr "İşlemci şunu aşarsa"
+
+msgid "For longer than"
+msgstr "Şundan uzun süre"
+
+msgid "Battery lasts for less than"
+msgstr "Pil şundan az dayanacaksa"
+
+msgid "AI limit has less left than"
+msgstr "YZ sınırı şundan az kaldıysa"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "CPU"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "BELLEK"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "ISI"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "ŞARJ"
+
+msgctxt "short"
+msgid "NET"
+msgstr "NET"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "DİSK"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "SÜRE"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "UYANIK"
+
+msgctxt "space"
+msgid "Area"
+msgstr "Alan"
+
+msgid "Text from screen"
+msgstr "Ekrandaki metin"
+
+msgid "Grab text"
+msgstr "Metin al"

@@ -1112,12 +1112,6 @@ msgstr "タイマーが作動中です"
 msgid "Timer is paused"
 msgstr "タイマー一時停止中"
 
-msgid "This microphone cannot be turned off"
-msgstr "このマイクはオフにできません"
-
-msgid "Microphone is on"
-msgstr "マイクはオンです"
-
 msgid "Microphone is off"
 msgstr "マイクはオフです"
 
@@ -1348,12 +1342,6 @@ msgstr "プロセッサが高温です"
 
 msgid "Disk is almost full"
 msgstr "ディスクの空きがわずかです"
-
-msgid "Turn the microphone on"
-msgstr "マイクをオンにする"
-
-msgid "Turn the microphone off"
-msgstr "マイクをオフにする"
 
 msgid "No readings to show"
 msgstr "表示するデータがありません"
@@ -1963,9 +1951,9 @@ msgstr "テキストの言語"
 msgid "Detect"
 msgstr "自動検出"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0}、ほか{n}行"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "ほか{n}行"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "都市はgeonames.org（CC BY 4.0）、地図はNatural Earthによります。"
@@ -2405,3 +2393,322 @@ msgstr "土"
 msgctxt "column"
 msgid "Sun"
 msgstr "日"
+
+msgid "Focus mode"
+msgstr "集中モード"
+
+msgid "Focus mode with a sound"
+msgstr "集中モード切替時のサウンド"
+
+msgid "{} hears you"
+msgstr "{}に声が届いています"
+
+msgid "Microphone is on again"
+msgstr "マイクが再びオンになりました"
+
+msgid "Turn it off in the app that listens"
+msgstr "マイクを使用中のアプリでオフにしてください"
+
+msgid "Turned on"
+msgstr "オン"
+
+msgid "Turned off"
+msgstr "オフ"
+
+msgid "Quick buttons"
+msgstr "クイックボタン"
+
+msgid "Tabs, in this order"
+msgstr "タブと順序"
+
+msgid "Buttons, in this order"
+msgstr "ボタンと順序"
+
+msgid "Captions under the buttons"
+msgstr "ボタン下のラベル"
+
+msgid "In a row"
+msgstr "1行の個数"
+
+msgid "What a press does"
+msgstr "クリック時の動作"
+
+msgid "Screenshot"
+msgstr "スクリーンショット"
+
+msgid "Area"
+msgstr "範囲"
+
+msgid "Window"
+msgstr "ウインドウ"
+
+msgid "Screen"
+msgstr "画面"
+
+msgid "Where the picture goes"
+msgstr "スクリーンショットの保存先"
+
+msgid "File"
+msgstr "ファイル"
+
+msgid "Keys"
+msgstr "キーボード"
+
+msgid "Dark"
+msgstr "ダーク"
+
+msgid "Shot"
+msgstr "キャプチャ"
+
+msgid "Output"
+msgstr "出力"
+
+msgid "Next"
+msgstr "次の曲"
+
+msgid "Keyboard light"
+msgstr "キーボードの輝度"
+
+msgid "By hand"
+msgstr "手動"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Screen off"
+msgstr "画面をオフにする"
+
+msgid "Dark appearance"
+msgstr "ダークモード"
+
+msgid "Lock"
+msgstr "画面をロック"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "集中"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "画面オフ"
+
+msgctxt "short"
+msgid "Play"
+msgstr "再生"
+
+msgid "Currency"
+msgstr "通貨"
+
+msgid "Length"
+msgstr "長さ"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "体積"
+
+msgid "Weight"
+msgstr "重さ"
+
+msgid "Temperature"
+msgstr "温度"
+
+msgid "Speed"
+msgstr "速度"
+
+msgid "Data"
+msgstr "データ"
+
+msgid "Pressure"
+msgstr "圧力"
+
+msgid "Energy"
+msgstr "エネルギー"
+
+msgid "Power"
+msgstr "仕事率"
+
+msgid "Angle"
+msgstr "角度"
+
+msgid "Fuel"
+msgstr "燃費"
+
+msgid "rate of January {}"
+msgstr "1月{}日のレート"
+
+msgid "rate of February {}"
+msgstr "2月{}日のレート"
+
+msgid "rate of March {}"
+msgstr "3月{}日のレート"
+
+msgid "rate of April {}"
+msgstr "4月{}日のレート"
+
+msgid "rate of May {}"
+msgstr "5月{}日のレート"
+
+msgid "rate of June {}"
+msgstr "6月{}日のレート"
+
+msgid "rate of July {}"
+msgstr "7月{}日のレート"
+
+msgid "rate of August {}"
+msgstr "8月{}日のレート"
+
+msgid "rate of September {}"
+msgstr "9月{}日のレート"
+
+msgid "rate of October {}"
+msgstr "10月{}日のレート"
+
+msgid "rate of November {}"
+msgstr "11月{}日のレート"
+
+msgid "rate of December {}"
+msgstr "12月{}日のレート"
+
+msgid "Impossible"
+msgstr "計算できません"
+
+msgid "Copy {}"
+msgstr "{}をコピー"
+
+msgid "Loading the rates"
+msgstr "レートを読み込み中"
+
+msgid "Change {}"
+msgstr "{}を変更"
+
+msgid "More"
+msgstr "その他"
+
+msgid "Swap"
+msgstr "入れ替える"
+
+msgid "First amount"
+msgstr "1つ目の数値"
+
+msgid "Second amount"
+msgstr "2つ目の数値"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars"
+
+msgid "Calculator"
+msgstr "計算機"
+
+msgid "Add {}"
+msgstr "{}を追加"
+
+msgid "Favourite currencies"
+msgstr "お気に入りの通貨"
+
+msgid "Add a currency"
+msgstr "通貨を追加"
+
+msgid "Results"
+msgstr "結果"
+
+msgid "Places after the point"
+msgstr "小数点以下の桁数"
+
+msgid "Last calculations"
+msgstr "最近の計算"
+
+msgid "Calculations: {}"
+msgstr "計算件数: {}"
+
+msgid "This cannot be undone."
+msgstr "この操作は取り消せません。"
+
+msgid "Exchange rates"
+msgstr "為替レート"
+
+msgid "Converter"
+msgstr "換算"
+
+msgid "KB"
+msgstr "KB"
+
+msgid "MB"
+msgstr "MB"
+
+msgid "TB"
+msgstr "TB"
+
+msgid "Time left"
+msgstr "残り時間"
+
+msgid "Percent"
+msgstr "パーセント"
+
+msgid "Used"
+msgstr "使用中"
+
+msgid "Menu bar"
+msgstr "メニューバー"
+
+msgid "Sign and number"
+msgstr "アイコンと数値"
+
+msgid "Two lines"
+msgstr "2行"
+
+msgid "Orange"
+msgstr "オレンジで表示"
+
+msgid "Processor above"
+msgstr "プロセッサが次を超過"
+
+msgid "For longer than"
+msgstr "継続時間が次を超過"
+
+msgid "Battery lasts for less than"
+msgstr "バッテリーの残り時間が次の値未満"
+
+msgid "AI limit has less left than"
+msgstr "AIの上限の残りが次の値未満"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "CPU"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "メモリ"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "温度"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "電池"
+
+msgctxt "short"
+msgid "NET"
+msgstr "ネット"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "ディスク"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "タイマー"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "スリープ防止"
+
+msgctxt "space"
+msgid "Area"
+msgstr "面積"
+
+msgid "Text from screen"
+msgstr "画面の文字"
+
+msgid "Grab text"
+msgstr "文字取得"

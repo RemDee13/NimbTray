@@ -1116,12 +1116,6 @@ msgstr "Minutnik działa"
 msgid "Timer is paused"
 msgstr "Minutnik wstrzymany"
 
-msgid "This microphone cannot be turned off"
-msgstr "Tego mikrofonu nie można wyłączyć"
-
-msgid "Microphone is on"
-msgstr "Mikrofon włączony"
-
 msgid "Microphone is off"
 msgstr "Mikrofon wyłączony"
 
@@ -1352,12 +1346,6 @@ msgstr "Procesor się przegrzewa"
 
 msgid "Disk is almost full"
 msgstr "Dysk prawie pełny"
-
-msgid "Turn the microphone on"
-msgstr "Włącz mikrofon"
-
-msgid "Turn the microphone off"
-msgstr "Wyłącz mikrofon"
 
 msgid "No readings to show"
 msgstr "Brak odczytów"
@@ -1967,11 +1955,11 @@ msgstr "Język tekstu"
 msgid "Detect"
 msgstr "Wykryj"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0}, jeszcze {n} wiersz"
-msgstr[1] "{0}, jeszcze {n} wiersze"
-msgstr[2] "{0}, jeszcze {n} wierszy"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "jeszcze {n} wiersz"
+msgstr[1] "jeszcze {n} wiersze"
+msgstr[2] "jeszcze {n} wierszy"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "Miasta z geonames.org na licencji CC BY 4.0, mapa z Natural Earth."
@@ -2411,3 +2399,322 @@ msgstr "Sb"
 msgctxt "column"
 msgid "Sun"
 msgstr "Nd"
+
+msgid "Focus mode"
+msgstr "Tryb skupienia"
+
+msgid "Focus mode with a sound"
+msgstr "Tryb skupienia z dźwiękiem"
+
+msgid "{} hears you"
+msgstr "{} Cię słyszy"
+
+msgid "Microphone is on again"
+msgstr "Mikrofon znów włączony"
+
+msgid "Turn it off in the app that listens"
+msgstr "Wyłącz go w aplikacji, która słucha"
+
+msgid "Turned on"
+msgstr "Włączono"
+
+msgid "Turned off"
+msgstr "Wyłączono"
+
+msgid "Quick buttons"
+msgstr "Szybkie przyciski"
+
+msgid "Tabs, in this order"
+msgstr "Karty, w tej kolejności"
+
+msgid "Buttons, in this order"
+msgstr "Przyciski, w tej kolejności"
+
+msgid "Captions under the buttons"
+msgstr "Podpisy pod przyciskami"
+
+msgid "In a row"
+msgstr "W rzędzie"
+
+msgid "What a press does"
+msgstr "Co robi naciśnięcie"
+
+msgid "Screenshot"
+msgstr "Zrzut ekranu"
+
+msgid "Area"
+msgstr "Obszar"
+
+msgid "Window"
+msgstr "Okno"
+
+msgid "Screen"
+msgstr "Ekran"
+
+msgid "Where the picture goes"
+msgstr "Gdzie trafia zrzut"
+
+msgid "File"
+msgstr "Plik"
+
+msgid "Keys"
+msgstr "Klawisze"
+
+msgid "Dark"
+msgstr "Ciemny"
+
+msgid "Shot"
+msgstr "Zrzut"
+
+msgid "Output"
+msgstr "Wyjście"
+
+msgid "Next"
+msgstr "Następny"
+
+msgid "Keyboard light"
+msgstr "Podświetlenie klawiszy"
+
+msgid "By hand"
+msgstr "Ręcznie"
+
+msgid "Automatic"
+msgstr "Auto"
+
+msgid "Screen off"
+msgstr "Wygaś ekran"
+
+msgid "Dark appearance"
+msgstr "Ciemny wygląd"
+
+msgid "Lock"
+msgstr "Zablokuj"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "Skupienie"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "Wygaś"
+
+msgctxt "short"
+msgid "Play"
+msgstr "Odtwórz"
+
+msgid "Currency"
+msgstr "Waluta"
+
+msgid "Length"
+msgstr "Długość"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "Objętość"
+
+msgid "Weight"
+msgstr "Waga"
+
+msgid "Temperature"
+msgstr "Temperatura"
+
+msgid "Speed"
+msgstr "Prędkość"
+
+msgid "Data"
+msgstr "Dane"
+
+msgid "Pressure"
+msgstr "Ciśnienie"
+
+msgid "Energy"
+msgstr "Energia"
+
+msgid "Power"
+msgstr "Moc"
+
+msgid "Angle"
+msgstr "Kąt"
+
+msgid "Fuel"
+msgstr "Paliwo"
+
+msgid "rate of January {}"
+msgstr "kurs z {} stycznia"
+
+msgid "rate of February {}"
+msgstr "kurs z {} lutego"
+
+msgid "rate of March {}"
+msgstr "kurs z {} marca"
+
+msgid "rate of April {}"
+msgstr "kurs z {} kwietnia"
+
+msgid "rate of May {}"
+msgstr "kurs z {} maja"
+
+msgid "rate of June {}"
+msgstr "kurs z {} czerwca"
+
+msgid "rate of July {}"
+msgstr "kurs z {} lipca"
+
+msgid "rate of August {}"
+msgstr "kurs z {} sierpnia"
+
+msgid "rate of September {}"
+msgstr "kurs z {} września"
+
+msgid "rate of October {}"
+msgstr "kurs z {} października"
+
+msgid "rate of November {}"
+msgstr "kurs z {} listopada"
+
+msgid "rate of December {}"
+msgstr "kurs z {} grudnia"
+
+msgid "Impossible"
+msgstr "Niemożliwe"
+
+msgid "Copy {}"
+msgstr "Kopiuj {}"
+
+msgid "Loading the rates"
+msgstr "Wczytywanie kursów"
+
+msgid "Change {}"
+msgstr "Zmień: {}"
+
+msgid "More"
+msgstr "Więcej"
+
+msgid "Swap"
+msgstr "Zamień miejscami"
+
+msgid "First amount"
+msgstr "Pierwsza liczba"
+
+msgid "Second amount"
+msgstr "Druga liczba"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars"
+
+msgid "Calculator"
+msgstr "Kalkulator"
+
+msgid "Add {}"
+msgstr "Dodaj: {}"
+
+msgid "Favourite currencies"
+msgstr "Ulubione waluty"
+
+msgid "Add a currency"
+msgstr "Dodaj walutę"
+
+msgid "Results"
+msgstr "Wyniki"
+
+msgid "Places after the point"
+msgstr "Miejsca po przecinku"
+
+msgid "Last calculations"
+msgstr "Ostatnie obliczenia"
+
+msgid "Calculations: {}"
+msgstr "Obliczenia: {}"
+
+msgid "This cannot be undone."
+msgstr "Tej operacji nie można cofnąć."
+
+msgid "Exchange rates"
+msgstr "Kursy walut"
+
+msgid "Converter"
+msgstr "Konwerter"
+
+msgid "KB"
+msgstr "KB"
+
+msgid "MB"
+msgstr "MB"
+
+msgid "TB"
+msgstr "TB"
+
+msgid "Time left"
+msgstr "Pozostały czas"
+
+msgid "Percent"
+msgstr "Procent"
+
+msgid "Used"
+msgstr "Zajęte"
+
+msgid "Menu bar"
+msgstr "Pasek menu"
+
+msgid "Sign and number"
+msgstr "Znak i liczba"
+
+msgid "Two lines"
+msgstr "Dwa wiersze"
+
+msgid "Orange"
+msgstr "Na pomarańczowo"
+
+msgid "Processor above"
+msgstr "Procesor powyżej"
+
+msgid "For longer than"
+msgstr "Dłużej niż"
+
+msgid "Battery lasts for less than"
+msgstr "Bateria starczy na mniej niż"
+
+msgid "AI limit has less left than"
+msgstr "Limitu AI zostało mniej niż"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "CPU"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "RAM"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "TEMP"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "BAT"
+
+msgctxt "short"
+msgid "NET"
+msgstr "SIEĆ"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "DYSK"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "TIMER"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "NIE ŚPI"
+
+msgctxt "space"
+msgid "Area"
+msgstr "Powierzchnia"
+
+msgid "Text from screen"
+msgstr "Tekst z ekranu"
+
+msgid "Grab text"
+msgstr "Pobierz"

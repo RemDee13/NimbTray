@@ -1116,12 +1116,6 @@ msgstr "Таймер іде"
 msgid "Timer is paused"
 msgstr "Таймер на паузі"
 
-msgid "This microphone cannot be turned off"
-msgstr "Цей мікрофон не вимикається"
-
-msgid "Microphone is on"
-msgstr "Мікрофон увімкнено"
-
 msgid "Microphone is off"
 msgstr "Мікрофон вимкнено"
 
@@ -1352,12 +1346,6 @@ msgstr "Процесор перегрівся"
 
 msgid "Disk is almost full"
 msgstr "Диск майже заповнений"
-
-msgid "Turn the microphone on"
-msgstr "Увімкнути мікрофон"
-
-msgid "Turn the microphone off"
-msgstr "Вимкнути мікрофон"
 
 msgid "No readings to show"
 msgstr "Немає даних для показу"
@@ -1967,11 +1955,11 @@ msgstr "Мова тексту"
 msgid "Detect"
 msgstr "Визначати"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0}, ще {n} рядок"
-msgstr[1] "{0}, ще {n} рядки"
-msgstr[2] "{0}, ще {n} рядків"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "ще {n} рядок"
+msgstr[1] "ще {n} рядки"
+msgstr[2] "ще {n} рядків"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "Міста з geonames.org за ліцензією CC BY 4.0, карта з Natural Earth."
@@ -2411,3 +2399,322 @@ msgstr "Сб"
 msgctxt "column"
 msgid "Sun"
 msgstr "Нд"
+
+msgid "Focus mode"
+msgstr "Режим фокусування"
+
+msgid "Focus mode with a sound"
+msgstr "Режим фокусування зі звуком"
+
+msgid "{} hears you"
+msgstr "{} вас чує"
+
+msgid "Microphone is on again"
+msgstr "Мікрофон знову ввімкнено"
+
+msgid "Turn it off in the app that listens"
+msgstr "Вимкніть його в програмі, яка слухає"
+
+msgid "Turned on"
+msgstr "Увімкнено"
+
+msgid "Turned off"
+msgstr "Вимкнено"
+
+msgid "Quick buttons"
+msgstr "Швидкі кнопки"
+
+msgid "Tabs, in this order"
+msgstr "Вкладки, за порядком"
+
+msgid "Buttons, in this order"
+msgstr "Кнопки, за порядком"
+
+msgid "Captions under the buttons"
+msgstr "Підписи під кнопками"
+
+msgid "In a row"
+msgstr "У ряду"
+
+msgid "What a press does"
+msgstr "Що робить натискання"
+
+msgid "Screenshot"
+msgstr "Знімок екрана"
+
+msgid "Area"
+msgstr "Область"
+
+msgid "Window"
+msgstr "Вікно"
+
+msgid "Screen"
+msgstr "Екран"
+
+msgid "Where the picture goes"
+msgstr "Куди потрапляє знімок"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Keys"
+msgstr "Клавіші"
+
+msgid "Dark"
+msgstr "Темна"
+
+msgid "Shot"
+msgstr "Знімок"
+
+msgid "Output"
+msgstr "Вивід"
+
+msgid "Next"
+msgstr "Наступна"
+
+msgid "Keyboard light"
+msgstr "Підсвічування клавіш"
+
+msgid "By hand"
+msgstr "Вручну"
+
+msgid "Automatic"
+msgstr "Авто"
+
+msgid "Screen off"
+msgstr "Погасити екран"
+
+msgid "Dark appearance"
+msgstr "Темна тема"
+
+msgid "Lock"
+msgstr "Заблокувати"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "Фокус"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "Погасити"
+
+msgctxt "short"
+msgid "Play"
+msgstr "Пуск"
+
+msgid "Currency"
+msgstr "Валюта"
+
+msgid "Length"
+msgstr "Довжина"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "Об’єм"
+
+msgid "Weight"
+msgstr "Вага"
+
+msgid "Temperature"
+msgstr "Температура"
+
+msgid "Speed"
+msgstr "Швидкість"
+
+msgid "Data"
+msgstr "Дані"
+
+msgid "Pressure"
+msgstr "Тиск"
+
+msgid "Energy"
+msgstr "Енергія"
+
+msgid "Power"
+msgstr "Потужність"
+
+msgid "Angle"
+msgstr "Кут"
+
+msgid "Fuel"
+msgstr "Пальне"
+
+msgid "rate of January {}"
+msgstr "курс на {} січня"
+
+msgid "rate of February {}"
+msgstr "курс на {} лютого"
+
+msgid "rate of March {}"
+msgstr "курс на {} березня"
+
+msgid "rate of April {}"
+msgstr "курс на {} квітня"
+
+msgid "rate of May {}"
+msgstr "курс на {} травня"
+
+msgid "rate of June {}"
+msgstr "курс на {} червня"
+
+msgid "rate of July {}"
+msgstr "курс на {} липня"
+
+msgid "rate of August {}"
+msgstr "курс на {} серпня"
+
+msgid "rate of September {}"
+msgstr "курс на {} вересня"
+
+msgid "rate of October {}"
+msgstr "курс на {} жовтня"
+
+msgid "rate of November {}"
+msgstr "курс на {} листопада"
+
+msgid "rate of December {}"
+msgstr "курс на {} грудня"
+
+msgid "Impossible"
+msgstr "Неможливо"
+
+msgid "Copy {}"
+msgstr "Копіювати {}"
+
+msgid "Loading the rates"
+msgstr "Курси завантажуються"
+
+msgid "Change {}"
+msgstr "Змінити: {}"
+
+msgid "More"
+msgstr "Ще"
+
+msgid "Swap"
+msgstr "Поміняти місцями"
+
+msgid "First amount"
+msgstr "Перше число"
+
+msgid "Second amount"
+msgstr "Друге число"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars"
+
+msgid "Calculator"
+msgstr "Калькулятор"
+
+msgid "Add {}"
+msgstr "Додати: {}"
+
+msgid "Favourite currencies"
+msgstr "Улюблені валюти"
+
+msgid "Add a currency"
+msgstr "Додати валюту"
+
+msgid "Results"
+msgstr "Результати"
+
+msgid "Places after the point"
+msgstr "Знаків після коми"
+
+msgid "Last calculations"
+msgstr "Останні обчислення"
+
+msgid "Calculations: {}"
+msgstr "Обчислень: {}"
+
+msgid "This cannot be undone."
+msgstr "Це не можна скасувати."
+
+msgid "Exchange rates"
+msgstr "Курси валют"
+
+msgid "Converter"
+msgstr "Конвертер"
+
+msgid "KB"
+msgstr "КБ"
+
+msgid "MB"
+msgstr "МБ"
+
+msgid "TB"
+msgstr "ТБ"
+
+msgid "Time left"
+msgstr "Залишок часу"
+
+msgid "Percent"
+msgstr "Відсоток"
+
+msgid "Used"
+msgstr "Зайнято"
+
+msgid "Menu bar"
+msgstr "Смуга меню"
+
+msgid "Sign and number"
+msgstr "Значок і число"
+
+msgid "Two lines"
+msgstr "Два рядки"
+
+msgid "Orange"
+msgstr "Помаранчевим"
+
+msgid "Processor above"
+msgstr "Процесор понад"
+
+msgid "For longer than"
+msgstr "Довше ніж"
+
+msgid "Battery lasts for less than"
+msgstr "Заряду вистачить менше ніж на"
+
+msgid "AI limit has less left than"
+msgstr "Ліміту ШІ лишилося менше ніж"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "ЦП"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "ПАМ"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "ТЕМП"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "ЗАРЯД"
+
+msgctxt "short"
+msgid "NET"
+msgstr "МЕРЕЖА"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "ДИСК"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "ТАЙМЕР"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "БЕЗ СНУ"
+
+msgctxt "space"
+msgid "Area"
+msgstr "Площа"
+
+msgid "Text from screen"
+msgstr "Текст з екрана"
+
+msgid "Grab text"
+msgstr "З екрана"

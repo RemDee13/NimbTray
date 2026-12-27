@@ -1951,9 +1951,9 @@ msgstr "Detect lor"
 msgid "Show it"
 msgstr "Show it lor"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0}, {n} more lines lorem ipsum"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "{n} more lines lorem ipsum"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "Cities from geonames.org under CC BY 4.0, map from Natural Earth. lorem ipsum dolor sit"
@@ -2702,3 +2702,13 @@ msgstr "TIMER L"
 msgctxt "short"
 msgid "AWAKE"
 msgstr "AWAKE L"
+
+msgctxt "space"
+msgid "Area"
+msgstr "Area lorem"
+
+msgid "Text from screen"
+msgstr "Text from screen lorem"
+
+msgid "Grab text"
+msgstr "Grab text lo"

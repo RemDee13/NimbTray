@@ -1112,12 +1112,6 @@ msgstr "ตัวตั้งเวลากำลังเดิน"
 msgid "Timer is paused"
 msgstr "ตัวตั้งเวลาหยุดพักอยู่"
 
-msgid "This microphone cannot be turned off"
-msgstr "ปิดไมโครโฟนนี้ไม่ได้"
-
-msgid "Microphone is on"
-msgstr "ไมโครโฟนเปิดอยู่"
-
 msgid "Microphone is off"
 msgstr "ไมโครโฟนปิดอยู่"
 
@@ -1348,12 +1342,6 @@ msgstr "โปรเซสเซอร์ร้อนจัด"
 
 msgid "Disk is almost full"
 msgstr "ดิสก์เกือบเต็ม"
-
-msgid "Turn the microphone on"
-msgstr "เปิดไมโครโฟน"
-
-msgid "Turn the microphone off"
-msgstr "ปิดไมโครโฟน"
 
 msgid "No readings to show"
 msgstr "ไม่มีข้อมูลให้แสดง"
@@ -1963,9 +1951,9 @@ msgstr "ภาษาของข้อความ"
 msgid "Detect"
 msgstr "ตรวจหา"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0} และอีก {n} บรรทัด"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "และอีก {n} บรรทัด"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "เมืองจาก geonames.org ภายใต้ CC BY 4.0 แผนที่จาก Natural Earth"
@@ -2405,3 +2393,322 @@ msgstr "ส."
 msgctxt "column"
 msgid "Sun"
 msgstr "อา."
+
+msgid "Focus mode"
+msgstr "โหมดโฟกัส"
+
+msgid "Focus mode with a sound"
+msgstr "โหมดโฟกัสพร้อมเสียง"
+
+msgid "{} hears you"
+msgstr "{} ได้ยินเสียงคุณ"
+
+msgid "Microphone is on again"
+msgstr "ไมโครโฟนเปิดอีกครั้งแล้ว"
+
+msgid "Turn it off in the app that listens"
+msgstr "ปิดในแอปที่กำลังฟังอยู่"
+
+msgid "Turned on"
+msgstr "เปิดแล้ว"
+
+msgid "Turned off"
+msgstr "ปิดแล้ว"
+
+msgid "Quick buttons"
+msgstr "ปุ่มด่วน"
+
+msgid "Tabs, in this order"
+msgstr "แถบ ตามลำดับนี้"
+
+msgid "Buttons, in this order"
+msgstr "ปุ่ม ตามลำดับนี้"
+
+msgid "Captions under the buttons"
+msgstr "ชื่อใต้ปุ่ม"
+
+msgid "In a row"
+msgstr "ต่อแถว"
+
+msgid "What a press does"
+msgstr "เมื่อกดปุ่ม"
+
+msgid "Screenshot"
+msgstr "ภาพหน้าจอ"
+
+msgid "Area"
+msgstr "พื้นที่"
+
+msgid "Window"
+msgstr "หน้าต่าง"
+
+msgid "Screen"
+msgstr "หน้าจอ"
+
+msgid "Where the picture goes"
+msgstr "ส่งภาพไปที่"
+
+msgid "File"
+msgstr "ไฟล์"
+
+msgid "Keys"
+msgstr "แป้นพิมพ์"
+
+msgid "Dark"
+msgstr "มืด"
+
+msgid "Shot"
+msgstr "จับภาพ"
+
+msgid "Output"
+msgstr "เอาต์พุต"
+
+msgid "Next"
+msgstr "ถัดไป"
+
+msgid "Keyboard light"
+msgstr "ไฟแป้นพิมพ์"
+
+msgid "By hand"
+msgstr "ปรับเอง"
+
+msgid "Automatic"
+msgstr "อัตโนมัติ"
+
+msgid "Screen off"
+msgstr "ปิดหน้าจอ"
+
+msgid "Dark appearance"
+msgstr "โหมดมืด"
+
+msgid "Lock"
+msgstr "ล็อค"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "โฟกัส"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "ปิดจอ"
+
+msgctxt "short"
+msgid "Play"
+msgstr "เล่น"
+
+msgid "Currency"
+msgstr "สกุลเงิน"
+
+msgid "Length"
+msgstr "ความยาว"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "ปริมาตร"
+
+msgid "Weight"
+msgstr "น้ำหนัก"
+
+msgid "Temperature"
+msgstr "อุณหภูมิ"
+
+msgid "Speed"
+msgstr "ความเร็ว"
+
+msgid "Data"
+msgstr "ข้อมูล"
+
+msgid "Pressure"
+msgstr "ความดัน"
+
+msgid "Energy"
+msgstr "พลังงาน"
+
+msgid "Power"
+msgstr "กำลัง"
+
+msgid "Angle"
+msgstr "มุม"
+
+msgid "Fuel"
+msgstr "เชื้อเพลิง"
+
+msgid "rate of January {}"
+msgstr "อัตราวันที่ {} มกราคม"
+
+msgid "rate of February {}"
+msgstr "อัตราวันที่ {} กุมภาพันธ์"
+
+msgid "rate of March {}"
+msgstr "อัตราวันที่ {} มีนาคม"
+
+msgid "rate of April {}"
+msgstr "อัตราวันที่ {} เมษายน"
+
+msgid "rate of May {}"
+msgstr "อัตราวันที่ {} พฤษภาคม"
+
+msgid "rate of June {}"
+msgstr "อัตราวันที่ {} มิถุนายน"
+
+msgid "rate of July {}"
+msgstr "อัตราวันที่ {} กรกฎาคม"
+
+msgid "rate of August {}"
+msgstr "อัตราวันที่ {} สิงหาคม"
+
+msgid "rate of September {}"
+msgstr "อัตราวันที่ {} กันยายน"
+
+msgid "rate of October {}"
+msgstr "อัตราวันที่ {} ตุลาคม"
+
+msgid "rate of November {}"
+msgstr "อัตราวันที่ {} พฤศจิกายน"
+
+msgid "rate of December {}"
+msgstr "อัตราวันที่ {} ธันวาคม"
+
+msgid "Impossible"
+msgstr "คำนวณไม่ได้"
+
+msgid "Copy {}"
+msgstr "คัดลอก {}"
+
+msgid "Loading the rates"
+msgstr "กำลังโหลดอัตรา"
+
+msgid "Change {}"
+msgstr "เปลี่ยน {}"
+
+msgid "More"
+msgstr "เพิ่มเติม"
+
+msgid "Swap"
+msgstr "สลับ"
+
+msgid "First amount"
+msgstr "จำนวนแรก"
+
+msgid "Second amount"
+msgstr "จำนวนที่สอง"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars"
+
+msgid "Calculator"
+msgstr "เครื่องคิดเลข"
+
+msgid "Add {}"
+msgstr "เพิ่ม {}"
+
+msgid "Favourite currencies"
+msgstr "สกุลเงินโปรด"
+
+msgid "Add a currency"
+msgstr "เพิ่มสกุลเงิน"
+
+msgid "Results"
+msgstr "ผลลัพธ์"
+
+msgid "Places after the point"
+msgstr "ตำแหน่งทศนิยม"
+
+msgid "Last calculations"
+msgstr "การคำนวณล่าสุด"
+
+msgid "Calculations: {}"
+msgstr "การคำนวณ: {}"
+
+msgid "This cannot be undone."
+msgstr "การกระทำนี้เลิกทำไม่ได้"
+
+msgid "Exchange rates"
+msgstr "อัตราแลกเปลี่ยน"
+
+msgid "Converter"
+msgstr "ตัวแปลงหน่วย"
+
+msgid "KB"
+msgstr "KB"
+
+msgid "MB"
+msgstr "MB"
+
+msgid "TB"
+msgstr "TB"
+
+msgid "Time left"
+msgstr "เวลาที่เหลือ"
+
+msgid "Percent"
+msgstr "เปอร์เซ็นต์"
+
+msgid "Used"
+msgstr "ใช้ไป"
+
+msgid "Menu bar"
+msgstr "แถบเมนู"
+
+msgid "Sign and number"
+msgstr "สัญลักษณ์และตัวเลข"
+
+msgid "Two lines"
+msgstr "สองบรรทัด"
+
+msgid "Orange"
+msgstr "สีส้ม"
+
+msgid "Processor above"
+msgstr "โปรเซสเซอร์เกิน"
+
+msgid "For longer than"
+msgstr "นานเกิน"
+
+msgid "Battery lasts for less than"
+msgstr "แบตใช้ได้อีกน้อยกว่า"
+
+msgid "AI limit has less left than"
+msgstr "ขีดจำกัด AI เหลือน้อยกว่า"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "CPU"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "RAM"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "TEMP"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "BATT"
+
+msgctxt "short"
+msgid "NET"
+msgstr "NET"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "DISK"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "TIMER"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "ไม่พัก"
+
+msgctxt "space"
+msgid "Area"
+msgstr "พื้นที่"
+
+msgid "Text from screen"
+msgstr "ข้อความจากหน้าจอ"
+
+msgid "Grab text"
+msgstr "ดึงข้อความ"

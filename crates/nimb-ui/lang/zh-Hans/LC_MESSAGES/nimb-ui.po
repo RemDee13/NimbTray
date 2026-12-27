@@ -1112,12 +1112,6 @@ msgstr "计时器运行中"
 msgid "Timer is paused"
 msgstr "计时器已暂停"
 
-msgid "This microphone cannot be turned off"
-msgstr "此麦克风无法关闭"
-
-msgid "Microphone is on"
-msgstr "麦克风已打开"
-
 msgid "Microphone is off"
 msgstr "麦克风已关闭"
 
@@ -1348,12 +1342,6 @@ msgstr "处理器过热"
 
 msgid "Disk is almost full"
 msgstr "磁盘几乎已满"
-
-msgid "Turn the microphone on"
-msgstr "打开麦克风"
-
-msgid "Turn the microphone off"
-msgstr "关闭麦克风"
 
 msgid "No readings to show"
 msgstr "没有可显示的数据"
@@ -1963,9 +1951,9 @@ msgstr "文字的语言"
 msgid "Detect"
 msgstr "自动检测"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0}，还有 {n} 行"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "还有 {n} 行"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "城市数据来自 geonames.org（CC BY 4.0），地图来自 Natural Earth。"
@@ -2405,3 +2393,322 @@ msgstr "周六"
 msgctxt "column"
 msgid "Sun"
 msgstr "周日"
+
+msgid "Focus mode"
+msgstr "专注模式"
+
+msgid "Focus mode with a sound"
+msgstr "专注模式切换提示音"
+
+msgid "{} hears you"
+msgstr "{} 能听到您说话"
+
+msgid "Microphone is on again"
+msgstr "麦克风已重新打开"
+
+msgid "Turn it off in the app that listens"
+msgstr "请在使用麦克风的 App 中将其关闭"
+
+msgid "Turned on"
+msgstr "已开启"
+
+msgid "Turned off"
+msgstr "已关闭"
+
+msgid "Quick buttons"
+msgstr "快捷按钮"
+
+msgid "Tabs, in this order"
+msgstr "标签页及顺序"
+
+msgid "Buttons, in this order"
+msgstr "按钮及顺序"
+
+msgid "Captions under the buttons"
+msgstr "按钮下方的文字"
+
+msgid "In a row"
+msgstr "每行数量"
+
+msgid "What a press does"
+msgstr "点按时的操作"
+
+msgid "Screenshot"
+msgstr "截屏"
+
+msgid "Area"
+msgstr "区域"
+
+msgid "Window"
+msgstr "窗口"
+
+msgid "Screen"
+msgstr "屏幕"
+
+msgid "Where the picture goes"
+msgstr "截屏存储位置"
+
+msgid "File"
+msgstr "文件"
+
+msgid "Keys"
+msgstr "键盘"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Shot"
+msgstr "截屏"
+
+msgid "Output"
+msgstr "输出"
+
+msgid "Next"
+msgstr "下一首"
+
+msgid "Keyboard light"
+msgstr "键盘亮度"
+
+msgid "By hand"
+msgstr "手动"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Screen off"
+msgstr "关闭屏幕"
+
+msgid "Dark appearance"
+msgstr "深色模式"
+
+msgid "Lock"
+msgstr "锁定屏幕"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "专注"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "关屏"
+
+msgctxt "short"
+msgid "Play"
+msgstr "播放"
+
+msgid "Currency"
+msgstr "货币"
+
+msgid "Length"
+msgstr "长度"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "体积"
+
+msgid "Weight"
+msgstr "重量"
+
+msgid "Temperature"
+msgstr "温度"
+
+msgid "Speed"
+msgstr "速度"
+
+msgid "Data"
+msgstr "数据"
+
+msgid "Pressure"
+msgstr "压力"
+
+msgid "Energy"
+msgstr "能量"
+
+msgid "Power"
+msgstr "功率"
+
+msgid "Angle"
+msgstr "角度"
+
+msgid "Fuel"
+msgstr "油耗"
+
+msgid "rate of January {}"
+msgstr "1月{}日汇率"
+
+msgid "rate of February {}"
+msgstr "2月{}日汇率"
+
+msgid "rate of March {}"
+msgstr "3月{}日汇率"
+
+msgid "rate of April {}"
+msgstr "4月{}日汇率"
+
+msgid "rate of May {}"
+msgstr "5月{}日汇率"
+
+msgid "rate of June {}"
+msgstr "6月{}日汇率"
+
+msgid "rate of July {}"
+msgstr "7月{}日汇率"
+
+msgid "rate of August {}"
+msgstr "8月{}日汇率"
+
+msgid "rate of September {}"
+msgstr "9月{}日汇率"
+
+msgid "rate of October {}"
+msgstr "10月{}日汇率"
+
+msgid "rate of November {}"
+msgstr "11月{}日汇率"
+
+msgid "rate of December {}"
+msgstr "12月{}日汇率"
+
+msgid "Impossible"
+msgstr "无法计算"
+
+msgid "Copy {}"
+msgstr "拷贝 {}"
+
+msgid "Loading the rates"
+msgstr "正在载入汇率"
+
+msgid "Change {}"
+msgstr "更改 {}"
+
+msgid "More"
+msgstr "更多"
+
+msgid "Swap"
+msgstr "互换"
+
+msgid "First amount"
+msgstr "第一个数值"
+
+msgid "Second amount"
+msgstr "第二个数值"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars"
+
+msgid "Calculator"
+msgstr "计算器"
+
+msgid "Add {}"
+msgstr "添加 {}"
+
+msgid "Favourite currencies"
+msgstr "收藏的货币"
+
+msgid "Add a currency"
+msgstr "添加货币"
+
+msgid "Results"
+msgstr "结果"
+
+msgid "Places after the point"
+msgstr "小数位数"
+
+msgid "Last calculations"
+msgstr "最近的计算"
+
+msgid "Calculations: {}"
+msgstr "计算记录：{}"
+
+msgid "This cannot be undone."
+msgstr "此操作无法撤销。"
+
+msgid "Exchange rates"
+msgstr "汇率"
+
+msgid "Converter"
+msgstr "换算"
+
+msgid "KB"
+msgstr "KB"
+
+msgid "MB"
+msgstr "MB"
+
+msgid "TB"
+msgstr "TB"
+
+msgid "Time left"
+msgstr "剩余时间"
+
+msgid "Percent"
+msgstr "百分比"
+
+msgid "Used"
+msgstr "已用"
+
+msgid "Menu bar"
+msgstr "菜单栏"
+
+msgid "Sign and number"
+msgstr "图标和数字"
+
+msgid "Two lines"
+msgstr "两行"
+
+msgid "Orange"
+msgstr "橙色显示"
+
+msgid "Processor above"
+msgstr "处理器高于"
+
+msgid "For longer than"
+msgstr "持续时间超过"
+
+msgid "Battery lasts for less than"
+msgstr "电池可用时间少于"
+
+msgid "AI limit has less left than"
+msgstr "AI 额度剩余少于"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "CPU"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "内存"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "温度"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "电量"
+
+msgctxt "short"
+msgid "NET"
+msgstr "网络"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "磁盘"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "计时器"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "唤醒"
+
+msgctxt "space"
+msgid "Area"
+msgstr "面积"
+
+msgid "Text from screen"
+msgstr "屏幕文字"
+
+msgid "Grab text"
+msgstr "取文字"

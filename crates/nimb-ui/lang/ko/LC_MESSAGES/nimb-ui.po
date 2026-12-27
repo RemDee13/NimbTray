@@ -1112,12 +1112,6 @@ msgstr "타이머 작동 중"
 msgid "Timer is paused"
 msgstr "타이머 일시 정지됨"
 
-msgid "This microphone cannot be turned off"
-msgstr "이 마이크는 끌 수 없음"
-
-msgid "Microphone is on"
-msgstr "마이크 켜짐"
-
 msgid "Microphone is off"
 msgstr "마이크 꺼짐"
 
@@ -1348,12 +1342,6 @@ msgstr "프로세서 과열"
 
 msgid "Disk is almost full"
 msgstr "디스크가 거의 가득 참"
-
-msgid "Turn the microphone on"
-msgstr "마이크 켜기"
-
-msgid "Turn the microphone off"
-msgstr "마이크 끄기"
 
 msgid "No readings to show"
 msgstr "표시할 데이터 없음"
@@ -1963,9 +1951,9 @@ msgstr "텍스트 언어"
 msgid "Detect"
 msgstr "자동 감지"
 
-msgid "{0}, {n} more line"
-msgid_plural "{0}, {n} more lines"
-msgstr[0] "{0} 외 {n}줄"
+msgid "{n} more line"
+msgid_plural "{n} more lines"
+msgstr[0] "외 {n}줄"
 
 msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
 msgstr "도시는 geonames.org(CC BY 4.0), 지도는 Natural Earth에서 가져왔습니다."
@@ -2405,3 +2393,322 @@ msgstr "토"
 msgctxt "column"
 msgid "Sun"
 msgstr "일"
+
+msgid "Focus mode"
+msgstr "집중 모드"
+
+msgid "Focus mode with a sound"
+msgstr "집중 모드 전환 시 사운드"
+
+msgid "{} hears you"
+msgstr "{}에서 듣고 있음"
+
+msgid "Microphone is on again"
+msgstr "마이크가 다시 켜짐"
+
+msgid "Turn it off in the app that listens"
+msgstr "마이크를 사용 중인 앱에서 끄세요"
+
+msgid "Turned on"
+msgstr "켜짐"
+
+msgid "Turned off"
+msgstr "꺼짐"
+
+msgid "Quick buttons"
+msgstr "빠른 버튼"
+
+msgid "Tabs, in this order"
+msgstr "탭과 순서"
+
+msgid "Buttons, in this order"
+msgstr "버튼과 순서"
+
+msgid "Captions under the buttons"
+msgstr "버튼 아래 이름"
+
+msgid "In a row"
+msgstr "한 줄 개수"
+
+msgid "What a press does"
+msgstr "클릭 시 동작"
+
+msgid "Screenshot"
+msgstr "스크린샷"
+
+msgid "Area"
+msgstr "영역"
+
+msgid "Window"
+msgstr "윈도우"
+
+msgid "Screen"
+msgstr "화면"
+
+msgid "Where the picture goes"
+msgstr "스크린샷 저장 위치"
+
+msgid "File"
+msgstr "파일"
+
+msgid "Keys"
+msgstr "키보드"
+
+msgid "Dark"
+msgstr "다크"
+
+msgid "Shot"
+msgstr "스크린샷"
+
+msgid "Output"
+msgstr "출력"
+
+msgid "Next"
+msgstr "다음 곡"
+
+msgid "Keyboard light"
+msgstr "키보드 밝기"
+
+msgid "By hand"
+msgstr "수동"
+
+msgid "Automatic"
+msgstr "자동"
+
+msgid "Screen off"
+msgstr "화면 끄기"
+
+msgid "Dark appearance"
+msgstr "다크 모드"
+
+msgid "Lock"
+msgstr "화면 잠금"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "집중 모드"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "화면 끄기"
+
+msgctxt "short"
+msgid "Play"
+msgstr "재생"
+
+msgid "Currency"
+msgstr "통화"
+
+msgid "Length"
+msgstr "길이"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "부피"
+
+msgid "Weight"
+msgstr "무게"
+
+msgid "Temperature"
+msgstr "온도"
+
+msgid "Speed"
+msgstr "속도"
+
+msgid "Data"
+msgstr "데이터"
+
+msgid "Pressure"
+msgstr "압력"
+
+msgid "Energy"
+msgstr "에너지"
+
+msgid "Power"
+msgstr "일률"
+
+msgid "Angle"
+msgstr "각도"
+
+msgid "Fuel"
+msgstr "연비"
+
+msgid "rate of January {}"
+msgstr "1월 {}일 환율"
+
+msgid "rate of February {}"
+msgstr "2월 {}일 환율"
+
+msgid "rate of March {}"
+msgstr "3월 {}일 환율"
+
+msgid "rate of April {}"
+msgstr "4월 {}일 환율"
+
+msgid "rate of May {}"
+msgstr "5월 {}일 환율"
+
+msgid "rate of June {}"
+msgstr "6월 {}일 환율"
+
+msgid "rate of July {}"
+msgstr "7월 {}일 환율"
+
+msgid "rate of August {}"
+msgstr "8월 {}일 환율"
+
+msgid "rate of September {}"
+msgstr "9월 {}일 환율"
+
+msgid "rate of October {}"
+msgstr "10월 {}일 환율"
+
+msgid "rate of November {}"
+msgstr "11월 {}일 환율"
+
+msgid "rate of December {}"
+msgstr "12월 {}일 환율"
+
+msgid "Impossible"
+msgstr "계산할 수 없음"
+
+msgid "Copy {}"
+msgstr "{} 복사"
+
+msgid "Loading the rates"
+msgstr "환율 불러오는 중"
+
+msgid "Change {}"
+msgstr "{} 변경"
+
+msgid "More"
+msgstr "더 보기"
+
+msgid "Swap"
+msgstr "서로 바꾸기"
+
+msgid "First amount"
+msgstr "첫 번째 값"
+
+msgid "Second amount"
+msgstr "두 번째 값"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars"
+
+msgid "Calculator"
+msgstr "계산기"
+
+msgid "Add {}"
+msgstr "{} 추가"
+
+msgid "Favourite currencies"
+msgstr "즐겨찾는 통화"
+
+msgid "Add a currency"
+msgstr "통화 추가"
+
+msgid "Results"
+msgstr "결과"
+
+msgid "Places after the point"
+msgstr "소수점 이하 자릿수"
+
+msgid "Last calculations"
+msgstr "최근 계산"
+
+msgid "Calculations: {}"
+msgstr "계산 기록: {}"
+
+msgid "This cannot be undone."
+msgstr "이 작업은 되돌릴 수 없습니다."
+
+msgid "Exchange rates"
+msgstr "환율"
+
+msgid "Converter"
+msgstr "변환기"
+
+msgid "KB"
+msgstr "KB"
+
+msgid "MB"
+msgstr "MB"
+
+msgid "TB"
+msgstr "TB"
+
+msgid "Time left"
+msgstr "남은 시간"
+
+msgid "Percent"
+msgstr "퍼센트"
+
+msgid "Used"
+msgstr "사용 중"
+
+msgid "Menu bar"
+msgstr "메뉴 막대"
+
+msgid "Sign and number"
+msgstr "아이콘과 숫자"
+
+msgid "Two lines"
+msgstr "두 줄"
+
+msgid "Orange"
+msgstr "주황색으로 표시"
+
+msgid "Processor above"
+msgstr "프로세서가 다음 초과"
+
+msgid "For longer than"
+msgstr "지속 시간이 다음 초과"
+
+msgid "Battery lasts for less than"
+msgstr "배터리 남은 시간이 다음 미만"
+
+msgid "AI limit has less left than"
+msgstr "AI 한도 남은 양이 다음 미만"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "CPU"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "메모리"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "온도"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "배터리"
+
+msgctxt "short"
+msgid "NET"
+msgstr "네트워크"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "디스크"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "타이머"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "깨어 있음"
+
+msgctxt "space"
+msgid "Area"
+msgstr "면적"
+
+msgid "Text from screen"
+msgstr "화면의 텍스트"
+
+msgid "Grab text"
+msgstr "텍스트"
