@@ -135,6 +135,8 @@ pub(super) struct PanelWindow {
     dirty: Cell<bool>,
     visible: Cell<bool>,
     on_screen: Cell<bool>,
+    /// The first picture has to be there before the system gives the keyboard to a window.
+    waits_for_keyboard: Cell<bool>,
     hovered: Cell<bool>,
     callback: RefCell<Option<EventCallback>>,
     /// Tell about presses in other applications and in our own ordinary windows.
@@ -236,6 +238,7 @@ impl PanelWindow {
                 dirty: Cell::new(true),
                 visible: Cell::new(false),
                 on_screen: Cell::new(false),
+                waits_for_keyboard: Cell::new(false),
                 hovered: Cell::new(false),
                 callback: RefCell::default(),
                 monitors: RefCell::default(),
@@ -390,11 +393,16 @@ impl PanelWindow {
     }
 
     pub(super) fn take_keyboard(&self) {
-        self.panel.makeKeyWindow();
+        if self.on_screen.get() {
+            self.panel.makeKeyWindow();
+        } else {
+            self.waits_for_keyboard.set(true);
+        }
     }
 
     /// The system offers no other way than to take the window away for a moment.
     pub(super) fn return_keyboard(&self) {
+        self.waits_for_keyboard.set(false);
         if self.panel.isKeyWindow() {
             self.panel.orderOut(None);
             self.panel.orderFrontRegardless();
@@ -507,7 +515,12 @@ impl PanelWindow {
         }
         if !self.on_screen.replace(true) {
             match self.kind {
-                Kind::Panel => self.panel.orderFrontRegardless(),
+                Kind::Panel => {
+                    self.panel.orderFrontRegardless();
+                    if self.waits_for_keyboard.take() {
+                        self.panel.makeKeyWindow();
+                    }
+                }
                 Kind::Standard { .. } => self.take_focus(),
             }
         }
@@ -593,6 +606,7 @@ impl WindowAdapter for PanelWindow {
             self.dirty.set(true);
         } else {
             self.on_screen.set(false);
+            self.waits_for_keyboard.set(false);
             self.panel.orderOut(None);
             self.give_focus_back();
             // A hidden window gets no exit event and needs no picture.

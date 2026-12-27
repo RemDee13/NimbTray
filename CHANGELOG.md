@@ -27,6 +27,7 @@ The app shows these lines under "About" and once after an update. The Russian te
 
 - Emoji in the radial menu open on every Mac, also where the keys of macOS for them were changed
 - A browser is no longer shown as music while nothing plays and a page only keeps the sound open
+- Escape and the arrows work at once in the radial menu that was opened with keys
 
 ## 0.1.1
 
