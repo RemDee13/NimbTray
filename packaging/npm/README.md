@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/RemDee13/NimbTray"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/hero.png" width="100%" alt="NimbTray open under the MacBook notch: music, volume, brightness, keep awake, a timer and what is left of the Claude, ChatGPT and Gemini plans"></a>
+  <a href="https://github.com/RemDee13/NimbTray"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/npm.png" width="100%" alt="npx nimbtray: the panel open under the MacBook notch, with music, volume, brightness, keep awake, a timer and what is left of the Claude, ChatGPT and Gemini plans"></a>
 </p>
 
 <p align="center">
@@ -8,18 +8,67 @@
 
 # NimbTray
 
-A light panel at the top edge of the screen: what is left of your Claude, ChatGPT and Gemini plans, music, timers, clipboard history, notes and the state of your computer. Written in Rust, free and open source.
+**A free panel that drops down from the top edge of your screen.** What is left of your Claude, ChatGPT and Gemini plans, music, volume, timers, clipboard history, notes and the state of your computer, one click away. Written in Rust, without Electron, and open source.
+
+## Try it
+
+```sh
+npx nimbtray
+```
+
+The terminal is free again at once, and NimbTray keeps running. Click the notch, or the top centre of the screen, and the panel opens. Click anywhere else and it closes.
+
+## Keep it
 
 ```sh
 npm install --global nimbtray
 nimbtray
 ```
 
-Or without installing: `npx nimbtray`. The terminal is free again at once, and NimbTray keeps running.
+| To | Do this |
+|---|---|
+| Start it | `nimbtray` |
+| Start it with the computer | Settings → General → **Start with the system** |
+| Update it | `npm install --global nimbtray@latest` |
+| Quit it | The icon in the menu bar or the notification area → **Quit** |
+| Remove it | Quit it, then `npm uninstall --global nimbtray` |
 
-- **macOS 14 or newer,** Apple silicon and Intel.
-- **Windows 10 22H2 or newer,** 64-bit, beta. The panel has not been tried by hand there yet, please [report problems](https://github.com/RemDee13/NimbTray/issues).
-- The package has no install script and downloads nothing later. npm fetches only the program for your system.
-- To update: `npm install --global nimbtray@latest`. To remove: `npm uninstall --global nimbtray`.
+## What it does
 
-Pictures, features and other ways to install are on [GitHub](https://github.com/RemDee13/NimbTray). Licence: GPL-3.0-or-later.
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/limits.png" alt="AI page: what is left of the Claude, ChatGPT and Gemini plans, with reset times"><br><b>AI limits.</b> What is left of each plan and when it resets.</td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/usage.png" alt="AI page, usage: bars for seven days and the amount of one day at API prices"><br><b>AI usage.</b> What Claude Code and Codex have used, at API prices.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/system.png" alt="System page: processor, memory, disk, network traffic and temperatures"><br><b>System.</b> Processor, memory, disk, network and temperatures.</td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/clipboard.png" alt="Clipboard history with search, text, links, images and files"><br><b>Clipboard.</b> Searchable history. Off until you turn it on.</td>
+  </tr>
+</table>
+
+There is also a timer with pomodoro, a switch that keeps the computer awake, a shelf for files and a page for notes. On a Mac the notifications of all apps can come out of the notch, and a radial menu opens around the pointer. [Everything it does](https://github.com/RemDee13/NimbTray#features).
+
+The pictures show the real interface on macOS with sample data.
+
+## Works on
+
+| System | State |
+|---|---|
+| macOS 14 or newer, Apple silicon | Tested on macOS 27.2 |
+| macOS 14 or newer, Intel | Built, not tried on a real computer yet |
+| Windows 10 22H2 or 11, 64-bit | Beta. Started on a test machine, not tried by hand yet. Please [report what you see](https://github.com/RemDee13/NimbTray/issues) |
+
+Node.js 18 or newer is needed for the command only. The program itself does not use it.
+
+## What gets installed
+
+- **No install script,** and nothing is downloaded later. npm fetches this small package and the one with the program for your system.
+- **No Node.js in the background.** The command starts the program and ends.
+- **Built in the open.** GitHub builds and publishes every version, and npm shows the commit it came from.
+- **No account, telemetry or cloud.** Once a day NimbTray asks GitHub for a new version, and you can turn that off. [Privacy](https://github.com/RemDee13/NimbTray/blob/main/docs/privacy.md).
+
+## Links
+
+[GitHub](https://github.com/RemDee13/NimbTray) · [What is new](https://github.com/RemDee13/NimbTray/blob/main/CHANGELOG.md) · [Questions](https://github.com/RemDee13/NimbTray#faq) · [Report a problem](https://github.com/RemDee13/NimbTray/issues) · [GPL-3.0-or-later](https://github.com/RemDee13/NimbTray/blob/main/LICENSE)
+
+Claude, ChatGPT, Codex and Gemini are trademarks of their owners. NimbTray is not affiliated with them.
