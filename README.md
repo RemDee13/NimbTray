@@ -21,7 +21,7 @@
 [See it](#see-it) · [Features](#features) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
 
 > [!NOTE]
-> **This is the first version.** The Windows version is a beta: the installer is tested automatically, but we have not tried the panel by hand yet. [Tell us what you see](https://github.com/RemDee13/NimbTray/issues).
+> **The Windows version is a beta:** the installer is tested automatically, but we have not tried the panel by hand yet. [Tell us what you see](https://github.com/RemDee13/NimbTray/issues).
 
 ## See it
 
@@ -42,6 +42,10 @@
     <td width="50%"><img src="assets/readme/shelf.png" alt="Shelf page holding a file, a folder, a link and a text"><br><b>Shelf.</b> Park files, links and text for later.</td>
     <td width="50%"><img src="assets/readme/notes.png" alt="Notes page with a list of notes and an open note"><br><b>Notes.</b> Plain text files with autosave.</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/wheel.png" alt="Radial menu around the pointer with emoji, a new note, keep awake, a timer, quick texts and the panel"><br><b>Radial menu.</b> Four fingers on the trackpad of a Mac, or a shortcut.</td>
+    <td width="50%"><img src="assets/readme/settings.png" alt="Settings window, page Appearance: themes, accent colour, panel style, and sliders for the size of the panel and the transparency of the glass"><br><b>Settings.</b> One page for each function, with a search.</td>
+  </tr>
 </table>
 
 The pictures show the real interface with sample data. The background is drawn, and the picture at the top shows three pages at once.
@@ -50,20 +54,22 @@ The pictures show the real interface with sample data. The background is drawn, 
 
 | Module | What it does |
 |---|---|
-| **Live island** | What is going on now, in the notch: AI at work, music, a timer, keep awake. At rest the time, the battery or other values of your choice |
+| **Live island** | What is going on now, in the notch: AI at work, music, a timer, keep awake. At rest the time, the battery or other values of your choice, or nothing at all. The order is yours |
+| **Radial menu** | Around the pointer: emoji, quick texts, apps, web pages, shortcuts and functions of NimbTray, all of your choice |
 | **AI plan limits** | Claude, ChatGPT and Gemini: percentage left, reset time, and a warning when the plan runs out early |
 | **AI usage** | Claude Code and Codex: amounts at API prices, current work, models, projects and 13 weeks of activity |
 | **Now playing** | Track, cover, play, pause and skip for any player the system knows |
-| **Volume and brightness** | Sliders in the panel. On macOS the island can take the place of the system's own display |
+| **Volume and brightness** | Sliders in the panel, and a choice of the sound output. On macOS the island can take the place of the system's own display |
 | **System** | Battery, processor, memory, disk, network and temperatures, sampled only while the panel is open |
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
-| **Keep awake** | For a set time, until a chosen hour or until turned off. Stops on a low battery |
-| **Notifications** | A small drop of glass for AI answers, AI limits, the timer, keep awake and the battery |
+| **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Stops on a low battery |
+| **Notifications** | A small drop of glass for AI answers, AI limits, the timer, keep awake and the battery, with quiet hours |
 | **Clipboard history** | Text, links, images and files, with search and pins |
 | **File shelf** | Files, links and text at hand. Drag and drop is still being tested |
 | **Notes** | Tabs, autosave, plain files |
+| **Shortcuts** | Your own keys for the panel, keep awake, the timer, the clipboard and a new note |
 
-This is the state on macOS. **Planned:** an output switcher, volume for single apps, window layouts, screenshots and a launcher.
+This is the state on macOS. **Planned:** volume for single apps, window layouts, screenshots and a launcher.
 
 Every module has a switch. A module that is off runs no threads, timers or helpers. System limits are listed in the [feature table](docs/features.md).
 
@@ -109,7 +115,7 @@ macOS 27.2, 26 December 2026. Closed: version 0.1.0, installed from its disk ima
 
 <img src="assets/readme/themes.png" width="100%" alt="Four themes side by side: Night glass, Day glass, Ink and Paper">
 
-Pick a theme and one of three styles. **Island** sits at the camera cutout, **Hidden** shows nothing until you need it, and **Wide** spreads across the screen:
+Pick a theme, or two that change with the system, and a colour of your own. Sliders set the size of the panel and the transparency of the glass, and the panel shows the result while you pull them. There are three styles. **Island** sits at the camera cutout, **Hidden** shows nothing until you need it, and **Wide** spreads across the screen:
 
 <img src="assets/readme/wide.png" width="100%" alt="Wide style: music, volume, brightness, system readings and AI limits in one sheet across the screen">
 
@@ -182,6 +188,10 @@ No. ChatGPT values are the Codex limits of your plan. We found no local source f
 ### Does it work on a Mac without a notch?
 
 It is designed to: a small capsule takes the place of the notch. So far it has been tested on one MacBook with a notch.
+
+### Can it keep a MacBook awake with the lid closed?
+
+Yes. Turn on Keep awake and allow the closed lid once. macOS asks for your password that one time, because the switch belongs to the system. It works on battery too, and a low battery ends it.
 
 ### Does it collect data?
 

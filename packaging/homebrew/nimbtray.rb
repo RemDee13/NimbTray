@@ -13,7 +13,8 @@ cask "nimbtray" do
 
   uninstall quit: "io.github.remdee13.nimbtray"
 
-  zap trash: "~/Library/Application Support/NimbTray"
+  zap delete: "/private/etc/sudoers.d/nimbtray-*",
+      trash:  "~/Library/Application Support/NimbTray"
 
   caveats <<~EOS
     NimbTray is not notarized by Apple, so macOS blocks its first start.

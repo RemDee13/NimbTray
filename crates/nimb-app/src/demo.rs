@@ -91,7 +91,6 @@ pub fn notice(source: Source) -> Notice {
 fn fill_awake(panel: &Panel, rest: &Rest) {
     let page = panel.global::<Awake>();
     page.set_enabled(true);
-    page.set_lid(true);
     let (panel, rest) = (panel.as_weak(), rest.as_weak());
     page.set_until("18:30".into());
     let show = move |choice, left| {
