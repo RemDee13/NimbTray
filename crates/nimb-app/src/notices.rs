@@ -274,6 +274,7 @@ pub struct Notices {
     /// The list is out now, in the place of a banner.
     hanging: Cell<bool>,
     listener: RefCell<Option<Listener>>,
+    coming: RefCell<Option<Box<dyn Fn()>>>,
     theme: Cell<ThemeChoice>,
     look: Cell<Look>,
     queue: RefCell<Queue>,
@@ -310,6 +311,7 @@ impl Notices {
             listed: Cell::default(),
             hanging: Cell::default(),
             listener: RefCell::default(),
+            coming: RefCell::default(),
             theme: Cell::default(),
             look: Cell::default(),
             queue: RefCell::default(),
@@ -383,6 +385,11 @@ impl Notices {
         if let Some(listener) = &*self.listener.borrow() {
             listener(told);
         }
+    }
+
+    /// Calls back before a banner comes out, when none is there yet.
+    pub fn on_coming(&self, listener: impl Fn() + 'static) {
+        self.coming.replace(Some(Box::new(listener)));
     }
 
     /// Whether there is a list below the island for what comes without a banner.
@@ -578,6 +585,9 @@ impl Notices {
 
     fn appear(self: &Rc<Self>) {
         self.release.stop();
+        if let Some(coming) = &*self.coming.borrow() {
+            coming();
+        }
         let new = self.banner.borrow().is_none();
         if new {
             match self.create() {

@@ -319,8 +319,16 @@ export component ShelfSettings inherits Sheet {
     }
     Section { text: @tr("Behaviour"); }
     Group {
-        SwitchRow {
+        Row {
             first: true;
+            title: @tr("A press on a link");
+            Choices {
+                options: [@tr("Opens it"), @tr("Copies it")];
+                current: WorkOptions.copy-links ? 1 : 0;
+                picked(index) => { WorkOptions.set-copy-links(index == 1); }
+            }
+        }
+        SwitchRow {
             title: @tr("Open the panel when I drag a file to it");
             checked: WorkOptions.open-on-drag;
             toggled(on) => { WorkOptions.set-open-on-drag(on); }

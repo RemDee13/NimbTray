@@ -1,6 +1,7 @@
 //! macOS readings: Mach host statistics, `sysctl`, `statfs` and the system controller.
 
 mod smc;
+pub(crate) mod volumes;
 
 use std::cell::OnceCell;
 use std::ffi::CStr;
@@ -127,16 +128,7 @@ impl Backend {
     /// The system volume shares its free space with the other volumes of the same APFS container,
     /// so this describes the whole container.
     pub fn disk(&self) -> Option<DiskUse> {
-        // SAFETY: the struct is made of integers and byte arrays, for which zero is valid.
-        let mut stats: libc::statfs = unsafe { zeroed() };
-        // SAFETY: the path ends with a zero byte and `stats` is a valid place for the result.
-        if unsafe { libc::statfs(c"/".as_ptr(), &mut stats) } != 0 {
-            return None;
-        }
-        let block = u64::from(stats.f_bsize);
-        let free = stats.f_bavail * block;
-        let total = stats.f_blocks * block;
-        Some(DiskUse { used: total.saturating_sub(free), total })
+        volumes::room(&volumes::stats(c"/")?)
     }
 
     /// Reads the interface table row by row. The routing socket and `getifaddrs` would return all

@@ -1,5 +1,6 @@
 use crate::{
     Board, Content, Error, Result,
+    paste::Taken,
     watcher::{Access, Options, Sink},
 };
 use nimb_core::support::Support;
@@ -40,6 +41,10 @@ pub fn keep(_board: &Board) -> Option<Kept> {
 
 pub fn bring_back(_board: &Board, _kept: Kept) -> Result<bool> {
     Ok(false)
+}
+
+pub fn take(_board: &Board) -> Result<Taken> {
+    Err(Error::Unsupported(REASON))
 }
 
 pub fn write(_board: &Board, _content: &Content) -> Result<()> {

@@ -7,6 +7,7 @@ import { AwakeMark } from "awake.slint";
 import { Clock, Icon, Icons, TextButton, Thumb } from "controls.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Limits, LimitWindow, ServiceBrief } from "limits.slint";
+import { IslandPlayer, Media } from "media.slint";
 import { NoticeContent, Sign as NoticeSign, Words } from "notice.slint";
 import { System } from "system.slint";
 import { Usage } from "usage.slint";
@@ -509,8 +510,9 @@ export component Rest inherits Window {
     // Width that both sides and the camera need, or 0 when there is nothing to show.
     out property <length> room: root.wing > 0 ? 2 * root.wing + root.camera : 0px;
     out property <length> details-height: !root.island ? 0px
-        : Island.listing ? root.strips-height + (Island.messages.length > 0 ? first.preferred-height + 34px : 36px) + 12px
-        : root.lines > 0 ? Island.events.length * 24px + Island.rows.length * 22px + (Island.events.length > 0 && Island.rows.length > 0 ? 8px : 0px) + 14px : 0px;
+        : root.player-height + (Island.listing ? root.strips-height + (Island.messages.length > 0 ? first.preferred-height + 34px : root.quiet-height) + 12px
+        : root.lines > 0 ? Island.events.length * 24px + Island.rows.length * 22px + (Island.events.length > 0 && Island.rows.length > 0 ? 8px : 0px) + 14px
+        : Media.strip ? 4px : 0px);
     // Pressed on a value, or on nothing in particular.
     callback pressed(SlotKind);
     callback lift();
@@ -518,15 +520,40 @@ export component Rest inherits Window {
     callback dragged(length, length);
     callback dropped();
     callback room-changed();
+    // The pictures of the island on other displays have to follow.
+    callback look-changed();
     // As wide as they will be, because a text needs more lines when there is less room.
     in property <length> details-width: 420px;
     // Nobody would miss it now.
     out property <bool> idle: !root.active && !root.levelled && !root.awake && !root.microphone-off;
+    private property <[Slot]> seen-signs: Island.signs;
+    private property <Slot> seen-left: Island.left;
+    private property <Slot> seen-right: Island.right;
+    private property <image> seen-artwork: Island.artwork;
+    private property <image> seen-sender: Island.sender;
+    private property <bool> seen-playing: Island.playing;
+    private property <LevelKind> seen-level: Island.level;
+    private property <float> seen-volume: Island.volume;
+    private property <float> seen-brightness: Island.brightness;
+    changed seen-signs => { root.look-changed(); }
+    changed seen-left => { root.look-changed(); }
+    changed seen-right => { root.look-changed(); }
+    changed seen-artwork => { root.look-changed(); }
+    changed seen-sender => { root.look-changed(); }
+    changed seen-playing => { root.look-changed(); }
+    changed seen-level => { root.look-changed(); }
+    changed seen-volume => { root.look-changed(); }
+    changed seen-brightness => { root.look-changed(); }
+    changed awake => { root.look-changed(); }
+    changed microphone-off => { root.look-changed(); }
     changed idle => { root.room-changed(); }
     changed room => { root.room-changed(); }
     changed details-height => { root.room-changed(); }
 
     private property <int> lines: Island.events.length + Island.rows.length;
+    private property <length> player-height: root.island && Media.strip ? 64px : 0px;
+    // The music is enough to look at.
+    private property <length> quiet-height: Media.strip ? 0px : 36px;
     private property <length> strips-height: Island.strips.length > 0 ? 28px : 4px;
     private property <bool> active: Island.signs.length > 0;
     private property <Slot> value: root.active ? Island.signs[0] : Island.right;
@@ -667,7 +694,7 @@ export component Rest inherits Window {
     }
     if root.hanging && !Island.listing: VerticalLayout {
         x: (root.width - self.width) / 2;
-        y: root.rest-height + 2px;
+        y: root.rest-height + root.player-height + 2px;
         width: root.shape-width - 36px;
         padding-bottom: 12px;
         opacity: root.settled-height >= root.shape-height - 6px ? 1 : 0;
@@ -679,7 +706,9 @@ export component Rest inherits Window {
     area := TouchArea {
         private property <SlotKind> target:
             self.mouse-y > root.rest-height && root.hanging
-                ? (Island.listing && self.mouse-y > root.rest-height + root.strips-height ? SlotKind.nothing : SlotKind.task)
+                ? (self.mouse-y < root.rest-height + root.player-height ? SlotKind.music
+                    : Island.listing && self.mouse-y > root.rest-height + root.player-height + root.strips-height ? SlotKind.nothing
+                    : SlotKind.task)
             : self.mouse-x < shape.x + root.wing ? (root.active ? Island.signs[0].kind : Island.left.kind)
             : self.mouse-x > shape.x + shape.width - root.wing ? root.value.kind
             : SlotKind.nothing;
@@ -722,12 +751,20 @@ export component Rest inherits Window {
             line: Island.messages[index];
         }
     }
-    // Above the area, because its rows are pressed one by one.
-    if root.hanging && Island.listing: Rectangle {
+    // Above the area, because its buttons are pressed one by one. The rest of it opens the panel.
+    if root.hanging && root.player-height > 0: IslandPlayer {
         x: (root.width - self.width) / 2;
         y: root.rest-height + 2px;
         width: root.details-width - 20px;
-        height: root.details-height - 2px;
+        height: root.player-height;
+        opacity: root.settled-height >= root.shape-height - 6px ? 1 : 0;
+        animate opacity { duration: 120ms * Theme.pace; }
+    }
+    if root.hanging && Island.listing: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.rest-height + root.player-height + 2px;
+        width: root.details-width - 20px;
+        height: root.details-height - root.player-height - 2px;
         opacity: root.settled-height >= root.shape-height - 6px ? 1 : 0;
         animate opacity { duration: 120ms * Theme.pace; }
         if Island.strips.length > 0: HorizontalLayout {
@@ -738,7 +775,7 @@ export component Rest inherits Window {
             spacing: 18px;
             for brief in Island.strips: Strip { brief: brief; }
         }
-        if Island.messages.length == 0: Text {
+        if Island.messages.length == 0 && root.quiet-height > 0: Text {
             y: root.strips-height;
             width: 100%;
             height: 36px;

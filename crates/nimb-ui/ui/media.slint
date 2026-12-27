@@ -1,0 +1,225 @@
+// The track that plays, and its buttons. The panel and the island show the same ones.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons } from "controls.slint";
+
+export global Media {
+    in property <bool> enabled: true;
+    in property <bool> available;
+    in property <string> title;
+    in property <string> artist;
+    in property <image> artwork;
+    in property <bool> shows-cover: true;
+    in property <bool> shows-progress: true;
+    // The buttons are also under the island.
+    in property <bool> under-island: true;
+    // Seconds that the buttons beside the pause go back and forward. 0 means another track.
+    in property <int> step;
+    // Nothing has played for a while.
+    in-out property <bool> hidden;
+    in property <bool> playing;
+    // An application that only plays sound listens to nobody.
+    in property <bool> controllable: true;
+    in property <float> progress;
+    // Empty for live streams and players that report no time.
+    in property <string> elapsed;
+    in property <string> duration;
+    // The same in seconds.
+    in property <int> length;
+    out property <bool> strip: root.enabled && root.under-island && root.available && root.controllable && !root.hidden;
+    callback previous();
+    callback toggle();
+    callback next();
+    // To a share of the track.
+    callback seek(float);
+    // So many seconds on, or back below 0.
+    callback skip(int);
+    // Something has changed in the background.
+    callback outdated();
+
+    pure function two(number: int) -> string { (number < 10 ? "0" : "") + number }
+    public pure function clock(seconds: int) -> string {
+        (seconds >= 3600 ? floor(seconds / 3600) + ":" + root.two(mod(floor(seconds / 60), 60)) : floor(seconds / 60) + "")
+            + ":" + root.two(mod(seconds, 60))
+    }
+}
+
+export component Cover inherits Rectangle {
+    in property <length> sign: 26px;
+    border-radius: 8px;
+    background: Theme.trough;
+    clip: true;
+    if Media.artwork.width > 0: Image {
+        source: Media.artwork;
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+    }
+    if Media.artwork.width == 0: Icon { commands: Icons.note; tone: Theme.muted; width: root.sign; height: root.sign; }
+}
+
+// A press or a drag goes to that place in the track.
+export component TrackBar inherits HorizontalLayout {
+    private property <bool> held;
+    private property <float> wanted;
+    private property <float> at: root.held ? root.wanted : clamp(Media.progress, 0, 1);
+    private property <bool> near: root.held || touch.has-hover || scope.has-focus;
+    spacing: 8px;
+    height: 14px;
+    Text {
+        text: root.held ? Media.clock(round(root.wanted * Media.length)) : Media.elapsed;
+        color: root.held ? Theme.text : Theme.muted;
+        font-size: 11px;
+        vertical-alignment: center;
+    }
+    scope := FocusScope {
+        horizontal-stretch: 1;
+        focus-on-click: false;
+        focus-on-tab-navigation: true;
+        accessible-role: slider;
+        accessible-label: @tr("Place in the track");
+        accessible-value: round(root.at * Media.length);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: Media.length;
+        accessible-value-step: 5;
+        accessible-action-increment => { Media.skip(5); }
+        accessible-action-decrement => { Media.skip(-5); }
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow) {
+                Media.skip(-5);
+                return accept;
+            }
+            if (event.text == Key.RightArrow) {
+                Media.skip(5);
+                return accept;
+            }
+            reject
+        }
+        Rectangle {
+            height: root.near ? 5px : 3px;
+            border-radius: self.height / 2;
+            background: Theme.hairline;
+            Rectangle {
+                x: 0;
+                width: parent.width * root.at;
+                border-radius: self.height / 2;
+                background: Media.playing || root.near ? Theme.light : Theme.muted;
+            }
+        }
+        if root.near: Rectangle {
+            x: (parent.width - self.width) * root.at;
+            width: 12px;
+            height: 12px;
+            border-radius: 6px;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            background: Theme.light;
+        }
+        touch := TouchArea {
+            private property <float> share: clamp(self.mouse-x / max(self.width, 1px), 0, 1);
+            moved => { root.wanted = self.share; }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.wanted = self.share;
+                    root.held = true;
+                } else if (event.kind == PointerEventKind.up && root.held) {
+                    root.held = false;
+                    Media.seek(root.wanted);
+                } else if (event.kind == PointerEventKind.cancel) {
+                    root.held = false;
+                }
+            }
+        }
+    }
+    Text { text: Media.duration; color: Theme.muted; font-size: 11px; vertical-alignment: center; }
+}
+
+// Another track, or some seconds back and forward.
+component BesidePause inherits Rectangle {
+    in property <bool> forward;
+    private property <int> by: root.forward ? Media.step : -Media.step;
+    width: 32px;
+    height: 32px;
+    IconButton {
+        icon: Media.step > 0 ? (root.forward ? Icons.ahead : Icons.back) : root.forward ? Icons.next : Icons.previous;
+        label: Media.step > 0
+            ? (root.forward ? @tr("{} seconds forward", Media.step) : @tr("{} seconds back", Media.step))
+            : root.forward ? @tr("Next track") : @tr("Previous track");
+        clicked => {
+            if (Media.step > 0) {
+                Media.skip(root.by);
+            } else if (root.forward) {
+                Media.next();
+            } else {
+                Media.previous();
+            }
+        }
+    }
+    if Media.step > 0: Text {
+        y: (parent.height - self.height) / 2 + 1px;
+        text: Media.step;
+        color: Theme.text;
+        font-size: Media.step > 99 ? 6px : 8px;
+        font-weight: 700;
+    }
+}
+
+export component PlayButtons inherits HorizontalLayout {
+    in property <bool> small;
+    spacing: 4px;
+    VerticalLayout { alignment: center; BesidePause { } }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            width: root.small ? 34px : 40px;
+            icon: Media.playing ? Icons.pause : Icons.play;
+            label: Media.playing ? @tr("Pause") : @tr("Play");
+            prominent: true;
+            clicked => { Media.toggle(); }
+        }
+    }
+    VerticalLayout { alignment: center; BesidePause { forward: true; } }
+}
+
+// Below the island, above everything else that hangs there.
+export component IslandPlayer inherits Rectangle {
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-bottom: 8px;
+        spacing: 12px;
+        if Media.shows-cover: VerticalLayout {
+            alignment: center;
+            Cover { width: 50px; height: 50px; sign: 22px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                height: 36px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    Text {
+                        text: Media.title;
+                        color: Theme.text;
+                        font-size: 14px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    if Media.artist != "": Text {
+                        text: Media.artist;
+                        color: Theme.muted;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                }
+                PlayButtons { small: true; }
+            }
+            if Media.shows-progress && Media.duration != "": TrackBar { }
+        }
+    }
+}

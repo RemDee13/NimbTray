@@ -7,6 +7,7 @@ mod bubbles;
 mod chooser;
 mod drag;
 mod drops;
+mod eject;
 mod emoji;
 mod event_loop;
 mod follow;
@@ -26,11 +27,11 @@ use std::{cell::Cell, path::Path, ptr::NonNull};
 
 use block2::RcBlock;
 use nimb_core::layout::{Cutout, Display, Rect};
-use objc2::{MainThreadMarker, rc::Retained};
+use objc2::MainThreadMarker;
 use objc2_app_kit::{
     NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSApplicationActivationPolicy,
     NSApplicationDidChangeScreenParametersNotification, NSApplicationWillTerminateNotification,
-    NSEvent, NSPasteboard, NSPasteboardNameDrag, NSScreen, NSWorkspace,
+    NSEvent, NSPasteboard, NSPasteboardNameDrag, NSWorkspace,
 };
 use objc2_foundation::{
     NSArray, NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName,
@@ -47,8 +48,9 @@ pub use banner::{
     set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen, watch_quiet,
 };
 pub use chooser::{CHOOSES_FILES, choose_file, choose_pictures, choose_program, save_file};
+pub use eject::{EJECTS, eject};
 pub use emoji::{DRAWS_EMOJI, EmojiFont};
-pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
+pub use follow::{FOLLOWS_POINTER, PointerWatch, aim, monitors, pin, pointer_monitor};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use messages::{CATCHES_MESSAGES, MessageWatch, mend_messages};
@@ -99,16 +101,12 @@ pub fn preferred_language() -> Option<String> {
     NSLocale::preferredLanguages().firstObject().map(|language| language.to_string())
 }
 
-/// The display that [`aim_at_pointer`] has chosen, or the one with a camera cutout, or the one that
-/// has keyboard focus.
-fn target_screen(mtm: MainThreadMarker) -> Option<Retained<NSScreen>> {
-    let with_camera =
-        || NSScreen::screens(mtm).iter().find(|screen| screen.safeAreaInsets().top > 0.0);
-    follow::aimed(mtm).or_else(with_camera).or_else(|| NSScreen::mainScreen(mtm))
-}
-
-pub fn target_display(_window: &slint::Window) -> Option<Display> {
-    let screen = target_screen(MainThreadMarker::new()?)?;
+/// The display where [`place`] puts the window.
+pub fn target_display(window: &slint::Window) -> Option<Display> {
+    let screen = match window::find(window) {
+        Some(host) => host.target(),
+        None => follow::target(MainThreadMarker::new()?, None),
+    }?;
     let (frame, visible) = (screen.frame(), screen.visibleFrame());
     let camera = screen.safeAreaInsets().top;
     let menu_bar = frame.origin.y + frame.size.height - (visible.origin.y + visible.size.height);
@@ -172,6 +170,13 @@ pub const DRAGS_OUT: bool = true;
 pub fn start_drag(window: &slint::Window, item: &DragItem) {
     if let Some(host) = window::find(window) {
         host.start_drag(item);
+    }
+}
+
+/// Tells a window at once that the pointer is over it. Call it after the window has moved.
+pub fn feel_pointer(window: &slint::Window) {
+    if let Some(host) = window::find(window) {
+        host.feel_pointer();
     }
 }
 

@@ -2,6 +2,43 @@
 
 Newest first.
 
+## 2026-12-28: An island on every display
+
+- **What happened:** there was one island, and it always preferred the display with the camera. With a second display the user had to go back to the first one for everything.
+- **Decision:** every display has an island at first. One is real and goes to the display with the pointer. The others are small windows that show the same values and know nothing else.
+- **Why not a full island on each:** the panel, the glass, the details and the notifications would exist several times for one user with one pointer. A picture costs one small window without a timer of its own, except for the bars of the music.
+- **Names of displays:** the system gives numbers that change after a restart. The settings keep the maker, the model and the serial number, and a count for displays that are equal in all of that.
+- **Settings of 0.1.2:** the choice "main display" was the first one there and is read as "on all", because it was hardly ever picked on purpose. The new choice "Main" has a name of its own in the file.
+- **Not checked:** two real displays. The computer of the project has one.
+
+## 2026-12-28: Every disk counts, but not every volume is a disk
+
+- **Decision:** the page shows what a person calls a disk: the one of the system, others inside, plugged in ones and servers. Helper volumes of the system, disk images and simulators stay out, because nobody can do anything about their room.
+- **Servers** are asked by a thread of their own, never two at once. A server that has gone holds the question for up to a minute, and the panel would stand still for as long.
+- **Taking out** goes through the file manager's own way, which refuses while a file is open. Nothing is forced.
+- **Limits:** the number of gigabytes that the user has chosen is meant for the system disk. A stick of 16 GB can never have 25 GB free, so the others are full at a tenth of their size at most.
+- **Not checked:** a real plugged in disk, a real server, and Windows.
+
+## 2026-12-28: Twelve more languages
+
+- **Decision:** German, Spanish, French, Italian, Polish, Brazilian Portuguese, Turkish, Ukrainian, Thai, Simplified Chinese, Japanese and Korean join English and Russian. Each stands in the list under its own name, so it is found in any language.
+- **"Same as system"** takes the closest one: every kind of Portuguese gets the Brazilian texts. Traditional Chinese gets English, because the simplified characters are no stand-in for it.
+- **Cost:** the texts are a few hundred kilobytes in the program and nothing in memory that was not there before.
+- **What stays in English or Russian:** what is new in a version, and the words that find an emoji.
+- **Quality:** the texts were compared with the English and the Russian ones and measured in the layout. Nobody who speaks these languages every day has read them in the program yet. Corrections are welcome and need only a change in one `.po` file.
+- **Tests:** every language has every text and every placeholder, and nothing overflows in any of them.
+
+## 2026-12-28: The keys for pasting belong to the shelf only under the pointer
+
+- **Decision:** ⌘V is taken from the other applications only while the panel is open on the shelf and the pointer is over it, or while the panel has the keyboard.
+- **Reason:** a panel that opens by hover does not take the keyboard, so the keys would go to the application behind it. Taking them for good would break pasting everywhere else.
+- **Pictures:** what has no file gets one in a folder of the shelf. Everything else on the shelf stays a reference to the file of the user.
+
+## 2026-12-28: The interface is compiled once for the tests
+
+- **What happened:** one small unit test made the compiler build the generated interface twice at the same time, with 3.3 GB each. A computer with 8 GB spent its time on swapping.
+- **Decision:** `nimb-ui` has no unit tests. All of them are in its `tests` folder.
+
 ## 2026-12-28: A microphone without a switch counts only while somebody listens to it
 
 - **What happened:** an iPhone nearby is a microphone of the Mac, and it has neither a switch nor a volume. The rule "all of them are off" could never be met, so the microphone of the Mac was silent while the button said that it was on, and the next press turned it on again.

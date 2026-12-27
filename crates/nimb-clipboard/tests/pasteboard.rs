@@ -23,7 +23,8 @@ fn main() {
 #[allow(clippy::unwrap_used)]
 mod macos {
     use nimb_clipboard::{
-        Board, Content, Error, Kind, Rich, RichKind, SourceApp, Text, paste,
+        Board, Content, Error, Kind, Rich, RichKind, SourceApp, Text,
+        paste::{self, Taken},
         privacy::ExcludedApps,
         watcher::{Event, Options, Watcher},
     };
@@ -81,6 +82,7 @@ mod macos {
             ("does not report own writes", ignores_own_writes),
             ("writes every kind", writes_every_kind),
             ("gives back what was there before", gives_back),
+            ("is read once when the user asks for it", is_taken),
             ("works only on the main thread", needs_main_thread),
             ("reports nothing after drop", stops_on_drop),
         ] {
@@ -88,6 +90,20 @@ mod macos {
             println!("ok: {name}");
         }
         setup.pasteboard.clearContents();
+    }
+
+    fn is_taken(setup: &mut Setup) {
+        let board = setup.board.clone();
+        let taken = || paste::take(&board).unwrap();
+        // Our own copies count here, and the watcher does not hear about it.
+        paste::put(&board, &Content::text("from the history")).unwrap();
+        assert!(taken() == Taken::Content(Content::text("from the history")));
+        let mark = "org.nspasteboard.ConcealedType";
+        write(&setup.pasteboard, &[&[(TEXT, b"a password"), (mark, b"")]]);
+        assert!(taken() == Taken::Refused);
+        setup.pasteboard.clearContents();
+        assert!(taken() == Taken::Nothing);
+        setup.expect_nothing();
     }
 
     fn ignores_old(setup: &mut Setup) {

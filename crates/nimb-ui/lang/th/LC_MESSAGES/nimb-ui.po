@@ -1,0 +1,1928 @@
+msgid ""
+msgstr ""
+"Language: th\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=(0);\n"
+
+msgid "About"
+msgstr "เกี่ยวกับ"
+
+msgid "Appearance"
+msgstr "ลักษณะ"
+
+msgid "Battery"
+msgstr "แบตเตอรี่"
+
+msgid "Brightness"
+msgstr "ความสว่าง"
+
+msgid "Current track and playback buttons"
+msgstr "เพลงปัจจุบันและปุ่มเล่นเพลง"
+
+msgid "Day glass"
+msgstr "กระจกกลางวัน"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "ซอฟต์แวร์เสรีภายใต้ GNU GPL เวอร์ชัน 3 หรือใหม่กว่า"
+
+msgid "General"
+msgstr "ทั่วไป"
+
+msgid "Hidden"
+msgstr "ซ่อน"
+
+msgid "Ink"
+msgstr "หมึก"
+
+msgid "Interface built with Slint."
+msgstr "อินเทอร์เฟซสร้างด้วย Slint"
+
+msgid "Island"
+msgstr "ไอส์แลนด์"
+
+msgid "Language"
+msgstr "ภาษา"
+
+msgid "Memory"
+msgstr "หน่วยความจำ"
+
+msgid "Music"
+msgstr "เพลง"
+
+msgid "Next track"
+msgstr "เพลงถัดไป"
+
+msgid "Night glass"
+msgstr "กระจกกลางคืน"
+
+msgid "NimbTray settings"
+msgstr "การตั้งค่า NimbTray"
+
+msgid "Nothing playing"
+msgstr "ไม่มีเพลงเล่นอยู่"
+
+msgid "On click"
+msgstr "เมื่อคลิก"
+
+msgid "On hover"
+msgstr "เมื่อวางตัวชี้"
+
+msgid "Open the panel"
+msgstr "เปิดแผง"
+
+msgid "Panel style"
+msgstr "สไตล์แผง"
+
+msgid "Paper"
+msgstr "กระดาษ"
+
+msgid "Pause"
+msgstr "หยุดพัก"
+
+msgid "Play"
+msgstr "เล่น"
+
+msgid "Previous track"
+msgstr "เพลงก่อนหน้า"
+
+msgid "Processor"
+msgstr "โปรเซสเซอร์"
+
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "โปรเซสเซอร์ หน่วยความจำ ดิสก์ เครือข่าย อุณหภูมิ"
+
+msgid "Quit NimbTray"
+msgstr "ออกจาก NimbTray"
+
+msgid "Same as system"
+msgstr "ตามระบบ"
+
+msgid "Settings"
+msgstr "การตั้งค่า"
+
+msgid "System"
+msgstr "ระบบ"
+
+msgid "Theme"
+msgstr "ธีม"
+
+msgid "Version {}"
+msgstr "เวอร์ชัน {}"
+
+msgid "Volume"
+msgstr "ระดับเสียง"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "ระดับเสียงและหน้าจอ ประจุแบตเตอรี่"
+
+msgid "Wide"
+msgstr "กว้าง"
+
+msgid "All modules are off"
+msgstr "โมดูลทั้งหมดปิดอยู่"
+
+msgid "Not available on this system"
+msgstr "ใช้บนระบบนี้ไม่ได้"
+
+msgid "Image, {} × {}"
+msgstr "รูปภาพ {} × {}"
+
+msgid "Put on the shelf"
+msgstr "วางบนชั้นวาง"
+
+msgid "Unpin"
+msgstr "เลิกปักหมุด"
+
+msgid "Pin"
+msgstr "ปักหมุด"
+
+msgid "Delete"
+msgstr "ลบ"
+
+msgid "now"
+msgstr "ตอนนี้"
+
+msgid "{} min"
+msgstr "{} นาที"
+
+msgid "{} h"
+msgstr "{} ชม."
+
+msgid "{} d"
+msgstr "{} วัน"
+
+msgid "Search what you copied"
+msgstr "ค้นหาสิ่งที่คัดลอก"
+
+msgid "Clear the search"
+msgstr "ล้างการค้นหา"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "ระบบไม่อนุญาตให้อ่านคลิปบอร์ด"
+
+msgid "Nothing found"
+msgstr "ไม่พบอะไร"
+
+msgid "Nothing copied yet"
+msgstr "ยังไม่ได้คัดลอกอะไร"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "สิ่งที่คุณคัดลอกจากนี้ไปจะแสดงที่นี่ คลิกรายการเพื่อคัดลอกอีกครั้ง"
+
+msgid "Copied"
+msgstr "คัดลอกแล้ว"
+
+msgid "Not found"
+msgstr "ไม่พบ"
+
+msgid "Take off the shelf"
+msgstr "เอาออกจากชั้นวาง"
+
+msgid "Drop to keep it here"
+msgstr "ปล่อยเพื่อเก็บไว้ที่นี่"
+
+msgid "The shelf is empty"
+msgstr "ชั้นวางว่างเปล่า"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "ลากไฟล์ ลิงก์ หรือข้อความไปที่ขอบบนของหน้าจอ ไฟล์ยังอยู่ในโฟลเดอร์เดิม"
+
+msgid "Click to open, or drag to another window"
+msgstr "คลิกเพื่อเปิด หรือลากไปหน้าต่างอื่น"
+
+msgid "Clear the shelf"
+msgstr "ล้างชั้นวาง"
+
+msgid "New note"
+msgstr "โน้ตใหม่"
+
+msgid "No notes yet"
+msgstr "ยังไม่มีโน้ต"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "โน้ตจะบันทึกขณะพิมพ์ ไว้ในคอมพิวเตอร์เครื่องนี้เท่านั้น"
+
+msgid "Name of the note"
+msgstr "ชื่อโน้ต"
+
+msgid "Delete the note"
+msgstr "ลบโน้ต"
+
+msgid "Keep"
+msgstr "เก็บไว้"
+
+msgid "Text of the note"
+msgstr "ข้อความของโน้ต"
+
+msgid "Home"
+msgstr "หน้าหลัก"
+
+msgid "Clipboard"
+msgstr "คลิปบอร์ด"
+
+msgid "Shelf"
+msgstr "ชั้นวาง"
+
+msgid "Notes"
+msgstr "โน้ต"
+
+msgid "Clipboard history"
+msgstr "ประวัติคลิปบอร์ด"
+
+msgid "Files, links and texts to pick up later"
+msgstr "ไฟล์ ลิงก์ และข้อความไว้หยิบใช้ภายหลัง"
+
+msgid "Short texts, saved as you type"
+msgstr "ข้อความสั้นๆ บันทึกขณะพิมพ์"
+
+msgid "Privacy"
+msgstr "ความเป็นส่วนตัว"
+
+msgid "Forget entries after"
+msgstr "ลืมรายการหลังจาก"
+
+msgid "7 days"
+msgstr "7 วัน"
+
+msgid "30 days"
+msgstr "30 วัน"
+
+msgid "Clear the history"
+msgstr "ล้างประวัติ"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "ทุกรายการจะถูกลบ รวมถึงที่ปักหมุดไว้ และเลิกทำไม่ได้"
+
+msgid "Allow"
+msgstr "อนุญาต"
+
+msgid "Allowed"
+msgstr "อนุญาตแล้ว"
+
+msgid "Permissions"
+msgstr "การอนุญาต"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "กดปุ่มแล้วเลือก “อนุญาต” ข้าง NimbTray"
+
+msgid "Reading the clipboard"
+msgstr "การอ่านคลิปบอร์ด"
+
+msgid "AI limits"
+msgstr "ขีดจำกัด AI"
+
+msgid "used"
+msgstr "ใช้ไป"
+
+msgid "left"
+msgstr "เหลือ"
+
+msgid "Week"
+msgstr "สัปดาห์"
+
+msgid "Day"
+msgstr "วัน"
+
+msgid "{} h {} min"
+msgstr "{} ชม. {} นาที"
+
+msgid "{} d {} h"
+msgstr "{} วัน {} ชม."
+
+msgid "{} ago"
+msgstr "{}ที่แล้ว"
+
+msgid "Resets in {}"
+msgstr "รีเซ็ตใน {}"
+
+msgid "Used up"
+msgstr "หมดแล้ว"
+
+msgid "Runs out in {}"
+msgstr "จะหมดใน {}"
+
+msgid "Set up"
+msgstr "ตั้งค่า"
+
+msgid "Copy the command"
+msgstr "คัดลอกคำสั่ง"
+
+msgid "Try again"
+msgstr "ลองอีกครั้ง"
+
+msgid "Reading…"
+msgstr "กำลังอ่าน…"
+
+msgid "Every service is off"
+msgstr "ทุกบริการปิดอยู่"
+
+msgid "Refresh"
+msgstr "รีเฟรช"
+
+msgid "Gauges"
+msgstr "มาตรวัด"
+
+msgid "Divisions"
+msgstr "แบ่งช่อง"
+
+msgid "Line"
+msgstr "เส้น"
+
+msgid "Circles"
+msgstr "วงกลม"
+
+msgid "Runs out in\n{}"
+msgstr "จะหมดใน\n{}"
+
+msgid "Numbers show"
+msgstr "ตัวเลขแสดง"
+
+msgid "What is left"
+msgstr "ส่วนที่เหลือ"
+
+msgid "What is used"
+msgstr "ส่วนที่ใช้ไป"
+
+msgid "No {}"
+msgstr "ไม่มี {}"
+
+msgid "Sign in to {}"
+msgstr "ลงชื่อเข้า {}"
+
+msgid "Update {}"
+msgstr "อัปเดต {}"
+
+msgid "No answer"
+msgstr "ไม่มีการตอบกลับ"
+
+msgid "Path, if it is not found"
+msgstr "พาธ หากหาไม่พบ"
+
+msgid "Usage"
+msgstr "การใช้งาน"
+
+msgid "at API prices"
+msgstr "ตามราคา API"
+
+msgid "No work yet"
+msgstr "ยังไม่มีการทำงาน"
+
+msgid "{} tokens"
+msgstr "{} โทเค็น"
+
+msgid "{}K"
+msgstr "{} พัน"
+
+msgid "{}M"
+msgstr "{} ล้าน"
+
+msgid "{}B"
+msgstr "{} พันล้าน"
+
+msgid "{0} {1}"
+msgstr "{1} {0}"
+
+msgid "Now"
+msgstr "ตอนนี้"
+
+msgid "Last"
+msgstr "ล่าสุด"
+
+msgid "By hour"
+msgstr "รายชั่วโมง"
+
+msgid "By day"
+msgstr "รายวัน"
+
+msgid "in 13 weeks"
+msgstr "ใน 13 สัปดาห์"
+
+msgid "busiest day"
+msgstr "วันที่ใช้มากที่สุด"
+
+msgid "Activity"
+msgstr "กิจกรรม"
+
+msgid "Counting…"
+msgstr "กำลังนับ…"
+
+msgid "Today"
+msgstr "วันนี้"
+
+msgid "Models"
+msgstr "โมเดล"
+
+msgid "Projects"
+msgstr "โปรเจกต์"
+
+msgid "Jan"
+msgstr "ม.ค."
+
+msgid "Feb"
+msgstr "ก.พ."
+
+msgid "Mar"
+msgstr "มี.ค."
+
+msgid "Apr"
+msgstr "เม.ย."
+
+msgid "May"
+msgstr "พ.ค."
+
+msgid "Jun"
+msgstr "มิ.ย."
+
+msgid "Jul"
+msgstr "ก.ค."
+
+msgid "Aug"
+msgstr "ส.ค."
+
+msgid "Sep"
+msgstr "ก.ย."
+
+msgid "Oct"
+msgstr "ต.ค."
+
+msgid "Nov"
+msgstr "พ.ย."
+
+msgid "Dec"
+msgstr "ธ.ค."
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "วันที่ใช้งาน"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "วันติดต่อกัน"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "จากบันทึกของ Claude Code และ Codex"
+
+msgid "Show"
+msgstr "แสดง"
+
+msgid "Programs"
+msgstr "โปรแกรม"
+
+msgid "in {}"
+msgstr "ใน {}"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0} โทเค็น, {1}% จากแคช"
+
+msgid "Keep awake"
+msgstr "ไม่ให้พักเครื่อง"
+
+msgid "Battery below {}%"
+msgstr "แบตต่ำกว่า {}%"
+
+msgid "Sleeps with the lid closed"
+msgstr "พักเมื่อปิดฝา"
+
+msgid "Awake with the lid closed"
+msgstr "ไม่พักเมื่อปิดฝา"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "ให้คอมพิวเตอร์เครื่องนี้ตื่นอยู่แม้ปิดฝา"
+
+msgid "Display may turn off"
+msgstr "ให้จอดับได้"
+
+msgid "Stop on low battery"
+msgstr "หยุดเมื่อแบตต่ำ"
+
+msgid "Never"
+msgstr "ไม่เลย"
+
+msgid "Until…"
+msgstr "จนถึง…"
+
+msgid "until {}"
+msgstr "จนถึง {}"
+
+msgid "Disk"
+msgstr "ดิสก์"
+
+msgid "Network"
+msgstr "เครือข่าย"
+
+msgid "Graphics"
+msgstr "กราฟิก"
+
+msgid "download"
+msgstr "ดาวน์โหลด"
+
+msgid "upload"
+msgstr "อัปโหลด"
+
+msgid "normal pressure"
+msgstr "ภาระปกติ"
+
+msgid "raised pressure"
+msgstr "ภาระเพิ่มขึ้น"
+
+msgid "high pressure"
+msgstr "ภาระสูง"
+
+msgid "{0} of {1} GB"
+msgstr "{0} จาก {1} GB"
+
+msgid "{} used"
+msgstr "ใช้ไป {}"
+
+msgid "{} free"
+msgstr "ว่าง {}"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "{} TB"
+msgstr "{} TB"
+
+msgid "{} KB/s"
+msgstr "{} KB/วิ"
+
+msgid "{} MB/s"
+msgstr "{} MB/วิ"
+
+msgid "{} GB/s"
+msgstr "{} GB/วิ"
+
+msgid "On the left"
+msgstr "ด้านซ้าย"
+
+msgid "On the right"
+msgstr "ด้านขวา"
+
+msgid "Nothing"
+msgstr "ไม่มี"
+
+msgid "Time"
+msgstr "เวลา"
+
+msgid "Only in the Island style"
+msgstr "เฉพาะสไตล์ไอส์แลนด์"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}K"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}M"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}G"
+
+msgid "AI tasks"
+msgstr "งาน AI"
+
+msgid "Off"
+msgstr "ปิด"
+
+msgid "Tokens"
+msgstr "โทเค็น"
+
+msgid "Timer"
+msgstr "ตัวตั้งเวลา"
+
+msgid "Place"
+msgstr "ตำแหน่ง"
+
+msgid "Left"
+msgstr "ซ้าย"
+
+msgid "Centre"
+msgstr "กลาง"
+
+msgid "Right"
+msgstr "ขวา"
+
+msgid "Free"
+msgstr "อิสระ"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "กดแคปซูลค้าง 2 วินาที แล้วลาก"
+
+msgid "Time is up"
+msgstr "หมดเวลา"
+
+msgid "Start"
+msgstr "เริ่ม"
+
+msgid "Stop"
+msgstr "หยุด"
+
+msgid "+{} min"
+msgstr "+{} นาที"
+
+msgid "Sound at the end"
+msgstr "เสียงเมื่อจบ"
+
+msgid "Volume and brightness keys"
+msgstr "ปุ่มระดับเสียงและความสว่าง"
+
+msgid "Open NimbTray"
+msgstr "เปิด NimbTray"
+
+msgid "Icon in the menu bar"
+msgstr "ไอคอนในแถบเมนู"
+
+msgid "Icon in the notification area"
+msgstr "ไอคอนในพื้นที่แจ้งเตือน"
+
+msgid "Pomodoro"
+msgstr "โพโมโดโร"
+
+msgid "Stopwatch"
+msgstr "นาฬิกาจับเวลา"
+
+msgid "Focus {}/{}"
+msgstr "โฟกัส {}/{}"
+
+msgid "Break"
+msgstr "พัก"
+
+msgid "Long break"
+msgstr "พักยาว"
+
+msgid "Focus sessions"
+msgstr "รอบโฟกัส"
+
+msgid "min"
+msgstr "นาที"
+
+msgid "Focus"
+msgstr "โฟกัส"
+
+msgid "{} is done"
+msgstr "{} เสร็จแล้ว"
+
+msgid "{} limit is almost used"
+msgstr "ขีดจำกัด {} ใกล้หมด"
+
+msgid "{} limit is used up"
+msgstr "ขีดจำกัด {} หมดแล้ว"
+
+msgid "{} limit is full again"
+msgstr "ขีดจำกัด {} กลับมาเต็มแล้ว"
+
+msgid "Keep awake is off"
+msgstr "“ไม่ให้พักเครื่อง” ปิดแล้ว"
+
+msgid "Battery is low"
+msgstr "แบตเตอรี่ต่ำ"
+
+msgid "Battery is full"
+msgstr "แบตเตอรี่เต็ม"
+
+msgid "Notifications"
+msgstr "การแจ้งเตือน"
+
+msgid "{} left"
+msgstr "เหลือ {}"
+
+msgid "This is how they look"
+msgstr "หน้าตาจะเป็นแบบนี้"
+
+msgid "Close"
+msgstr "ปิด"
+
+msgid "Full"
+msgstr "เต็มรูปแบบ"
+
+msgid "Under the island"
+msgstr "ใต้ไอส์แลนด์"
+
+msgid "Middle of the screen"
+msgstr "กลางหน้าจอ"
+
+msgid "Animation"
+msgstr "ภาพเคลื่อนไหว"
+
+msgid "From the island"
+msgstr "ออกจากไอส์แลนด์"
+
+msgid "Drop"
+msgstr "หล่นลง"
+
+msgid "Fade"
+msgstr "ค่อยๆ ปรากฏ"
+
+msgid "None"
+msgstr "ไม่มี"
+
+msgid "Stays"
+msgstr "ค้างอยู่"
+
+msgid "Until pressed"
+msgstr "จนกว่าจะกด"
+
+msgid "Sound"
+msgstr "เสียง"
+
+msgid "AI is done"
+msgstr "AI ทำเสร็จแล้ว"
+
+msgid "AI limit almost used"
+msgstr "ขีดจำกัด AI ใกล้หมด"
+
+msgid "AI limit full again"
+msgstr "ขีดจำกัด AI กลับมาเต็ม"
+
+msgid "Hide the display of the system"
+msgstr "ซ่อนตัวแสดงของระบบ"
+
+msgid "Buy me a coffee"
+msgstr "เลี้ยงกาแฟผู้พัฒนา"
+
+msgid "New in {}"
+msgstr "ใหม่ใน {}"
+
+msgid "Check for updates"
+msgstr "ตรวจหาอัปเดต"
+
+msgid "Update automatically"
+msgstr "อัปเดตอัตโนมัติ"
+
+msgid "Start with the system"
+msgstr "เปิดพร้อมระบบ"
+
+msgid "New version {}"
+msgstr "เวอร์ชันใหม่ {}"
+
+msgid "Checking…"
+msgstr "กำลังตรวจหา…"
+
+msgid "Installing {}…"
+msgstr "กำลังติดตั้ง {}…"
+
+msgid "No answer from GitHub"
+msgstr "GitHub ไม่ตอบกลับ"
+
+msgid "The update is not genuine"
+msgstr "อัปเดตนี้ไม่ใช่ของแท้"
+
+msgid "Could not be installed"
+msgstr "ติดตั้งไม่ได้"
+
+msgid "NimbTray {} is the newest version"
+msgstr "NimbTray {} เป็นเวอร์ชันล่าสุด"
+
+msgid "Install"
+msgstr "ติดตั้ง"
+
+msgid "Copy"
+msgstr "คัดลอก"
+
+msgid "Open page"
+msgstr "เปิดหน้าเว็บ"
+
+msgid "Check now"
+msgstr "ตรวจเดี๋ยวนี้"
+
+msgid "Update to {}"
+msgstr "อัปเดตเป็น {}"
+
+msgid "Volume and brightness"
+msgstr "ระดับเสียงและความสว่าง"
+
+msgid "Hide the macOS display"
+msgstr "ซ่อนตัวแสดงของ macOS"
+
+msgid "Radial menu"
+msgstr "เมนูวงกลม"
+
+msgid "Tap with four fingers"
+msgstr "แตะด้วยสี่นิ้ว"
+
+msgid "Keyboard shortcut"
+msgstr "แป้นพิมพ์ลัด"
+
+msgid "Taken by another app"
+msgstr "แอปอื่นใช้อยู่"
+
+msgid "Press the keys"
+msgstr "กดปุ่ม"
+
+msgid "Set"
+msgstr "กำหนด"
+
+msgid "Remove"
+msgstr "เอาออก"
+
+msgid "Add"
+msgstr "เพิ่ม"
+
+msgid "App or file"
+msgstr "แอปหรือไฟล์"
+
+msgid "Web page"
+msgstr "หน้าเว็บ"
+
+msgid "Shortcut"
+msgstr "ปุ่มลัด"
+
+msgid "Path"
+msgstr "พาธ"
+
+msgid "Address"
+msgstr "ที่อยู่"
+
+msgid "Type into other apps"
+msgstr "พิมพ์ลงในแอปอื่น"
+
+msgid "Quick text"
+msgstr "ข้อความด่วน"
+
+msgid "Quick texts"
+msgstr "ข้อความด่วน"
+
+msgid "New text"
+msgstr "ข้อความใหม่"
+
+msgid "No texts yet"
+msgstr "ยังไม่มีข้อความ"
+
+msgid "Add a text"
+msgstr "เพิ่มข้อความ"
+
+msgid "Edit…"
+msgstr "แก้ไข…"
+
+msgid "Emoji"
+msgstr "อิโมจิ"
+
+msgid "Panel"
+msgstr "แผง"
+
+msgid "Quit"
+msgstr "ออก"
+
+msgid "Sound output"
+msgstr "เอาต์พุตเสียง"
+
+msgid "days"
+msgstr "วัน"
+
+msgid "s"
+msgstr "วิ"
+
+msgid "Tell when it is over"
+msgstr "แจ้งเมื่อครบเวลา"
+
+msgid "Notifications are off"
+msgstr "การแจ้งเตือนปิดอยู่"
+
+msgid "own"
+msgstr "กำหนดเอง"
+
+msgid "At the end"
+msgstr "เมื่อจบ"
+
+msgid "Notification"
+msgstr "การแจ้งเตือน"
+
+msgid "Services"
+msgstr "บริการ"
+
+msgid "Tell about"
+msgstr "สิ่งที่จะแจ้ง"
+
+msgid "Show on the capsule"
+msgstr "แสดงบนแคปซูล"
+
+msgid "Sound and brightness"
+msgstr "เสียงและความสว่าง"
+
+msgid "Page in the panel"
+msgstr "หน้าในแผง"
+
+msgid "Open"
+msgstr "เปิด"
+
+msgid "Entries: {}"
+msgstr "รายการ: {}"
+
+msgid "Pinned entries stay"
+msgstr "รายการที่ปักหมุดจะยังอยู่"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "เก็บในคอมพิวเตอร์นี้เท่านั้น ไม่เข้ารหัส"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "ไม่เก็บสิ่งที่แอประบุว่าเป็นความลับ เช่น รหัสผ่าน"
+
+msgctxt "state"
+msgid "Off"
+msgstr "ปิดอยู่"
+
+msgid "Turn on"
+msgstr "เปิด"
+
+msgid "Until {}"
+msgstr "จนถึง {}"
+
+msgid "Until you turn it off"
+msgstr "จนกว่าจะปิด"
+
+msgid "Turn off"
+msgstr "ปิด"
+
+msgid "For a time of your own"
+msgstr "กำหนดเวลาเอง"
+
+msgid "Until a time of day"
+msgstr "จนถึงเวลาที่กำหนด"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "ขีดจำกัดใกล้หมด"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "ขีดจำกัดเต็มแล้ว"
+
+msgid "Keep awake is over"
+msgstr "“ไม่ให้พักเครื่อง” สิ้นสุดแล้ว"
+
+msgid "Example"
+msgstr "ตัวอย่าง"
+
+msgid "Silence"
+msgstr "ปิดเสียงเตือน"
+
+msgid "Go on"
+msgstr "ต่อ"
+
+msgid "Next one"
+msgstr "ถัดไป"
+
+msgid "No reading yet"
+msgstr "ยังไม่มีข้อมูล"
+
+msgid "Updated just now"
+msgstr "เพิ่งอัปเดต"
+
+msgid "Updated {}"
+msgstr "อัปเดต {}"
+
+msgid "Mute"
+msgstr "ปิดเสียง"
+
+msgid "Add a button"
+msgstr "เพิ่มปุ่ม"
+
+msgid "What is new"
+msgstr "มีอะไรใหม่"
+
+msgid "buttons: {}"
+msgstr "ปุ่ม: {}"
+
+msgid "Until {}, {} left"
+msgstr "จนถึง {} เหลือ {}"
+
+msgid "Paused: battery below {}%"
+msgstr "หยุดพัก: แบตต่ำกว่า {}%"
+
+msgid "Shown in one line"
+msgstr "แสดงในบรรทัดเดียว"
+
+msgid "Shown"
+msgstr "แสดงอยู่"
+
+msgid "Paused at {}"
+msgstr "หยุดพักที่ {}"
+
+msgid "Paste the command into a terminal"
+msgstr "วางคำสั่งลงในเทอร์มินัล"
+
+msgid "{}, resets in {}"
+msgstr "{}, รีเซ็ตใน {}"
+
+msgid "Sign in"
+msgstr "ลงชื่อเข้า"
+
+msgid "Muted"
+msgstr "ปิดเสียงอยู่"
+
+msgid "Capsule"
+msgstr "แคปซูล"
+
+msgid "Empty"
+msgstr "ว่าง"
+
+msgid "{} and {}"
+msgstr "{} และ {}"
+
+msgid "Needs a permission"
+msgstr "ต้องได้รับอนุญาต"
+
+msgid "4 fingers"
+msgstr "4 นิ้ว"
+
+msgid "Nothing opens it"
+msgstr "ไม่มีวิธีเปิด"
+
+msgid "Back"
+msgstr "กลับ"
+
+msgid "Updates"
+msgstr "อัปเดต"
+
+msgid "Shortcuts"
+msgstr "ปุ่มลัด"
+
+msgid "Work in every application"
+msgstr "ใช้ได้ในทุกแอป"
+
+msgid "Accessibility"
+msgstr "การช่วยการเข้าถึง"
+
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "การแจ้งเตือน ปุ่มระดับเสียงและความสว่าง สี่นิ้ว อิโมจิ ข้อความด่วน"
+
+msgid "off"
+msgstr "ปิด"
+
+msgid "Search"
+msgstr "ค้นหา"
+
+msgid "Buttons"
+msgstr "ปุ่ม"
+
+msgid "Program"
+msgstr "โปรแกรม"
+
+msgid "How to open it"
+msgstr "วิธีเปิด"
+
+msgid "Preview"
+msgstr "ดูตัวอย่าง"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "ที่เหลือ"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "ที่ใช้"
+
+msgid "While AI works"
+msgstr "ขณะ AI ทำงาน"
+
+msgid "While a second display is connected"
+msgstr "ขณะต่อจอที่สอง"
+
+msgid "While {} is open"
+msgstr "ขณะเปิด {}"
+
+msgid "Turn on for"
+msgstr "เปิดใช้เป็นเวลา"
+
+msgid "Turn on by itself"
+msgstr "เปิดใช้เอง"
+
+msgid "While these apps are open"
+msgstr "ขณะเปิดแอปเหล่านี้"
+
+msgid "Remove {}"
+msgstr "เอา {} ออก"
+
+msgid "Tell and show"
+msgstr "แจ้งและแสดง"
+
+msgid "Sign on the capsule"
+msgstr "สัญลักษณ์บนแคปซูล"
+
+msgid "Line in the panel"
+msgstr "บรรทัดในแผง"
+
+msgid "Keep awake is on"
+msgstr "“ไม่ให้พักเครื่อง” เปิดอยู่"
+
+msgid "Timer is running"
+msgstr "ตัวตั้งเวลากำลังเดิน"
+
+msgid "Timer is paused"
+msgstr "ตัวตั้งเวลาหยุดพักอยู่"
+
+msgid "This microphone cannot be turned off"
+msgstr "ปิดไมโครโฟนนี้ไม่ได้"
+
+msgid "Microphone is on"
+msgstr "ไมโครโฟนเปิดอยู่"
+
+msgid "Microphone is off"
+msgstr "ไมโครโฟนปิดอยู่"
+
+msgid "No microphone found"
+msgstr "ไม่พบไมโครโฟน"
+
+msgid "Battery, processor, memory"
+msgstr "แบตเตอรี่ โปรเซสเซอร์ หน่วยความจำ"
+
+msgid "Opening"
+msgstr "การเปิด"
+
+msgid "Pause before it opens"
+msgstr "หน่วงก่อนเปิด"
+
+msgid "With the pointer"
+msgstr "ตรงที่ตัวชี้อยู่"
+
+msgid "Main"
+msgstr "หลัก"
+
+msgid "Page"
+msgstr "หน้า"
+
+msgid "The last one"
+msgstr "หน้าล่าสุด"
+
+msgid "Close when the pointer leaves"
+msgstr "ปิดเมื่อตัวชี้ออกไป"
+
+msgid "Home page, in this order"
+msgstr "หน้าหลัก ตามลำดับนี้"
+
+msgid "The home page is empty"
+msgstr "หน้าหลักว่างเปล่า"
+
+msgid "Keep awake: on and off"
+msgstr "ไม่ให้พักเครื่อง: เปิด/ปิด"
+
+msgid "Timer: start and pause"
+msgstr "ตัวตั้งเวลา: เริ่ม/พัก"
+
+msgid "Microphone: on and off"
+msgstr "ไมโครโฟน: เปิด/ปิด"
+
+msgid "Computer"
+msgstr "คอมพิวเตอร์"
+
+msgid "Work"
+msgstr "งาน"
+
+msgid "Quick buttons, minutes"
+msgstr "ปุ่มด่วน (นาที)"
+
+msgid "Start the next part by itself"
+msgstr "เริ่มช่วงถัดไปเอง"
+
+msgid "Stays until it is pressed"
+msgstr "ค้างไว้จนกว่าจะกด"
+
+msgid "Show and use"
+msgstr "การแสดงและปุ่ม"
+
+msgid "Found by itself"
+msgstr "พบโดยอัตโนมัติ"
+
+msgid "Choose"
+msgstr "เลือก"
+
+msgid "Refresh every"
+msgstr "รีเฟรชทุก"
+
+msgid "While the panel is open"
+msgstr "ขณะแผงเปิดอยู่"
+
+msgid "When less is left than"
+msgstr "เมื่อเหลือน้อยกว่า"
+
+msgid "Take off after"
+msgstr "เอาออกหลังจาก"
+
+msgid "After dragging out"
+msgstr "หลังลากออกไป"
+
+msgid "Leave"
+msgstr "เก็บไว้"
+
+msgid "Take off"
+msgstr "เอาออก"
+
+msgid "Items: {}"
+msgstr "ของ: {}"
+
+msgid "Files stay in their folders."
+msgstr "ไฟล์ยังอยู่ในโฟลเดอร์เดิม"
+
+msgid "Clear"
+msgstr "ล้าง"
+
+msgid "Behaviour"
+msgstr "ลักษณะการทำงาน"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "เปิดแผงเมื่อลากไฟล์มา"
+
+msgid "Ask before clearing"
+msgstr "ถามก่อนล้าง"
+
+msgid "Size of the text"
+msgstr "ขนาดตัวอักษร"
+
+msgid "Usual"
+msgstr "ปกติ"
+
+msgid "Large"
+msgstr "ใหญ่"
+
+msgid "Begin with"
+msgstr "เริ่มด้วย"
+
+msgid "List"
+msgstr "รายการ"
+
+msgid "Last note"
+msgstr "โน้ตล่าสุด"
+
+msgid "Files"
+msgstr "ไฟล์"
+
+msgid "All notes in one file"
+msgstr "รวมทุกโน้ตเป็นไฟล์เดียว"
+
+msgid "Notes: {}"
+msgstr "โน้ต: {}"
+
+msgid "Save"
+msgstr "บันทึก"
+
+msgid "Folder of the notes"
+msgstr "โฟลเดอร์โน้ต"
+
+msgid "Entries at most"
+msgstr "จำนวนรายการสูงสุด"
+
+msgid "Pictures"
+msgstr "รูปภาพ"
+
+msgid "Never keep copies from"
+msgstr "ไม่เก็บสิ่งที่คัดลอกจาก"
+
+msgid "Add an app"
+msgstr "เพิ่มแอป"
+
+msgid "Use"
+msgstr "การใช้"
+
+msgid "A press on an entry"
+msgstr "เมื่อกดรายการ"
+
+msgid "Copies"
+msgstr "คัดลอก"
+
+msgid "Pastes"
+msgstr "วาง"
+
+msgid "Choose a note"
+msgstr "เลือกโน้ต"
+
+msgid "Storage"
+msgstr "การจัดเก็บ"
+
+msgid "Step of the volume"
+msgstr "ขั้นระดับเสียง"
+
+msgid "Fine"
+msgstr "ละเอียด"
+
+msgid "In the panel"
+msgstr "ในแผง"
+
+msgid "Microphone"
+msgstr "ไมโครโฟน"
+
+msgid "Choice of the sound output"
+msgstr "การเลือกเอาต์พุตเสียง"
+
+msgid "Cover"
+msgstr "ปกอัลบั้ม"
+
+msgid "Progress of the track"
+msgstr "ความคืบหน้าของเพลง"
+
+msgid "Hide after a pause of"
+msgstr "ซ่อนเมื่อหยุดพักนานเกิน"
+
+msgid "Never show music from"
+msgstr "ไม่แสดงเพลงจาก"
+
+msgid "Never show"
+msgstr "ไม่ต้องแสดง"
+
+msgid "Temperatures"
+msgstr "อุณหภูมิ"
+
+msgid "Degrees"
+msgstr "องศา"
+
+msgid "Read every"
+msgstr "อ่านค่าทุก"
+
+msgid "Warn"
+msgstr "เตือน"
+
+msgid "Less room on the disk than"
+msgstr "ดิสก์ว่างน้อยกว่า"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Processor hotter than"
+msgstr "โปรเซสเซอร์ร้อนเกิน"
+
+msgid "Memory is running out"
+msgstr "หน่วยความจำใกล้หมด"
+
+msgid "Processor is hot"
+msgstr "โปรเซสเซอร์ร้อนจัด"
+
+msgid "Disk is almost full"
+msgstr "ดิสก์เกือบเต็ม"
+
+msgid "Turn the microphone on"
+msgstr "เปิดไมโครโฟน"
+
+msgid "Turn the microphone off"
+msgstr "ปิดไมโครโฟน"
+
+msgid "No readings to show"
+msgstr "ไม่มีข้อมูลให้แสดง"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "ยกเลิกสิทธิ์ไม่พักเครื่องเมื่อปิดฝา"
+
+msgid "Charger connected"
+msgstr "ต่อที่ชาร์จแล้ว"
+
+msgid "Battery is charged"
+msgstr "ชาร์จแบตเตอรี่เต็มแล้ว"
+
+msgid "Only if it worked longer than"
+msgstr "เฉพาะเมื่อทำงานนานเกิน"
+
+msgid "Do not disturb"
+msgstr "ห้ามรบกวน"
+
+msgid "In full screen apps"
+msgstr "ในแอปแบบเต็มหน้าจอ"
+
+msgid "At certain hours"
+msgstr "ในบางช่วงเวลา"
+
+msgid "From"
+msgstr "ตั้งแต่"
+
+msgid "Until"
+msgstr "ถึง"
+
+msgid "Save to a file"
+msgstr "บันทึกลงไฟล์"
+
+msgid "Saved"
+msgstr "บันทึกแล้ว"
+
+msgid "Could not be saved"
+msgstr "บันทึกไม่ได้"
+
+msgid "Load from a file"
+msgstr "โหลดจากไฟล์"
+
+msgid "Loaded"
+msgstr "โหลดแล้ว"
+
+msgid "These are not the settings of NimbTray"
+msgstr "นี่ไม่ใช่การตั้งค่าของ NimbTray"
+
+msgid "As after the installation"
+msgstr "คืนค่าเหมือนตอนติดตั้ง"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "ประวัติ โน้ต และชั้นวางจะยังอยู่"
+
+msgid "Reset"
+msgstr "รีเซ็ต"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "การตั้งค่าทั้งหมดจะกลับเป็นค่าเริ่มแรก"
+
+msgid "Cancel"
+msgstr "ยกเลิก"
+
+msgid "Change with the system"
+msgstr "เปลี่ยนตามระบบ"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "กลางวัน “{}” ตอนเย็น “{}”"
+
+msgid "Accent colour"
+msgstr "สีเน้น"
+
+msgid "Size and motion"
+msgstr "ขนาดและการเคลื่อนไหว"
+
+msgid "Panel size"
+msgstr "ขนาดแผง"
+
+msgid "Glass transparency"
+msgstr "ความโปร่งใสของกระจก"
+
+msgid "Animations"
+msgstr "ภาพเคลื่อนไหว"
+
+msgid "Fast"
+msgstr "เร็ว"
+
+msgid "Without"
+msgstr "ไม่ใช้"
+
+msgid "At rest"
+msgstr "ขณะว่าง"
+
+msgid "Hide while nothing goes on"
+msgstr "ซ่อนเมื่อไม่มีอะไรเกิดขึ้น"
+
+msgid "What goes on, the most important first"
+msgstr "สิ่งที่ดำเนินอยู่ เรียงตามความสำคัญ"
+
+msgid "Place on the screen"
+msgstr "ตำแหน่งบนหน้าจอ"
+
+msgid "Hide in full screen apps"
+msgstr "ซ่อนในแอปแบบเต็มหน้าจอ"
+
+msgid "Two commands without a password"
+msgstr "สองคำสั่งที่ไม่ต้องใช้รหัสผ่าน"
+
+msgid "Paused"
+msgstr "หยุดพักอยู่"
+
+msgid "Keep awake is paused"
+msgstr "“ไม่ให้พักเครื่อง” หยุดพักอยู่"
+
+msgid "Find"
+msgstr "ค้นหา"
+
+msgid "Recent"
+msgstr "ล่าสุด"
+
+msgid "Smileys"
+msgstr "หน้ายิ้ม"
+
+msgid "People"
+msgstr "ผู้คน"
+
+msgid "Nature"
+msgstr "ธรรมชาติ"
+
+msgid "Food"
+msgstr "อาหาร"
+
+msgid "Places"
+msgstr "สถานที่"
+
+msgid "Activities"
+msgstr "กิจกรรม"
+
+msgid "Things"
+msgstr "สิ่งของ"
+
+msgid "Signs"
+msgstr "สัญลักษณ์"
+
+msgid "Flags"
+msgstr "ธง"
+
+msgid "Skin tone"
+msgstr "สีผิว"
+
+msgid "Close after a choice"
+msgstr "ปิดหลังเลือก"
+
+msgid "Icons"
+msgstr "ไอคอน"
+
+msgid "Name and text"
+msgstr "ชื่อและข้อความ"
+
+msgid "Name only"
+msgstr "ชื่อเท่านั้น"
+
+msgid "Hide"
+msgstr "ซ่อน"
+
+msgid "Like all"
+msgstr "เหมือนทั้งหมด"
+
+msgid "Not shown"
+msgstr "ไม่แสดง"
+
+msgid "Only in the list"
+msgstr "ในรายการเท่านั้น"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "แสดงในไอส์แลนด์แทนแบบมาตรฐาน"
+
+msgid "Without it the standard ones stay"
+msgstr "หากไม่มี แบบมาตรฐานจะยังอยู่"
+
+msgid "Look"
+msgstr "รูปแบบ"
+
+msgid "One line"
+msgstr "บรรทัดเดียว"
+
+msgid "Only the sign"
+msgstr "สัญลักษณ์เท่านั้น"
+
+msgid "Lines of text"
+msgstr "จำนวนบรรทัด"
+
+msgid "As in macOS"
+msgstr "เหมือนใน macOS"
+
+msgid "Own"
+msgstr "กำหนดเอง"
+
+msgid "No sound"
+msgstr "ไม่มีเสียง"
+
+msgid "Listen"
+msgstr "ฟัง"
+
+msgid "Sound of the notifications"
+msgstr "เสียงแจ้งเตือน"
+
+msgid "Own file"
+msgstr "ไฟล์ของคุณ"
+
+msgid "Choose another"
+msgstr "เลือกอันอื่น"
+
+msgid "Choose a picture"
+msgstr "เลือกรูปภาพ"
+
+msgid "Usual icon"
+msgstr "ไอคอนปกติ"
+
+msgid "To the menu"
+msgstr "ไปที่เมนู"
+
+msgid "Into “{}”"
+msgstr "ไปที่ “{}”"
+
+msgid "Menu"
+msgstr "เมนู"
+
+msgid "Put back"
+msgstr "ใส่กลับ"
+
+msgid "No buttons yet"
+msgstr "ยังไม่มีปุ่ม"
+
+msgid "No button chosen"
+msgstr "ยังไม่ได้เลือกปุ่ม"
+
+msgid "Change the icon"
+msgstr "เปลี่ยนไอคอน"
+
+msgid "Name"
+msgstr "ชื่อ"
+
+msgid "Folder"
+msgstr "โฟลเดอร์"
+
+msgid "Music folder"
+msgstr "โฟลเดอร์เพลง"
+
+msgid "Play and pause"
+msgstr "เล่น/พัก"
+
+msgid "Quieter"
+msgstr "เบาลง"
+
+msgid "Louder"
+msgstr "ดังขึ้น"
+
+msgid "Nothing is playing"
+msgstr "ไม่มีเพลงเล่นอยู่"
+
+msgid "Mine"
+msgstr "ของฉัน"
+
+msgid "Key"
+msgstr "คีย์"
+
+msgid "Get"
+msgstr "รับ"
+
+msgid "Emoji and GIFs"
+msgstr "อิโมจิและ GIF"
+
+msgid "Search via {}"
+msgstr "ค้นหาผ่าน {}"
+
+msgid "Without adult content"
+msgstr "ไม่รวมเนื้อหาผู้ใหญ่"
+
+msgid "Stickers"
+msgstr "สติกเกอร์"
+
+msgid "Open the folder"
+msgstr "เปิดโฟลเดอร์"
+
+msgid "New set"
+msgstr "ชุดใหม่"
+
+msgid "Show the file"
+msgstr "แสดงไฟล์"
+
+msgid "Paste the key"
+msgstr "วางคีย์"
+
+msgid "Giphy stickers"
+msgstr "สติกเกอร์ Giphy"
+
+msgid "No stickers yet"
+msgstr "ยังไม่มีสติกเกอร์"
+
+msgid "Search for GIFs"
+msgstr "ค้นหา GIF"
+
+msgid "Search for pictures"
+msgstr "ค้นหารูปภาพ"
+
+msgid "via {}"
+msgstr "ผ่าน {}"
+
+msgid "A key from {} is needed"
+msgstr "ต้องใช้คีย์จาก {}"
+
+msgid "Get a key"
+msgstr "ขอคีย์"
+
+msgid "{} does not accept the key"
+msgstr "{} ไม่รับคีย์นี้"
+
+msgid "Change"
+msgstr "เปลี่ยน"
+
+msgid "No connection"
+msgstr "ไม่มีการเชื่อมต่อ"
+
+msgid "Limit of {}"
+msgstr "ขีดจำกัดของ {}"
+
+msgid "again within an hour"
+msgstr "อีกครั้งภายในหนึ่งชั่วโมง"
+
+msgid "Photos: {}"
+msgstr "รูปถ่าย: {}"
+
+msgid "To “{}”"
+msgstr "ไปที่ชุด “{}”"
+
+msgid "Change the colour"
+msgstr "เปลี่ยนสี"
+
+msgid "Colour wheel"
+msgstr "วงล้อสี"
+
+msgid "Colour"
+msgstr "สี"
+
+msgid "Usual colour"
+msgstr "สีปกติ"
+
+msgid "List in the island"
+msgstr "รายการในไอส์แลนด์"
+
+msgid "Until cleared"
+msgstr "จนกว่าจะล้าง"
+
+msgid "h"
+msgstr "ชม."
+
+msgid "Number of new ones in the island"
+msgstr "จำนวนใหม่ในไอส์แลนด์"
+
+msgid "AI, limits, timer, battery"
+msgstr "AI ขีดจำกัด ตัวตั้งเวลา แบตเตอรี่"
+
+msgid "The others appear with their first notification"
+msgstr "รายอื่นจะแสดงเมื่อแจ้งเตือนครั้งแรก"
+
+msgid "Notifications of NimbTray"
+msgstr "การแจ้งเตือนของ NimbTray"
+
+msgid "In the island"
+msgstr "ในไอส์แลนด์"
+
+msgid "No"
+msgstr "ไม่"
+
+msgid "Also while the others are quiet"
+msgstr "แม้ขณะที่รายการอื่นเงียบ"
+
+msgid "Remove from the list"
+msgstr "เอาออกจากรายการ"
+
+msgid "Under the pointer"
+msgstr "ใต้ตัวชี้"
+
+msgid "Only when the panel opens on click"
+msgstr "เฉพาะเมื่อเปิดแผงด้วยการคลิก"
+
+msgid "AI tasks and limits"
+msgstr "งานและขีดจำกัด AI"
+
+msgid "Limits of the AI tools above them"
+msgstr "ขีดจำกัดของเครื่องมือ AI อยู่ด้านบน"
+
+msgid "Seen without scrolling"
+msgstr "เห็นได้โดยไม่ต้องเลื่อน"
+
+msgid "No new notifications"
+msgstr "ไม่มีการแจ้งเตือนใหม่"
+
+msgid "Text"
+msgstr "ข้อความ"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "เบส"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "เป่า"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "ขวด"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "กบ"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "ฟังก์"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "แก้ว"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "ฮีโร่"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "มอร์ส"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "ปิง"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "ป๊อป"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "เสียงคราง"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "โซซูมิ"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "เรือดำน้ำ"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "ติ๊ง"
+
+msgid "Keep them"
+msgstr "เก็บไว้นาน"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "การแจ้งเตือนมีหน้าตาแบบนี้ ข้อความยาวจะใช้บรรทัดเท่าที่คุณเลือก ส่วนที่เหลืออ่านได้ในแอปที่ส่งมา"
+
+msgid "Notifications and volume"
+msgstr "การแจ้งเตือนและระดับเสียง"
+
+msgid "In the notch instead of macOS"
+msgstr "ในรอยบากแทน macOS"
+
+msgid "Added"
+msgstr "เพิ่มแล้ว"
+
+msgid "Removed"
+msgstr "เอาออกแล้ว"
+
+msgid "Fixed"
+msgstr "แก้ไขแล้ว"
+
+msgid "Displays"
+msgstr "จอภาพ"
+
+msgid "Where the island is"
+msgstr "ตำแหน่งของไอส์แลนด์"
+
+msgid "On all"
+msgstr "ทุกจอ"
+
+msgid "All"
+msgstr "ทั้งหมด"
+
+msgid "Links"
+msgstr "ลิงก์"
+
+msgid "Texts"
+msgstr "ข้อความ"
+
+msgid "Paste"
+msgstr "วาง"
+
+msgid "Put"
+msgstr "วางไว้"
+
+msgid "Rename"
+msgstr "เปลี่ยนชื่อ"
+
+msgid "Picture"
+msgstr "รูปภาพ"
+
+msgid "Link or text"
+msgstr "ลิงก์หรือข้อความ"
+
+msgid "Nothing is copied"
+msgstr "ยังไม่ได้คัดลอกอะไร"
+
+msgid "This cannot go on the shelf"
+msgstr "วางสิ่งนี้บนชั้นวางไม่ได้"
+
+msgid "A press on a link"
+msgstr "เมื่อกดลิงก์"
+
+msgid "Opens it"
+msgstr "เปิดลิงก์"
+
+msgid "Copies it"
+msgstr "คัดลอกลิงก์"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "ลากไฟล์ ลิงก์ หรือข้อความไปที่ขอบบนของหน้าจอ หรือกด {} ไฟล์ยังอยู่ในโฟลเดอร์เดิม"
+
+msgid "Buttons under the island"
+msgstr "ปุ่มใต้ไอส์แลนด์"
+
+msgid "Beside the pause"
+msgstr "สองข้างของปุ่มพัก"
+
+msgid "Tracks"
+msgstr "เพลง"
+
+msgid "Place in the track"
+msgstr "ตำแหน่งในเพลง"
+
+msgid "{} seconds forward"
+msgstr "ไปข้างหน้า {} วินาที"
+
+msgid "{} seconds back"
+msgstr "ย้อนกลับ {} วินาที"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray อ่านคลิปบอร์ดไม่ได้"
+
+msgid "Disconnecting"
+msgstr "กำลังเอาออก"
+
+msgid "In use"
+msgstr "ใช้งานอยู่"
+
+msgid "Still connected"
+msgstr "ยังเชื่อมต่ออยู่"
+
+msgid "Eject {}"
+msgstr "เอา {} ออก"
+
+msgid "Disks"
+msgstr "ดิสก์"
+
+msgid "Not connected"
+msgstr "ไม่ได้เชื่อมต่อ"
+
+msgid "Disks in the network"
+msgstr "ดิสก์ในเครือข่าย"

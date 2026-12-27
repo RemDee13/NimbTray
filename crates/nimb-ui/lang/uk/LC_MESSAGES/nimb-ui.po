@@ -1,0 +1,1932 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "About"
+msgstr "Про програму"
+
+msgid "Appearance"
+msgstr "Вигляд"
+
+msgid "Battery"
+msgstr "Акумулятор"
+
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgid "Current track and playback buttons"
+msgstr "Поточна пісня й кнопки плеєра"
+
+msgid "Day glass"
+msgstr "Світле скло"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "Вільна програма за ліцензією GNU GPL версії 3 або новішої."
+
+msgid "General"
+msgstr "Загальні"
+
+msgid "Hidden"
+msgstr "Прихована"
+
+msgid "Ink"
+msgstr "Чорнило"
+
+msgid "Interface built with Slint."
+msgstr "Інтерфейс створено на Slint."
+
+msgid "Island"
+msgstr "Острівець"
+
+msgid "Language"
+msgstr "Мова"
+
+msgid "Memory"
+msgstr "Пам’ять"
+
+msgid "Music"
+msgstr "Музика"
+
+msgid "Next track"
+msgstr "Наступна пісня"
+
+msgid "Night glass"
+msgstr "Темне скло"
+
+msgid "NimbTray settings"
+msgstr "Параметри NimbTray"
+
+msgid "Nothing playing"
+msgstr "Нічого не грає"
+
+msgid "On click"
+msgstr "Клацанням"
+
+msgid "On hover"
+msgstr "Наведенням"
+
+msgid "Open the panel"
+msgstr "Відкривати шторку"
+
+msgid "Panel style"
+msgstr "Стиль шторки"
+
+msgid "Paper"
+msgstr "Папір"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "Play"
+msgstr "Відтворити"
+
+msgid "Previous track"
+msgstr "Попередня пісня"
+
+msgid "Processor"
+msgstr "Процесор"
+
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "Процесор, пам’ять, диск, мережа, температура"
+
+msgid "Quit NimbTray"
+msgstr "Завершити NimbTray"
+
+msgid "Same as system"
+msgstr "Як у системі"
+
+msgid "Settings"
+msgstr "Параметри"
+
+msgid "System"
+msgstr "Система"
+
+msgid "Theme"
+msgstr "Тема"
+
+msgid "Version {}"
+msgstr "Версія {}"
+
+msgid "Volume"
+msgstr "Гучність"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "Рівні гучності та екрана, заряд акумулятора"
+
+msgid "Wide"
+msgstr "Широка"
+
+msgid "All modules are off"
+msgstr "Усі модулі вимкнено"
+
+msgid "Not available on this system"
+msgstr "Недоступно в цій системі"
+
+msgid "Image, {} × {}"
+msgstr "Зображення, {} × {}"
+
+msgid "Put on the shelf"
+msgstr "Покласти на полицю"
+
+msgid "Unpin"
+msgstr "Відкріпити"
+
+msgid "Pin"
+msgstr "Закріпити"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "now"
+msgstr "зараз"
+
+msgid "{} min"
+msgstr "{} хв"
+
+msgid "{} h"
+msgstr "{} год"
+
+msgid "{} d"
+msgstr "{} дн."
+
+msgid "Search what you copied"
+msgstr "Пошук у скопійованому"
+
+msgid "Clear the search"
+msgstr "Очистити пошук"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "Система не дозволяє читати буфер обміну"
+
+msgid "Nothing found"
+msgstr "Нічого не знайдено"
+
+msgid "Nothing copied yet"
+msgstr "Ще нічого не скопійовано"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "Тут з’явиться все, що ви скопіюєте. Клацніть запис, щоб скопіювати його знову."
+
+msgid "Copied"
+msgstr "Скопійовано"
+
+msgid "Not found"
+msgstr "Не знайдено"
+
+msgid "Take off the shelf"
+msgstr "Зняти з полиці"
+
+msgid "Drop to keep it here"
+msgstr "Відпустіть, щоб залишити тут"
+
+msgid "The shelf is empty"
+msgstr "Полиця порожня"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "Перетягніть файли, посилання чи текст до верхнього краю екрана. Файли залишаться у своїй папці."
+
+msgid "Click to open, or drag to another window"
+msgstr "Клацніть, щоб відкрити, або перетягніть в інше вікно"
+
+msgid "Clear the shelf"
+msgstr "Очистити полицю"
+
+msgid "New note"
+msgstr "Нова нотатка"
+
+msgid "No notes yet"
+msgstr "Нотаток ще немає"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "Нотатки зберігаються під час набору й лише на цьому комп’ютері."
+
+msgid "Name of the note"
+msgstr "Назва нотатки"
+
+msgid "Delete the note"
+msgstr "Видалити нотатку"
+
+msgid "Keep"
+msgstr "Залишити"
+
+msgid "Text of the note"
+msgstr "Текст нотатки"
+
+msgid "Home"
+msgstr "Головна"
+
+msgid "Clipboard"
+msgstr "Буфер обміну"
+
+msgid "Shelf"
+msgstr "Полиця"
+
+msgid "Notes"
+msgstr "Нотатки"
+
+msgid "Clipboard history"
+msgstr "Історія буфера обміну"
+
+msgid "Files, links and texts to pick up later"
+msgstr "Файли, посилання й тексти, щоб забрати пізніше"
+
+msgid "Short texts, saved as you type"
+msgstr "Короткі тексти, зберігаються під час набору"
+
+msgid "Privacy"
+msgstr "Приватність"
+
+msgid "Forget entries after"
+msgstr "Забувати записи через"
+
+msgid "7 days"
+msgstr "7 днів"
+
+msgid "30 days"
+msgstr "30 днів"
+
+msgid "Clear the history"
+msgstr "Очистити історію"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "Буде видалено всі записи, навіть закріплені. Це не можна скасувати."
+
+msgid "Allow"
+msgstr "Дозволити"
+
+msgid "Allowed"
+msgstr "Дозволено"
+
+msgid "Permissions"
+msgstr "Дозволи"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "Натисніть кнопку й виберіть «Дозволити» біля NimbTray."
+
+msgid "Reading the clipboard"
+msgstr "Читання буфера обміну"
+
+msgid "AI limits"
+msgstr "Ліміти ШІ"
+
+msgid "used"
+msgstr "витрачено"
+
+msgid "left"
+msgstr "лишилося"
+
+msgid "Week"
+msgstr "Тиждень"
+
+msgid "Day"
+msgstr "День"
+
+msgid "{} h {} min"
+msgstr "{} год {} хв"
+
+msgid "{} d {} h"
+msgstr "{} дн. {} год"
+
+msgid "{} ago"
+msgstr "{} тому"
+
+msgid "Resets in {}"
+msgstr "Скинеться через {}"
+
+msgid "Used up"
+msgstr "Вичерпано"
+
+msgid "Runs out in {}"
+msgstr "Вичерпається через {}"
+
+msgid "Set up"
+msgstr "Налаштувати"
+
+msgid "Copy the command"
+msgstr "Копіювати команду"
+
+msgid "Try again"
+msgstr "Повторити"
+
+msgid "Reading…"
+msgstr "Читання…"
+
+msgid "Every service is off"
+msgstr "Усі сервіси вимкнено"
+
+msgid "Refresh"
+msgstr "Оновити"
+
+msgid "Gauges"
+msgstr "Показники"
+
+msgid "Divisions"
+msgstr "Поділки"
+
+msgid "Line"
+msgstr "Лінія"
+
+msgid "Circles"
+msgstr "Кола"
+
+msgid "Runs out in\n{}"
+msgstr "Вистачить на\n{}"
+
+msgid "Numbers show"
+msgstr "Цифри показують"
+
+msgid "What is left"
+msgstr "Скільки лишилося"
+
+msgid "What is used"
+msgstr "Скільки витрачено"
+
+msgid "No {}"
+msgstr "Немає {}"
+
+msgid "Sign in to {}"
+msgstr "Увійдіть у {}"
+
+msgid "Update {}"
+msgstr "Оновіть {}"
+
+msgid "No answer"
+msgstr "Немає відповіді"
+
+msgid "Path, if it is not found"
+msgstr "Шлях, якщо не знайдеться"
+
+msgid "Usage"
+msgstr "Витрата"
+
+msgid "at API prices"
+msgstr "за цінами API"
+
+msgid "No work yet"
+msgstr "Роботи ще не було"
+
+msgid "{} tokens"
+msgstr "{} токенів"
+
+msgid "{}K"
+msgstr "{} тис."
+
+msgid "{}M"
+msgstr "{} млн"
+
+msgid "{}B"
+msgstr "{} млрд"
+
+msgid "{0} {1}"
+msgstr "{1} {0}"
+
+msgid "Now"
+msgstr "Зараз"
+
+msgid "Last"
+msgstr "Останнє"
+
+msgid "By hour"
+msgstr "За годинами"
+
+msgid "By day"
+msgstr "За днями"
+
+msgid "in 13 weeks"
+msgstr "за 13 тижнів"
+
+msgid "busiest day"
+msgstr "найактивніший день"
+
+msgid "Activity"
+msgstr "Активність"
+
+msgid "Counting…"
+msgstr "Підрахунок…"
+
+msgid "Today"
+msgstr "Сьогодні"
+
+msgid "Models"
+msgstr "Моделі"
+
+msgid "Projects"
+msgstr "Проєкти"
+
+msgid "Jan"
+msgstr "січ"
+
+msgid "Feb"
+msgstr "лют"
+
+msgid "Mar"
+msgstr "бер"
+
+msgid "Apr"
+msgstr "кві"
+
+msgid "May"
+msgstr "тра"
+
+msgid "Jun"
+msgstr "чер"
+
+msgid "Jul"
+msgstr "лип"
+
+msgid "Aug"
+msgstr "сер"
+
+msgid "Sep"
+msgstr "вер"
+
+msgid "Oct"
+msgstr "жов"
+
+msgid "Nov"
+msgstr "лис"
+
+msgid "Dec"
+msgstr "гру"
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "активний день"
+msgstr[1] "активні дні"
+msgstr[2] "активних днів"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "день поспіль"
+msgstr[1] "дні поспіль"
+msgstr[2] "днів поспіль"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "З журналів Claude Code і Codex"
+
+msgid "Show"
+msgstr "Показувати"
+
+msgid "Programs"
+msgstr "Програми"
+
+msgid "in {}"
+msgstr "через {}"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0} токенів, {1}% із кешу"
+
+msgid "Keep awake"
+msgstr "Не засинати"
+
+msgid "Battery below {}%"
+msgstr "Заряд нижче {}%"
+
+msgid "Sleeps with the lid closed"
+msgstr "Із закритою кришкою засне"
+
+msgid "Awake with the lid closed"
+msgstr "Не спати із закритою кришкою"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "Комп’ютер не засне й із закритою кришкою."
+
+msgid "Display may turn off"
+msgstr "Екран може гаснути"
+
+msgid "Stop on low battery"
+msgstr "Вимикати, коли заряд низький"
+
+msgid "Never"
+msgstr "Ніколи"
+
+msgid "Until…"
+msgstr "До…"
+
+msgid "until {}"
+msgstr "до {}"
+
+msgid "Disk"
+msgstr "Диск"
+
+msgid "Network"
+msgstr "Мережа"
+
+msgid "Graphics"
+msgstr "Графіка"
+
+msgid "download"
+msgstr "завантаження"
+
+msgid "upload"
+msgstr "вивантаження"
+
+msgid "normal pressure"
+msgstr "нормальний тиск"
+
+msgid "raised pressure"
+msgstr "підвищений тиск"
+
+msgid "high pressure"
+msgstr "високий тиск"
+
+msgid "{0} of {1} GB"
+msgstr "{0} з {1} ГБ"
+
+msgid "{} used"
+msgstr "зайнято {}"
+
+msgid "{} free"
+msgstr "вільно {}"
+
+msgid "{} GB"
+msgstr "{} ГБ"
+
+msgid "{} TB"
+msgstr "{} ТБ"
+
+msgid "{} KB/s"
+msgstr "{} КБ/с"
+
+msgid "{} MB/s"
+msgstr "{} МБ/с"
+
+msgid "{} GB/s"
+msgstr "{} ГБ/с"
+
+msgid "On the left"
+msgstr "Ліворуч"
+
+msgid "On the right"
+msgstr "Праворуч"
+
+msgid "Nothing"
+msgstr "Нічого"
+
+msgid "Time"
+msgstr "Час"
+
+msgid "Only in the Island style"
+msgstr "Лише в стилі «Острівець»"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}К"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}М"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}Г"
+
+msgid "AI tasks"
+msgstr "Завдання ШІ"
+
+msgid "Off"
+msgstr "Вимк."
+
+msgid "Tokens"
+msgstr "Токени"
+
+msgid "Timer"
+msgstr "Таймер"
+
+msgid "Place"
+msgstr "Місце"
+
+msgid "Left"
+msgstr "Ліворуч"
+
+msgid "Centre"
+msgstr "По центру"
+
+msgid "Right"
+msgstr "Праворуч"
+
+msgid "Free"
+msgstr "Вільно"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "Утримуйте капсулу 2 секунди, потім тягніть"
+
+msgid "Time is up"
+msgstr "Час вийшов"
+
+msgid "Start"
+msgstr "Запустити"
+
+msgid "Stop"
+msgstr "Зупинити"
+
+msgid "+{} min"
+msgstr "+{} хв"
+
+msgid "Sound at the end"
+msgstr "Звук наприкінці"
+
+msgid "Volume and brightness keys"
+msgstr "Клавіші гучності та яскравості"
+
+msgid "Open NimbTray"
+msgstr "Відкрити NimbTray"
+
+msgid "Icon in the menu bar"
+msgstr "Значок у смузі меню"
+
+msgid "Icon in the notification area"
+msgstr "Значок в області сповіщень"
+
+msgid "Pomodoro"
+msgstr "Помодоро"
+
+msgid "Stopwatch"
+msgstr "Секундомір"
+
+msgid "Focus {}/{}"
+msgstr "Фокус {}/{}"
+
+msgid "Break"
+msgstr "Перерва"
+
+msgid "Long break"
+msgstr "Довга перерва"
+
+msgid "Focus sessions"
+msgstr "Сеансів фокусу"
+
+msgid "min"
+msgstr "хв"
+
+msgid "Focus"
+msgstr "Фокус"
+
+msgid "{} is done"
+msgstr "{}: готово"
+
+msgid "{} limit is almost used"
+msgstr "Ліміт {} майже вичерпано"
+
+msgid "{} limit is used up"
+msgstr "Ліміт {} вичерпано"
+
+msgid "{} limit is full again"
+msgstr "Ліміт {} відновився"
+
+msgid "Keep awake is off"
+msgstr "«Не засинати» вимкнено"
+
+msgid "Battery is low"
+msgstr "Низький заряд"
+
+msgid "Battery is full"
+msgstr "Акумулятор заряджений"
+
+msgid "Notifications"
+msgstr "Сповіщення"
+
+msgid "{} left"
+msgstr "Лишилося {}"
+
+msgid "This is how they look"
+msgstr "Ось так вони виглядають"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Full"
+msgstr "Повний"
+
+msgid "Under the island"
+msgstr "Під острівцем"
+
+msgid "Middle of the screen"
+msgstr "Посередині екрана"
+
+msgid "Animation"
+msgstr "Анімація"
+
+msgid "From the island"
+msgstr "З острівця"
+
+msgid "Drop"
+msgstr "Падіння"
+
+msgid "Fade"
+msgstr "Проявлення"
+
+msgid "None"
+msgstr "Немає"
+
+msgid "Stays"
+msgstr "Тримається"
+
+msgid "Until pressed"
+msgstr "До натискання"
+
+msgid "Sound"
+msgstr "Звук"
+
+msgid "AI is done"
+msgstr "ШІ закінчив"
+
+msgid "AI limit almost used"
+msgstr "Ліміт ШІ майже вичерпано"
+
+msgid "AI limit full again"
+msgstr "Ліміт ШІ відновився"
+
+msgid "Hide the display of the system"
+msgstr "Ховати системний індикатор"
+
+msgid "Buy me a coffee"
+msgstr "Пригостити кавою"
+
+msgid "New in {}"
+msgstr "Нове у версії {}"
+
+msgid "Check for updates"
+msgstr "Перевірити оновлення"
+
+msgid "Update automatically"
+msgstr "Оновлювати автоматично"
+
+msgid "Start with the system"
+msgstr "Запускати разом із системою"
+
+msgid "New version {}"
+msgstr "Нова версія {}"
+
+msgid "Checking…"
+msgstr "Перевірка…"
+
+msgid "Installing {}…"
+msgstr "Встановлення {}…"
+
+msgid "No answer from GitHub"
+msgstr "GitHub не відповідає"
+
+msgid "The update is not genuine"
+msgstr "Оновлення не справжнє"
+
+msgid "Could not be installed"
+msgstr "Не вдалося встановити"
+
+msgid "NimbTray {} is the newest version"
+msgstr "NimbTray {} — найновіша версія"
+
+msgid "Install"
+msgstr "Встановити"
+
+msgid "Copy"
+msgstr "Копіювати"
+
+msgid "Open page"
+msgstr "Відкрити сторінку"
+
+msgid "Check now"
+msgstr "Перевірити"
+
+msgid "Update to {}"
+msgstr "Оновити до {}"
+
+msgid "Volume and brightness"
+msgstr "Гучність і яскравість"
+
+msgid "Hide the macOS display"
+msgstr "Сховати індикатор macOS"
+
+msgid "Radial menu"
+msgstr "Кругове меню"
+
+msgid "Tap with four fingers"
+msgstr "Дотик чотирма пальцями"
+
+msgid "Keyboard shortcut"
+msgstr "Клавіатурне скорочення"
+
+msgid "Taken by another app"
+msgstr "Зайнято іншою програмою"
+
+msgid "Press the keys"
+msgstr "Натисніть клавіші"
+
+msgid "Set"
+msgstr "Задати"
+
+msgid "Remove"
+msgstr "Прибрати"
+
+msgid "Add"
+msgstr "Додати"
+
+msgid "App or file"
+msgstr "Програма або файл"
+
+msgid "Web page"
+msgstr "Вебсторінка"
+
+msgid "Shortcut"
+msgstr "Клавіші"
+
+msgid "Path"
+msgstr "Шлях"
+
+msgid "Address"
+msgstr "Адреса"
+
+msgid "Type into other apps"
+msgstr "Введення в інші програми"
+
+msgid "Quick text"
+msgstr "Швидкий текст"
+
+msgid "Quick texts"
+msgstr "Швидкі тексти"
+
+msgid "New text"
+msgstr "Новий текст"
+
+msgid "No texts yet"
+msgstr "Текстів ще немає"
+
+msgid "Add a text"
+msgstr "Додати текст"
+
+msgid "Edit…"
+msgstr "Редагувати…"
+
+msgid "Emoji"
+msgstr "Емодзі"
+
+msgid "Panel"
+msgstr "Шторка"
+
+msgid "Quit"
+msgstr "Вийти"
+
+msgid "Sound output"
+msgstr "Вивід звуку"
+
+msgid "days"
+msgstr "дн."
+
+msgid "s"
+msgstr "с"
+
+msgid "Tell when it is over"
+msgstr "Сповістити, коли закінчиться"
+
+msgid "Notifications are off"
+msgstr "Сповіщення вимкнено"
+
+msgid "own"
+msgstr "своє"
+
+msgid "At the end"
+msgstr "Наприкінці"
+
+msgid "Notification"
+msgstr "Сповіщення"
+
+msgid "Services"
+msgstr "Сервіси"
+
+msgid "Tell about"
+msgstr "Про що сповіщати"
+
+msgid "Show on the capsule"
+msgstr "Показувати на капсулі"
+
+msgid "Sound and brightness"
+msgstr "Звук і яскравість"
+
+msgid "Page in the panel"
+msgstr "Сторінка у шторці"
+
+msgid "Open"
+msgstr "Відкрити"
+
+msgid "Entries: {}"
+msgstr "Записів: {}"
+
+msgid "Pinned entries stay"
+msgstr "Закріплені записи залишаються"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "Зберігається лише на цьому комп’ютері, без шифрування"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "Приховане програмою, як-от паролі, не зберігається"
+
+msgctxt "state"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgid "Turn on"
+msgstr "Увімкнути"
+
+msgid "Until {}"
+msgstr "До {}"
+
+msgid "Until you turn it off"
+msgstr "Доки не вимкнете"
+
+msgid "Turn off"
+msgstr "Вимкнути"
+
+msgid "For a time of your own"
+msgstr "На власний час"
+
+msgid "Until a time of day"
+msgstr "До певної години"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "Ліміт закінчується"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "Ліміт відновився"
+
+msgid "Keep awake is over"
+msgstr "«Не засинати» закінчилося"
+
+msgid "Example"
+msgstr "Приклад"
+
+msgid "Silence"
+msgstr "Вимкнути сигнал"
+
+msgid "Go on"
+msgstr "Далі"
+
+msgid "Next one"
+msgstr "Наступна"
+
+msgid "No reading yet"
+msgstr "Даних ще немає"
+
+msgid "Updated just now"
+msgstr "Щойно оновлено"
+
+msgid "Updated {}"
+msgstr "Оновлено {}"
+
+msgid "Mute"
+msgstr "Вимкнути звук"
+
+msgid "Add a button"
+msgstr "Додати кнопку"
+
+msgid "What is new"
+msgstr "Що нового"
+
+msgid "buttons: {}"
+msgstr "кнопок: {}"
+
+msgid "Until {}, {} left"
+msgstr "До {}, лишилося {}"
+
+msgid "Paused: battery below {}%"
+msgstr "Пауза: заряд нижче {}%"
+
+msgid "Shown in one line"
+msgstr "Показуються одним рядком"
+
+msgid "Shown"
+msgstr "Показуються"
+
+msgid "Paused at {}"
+msgstr "Пауза на {}"
+
+msgid "Paste the command into a terminal"
+msgstr "Вставте команду в термінал"
+
+msgid "{}, resets in {}"
+msgstr "{}, скинеться через {}"
+
+msgid "Sign in"
+msgstr "Увійти"
+
+msgid "Muted"
+msgstr "Без звуку"
+
+msgid "Capsule"
+msgstr "Капсула"
+
+msgid "Empty"
+msgstr "Порожньо"
+
+msgid "{} and {}"
+msgstr "{} і {}"
+
+msgid "Needs a permission"
+msgstr "Потрібен дозвіл"
+
+msgid "4 fingers"
+msgstr "4 пальці"
+
+msgid "Nothing opens it"
+msgstr "Не вибрано, чим відкривати"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Updates"
+msgstr "Оновлення"
+
+msgid "Shortcuts"
+msgstr "Скорочення"
+
+msgid "Work in every application"
+msgstr "Працюють у кожній програмі"
+
+msgid "Accessibility"
+msgstr "Доступність"
+
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "Сповіщення, клавіші гучності та яскравості, чотири пальці, емодзі, швидкі тексти"
+
+msgid "off"
+msgstr "вимк."
+
+msgid "Search"
+msgstr "Шукати"
+
+msgid "Buttons"
+msgstr "Кнопки"
+
+msgid "Program"
+msgstr "Програма"
+
+msgid "How to open it"
+msgstr "Як відкривати"
+
+msgid "Preview"
+msgstr "Показати"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "Залишок"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "Витрата"
+
+msgid "While AI works"
+msgstr "Поки працює ШІ"
+
+msgid "While a second display is connected"
+msgstr "Поки під’єднано другий екран"
+
+msgid "While {} is open"
+msgstr "Поки відкрито: {}"
+
+msgid "Turn on for"
+msgstr "Вмикати на"
+
+msgid "Turn on by itself"
+msgstr "Вмикати автоматично"
+
+msgid "While these apps are open"
+msgstr "Поки відкриті ці програми"
+
+msgid "Remove {}"
+msgstr "Прибрати {}"
+
+msgid "Tell and show"
+msgstr "Сповіщати й показувати"
+
+msgid "Sign on the capsule"
+msgstr "Значок на капсулі"
+
+msgid "Line in the panel"
+msgstr "Рядок у шторці"
+
+msgid "Keep awake is on"
+msgstr "«Не засинати» увімкнено"
+
+msgid "Timer is running"
+msgstr "Таймер іде"
+
+msgid "Timer is paused"
+msgstr "Таймер на паузі"
+
+msgid "This microphone cannot be turned off"
+msgstr "Цей мікрофон не вимикається"
+
+msgid "Microphone is on"
+msgstr "Мікрофон увімкнено"
+
+msgid "Microphone is off"
+msgstr "Мікрофон вимкнено"
+
+msgid "No microphone found"
+msgstr "Мікрофон не знайдено"
+
+msgid "Battery, processor, memory"
+msgstr "Акумулятор, процесор, пам’ять"
+
+msgid "Opening"
+msgstr "Відкривання"
+
+msgid "Pause before it opens"
+msgstr "Затримка перед відкриттям"
+
+msgid "With the pointer"
+msgstr "Де курсор"
+
+msgid "Main"
+msgstr "Основний"
+
+msgid "Page"
+msgstr "Сторінка"
+
+msgid "The last one"
+msgstr "Остання"
+
+msgid "Close when the pointer leaves"
+msgstr "Закривати, коли курсор пішов"
+
+msgid "Home page, in this order"
+msgstr "Головна, за порядком"
+
+msgid "The home page is empty"
+msgstr "На головній нічого немає"
+
+msgid "Keep awake: on and off"
+msgstr "Не засинати: увімк./вимк."
+
+msgid "Timer: start and pause"
+msgstr "Таймер: пуск/пауза"
+
+msgid "Microphone: on and off"
+msgstr "Мікрофон: увімк./вимк."
+
+msgid "Computer"
+msgstr "Комп’ютер"
+
+msgid "Work"
+msgstr "Робота"
+
+msgid "Quick buttons, minutes"
+msgstr "Швидкі кнопки, хвилини"
+
+msgid "Start the next part by itself"
+msgstr "Починати наступну частину автоматично"
+
+msgid "Stays until it is pressed"
+msgstr "Тримати до натискання"
+
+msgid "Show and use"
+msgstr "Показ і клавіші"
+
+msgid "Found by itself"
+msgstr "Знайдено автоматично"
+
+msgid "Choose"
+msgstr "Вибрати"
+
+msgid "Refresh every"
+msgstr "Оновлювати кожні"
+
+msgid "While the panel is open"
+msgstr "Поки шторка відкрита"
+
+msgid "When less is left than"
+msgstr "Коли лишилося менше ніж"
+
+msgid "Take off after"
+msgstr "Знімати через"
+
+msgid "After dragging out"
+msgstr "Після перетягування"
+
+msgid "Leave"
+msgstr "Залишити"
+
+msgid "Take off"
+msgstr "Зняти"
+
+msgid "Items: {}"
+msgstr "Елементів: {}"
+
+msgid "Files stay in their folders."
+msgstr "Файли залишаються у своїх папках."
+
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Behaviour"
+msgstr "Поведінка"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "Відкривати шторку, коли тягну файл"
+
+msgid "Ask before clearing"
+msgstr "Питати перед очищенням"
+
+msgid "Size of the text"
+msgstr "Розмір тексту"
+
+msgid "Usual"
+msgstr "Звичайний"
+
+msgid "Large"
+msgstr "Великий"
+
+msgid "Begin with"
+msgstr "Починати з"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Last note"
+msgstr "Остання нотатка"
+
+msgid "Files"
+msgstr "Файли"
+
+msgid "All notes in one file"
+msgstr "Усі нотатки в один файл"
+
+msgid "Notes: {}"
+msgstr "Нотаток: {}"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Folder of the notes"
+msgstr "Папка нотаток"
+
+msgid "Entries at most"
+msgstr "Записів не більше"
+
+msgid "Pictures"
+msgstr "Картинки"
+
+msgid "Never keep copies from"
+msgstr "Не зберігати копії з програм"
+
+msgid "Add an app"
+msgstr "Додати програму"
+
+msgid "Use"
+msgstr "Використання"
+
+msgid "A press on an entry"
+msgstr "Натискання на запис"
+
+msgid "Copies"
+msgstr "Копіює"
+
+msgid "Pastes"
+msgstr "Вставляє"
+
+msgid "Choose a note"
+msgstr "Виберіть нотатку"
+
+msgid "Storage"
+msgstr "Зберігання"
+
+msgid "Step of the volume"
+msgstr "Крок гучності"
+
+msgid "Fine"
+msgstr "Дрібний"
+
+msgid "In the panel"
+msgstr "У шторці"
+
+msgid "Microphone"
+msgstr "Мікрофон"
+
+msgid "Choice of the sound output"
+msgstr "Вибір виводу звуку"
+
+msgid "Cover"
+msgstr "Обкладинка"
+
+msgid "Progress of the track"
+msgstr "Поступ пісні"
+
+msgid "Hide after a pause of"
+msgstr "Ховати після паузи понад"
+
+msgid "Never show music from"
+msgstr "Ніколи не показувати музику з"
+
+msgid "Never show"
+msgstr "Не показувати"
+
+msgid "Temperatures"
+msgstr "Температура"
+
+msgid "Degrees"
+msgstr "Градуси"
+
+msgid "Read every"
+msgstr "Зчитувати кожні"
+
+msgid "Warn"
+msgstr "Попереджати"
+
+msgid "Less room on the disk than"
+msgstr "На диску менше ніж"
+
+msgid "GB"
+msgstr "ГБ"
+
+msgid "Processor hotter than"
+msgstr "Процесор гарячіший за"
+
+msgid "Memory is running out"
+msgstr "Пам’ять закінчується"
+
+msgid "Processor is hot"
+msgstr "Процесор перегрівся"
+
+msgid "Disk is almost full"
+msgstr "Диск майже заповнений"
+
+msgid "Turn the microphone on"
+msgstr "Увімкнути мікрофон"
+
+msgid "Turn the microphone off"
+msgstr "Вимкнути мікрофон"
+
+msgid "No readings to show"
+msgstr "Немає даних для показу"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "Скасовує дозвіл не спати із закритою кришкою."
+
+msgid "Charger connected"
+msgstr "Зарядку під’єднано"
+
+msgid "Battery is charged"
+msgstr "Акумулятор зарядився"
+
+msgid "Only if it worked longer than"
+msgstr "Лише якщо працював довше ніж"
+
+msgid "Do not disturb"
+msgstr "Не турбувати"
+
+msgid "In full screen apps"
+msgstr "У повноекранних програмах"
+
+msgid "At certain hours"
+msgstr "У певні години"
+
+msgid "From"
+msgstr "З"
+
+msgid "Until"
+msgstr "До"
+
+msgid "Save to a file"
+msgstr "Зберегти у файл"
+
+msgid "Saved"
+msgstr "Збережено"
+
+msgid "Could not be saved"
+msgstr "Не вдалося зберегти"
+
+msgid "Load from a file"
+msgstr "Завантажити з файлу"
+
+msgid "Loaded"
+msgstr "Завантажено"
+
+msgid "These are not the settings of NimbTray"
+msgstr "Це не параметри NimbTray"
+
+msgid "As after the installation"
+msgstr "Як після встановлення"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "Історія, нотатки й полиця залишаться"
+
+msgid "Reset"
+msgstr "Скинути"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "Усі параметри стануть такими, як спочатку."
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Change with the system"
+msgstr "Змінювати разом із системою"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "Вдень «{}», увечері «{}»"
+
+msgid "Accent colour"
+msgstr "Колір акценту"
+
+msgid "Size and motion"
+msgstr "Розмір і рух"
+
+msgid "Panel size"
+msgstr "Розмір шторки"
+
+msgid "Glass transparency"
+msgstr "Прозорість скла"
+
+msgid "Animations"
+msgstr "Анімації"
+
+msgid "Fast"
+msgstr "Швидкі"
+
+msgid "Without"
+msgstr "Без них"
+
+msgid "At rest"
+msgstr "У спокої"
+
+msgid "Hide while nothing goes on"
+msgstr "Ховати, коли нічого не відбувається"
+
+msgid "What goes on, the most important first"
+msgstr "Поточні справи, найважливіші перші"
+
+msgid "Place on the screen"
+msgstr "Місце на екрані"
+
+msgid "Hide in full screen apps"
+msgstr "Ховати в повноекранних програмах"
+
+msgid "Two commands without a password"
+msgstr "Дві команди без пароля"
+
+msgid "Paused"
+msgstr "На паузі"
+
+msgid "Keep awake is paused"
+msgstr "«Не засинати» на паузі"
+
+msgid "Find"
+msgstr "Знайти"
+
+msgid "Recent"
+msgstr "Недавні"
+
+msgid "Smileys"
+msgstr "Смайлики"
+
+msgid "People"
+msgstr "Люди"
+
+msgid "Nature"
+msgstr "Природа"
+
+msgid "Food"
+msgstr "Їжа"
+
+msgid "Places"
+msgstr "Місця"
+
+msgid "Activities"
+msgstr "Заняття"
+
+msgid "Things"
+msgstr "Предмети"
+
+msgid "Signs"
+msgstr "Знаки"
+
+msgid "Flags"
+msgstr "Прапори"
+
+msgid "Skin tone"
+msgstr "Відтінок шкіри"
+
+msgid "Close after a choice"
+msgstr "Закривати після вибору"
+
+msgid "Icons"
+msgstr "Значки"
+
+msgid "Name and text"
+msgstr "Назва й текст"
+
+msgid "Name only"
+msgstr "Лише назва"
+
+msgid "Hide"
+msgstr "Сховати"
+
+msgid "Like all"
+msgstr "Як усі"
+
+msgid "Not shown"
+msgstr "Не показувати"
+
+msgid "Only in the list"
+msgstr "Лише у списку"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "Показувати в острівці замість стандартних"
+
+msgid "Without it the standard ones stay"
+msgstr "Без цього залишаться стандартні"
+
+msgid "Look"
+msgstr "Вигляд"
+
+msgid "One line"
+msgstr "Один рядок"
+
+msgid "Only the sign"
+msgstr "Лише значок"
+
+msgid "Lines of text"
+msgstr "Рядків тексту"
+
+msgid "As in macOS"
+msgstr "Як у macOS"
+
+msgid "Own"
+msgstr "Власний"
+
+msgid "No sound"
+msgstr "Без звуку"
+
+msgid "Listen"
+msgstr "Прослухати"
+
+msgid "Sound of the notifications"
+msgstr "Звук сповіщень"
+
+msgid "Own file"
+msgstr "Власний файл"
+
+msgid "Choose another"
+msgstr "Вибрати інший"
+
+msgid "Choose a picture"
+msgstr "Вибрати картинку"
+
+msgid "Usual icon"
+msgstr "Звичайний значок"
+
+msgid "To the menu"
+msgstr "У меню"
+
+msgid "Into “{}”"
+msgstr "У папку «{}»"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Put back"
+msgstr "Повернути"
+
+msgid "No buttons yet"
+msgstr "Кнопок ще немає"
+
+msgid "No button chosen"
+msgstr "Кнопку не вибрано"
+
+msgid "Change the icon"
+msgstr "Змінити значок"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Music folder"
+msgstr "Папка «Музика»"
+
+msgid "Play and pause"
+msgstr "Пуск і пауза"
+
+msgid "Quieter"
+msgstr "Тихіше"
+
+msgid "Louder"
+msgstr "Гучніше"
+
+msgid "Nothing is playing"
+msgstr "Нічого не грає"
+
+msgid "Mine"
+msgstr "Мої"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Get"
+msgstr "Отримати"
+
+msgid "Emoji and GIFs"
+msgstr "Емодзі та GIF"
+
+msgid "Search via {}"
+msgstr "Шукати через {}"
+
+msgid "Without adult content"
+msgstr "Без вмісту 18+"
+
+msgid "Stickers"
+msgstr "Наліпки"
+
+msgid "Open the folder"
+msgstr "Відкрити папку"
+
+msgid "New set"
+msgstr "Новий набір"
+
+msgid "Show the file"
+msgstr "Показати файл"
+
+msgid "Paste the key"
+msgstr "Вставити ключ"
+
+msgid "Giphy stickers"
+msgstr "Наліпки Giphy"
+
+msgid "No stickers yet"
+msgstr "Наліпок ще немає"
+
+msgid "Search for GIFs"
+msgstr "Пошук GIF"
+
+msgid "Search for pictures"
+msgstr "Пошук картинок"
+
+msgid "via {}"
+msgstr "через {}"
+
+msgid "A key from {} is needed"
+msgstr "Потрібен ключ {}"
+
+msgid "Get a key"
+msgstr "Отримати ключ"
+
+msgid "{} does not accept the key"
+msgstr "{}: ключ не підійшов"
+
+msgid "Change"
+msgstr "Змінити"
+
+msgid "No connection"
+msgstr "Немає з’єднання"
+
+msgid "Limit of {}"
+msgstr "Ліміт {}"
+
+msgid "again within an hour"
+msgstr "знову протягом години"
+
+msgid "Photos: {}"
+msgstr "Фото: {}"
+
+msgid "To “{}”"
+msgstr "У набір «{}»"
+
+msgid "Change the colour"
+msgstr "Змінити колір"
+
+msgid "Colour wheel"
+msgstr "Колірне коло"
+
+msgid "Colour"
+msgstr "Колір"
+
+msgid "Usual colour"
+msgstr "Звичайний колір"
+
+msgid "List in the island"
+msgstr "Список в острівці"
+
+msgid "Until cleared"
+msgstr "Доки не очищу"
+
+msgid "h"
+msgstr "год"
+
+msgid "Number of new ones in the island"
+msgstr "Число нових в острівці"
+
+msgid "AI, limits, timer, battery"
+msgstr "ШІ, ліміти, таймер, акумулятор"
+
+msgid "The others appear with their first notification"
+msgstr "Інші з’являться з першим сповіщенням"
+
+msgid "Notifications of NimbTray"
+msgstr "Сповіщення NimbTray"
+
+msgid "In the island"
+msgstr "В острівці"
+
+msgid "No"
+msgstr "Ні"
+
+msgid "Also while the others are quiet"
+msgstr "Навіть коли інші мовчать"
+
+msgid "Remove from the list"
+msgstr "Прибрати зі списку"
+
+msgid "Under the pointer"
+msgstr "Під курсором"
+
+msgid "Only when the panel opens on click"
+msgstr "Лише якщо шторка відкривається клацанням"
+
+msgid "AI tasks and limits"
+msgstr "Завдання та ліміти ШІ"
+
+msgid "Limits of the AI tools above them"
+msgstr "Ліміти інструментів ШІ над ними"
+
+msgid "Seen without scrolling"
+msgstr "Видно без прокручування"
+
+msgid "No new notifications"
+msgstr "Нових сповіщень немає"
+
+msgid "Text"
+msgstr "Текст"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "Бас"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "Подув"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "Пляшка"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "Жаба"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "Фанк"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "Скло"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "Герой"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "Морзе"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "Пінг"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "Хлопок"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "Муркіт"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "Сосумі"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "Субмарина"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "Дзень"
+
+msgid "Keep them"
+msgstr "Зберігати"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "Так виглядає сповіщення. Довгий текст займе стільки рядків, скільки ви виберете, а решту можна прочитати в програмі, що його надіслала."
+
+msgid "Notifications and volume"
+msgstr "Сповіщення та гучність"
+
+msgid "In the notch instead of macOS"
+msgstr "У вирізі замість macOS"
+
+msgid "Added"
+msgstr "Додано"
+
+msgid "Removed"
+msgstr "Прибрано"
+
+msgid "Fixed"
+msgstr "Виправлено"
+
+msgid "Displays"
+msgstr "Екрани"
+
+msgid "Where the island is"
+msgstr "Де острівець"
+
+msgid "On all"
+msgstr "На всіх"
+
+msgid "All"
+msgstr "Усе"
+
+msgid "Links"
+msgstr "Посилання"
+
+msgid "Texts"
+msgstr "Тексти"
+
+msgid "Paste"
+msgstr "Вставити"
+
+msgid "Put"
+msgstr "Покласти"
+
+msgid "Rename"
+msgstr "Перейменувати"
+
+msgid "Picture"
+msgstr "Картинка"
+
+msgid "Link or text"
+msgstr "Посилання або текст"
+
+msgid "Nothing is copied"
+msgstr "Нічого не скопійовано"
+
+msgid "This cannot go on the shelf"
+msgstr "Це на полицю не покласти"
+
+msgid "A press on a link"
+msgstr "Натискання на посилання"
+
+msgid "Opens it"
+msgstr "Відкриває"
+
+msgid "Copies it"
+msgstr "Копіює"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "Перетягніть файли, посилання чи текст до верхнього краю екрана або натисніть {}. Файли залишаються у своїй папці."
+
+msgid "Buttons under the island"
+msgstr "Кнопки під острівцем"
+
+msgid "Beside the pause"
+msgstr "Обабіч паузи"
+
+msgid "Tracks"
+msgstr "Пісні"
+
+msgid "Place in the track"
+msgstr "Місце в пісні"
+
+msgid "{} seconds forward"
+msgstr "На {} с вперед"
+
+msgid "{} seconds back"
+msgstr "На {} с назад"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray не може читати буфер"
+
+msgid "Disconnecting"
+msgstr "Від’єднується"
+
+msgid "In use"
+msgstr "Зайнятий"
+
+msgid "Still connected"
+msgstr "Досі під’єднано"
+
+msgid "Eject {}"
+msgstr "Витягнути {}"
+
+msgid "Disks"
+msgstr "Диски"
+
+msgid "Not connected"
+msgstr "Не під’єднано"
+
+msgid "Disks in the network"
+msgstr "Мережеві диски"

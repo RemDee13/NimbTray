@@ -3,6 +3,7 @@
 pub mod emoji;
 pub mod files;
 pub mod icons;
+pub mod language;
 pub mod layout;
 pub mod link;
 pub mod look;

@@ -7,6 +7,31 @@ use nimb_core::support::Support;
 use crate::rates::{CpuTicks, Link};
 use crate::{DiskUse, Group, MemoryUse, Temperatures};
 
+pub(crate) mod volumes {
+    use std::path::Path;
+
+    use crate::Disk;
+
+    #[derive(Default)]
+    pub struct Volumes;
+
+    pub struct Answer;
+
+    impl Answer {
+        pub fn fill(&self, _disk: &mut Disk) {}
+    }
+
+    pub fn ask(_path: &Path) -> Option<Answer> {
+        None
+    }
+
+    impl Volumes {
+        pub fn list(&mut self) -> Vec<Disk> {
+            Vec::new()
+        }
+    }
+}
+
 pub(crate) struct Backend;
 
 impl Backend {

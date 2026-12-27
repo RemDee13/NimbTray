@@ -6,7 +6,9 @@
 //! which has no thread while it is idle.
 
 use crate::{
-    Board, Content, Error, Result, Rich, RichKind, SourceApp, privacy,
+    Board, Content, Error, Result, Rich, RichKind, SourceApp,
+    paste::Taken,
+    privacy,
     watcher::{
         Access, Event, Options, Sink, text_content,
         tracker::{Next, Tracker},
@@ -173,7 +175,7 @@ impl Shared {
 
             // Not locked here: the system may process other events of this thread while it waits
             // for the app that owns the data, and those can end up in `check`.
-            let outcome = read(&pasteboard, &self.options, source);
+            let outcome = read(&pasteboard, &self.options, source, false);
 
             let mut state = self.state();
             let State { tracker, front, blocked } = &mut *state;
@@ -236,7 +238,14 @@ impl Shared {
 }
 
 /// Applies the privacy rules first and touches the contents last.
-fn read(pasteboard: &NSPasteboard, options: &Options, front: Option<SourceApp>) -> Outcome {
+///
+/// `asked` means that the user wants this very moment to be read. Then the system may ask as well.
+fn read(
+    pasteboard: &NSPasteboard,
+    options: &Options,
+    front: Option<SourceApp>,
+    asked: bool,
+) -> Outcome {
     let items = pasteboard.pasteboardItems().map(|items| items.to_vec()).unwrap_or_default();
     let mut types: Vec<String> = Vec::new();
     let of_items = items.iter().map(|item| item.types());
@@ -246,7 +255,8 @@ fn read(pasteboard: &NSPasteboard, options: &Options, front: Option<SourceApp>) 
     if types.is_empty() {
         return Outcome::Empty;
     }
-    if !privacy::may_store_types(types.iter().map(String::as_str)) {
+    let names = types.iter().map(String::as_str);
+    if !(if asked { privacy::may_take_types(names) } else { privacy::may_store_types(names) }) {
         return Outcome::Refused;
     }
     let is_excluded =
@@ -254,7 +264,7 @@ fn read(pasteboard: &NSPasteboard, options: &Options, front: Option<SourceApp>) 
     if is_excluded(&front) {
         return Outcome::Refused;
     }
-    if options.board == Board::System && !may_read_silently(pasteboard) {
+    if !asked && options.board == Board::System && !may_read_silently(pasteboard) {
         return Outcome::AccessNeeded;
     }
 
@@ -308,6 +318,23 @@ fn tiff_to_png(tiff: Vec<u8>) -> Option<Vec<u8>> {
         image.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
     };
     Some(png?.to_vec())
+}
+
+pub fn take(board: &Board) -> Result<Taken> {
+    MainThreadMarker::new().ok_or(Error::NotMainThread)?;
+    let options = Options { board: board.clone(), ..Options::default() };
+    let pasteboard = open(board);
+    if behavior(&pasteboard) == Some(NSPasteboardAccessBehavior::AlwaysDeny) {
+        return Ok(Taken::Denied);
+    }
+    Ok(autoreleasepool(|_| match read(&pasteboard, &options, None, true) {
+        Outcome::Empty => Taken::Nothing,
+        Outcome::Refused | Outcome::AccessNeeded => Taken::Refused,
+        Outcome::Read(Raw::Ready(content), _) => Taken::Content(content),
+        Outcome::Read(Raw::Tiff(tiff), _) => {
+            tiff_to_png(tiff).map_or(Taken::Refused, |png| Taken::Content(Content::Image(png)))
+        }
+    }))
 }
 
 pub fn write(board: &Board, content: &Content) -> Result<()> {

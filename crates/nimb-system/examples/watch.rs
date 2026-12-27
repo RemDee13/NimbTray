@@ -3,7 +3,7 @@
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use nimb_system::{Group, History, Sampler, Snapshot};
+use nimb_system::{Disks, Group, History, Sampler, Snapshot};
 
 fn main() {
     let seconds = std::env::args().nth(1).and_then(|text| text.parse().ok()).unwrap_or(5);
@@ -14,6 +14,14 @@ fn main() {
     for group in Group::ALL {
         println!("{group:?}: {:?}", sampler.support(group));
     }
+
+    let mut disks = Disks::new();
+    for disk in disks.list(true) {
+        println!("{disk:?}");
+    }
+    let start = Instant::now();
+    disks.list(true);
+    println!("disks listed again in {:.2} ms", milliseconds(start.elapsed()));
 
     let mut cpu_history = History::<60>::new();
     let mut times = Vec::new();

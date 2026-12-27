@@ -57,7 +57,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # Not "--all-targets": it compiles the large generated interface twice.
+      - run: cargo clippy --workspace --lib --bins --tests --examples --locked -- -D warnings
 
   tests:
     name: Tests, ${{ matrix.system }}

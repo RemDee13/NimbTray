@@ -10,17 +10,18 @@ use std::{
 
 use nimb_clipboard::watcher::{self, Access};
 use nimb_core::{
+    language::Language,
     layout::ShellStyle,
     notice::{Animation, Clock, Place, Size},
-    panel::{FirstPage, HomePart, OnDisplay},
-    settings::{Gauge, KeyAction, Language, Quick, Settings as Stored, Side, Spot, Trigger, Work},
+    panel::{FirstPage, HomePart, Monitor, OnDisplay},
+    settings::{Gauge, KeyAction, Quick, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::Permission;
 use nimb_ui::{
-    AwakeOptions, BarMenu, CountdownOptions, GaugeKind, HomeLine, HomePart as HomeKind,
-    MessageOptions, NoticeOptions, NoticeSource, Options, PanelOptions, Settings, ShortcutKeys,
-    Shortcuts, SlotKind, StyleKind, ThemeKind, Updates, WheelOptions,
+    AwakeOptions, BarMenu, CountdownOptions, DisplayLine, GaugeKind, HomeLine,
+    HomePart as HomeKind, MessageOptions, NoticeOptions, NoticeSource, Options, PanelOptions,
+    Settings, ShortcutKeys, Shortcuts, SlotKind, StyleKind, ThemeKind, Updates, WheelOptions,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
 
@@ -102,11 +103,9 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
         move |value| edit(&weak, |settings| apply(settings, value))
     };
     options.on_pick_language(change(|settings, index| {
-        settings.language = match index {
-            1 => Language::English,
-            2 => Language::Russian,
-            _ => Language::System,
-        };
+        // The first line is the choice of the system.
+        let language = usize::try_from(index - 1).ok().and_then(|index| Language::ALL.get(index));
+        settings.language = language.copied().unwrap_or_default();
     }));
     let countdown = window.countdown_options();
     let change_number = |field: fn(&mut Stored) -> &mut u32| {
@@ -216,7 +215,11 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     options.on_pick_island_spot({
         let weak = weak.clone();
         move |index| {
-            edit(&weak, |settings| settings.island.spot = spot(index, settings.island.spot));
+            edit(&weak, |settings| {
+                settings.island.spot = spot(index, settings.island.spot);
+                // The choice is for every display.
+                settings.panel.spots.clear();
+            });
         }
     });
     options.on_pick_island_work({
@@ -475,11 +478,13 @@ pub fn show_state(controller: &Controller, window: &impl Choices) {
 pub fn show(controller: &Controller, window: &impl Choices, settings: &Stored) {
     show_access(window);
     let options = window.options();
-    options.set_language(match settings.language {
-        Language::System => 0,
-        Language::English => 1,
-        Language::Russian => 2,
-    });
+    let language = Language::ALL.iter().position(|language| *language == settings.language);
+    options.set_language(language.and_then(|at| i32::try_from(at + 1).ok()).unwrap_or_default());
+    if options.get_languages().row_count() != Language::ALL.len() {
+        let names: VecModel<SharedString> =
+            Language::ALL.iter().map(|language| language.name().into()).collect();
+        options.set_languages(ModelRc::new(names));
+    }
     options.set_open_on_click(settings.trigger == Trigger::Click);
     options.set_style(match settings.style {
         ShellStyle::Island => StyleKind::Island,
@@ -495,6 +500,8 @@ pub fn show(controller: &Controller, window: &impl Choices, settings: &Stored) {
     options.set_island_levels(settings.island.levels);
     options.set_hide_system_levels(settings.island.hide_system_levels);
     options.set_island_spot(match settings.island.spot {
+        // On one of several displays it has a place of its own.
+        _ if !settings.panel.spots.is_empty() => 3,
         Spot::Left => 0,
         Spot::Centre => 1,
         Spot::Right => 2,
@@ -590,9 +597,31 @@ pub fn connect_panel(controller: &Rc<Controller>, window: &Settings) {
         let weak = weak.clone();
         move |on| edit(&weak, |settings| apply(settings, on))
     };
-    page.on_set_at_pointer(change(|settings, on| {
-        settings.panel.display = if on { OnDisplay::Pointer } else { OnDisplay::Main };
+    page.on_set_notices_at_pointer(change(|settings, on| {
+        settings.panel.notices_at_pointer = on;
     }));
+    page.on_pick_display({
+        let weak = weak.clone();
+        move |index| {
+            let display = usize::try_from(index).ok().and_then(|index| DISPLAYS.get(index));
+            edit(&weak, |settings| settings.panel.display = display.copied().unwrap_or_default());
+        }
+    });
+    page.on_allow_display({
+        let weak = weak.clone();
+        move |index, on| {
+            let Some(controller) = weak.upgrade() else { return };
+            let monitors = controller.monitors();
+            let monitor = usize::try_from(index).ok().and_then(|index| monitors.get(index));
+            if let Some(monitor) = monitor {
+                controller.edit_settings(|settings| {
+                    settings.panel.allow(&monitors, &monitor.id, on);
+                });
+                // The last one stays on, and its switch has to say so.
+                controller.show_displays();
+            }
+        }
+    });
     page.on_set_opens_home(change(|settings, on| {
         settings.panel.first_page = if on { FirstPage::Home } else { FirstPage::Last };
     }));
@@ -620,10 +649,26 @@ pub fn connect_panel(controller: &Rc<Controller>, window: &Settings) {
     });
 }
 
+/// In the order of the choices.
+const DISPLAYS: [OnDisplay; 4] =
+    [OnDisplay::All, OnDisplay::Pointer, OnDisplay::Main, OnDisplay::Chosen];
+
+pub fn show_displays(window: &Settings, settings: &Stored, monitors: &[Monitor]) {
+    let (page, panel) = (window.global::<PanelOptions>(), &settings.panel);
+    let at = DISPLAYS.iter().position(|display| *display == panel.display);
+    page.set_display(at.and_then(|at| i32::try_from(at).ok()).unwrap_or_default());
+    let lines = monitors.iter().map(|monitor| DisplayLine {
+        name: monitor.name.as_str().into(),
+        size: format!("{} × {}", monitor.size.0, monitor.size.1).into(),
+        on: !panel.left_out.contains(&monitor.id),
+    });
+    page.set_displays(ModelRc::from(&*lines.collect::<Vec<_>>()));
+}
+
 pub fn show_panel(window: &Settings, settings: &Stored) {
     let (page, panel) = (window.global::<PanelOptions>(), &settings.panel);
     page.set_open_after(number(panel.open_after));
-    page.set_at_pointer(panel.display == OnDisplay::Pointer);
+    page.set_notices_at_pointer(panel.notices_at_pointer);
     page.set_opens_home(panel.first_page == FirstPage::Home);
     page.set_close_on_leave(settings.closes_on_leave());
     let lines = panel.order().into_iter().map(|part| HomeLine {

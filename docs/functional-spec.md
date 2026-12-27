@@ -81,7 +81,7 @@ They have a page of their own. The row at the top of the panel shows battery, pr
 |---|---|---|
 | Processor | Total and per core, short graph | Works on macOS |
 | Memory | Used, total, pressure: normal, raised or high | Works on macOS |
-| Disk | Used and free on the system disk. Later: read and write speed | Works on macOS |
+| Disks | Used and free on each: inside, plugged in and in the network. Later: read and write speed | The system disk works on macOS. Others are not tried yet |
 | Network | Download and upload rate, short graph. Later: total since start, local address | Works on macOS |
 | Temperatures | Processor, graphics | Works on macOS, best effort, checked on an M2 only |
 | Graphics | Load | To research |
@@ -93,8 +93,11 @@ They have a page of their own. The row at the top of the panel shows battery, pr
 - The network graph shows what is sent above the middle and what is received below it, on one scale. It fills up from 20 KB/s, so silence looks like silence.
 - A reading the computer cannot give is hidden, not shown as zero.
 - Free disk space is what programs can use right now, the same number as in `df`. Finder shows more, because it counts files that macOS may delete. Sizes of disks use the units of the system's own file manager.
+- **Disks:** the system disk is first, then the others inside, those that are plugged in, and those in the network. A press opens one in the file manager. One that can be taken out has a button for that beside it, on macOS only. While it is still in use, the row says so and nothing is lost.
+- Parts that belong to the system, disk images and simulators are not shown. A disk that the user has hidden is neither shown nor watched.
+- A disk in the network is asked every 30 seconds on a thread of its own, because one that has gone can keep a program waiting for a minute.
 - Orange means that something runs out: the highest memory pressure, a disk with less than 10% and less than 25 GB free, a temperature from 95 °C. Who chooses other numbers for the warnings moves the colour too. The reasons are in the [decision log](decision-log.md).
-- **Warnings:** a notification when the disk has less room than the chosen number, when the processor is hotter than the chosen one, and when the memory runs out. A press on it opens the page. Only the one for the disk is on at first, because a look every 10 minutes is enough for it. What is true already at the start is not told: it is no news.
+- **Warnings:** a notification when a disk has less room than the chosen number, when the processor is hotter than the chosen one, and when the memory runs out. A press on it opens the page. It names the disk. A disk that is not the one of the system is full at a tenth of its size at most, so a small stick does not complain all the time. Only the one for the disks is on at first, because a look every 10 minutes is enough for it. What is true already at the start is not told: it is no news.
 - Later: apps using the most processor time or memory.
 
 ## Internet speed test (0.2)
@@ -144,6 +147,10 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 - A press of two seconds takes the capsule off its place, wherever it is. It gives way slowly, jumps back with a light rim and follows the pointer until it is let go. The upper edge and the middle attract it. A shorter press opens the panel as usual.
 - The panel opens below the capsule, or above it when there is no room below.
 - The other two styles show no values, and nothing is measured for them.
+- **Several displays.** At first there is an island on each of them. The one with the pointer is the real one: it grows, its details hang below, and the panel opens there. The others are pictures of it with the same values, and the pointer or a press on one makes it the real one. The settings also offer the display with the pointer, the main one, or the displays that the user picks. The last one that is left cannot be switched off. An island that was moved by hand has a place of its own on each display. Linux shows one island, because it was not tried there with more.
+- A display that was plugged out takes its island along, and gets it back with its place when it returns. A notification comes on the display with the pointer, or always on the main one if the user wants that.
+- **The buttons for the music** hang below the island with the pointer, above the limits and the notifications: cover, title, the place in the track, previous, pause and next. They are there while something plays that listens to buttons, and after a pause as long as the line on Home. A press beside the buttons opens Home.
+- **The place in the track** moves every second while somebody sees it. A press or a drag goes there, and the new time is shown on the way. With the keyboard the arrows go 5 s. A live stream has no such line. If the player does not go there within 2.5 s, the line returns to where the track is.
 
 ## Icon in the bar
 
@@ -195,7 +202,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 ### General
 
-- Language, start with the system, the icon in the bar, updates.
+- Language from a list of fourteen, each under its own name, start with the system, the icon in the bar, updates.
 - **Save to a file** and **load from a file.** The file has every setting except what belongs to one computer. Paths of programs in it are never taken over. A file that is no such file changes nothing, and the row says so.
 - **As after the installation** asks once and sets everything back. The history, the notes, the shelf and the quick texts stay.
 
@@ -229,7 +236,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ### Panel
 
 - **Open the panel:** on hover or on click. On hover a pause comes first: 0, 0.1, 0.2, 0.5 or a typed number of seconds up to 5. 0.1 at first.
-- **Display:** the main one, or the one with the pointer. Then the island goes along when the pointer changes the display. A panel that is open stays where it is. macOS only, and only the main display exists for a computer with one.
+- **Displays:** on all of them, which is the choice at first, on the one with the pointer, on the main one, or on those that the user picks from a list with names and sizes. **Notifications** come where the pointer is or on the main one. Both are there only with two displays. A panel that is open stays where it is.
 - **Page:** the last one or always Home.
 - **Close when the pointer leaves.** On with hover and off with click until the user decides. Where it is off, a press outside, Escape or the island closes the panel.
 - **Home page, in this order:** readings, music, volume and brightness, keep awake, timer and AI limits. They are dragged or moved with the arrow keys, and each has a switch. Switching on a line whose function is off turns the function on too.
@@ -241,13 +248,15 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 ### Music
 
-- **Cover** and **progress of the track** in the panel, the music on the capsule.
+- **Cover** and **progress of the track** in the panel, the music on the capsule, and the **buttons under the island.**
+- **Beside the pause:** the previous and the next track, or 15, 30 or a typed number of seconds up to 600 back and forward, for podcasts and videos.
 - **Hide after a pause of** 1, 5 or a typed number of minutes, or never. 5 at first. The line on the home page goes and comes back with the next track.
 - **Never show music from:** a list of applications like the one of the clipboard. The one that plays right now stands above it with a button, so nobody has to look for it.
 
 ### System
 
-- What the page shows: processor, memory, disk, network, temperatures. What is off is not read either.
+- What the page shows: processor, memory, disks, network, temperatures. What is off is not read either.
+- **Disks:** a switch for each disk that is there, and one for all in the network. A disk that was hidden and is not there now stays in the list, so it can be shown again.
 - **Degrees** in °C or °F. A limit that was set moves along. **Read every** 1, 2, 5 or a typed number of seconds up to 10. It is also how often the capsule looks at the load and the network.
 - **Warn:** see [readings](#readings-02-first-part-works-now).
 
@@ -273,6 +282,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 ### Shelf
 
+- **A press on a link** opens it, which is the choice at first, or copies it.
 - **Take off after** 1, 7, 30 or a typed number of days, or never, which is the first choice. The shelf looks at the time when it is opened.
 - **After dragging out** the item stays or goes. It goes only if something took it. macOS only, because Windows cannot drag out yet.
 - **Open the panel when I drag a file to it.** If it is off, files can still be dropped on an open panel.
@@ -431,6 +441,10 @@ The pointer rests on the island, and the notifications of the last hours hang be
 
 - History with search and pins (an unpinned entry starts its time anew), plain-text paste, exclusions, automatic cleanup after a number of days and of entries, see [settings](#clipboard). A typed number counts when the field is left, because a shorter time forgets at once.
 - Files, web links and text parked on the shelf and dragged out again.
+- **Pasting on the shelf:** ⌘V, or Ctrl+V on Windows, works as soon as the pointer is over the open shelf, without a press in a field. A button does the same. Files, pictures, links and text are taken. Several addresses on lines of their own become several links. A picture without a file gets one in the folder of the program, and that file goes with the item. A password that is marked as such is refused.
+- **The field on the shelf** takes an address or a text. `example.com` becomes a link by itself. While something is typed there, the keys paste into the field.
+- **Links** have a tile with the first letter in the colour of their site. Links and texts can be given a name. Something that is there already blinks instead of coming twice.
+- **All, links, files, texts:** a choice above the items, only when the shelf holds different things.
 - Notes in tabs with autosave. The name is kept too when another note or page is opened.
 - Later: remove tracking parameters from copied links, text abbreviations that expand.
 

@@ -8,12 +8,14 @@ use std::{
 };
 
 use nimb_ui::{
-    AwakeOptions, ComputerOptions, ComputerSwitch, CountdownOptions, Happening, HappeningLine,
-    HomeLine, HomePart, NoticeOptions, NoticeSource, Options, PanelOptions, ProgramOptions,
-    Settings, SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
+    AwakeOptions, ComputerOptions, ComputerSwitch, CountdownOptions, DiskChoice, DisplayLine,
+    Happening, HappeningLine, HomeLine, HomePart, NoticeOptions, NoticeSource, Options,
+    PanelOptions, ProgramOptions, Settings, SettingsPage, ShortcutOf, Shortcuts, Theme,
+    WheelOptions, WorkOptions,
 };
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, Model, PlatformError, SharedString, VecModel,
+    ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, SharedString,
+    VecModel,
     platform::{
         Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -396,11 +398,32 @@ fn every_reading_has_its_switch() {
         ComputerSwitch::Disk,
         ComputerSwitch::Network,
         ComputerSwitch::Temperatures,
+        ComputerSwitch::NetworkDisks,
         ComputerSwitch::WarnDisk,
         ComputerSwitch::WarnHot,
         ComputerSwitch::WarnMemory,
     ];
     assert_eq!(pressed, all);
+}
+
+#[test]
+fn each_disk_has_a_switch() {
+    let hands = Hands::new(SettingsPage::System);
+    let page = hands.settings.global::<ComputerOptions>();
+    let disk =
+        |name: &str, here| DiskChoice { name: name.into(), here, on: here, ..Default::default() };
+    page.set_disks(ModelRc::from([disk("Macintosh HD", true), disk("Backup", false)]));
+    let allowed = Rc::new(RefCell::new(None));
+    page.on_allow_disk({
+        let allowed = allowed.clone();
+        move |name, on| {
+            allowed.replace(Some((name.to_string(), on)));
+        }
+    });
+    nimb_ui::settle(hands.settings.window());
+    let places = hands.press_down(SIZE.0 as i32 - 50, || allowed.take());
+    let pressed: Vec<_> = places.into_iter().map(|(what, _)| what).collect();
+    assert_eq!(pressed, [("Macintosh HD".to_owned(), false), ("Backup".to_owned(), true)]);
 }
 
 #[test]
@@ -454,6 +477,68 @@ fn a_pause_is_typed_in_seconds_with_a_fraction() {
         hands.key(Key::Return);
         assert!(picked.get() <= 50, "{} is too long", picked.get());
     }
+}
+
+#[test]
+fn a_language_is_picked_from_a_list() {
+    let hands = Hands::new(SettingsPage::General);
+    let options = hands.settings.global::<Options>();
+    options.set_language(0);
+    let picked = Rc::new(Cell::new(None));
+    options.on_pick_language({
+        let picked = picked.clone();
+        move |index| picked.set(Some(index))
+    });
+    // The list opens under the first line, and each of its lines is another language.
+    let x = SIZE.0 as i32 - 130;
+    let opens = |y| {
+        hands.press((x, y));
+        hands.key(Key::DownArrow);
+        hands.key(Key::Return);
+        picked.take() == Some(1)
+    };
+    let field = (60..200).step_by(6).find(|y| opens(*y)).unwrap();
+    hands.press((x, field));
+    hands.key(Key::Escape);
+    hands.key(Key::Return);
+    assert_eq!(picked.take(), None, "Escape changes nothing");
+    let mut seen = Vec::new();
+    for y in (field + 20..field + 130).step_by(6) {
+        hands.press((x, field));
+        assert_eq!(picked.take(), None);
+        hands.press((x, y));
+        seen.extend(picked.take().filter(|index| seen.last() != Some(index)));
+        hands.key(Key::Escape);
+    }
+    assert_eq!(seen, [0, 1, 2]);
+}
+
+#[test]
+fn a_display_loses_its_island_and_gets_it_back() {
+    let hands = Hands::new(SettingsPage::Panel);
+    let page = hands.settings.global::<PanelOptions>();
+    page.set_follows_pointer(true);
+    page.set_display(3);
+    let line =
+        |name: &str| DisplayLine { name: name.into(), size: "1920 × 1080".into(), on: true };
+    let lines = Rc::new(VecModel::from(vec![line("Built-in"), line("Desk"), line("Wall")]));
+    page.set_displays(lines.clone().into());
+    let switched = Rc::new(Cell::new(None));
+    page.on_allow_display({
+        let (switched, lines) = (switched.clone(), lines.clone());
+        move |index, on| {
+            let mut line = lines.row_data(index as usize).unwrap();
+            line.on = on;
+            lines.set_row_data(index as usize, line);
+            switched.set(Some((index, on)));
+        }
+    });
+    nimb_ui::settle(hands.settings.window());
+    let places = hands.press_down(SIZE.0 as i32 - 50, || switched.take());
+    let pressed: Vec<_> = places.iter().map(|(what, _)| *what).collect();
+    assert_eq!(pressed, [(0, false), (1, false), (2, false)], "each has a switch of its own");
+    hands.press((SIZE.0 as i32 - 50, places[1].1));
+    assert_eq!(switched.take(), Some((1, true)));
 }
 
 #[test]
@@ -873,4 +958,12 @@ fn the_search_finds_a_page_by_what_is_on_it() {
     hands.write("щщщ");
     hands.key(Key::Return);
     assert_eq!(settings.get_page(), SettingsPage::About, "nothing is found, nothing happens");
+}
+
+#[test]
+fn the_search_knows_no_case_and_no_order() {
+    assert!(nimb_ui::matches("Clipboard Forget entries after", "forget CLIP"));
+    assert!(nimb_ui::matches("Не засыпать", "ЗАСЫ"));
+    assert!(nimb_ui::matches("anything", "  "));
+    assert!(!nimb_ui::matches("Timer", "timer sound"));
 }

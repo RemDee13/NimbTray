@@ -1,0 +1,1928 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=(0);\n"
+
+msgid "About"
+msgstr "关于"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Battery"
+msgstr "电池"
+
+msgid "Brightness"
+msgstr "亮度"
+
+msgid "Current track and playback buttons"
+msgstr "当前曲目和播放按钮"
+
+msgid "Day glass"
+msgstr "浅色玻璃"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "自由软件，依据 GNU GPL 第 3 版或更高版本授权。"
+
+msgid "General"
+msgstr "通用"
+
+msgid "Hidden"
+msgstr "隐藏"
+
+msgid "Ink"
+msgstr "墨色"
+
+msgid "Interface built with Slint."
+msgstr "界面使用 Slint 构建。"
+
+msgid "Island"
+msgstr "小岛"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Memory"
+msgstr "内存"
+
+msgid "Music"
+msgstr "音乐"
+
+msgid "Next track"
+msgstr "下一首"
+
+msgid "Night glass"
+msgstr "深色玻璃"
+
+msgid "NimbTray settings"
+msgstr "NimbTray 设置"
+
+msgid "Nothing playing"
+msgstr "未在播放"
+
+msgid "On click"
+msgstr "点按时"
+
+msgid "On hover"
+msgstr "悬停时"
+
+msgid "Open the panel"
+msgstr "打开面板"
+
+msgid "Panel style"
+msgstr "面板样式"
+
+msgid "Paper"
+msgstr "纸张"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Play"
+msgstr "播放"
+
+msgid "Previous track"
+msgstr "上一首"
+
+msgid "Processor"
+msgstr "处理器"
+
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "处理器、内存、磁盘、网络、温度"
+
+msgid "Quit NimbTray"
+msgstr "退出 NimbTray"
+
+msgid "Same as system"
+msgstr "跟随系统"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "System"
+msgstr "系统"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "Version {}"
+msgstr "版本 {}"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "音量和屏幕亮度、电池电量"
+
+msgid "Wide"
+msgstr "宽"
+
+msgid "All modules are off"
+msgstr "所有模块均已关闭"
+
+msgid "Not available on this system"
+msgstr "此系统不支持"
+
+msgid "Image, {} × {}"
+msgstr "图像，{} × {}"
+
+msgid "Put on the shelf"
+msgstr "放到置物架"
+
+msgid "Unpin"
+msgstr "取消固定"
+
+msgid "Pin"
+msgstr "固定"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "now"
+msgstr "现在"
+
+msgid "{} min"
+msgstr "{} 分钟"
+
+msgid "{} h"
+msgstr "{} 小时"
+
+msgid "{} d"
+msgstr "{} 天"
+
+msgid "Search what you copied"
+msgstr "搜索拷贝过的内容"
+
+msgid "Clear the search"
+msgstr "清除搜索"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "系统不允许读取剪贴板"
+
+msgid "Nothing found"
+msgstr "未找到任何内容"
+
+msgid "Nothing copied yet"
+msgstr "尚未拷贝任何内容"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "此后拷贝的内容会显示在这里。点按条目即可再次拷贝。"
+
+msgid "Copied"
+msgstr "已拷贝"
+
+msgid "Not found"
+msgstr "未找到"
+
+msgid "Take off the shelf"
+msgstr "从置物架移除"
+
+msgid "Drop to keep it here"
+msgstr "松开即可存放在这里"
+
+msgid "The shelf is empty"
+msgstr "置物架为空"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "将文件、链接或文本拖到屏幕顶部边缘。文件仍保留在原文件夹中。"
+
+msgid "Click to open, or drag to another window"
+msgstr "点按打开，或拖到其他窗口"
+
+msgid "Clear the shelf"
+msgstr "清空置物架"
+
+msgid "New note"
+msgstr "新建备忘录"
+
+msgid "No notes yet"
+msgstr "尚无备忘录"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "备忘录会在键入时保存，且仅保存在这台电脑上。"
+
+msgid "Name of the note"
+msgstr "备忘录名称"
+
+msgid "Delete the note"
+msgstr "删除备忘录"
+
+msgid "Keep"
+msgstr "保留"
+
+msgid "Text of the note"
+msgstr "备忘录文本"
+
+msgid "Home"
+msgstr "主页"
+
+msgid "Clipboard"
+msgstr "剪贴板"
+
+msgid "Shelf"
+msgstr "置物架"
+
+msgid "Notes"
+msgstr "备忘录"
+
+msgid "Clipboard history"
+msgstr "剪贴板历史记录"
+
+msgid "Files, links and texts to pick up later"
+msgstr "稍后要用的文件、链接和文本"
+
+msgid "Short texts, saved as you type"
+msgstr "简短文本，键入时自动保存"
+
+msgid "Privacy"
+msgstr "隐私"
+
+msgid "Forget entries after"
+msgstr "条目保留时间"
+
+msgid "7 days"
+msgstr "7 天"
+
+msgid "30 days"
+msgstr "30 天"
+
+msgid "Clear the history"
+msgstr "清除历史记录"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "所有条目都将删除，包括固定的条目。此操作无法撤销。"
+
+msgid "Allow"
+msgstr "允许"
+
+msgid "Allowed"
+msgstr "已允许"
+
+msgid "Permissions"
+msgstr "权限"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "按下按钮，然后选取 NimbTray 旁边的“允许”。"
+
+msgid "Reading the clipboard"
+msgstr "读取剪贴板"
+
+msgid "AI limits"
+msgstr "AI 额度"
+
+msgid "used"
+msgstr "已用"
+
+msgid "left"
+msgstr "剩余"
+
+msgid "Week"
+msgstr "周"
+
+msgid "Day"
+msgstr "天"
+
+msgid "{} h {} min"
+msgstr "{} 小时 {} 分钟"
+
+msgid "{} d {} h"
+msgstr "{} 天 {} 小时"
+
+msgid "{} ago"
+msgstr "{}前"
+
+msgid "Resets in {}"
+msgstr "{}后重置"
+
+msgid "Used up"
+msgstr "已用完"
+
+msgid "Runs out in {}"
+msgstr "{}后用完"
+
+msgid "Set up"
+msgstr "设置"
+
+msgid "Copy the command"
+msgstr "拷贝命令"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Reading…"
+msgstr "正在读取…"
+
+msgid "Every service is off"
+msgstr "所有服务均已关闭"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Gauges"
+msgstr "仪表"
+
+msgid "Divisions"
+msgstr "分段"
+
+msgid "Line"
+msgstr "线条"
+
+msgid "Circles"
+msgstr "圆环"
+
+msgid "Runs out in\n{}"
+msgstr "还可使用\n{}"
+
+msgid "Numbers show"
+msgstr "数字显示"
+
+msgid "What is left"
+msgstr "剩余量"
+
+msgid "What is used"
+msgstr "已用量"
+
+msgid "No {}"
+msgstr "没有 {}"
+
+msgid "Sign in to {}"
+msgstr "请登录 {}"
+
+msgid "Update {}"
+msgstr "请更新 {}"
+
+msgid "No answer"
+msgstr "无响应"
+
+msgid "Path, if it is not found"
+msgstr "路径（找不到时填写）"
+
+msgid "Usage"
+msgstr "用量"
+
+msgid "at API prices"
+msgstr "按 API 价格计"
+
+msgid "No work yet"
+msgstr "尚无使用记录"
+
+msgid "{} tokens"
+msgstr "{} Token"
+
+msgid "{}K"
+msgstr "{}K"
+
+msgid "{}M"
+msgstr "{}M"
+
+msgid "{}B"
+msgstr "{}B"
+
+msgid "{0} {1}"
+msgstr "{0}{1}日"
+
+msgid "Now"
+msgstr "现在"
+
+msgid "Last"
+msgstr "上次"
+
+msgid "By hour"
+msgstr "按小时"
+
+msgid "By day"
+msgstr "按天"
+
+msgid "in 13 weeks"
+msgstr "近 13 周"
+
+msgid "busiest day"
+msgstr "最活跃的一天"
+
+msgid "Activity"
+msgstr "活动"
+
+msgid "Counting…"
+msgstr "正在统计…"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Models"
+msgstr "模型"
+
+msgid "Projects"
+msgstr "项目"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Feb"
+msgstr "2月"
+
+msgid "Mar"
+msgstr "3月"
+
+msgid "Apr"
+msgstr "4月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "Jun"
+msgstr "6月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Aug"
+msgstr "8月"
+
+msgid "Sep"
+msgstr "9月"
+
+msgid "Oct"
+msgstr "10月"
+
+msgid "Nov"
+msgstr "11月"
+
+msgid "Dec"
+msgstr "12月"
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "个活跃日"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "天连续使用"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "来自 Claude Code 和 Codex 的日志"
+
+msgid "Show"
+msgstr "显示"
+
+msgid "Programs"
+msgstr "程序"
+
+msgid "in {}"
+msgstr "{}后"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0} Token，{1}% 来自缓存"
+
+msgid "Keep awake"
+msgstr "保持唤醒"
+
+msgid "Battery below {}%"
+msgstr "电量低于 {}%"
+
+msgid "Sleeps with the lid closed"
+msgstr "合盖后会睡眠"
+
+msgid "Awake with the lid closed"
+msgstr "合盖时保持唤醒"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "合盖时这台电脑也保持唤醒。"
+
+msgid "Display may turn off"
+msgstr "允许显示器关闭"
+
+msgid "Stop on low battery"
+msgstr "电量低时停止"
+
+msgid "Never"
+msgstr "永不"
+
+msgid "Until…"
+msgstr "直到…"
+
+msgid "until {}"
+msgstr "直到 {}"
+
+msgid "Disk"
+msgstr "磁盘"
+
+msgid "Network"
+msgstr "网络"
+
+msgid "Graphics"
+msgstr "图形处理器"
+
+msgid "download"
+msgstr "下载"
+
+msgid "upload"
+msgstr "上传"
+
+msgid "normal pressure"
+msgstr "压力正常"
+
+msgid "raised pressure"
+msgstr "压力偏高"
+
+msgid "high pressure"
+msgstr "压力过高"
+
+msgid "{0} of {1} GB"
+msgstr "{0} / {1} GB"
+
+msgid "{} used"
+msgstr "已用 {}"
+
+msgid "{} free"
+msgstr "可用 {}"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "{} TB"
+msgstr "{} TB"
+
+msgid "{} KB/s"
+msgstr "{} KB/秒"
+
+msgid "{} MB/s"
+msgstr "{} MB/秒"
+
+msgid "{} GB/s"
+msgstr "{} GB/秒"
+
+msgid "On the left"
+msgstr "左侧"
+
+msgid "On the right"
+msgstr "右侧"
+
+msgid "Nothing"
+msgstr "无"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Only in the Island style"
+msgstr "仅限“小岛”样式"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}K"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}M"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}G"
+
+msgid "AI tasks"
+msgstr "AI 任务"
+
+msgid "Off"
+msgstr "关"
+
+msgid "Tokens"
+msgstr "Token"
+
+msgid "Timer"
+msgstr "计时器"
+
+msgid "Place"
+msgstr "位置"
+
+msgid "Left"
+msgstr "左"
+
+msgid "Centre"
+msgstr "居中"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Free"
+msgstr "自由"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "按住胶囊 2 秒，然后拖移"
+
+msgid "Time is up"
+msgstr "时间到"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "+{} min"
+msgstr "+{} 分钟"
+
+msgid "Sound at the end"
+msgstr "结束提示音"
+
+msgid "Volume and brightness keys"
+msgstr "音量和亮度键"
+
+msgid "Open NimbTray"
+msgstr "打开 NimbTray"
+
+msgid "Icon in the menu bar"
+msgstr "菜单栏图标"
+
+msgid "Icon in the notification area"
+msgstr "通知区域图标"
+
+msgid "Pomodoro"
+msgstr "番茄钟"
+
+msgid "Stopwatch"
+msgstr "秒表"
+
+msgid "Focus {}/{}"
+msgstr "专注 {}/{}"
+
+msgid "Break"
+msgstr "休息"
+
+msgid "Long break"
+msgstr "长休息"
+
+msgid "Focus sessions"
+msgstr "专注次数"
+
+msgid "min"
+msgstr "分钟"
+
+msgid "Focus"
+msgstr "专注"
+
+msgid "{} is done"
+msgstr "{}：已完成"
+
+msgid "{} limit is almost used"
+msgstr "{} 额度即将用完"
+
+msgid "{} limit is used up"
+msgstr "{} 额度已用完"
+
+msgid "{} limit is full again"
+msgstr "{} 额度已恢复"
+
+msgid "Keep awake is off"
+msgstr "“保持唤醒”已关闭"
+
+msgid "Battery is low"
+msgstr "电池电量低"
+
+msgid "Battery is full"
+msgstr "电池已充满"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "{} left"
+msgstr "剩余 {}"
+
+msgid "This is how they look"
+msgstr "通知外观如下"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Full"
+msgstr "完整"
+
+msgid "Under the island"
+msgstr "小岛下方"
+
+msgid "Middle of the screen"
+msgstr "屏幕中央"
+
+msgid "Animation"
+msgstr "动画"
+
+msgid "From the island"
+msgstr "从小岛展开"
+
+msgid "Drop"
+msgstr "下落"
+
+msgid "Fade"
+msgstr "淡入"
+
+msgid "None"
+msgstr "无"
+
+msgid "Stays"
+msgstr "停留时间"
+
+msgid "Until pressed"
+msgstr "直到点按"
+
+msgid "Sound"
+msgstr "声音"
+
+msgid "AI is done"
+msgstr "AI 已完成"
+
+msgid "AI limit almost used"
+msgstr "AI 额度即将用完"
+
+msgid "AI limit full again"
+msgstr "AI 额度已恢复"
+
+msgid "Hide the display of the system"
+msgstr "隐藏系统指示器"
+
+msgid "Buy me a coffee"
+msgstr "请作者喝咖啡"
+
+msgid "New in {}"
+msgstr "{} 版新功能"
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "Update automatically"
+msgstr "自动更新"
+
+msgid "Start with the system"
+msgstr "开机时启动"
+
+msgid "New version {}"
+msgstr "新版本 {}"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "Installing {}…"
+msgstr "正在安装 {}…"
+
+msgid "No answer from GitHub"
+msgstr "GitHub 无响应"
+
+msgid "The update is not genuine"
+msgstr "更新的签名无效"
+
+msgid "Could not be installed"
+msgstr "无法安装"
+
+msgid "NimbTray {} is the newest version"
+msgstr "NimbTray {} 已是最新版本"
+
+msgid "Install"
+msgstr "安装"
+
+msgid "Copy"
+msgstr "拷贝"
+
+msgid "Open page"
+msgstr "打开页面"
+
+msgid "Check now"
+msgstr "立即检查"
+
+msgid "Update to {}"
+msgstr "更新到 {}"
+
+msgid "Volume and brightness"
+msgstr "音量和亮度"
+
+msgid "Hide the macOS display"
+msgstr "隐藏 macOS 指示器"
+
+msgid "Radial menu"
+msgstr "环形菜单"
+
+msgid "Tap with four fingers"
+msgstr "四指轻点"
+
+msgid "Keyboard shortcut"
+msgstr "键盘快捷键"
+
+msgid "Taken by another app"
+msgstr "已被其他 App 占用"
+
+msgid "Press the keys"
+msgstr "请按下按键"
+
+msgid "Set"
+msgstr "设定"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "App or file"
+msgstr "App 或文件"
+
+msgid "Web page"
+msgstr "网页"
+
+msgid "Shortcut"
+msgstr "快捷键"
+
+msgid "Path"
+msgstr "路径"
+
+msgid "Address"
+msgstr "地址"
+
+msgid "Type into other apps"
+msgstr "向其他 App 输入"
+
+msgid "Quick text"
+msgstr "快捷短语"
+
+msgid "Quick texts"
+msgstr "快捷短语"
+
+msgid "New text"
+msgstr "新建短语"
+
+msgid "No texts yet"
+msgstr "尚无短语"
+
+msgid "Add a text"
+msgstr "添加短语"
+
+msgid "Edit…"
+msgstr "编辑…"
+
+msgid "Emoji"
+msgstr "表情符号"
+
+msgid "Panel"
+msgstr "面板"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Sound output"
+msgstr "声音输出"
+
+msgid "days"
+msgstr "天"
+
+msgid "s"
+msgstr "秒"
+
+msgid "Tell when it is over"
+msgstr "结束时告知我"
+
+msgid "Notifications are off"
+msgstr "通知已关闭"
+
+msgid "own"
+msgstr "自定"
+
+msgid "At the end"
+msgstr "结束时"
+
+msgid "Notification"
+msgstr "通知"
+
+msgid "Services"
+msgstr "服务"
+
+msgid "Tell about"
+msgstr "通知内容"
+
+msgid "Show on the capsule"
+msgstr "在胶囊上显示"
+
+msgid "Sound and brightness"
+msgstr "声音与亮度"
+
+msgid "Page in the panel"
+msgstr "面板中的页面"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Entries: {}"
+msgstr "条目：{}"
+
+msgid "Pinned entries stay"
+msgstr "固定的条目会保留"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "仅存储在这台电脑上，未加密"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "标记为私密的拷贝内容（如密码）绝不保存"
+
+msgctxt "state"
+msgid "Off"
+msgstr "已关闭"
+
+msgid "Turn on"
+msgstr "打开"
+
+msgid "Until {}"
+msgstr "直到 {}"
+
+msgid "Until you turn it off"
+msgstr "直到手动关闭"
+
+msgid "Turn off"
+msgstr "关闭"
+
+msgid "For a time of your own"
+msgstr "自定时长"
+
+msgid "Until a time of day"
+msgstr "直到指定时间"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "额度将尽"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "额度恢复"
+
+msgid "Keep awake is over"
+msgstr "“保持唤醒”已结束"
+
+msgid "Example"
+msgstr "示例"
+
+msgid "Silence"
+msgstr "停止响铃"
+
+msgid "Go on"
+msgstr "继续"
+
+msgid "Next one"
+msgstr "下一个"
+
+msgid "No reading yet"
+msgstr "尚无数据"
+
+msgid "Updated just now"
+msgstr "刚刚更新"
+
+msgid "Updated {}"
+msgstr "更新于 {}"
+
+msgid "Mute"
+msgstr "静音"
+
+msgid "Add a button"
+msgstr "添加按钮"
+
+msgid "What is new"
+msgstr "新功能"
+
+msgid "buttons: {}"
+msgstr "按钮：{}"
+
+msgid "Until {}, {} left"
+msgstr "直到 {}，剩余 {}"
+
+msgid "Paused: battery below {}%"
+msgstr "已暂停：电量低于 {}%"
+
+msgid "Shown in one line"
+msgstr "显示为一行"
+
+msgid "Shown"
+msgstr "显示中"
+
+msgid "Paused at {}"
+msgstr "暂停于 {}"
+
+msgid "Paste the command into a terminal"
+msgstr "将命令粘贴到终端"
+
+msgid "{}, resets in {}"
+msgstr "{}，{}后重置"
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Muted"
+msgstr "已静音"
+
+msgid "Capsule"
+msgstr "胶囊"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "{} and {}"
+msgstr "{}和{}"
+
+msgid "Needs a permission"
+msgstr "需要权限"
+
+msgid "4 fingers"
+msgstr "四指"
+
+msgid "Nothing opens it"
+msgstr "未设置打开方式"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Updates"
+msgstr "更新"
+
+msgid "Shortcuts"
+msgstr "快捷键"
+
+msgid "Work in every application"
+msgstr "在所有 App 中有效"
+
+msgid "Accessibility"
+msgstr "辅助功能"
+
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "通知、音量和亮度键、四指操作、表情符号、快捷短语"
+
+msgid "off"
+msgstr "关"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Buttons"
+msgstr "按钮"
+
+msgid "Program"
+msgstr "程序"
+
+msgid "How to open it"
+msgstr "打开方式"
+
+msgid "Preview"
+msgstr "预览"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "剩余量"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "已用量"
+
+msgid "While AI works"
+msgstr "AI 工作时"
+
+msgid "While a second display is connected"
+msgstr "连接第二台显示器时"
+
+msgid "While {} is open"
+msgstr "{} 打开时"
+
+msgid "Turn on for"
+msgstr "开启时长"
+
+msgid "Turn on by itself"
+msgstr "自动开启"
+
+msgid "While these apps are open"
+msgstr "这些 App 打开时"
+
+msgid "Remove {}"
+msgstr "移除 {}"
+
+msgid "Tell and show"
+msgstr "告知和显示"
+
+msgid "Sign on the capsule"
+msgstr "胶囊上的图标"
+
+msgid "Line in the panel"
+msgstr "面板中的一行"
+
+msgid "Keep awake is on"
+msgstr "“保持唤醒”已开启"
+
+msgid "Timer is running"
+msgstr "计时器运行中"
+
+msgid "Timer is paused"
+msgstr "计时器已暂停"
+
+msgid "This microphone cannot be turned off"
+msgstr "此麦克风无法关闭"
+
+msgid "Microphone is on"
+msgstr "麦克风已打开"
+
+msgid "Microphone is off"
+msgstr "麦克风已关闭"
+
+msgid "No microphone found"
+msgstr "未找到麦克风"
+
+msgid "Battery, processor, memory"
+msgstr "电池、处理器、内存"
+
+msgid "Opening"
+msgstr "打开方式"
+
+msgid "Pause before it opens"
+msgstr "打开前的延迟"
+
+msgid "With the pointer"
+msgstr "指针所在显示器"
+
+msgid "Main"
+msgstr "主显示器"
+
+msgid "Page"
+msgstr "页面"
+
+msgid "The last one"
+msgstr "上次的页面"
+
+msgid "Close when the pointer leaves"
+msgstr "指针移开时关闭"
+
+msgid "Home page, in this order"
+msgstr "主页内容及顺序"
+
+msgid "The home page is empty"
+msgstr "主页为空"
+
+msgid "Keep awake: on and off"
+msgstr "保持唤醒：开/关"
+
+msgid "Timer: start and pause"
+msgstr "计时器：开始/暂停"
+
+msgid "Microphone: on and off"
+msgstr "麦克风：开/关"
+
+msgid "Computer"
+msgstr "电脑"
+
+msgid "Work"
+msgstr "工作"
+
+msgid "Quick buttons, minutes"
+msgstr "快捷按钮（分钟）"
+
+msgid "Start the next part by itself"
+msgstr "自动开始下一阶段"
+
+msgid "Stays until it is pressed"
+msgstr "一直显示直到点按"
+
+msgid "Show and use"
+msgstr "显示与操作"
+
+msgid "Found by itself"
+msgstr "已自动找到"
+
+msgid "Choose"
+msgstr "选取"
+
+msgid "Refresh every"
+msgstr "刷新间隔"
+
+msgid "While the panel is open"
+msgstr "面板打开时"
+
+msgid "When less is left than"
+msgstr "当剩余量少于"
+
+msgid "Take off after"
+msgstr "移除时间"
+
+msgid "After dragging out"
+msgstr "拖出之后"
+
+msgid "Leave"
+msgstr "保留"
+
+msgid "Take off"
+msgstr "移除"
+
+msgid "Items: {}"
+msgstr "项目：{}"
+
+msgid "Files stay in their folders."
+msgstr "文件仍保留在原文件夹中。"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Behaviour"
+msgstr "行为"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "将文件拖到面板时打开面板"
+
+msgid "Ask before clearing"
+msgstr "清空前询问"
+
+msgid "Size of the text"
+msgstr "文字大小"
+
+msgid "Usual"
+msgstr "标准"
+
+msgid "Large"
+msgstr "大"
+
+msgid "Begin with"
+msgstr "打开时显示"
+
+msgid "List"
+msgstr "列表"
+
+msgid "Last note"
+msgstr "上次的备忘录"
+
+msgid "Files"
+msgstr "文件"
+
+msgid "All notes in one file"
+msgstr "所有备忘录存为一个文件"
+
+msgid "Notes: {}"
+msgstr "备忘录：{}"
+
+msgid "Save"
+msgstr "存储"
+
+msgid "Folder of the notes"
+msgstr "备忘录文件夹"
+
+msgid "Entries at most"
+msgstr "最多条目数"
+
+msgid "Pictures"
+msgstr "图片"
+
+msgid "Never keep copies from"
+msgstr "不保存来自以下 App 的拷贝"
+
+msgid "Add an app"
+msgstr "添加 App"
+
+msgid "Use"
+msgstr "使用"
+
+msgid "A press on an entry"
+msgstr "点按条目时"
+
+msgid "Copies"
+msgstr "拷贝"
+
+msgid "Pastes"
+msgstr "粘贴"
+
+msgid "Choose a note"
+msgstr "选取备忘录"
+
+msgid "Storage"
+msgstr "存储空间"
+
+msgid "Step of the volume"
+msgstr "音量步进"
+
+msgid "Fine"
+msgstr "精细"
+
+msgid "In the panel"
+msgstr "在面板中"
+
+msgid "Microphone"
+msgstr "麦克风"
+
+msgid "Choice of the sound output"
+msgstr "声音输出选择"
+
+msgid "Cover"
+msgstr "封面"
+
+msgid "Progress of the track"
+msgstr "播放进度条"
+
+msgid "Hide after a pause of"
+msgstr "暂停超过此时间后隐藏"
+
+msgid "Never show music from"
+msgstr "从不显示以下来源的音乐"
+
+msgid "Never show"
+msgstr "不显示"
+
+msgid "Temperatures"
+msgstr "温度"
+
+msgid "Degrees"
+msgstr "温度单位"
+
+msgid "Read every"
+msgstr "读取间隔"
+
+msgid "Warn"
+msgstr "提醒"
+
+msgid "Less room on the disk than"
+msgstr "磁盘可用空间少于"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Processor hotter than"
+msgstr "处理器温度高于"
+
+msgid "Memory is running out"
+msgstr "内存即将用尽"
+
+msgid "Processor is hot"
+msgstr "处理器过热"
+
+msgid "Disk is almost full"
+msgstr "磁盘几乎已满"
+
+msgid "Turn the microphone on"
+msgstr "打开麦克风"
+
+msgid "Turn the microphone off"
+msgstr "关闭麦克风"
+
+msgid "No readings to show"
+msgstr "没有可显示的数据"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "撤销合盖时保持唤醒的权限。"
+
+msgid "Charger connected"
+msgstr "充电器已连接"
+
+msgid "Battery is charged"
+msgstr "电池已充满"
+
+msgid "Only if it worked longer than"
+msgstr "仅当运行时间超过"
+
+msgid "Do not disturb"
+msgstr "勿扰模式"
+
+msgid "In full screen apps"
+msgstr "在全屏幕 App 中"
+
+msgid "At certain hours"
+msgstr "在指定时段"
+
+msgid "From"
+msgstr "从"
+
+msgid "Until"
+msgstr "到"
+
+msgid "Save to a file"
+msgstr "存储到文件"
+
+msgid "Saved"
+msgstr "已存储"
+
+msgid "Could not be saved"
+msgstr "无法存储"
+
+msgid "Load from a file"
+msgstr "从文件载入"
+
+msgid "Loaded"
+msgstr "已载入"
+
+msgid "These are not the settings of NimbTray"
+msgstr "这不是 NimbTray 的设置"
+
+msgid "As after the installation"
+msgstr "恢复安装时的设置"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "历史记录、备忘录和置物架会保留"
+
+msgid "Reset"
+msgstr "还原"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "所有设置将恢复为初始状态。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Change with the system"
+msgstr "随系统切换"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "白天用“{}”，晚上用“{}”"
+
+msgid "Accent colour"
+msgstr "强调色"
+
+msgid "Size and motion"
+msgstr "大小和动态效果"
+
+msgid "Panel size"
+msgstr "面板大小"
+
+msgid "Glass transparency"
+msgstr "玻璃透明度"
+
+msgid "Animations"
+msgstr "动画效果"
+
+msgid "Fast"
+msgstr "快速"
+
+msgid "Without"
+msgstr "无动画"
+
+msgid "At rest"
+msgstr "闲置时"
+
+msgid "Hide while nothing goes on"
+msgstr "无事发生时隐藏"
+
+msgid "What goes on, the most important first"
+msgstr "进行中的内容（按重要性）"
+
+msgid "Place on the screen"
+msgstr "屏幕上的位置"
+
+msgid "Hide in full screen apps"
+msgstr "在全屏幕 App 中隐藏"
+
+msgid "Two commands without a password"
+msgstr "两条无需密码的命令"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "Keep awake is paused"
+msgstr "“保持唤醒”已暂停"
+
+msgid "Find"
+msgstr "查找"
+
+msgid "Recent"
+msgstr "最近使用"
+
+msgid "Smileys"
+msgstr "笑脸"
+
+msgid "People"
+msgstr "人物"
+
+msgid "Nature"
+msgstr "自然"
+
+msgid "Food"
+msgstr "食物"
+
+msgid "Places"
+msgstr "地点"
+
+msgid "Activities"
+msgstr "活动"
+
+msgid "Things"
+msgstr "物体"
+
+msgid "Signs"
+msgstr "符号"
+
+msgid "Flags"
+msgstr "旗帜"
+
+msgid "Skin tone"
+msgstr "肤色"
+
+msgid "Close after a choice"
+msgstr "选取后关闭"
+
+msgid "Icons"
+msgstr "图标"
+
+msgid "Name and text"
+msgstr "名称和正文"
+
+msgid "Name only"
+msgstr "仅名称"
+
+msgid "Hide"
+msgstr "隐藏"
+
+msgid "Like all"
+msgstr "与其他相同"
+
+msgid "Not shown"
+msgstr "不显示"
+
+msgid "Only in the list"
+msgstr "仅在列表中"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "在小岛中显示以替代系统通知"
+
+msgid "Without it the standard ones stay"
+msgstr "关闭后仍使用系统通知"
+
+msgid "Look"
+msgstr "样式"
+
+msgid "One line"
+msgstr "单行"
+
+msgid "Only the sign"
+msgstr "仅图标"
+
+msgid "Lines of text"
+msgstr "文本行数"
+
+msgid "As in macOS"
+msgstr "与 macOS 一致"
+
+msgid "Own"
+msgstr "自定"
+
+msgid "No sound"
+msgstr "无声音"
+
+msgid "Listen"
+msgstr "试听"
+
+msgid "Sound of the notifications"
+msgstr "通知提示音"
+
+msgid "Own file"
+msgstr "自选文件"
+
+msgid "Choose another"
+msgstr "另选一个"
+
+msgid "Choose a picture"
+msgstr "选取图片"
+
+msgid "Usual icon"
+msgstr "默认图标"
+
+msgid "To the menu"
+msgstr "返回菜单"
+
+msgid "Into “{}”"
+msgstr "放入“{}”"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgid "Put back"
+msgstr "放回"
+
+msgid "No buttons yet"
+msgstr "尚无按钮"
+
+msgid "No button chosen"
+msgstr "未选择按钮"
+
+msgid "Change the icon"
+msgstr "更换图标"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Music folder"
+msgstr "“音乐”文件夹"
+
+msgid "Play and pause"
+msgstr "播放/暂停"
+
+msgid "Quieter"
+msgstr "调低音量"
+
+msgid "Louder"
+msgstr "调高音量"
+
+msgid "Nothing is playing"
+msgstr "未在播放"
+
+msgid "Mine"
+msgstr "我的"
+
+msgid "Key"
+msgstr "密钥"
+
+msgid "Get"
+msgstr "获取"
+
+msgid "Emoji and GIFs"
+msgstr "表情符号和 GIF"
+
+msgid "Search via {}"
+msgstr "通过 {} 搜索"
+
+msgid "Without adult content"
+msgstr "过滤成人内容"
+
+msgid "Stickers"
+msgstr "贴纸"
+
+msgid "Open the folder"
+msgstr "打开文件夹"
+
+msgid "New set"
+msgstr "新建合集"
+
+msgid "Show the file"
+msgstr "显示文件"
+
+msgid "Paste the key"
+msgstr "粘贴密钥"
+
+msgid "Giphy stickers"
+msgstr "Giphy 贴纸"
+
+msgid "No stickers yet"
+msgstr "尚无贴纸"
+
+msgid "Search for GIFs"
+msgstr "搜索 GIF"
+
+msgid "Search for pictures"
+msgstr "搜索图片"
+
+msgid "via {}"
+msgstr "来自 {}"
+
+msgid "A key from {} is needed"
+msgstr "需要 {} 的密钥"
+
+msgid "Get a key"
+msgstr "获取密钥"
+
+msgid "{} does not accept the key"
+msgstr "{} 不接受此密钥"
+
+msgid "Change"
+msgstr "更改"
+
+msgid "No connection"
+msgstr "无网络连接"
+
+msgid "Limit of {}"
+msgstr "{} 的额度"
+
+msgid "again within an hour"
+msgstr "一小时内可再次使用"
+
+msgid "Photos: {}"
+msgstr "照片：{}"
+
+msgid "To “{}”"
+msgstr "添加到“{}”"
+
+msgid "Change the colour"
+msgstr "更改颜色"
+
+msgid "Colour wheel"
+msgstr "色轮"
+
+msgid "Colour"
+msgstr "颜色"
+
+msgid "Usual colour"
+msgstr "默认颜色"
+
+msgid "List in the island"
+msgstr "小岛中的列表"
+
+msgid "Until cleared"
+msgstr "直到清除"
+
+msgid "h"
+msgstr "小时"
+
+msgid "Number of new ones in the island"
+msgstr "小岛上显示新通知数"
+
+msgid "AI, limits, timer, battery"
+msgstr "AI、额度、计时器、电池"
+
+msgid "The others appear with their first notification"
+msgstr "其他 App 在首次发来通知后出现"
+
+msgid "Notifications of NimbTray"
+msgstr "NimbTray 的通知"
+
+msgid "In the island"
+msgstr "在小岛中"
+
+msgid "No"
+msgstr "否"
+
+msgid "Also while the others are quiet"
+msgstr "勿扰时也显示"
+
+msgid "Remove from the list"
+msgstr "从列表中移除"
+
+msgid "Under the pointer"
+msgstr "指针悬停处"
+
+msgid "Only when the panel opens on click"
+msgstr "仅当面板为点按打开时"
+
+msgid "AI tasks and limits"
+msgstr "AI 任务和额度"
+
+msgid "Limits of the AI tools above them"
+msgstr "在上方显示 AI 工具额度条"
+
+msgid "Seen without scrolling"
+msgstr "无需滚动可见数量"
+
+msgid "No new notifications"
+msgstr "没有新通知"
+
+msgid "Text"
+msgstr "文本"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "Basso"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "Blow"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "Bottle"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "Frog"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "Funk"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "Glass"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "Hero"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "Morse"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "Ping"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "Pop"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "Purr"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "Sosumi"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "Submarine"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "Tink"
+
+msgid "Keep them"
+msgstr "保留时间"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "通知的外观如下。较长的文本最多显示您选择的行数，其余内容可在发送通知的 App 中阅读。"
+
+msgid "Notifications and volume"
+msgstr "通知和音量"
+
+msgid "In the notch instead of macOS"
+msgstr "在刘海处显示，替代 macOS"
+
+msgid "Added"
+msgstr "新增"
+
+msgid "Removed"
+msgstr "移除"
+
+msgid "Fixed"
+msgstr "修复"
+
+msgid "Displays"
+msgstr "显示器"
+
+msgid "Where the island is"
+msgstr "小岛所在位置"
+
+msgid "On all"
+msgstr "所有显示器"
+
+msgid "All"
+msgstr "全部"
+
+msgid "Links"
+msgstr "链接"
+
+msgid "Texts"
+msgstr "文本"
+
+msgid "Paste"
+msgstr "粘贴"
+
+msgid "Put"
+msgstr "放入"
+
+msgid "Rename"
+msgstr "重新命名"
+
+msgid "Picture"
+msgstr "图片"
+
+msgid "Link or text"
+msgstr "链接或文本"
+
+msgid "Nothing is copied"
+msgstr "剪贴板为空"
+
+msgid "This cannot go on the shelf"
+msgstr "此内容无法放到置物架"
+
+msgid "A press on a link"
+msgstr "点按链接时"
+
+msgid "Opens it"
+msgstr "打开链接"
+
+msgid "Copies it"
+msgstr "拷贝链接"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "将文件、链接或文本拖到屏幕顶部边缘，或按下 {}。文件仍保留在原文件夹中。"
+
+msgid "Buttons under the island"
+msgstr "小岛下方的按钮"
+
+msgid "Beside the pause"
+msgstr "暂停按钮两侧"
+
+msgid "Tracks"
+msgstr "切换曲目"
+
+msgid "Place in the track"
+msgstr "播放位置"
+
+msgid "{} seconds forward"
+msgstr "快进 {} 秒"
+
+msgid "{} seconds back"
+msgstr "后退 {} 秒"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray 无权读取剪贴板"
+
+msgid "Disconnecting"
+msgstr "正在推出"
+
+msgid "In use"
+msgstr "使用中"
+
+msgid "Still connected"
+msgstr "仍未断开"
+
+msgid "Eject {}"
+msgstr "推出“{}”"
+
+msgid "Disks"
+msgstr "磁盘"
+
+msgid "Not connected"
+msgstr "未连接"
+
+msgid "Disks in the network"
+msgstr "网络磁盘"

@@ -1137,9 +1137,6 @@ msgstr "Открытие"
 msgid "Pause before it opens"
 msgstr "Задержка наведения"
 
-msgid "Display"
-msgstr "Экран"
-
 msgid "With the pointer"
 msgstr "Где курсор"
 
@@ -1840,3 +1837,96 @@ msgstr "Убрано"
 
 msgid "Fixed"
 msgstr "Исправлено"
+
+msgid "Displays"
+msgstr "Экраны"
+
+msgid "Where the island is"
+msgstr "Где островок"
+
+msgid "On all"
+msgstr "На всех"
+
+msgid "All"
+msgstr "Всё"
+
+msgid "Links"
+msgstr "Ссылки"
+
+msgid "Texts"
+msgstr "Тексты"
+
+msgid "Paste"
+msgstr "Вставить"
+
+msgid "Put"
+msgstr "Положить"
+
+msgid "Rename"
+msgstr "Переименовать"
+
+msgid "Picture"
+msgstr "Картинка"
+
+msgid "Link or text"
+msgstr "Ссылка или текст"
+
+msgid "Nothing is copied"
+msgstr "В буфере пусто"
+
+msgid "This cannot go on the shelf"
+msgstr "Это на полку не кладётся"
+
+msgid "A press on a link"
+msgstr "Нажатие на ссылку"
+
+msgid "Opens it"
+msgstr "Открывает"
+
+msgid "Copies it"
+msgstr "Копирует"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "Перетащите файлы, ссылки или текст к верхнему краю экрана или нажмите {}. Файлы остаются в своей папке."
+
+msgid "Buttons under the island"
+msgstr "Кнопки под островком"
+
+msgid "Beside the pause"
+msgstr "По бокам от паузы"
+
+msgid "Tracks"
+msgstr "Треки"
+
+msgid "Place in the track"
+msgstr "Место в треке"
+
+msgid "{} seconds forward"
+msgstr "Вперёд на {} с"
+
+msgid "{} seconds back"
+msgstr "Назад на {} с"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray нельзя читать буфер"
+
+msgid "Disconnecting"
+msgstr "Отключается"
+
+msgid "In use"
+msgstr "Занят"
+
+msgid "Still connected"
+msgstr "Не отключился"
+
+msgid "Eject {}"
+msgstr "Отключить {}"
+
+msgid "Disks"
+msgstr "Диски"
+
+msgid "Not connected"
+msgstr "Не подключён"
+
+msgid "Disks in the network"
+msgstr "Сетевые диски"

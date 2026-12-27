@@ -1,11 +1,21 @@
 // What the user can choose about the sound, the music and the readings of the computer. Only in
 // the settings window.
 
+import { DiskKind } from "system.slint";
+
+export struct DiskChoice {
+    name: string,
+    kind: DiskKind,
+    // Plugged in at the moment.
+    here: bool,
+    on: bool,
+}
+
 export enum ComputerSwitch {
     volume, microphone, brightness, outputs,
-    cover, progress,
+    cover, progress, under-island,
     processor, memory, disk, network, temperatures,
-    warn-hot, warn-disk, warn-memory
+    warn-hot, warn-disk, warn-memory, network-disks
 }
 
 export global ComputerOptions {
@@ -22,6 +32,10 @@ export global ComputerOptions {
 
     in property <bool> cover: true;
     in property <bool> progress: true;
+    in property <bool> under-island: true;
+    // Seconds that the buttons beside the pause skip. 0 means another track.
+    in property <int> skip;
+    callback pick-skip(int);
     // Minutes without music until the line goes. 0 means never.
     in property <int> hide-after: 5;
     // Players that are never shown, and the one that can be added with one press.
@@ -49,6 +63,9 @@ export global ComputerOptions {
     in property <bool> warn-disk: true;
     in property <int> low-disk: 25;
     in property <bool> warn-memory;
+    in property <[DiskChoice]> disks;
+    in property <bool> network-disks: true;
+    callback allow-disk(string, bool);
     callback set-fahrenheit(bool);
     callback pick-refresh(int);
     callback pick-hot(int);

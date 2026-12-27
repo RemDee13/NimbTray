@@ -8,6 +8,12 @@ repository.workspace = true
 publish.workspace = true
 build = "build.rs"
 
+# The generated code takes gigabytes to compile, so it is not compiled once more for unit tests.
+# All tests are in `tests`.
+[lib]
+test = false
+doctest = false
+
 [dependencies]
 slint.workspace = true
 

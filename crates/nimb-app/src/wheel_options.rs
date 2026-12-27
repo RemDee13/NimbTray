@@ -276,17 +276,12 @@ fn connect_colours(options: &WheelOptions, store: impl Fn(i32, Option<Colour>) +
 
 /// A page, also without its beginning, or something that exists on this computer.
 fn address(text: &str) -> Option<Item> {
-    let text = text.trim();
-    if link::is_web(text) {
-        return Some(Item::Link(text.to_owned()));
-    }
     // As Windows copies a path.
-    let path = PathBuf::from(text.trim_matches('"'));
+    let path = PathBuf::from(text.trim().trim_matches('"'));
     if path.is_absolute() {
         return path.exists().then_some(Item::Open(path));
     }
-    let page = format!("https://{text}");
-    (text.contains('.') && link::is_web(&page)).then_some(Item::Link(page))
+    link::typed(text).map(Item::Link)
 }
 
 /// What the keys of a row do. Those of the wheel's items are pressed, not waited for.

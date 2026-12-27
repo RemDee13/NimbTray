@@ -1133,9 +1133,6 @@ msgstr "Opening lor"
 msgid "Pause before it opens"
 msgstr "Pause before it opens lorem ip"
 
-msgid "Display"
-msgstr "Display lor"
-
 msgid "With the pointer"
 msgstr "With the pointer lorem"
 
@@ -1836,3 +1833,96 @@ msgstr "Removed lor"
 
 msgid "Fixed"
 msgstr "Fixed lor"
+
+msgid "Displays"
+msgstr "Displays lor"
+
+msgid "Where the island is"
+msgstr "Where the island is lorem i"
+
+msgid "On all"
+msgstr "On all lor"
+
+msgid "All"
+msgstr "All lor"
+
+msgid "Links"
+msgstr "Links lor"
+
+msgid "Texts"
+msgstr "Texts lor"
+
+msgid "Paste"
+msgstr "Paste lor"
+
+msgid "Put"
+msgstr "Put lor"
+
+msgid "Rename"
+msgstr "Rename lor"
+
+msgid "Picture"
+msgstr "Picture lor"
+
+msgid "Link or text"
+msgstr "Link or text lore"
+
+msgid "Nothing is copied"
+msgstr "Nothing is copied lorem"
+
+msgid "This cannot go on the shelf"
+msgstr "This cannot go on the shelf lorem ipsu"
+
+msgid "A press on a link"
+msgstr "A press on a link lorem"
+
+msgid "Opens it"
+msgstr "Opens it lor"
+
+msgid "Copies it"
+msgstr "Copies it lor"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder. lorem ipsum dolor sit amet consectetur"
+
+msgid "Buttons under the island"
+msgstr "Buttons under the island lorem ips"
+
+msgid "Beside the pause"
+msgstr "Beside the pause lorem"
+
+msgid "Tracks"
+msgstr "Tracks lor"
+
+msgid "Place in the track"
+msgstr "Place in the track lorem"
+
+msgid "{} seconds forward"
+msgstr "{} seconds forward lorem"
+
+msgid "{} seconds back"
+msgstr "{} seconds back lorem"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray may not read the clipboard lorem ipsum d"
+
+msgid "Disconnecting"
+msgstr "Disconnecting lore"
+
+msgid "In use"
+msgstr "In use lor"
+
+msgid "Still connected"
+msgstr "Still connected lorem"
+
+msgid "Eject {}"
+msgstr "Eject {} lor"
+
+msgid "Disks"
+msgstr "Disks lor"
+
+msgid "Not connected"
+msgstr "Not connected lore"
+
+msgid "Disks in the network"
+msgstr "Disks in the network lorem i"

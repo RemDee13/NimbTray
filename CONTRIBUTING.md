@@ -20,7 +20,7 @@ Open an issue for anything larger than a small fix. Read the [architecture](docs
 - Every `unsafe` block has a `SAFETY` comment.
 - No `unwrap` or `expect` in library code outside tests.
 - Comments explain why, not what.
-- User-visible text goes through localization, in English and Russian.
+- User-visible text goes through localization, in all languages of `crates/nimb-ui/lang`. If you do not speak one, say so in the pull request.
 - UI changes include updated layout images. Background work includes before and after budget numbers.
 
 Commit messages are short, in English and in the imperative: `Add battery module`.

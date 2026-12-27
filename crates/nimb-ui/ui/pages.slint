@@ -2,6 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, Line, TextButton, Thumb, Typing } from "controls.slint";
+import { Choices } from "rows.slint";
 
 export enum ItemKind { text, link, picture, file, folder }
 
@@ -25,7 +26,16 @@ export struct ShelfItem {
     picture: image,
     // The file was moved or deleted since.
     missing: bool,
+    // The first letter of a page, on a tile in the colour of its site.
+    letter: string,
+    tone: color,
 }
+
+// What the shelf shows, once it holds different things.
+export enum ShelfPart { all, links, files, texts }
+
+// Why nothing came from the clipboard.
+export enum PasteProblem { none, empty, refused, denied }
 
 export global Clips {
     in property <bool> enabled;
@@ -54,9 +64,34 @@ export global Shelf {
     in property <bool> ask-first: true;
     // Something is being dragged over the panel.
     in property <bool> drop-target;
+    in property <ShelfPart> part;
+    // There are at least two kinds of things.
+    in property <bool> mixed;
+    // An item that was there already, or -1.
+    in property <int> blinking: -1;
+    // Not without a clipboard that can be read.
+    in property <bool> pastes: true;
+    // What the user presses for it.
+    in property <string> paste-keys;
+    in property <PasteProblem> problem;
+    // What is in the field for an address.
+    in-out property <string> typed;
+    // The name of an item is being typed.
+    in-out property <bool> naming;
+    // Grows when the text of the clipboard belongs where the cursor is.
+    in property <int> insertions;
+    // The file of a picture that had none.
+    out property <string> picture-name: @tr("Picture");
     callback open(int);
     callback drag(int);
     callback remove(int);
+    callback rename(int, string);
+    callback pick(ShelfPart);
+    callback put(string);
+    // Whatever is on the clipboard.
+    callback paste();
+    // Let the user give the permission to read it.
+    callback allow();
     callback clear();
     // Icons were loaded in the background.
     callback looked-up();
@@ -385,14 +420,20 @@ export component ClipboardPage inherits VerticalLayout {
 component ShelfTile inherits Rectangle {
     in property <ShelfItem> item;
     in property <bool> copied;
+    in property <bool> blinks;
+    // Files have the name that they have in their folder.
+    private property <bool> named: root.item.kind == ItemKind.link || root.item.kind == ItemKind.text;
     callback open();
     callback drag();
     callback remove();
+    callback rename(string);
 
     private property <bool> dragged;
+    private property <bool> naming;
 
     border-radius: 12px;
-    background: touch.has-hover ? Theme.trough : transparent;
+    background: root.blinks ? Theme.accent.with-alpha(0.45) : touch.has-hover ? Theme.trough : transparent;
+    animate background { duration: 160ms * Theme.pace; }
     accessible-role: list-item;
     accessible-label: root.item.title;
     accessible-action-default => { root.open(); }
@@ -430,10 +471,56 @@ component ShelfTile inherits Rectangle {
                         height: 100%;
                         image-fit: contain;
                     }
-                    if root.item.picture.width == 0: Symbol { kind: root.item.kind; width: 32px; height: 32px; }
+                    if root.item.picture.width == 0 && root.item.letter == "": Symbol { kind: root.item.kind; width: 32px; height: 32px; }
+                    if root.item.picture.width == 0 && root.item.letter != "": Rectangle {
+                        border-radius: 11px;
+                        background: root.item.tone;
+                        Text { text: root.item.letter; color: white; font-size: 20px; font-weight: 700; }
+                    }
                 }
             }
-            Text {
+            if root.naming: Rectangle {
+                height: 30px;
+                Rectangle {
+                    y: 0;
+                    height: 22px;
+                    border-radius: 6px;
+                    background: Theme.trough;
+                    clip: true;
+                    field := Line {
+                        x: 5px;
+                        width: parent.width - 10px;
+                        height: 100%;
+                        font-size: 11px;
+                        accessible-role: text-input;
+                        accessible-label: @tr("Name");
+                        private property <int> insertions: Shelf.insertions;
+                        changed insertions => { self.paste(); }
+                        function finish() {
+                            if (root.naming) {
+                                root.naming = false;
+                                Shelf.naming = false;
+                                root.rename(self.text);
+                            }
+                        }
+                        init => {
+                            Shelf.naming = true;
+                            self.text = root.item.title;
+                            self.focus();
+                            self.select-all();
+                        }
+                        accepted => { self.finish(); }
+                        changed has-focus => {
+                            if (self.has-focus) {
+                                Typing.started();
+                            } else {
+                                self.finish();
+                            }
+                        }
+                    }
+                }
+            }
+            if !root.naming: Text {
                 text: root.copied ? @tr("Copied") : root.item.missing && touch.has-hover ? @tr("Not found") : root.item.title;
                 color: root.item.missing ? Theme.muted : Theme.text;
                 font-size: 11px;
@@ -444,6 +531,14 @@ component ShelfTile inherits Rectangle {
                 height: 30px;
                 min-width: 0;
             }
+        }
+        if touch.has-hover && root.named && !root.naming: IconButton {
+            x: 2px;
+            y: 2px;
+            small: true;
+            icon: Icons.pencil;
+            label: @tr("Rename");
+            clicked => { root.naming = true; }
         }
         if touch.has-hover: IconButton {
             x: root.width - self.width - 2px;
@@ -456,8 +551,81 @@ component ShelfTile inherits Rectangle {
     }
 }
 
+// An address or a text is typed here. The button takes what is typed, or else the clipboard.
+component ShelfField inherits HorizontalLayout {
+    private property <bool> typed: Shelf.typed != "";
+    private property <int> insertions: Shelf.insertions;
+    changed insertions => {
+        if (!Shelf.naming) {
+            field.paste();
+        }
+    }
+    height: 34px;
+    spacing: 8px;
+    Rectangle {
+        horizontal-stretch: 1;
+        border-radius: 9px;
+        border-width: field.has-focus ? 1px : 0px;
+        border-color: Theme.muted;
+        background: Theme.trough;
+        HorizontalLayout {
+            padding-left: 11px;
+            padding-right: 8px;
+            spacing: 9px;
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.link; tone: Theme.muted; width: 16px; height: 16px; }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+                if !root.typed: Text {
+                    x: 0;
+                    width: 100%;
+                    text: Shelf.problem == PasteProblem.empty ? @tr("Nothing is copied")
+                        : Shelf.problem == PasteProblem.refused ? @tr("This cannot go on the shelf")
+                        : Shelf.problem == PasteProblem.denied ? @tr("NimbTray may not read the clipboard")
+                        : @tr("Link or text");
+                    color: Theme.muted;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                field := Line {
+                    x: 0;
+                    width: 100%;
+                    height: 100%;
+                    text <=> Shelf.typed;
+                    accessible-role: text-input;
+                    accessible-label: @tr("Link or text");
+                    accepted => { Shelf.put(self.text); }
+                }
+            }
+        }
+    }
+    if root.typed || Shelf.pastes: VerticalLayout {
+        alignment: center;
+        TextButton {
+            private property <bool> denied: !root.typed && Shelf.problem == PasteProblem.denied;
+            label: root.typed ? @tr("Put") : self.denied ? @tr("Allow") : @tr("Paste");
+            prominent: root.typed || self.denied;
+            clicked => {
+                if (root.typed) {
+                    Shelf.put(Shelf.typed);
+                } else if (self.denied) {
+                    Shelf.allow();
+                } else {
+                    Shelf.paste();
+                }
+            }
+        }
+    }
+}
+
 export component ShelfPage inherits Rectangle {
     private property <int> count: Shelf.items.length;
+    // Something is there, even if this part of it is empty.
+    private property <bool> filled: root.count > 0 || Shelf.part != ShelfPart.all;
     private property <bool> confirming;
     changed count => { root.confirming = false; }
     private property <length> cell: 104px;
@@ -467,19 +635,32 @@ export component ShelfPage inherits Rectangle {
     border-color: Theme.accent;
     background: Shelf.drop-target ? Theme.trough : transparent;
 
-    if root.count == 0: Hint {
-        width: 100%;
-        height: 100%;
-        title: Shelf.drop-target ? @tr("Drop to keep it here") : @tr("The shelf is empty");
-        details: Shelf.drop-target ? "" : @tr("Drag files, links or text to the top edge of the screen. Files stay in their folder.");
-    }
-    if root.count > 0: VerticalLayout {
+    VerticalLayout {
         spacing: 8px;
-        HorizontalLayout {
+        ShelfField { }
+        if !root.filled: Hint {
+            vertical-stretch: 1;
+            title: Shelf.drop-target ? @tr("Drop to keep it here") : @tr("The shelf is empty");
+            details: Shelf.drop-target ? ""
+                : Shelf.paste-keys == "" ? @tr("Drag files, links or text to the top edge of the screen. Files stay in their folder.")
+                : @tr("Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder.", Shelf.paste-keys);
+        }
+        if root.filled: HorizontalLayout {
             height: 32px;
-            padding-left: 8px;
+            padding-left: Shelf.mixed ? 0px : 8px;
             spacing: 12px;
-            Text {
+            if Shelf.mixed: VerticalLayout {
+                alignment: center;
+                Choices {
+                    options: [@tr("All"), @tr("Links"), @tr("Files"), @tr("Texts")];
+                    current: Shelf.part == ShelfPart.links ? 1 : Shelf.part == ShelfPart.files ? 2 : Shelf.part == ShelfPart.texts ? 3 : 0;
+                    picked(index) => {
+                        Shelf.pick(index == 1 ? ShelfPart.links : index == 2 ? ShelfPart.files : index == 3 ? ShelfPart.texts : ShelfPart.all);
+                    }
+                }
+            }
+            if Shelf.mixed: Rectangle { horizontal-stretch: 1; min-width: 0; }
+            if !Shelf.mixed: Text {
                 text: Shelf.drop-target ? @tr("Drop to keep it here") : @tr("Click to open, or drag to another window");
                 color: Theme.muted;
                 font-size: 12px;
@@ -508,22 +689,24 @@ export component ShelfPage inherits Rectangle {
                 }
             }
         }
-        flick := Flickable {
+        if root.filled: Flickable {
             vertical-stretch: 1;
             // A press that moves drags the item, so only the wheel scrolls.
             interactive: false;
             content-height: ceil(root.count / root.columns) * 98px;
             for item[index] in Shelf.items: ShelfTile {
-                private property <length> step: flick.width / root.columns;
+                private property <length> step: root.width / root.columns;
                 x: mod(index, root.columns) * self.step;
                 y: floor(index / root.columns) * 98px;
                 width: self.step - 4px;
                 height: 96px;
                 item: item;
                 copied: Shelf.copied == index;
+                blinks: Shelf.blinking == index;
                 open => { Shelf.open(index); }
                 drag => { Shelf.drag(index); }
                 remove => { Shelf.remove(index); }
+                rename(name) => { Shelf.rename(index, name); }
             }
         }
     }

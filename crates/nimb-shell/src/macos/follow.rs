@@ -1,18 +1,23 @@
-//! Keeps the island on the display with the pointer, if the user wants that.
+//! The displays, and which of them a window belongs to.
 
 use std::{
-    cell::{Cell, RefCell},
+    cell::RefCell,
     ptr::NonNull,
     rc::{Rc, Weak},
     time::Duration,
 };
 
 use block2::RcBlock;
+use nimb_core::panel::Monitor;
 use objc2::{MainThreadMarker, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{NSEvent, NSEventMask, NSScreen};
+use objc2_core_graphics::{
+    CGDirectDisplayID, CGDisplayModelNumber, CGDisplaySerialNumber, CGDisplayVendorNumber,
+};
+use objc2_foundation::{NSNumber, ns_string};
 use slint::{Timer, TimerMode};
 
-use super::screen::screen_at;
+use super::{screen::screen_at, window};
 
 /// Windows can go to the display with the pointer.
 pub const FOLLOWS_POINTER: bool = true;
@@ -21,28 +26,90 @@ pub const FOLLOWS_POINTER: bool = true;
 const PAUSE: Duration = Duration::from_millis(250);
 
 thread_local! {
-    /// The lower left corner of the wanted display.
-    static AIM: Cell<Option<(f64, f64)>> = const { Cell::new(None) };
+    /// The display for all windows that have none of their own.
+    static AIM: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-fn corner(screen: &NSScreen) -> (f64, f64) {
-    let origin = screen.frame().origin;
-    (origin.x, origin.y)
+/// Two displays of one kind may have the same numbers, so the second one is counted.
+fn ids(screens: &[Retained<NSScreen>]) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::with_capacity(screens.len());
+    for screen in screens {
+        let display = display_number(screen);
+        let numbers = [
+            CGDisplayVendorNumber(display),
+            CGDisplayModelNumber(display),
+            CGDisplaySerialNumber(display),
+        ];
+        let id = numbers.map(|number| format!("{number:x}")).join("-");
+        let same = ids.iter().filter(|known| known.split('+').next() == Some(&id)).count();
+        ids.push(if same == 0 { id } else { format!("{id}+{same}") });
+    }
+    ids
 }
 
-/// The wanted display, as long as it is there.
-pub(super) fn aimed(mtm: MainThreadMarker) -> Option<Retained<NSScreen>> {
-    let aim = AIM.get()?;
-    NSScreen::screens(mtm).iter().find(|screen| corner(screen) == aim)
+fn display_number(screen: &NSScreen) -> CGDirectDisplayID {
+    let number = screen.deviceDescription().objectForKey(ns_string!("NSScreenNumber"));
+    number.and_then(|number| number.downcast::<NSNumber>().ok()).map_or(0, |it| it.as_u32())
 }
 
-/// Takes the display with the pointer from now on, or the usual one again. Returns whether that is
-/// another one than before.
-pub fn aim_at_pointer(follow: bool) -> bool {
-    let Some(mtm) = MainThreadMarker::new() else { return false };
-    let screen = if follow { screen_at(mtm, NSEvent::mouseLocation()) } else { None };
-    let aim = screen.map(|screen| corner(&screen));
-    AIM.replace(aim) != aim
+/// All displays, the one with the menu bar first.
+pub fn monitors(_window: &slint::Window) -> Vec<Monitor> {
+    let Some(mtm) = MainThreadMarker::new() else { return Vec::new() };
+    let screens = NSScreen::screens(mtm).to_vec();
+    let known = screens.iter().zip(ids(&screens)).enumerate();
+    known
+        .map(|(index, (screen, id))| {
+            let (size, scale) = (screen.frame().size, screen.backingScaleFactor());
+            let pixels = |points: f64| (points * scale) as u32;
+            Monitor {
+                id,
+                name: screen.localizedName().to_string(),
+                size: (pixels(size.width), pixels(size.height)),
+                primary: index == 0,
+            }
+        })
+        .collect()
+}
+
+fn find(mtm: MainThreadMarker, id: &str) -> Option<Retained<NSScreen>> {
+    let screens = NSScreen::screens(mtm).to_vec();
+    let at = ids(&screens).iter().position(|known| known == id)?;
+    screens.into_iter().nth(at)
+}
+
+/// The display for a window: its own one, or the one for all, as long as it is there.
+pub(super) fn target(mtm: MainThreadMarker, own: Option<&str>) -> Option<Retained<NSScreen>> {
+    own.and_then(|id| find(mtm, id))
+        .or_else(|| AIM.with_borrow(|aim| aim.as_deref().and_then(|id| find(mtm, id))))
+        .or_else(|| NSScreen::screens(mtm).firstObject())
+}
+
+/// All windows go to this display from now on, except for those with one of their own, see
+/// [`pin`]. Returns whether that is another one than before.
+pub fn aim(id: &str) -> bool {
+    AIM.with_borrow_mut(|aim| {
+        let other = aim.as_deref() != Some(id);
+        if other {
+            *aim = Some(id.to_owned());
+        }
+        other
+    })
+}
+
+/// Gives a window a display of its own.
+pub fn pin(window: &slint::Window, id: &str) {
+    if let Some(host) = window::find(window) {
+        host.pin(id);
+    }
+}
+
+/// The display with the pointer.
+pub fn pointer_monitor(_window: &slint::Window) -> Option<String> {
+    let mtm = MainThreadMarker::new()?;
+    let screen = screen_at(mtm, NSEvent::mouseLocation())?;
+    let screens = NSScreen::screens(mtm).to_vec();
+    let at = screens.iter().position(|known| known.frame() == screen.frame())?;
+    ids(&screens).into_iter().nth(at)
 }
 
 /// Calls back while the pointer moves, but not more often than four times a second. Nothing runs
@@ -57,7 +124,7 @@ struct Inner {
 
 impl PointerWatch {
     /// `None` with a single display, because then there is nowhere to go.
-    pub fn new(on_moved: impl Fn() + 'static) -> Option<Self> {
+    pub fn new(_window: &slint::Window, on_moved: impl Fn() + 'static) -> Option<Self> {
         if NSScreen::screens(MainThreadMarker::new()?).count() < 2 {
             return None;
         }

@@ -32,7 +32,7 @@ Four module groups, described in the [functional specification](functional-spec.
 - **Clipboard, shelf, notes.**
 - **Windows, capture, search:** window layouts, screenshots, launcher.
 
-Interface languages: English and Russian.
+Interface languages: English and Russian first, twelve more since version 0.2.0.
 
 ## Out of scope for v1
 

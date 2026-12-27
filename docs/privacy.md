@@ -24,6 +24,7 @@ These are design rules for every module.
 - While the computer is kept awake or the timer runs, a small file holds until when, so that it goes on after a restart.
 - To stay awake with the lid closed, macOS needs an administrator once. The system asks for the password itself, and NimbTray never sees it. The permission is a file in `/etc/sudoers.d` for two commands: `pmset -a disablesleep 1` and `pmset -a disablesleep 0`. `sudo rm /etc/sudoers.d/nimbtray-$(id -u)` removes it.
 - The data folder and the files in it can be read only by the current user. Windows gives this access to the folders of a user by itself.
+- Pasting on the shelf reads the clipboard once, at the moment of the press. It does not need the clipboard history. Copies that are marked as passwords are refused.
 - The shelf opens only `http` and `https` addresses. Any other address is kept as text with its full form visible, because opening it could start a program or change a setting. A press copies it.
 - The donation button opens a web page in the browser, and only when it is pressed. NimbTray does not learn whether somebody has donated.
 - That the question about the keys for the volume and the brightness was answered is kept in the data folder as an empty file, so that it does not come again.
@@ -43,7 +44,7 @@ These are design rules for every module.
 
 | Permission | Used by |
 |---|---|
-| Paste from Other Apps | Clipboard history, only while it is on |
+| Paste from Other Apps | Clipboard history, only while it is on. The shelf, only when something is pasted there |
 | Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu, inserting emoji, GIFs, pictures and stickers. Later window layouts and paste as plain text |
 | Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |

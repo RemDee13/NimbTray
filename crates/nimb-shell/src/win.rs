@@ -17,7 +17,8 @@ use windows::{
             },
             WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_WNDPROC, GetCursorPos,
-                HWND_MESSAGE, SetWindowLongPtrW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_HOTKEY,
+                HWND_MESSAGE, SetWindowLongPtrW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DISPLAYCHANGE,
+                WM_HOTKEY,
             },
         },
     },
@@ -55,7 +56,7 @@ pub fn language() -> Option<String> {
 type Action = Rc<dyn Fn()>;
 
 thread_local! {
-    /// The window that hears about each key, and what the key does.
+    /// The window that hears about each key or about the displays, and what happens then.
     static ACTIONS: RefCell<Vec<(HWND, Action)>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -116,13 +117,40 @@ impl Drop for HotKey {
     }
 }
 
+/// Calls back when displays are added, removed or changed. The system tells this only to windows
+/// that could be on one, so this one is never shown. It is needed for as long as the application
+/// runs.
+pub fn watch_displays(action: Rc<dyn Fn()>) {
+    // SAFETY: the class exists in every process, and the name may be missing.
+    let window = unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("STATIC"),
+            PCWSTR::null(),
+            WINDOW_STYLE(0),
+            0,
+            0,
+            0,
+            0,
+            None,
+            None,
+            None,
+            None,
+        )
+    };
+    let Ok(window) = window else { return };
+    // SAFETY: the window belongs to this thread, and the procedure has the right signature.
+    unsafe { SetWindowLongPtrW(window, GWLP_WNDPROC, procedure as *const () as isize) };
+    ACTIONS.with_borrow_mut(|known| known.push((window, action)));
+}
+
 unsafe extern "system" fn procedure(
     window: HWND,
     message: u32,
     first: WPARAM,
     second: LPARAM,
 ) -> LRESULT {
-    if message == WM_HOTKEY {
+    if message == WM_HOTKEY || message == WM_DISPLAYCHANGE {
         // Cloned first, because the action may register other keys.
         let action = ACTIONS.with_borrow(|known| {
             known.iter().find(|(known, _)| *known == window).map(|(_, action)| action.clone())

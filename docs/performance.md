@@ -130,6 +130,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island, time | one single-shot timer at the next full minute, on the wall clock | the digits change |
 | Island, network or processor | 2 s, or 1 to 10 s if the user wants | the system reports no change of a load |
 | Warning about a full disk, on at first | 10 min | the system has no event for it |
+| Room on disks in the network, only while the page of the readings is open or their warning is on | 30 s at the soonest, on a thread that ends after each look | a server that has gone keeps the one who asks waiting |
 | Warning about heat or memory, off at first | 30 s, together with the disk | the same |
 | Music, the line on the home page | one single-shot timer after the music has stopped, 5 min at first | nobody needs a player that has nothing to play |
 | Island, memory without the other two | 10 s | the same, but it changes slowly |
@@ -149,7 +150,12 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Music, an application that begins to play sound without a track | one single-shot timer of 1.5 s | the sound of a message is not worth a place |
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
 | Keep awake, after an AI tool has finished | one single-shot timer of 1 min, only with "While AI works" | the next question often follows |
-| Island on the display with the pointer | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
+| Island on the display with the pointer, macOS | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
+| The same on Windows | 500 ms, only with that choice and two displays | the same |
+| Island on every display, music bars | 240 ms for each display, only while music plays | they move |
+| Place in the track | 1 s, only while the panel is open or the details hang below the island | the time runs |
+| Shelf, after a paste that found nothing | one single-shot timer of 2.5 s | the words leave again |
+| Page of the readings, after a disk could not be taken out | one single-shot timer of 4 s | the same |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
 | Window for emoji, after a picture was inserted | one single-shot timer of 1.5 s | the clipboard gets back what it held |

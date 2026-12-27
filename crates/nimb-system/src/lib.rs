@@ -1,9 +1,10 @@
 //! CPU, memory, disk, network and temperature readings.
 //!
-//! The crate starts no thread and no timer. Create a [`Sampler`] when the panel opens, call
+//! The crate starts no timer, and a thread only to ask disks in the network. Create a [`Sampler`] when the panel opens, call
 //! [`Sampler::sample`] or [`Sampler::sample_load`] every 1 to 2 seconds while the numbers are
 //! visible, and drop it when the panel closes.
 
+mod disks;
 mod history;
 mod rates;
 
@@ -18,6 +19,7 @@ mod backend;
 mod backend;
 
 use backend::Backend;
+pub use disks::{Disk, DiskKind, Disks};
 pub use history::History;
 use nimb_core::support::Support;
 pub use rates::MAX_INTERVAL;
@@ -61,7 +63,7 @@ pub enum MemoryPressure {
     Critical,
 }
 
-/// The system volume, in bytes.
+/// One disk, in bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DiskUse {
     pub used: u64,
@@ -123,6 +125,7 @@ impl Sampler {
         self.backend.memory()
     }
 
+    /// The disk of the system. For the others see [`Disks`].
     pub fn disk(&self) -> Option<DiskUse> {
         self.backend.disk()
     }

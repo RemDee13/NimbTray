@@ -1,0 +1,1930 @@
+msgid ""
+msgstr ""
+"Language: tr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "About"
+msgstr "Hakkında"
+
+msgid "Appearance"
+msgstr "Görünüm"
+
+msgid "Battery"
+msgstr "Pil"
+
+msgid "Brightness"
+msgstr "Parlaklık"
+
+msgid "Current track and playback buttons"
+msgstr "Geçerli parça ve oynatma düğmeleri"
+
+msgid "Day glass"
+msgstr "Gündüz camı"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "GNU GPL sürüm 3 veya sonrası ile dağıtılan özgür yazılım."
+
+msgid "General"
+msgstr "Genel"
+
+msgid "Hidden"
+msgstr "Gizli"
+
+msgid "Ink"
+msgstr "Mürekkep"
+
+msgid "Interface built with Slint."
+msgstr "Arayüz Slint ile yapıldı."
+
+msgid "Island"
+msgstr "Ada"
+
+msgid "Language"
+msgstr "Dil"
+
+msgid "Memory"
+msgstr "Bellek"
+
+msgid "Music"
+msgstr "Müzik"
+
+msgid "Next track"
+msgstr "Sonraki parça"
+
+msgid "Night glass"
+msgstr "Gece camı"
+
+msgid "NimbTray settings"
+msgstr "NimbTray Ayarları"
+
+msgid "Nothing playing"
+msgstr "Bir şey çalmıyor"
+
+msgid "On click"
+msgstr "Tıklayınca"
+
+msgid "On hover"
+msgstr "Üzerine gelince"
+
+msgid "Open the panel"
+msgstr "Paneli aç"
+
+msgid "Panel style"
+msgstr "Panel stili"
+
+msgid "Paper"
+msgstr "Kâğıt"
+
+msgid "Pause"
+msgstr "Duraklat"
+
+msgid "Play"
+msgstr "Oynat"
+
+msgid "Previous track"
+msgstr "Önceki parça"
+
+msgid "Processor"
+msgstr "İşlemci"
+
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "İşlemci, bellek, disk, ağ, sıcaklıklar"
+
+msgid "Quit NimbTray"
+msgstr "NimbTray’den Çık"
+
+msgid "Same as system"
+msgstr "Sistemle aynı"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "System"
+msgstr "Sistem"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Version {}"
+msgstr "Sürüm {}"
+
+msgid "Volume"
+msgstr "Ses"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "Ses ve ekran düzeyleri, pil şarjı"
+
+msgid "Wide"
+msgstr "Geniş"
+
+msgid "All modules are off"
+msgstr "Tüm modüller kapalı"
+
+msgid "Not available on this system"
+msgstr "Bu sistemde kullanılamıyor"
+
+msgid "Image, {} × {}"
+msgstr "Görüntü, {} × {}"
+
+msgid "Put on the shelf"
+msgstr "Rafa koy"
+
+msgid "Unpin"
+msgstr "Sabitlemeyi kaldır"
+
+msgid "Pin"
+msgstr "Sabitle"
+
+msgid "Delete"
+msgstr "Sil"
+
+msgid "now"
+msgstr "şimdi"
+
+msgid "{} min"
+msgstr "{} dk"
+
+msgid "{} h"
+msgstr "{} sa"
+
+msgid "{} d"
+msgstr "{} g"
+
+msgid "Search what you copied"
+msgstr "Kopyalananlarda ara"
+
+msgid "Clear the search"
+msgstr "Aramayı temizle"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "Sistem panonun okunmasına izin vermiyor"
+
+msgid "Nothing found"
+msgstr "Sonuç bulunamadı"
+
+msgid "Nothing copied yet"
+msgstr "Henüz bir şey kopyalanmadı"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "Bundan sonra kopyaladıklarınız burada görünür. Yeniden kopyalamak için bir kayda tıklayın."
+
+msgid "Copied"
+msgstr "Kopyalandı"
+
+msgid "Not found"
+msgstr "Bulunamadı"
+
+msgid "Take off the shelf"
+msgstr "Raftan kaldır"
+
+msgid "Drop to keep it here"
+msgstr "Burada tutmak için bırakın"
+
+msgid "The shelf is empty"
+msgstr "Raf boş"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "Dosyaları, bağlantıları veya metni ekranın üst kenarına sürükleyin. Dosyalar kendi klasöründe kalır."
+
+msgid "Click to open, or drag to another window"
+msgstr "Açmak için tıklayın veya başka pencereye sürükleyin"
+
+msgid "Clear the shelf"
+msgstr "Rafı temizle"
+
+msgid "New note"
+msgstr "Yeni not"
+
+msgid "No notes yet"
+msgstr "Henüz not yok"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "Notlar siz yazarken, yalnızca bu bilgisayara kaydedilir."
+
+msgid "Name of the note"
+msgstr "Notun adı"
+
+msgid "Delete the note"
+msgstr "Notu sil"
+
+msgid "Keep"
+msgstr "Kalsın"
+
+msgid "Text of the note"
+msgstr "Notun metni"
+
+msgid "Home"
+msgstr "Ana Sayfa"
+
+msgid "Clipboard"
+msgstr "Pano"
+
+msgid "Shelf"
+msgstr "Raf"
+
+msgid "Notes"
+msgstr "Notlar"
+
+msgid "Clipboard history"
+msgstr "Pano geçmişi"
+
+msgid "Files, links and texts to pick up later"
+msgstr "Sonra almak üzere dosyalar, bağlantılar ve metinler"
+
+msgid "Short texts, saved as you type"
+msgstr "Siz yazarken kaydedilen kısa metinler"
+
+msgid "Privacy"
+msgstr "Gizlilik"
+
+msgid "Forget entries after"
+msgstr "Kayıtları unutma süresi"
+
+msgid "7 days"
+msgstr "7 gün"
+
+msgid "30 days"
+msgstr "30 gün"
+
+msgid "Clear the history"
+msgstr "Geçmişi temizle"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "Sabitlenenler dahil tüm kayıtlar silinir. Bu işlem geri alınamaz."
+
+msgid "Allow"
+msgstr "İzin Ver"
+
+msgid "Allowed"
+msgstr "İzin verildi"
+
+msgid "Permissions"
+msgstr "İzinler"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "Düğmeye basın ve NimbTray’in yanındaki İzin Ver’i seçin."
+
+msgid "Reading the clipboard"
+msgstr "Panoyu okuma"
+
+msgid "AI limits"
+msgstr "YZ sınırları"
+
+msgid "used"
+msgstr "kullanıldı"
+
+msgid "left"
+msgstr "kaldı"
+
+msgid "Week"
+msgstr "Hafta"
+
+msgid "Day"
+msgstr "Gün"
+
+msgid "{} h {} min"
+msgstr "{} sa {} dk"
+
+msgid "{} d {} h"
+msgstr "{} g {} sa"
+
+msgid "{} ago"
+msgstr "{} önce"
+
+msgid "Resets in {}"
+msgstr "{} sonra sıfırlanır"
+
+msgid "Used up"
+msgstr "Tükendi"
+
+msgid "Runs out in {}"
+msgstr "{} sonra tükenir"
+
+msgid "Set up"
+msgstr "Ayarla"
+
+msgid "Copy the command"
+msgstr "Komutu kopyala"
+
+msgid "Try again"
+msgstr "Yeniden dene"
+
+msgid "Reading…"
+msgstr "Okunuyor…"
+
+msgid "Every service is off"
+msgstr "Tüm hizmetler kapalı"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Gauges"
+msgstr "Göstergeler"
+
+msgid "Divisions"
+msgstr "Bölmeli"
+
+msgid "Line"
+msgstr "Çizgi"
+
+msgid "Circles"
+msgstr "Daireler"
+
+msgid "Runs out in\n{}"
+msgstr "Kalan süre\n{}"
+
+msgid "Numbers show"
+msgstr "Sayıların gösterdiği"
+
+msgid "What is left"
+msgstr "Kalan miktar"
+
+msgid "What is used"
+msgstr "Kullanılan miktar"
+
+msgid "No {}"
+msgstr "{} yok"
+
+msgid "Sign in to {}"
+msgstr "Giriş yapın: {}"
+
+msgid "Update {}"
+msgstr "Güncelleyin: {}"
+
+msgid "No answer"
+msgstr "Yanıt yok"
+
+msgid "Path, if it is not found"
+msgstr "Bulunamazsa yolu"
+
+msgid "Usage"
+msgstr "Kullanım"
+
+msgid "at API prices"
+msgstr "API fiyatlarıyla"
+
+msgid "No work yet"
+msgstr "Henüz çalışma yok"
+
+msgid "{} tokens"
+msgstr "{} token"
+
+msgid "{}K"
+msgstr "{} bin"
+
+msgid "{}M"
+msgstr "{} Mn"
+
+msgid "{}B"
+msgstr "{} Mr"
+
+msgid "{0} {1}"
+msgstr "{1} {0}"
+
+msgid "Now"
+msgstr "Şimdi"
+
+msgid "Last"
+msgstr "Son"
+
+msgid "By hour"
+msgstr "Saate göre"
+
+msgid "By day"
+msgstr "Güne göre"
+
+msgid "in 13 weeks"
+msgstr "13 haftada"
+
+msgid "busiest day"
+msgstr "en yoğun gün"
+
+msgid "Activity"
+msgstr "Etkinlik"
+
+msgid "Counting…"
+msgstr "Sayılıyor…"
+
+msgid "Today"
+msgstr "Bugün"
+
+msgid "Models"
+msgstr "Modeller"
+
+msgid "Projects"
+msgstr "Projeler"
+
+msgid "Jan"
+msgstr "Oca"
+
+msgid "Feb"
+msgstr "Şub"
+
+msgid "Mar"
+msgstr "Mar"
+
+msgid "Apr"
+msgstr "Nis"
+
+msgid "May"
+msgstr "May"
+
+msgid "Jun"
+msgstr "Haz"
+
+msgid "Jul"
+msgstr "Tem"
+
+msgid "Aug"
+msgstr "Ağu"
+
+msgid "Sep"
+msgstr "Eyl"
+
+msgid "Oct"
+msgstr "Eki"
+
+msgid "Nov"
+msgstr "Kas"
+
+msgid "Dec"
+msgstr "Ara"
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "etkin gün"
+msgstr[1] "etkin gün"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "gün üst üste"
+msgstr[1] "gün üst üste"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "Claude Code ve Codex günlüklerinden"
+
+msgid "Show"
+msgstr "Göster"
+
+msgid "Programs"
+msgstr "Programlar"
+
+msgid "in {}"
+msgstr "{} içinde"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0} token, %{1} önbellekten"
+
+msgid "Keep awake"
+msgstr "Uyanık Tut"
+
+msgid "Battery below {}%"
+msgstr "Pil %{} altında"
+
+msgid "Sleeps with the lid closed"
+msgstr "Kapak kapalıyken uyur"
+
+msgid "Awake with the lid closed"
+msgstr "Kapak kapalıyken uyanık"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "Kapak kapalıyken bu bilgisayarı uyanık tutar."
+
+msgid "Display may turn off"
+msgstr "Ekran kapanabilir"
+
+msgid "Stop on low battery"
+msgstr "Pil azalınca durdur"
+
+msgid "Never"
+msgstr "Asla"
+
+msgid "Until…"
+msgstr "Şu saate dek…"
+
+msgid "until {}"
+msgstr "{} saatine dek"
+
+msgid "Disk"
+msgstr "Disk"
+
+msgid "Network"
+msgstr "Ağ"
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "download"
+msgstr "indirme"
+
+msgid "upload"
+msgstr "yükleme"
+
+msgid "normal pressure"
+msgstr "normal baskı"
+
+msgid "raised pressure"
+msgstr "artan baskı"
+
+msgid "high pressure"
+msgstr "yüksek baskı"
+
+msgid "{0} of {1} GB"
+msgstr "{0} / {1} GB"
+
+msgid "{} used"
+msgstr "{} dolu"
+
+msgid "{} free"
+msgstr "{} boş"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "{} TB"
+msgstr "{} TB"
+
+msgid "{} KB/s"
+msgstr "{} KB/sn"
+
+msgid "{} MB/s"
+msgstr "{} MB/sn"
+
+msgid "{} GB/s"
+msgstr "{} GB/sn"
+
+msgid "On the left"
+msgstr "Solda"
+
+msgid "On the right"
+msgstr "Sağda"
+
+msgid "Nothing"
+msgstr "Hiçbir şey"
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "Only in the Island style"
+msgstr "Yalnızca Ada stilinde"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}K"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}M"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}G"
+
+msgid "AI tasks"
+msgstr "YZ görevleri"
+
+msgid "Off"
+msgstr "Kapalı"
+
+msgid "Tokens"
+msgstr "Token’lar"
+
+msgid "Timer"
+msgstr "Zamanlayıcı"
+
+msgid "Place"
+msgstr "Konum"
+
+msgid "Left"
+msgstr "Sol"
+
+msgid "Centre"
+msgstr "Orta"
+
+msgid "Right"
+msgstr "Sağ"
+
+msgid "Free"
+msgstr "Serbest"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "Kapsülü 2 saniye basılı tutup sürükleyin"
+
+msgid "Time is up"
+msgstr "Süre doldu"
+
+msgid "Start"
+msgstr "Başlat"
+
+msgid "Stop"
+msgstr "Durdur"
+
+msgid "+{} min"
+msgstr "+{} dk"
+
+msgid "Sound at the end"
+msgstr "Bitiş sesi"
+
+msgid "Volume and brightness keys"
+msgstr "Ses ve parlaklık tuşları"
+
+msgid "Open NimbTray"
+msgstr "NimbTray’i Aç"
+
+msgid "Icon in the menu bar"
+msgstr "Menü çubuğunda simge"
+
+msgid "Icon in the notification area"
+msgstr "Bildirim alanında simge"
+
+msgid "Pomodoro"
+msgstr "Pomodoro"
+
+msgid "Stopwatch"
+msgstr "Kronometre"
+
+msgid "Focus {}/{}"
+msgstr "Odak {}/{}"
+
+msgid "Break"
+msgstr "Mola"
+
+msgid "Long break"
+msgstr "Uzun mola"
+
+msgid "Focus sessions"
+msgstr "Odak oturumları"
+
+msgid "min"
+msgstr "dk"
+
+msgid "Focus"
+msgstr "Odak"
+
+msgid "{} is done"
+msgstr "{} tamamlandı"
+
+msgid "{} limit is almost used"
+msgstr "{} sınırı dolmak üzere"
+
+msgid "{} limit is used up"
+msgstr "{} sınırı doldu"
+
+msgid "{} limit is full again"
+msgstr "{} sınırı yenilendi"
+
+msgid "Keep awake is off"
+msgstr "Uyanık Tut kapalı"
+
+msgid "Battery is low"
+msgstr "Pil azaldı"
+
+msgid "Battery is full"
+msgstr "Pil doldu"
+
+msgid "Notifications"
+msgstr "Bildirimler"
+
+msgid "{} left"
+msgstr "{} kaldı"
+
+msgid "This is how they look"
+msgstr "Böyle görünürler"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Full"
+msgstr "Tam"
+
+msgid "Under the island"
+msgstr "Adanın altında"
+
+msgid "Middle of the screen"
+msgstr "Ekranın ortasında"
+
+msgid "Animation"
+msgstr "Animasyon"
+
+msgid "From the island"
+msgstr "Adadan"
+
+msgid "Drop"
+msgstr "Düşme"
+
+msgid "Fade"
+msgstr "Solma"
+
+msgid "None"
+msgstr "Yok"
+
+msgid "Stays"
+msgstr "Kalma süresi"
+
+msgid "Until pressed"
+msgstr "Basılana dek"
+
+msgid "Sound"
+msgstr "Ses"
+
+msgid "AI is done"
+msgstr "YZ bitirdi"
+
+msgid "AI limit almost used"
+msgstr "YZ sınırı dolmak üzere"
+
+msgid "AI limit full again"
+msgstr "YZ sınırı yenilendi"
+
+msgid "Hide the display of the system"
+msgstr "Sistem göstergesini gizle"
+
+msgid "Buy me a coffee"
+msgstr "Bana bir kahve ısmarla"
+
+msgid "New in {}"
+msgstr "{} sürümündeki yenilikler"
+
+msgid "Check for updates"
+msgstr "Güncellemeleri denetle"
+
+msgid "Update automatically"
+msgstr "Otomatik güncelle"
+
+msgid "Start with the system"
+msgstr "Sistemle birlikte başlat"
+
+msgid "New version {}"
+msgstr "Yeni sürüm {}"
+
+msgid "Checking…"
+msgstr "Denetleniyor…"
+
+msgid "Installing {}…"
+msgstr "{} yükleniyor…"
+
+msgid "No answer from GitHub"
+msgstr "GitHub yanıt vermiyor"
+
+msgid "The update is not genuine"
+msgstr "Güncelleme orijinal değil"
+
+msgid "Could not be installed"
+msgstr "Yüklenemedi"
+
+msgid "NimbTray {} is the newest version"
+msgstr "NimbTray {} en yeni sürüm"
+
+msgid "Install"
+msgstr "Yükle"
+
+msgid "Copy"
+msgstr "Kopyala"
+
+msgid "Open page"
+msgstr "Sayfayı aç"
+
+msgid "Check now"
+msgstr "Şimdi denetle"
+
+msgid "Update to {}"
+msgstr "{} sürümüne güncelle"
+
+msgid "Volume and brightness"
+msgstr "Ses ve parlaklık"
+
+msgid "Hide the macOS display"
+msgstr "macOS göstergesini gizle"
+
+msgid "Radial menu"
+msgstr "Dairesel menü"
+
+msgid "Tap with four fingers"
+msgstr "Dört parmakla dokunma"
+
+msgid "Keyboard shortcut"
+msgstr "Klavye kestirmesi"
+
+msgid "Taken by another app"
+msgstr "Başka uygulamada kullanımda"
+
+msgid "Press the keys"
+msgstr "Tuşlara basın"
+
+msgid "Set"
+msgstr "Ata"
+
+msgid "Remove"
+msgstr "Kaldır"
+
+msgid "Add"
+msgstr "Ekle"
+
+msgid "App or file"
+msgstr "Uygulama veya dosya"
+
+msgid "Web page"
+msgstr "Web sayfası"
+
+msgid "Shortcut"
+msgstr "Kestirme"
+
+msgid "Path"
+msgstr "Yol"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Type into other apps"
+msgstr "Diğer uygulamalara yazma"
+
+msgid "Quick text"
+msgstr "Hazır metin"
+
+msgid "Quick texts"
+msgstr "Hazır metinler"
+
+msgid "New text"
+msgstr "Yeni metin"
+
+msgid "No texts yet"
+msgstr "Henüz metin yok"
+
+msgid "Add a text"
+msgstr "Metin ekle"
+
+msgid "Edit…"
+msgstr "Düzenle…"
+
+msgid "Emoji"
+msgstr "Emoji"
+
+msgid "Panel"
+msgstr "Panel"
+
+msgid "Quit"
+msgstr "Çık"
+
+msgid "Sound output"
+msgstr "Ses çıkışı"
+
+msgid "days"
+msgstr "gün"
+
+msgid "s"
+msgstr "sn"
+
+msgid "Tell when it is over"
+msgstr "Bitince haber ver"
+
+msgid "Notifications are off"
+msgstr "Bildirimler kapalı"
+
+msgid "own"
+msgstr "özel"
+
+msgid "At the end"
+msgstr "Bitince"
+
+msgid "Notification"
+msgstr "Bildirim"
+
+msgid "Services"
+msgstr "Hizmetler"
+
+msgid "Tell about"
+msgstr "Neler bildirilsin"
+
+msgid "Show on the capsule"
+msgstr "Kapsülde göster"
+
+msgid "Sound and brightness"
+msgstr "Ses ve parlaklık"
+
+msgid "Page in the panel"
+msgstr "Paneldeki sayfa"
+
+msgid "Open"
+msgstr "Aç"
+
+msgid "Entries: {}"
+msgstr "Kayıt: {}"
+
+msgid "Pinned entries stay"
+msgstr "Sabitlenen kayıtlar kalır"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "Yalnızca bu bilgisayarda, şifresiz saklanır"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "Parolalar gibi özel işaretli kopyalar asla saklanmaz"
+
+msgctxt "state"
+msgid "Off"
+msgstr "Kapalı"
+
+msgid "Turn on"
+msgstr "Aç"
+
+msgid "Until {}"
+msgstr "{} saatine dek"
+
+msgid "Until you turn it off"
+msgstr "Siz kapatana dek"
+
+msgid "Turn off"
+msgstr "Kapat"
+
+msgid "For a time of your own"
+msgstr "Kendi belirlediğiniz süre"
+
+msgid "Until a time of day"
+msgstr "Belirli bir saate dek"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "Sınır azalıyor"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "Sınır yenilendi"
+
+msgid "Keep awake is over"
+msgstr "Uyanık Tut süresi bitti"
+
+msgid "Example"
+msgstr "Örnek"
+
+msgid "Silence"
+msgstr "Sustur"
+
+msgid "Go on"
+msgstr "Devam et"
+
+msgid "Next one"
+msgstr "Sıradaki"
+
+msgid "No reading yet"
+msgstr "Henüz veri yok"
+
+msgid "Updated just now"
+msgstr "Az önce güncellendi"
+
+msgid "Updated {}"
+msgstr "Güncellendi: {}"
+
+msgid "Mute"
+msgstr "Sesi kapat"
+
+msgid "Add a button"
+msgstr "Düğme ekle"
+
+msgid "What is new"
+msgstr "Yenilikler"
+
+msgid "buttons: {}"
+msgstr "düğme: {}"
+
+msgid "Until {}, {} left"
+msgstr "{} saatine dek, {} kaldı"
+
+msgid "Paused: battery below {}%"
+msgstr "Duraklatıldı: pil %{} altında"
+
+msgid "Shown in one line"
+msgstr "Tek satırda gösterilir"
+
+msgid "Shown"
+msgstr "Gösteriliyor"
+
+msgid "Paused at {}"
+msgstr "Duraklatıldı: {}"
+
+msgid "Paste the command into a terminal"
+msgstr "Komutu bir terminale yapıştırın"
+
+msgid "{}, resets in {}"
+msgstr "{}, {} sonra sıfırlanır"
+
+msgid "Sign in"
+msgstr "Giriş yap"
+
+msgid "Muted"
+msgstr "Sessizde"
+
+msgid "Capsule"
+msgstr "Kapsül"
+
+msgid "Empty"
+msgstr "Boş"
+
+msgid "{} and {}"
+msgstr "{} ve {}"
+
+msgid "Needs a permission"
+msgstr "İzin gerekli"
+
+msgid "4 fingers"
+msgstr "4 parmak"
+
+msgid "Nothing opens it"
+msgstr "Açma yolu seçilmedi"
+
+msgid "Back"
+msgstr "Geri"
+
+msgid "Updates"
+msgstr "Güncellemeler"
+
+msgid "Shortcuts"
+msgstr "Kestirmeler"
+
+msgid "Work in every application"
+msgstr "Her uygulamada çalışır"
+
+msgid "Accessibility"
+msgstr "Erişilebilirlik"
+
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "Bildirimler, ses ve parlaklık tuşları, dört parmak, emoji, hazır metinler"
+
+msgid "off"
+msgstr "kapalı"
+
+msgid "Search"
+msgstr "Ara"
+
+msgid "Buttons"
+msgstr "Düğmeler"
+
+msgid "Program"
+msgstr "Program"
+
+msgid "How to open it"
+msgstr "Nasıl açılsın"
+
+msgid "Preview"
+msgstr "Önizle"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "Kalan"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "Kullanım"
+
+msgid "While AI works"
+msgstr "YZ çalışırken"
+
+msgid "While a second display is connected"
+msgstr "İkinci ekran bağlıyken"
+
+msgid "While {} is open"
+msgstr "{} açıkken"
+
+msgid "Turn on for"
+msgstr "Açık kalma süresi"
+
+msgid "Turn on by itself"
+msgstr "Kendiliğinden aç"
+
+msgid "While these apps are open"
+msgstr "Bu uygulamalar açıkken"
+
+msgid "Remove {}"
+msgstr "Kaldır: {}"
+
+msgid "Tell and show"
+msgstr "Bildir ve göster"
+
+msgid "Sign on the capsule"
+msgstr "Kapsüldeki simge"
+
+msgid "Line in the panel"
+msgstr "Paneldeki satır"
+
+msgid "Keep awake is on"
+msgstr "Uyanık Tut açık"
+
+msgid "Timer is running"
+msgstr "Zamanlayıcı çalışıyor"
+
+msgid "Timer is paused"
+msgstr "Zamanlayıcı duraklatıldı"
+
+msgid "This microphone cannot be turned off"
+msgstr "Bu mikrofon kapatılamıyor"
+
+msgid "Microphone is on"
+msgstr "Mikrofon açık"
+
+msgid "Microphone is off"
+msgstr "Mikrofon kapalı"
+
+msgid "No microphone found"
+msgstr "Mikrofon bulunamadı"
+
+msgid "Battery, processor, memory"
+msgstr "Pil, işlemci, bellek"
+
+msgid "Opening"
+msgstr "Açılış"
+
+msgid "Pause before it opens"
+msgstr "Açılmadan önceki bekleme"
+
+msgid "With the pointer"
+msgstr "İmlecin olduğu yerde"
+
+msgid "Main"
+msgstr "Ana"
+
+msgid "Page"
+msgstr "Sayfa"
+
+msgid "The last one"
+msgstr "Son açılan"
+
+msgid "Close when the pointer leaves"
+msgstr "İmleç ayrılınca kapat"
+
+msgid "Home page, in this order"
+msgstr "Ana sayfa, bu sırayla"
+
+msgid "The home page is empty"
+msgstr "Ana sayfa boş"
+
+msgid "Keep awake: on and off"
+msgstr "Uyanık Tut: aç/kapat"
+
+msgid "Timer: start and pause"
+msgstr "Zamanlayıcı: başlat/duraklat"
+
+msgid "Microphone: on and off"
+msgstr "Mikrofon: aç/kapat"
+
+msgid "Computer"
+msgstr "Bilgisayar"
+
+msgid "Work"
+msgstr "Çalışma"
+
+msgid "Quick buttons, minutes"
+msgstr "Hızlı düğmeler, dakika"
+
+msgid "Start the next part by itself"
+msgstr "Sonraki bölümü kendiliğinden başlat"
+
+msgid "Stays until it is pressed"
+msgstr "Basılana dek kalsın"
+
+msgid "Show and use"
+msgstr "Görünüm ve tuşlar"
+
+msgid "Found by itself"
+msgstr "Kendiliğinden bulundu"
+
+msgid "Choose"
+msgstr "Seç"
+
+msgid "Refresh every"
+msgstr "Yenileme sıklığı"
+
+msgid "While the panel is open"
+msgstr "Panel açıkken"
+
+msgid "When less is left than"
+msgstr "Şundan az kalınca"
+
+msgid "Take off after"
+msgstr "Kaldırma süresi"
+
+msgid "After dragging out"
+msgstr "Dışarı sürükledikten sonra"
+
+msgid "Leave"
+msgstr "Kalsın"
+
+msgid "Take off"
+msgstr "Kaldır"
+
+msgid "Items: {}"
+msgstr "Öğe: {}"
+
+msgid "Files stay in their folders."
+msgstr "Dosyalar kendi klasörlerinde kalır."
+
+msgid "Clear"
+msgstr "Temizle"
+
+msgid "Behaviour"
+msgstr "Davranış"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "Dosya sürükleyince paneli aç"
+
+msgid "Ask before clearing"
+msgstr "Temizlemeden önce sor"
+
+msgid "Size of the text"
+msgstr "Metin boyutu"
+
+msgid "Usual"
+msgstr "Normal"
+
+msgid "Large"
+msgstr "Büyük"
+
+msgid "Begin with"
+msgstr "Açılışta"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Last note"
+msgstr "Son not"
+
+msgid "Files"
+msgstr "Dosyalar"
+
+msgid "All notes in one file"
+msgstr "Tüm notlar tek dosyaya"
+
+msgid "Notes: {}"
+msgstr "Not: {}"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Folder of the notes"
+msgstr "Notlar klasörü"
+
+msgid "Entries at most"
+msgstr "En çok kayıt"
+
+msgid "Pictures"
+msgstr "Resimler"
+
+msgid "Never keep copies from"
+msgstr "Şunlardan kopya tutma"
+
+msgid "Add an app"
+msgstr "Uygulama ekle"
+
+msgid "Use"
+msgstr "Kullanım"
+
+msgid "A press on an entry"
+msgstr "Kayda basınca"
+
+msgid "Copies"
+msgstr "Kopyalar"
+
+msgid "Pastes"
+msgstr "Yapıştırır"
+
+msgid "Choose a note"
+msgstr "Bir not seçin"
+
+msgid "Storage"
+msgstr "Saklama"
+
+msgid "Step of the volume"
+msgstr "Ses adımı"
+
+msgid "Fine"
+msgstr "Hassas"
+
+msgid "In the panel"
+msgstr "Panelde"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "Choice of the sound output"
+msgstr "Ses çıkışı seçimi"
+
+msgid "Cover"
+msgstr "Kapak resmi"
+
+msgid "Progress of the track"
+msgstr "Parça ilerlemesi"
+
+msgid "Hide after a pause of"
+msgstr "Duraklama şundan uzunsa gizle"
+
+msgid "Never show music from"
+msgstr "Şunların müziği gösterilmesin"
+
+msgid "Never show"
+msgstr "Asla gösterme"
+
+msgid "Temperatures"
+msgstr "Sıcaklıklar"
+
+msgid "Degrees"
+msgstr "Derece"
+
+msgid "Read every"
+msgstr "Okuma sıklığı"
+
+msgid "Warn"
+msgstr "Uyar"
+
+msgid "Less room on the disk than"
+msgstr "Diskte boş yer şundan azsa"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Processor hotter than"
+msgstr "İşlemci şundan sıcaksa"
+
+msgid "Memory is running out"
+msgstr "Bellek tükeniyor"
+
+msgid "Processor is hot"
+msgstr "İşlemci çok sıcak"
+
+msgid "Disk is almost full"
+msgstr "Disk neredeyse dolu"
+
+msgid "Turn the microphone on"
+msgstr "Mikrofonu aç"
+
+msgid "Turn the microphone off"
+msgstr "Mikrofonu kapat"
+
+msgid "No readings to show"
+msgstr "Gösterilecek veri yok"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "Kapak kapalıyken uyanık kalma iznini geri alır."
+
+msgid "Charger connected"
+msgstr "Şarj aygıtı bağlandı"
+
+msgid "Battery is charged"
+msgstr "Pil şarj oldu"
+
+msgid "Only if it worked longer than"
+msgstr "Yalnızca bundan uzun çalıştıysa"
+
+msgid "Do not disturb"
+msgstr "Rahatsız etme"
+
+msgid "In full screen apps"
+msgstr "Tam ekran uygulamalarda"
+
+msgid "At certain hours"
+msgstr "Belirli saatlerde"
+
+msgid "From"
+msgstr "Başlangıç"
+
+msgid "Until"
+msgstr "Bitiş"
+
+msgid "Save to a file"
+msgstr "Dosyaya kaydet"
+
+msgid "Saved"
+msgstr "Kaydedildi"
+
+msgid "Could not be saved"
+msgstr "Kaydedilemedi"
+
+msgid "Load from a file"
+msgstr "Dosyadan yükle"
+
+msgid "Loaded"
+msgstr "Yüklendi"
+
+msgid "These are not the settings of NimbTray"
+msgstr "Bunlar NimbTray ayarları değil"
+
+msgid "As after the installation"
+msgstr "Kurulumdaki hale döndür"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "Geçmiş, notlar ve raf kalır"
+
+msgid "Reset"
+msgstr "Sıfırla"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "Tüm ayarlar ilk haline döner."
+
+msgid "Cancel"
+msgstr "Vazgeç"
+
+msgid "Change with the system"
+msgstr "Sistemle birlikte değiştir"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "Gündüz “{}”, akşam “{}”"
+
+msgid "Accent colour"
+msgstr "Vurgu rengi"
+
+msgid "Size and motion"
+msgstr "Boyut ve hareket"
+
+msgid "Panel size"
+msgstr "Panel boyutu"
+
+msgid "Glass transparency"
+msgstr "Cam saydamlığı"
+
+msgid "Animations"
+msgstr "Animasyonlar"
+
+msgid "Fast"
+msgstr "Hızlı"
+
+msgid "Without"
+msgstr "Yok"
+
+msgid "At rest"
+msgstr "Boştayken"
+
+msgid "Hide while nothing goes on"
+msgstr "Bir şey olmuyorken gizle"
+
+msgid "What goes on, the most important first"
+msgstr "Süren işler, önem sırasıyla"
+
+msgid "Place on the screen"
+msgstr "Ekrandaki konum"
+
+msgid "Hide in full screen apps"
+msgstr "Tam ekran uygulamalarda gizle"
+
+msgid "Two commands without a password"
+msgstr "Parolasız iki komut"
+
+msgid "Paused"
+msgstr "Duraklatıldı"
+
+msgid "Keep awake is paused"
+msgstr "Uyanık Tut duraklatıldı"
+
+msgid "Find"
+msgstr "Bul"
+
+msgid "Recent"
+msgstr "Son kullanılanlar"
+
+msgid "Smileys"
+msgstr "İfadeler"
+
+msgid "People"
+msgstr "İnsanlar"
+
+msgid "Nature"
+msgstr "Doğa"
+
+msgid "Food"
+msgstr "Yiyecek"
+
+msgid "Places"
+msgstr "Yerler"
+
+msgid "Activities"
+msgstr "Etkinlikler"
+
+msgid "Things"
+msgstr "Nesneler"
+
+msgid "Signs"
+msgstr "İşaretler"
+
+msgid "Flags"
+msgstr "Bayraklar"
+
+msgid "Skin tone"
+msgstr "Cilt tonu"
+
+msgid "Close after a choice"
+msgstr "Seçince kapat"
+
+msgid "Icons"
+msgstr "Simgeler"
+
+msgid "Name and text"
+msgstr "Ad ve metin"
+
+msgid "Name only"
+msgstr "Yalnızca ad"
+
+msgid "Hide"
+msgstr "Gizle"
+
+msgid "Like all"
+msgstr "Tümü gibi"
+
+msgid "Not shown"
+msgstr "Gösterilmez"
+
+msgid "Only in the list"
+msgstr "Yalnızca listede"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "Standartlar yerine adada göster"
+
+msgid "Without it the standard ones stay"
+msgstr "Bu olmadan standartlar kalır"
+
+msgid "Look"
+msgstr "Görünüş"
+
+msgid "One line"
+msgstr "Tek satır"
+
+msgid "Only the sign"
+msgstr "Yalnızca simge"
+
+msgid "Lines of text"
+msgstr "Metin satırı"
+
+msgid "As in macOS"
+msgstr "macOS’taki gibi"
+
+msgid "Own"
+msgstr "Özel"
+
+msgid "No sound"
+msgstr "Ses yok"
+
+msgid "Listen"
+msgstr "Dinle"
+
+msgid "Sound of the notifications"
+msgstr "Bildirim sesi"
+
+msgid "Own file"
+msgstr "Kendi dosyam"
+
+msgid "Choose another"
+msgstr "Başkasını seç"
+
+msgid "Choose a picture"
+msgstr "Resim seç"
+
+msgid "Usual icon"
+msgstr "Olağan simge"
+
+msgid "To the menu"
+msgstr "Menüye"
+
+msgid "Into “{}”"
+msgstr "“{}” içine"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Put back"
+msgstr "Geri koy"
+
+msgid "No buttons yet"
+msgstr "Henüz düğme yok"
+
+msgid "No button chosen"
+msgstr "Düğme seçilmedi"
+
+msgid "Change the icon"
+msgstr "Simgeyi değiştir"
+
+msgid "Name"
+msgstr "Ad"
+
+msgid "Folder"
+msgstr "Klasör"
+
+msgid "Music folder"
+msgstr "Müzik klasörü"
+
+msgid "Play and pause"
+msgstr "Oynat/duraklat"
+
+msgid "Quieter"
+msgstr "Sesi kıs"
+
+msgid "Louder"
+msgstr "Sesi aç"
+
+msgid "Nothing is playing"
+msgstr "Bir şey çalmıyor"
+
+msgid "Mine"
+msgstr "Benimkiler"
+
+msgid "Key"
+msgstr "Anahtar"
+
+msgid "Get"
+msgstr "Al"
+
+msgid "Emoji and GIFs"
+msgstr "Emoji ve GIF"
+
+msgid "Search via {}"
+msgstr "{} ile ara"
+
+msgid "Without adult content"
+msgstr "Yetişkin içeriği olmasın"
+
+msgid "Stickers"
+msgstr "Çıkartmalar"
+
+msgid "Open the folder"
+msgstr "Klasörü aç"
+
+msgid "New set"
+msgstr "Yeni küme"
+
+msgid "Show the file"
+msgstr "Dosyayı göster"
+
+msgid "Paste the key"
+msgstr "Anahtarı yapıştır"
+
+msgid "Giphy stickers"
+msgstr "Giphy çıkartmaları"
+
+msgid "No stickers yet"
+msgstr "Henüz çıkartma yok"
+
+msgid "Search for GIFs"
+msgstr "GIF ara"
+
+msgid "Search for pictures"
+msgstr "Resim ara"
+
+msgid "via {}"
+msgstr "{} aracılığıyla"
+
+msgid "A key from {} is needed"
+msgstr "{} anahtarı gerekli"
+
+msgid "Get a key"
+msgstr "Anahtar al"
+
+msgid "{} does not accept the key"
+msgstr "{} anahtarı kabul etmiyor"
+
+msgid "Change"
+msgstr "Değiştir"
+
+msgid "No connection"
+msgstr "Bağlantı yok"
+
+msgid "Limit of {}"
+msgstr "{} sınırı"
+
+msgid "again within an hour"
+msgstr "bir saat içinde yeniden"
+
+msgid "Photos: {}"
+msgstr "Fotoğraflar: {}"
+
+msgid "To “{}”"
+msgstr "“{}” kümesine"
+
+msgid "Change the colour"
+msgstr "Rengi değiştir"
+
+msgid "Colour wheel"
+msgstr "Renk çemberi"
+
+msgid "Colour"
+msgstr "Renk"
+
+msgid "Usual colour"
+msgstr "Olağan renk"
+
+msgid "List in the island"
+msgstr "Adadaki liste"
+
+msgid "Until cleared"
+msgstr "Ben temizleyene dek"
+
+msgid "h"
+msgstr "sa"
+
+msgid "Number of new ones in the island"
+msgstr "Adada yeni bildirim sayısı"
+
+msgid "AI, limits, timer, battery"
+msgstr "YZ, sınırlar, zamanlayıcı, pil"
+
+msgid "The others appear with their first notification"
+msgstr "Diğerleri ilk bildirimleriyle görünür"
+
+msgid "Notifications of NimbTray"
+msgstr "NimbTray bildirimleri"
+
+msgid "In the island"
+msgstr "Adada"
+
+msgid "No"
+msgstr "Hayır"
+
+msgid "Also while the others are quiet"
+msgstr "Diğerleri sessizken de"
+
+msgid "Remove from the list"
+msgstr "Listeden kaldır"
+
+msgid "Under the pointer"
+msgstr "İmlecin altında"
+
+msgid "Only when the panel opens on click"
+msgstr "Yalnızca panel tıklayınca açılıyorsa"
+
+msgid "AI tasks and limits"
+msgstr "YZ görevleri ve sınırları"
+
+msgid "Limits of the AI tools above them"
+msgstr "Üstte YZ araçlarının sınırları"
+
+msgid "Seen without scrolling"
+msgstr "Kaydırmadan görünen"
+
+msgid "No new notifications"
+msgstr "Yeni bildirim yok"
+
+msgid "Text"
+msgstr "Metin"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "Bas"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "Üfleme"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "Şişe"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "Kurbağa"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "Funk"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "Cam"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "Kahraman"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "Mors"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "Ping"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "Pop"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "Mırıltı"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "Sosumi"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "Denizaltı"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "Çın"
+
+msgid "Keep them"
+msgstr "Saklama süresi"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "Bildirim böyle görünür. Uzun metin seçtiğiniz kadar satır kaplar, gerisi onu gönderen uygulamada okunabilir."
+
+msgid "Notifications and volume"
+msgstr "Bildirimler ve ses"
+
+msgid "In the notch instead of macOS"
+msgstr "macOS yerine çentikte"
+
+msgid "Added"
+msgstr "Eklenen"
+
+msgid "Removed"
+msgstr "Kaldırılan"
+
+msgid "Fixed"
+msgstr "Düzeltilen"
+
+msgid "Displays"
+msgstr "Ekranlar"
+
+msgid "Where the island is"
+msgstr "Adanın yeri"
+
+msgid "On all"
+msgstr "Tümünde"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "Links"
+msgstr "Bağlantılar"
+
+msgid "Texts"
+msgstr "Metinler"
+
+msgid "Paste"
+msgstr "Yapıştır"
+
+msgid "Put"
+msgstr "Koy"
+
+msgid "Rename"
+msgstr "Yeniden adlandır"
+
+msgid "Picture"
+msgstr "Resim"
+
+msgid "Link or text"
+msgstr "Bağlantı veya metin"
+
+msgid "Nothing is copied"
+msgstr "Panoda bir şey yok"
+
+msgid "This cannot go on the shelf"
+msgstr "Bu rafa konamaz"
+
+msgid "A press on a link"
+msgstr "Bağlantıya basınca"
+
+msgid "Opens it"
+msgstr "Açar"
+
+msgid "Copies it"
+msgstr "Kopyalar"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "Dosyaları, bağlantıları veya metni ekranın üst kenarına sürükleyin ya da {} tuşlarına basın. Dosyalar kendi klasöründe kalır."
+
+msgid "Buttons under the island"
+msgstr "Adanın altındaki düğmeler"
+
+msgid "Beside the pause"
+msgstr "Duraklatın iki yanında"
+
+msgid "Tracks"
+msgstr "Parçalar"
+
+msgid "Place in the track"
+msgstr "Parçadaki konum"
+
+msgid "{} seconds forward"
+msgstr "{} saniye ileri"
+
+msgid "{} seconds back"
+msgstr "{} saniye geri"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray panoyu okuyamıyor"
+
+msgid "Disconnecting"
+msgstr "Çıkarılıyor"
+
+msgid "In use"
+msgstr "Kullanımda"
+
+msgid "Still connected"
+msgstr "Hâlâ bağlı"
+
+msgid "Eject {}"
+msgstr "{} öğesini çıkar"
+
+msgid "Disks"
+msgstr "Diskler"
+
+msgid "Not connected"
+msgstr "Bağlı değil"
+
+msgid "Disks in the network"
+msgstr "Ağ diskleri"

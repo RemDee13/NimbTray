@@ -38,6 +38,12 @@ pub(crate) fn may_store_types<'a>(types: impl IntoIterator<Item = &'a str>) -> b
     types.into_iter().all(|name| name != OWN_COPY && !PRIVATE_TYPES.contains(&name))
 }
 
+/// Whether they may be read because the user asks for it. Then our own copies are as good as others.
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn may_take_types<'a>(types: impl IntoIterator<Item = &'a str>) -> bool {
+    may_store_types(types.into_iter().filter(|name| *name != OWN_COPY))
+}
+
 /// Whether a Windows clipboard with these named formats may be read and stored.
 ///
 /// `history` is the number stored under [`HISTORY_FORMAT`]. `Some(None)` means the format is
@@ -84,6 +90,13 @@ fn normalize(id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_copy_of_our_own_can_be_pasted_and_a_password_cannot() {
+        assert!(!may_store_types(["public.utf8-plain-text", OWN_COPY]));
+        assert!(may_take_types(["public.utf8-plain-text", OWN_COPY]));
+        assert!(!may_take_types([OWN_COPY, PRIVATE_TYPES[0]]));
+    }
 
     #[test]
     fn marked_pasteboards_are_refused() {

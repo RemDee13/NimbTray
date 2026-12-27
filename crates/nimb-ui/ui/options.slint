@@ -47,6 +47,8 @@ export struct PageLink {
 
 export global Options {
     in property <int> language;
+    // Behind the choice of the system, which is the first line.
+    in property <[string]> languages: ["English", "Русский"];
     in property <bool> open-on-click;
     in property <StyleKind> style;
     // What the island shows on each side while nothing is going on.

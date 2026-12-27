@@ -37,7 +37,7 @@ use slint::{
 };
 
 use super::{
-    backdrop::NativeBackdrop, bubbles::NativeBubbles, drag, drops::NativeDrops, target_screen,
+    backdrop::NativeBackdrop, bubbles::NativeBubbles, drag, drops::NativeDrops, follow,
     view::SurfaceView,
 };
 use crate::{Backdrop, DragItem, Drops, Event, Screen};
@@ -132,6 +132,8 @@ pub(super) struct PanelWindow {
     size: Cell<PhysicalSize>,
     /// The interface is drawn so many times as large as usual.
     zoom: Cell<f64>,
+    /// The display that the window always belongs to.
+    pinned: RefCell<Option<String>>,
     dirty: Cell<bool>,
     visible: Cell<bool>,
     on_screen: Cell<bool>,
@@ -235,6 +237,7 @@ impl PanelWindow {
                 pixels: RefCell::default(),
                 size: Cell::default(),
                 zoom: Cell::new(1.0),
+                pinned: RefCell::default(),
                 dirty: Cell::new(true),
                 visible: Cell::new(false),
                 on_screen: Cell::new(false),
@@ -267,9 +270,19 @@ impl PanelWindow {
     }
 
     pub(super) fn place(&self, rect: Rect) {
-        if let Some(screen) = target_screen(self.panel.mtm()) {
+        if let Some(screen) = self.target() {
             self.place_on(&Screen::of(&screen), rect);
         }
+    }
+
+    pub(super) fn target(&self) -> Option<Retained<NSScreen>> {
+        follow::target(self.panel.mtm(), self.pinned.borrow().as_deref())
+    }
+
+    pub(super) fn pin(&self, id: &str) {
+        self.pinned.replace(Some(id.to_owned()));
+        // It goes away from under the pointer, and the system does not always tell.
+        self.hovered.set(false);
     }
 
     pub(super) fn place_on(&self, screen: &Screen, rect: Rect) {
@@ -468,6 +481,13 @@ impl PanelWindow {
         let (pointer, frame) = (NSEvent::mouseLocation(), self.panel.frame());
         (frame.origin.x..frame.origin.x + frame.size.width).contains(&pointer.x)
             && (frame.origin.y..frame.origin.y + frame.size.height).contains(&pointer.y)
+    }
+
+    /// A window that has just come under the pointer hears about it only when the pointer moves.
+    pub(super) fn feel_pointer(&self) {
+        if self.pointer_inside() {
+            self.set_hovered(true);
+        }
     }
 
     pub(super) fn dispatch(&self, event: WindowEvent) {

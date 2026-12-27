@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, PressScope, Reading, Typing } from "controls.slint";
+import { Cover, Media, PlayButtons, TrackBar } from "media.slint";
 import { Limits, LimitsPage, LimitsRow } from "limits.slint";
 import { Awake, AwakeRow } from "awake.slint";
 import { Countdown, CountdownIcons, CountdownRow, TimerPage } from "countdown.slint";
@@ -9,30 +10,6 @@ import { Brightness, Controls, SoundPage, Volume } from "sound.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 
 export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, sound }
-
-export global Media {
-    in property <bool> enabled: true;
-    in property <bool> available;
-    in property <string> title;
-    in property <string> artist;
-    in property <image> artwork;
-    in property <bool> shows-cover: true;
-    in property <bool> shows-progress: true;
-    // Nothing has played for a while.
-    in-out property <bool> hidden;
-    in property <bool> playing;
-    // An application that only plays sound listens to nobody.
-    in property <bool> controllable: true;
-    in property <float> progress;
-    // Empty for live streams and players that report no time.
-    in property <string> elapsed;
-    in property <string> duration;
-    callback previous();
-    callback toggle();
-    callback next();
-    // Something has changed in the background.
-    callback outdated();
-}
 
 // What the user wants to see on the home page. No line leaves a gap when it has nothing to show.
 export global Home {
@@ -79,20 +56,7 @@ export global Home {
 component NowPlaying inherits HorizontalLayout {
     in property <bool> compact;
     spacing: root.compact ? 12px : Theme.gap;
-    if Media.shows-cover: Rectangle {
-        width: root.compact ? 44px : 64px;
-        height: 64px;
-        border-radius: 8px;
-        background: Theme.trough;
-        clip: true;
-        if Media.artwork.width > 0: Image {
-            source: Media.artwork;
-            width: 100%;
-            height: 100%;
-            image-fit: cover;
-        }
-        if Media.artwork.width == 0: Icon { commands: Icons.note; tone: Theme.muted; width: 26px; height: 26px; }
-    }
+    if Media.shows-cover: Cover { width: root.compact ? 44px : 64px; height: 64px; }
     VerticalLayout {
         alignment: center;
         spacing: 2px;
@@ -112,40 +76,11 @@ component NowPlaying inherits HorizontalLayout {
             font-size: 13px;
             overflow: elide;
         }
-        if Media.available && Media.shows-progress && Media.duration != "": HorizontalLayout {
-            padding-top: 6px;
-            spacing: 8px;
-            Text { text: Media.elapsed; color: Theme.muted; font-size: 11px; vertical-alignment: center; }
-            Rectangle {
-                horizontal-stretch: 1;
-                Rectangle {
-                    height: 3px;
-                    border-radius: 1.5px;
-                    background: Theme.hairline;
-                    Rectangle {
-                        x: 0;
-                        width: parent.width * clamp(Media.progress, 0, 1);
-                        border-radius: 1.5px;
-                        background: Media.playing ? Theme.light : Theme.muted;
-                    }
-                }
-            }
-            Text { text: Media.duration; color: Theme.muted; font-size: 11px; vertical-alignment: center; }
-        }
+        if Media.available && Media.shows-progress && Media.duration != "": TrackBar { }
     }
     if Media.available && Media.controllable: VerticalLayout {
         alignment: center;
-        HorizontalLayout {
-            spacing: 4px;
-            VerticalLayout { alignment: center; IconButton { icon: Icons.previous; label: @tr("Previous track"); clicked => { Media.previous(); } } }
-            IconButton {
-                icon: Media.playing ? Icons.pause : Icons.play;
-                label: Media.playing ? @tr("Pause") : @tr("Play");
-                prominent: true;
-                clicked => { Media.toggle(); }
-            }
-            VerticalLayout { alignment: center; IconButton { icon: Icons.next; label: @tr("Next track"); clicked => { Media.next(); } } }
-        }
+        PlayButtons { }
     }
 }
 

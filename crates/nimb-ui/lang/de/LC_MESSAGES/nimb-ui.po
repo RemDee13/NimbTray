@@ -1,0 +1,1930 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "About"
+msgstr "Über"
+
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Battery"
+msgstr "Batterie"
+
+msgid "Brightness"
+msgstr "Helligkeit"
+
+msgid "Current track and playback buttons"
+msgstr "Aktueller Titel und Wiedergabetasten"
+
+msgid "Day glass"
+msgstr "Helles Glas"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "Freie Software unter der GNU GPL, Version 3 oder neuer."
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "Hidden"
+msgstr "Verborgen"
+
+msgid "Ink"
+msgstr "Tinte"
+
+msgid "Interface built with Slint."
+msgstr "Oberfläche mit Slint erstellt."
+
+msgid "Island"
+msgstr "Insel"
+
+msgid "Language"
+msgstr "Sprache"
+
+msgid "Memory"
+msgstr "Speicher"
+
+msgid "Music"
+msgstr "Musik"
+
+msgid "Next track"
+msgstr "Nächster Titel"
+
+msgid "Night glass"
+msgstr "Dunkles Glas"
+
+msgid "NimbTray settings"
+msgstr "NimbTray-Einstellungen"
+
+msgid "Nothing playing"
+msgstr "Keine Wiedergabe"
+
+msgid "On click"
+msgstr "Beim Klicken"
+
+msgid "On hover"
+msgstr "Beim Zeigen"
+
+msgid "Open the panel"
+msgstr "Panel öffnen"
+
+msgid "Panel style"
+msgstr "Panel-Stil"
+
+msgid "Paper"
+msgstr "Papier"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Wiedergeben"
+
+msgid "Previous track"
+msgstr "Vorheriger Titel"
+
+msgid "Processor"
+msgstr "Prozessor"
+
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "Prozessor, Speicher, Festplatte, Netzwerk, Temperaturen"
+
+msgid "Quit NimbTray"
+msgstr "NimbTray beenden"
+
+msgid "Same as system"
+msgstr "Wie im System"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "System"
+msgstr "System"
+
+msgid "Theme"
+msgstr "Thema"
+
+msgid "Version {}"
+msgstr "Version {}"
+
+msgid "Volume"
+msgstr "Lautstärke"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "Lautstärke, Helligkeit und Batterieladung"
+
+msgid "Wide"
+msgstr "Breit"
+
+msgid "All modules are off"
+msgstr "Alle Module sind aus"
+
+msgid "Not available on this system"
+msgstr "Auf diesem System nicht verfügbar"
+
+msgid "Image, {} × {}"
+msgstr "Bild, {} × {}"
+
+msgid "Put on the shelf"
+msgstr "Auf die Ablage legen"
+
+msgid "Unpin"
+msgstr "Lösen"
+
+msgid "Pin"
+msgstr "Anheften"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "now"
+msgstr "jetzt"
+
+msgid "{} min"
+msgstr "{} min"
+
+msgid "{} h"
+msgstr "{} h"
+
+msgid "{} d"
+msgstr "{} d"
+
+msgid "Search what you copied"
+msgstr "Kopiertes durchsuchen"
+
+msgid "Clear the search"
+msgstr "Suche löschen"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "Das System erlaubt nicht, die Zwischenablage zu lesen"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "Nothing copied yet"
+msgstr "Noch nichts kopiert"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "Alles, was du ab jetzt kopierst, erscheint hier. Klicke auf einen Eintrag, um ihn erneut zu kopieren."
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+msgid "Take off the shelf"
+msgstr "Von der Ablage nehmen"
+
+msgid "Drop to keep it here"
+msgstr "Loslassen, um es hier abzulegen"
+
+msgid "The shelf is empty"
+msgstr "Die Ablage ist leer"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "Ziehe Dateien, Links oder Text an den oberen Bildschirmrand. Dateien bleiben in ihrem Ordner."
+
+msgid "Click to open, or drag to another window"
+msgstr "Zum Öffnen klicken oder in ein anderes Fenster ziehen"
+
+msgid "Clear the shelf"
+msgstr "Ablage leeren"
+
+msgid "New note"
+msgstr "Neue Notiz"
+
+msgid "No notes yet"
+msgstr "Noch keine Notizen"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "Notizen werden beim Tippen gesichert, nur auf diesem Computer."
+
+msgid "Name of the note"
+msgstr "Name der Notiz"
+
+msgid "Delete the note"
+msgstr "Notiz löschen"
+
+msgid "Keep"
+msgstr "Behalten"
+
+msgid "Text of the note"
+msgstr "Text der Notiz"
+
+msgid "Home"
+msgstr "Start"
+
+msgid "Clipboard"
+msgstr "Zwischenablage"
+
+msgid "Shelf"
+msgstr "Ablage"
+
+msgid "Notes"
+msgstr "Notizen"
+
+msgid "Clipboard history"
+msgstr "Verlauf der Zwischenablage"
+
+msgid "Files, links and texts to pick up later"
+msgstr "Dateien, Links und Texte für später"
+
+msgid "Short texts, saved as you type"
+msgstr "Kurze Texte, beim Tippen gesichert"
+
+msgid "Privacy"
+msgstr "Datenschutz"
+
+msgid "Forget entries after"
+msgstr "Einträge vergessen nach"
+
+msgid "7 days"
+msgstr "7 Tage"
+
+msgid "30 days"
+msgstr "30 Tage"
+
+msgid "Clear the history"
+msgstr "Verlauf löschen"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "Dadurch werden alle Einträge gelöscht, auch angeheftete. Das kann nicht widerrufen werden."
+
+msgid "Allow"
+msgstr "Erlauben"
+
+msgid "Allowed"
+msgstr "Erlaubt"
+
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "Klicke auf den Button und wähle neben NimbTray „Erlauben“."
+
+msgid "Reading the clipboard"
+msgstr "Zwischenablage lesen"
+
+msgid "AI limits"
+msgstr "KI-Limits"
+
+msgid "used"
+msgstr "verbraucht"
+
+msgid "left"
+msgstr "übrig"
+
+msgid "Week"
+msgstr "Woche"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+msgid "{} d {} h"
+msgstr "{} d {} h"
+
+msgid "{} ago"
+msgstr "vor {}"
+
+msgid "Resets in {}"
+msgstr "Reset in {}"
+
+msgid "Used up"
+msgstr "Aufgebraucht"
+
+msgid "Runs out in {}"
+msgstr "Leer in {}"
+
+msgid "Set up"
+msgstr "Einrichten"
+
+msgid "Copy the command"
+msgstr "Befehl kopieren"
+
+msgid "Try again"
+msgstr "Wiederholen"
+
+msgid "Reading…"
+msgstr "Liest …"
+
+msgid "Every service is off"
+msgstr "Alle Dienste sind aus"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Gauges"
+msgstr "Anzeigen"
+
+msgid "Divisions"
+msgstr "Segmente"
+
+msgid "Line"
+msgstr "Linie"
+
+msgid "Circles"
+msgstr "Kreise"
+
+msgid "Runs out in\n{}"
+msgstr "Reicht noch\n{}"
+
+msgid "Numbers show"
+msgstr "Zahlen zeigen"
+
+msgid "What is left"
+msgstr "Was übrig ist"
+
+msgid "What is used"
+msgstr "Was verbraucht ist"
+
+msgid "No {}"
+msgstr "Kein {}"
+
+msgid "Sign in to {}"
+msgstr "Bei {} anmelden"
+
+msgid "Update {}"
+msgstr "{} aktualisieren"
+
+msgid "No answer"
+msgstr "Keine Antwort"
+
+msgid "Path, if it is not found"
+msgstr "Pfad, falls nicht gefunden"
+
+msgid "Usage"
+msgstr "Verbrauch"
+
+msgid "at API prices"
+msgstr "zu API-Preisen"
+
+msgid "No work yet"
+msgstr "Noch keine Arbeit"
+
+msgid "{} tokens"
+msgstr "{} Token"
+
+msgid "{}K"
+msgstr "{} Tsd."
+
+msgid "{}M"
+msgstr "{} Mio."
+
+msgid "{}B"
+msgstr "{} Mrd."
+
+msgid "{0} {1}"
+msgstr "{1}. {0}"
+
+msgid "Now"
+msgstr "Jetzt"
+
+msgid "Last"
+msgstr "Zuletzt"
+
+msgid "By hour"
+msgstr "Nach Stunde"
+
+msgid "By day"
+msgstr "Nach Tag"
+
+msgid "in 13 weeks"
+msgstr "in 13 Wochen"
+
+msgid "busiest day"
+msgstr "aktivster Tag"
+
+msgid "Activity"
+msgstr "Aktivität"
+
+msgid "Counting…"
+msgstr "Wird gezählt …"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Models"
+msgstr "Modelle"
+
+msgid "Projects"
+msgstr "Projekte"
+
+msgid "Jan"
+msgstr "Jan."
+
+msgid "Feb"
+msgstr "Feb."
+
+msgid "Mar"
+msgstr "März"
+
+msgid "Apr"
+msgstr "Apr."
+
+msgid "May"
+msgstr "Mai"
+
+msgid "Jun"
+msgstr "Juni"
+
+msgid "Jul"
+msgstr "Juli"
+
+msgid "Aug"
+msgstr "Aug."
+
+msgid "Sep"
+msgstr "Sept."
+
+msgid "Oct"
+msgstr "Okt."
+
+msgid "Nov"
+msgstr "Nov."
+
+msgid "Dec"
+msgstr "Dez."
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "aktiver Tag"
+msgstr[1] "aktive Tage"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "Tag in Folge"
+msgstr[1] "Tage in Folge"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "Aus den Protokollen von Claude Code und Codex"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Programs"
+msgstr "Apps"
+
+msgid "in {}"
+msgstr "in {}"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0} Token, {1} % aus dem Cache"
+
+msgid "Keep awake"
+msgstr "Wach bleiben"
+
+msgid "Battery below {}%"
+msgstr "Batterie unter {} %"
+
+msgid "Sleeps with the lid closed"
+msgstr "Ruht bei zugeklapptem Deckel"
+
+msgid "Awake with the lid closed"
+msgstr "Wach bei zugeklapptem Deckel"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "Hält diesen Computer auch bei zugeklapptem Deckel wach."
+
+msgid "Display may turn off"
+msgstr "Display darf ausgehen"
+
+msgid "Stop on low battery"
+msgstr "Bei wenig Batterie beenden"
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "Until…"
+msgstr "Bis …"
+
+msgid "until {}"
+msgstr "bis {}"
+
+msgid "Disk"
+msgstr "Festplatte"
+
+msgid "Network"
+msgstr "Netzwerk"
+
+msgid "Graphics"
+msgstr "Grafik"
+
+msgid "download"
+msgstr "Empfang"
+
+msgid "upload"
+msgstr "Senden"
+
+msgid "normal pressure"
+msgstr "normaler Druck"
+
+msgid "raised pressure"
+msgstr "erhöhter Druck"
+
+msgid "high pressure"
+msgstr "hoher Druck"
+
+msgid "{0} of {1} GB"
+msgstr "{0} von {1} GB"
+
+msgid "{} used"
+msgstr "{} belegt"
+
+msgid "{} free"
+msgstr "{} frei"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "{} TB"
+msgstr "{} TB"
+
+msgid "{} KB/s"
+msgstr "{} KB/s"
+
+msgid "{} MB/s"
+msgstr "{} MB/s"
+
+msgid "{} GB/s"
+msgstr "{} GB/s"
+
+msgid "On the left"
+msgstr "Links"
+
+msgid "On the right"
+msgstr "Rechts"
+
+msgid "Nothing"
+msgstr "Nichts"
+
+msgid "Time"
+msgstr "Uhrzeit"
+
+msgid "Only in the Island style"
+msgstr "Nur im Stil „Insel“"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}K"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}M"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}G"
+
+msgid "AI tasks"
+msgstr "KI-Aufgaben"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Tokens"
+msgstr "Token"
+
+msgid "Timer"
+msgstr "Timer"
+
+msgid "Place"
+msgstr "Ort"
+
+msgid "Left"
+msgstr "Links"
+
+msgid "Centre"
+msgstr "Mitte"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Free"
+msgstr "Frei"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "Kapsel 2 Sekunden halten, dann ziehen"
+
+msgid "Time is up"
+msgstr "Die Zeit ist um"
+
+msgid "Start"
+msgstr "Starten"
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "+{} min"
+msgstr "+{} min"
+
+msgid "Sound at the end"
+msgstr "Ton am Ende"
+
+msgid "Volume and brightness keys"
+msgstr "Tasten für Lautstärke und Helligkeit"
+
+msgid "Open NimbTray"
+msgstr "NimbTray öffnen"
+
+msgid "Icon in the menu bar"
+msgstr "Symbol in der Menüleiste"
+
+msgid "Icon in the notification area"
+msgstr "Symbol im Infobereich"
+
+msgid "Pomodoro"
+msgstr "Pomodoro"
+
+msgid "Stopwatch"
+msgstr "Stoppuhr"
+
+msgid "Focus {}/{}"
+msgstr "Fokus {}/{}"
+
+msgid "Break"
+msgstr "Pause"
+
+msgid "Long break"
+msgstr "Lange Pause"
+
+msgid "Focus sessions"
+msgstr "Fokusrunden"
+
+msgid "min"
+msgstr "min"
+
+msgid "Focus"
+msgstr "Fokus"
+
+msgid "{} is done"
+msgstr "{} ist fertig"
+
+msgid "{} limit is almost used"
+msgstr "{}-Limit fast aufgebraucht"
+
+msgid "{} limit is used up"
+msgstr "{}-Limit aufgebraucht"
+
+msgid "{} limit is full again"
+msgstr "{}-Limit wieder voll"
+
+msgid "Keep awake is off"
+msgstr "„Wach bleiben“ ist aus"
+
+msgid "Battery is low"
+msgstr "Batterie fast leer"
+
+msgid "Battery is full"
+msgstr "Batterie ist voll"
+
+msgid "Notifications"
+msgstr "Mitteilungen"
+
+msgid "{} left"
+msgstr "Noch {}"
+
+msgid "This is how they look"
+msgstr "So sehen sie aus"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Full"
+msgstr "Vollständig"
+
+msgid "Under the island"
+msgstr "Unter der Insel"
+
+msgid "Middle of the screen"
+msgstr "Bildschirmmitte"
+
+msgid "Animation"
+msgstr "Animation"
+
+msgid "From the island"
+msgstr "Aus der Insel"
+
+msgid "Drop"
+msgstr "Fallen"
+
+msgid "Fade"
+msgstr "Einblenden"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Stays"
+msgstr "Bleibt"
+
+msgid "Until pressed"
+msgstr "Bis zum Klick"
+
+msgid "Sound"
+msgstr "Ton"
+
+msgid "AI is done"
+msgstr "KI ist fertig"
+
+msgid "AI limit almost used"
+msgstr "KI-Limit fast aufgebraucht"
+
+msgid "AI limit full again"
+msgstr "KI-Limit wieder voll"
+
+msgid "Hide the display of the system"
+msgstr "Systemanzeige ausblenden"
+
+msgid "Buy me a coffee"
+msgstr "Spendier mir einen Kaffee"
+
+msgid "New in {}"
+msgstr "Neu in {}"
+
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+msgid "Update automatically"
+msgstr "Automatisch aktualisieren"
+
+msgid "Start with the system"
+msgstr "Beim Systemstart öffnen"
+
+msgid "New version {}"
+msgstr "Neue Version {}"
+
+msgid "Checking…"
+msgstr "Wird gesucht …"
+
+msgid "Installing {}…"
+msgstr "{} wird installiert …"
+
+msgid "No answer from GitHub"
+msgstr "Keine Antwort von GitHub"
+
+msgid "The update is not genuine"
+msgstr "Das Update ist nicht echt"
+
+msgid "Could not be installed"
+msgstr "Installation fehlgeschlagen"
+
+msgid "NimbTray {} is the newest version"
+msgstr "NimbTray {} ist die neueste Version"
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Open page"
+msgstr "Seite öffnen"
+
+msgid "Check now"
+msgstr "Jetzt suchen"
+
+msgid "Update to {}"
+msgstr "Auf {} aktualisieren"
+
+msgid "Volume and brightness"
+msgstr "Lautstärke und Helligkeit"
+
+msgid "Hide the macOS display"
+msgstr "macOS-Anzeige ausblenden"
+
+msgid "Radial menu"
+msgstr "Radialmenü"
+
+msgid "Tap with four fingers"
+msgstr "Mit vier Fingern tippen"
+
+msgid "Keyboard shortcut"
+msgstr "Tastaturkurzbefehl"
+
+msgid "Taken by another app"
+msgstr "Von anderer App belegt"
+
+msgid "Press the keys"
+msgstr "Tasten drücken"
+
+msgid "Set"
+msgstr "Festlegen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "App or file"
+msgstr "App oder Datei"
+
+msgid "Web page"
+msgstr "Webseite"
+
+msgid "Shortcut"
+msgstr "Tasten"
+
+msgid "Path"
+msgstr "Pfad"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Type into other apps"
+msgstr "In andere Apps schreiben"
+
+msgid "Quick text"
+msgstr "Textbaustein"
+
+msgid "Quick texts"
+msgstr "Textbausteine"
+
+msgid "New text"
+msgstr "Neuer Text"
+
+msgid "No texts yet"
+msgstr "Noch keine Texte"
+
+msgid "Add a text"
+msgstr "Text hinzufügen"
+
+msgid "Edit…"
+msgstr "Bearbeiten …"
+
+msgid "Emoji"
+msgstr "Emoji"
+
+msgid "Panel"
+msgstr "Panel"
+
+msgid "Quit"
+msgstr "Beenden"
+
+msgid "Sound output"
+msgstr "Tonausgabe"
+
+msgid "days"
+msgstr "Tage"
+
+msgid "s"
+msgstr "s"
+
+msgid "Tell when it is over"
+msgstr "Am Ende Bescheid geben"
+
+msgid "Notifications are off"
+msgstr "Mitteilungen sind aus"
+
+msgid "own"
+msgstr "eigen"
+
+msgid "At the end"
+msgstr "Am Ende"
+
+msgid "Notification"
+msgstr "Mitteilung"
+
+msgid "Services"
+msgstr "Dienste"
+
+msgid "Tell about"
+msgstr "Benachrichtigen über"
+
+msgid "Show on the capsule"
+msgstr "Auf der Kapsel zeigen"
+
+msgid "Sound and brightness"
+msgstr "Ton und Helligkeit"
+
+msgid "Page in the panel"
+msgstr "Seite im Panel"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Entries: {}"
+msgstr "Einträge: {}"
+
+msgid "Pinned entries stay"
+msgstr "Angeheftete Einträge bleiben"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "Nur auf diesem Computer gespeichert, unverschlüsselt"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "Als privat markierte Kopien, etwa Passwörter, werden nie behalten"
+
+msgctxt "state"
+msgid "Off"
+msgstr "Aus"
+
+msgid "Turn on"
+msgstr "Einschalten"
+
+msgid "Until {}"
+msgstr "Bis {}"
+
+msgid "Until you turn it off"
+msgstr "Bis du es ausschaltest"
+
+msgid "Turn off"
+msgstr "Ausschalten"
+
+msgid "For a time of your own"
+msgstr "Für eigene Dauer"
+
+msgid "Until a time of day"
+msgstr "Bis zu einer Uhrzeit"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "Limit fast leer"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "Limit wieder voll"
+
+msgid "Keep awake is over"
+msgstr "„Wach bleiben“ ist vorbei"
+
+msgid "Example"
+msgstr "Beispiel"
+
+msgid "Silence"
+msgstr "Ton aus"
+
+msgid "Go on"
+msgstr "Weiter"
+
+msgid "Next one"
+msgstr "Nächste"
+
+msgid "No reading yet"
+msgstr "Noch keine Daten"
+
+msgid "Updated just now"
+msgstr "Gerade aktualisiert"
+
+msgid "Updated {}"
+msgstr "Aktualisiert {}"
+
+msgid "Mute"
+msgstr "Stumm"
+
+msgid "Add a button"
+msgstr "Button hinzufügen"
+
+msgid "What is new"
+msgstr "Neuigkeiten"
+
+msgid "buttons: {}"
+msgstr "Buttons: {}"
+
+msgid "Until {}, {} left"
+msgstr "Bis {}, noch {}"
+
+msgid "Paused: battery below {}%"
+msgstr "Pausiert: Batterie unter {} %"
+
+msgid "Shown in one line"
+msgstr "In einer Zeile angezeigt"
+
+msgid "Shown"
+msgstr "Angezeigt"
+
+msgid "Paused at {}"
+msgstr "Pausiert bei {}"
+
+msgid "Paste the command into a terminal"
+msgstr "Befehl in ein Terminal einsetzen"
+
+msgid "{}, resets in {}"
+msgstr "{}, Reset in {}"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Muted"
+msgstr "Stumm"
+
+msgid "Capsule"
+msgstr "Kapsel"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "{} and {}"
+msgstr "{} und {}"
+
+msgid "Needs a permission"
+msgstr "Braucht eine Berechtigung"
+
+msgid "4 fingers"
+msgstr "4 Finger"
+
+msgid "Nothing opens it"
+msgstr "Kein Auslöser gewählt"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Updates"
+msgstr "Updates"
+
+msgid "Shortcuts"
+msgstr "Tastenkürzel"
+
+msgid "Work in every application"
+msgstr "Gelten in jeder App"
+
+msgid "Accessibility"
+msgstr "Bedienungshilfen"
+
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "Mitteilungen, Tasten für Lautstärke und Helligkeit, vier Finger, Emoji, Textbausteine"
+
+msgid "off"
+msgstr "aus"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Buttons"
+msgstr "Buttons"
+
+msgid "Program"
+msgstr "App"
+
+msgid "How to open it"
+msgstr "Wie es geöffnet wird"
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "Rest"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "Verbrauch"
+
+msgid "While AI works"
+msgstr "Während die KI arbeitet"
+
+msgid "While a second display is connected"
+msgstr "Solange ein zweites Display verbunden ist"
+
+msgid "While {} is open"
+msgstr "Solange {} geöffnet ist"
+
+msgid "Turn on for"
+msgstr "Einschalten für"
+
+msgid "Turn on by itself"
+msgstr "Von selbst einschalten"
+
+msgid "While these apps are open"
+msgstr "Solange diese Apps offen sind"
+
+msgid "Remove {}"
+msgstr "{} entfernen"
+
+msgid "Tell and show"
+msgstr "Melden und anzeigen"
+
+msgid "Sign on the capsule"
+msgstr "Symbol auf der Kapsel"
+
+msgid "Line in the panel"
+msgstr "Zeile im Panel"
+
+msgid "Keep awake is on"
+msgstr "„Wach bleiben“ ist an"
+
+msgid "Timer is running"
+msgstr "Timer läuft"
+
+msgid "Timer is paused"
+msgstr "Timer pausiert"
+
+msgid "This microphone cannot be turned off"
+msgstr "Dieses Mikrofon lässt sich nicht ausschalten"
+
+msgid "Microphone is on"
+msgstr "Mikrofon ist an"
+
+msgid "Microphone is off"
+msgstr "Mikrofon ist aus"
+
+msgid "No microphone found"
+msgstr "Kein Mikrofon gefunden"
+
+msgid "Battery, processor, memory"
+msgstr "Batterie, Prozessor, Speicher"
+
+msgid "Opening"
+msgstr "Öffnen"
+
+msgid "Pause before it opens"
+msgstr "Verzögerung vor dem Öffnen"
+
+msgid "With the pointer"
+msgstr "Beim Zeiger"
+
+msgid "Main"
+msgstr "Hauptdisplay"
+
+msgid "Page"
+msgstr "Seite"
+
+msgid "The last one"
+msgstr "Die letzte"
+
+msgid "Close when the pointer leaves"
+msgstr "Schließen, wenn der Zeiger weggeht"
+
+msgid "Home page, in this order"
+msgstr "Startseite, in dieser Reihenfolge"
+
+msgid "The home page is empty"
+msgstr "Die Startseite ist leer"
+
+msgid "Keep awake: on and off"
+msgstr "Wach bleiben: an/aus"
+
+msgid "Timer: start and pause"
+msgstr "Timer: Start/Pause"
+
+msgid "Microphone: on and off"
+msgstr "Mikrofon: an/aus"
+
+msgid "Computer"
+msgstr "Computer"
+
+msgid "Work"
+msgstr "Arbeit"
+
+msgid "Quick buttons, minutes"
+msgstr "Schnellwahl, Minuten"
+
+msgid "Start the next part by itself"
+msgstr "Nächsten Teil selbst starten"
+
+msgid "Stays until it is pressed"
+msgstr "Bleibt bis zum Klick"
+
+msgid "Show and use"
+msgstr "Anzeige und Tasten"
+
+msgid "Found by itself"
+msgstr "Von selbst gefunden"
+
+msgid "Choose"
+msgstr "Wählen"
+
+msgid "Refresh every"
+msgstr "Aktualisieren alle"
+
+msgid "While the panel is open"
+msgstr "Solange das Panel offen ist"
+
+msgid "When less is left than"
+msgstr "Wenn weniger übrig ist als"
+
+msgid "Take off after"
+msgstr "Entfernen nach"
+
+msgid "After dragging out"
+msgstr "Nach dem Herausziehen"
+
+msgid "Leave"
+msgstr "Behalten"
+
+msgid "Take off"
+msgstr "Entfernen"
+
+msgid "Items: {}"
+msgstr "Objekte: {}"
+
+msgid "Files stay in their folders."
+msgstr "Dateien bleiben in ihren Ordnern."
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Behaviour"
+msgstr "Verhalten"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "Panel öffnen, wenn ich eine Datei hinziehe"
+
+msgid "Ask before clearing"
+msgstr "Vor dem Leeren fragen"
+
+msgid "Size of the text"
+msgstr "Textgröße"
+
+msgid "Usual"
+msgstr "Normal"
+
+msgid "Large"
+msgstr "Groß"
+
+msgid "Begin with"
+msgstr "Beginnen mit"
+
+msgid "List"
+msgstr "Liste"
+
+msgid "Last note"
+msgstr "Letzte Notiz"
+
+msgid "Files"
+msgstr "Dateien"
+
+msgid "All notes in one file"
+msgstr "Alle Notizen in eine Datei"
+
+msgid "Notes: {}"
+msgstr "Notizen: {}"
+
+msgid "Save"
+msgstr "Sichern"
+
+msgid "Folder of the notes"
+msgstr "Ordner der Notizen"
+
+msgid "Entries at most"
+msgstr "Höchstzahl an Einträgen"
+
+msgid "Pictures"
+msgstr "Bilder"
+
+msgid "Never keep copies from"
+msgstr "Nie Kopien behalten aus"
+
+msgid "Add an app"
+msgstr "App hinzufügen"
+
+msgid "Use"
+msgstr "Benutzung"
+
+msgid "A press on an entry"
+msgstr "Klick auf einen Eintrag"
+
+msgid "Copies"
+msgstr "Kopiert"
+
+msgid "Pastes"
+msgstr "Setzt ein"
+
+msgid "Choose a note"
+msgstr "Notiz wählen"
+
+msgid "Storage"
+msgstr "Speicherung"
+
+msgid "Step of the volume"
+msgstr "Schritt der Lautstärke"
+
+msgid "Fine"
+msgstr "Fein"
+
+msgid "In the panel"
+msgstr "Im Panel"
+
+msgid "Microphone"
+msgstr "Mikrofon"
+
+msgid "Choice of the sound output"
+msgstr "Wahl der Tonausgabe"
+
+msgid "Cover"
+msgstr "Cover"
+
+msgid "Progress of the track"
+msgstr "Fortschritt des Titels"
+
+msgid "Hide after a pause of"
+msgstr "Ausblenden nach Pause von"
+
+msgid "Never show music from"
+msgstr "Nie Musik anzeigen aus"
+
+msgid "Never show"
+msgstr "Nie zeigen"
+
+msgid "Temperatures"
+msgstr "Temperaturen"
+
+msgid "Degrees"
+msgstr "Grad"
+
+msgid "Read every"
+msgstr "Messen alle"
+
+msgid "Warn"
+msgstr "Warnen"
+
+msgid "Less room on the disk than"
+msgstr "Weniger freier Platz als"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Processor hotter than"
+msgstr "Prozessor heißer als"
+
+msgid "Memory is running out"
+msgstr "Speicher wird knapp"
+
+msgid "Processor is hot"
+msgstr "Prozessor ist heiß"
+
+msgid "Disk is almost full"
+msgstr "Festplatte fast voll"
+
+msgid "Turn the microphone on"
+msgstr "Mikrofon einschalten"
+
+msgid "Turn the microphone off"
+msgstr "Mikrofon ausschalten"
+
+msgid "No readings to show"
+msgstr "Keine Messwerte"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "Nimmt die Berechtigung zurück, bei zugeklapptem Deckel wach zu bleiben."
+
+msgid "Charger connected"
+msgstr "Netzteil angeschlossen"
+
+msgid "Battery is charged"
+msgstr "Batterie ist geladen"
+
+msgid "Only if it worked longer than"
+msgstr "Nur wenn es länger lief als"
+
+msgid "Do not disturb"
+msgstr "Nicht stören"
+
+msgid "In full screen apps"
+msgstr "In Vollbild-Apps"
+
+msgid "At certain hours"
+msgstr "Zu bestimmten Zeiten"
+
+msgid "From"
+msgstr "Von"
+
+msgid "Until"
+msgstr "Bis"
+
+msgid "Save to a file"
+msgstr "In Datei sichern"
+
+msgid "Saved"
+msgstr "Gesichert"
+
+msgid "Could not be saved"
+msgstr "Sichern fehlgeschlagen"
+
+msgid "Load from a file"
+msgstr "Aus Datei laden"
+
+msgid "Loaded"
+msgstr "Geladen"
+
+msgid "These are not the settings of NimbTray"
+msgstr "Das sind keine NimbTray-Einstellungen"
+
+msgid "As after the installation"
+msgstr "Wie nach der Installation"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "Verlauf, Notizen und Ablage bleiben"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "Alle Einstellungen werden wieder wie am Anfang."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Change with the system"
+msgstr "Mit dem System wechseln"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "Tagsüber „{}“, abends „{}“"
+
+msgid "Accent colour"
+msgstr "Akzentfarbe"
+
+msgid "Size and motion"
+msgstr "Größe und Bewegung"
+
+msgid "Panel size"
+msgstr "Größe des Panels"
+
+msgid "Glass transparency"
+msgstr "Transparenz des Glases"
+
+msgid "Animations"
+msgstr "Animationen"
+
+msgid "Fast"
+msgstr "Schnell"
+
+msgid "Without"
+msgstr "Ohne"
+
+msgid "At rest"
+msgstr "In Ruhe"
+
+msgid "Hide while nothing goes on"
+msgstr "Ausblenden, wenn nichts passiert"
+
+msgid "What goes on, the most important first"
+msgstr "Was gerade läuft, Wichtigstes zuerst"
+
+msgid "Place on the screen"
+msgstr "Ort auf dem Bildschirm"
+
+msgid "Hide in full screen apps"
+msgstr "In Vollbild-Apps ausblenden"
+
+msgid "Two commands without a password"
+msgstr "Zwei Befehle ohne Passwort"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Keep awake is paused"
+msgstr "„Wach bleiben“ pausiert"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Recent"
+msgstr "Zuletzt"
+
+msgid "Smileys"
+msgstr "Smileys"
+
+msgid "People"
+msgstr "Personen"
+
+msgid "Nature"
+msgstr "Natur"
+
+msgid "Food"
+msgstr "Essen"
+
+msgid "Places"
+msgstr "Orte"
+
+msgid "Activities"
+msgstr "Aktivitäten"
+
+msgid "Things"
+msgstr "Objekte"
+
+msgid "Signs"
+msgstr "Symbole"
+
+msgid "Flags"
+msgstr "Flaggen"
+
+msgid "Skin tone"
+msgstr "Hautton"
+
+msgid "Close after a choice"
+msgstr "Nach der Auswahl schließen"
+
+msgid "Icons"
+msgstr "Symbole"
+
+msgid "Name and text"
+msgstr "Name und Text"
+
+msgid "Name only"
+msgstr "Nur Name"
+
+msgid "Hide"
+msgstr "Ausblenden"
+
+msgid "Like all"
+msgstr "Wie alle"
+
+msgid "Not shown"
+msgstr "Nicht zeigen"
+
+msgid "Only in the list"
+msgstr "Nur in der Liste"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "In der Insel statt der Standardmitteilungen zeigen"
+
+msgid "Without it the standard ones stay"
+msgstr "Ohne sie bleiben die Standardmitteilungen"
+
+msgid "Look"
+msgstr "Aussehen"
+
+msgid "One line"
+msgstr "Eine Zeile"
+
+msgid "Only the sign"
+msgstr "Nur das Symbol"
+
+msgid "Lines of text"
+msgstr "Textzeilen"
+
+msgid "As in macOS"
+msgstr "Wie in macOS"
+
+msgid "Own"
+msgstr "Eigene"
+
+msgid "No sound"
+msgstr "Kein Ton"
+
+msgid "Listen"
+msgstr "Anhören"
+
+msgid "Sound of the notifications"
+msgstr "Mitteilungston"
+
+msgid "Own file"
+msgstr "Eigene Datei"
+
+msgid "Choose another"
+msgstr "Andere wählen"
+
+msgid "Choose a picture"
+msgstr "Bild wählen"
+
+msgid "Usual icon"
+msgstr "Normales Symbol"
+
+msgid "To the menu"
+msgstr "Zum Menü"
+
+msgid "Into “{}”"
+msgstr "In „{}“"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Put back"
+msgstr "Zurücklegen"
+
+msgid "No buttons yet"
+msgstr "Noch keine Buttons"
+
+msgid "No button chosen"
+msgstr "Kein Button gewählt"
+
+msgid "Change the icon"
+msgstr "Symbol ändern"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "Music folder"
+msgstr "Musik"
+
+msgid "Play and pause"
+msgstr "Wiedergabe/Pause"
+
+msgid "Quieter"
+msgstr "Leiser"
+
+msgid "Louder"
+msgstr "Lauter"
+
+msgid "Nothing is playing"
+msgstr "Keine Wiedergabe"
+
+msgid "Mine"
+msgstr "Eigene"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Get"
+msgstr "Holen"
+
+msgid "Emoji and GIFs"
+msgstr "Emoji und GIFs"
+
+msgid "Search via {}"
+msgstr "Suchen über {}"
+
+msgid "Without adult content"
+msgstr "Ohne Inhalte für Erwachsene"
+
+msgid "Stickers"
+msgstr "Sticker"
+
+msgid "Open the folder"
+msgstr "Ordner öffnen"
+
+msgid "New set"
+msgstr "Neues Set"
+
+msgid "Show the file"
+msgstr "Datei zeigen"
+
+msgid "Paste the key"
+msgstr "Schlüssel einsetzen"
+
+msgid "Giphy stickers"
+msgstr "Giphy-Sticker"
+
+msgid "No stickers yet"
+msgstr "Noch keine Sticker"
+
+msgid "Search for GIFs"
+msgstr "GIFs suchen"
+
+msgid "Search for pictures"
+msgstr "Bilder suchen"
+
+msgid "via {}"
+msgstr "über {}"
+
+msgid "A key from {} is needed"
+msgstr "Schlüssel von {} nötig"
+
+msgid "Get a key"
+msgstr "Schlüssel holen"
+
+msgid "{} does not accept the key"
+msgstr "{} lehnt den Schlüssel ab"
+
+msgid "Change"
+msgstr "Ändern"
+
+msgid "No connection"
+msgstr "Keine Verbindung"
+
+msgid "Limit of {}"
+msgstr "Limit von {}"
+
+msgid "again within an hour"
+msgstr "in einer Stunde erneut"
+
+msgid "Photos: {}"
+msgstr "Fotos: {}"
+
+msgid "To “{}”"
+msgstr "In „{}“"
+
+msgid "Change the colour"
+msgstr "Farbe ändern"
+
+msgid "Colour wheel"
+msgstr "Farbkreis"
+
+msgid "Colour"
+msgstr "Farbe"
+
+msgid "Usual colour"
+msgstr "Normale Farbe"
+
+msgid "List in the island"
+msgstr "Liste in der Insel"
+
+msgid "Until cleared"
+msgstr "Bis ich sie lösche"
+
+msgid "h"
+msgstr "h"
+
+msgid "Number of new ones in the island"
+msgstr "Anzahl neuer in der Insel"
+
+msgid "AI, limits, timer, battery"
+msgstr "KI, Limits, Timer, Batterie"
+
+msgid "The others appear with their first notification"
+msgstr "Die anderen erscheinen mit ihrer ersten Mitteilung"
+
+msgid "Notifications of NimbTray"
+msgstr "Mitteilungen von NimbTray"
+
+msgid "In the island"
+msgstr "In der Insel"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Also while the others are quiet"
+msgstr "Auch bei „Nicht stören“"
+
+msgid "Remove from the list"
+msgstr "Aus der Liste entfernen"
+
+msgid "Under the pointer"
+msgstr "Beim Zeigen"
+
+msgid "Only when the panel opens on click"
+msgstr "Nur wenn sich das Panel per Klick öffnet"
+
+msgid "AI tasks and limits"
+msgstr "KI-Aufgaben und -Limits"
+
+msgid "Limits of the AI tools above them"
+msgstr "Limitbalken der KI-Tools darüber"
+
+msgid "Seen without scrolling"
+msgstr "Ohne Scrollen sichtbar"
+
+msgid "No new notifications"
+msgstr "Keine neuen Mitteilungen"
+
+msgid "Text"
+msgstr "Text"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "Basso"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "Blow"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "Bottle"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "Frog"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "Funk"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "Glass"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "Hero"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "Morse"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "Ping"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "Pop"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "Purr"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "Sosumi"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "Submarine"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "Tink"
+
+msgid "Keep them"
+msgstr "Aufbewahren"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "So sieht eine Mitteilung aus. Ein längerer Text nimmt so viele Zeilen ein, wie du wählst, den Rest liest du in der App, die sie gesendet hat."
+
+msgid "Notifications and volume"
+msgstr "Mitteilungen und Lautstärke"
+
+msgid "In the notch instead of macOS"
+msgstr "In der Notch statt macOS"
+
+msgid "Added"
+msgstr "Neu"
+
+msgid "Removed"
+msgstr "Entfernt"
+
+msgid "Fixed"
+msgstr "Behoben"
+
+msgid "Displays"
+msgstr "Displays"
+
+msgid "Where the island is"
+msgstr "Wo die Insel ist"
+
+msgid "On all"
+msgstr "Auf allen"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Links"
+msgstr "Links"
+
+msgid "Texts"
+msgstr "Texte"
+
+msgid "Paste"
+msgstr "Einsetzen"
+
+msgid "Put"
+msgstr "Ablegen"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "Link or text"
+msgstr "Link oder Text"
+
+msgid "Nothing is copied"
+msgstr "Nichts kopiert"
+
+msgid "This cannot go on the shelf"
+msgstr "Das passt nicht auf die Ablage"
+
+msgid "A press on a link"
+msgstr "Klick auf einen Link"
+
+msgid "Opens it"
+msgstr "Öffnet ihn"
+
+msgid "Copies it"
+msgstr "Kopiert ihn"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "Ziehe Dateien, Links oder Text an den oberen Bildschirmrand oder drücke {}. Dateien bleiben in ihrem Ordner."
+
+msgid "Buttons under the island"
+msgstr "Tasten unter der Insel"
+
+msgid "Beside the pause"
+msgstr "Neben der Pause"
+
+msgid "Tracks"
+msgstr "Titel"
+
+msgid "Place in the track"
+msgstr "Position im Titel"
+
+msgid "{} seconds forward"
+msgstr "{} Sekunden vor"
+
+msgid "{} seconds back"
+msgstr "{} Sekunden zurück"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray darf die Zwischenablage nicht lesen"
+
+msgid "Disconnecting"
+msgstr "Wird ausgeworfen"
+
+msgid "In use"
+msgstr "Belegt"
+
+msgid "Still connected"
+msgstr "Noch verbunden"
+
+msgid "Eject {}"
+msgstr "{} auswerfen"
+
+msgid "Disks"
+msgstr "Laufwerke"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Disks in the network"
+msgstr "Netzlaufwerke"

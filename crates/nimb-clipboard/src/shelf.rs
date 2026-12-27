@@ -2,6 +2,9 @@
 //!
 //! The shelf keeps references only. It never moves, copies or deletes the user's files. The list
 //! is small, so it is held in memory and saved to `shelf.txt` after every change.
+//!
+//! Only a picture from the clipboard has no file yet. It gets one in a folder of the shelf, and
+//! that file goes with the item.
 
 use crate::{Error, Result, files};
 use nimb_core::link;
@@ -13,7 +16,10 @@ use std::{
 
 const FILE: &str = "shelf.txt";
 const HEADER: &str = "nimbtray-shelf ";
-const VERSION: i64 = 1;
+/// Up to 0.1.2 nothing had a name.
+const VERSION: i64 = 2;
+/// The pictures that came from the clipboard.
+const PICTURES: &str = "shelf";
 const MAX_ITEM_BYTES: u64 = 256 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -38,6 +44,8 @@ impl Item {
 pub struct ShelfEntry {
     pub id: ItemId,
     pub item: Item,
+    /// Given by the user or by the page itself.
+    pub name: Option<String>,
     pub added_at: SystemTime,
 }
 
@@ -56,6 +64,7 @@ impl ShelfEntry {
 
 pub struct Shelf {
     path: PathBuf,
+    pictures: PathBuf,
     entries: Vec<ShelfEntry>,
     /// Only grows while the shelf is open, so a stale id never points to a newer item.
     next_id: u64,
@@ -71,7 +80,8 @@ impl Shelf {
             Err(error) => return Err(error.into()),
         };
         let highest = entries.iter().map(|entry| entry.id.0).max().unwrap_or(0);
-        Ok(Self { path, entries, next_id: highest.saturating_add(1) })
+        let pictures = data_dir.join(PICTURES);
+        Ok(Self { path, pictures, entries, next_id: highest.saturating_add(1) })
     }
 
     /// In the order the user sees.
@@ -102,11 +112,61 @@ impl Shelf {
         }
         let id = ItemId(self.next_id);
         self.change(|entries| {
-            entries.push(ShelfEntry { id, item, added_at: now() });
+            entries.push(ShelfEntry { id, item, name: None, added_at: now() });
             Ok(())
         })?;
         self.next_id = self.next_id.saturating_add(1);
         Ok(id)
+    }
+
+    /// Stores a picture that has no file. `title` becomes the name of the file.
+    pub fn add_picture(&mut self, png: &[u8], title: &str) -> Result<ItemId> {
+        files::create_private_dir(&self.pictures)?;
+        let free = |number: u32| {
+            let count = if number > 1 { format!(" {number}") } else { String::new() };
+            let path = self.pictures.join(format!("{title}{count}.png"));
+            (!path.exists()).then_some(path)
+        };
+        let path = (1..1000).find_map(free).ok_or(Error::InvalidPath)?;
+        files::write_atomic(&path, png)?;
+        self.add(Item::File(path))
+    }
+
+    /// Whether the file belongs to the shelf, and not to the user.
+    pub fn is_own(&self, path: &Path) -> bool {
+        path.parent() == Some(&*self.pictures)
+    }
+
+    /// Deletes the pictures of items that are gone, if they are older than `age`. An application
+    /// that has just got one may still be reading it.
+    pub fn sweep(&self, age: Duration) -> Result<()> {
+        let files = match fs::read_dir(&self.pictures) {
+            Ok(files) => files,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error.into()),
+        };
+        for file in files {
+            let path = file?.path();
+            let used = |entry: &ShelfEntry| matches!(&entry.item, Item::File(own) if *own == path);
+            let written = path.metadata().and_then(|about| about.modified());
+            let old = written.is_ok_and(|at| at.elapsed().is_ok_and(|passed| passed >= age));
+            if old && !self.entries.iter().any(used) {
+                fs::remove_file(path)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Without any text it has the usual name again.
+    pub fn rename(&mut self, id: ItemId, name: &str) -> Result<()> {
+        let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+        self.change(|entries| {
+            let index = position(entries, id)?;
+            if let Some(entry) = entries.get_mut(index) {
+                entry.name = Some(name).filter(|name| !name.is_empty());
+            }
+            Ok(())
+        })
     }
 
     /// Takes the item off the shelf. The file itself stays where it is.
@@ -164,7 +224,8 @@ fn position(entries: &[ShelfEntry], id: ItemId) -> Result<usize> {
     entries.iter().position(|entry| entry.id == id).ok_or(Error::NotFound)
 }
 
-/// One line per item: number, time in milliseconds, kind and value, separated by tabs.
+/// One line per item: number, time in milliseconds, kind, name and value, separated by tabs. A
+/// name has no tabs of its own.
 fn format(entries: &[ShelfEntry]) -> String {
     let mut out = format!("{HEADER}{VERSION}\n");
     for entry in entries {
@@ -174,7 +235,8 @@ fn format(entries: &[ShelfEntry]) -> String {
             Item::Text(text) => ("text", text.into()),
         };
         let time = entry.added_at.duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
-        out.push_str(&format!("{}\t{time}\t{kind}\t{}\n", entry.id.0, escape(&value)));
+        let (name, value) = (entry.name.as_deref().unwrap_or_default(), escape(&value));
+        out.push_str(&format!("{}\t{time}\t{kind}\t{}\t{value}\n", entry.id.0, escape(name)));
     }
     out
 }
@@ -183,17 +245,21 @@ fn parse(text: &str) -> Result<Vec<ShelfEntry>> {
     let mut lines = text.lines();
     let version = lines.next().and_then(|line| line.strip_prefix(HEADER)?.parse::<i64>().ok());
     match version {
-        Some(VERSION) => lines.map(|line| parse_line(line).ok_or(Error::Corrupt)).collect(),
+        Some(version @ 1..=VERSION) => {
+            lines.map(|line| parse_line(line, version > 1).ok_or(Error::Corrupt)).collect()
+        }
         Some(found) if found > VERSION => Err(Error::NewerVersion { found, supported: VERSION }),
         _ => Err(Error::Corrupt),
     }
 }
 
-fn parse_line(line: &str) -> Option<ShelfEntry> {
-    let mut parts = line.splitn(4, '\t');
+fn parse_line(line: &str, named: bool) -> Option<ShelfEntry> {
+    let mut parts = line.splitn(if named { 5 } else { 4 }, '\t');
     let id = ItemId(parts.next()?.parse().ok()?);
     let added_at = UNIX_EPOCH.checked_add(Duration::from_millis(parts.next()?.parse().ok()?))?;
-    let (kind, value) = (parts.next()?, unescape(parts.next()?)?);
+    let kind = parts.next()?;
+    let name = if named { unescape(parts.next()?)? } else { String::new() };
+    let value = unescape(parts.next()?)?;
     let item = match kind {
         "file" => Item::File(value.into()),
         // Earlier versions stored every address as a link.
@@ -201,7 +267,7 @@ fn parse_line(line: &str) -> Option<ShelfEntry> {
         "text" => Item::Text(value),
         _ => return None,
     };
-    Some(ShelfEntry { id, item, added_at })
+    Some(ShelfEntry { id, item, name: Some(name).filter(|name| !name.is_empty()), added_at })
 }
 
 /// Keeps an item on one line.
@@ -291,9 +357,53 @@ mod tests {
         // A file from before this rule.
         let path = dir.path().join(FILE);
         let lines = "1\t0\tlink\tssh://server\n2\t0\tlink\thttps://example.com\n";
-        fs::write(&path, format!("{HEADER}{VERSION}\n{lines}")).unwrap();
+        fs::write(&path, format!("{HEADER}1\n{lines}")).unwrap();
         let shelf = Shelf::open(dir.path()).unwrap();
         assert!(items(&shelf) == [text("ssh://server"), Item::Link("https://example.com".into())]);
+    }
+
+    #[test]
+    fn names_are_kept_and_taken_back() {
+        let dir = TempDir::new();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        let link = shelf.add(Item::Link("https://example.com".into())).unwrap();
+        let note = shelf.add(text("with\ta tab")).unwrap();
+        shelf.rename(link, "  Карта\tи \\ маршрут\n").unwrap();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        let names: Vec<_> = shelf.entries().iter().map(|entry| entry.name.clone()).collect();
+        assert_eq!(names, [Some("Карта и \\ маршрут".to_owned()), None]);
+        assert!(items(&shelf)[1] == text("with\ta tab"));
+        shelf.rename(link, " ").unwrap();
+        assert!(shelf.entries().iter().all(|entry| entry.name.is_none()));
+        shelf.remove(note).unwrap();
+        assert!(matches!(shelf.rename(note, "gone"), Err(Error::NotFound)));
+    }
+
+    #[test]
+    fn a_picture_goes_with_its_item() {
+        let dir = TempDir::new();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        shelf.sweep(Duration::ZERO).unwrap();
+        let first = shelf.add_picture(b"one", "Image").unwrap();
+        shelf.add_picture(b"two", "Image").unwrap();
+        let paths: Vec<_> = items(&shelf)
+            .into_iter()
+            .map(|item| match item {
+                Item::File(path) => path,
+                _ => panic!("a picture is a file"),
+            })
+            .collect();
+        assert!(paths.iter().all(|path| shelf.is_own(path)));
+        assert_eq!(fs::read(&paths[1]).unwrap(), b"two");
+        assert_eq!(paths[1].file_name().unwrap(), "Image 2.png");
+
+        shelf.remove(first).unwrap();
+        shelf.sweep(Duration::from_secs(600)).unwrap();
+        assert!(paths[0].exists(), "somebody may still be reading it");
+        shelf.sweep(Duration::ZERO).unwrap();
+        assert!(!paths[0].exists());
+        assert!(paths[1].exists());
+        assert!(!shelf.is_own(&dir.path().join(FILE)));
     }
 
     #[test]
@@ -349,7 +459,8 @@ mod tests {
         };
         let lines = format!("1\t{}\ttext\told\n2\t{}\ttext\tnew\n", ago(7), ago(6));
         let path = dir.path().join(FILE);
-        fs::write(&path, format!("{HEADER}{VERSION}\n{lines}")).unwrap();
+        // As the first version wrote it, without names.
+        fs::write(&path, format!("{HEADER}1\n{lines}")).unwrap();
         let mut shelf = Shelf::open(dir.path()).unwrap();
         shelf.add(text("future")).unwrap();
         shelf.forget(8 * DAY).unwrap();
@@ -375,15 +486,16 @@ mod tests {
         let dir = TempDir::new();
         let path = dir.path().join(FILE);
         for (contents, newer) in [
-            ("nimbtray-shelf 2\nanything", true),
+            ("nimbtray-shelf 3\nanything", true),
             ("something else", false),
             ("", false),
             ("nimbtray-shelf 1\n1\t0\ttext", false),
             ("nimbtray-shelf 1\n1\t0\ttext\tbad \\escape", false),
+            ("nimbtray-shelf 2\n1\t0\ttext\tno name", false),
         ] {
             fs::write(&path, contents).unwrap();
             match Shelf::open(dir.path()) {
-                Err(Error::NewerVersion { found: 2, .. }) => assert!(newer),
+                Err(Error::NewerVersion { found: 3, .. }) => assert!(newer),
                 Err(Error::Corrupt) => assert!(!newer),
                 _ => panic!("opened a file it should refuse"),
             }
@@ -404,7 +516,8 @@ mod tests {
 
     #[test]
     fn debug_output_shows_no_contents() {
-        let entry = ShelfEntry { id: ItemId(1), item: text("secret"), added_at: UNIX_EPOCH };
+        let entry =
+            ShelfEntry { id: ItemId(1), item: text("secret"), name: None, added_at: UNIX_EPOCH };
         assert!(!format!("{entry:?}").contains("secret"));
     }
 }

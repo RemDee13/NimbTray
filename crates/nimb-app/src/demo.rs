@@ -7,10 +7,10 @@ use nimb_limits::{
     usage::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work},
 };
 use nimb_ui::{
-    Awake, Clip, Clips, Controls, Countdown, CountdownPhase, Island, IslandEvent, IslandRow,
-    ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure, Readouts, Rest,
-    ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System,
-    Usage,
+    Awake, Clip, Clips, Controls, Countdown, CountdownPhase, DiskLine, Island, IslandEvent,
+    IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure, Readouts,
+    Rest, ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput,
+    System, Usage,
 };
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 
@@ -21,14 +21,17 @@ use crate::{
 };
 
 pub fn fill(panel: &Panel, rest: &Rest) {
+    for media in [panel.global::<Media>(), rest.global::<Media>()] {
+        media.set_available(true);
+        media.set_title("Northern Lights".into());
+        media.set_artist("Sample Artist".into());
+        media.set_playing(true);
+        media.set_progress(0.42);
+        media.set_elapsed("1:38".into());
+        media.set_duration("3:54".into());
+        media.set_length(234);
+    }
     let media = panel.global::<Media>();
-    media.set_available(true);
-    media.set_title("Northern Lights".into());
-    media.set_artist("Sample Artist".into());
-    media.set_playing(true);
-    media.set_progress(0.42);
-    media.set_elapsed("1:38".into());
-    media.set_duration("3:54".into());
     let weak = panel.as_weak();
     media.on_toggle(move || {
         if let Some(panel) = weak.upgrade() {
@@ -385,8 +388,12 @@ fn fill_system(panel: &Panel) {
     system.set_memory_used(9.8);
     system.set_memory_total(16.0);
     system.set_pressure(Pressure::Normal);
-    system.set_disk_used(312.0);
-    system.set_disk_total(494.0);
+    system.set_disks(ModelRc::from([DiskLine {
+        name: "Macintosh HD".into(),
+        used: 312.0,
+        total: 494.0,
+        ..DiskLine::default()
+    }]));
     system.set_network(true);
     system.set_download(1_240_000.0);
     system.set_upload(86_000.0);
@@ -419,10 +426,15 @@ fn fill_pages(panel: &Panel) {
     let item = |kind, title: &str| ShelfItem { kind, title: title.into(), ..ShelfItem::default() };
     let shelf = panel.global::<Shelf>();
     shelf.set_enabled(true);
+    shelf.set_mixed(true);
     shelf.set_items(ModelRc::from([
         item(ItemKind::File, "Report.pdf"),
         item(ItemKind::Folder, "Holiday photos"),
-        item(ItemKind::Link, "rust-lang.org/learn"),
+        ShelfItem {
+            letter: "R".into(),
+            tone: slint::Color::from_rgb_u8(0x8a, 0x4b, 0x2a),
+            ..item(ItemKind::Link, "rust-lang.org/learn")
+        },
         item(ItemKind::Text, "Meet at the north entrance"),
     ]));
 

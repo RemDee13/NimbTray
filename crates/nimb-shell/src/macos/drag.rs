@@ -13,6 +13,8 @@ use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSPoint, NSRect, NSSize,
 use crate::DragItem;
 
 const ICON_SIDE: f64 = 48.0;
+/// The name of the address that is dragged with it.
+const URL_NAME: &str = "public.url-name";
 
 /// What the panel accepts, best first.
 pub(super) fn accepted_types() -> Retained<NSArray<NSString>> {
@@ -36,14 +38,25 @@ pub(super) fn read(board: &NSPasteboard) -> Vec<DragItem> {
         .iter()
         .filter_map(|url| url.absoluteString())
         .map(|address| address.to_string())
-        .map(|a| if link::is_web(&a) { DragItem::Link(a) } else { DragItem::Text(a) })
+        .map(|a| if link::is_web(&a) { DragItem::Link(a, None) } else { DragItem::Text(a) })
         .collect();
+    if let [DragItem::Link(address, _)] = &*links {
+        return vec![DragItem::Link(address.clone(), link_name(board))];
+    }
     if !links.is_empty() {
         return links;
     }
     // SAFETY: the constant is set by AppKit before any code runs.
     let text = board.stringForType(unsafe { NSPasteboardTypeString }).map(|text| text.to_string());
     text.filter(|text| !text.trim().is_empty()).map(DragItem::Text).into_iter().collect()
+}
+
+/// Browsers add the title of the page, or the words of the link.
+fn link_name(board: &NSPasteboard) -> Option<String> {
+    let name = board.stringForType(&NSString::from_str(URL_NAME))?.to_string();
+    let name = name.trim();
+    // Many only repeat the address.
+    (!name.is_empty() && link::typed(name).is_none()).then(|| name.to_owned())
 }
 
 fn urls(board: &NSPasteboard, files_only: bool) -> Vec<Retained<NSURL>> {
@@ -66,8 +79,8 @@ pub(super) fn dragging_item(item: &DragItem, centre: NSPoint) -> Retained<NSDrag
             ProtocolObject::from_retained(file_url(path)),
             workspace.iconForFile(&NSString::from_str(&path.to_string_lossy())),
         ),
-        DragItem::Link(text) | DragItem::Text(text) => {
-            let url = matches!(item, DragItem::Link(_))
+        DragItem::Link(text, _) | DragItem::Text(text) => {
+            let url = matches!(item, DragItem::Link(..))
                 .then(|| NSURL::URLWithString(&NSString::from_str(text)))
                 .flatten();
             let writer = match url {
@@ -117,7 +130,16 @@ mod tests {
             put(&[ProtocolObject::from_retained(url.expect("a valid address"))])
         };
         let link = "https://example.com/a?b=1";
-        assert_eq!(address(link), [DragItem::Link(link.into())]);
+        assert_eq!(address(link), [DragItem::Link(link.into(), None)]);
+        let named = |name: &str| {
+            address(link);
+            let kind = NSString::from_str(URL_NAME);
+            assert!(board.setString_forType(&NSString::from_str(name), &kind));
+            read(&board)
+        };
+        let expected = DragItem::Link(link.into(), Some("A page about rain".into()));
+        assert_eq!(named(" A page about rain "), [expected]);
+        assert_eq!(named(link), [DragItem::Link(link.into(), None)], "only the address again");
         // Opening these could start a program, so they stay texts.
         for other in ["ssh://server", "x-apple.systempreferences:com.apple.a", "mailto:a@b.c"] {
             let items = address(other);

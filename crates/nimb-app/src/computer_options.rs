@@ -7,13 +7,14 @@ use std::{
 };
 
 use nimb_core::settings::Settings as Stored;
-use nimb_system::{Group, Sampler};
-use nimb_ui::{ComputerOptions, ComputerSwitch as Switch, Settings};
+use nimb_system::{Disks, Group, Sampler};
+use nimb_ui::{ComputerOptions, ComputerSwitch as Switch, DiskChoice, DiskKind, Settings};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer};
 
 use crate::{
     choices::{APPLICATIONS, edit, number},
     controller::Controller,
+    disks::kind,
     work_options::app_id,
 };
 
@@ -41,11 +42,19 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
         }
     };
     page.on_pick_step(change(|settings| &mut settings.sound.step));
+    page.on_pick_skip(change(|settings| &mut settings.music.skip));
     page.on_pick_hide_after(change(|settings| &mut settings.music.hide_after));
     page.on_pick_refresh(change(|settings| &mut settings.system.refresh));
     page.on_pick_hot(change(|settings| &mut settings.system.hot));
     page.on_pick_low_disk(change(|settings| &mut settings.system.low_disk));
     connect_players(&page, &weak);
+    // Later, because the row still handles the press.
+    page.on_allow_disk(move |name, on| {
+        let weak = weak.clone();
+        Timer::single_shot(Duration::ZERO, move || {
+            edit(&weak, |settings| settings.disks.allow(&name, on));
+        });
+    });
 }
 
 fn field(settings: &mut Stored, switch: Switch) -> &mut bool {
@@ -57,6 +66,7 @@ fn field(settings: &mut Stored, switch: Switch) -> &mut bool {
         Switch::Outputs => &mut sound.outputs,
         Switch::Cover => &mut music.cover,
         Switch::Progress => &mut music.progress,
+        Switch::UnderIsland => &mut music.player,
         Switch::Processor => &mut system.processor,
         Switch::Memory => &mut system.memory,
         Switch::Disk => &mut system.disk,
@@ -65,6 +75,7 @@ fn field(settings: &mut Stored, switch: Switch) -> &mut bool {
         Switch::WarnHot => &mut system.warn_hot,
         Switch::WarnDisk => &mut system.warn_disk,
         Switch::WarnMemory => &mut system.warn_memory,
+        Switch::NetworkDisks => &mut settings.disks.network,
     }
 }
 
@@ -150,6 +161,8 @@ pub fn show(window: &Settings, settings: &Stored) {
     page.set_outputs(sound.outputs);
     page.set_cover(music.cover);
     page.set_progress(music.progress);
+    page.set_under_island(music.player);
+    page.set_skip(number(music.skip));
     page.set_hide_after(number(music.hide_after));
     let hidden: Vec<_> = music.hidden_apps.iter().map(|id| name(id)).collect();
     page.set_hidden(ModelRc::from(&*hidden));
@@ -165,4 +178,25 @@ pub fn show(window: &Settings, settings: &Stored) {
     page.set_warn_disk(system.warn_disk);
     page.set_low_disk(number(system.low_disk));
     page.set_warn_memory(system.warn_memory);
+    page.set_network_disks(settings.disks.network);
+    page.set_disks(ModelRc::from(&*disks(settings)));
+}
+
+/// What is plugged in, and what is hidden and may come back.
+fn disks(settings: &Stored) -> Vec<DiskChoice> {
+    let choices = &settings.disks;
+    let mut lines: Vec<DiskChoice> = Vec::new();
+    for disk in Disks::new().list(choices.network) {
+        if !lines.iter().any(|line| line.name == disk.name) {
+            let (name, kind) = (disk.name.as_str().into(), kind(disk.kind));
+            lines.push(DiskChoice { name, kind, here: true, on: !choices.hides(&disk.name) });
+        }
+    }
+    for name in &choices.hidden {
+        if !lines.iter().any(|line| line.name == *name) {
+            let (name, kind) = (name.as_str().into(), DiskKind::External);
+            lines.push(DiskChoice { name, kind, here: false, on: false });
+        }
+    }
+    lines
 }

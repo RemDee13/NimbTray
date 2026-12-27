@@ -81,7 +81,7 @@ Every page and shell style is rendered to an image and compared with a saved ref
 |---|---|
 | Size | 1024×768, 1280×720, 1470×956 with cutout, 1920×1080, 2560×1440, 3440×1440, 1080×1920 portrait |
 | Scale | 100%, 125%, 150%, 200%, 300% |
-| Language | English, Russian, artificially long strings |
+| Language | English, Russian, artificially long strings. The other languages at three sizes |
 | Theme | light, dark |
 | Content | empty, typical, overflowing |
 

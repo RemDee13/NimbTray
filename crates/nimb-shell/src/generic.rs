@@ -1,5 +1,6 @@
 use std::{
     cell::RefCell,
+    collections::HashMap,
     path::{Path, PathBuf},
     process::Command,
     rc::Rc,
@@ -8,6 +9,7 @@ use std::{
 
 use nimb_core::{
     layout::{Display, Rect},
+    panel::Monitor,
     shortcut::{Key, Shortcut},
 };
 use slint::{
@@ -19,7 +21,7 @@ use slint::{
             event::WindowEvent,
             keyboard::{KeyCode, ModifiersState, PhysicalKey},
             monitor::MonitorHandle,
-            window::{Window, WindowLevel},
+            window::{Window, WindowId, WindowLevel},
         },
     },
 };
@@ -157,8 +159,90 @@ pub fn install(_backdrop: Option<BackdropKind>) -> Result<(), PlatformError> {
         .select()
 }
 
+thread_local! {
+    /// The display for all windows that have none of their own.
+    static AIM: RefCell<Option<String>> = const { RefCell::new(None) };
+    static PINNED: RefCell<HashMap<WindowId, String>> = RefCell::default();
+}
+
 fn target_monitor(window: &Window) -> Option<MonitorHandle> {
-    window.primary_monitor().or_else(|| window.current_monitor())
+    let find = |id: String| window.available_monitors().find(|it| it.name().as_ref() == Some(&id));
+    let own = PINNED.with_borrow(|pinned| pinned.get(&window.id()).cloned());
+    own.and_then(find)
+        .or_else(|| AIM.with_borrow(Clone::clone).and_then(find))
+        .or_else(|| window.primary_monitor())
+        .or_else(|| window.current_monitor())
+}
+
+/// All displays, the main one first. `window` has to be visible. Only Windows lets a program put
+/// its windows on any of them.
+pub fn monitors(window: &slint::Window) -> Vec<Monitor> {
+    let known = window.with_winit_window(|window| {
+        let primary = window.primary_monitor();
+        let mut known: Vec<_> = window
+            .available_monitors()
+            .filter_map(|monitor| {
+                let id = monitor.name()?;
+                Some(Monitor {
+                    // The system says `\\.\DISPLAY1`.
+                    name: id.trim_start_matches(['\\', '.']).to_owned(),
+                    id,
+                    size: (monitor.size().width, monitor.size().height),
+                    primary: primary.as_ref() == Some(&monitor),
+                })
+            })
+            .collect();
+        known.sort_by_key(|monitor| !monitor.primary);
+        known
+    });
+    let mut known = known.unwrap_or_default();
+    if !cfg!(windows) {
+        known.truncate(1);
+    }
+    known
+}
+
+/// All windows go to this display from now on, except for those with one of their own, see
+/// [`pin`]. Returns whether that is another one than before.
+pub fn aim(id: &str) -> bool {
+    AIM.with_borrow_mut(|aim| {
+        let other = aim.as_deref() != Some(id);
+        if other {
+            *aim = Some(id.to_owned());
+        }
+        other
+    })
+}
+
+/// Gives a window a display of its own. It has to be visible.
+pub fn pin(window: &slint::Window, id: &str) {
+    if let Some(window) = window.with_winit_window(Window::id) {
+        PINNED.with_borrow_mut(|pinned| pinned.insert(window, id.to_owned()));
+    }
+}
+
+/// The display with the pointer.
+pub fn pointer_monitor(window: &slint::Window) -> Option<String> {
+    window.with_winit_window(|window| under_pointer(window)?.0.name())?
+}
+
+/// The display with the pointer, and where the pointer is on the whole desktop.
+fn under_pointer(window: &Window) -> Option<(MonitorHandle, (i32, i32))> {
+    #[cfg(windows)]
+    {
+        let (x, y) = win::pointer()?;
+        let holds = |monitor: &MonitorHandle| {
+            let (origin, size) = (monitor.position(), monitor.size());
+            (origin.x..origin.x + size.width as i32).contains(&x)
+                && (origin.y..origin.y + size.height as i32).contains(&y)
+        };
+        Some((window.available_monitors().find(holds)?, (x, y)))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        None
+    }
 }
 
 pub fn target_display(window: &slint::Window) -> Option<Display> {
@@ -210,18 +294,24 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
     });
 }
 
-/// Not done yet: the windows stay on the main display.
-pub const FOLLOWS_POINTER: bool = false;
+/// Windows can go to the display with the pointer.
+pub const FOLLOWS_POINTER: bool = cfg!(windows);
 
-pub fn aim_at_pointer(_follow: bool) -> bool {
-    false
-}
+/// The system tells nobody about a pointer over other windows.
+const LOOK_EVERY: Duration = Duration::from_millis(500);
 
-pub struct PointerWatch;
+/// Looks for the pointer twice a second while it lives.
+pub struct PointerWatch(#[allow(dead_code, reason = "stops when it is dropped")] slint::Timer);
 
 impl PointerWatch {
-    pub fn new(_on_moved: impl Fn() + 'static) -> Option<Self> {
-        None
+    /// `None` with a single display, because then there is nowhere to go.
+    pub fn new(window: &slint::Window, on_moved: impl Fn() + 'static) -> Option<Self> {
+        if monitors(window).len() < 2 {
+            return None;
+        }
+        let timer = slint::Timer::default();
+        timer.start(slint::TimerMode::Repeated, LOOK_EVERY, on_moved);
+        Some(Self(timer))
     }
 }
 
@@ -258,15 +348,8 @@ impl FrontWatch {
 
 /// The display with the pointer, and where the pointer is on it. `window` has to be visible.
 pub fn pointer(window: &slint::Window) -> Option<(Screen, f64, f64)> {
-    #[cfg(windows)]
-    return window.with_winit_window(|window| {
-        let (x, y) = win::pointer()?;
-        let holds = |monitor: &MonitorHandle| {
-            let (origin, size) = (monitor.position(), monitor.size());
-            (origin.x..origin.x + size.width as i32).contains(&x)
-                && (origin.y..origin.y + size.height as i32).contains(&y)
-        };
-        let monitor = window.available_monitors().find(holds)?;
+    window.with_winit_window(|window| {
+        let (monitor, (x, y)) = under_pointer(window)?;
         let scale = monitor.scale_factor();
         let size = monitor.size().to_logical::<f64>(scale);
         let origin = (f64::from(monitor.position().x), f64::from(monitor.position().y));
@@ -274,12 +357,7 @@ pub fn pointer(window: &slint::Window) -> Option<(Screen, f64, f64)> {
             Screen { width: size.width, height: size.height, top_inset: 0.0, origin, scale };
         let along = |place: i32, origin: f64| (f64::from(place) - origin) / scale;
         Some((screen, along(x, origin.0), along(y, origin.1)))
-    })?;
-    #[cfg(not(windows))]
-    {
-        let _ = window;
-        None
-    }
+    })?
 }
 
 /// The menu of the icon belongs to the system here.
@@ -540,6 +618,9 @@ pub const DRAGS_OUT: bool = false;
 pub fn start_drag(_window: &slint::Window, _item: &DragItem) {}
 
 /// Not known here. The next movement reports the pointer again.
+/// The system tells the window by itself.
+pub fn feel_pointer(_window: &slint::Window) {}
+
 pub fn pointer_inside(_window: &slint::Window) -> bool {
     false
 }
@@ -558,6 +639,13 @@ pub fn open_file(path: &Path) -> bool {
     Command::new(OPENER).arg(path).spawn().is_ok()
 }
 
+/// Not implemented yet.
+pub const EJECTS: bool = false;
+
+pub fn eject(_path: &Path, _device: bool, on_answer: impl FnOnce(crate::Ejected) + 'static) {
+    on_answer(crate::Ejected::Failed);
+}
+
 /// Nothing needs a permission here.
 pub fn open_permission(_permission: Permission) -> bool {
     false
@@ -574,8 +662,13 @@ pub fn backdrop_kind() -> BackdropKind {
 
 pub fn set_backdrop(_window: &slint::Window, _backdrop: Option<Backdrop>) {}
 
-/// Not implemented yet: panels follow display changes the next time they open.
-pub fn on_display_change(_callback: impl Fn() + 'static) {}
+/// Calls back when displays are added, removed, moved or rescaled.
+pub fn on_display_change(callback: impl Fn() + 'static) {
+    #[cfg(windows)]
+    win::watch_displays(Rc::new(callback));
+    #[cfg(not(windows))]
+    drop(callback);
+}
 
 /// Nothing needs it on this system.
 pub fn run_as_administrator(_script: &str, _prompt: &str) -> bool {

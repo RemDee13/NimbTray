@@ -5,15 +5,16 @@
 
 use std::{
     cell::{Cell, RefCell},
+    rc::Rc,
     thread,
 };
 
-use nimb_core::settings::System as Choices;
+use nimb_core::settings::{Disks as DiskChoices, System as Choices};
 use nimb_system::{DiskUse, Group, History, MemoryPressure, Sampler, Snapshot, Temperatures};
 use nimb_ui::{Panel, Pressure, Readouts, System as Page};
 use slint::{ComponentHandle, ModelRc};
 
-use crate::modules::percent;
+use crate::{disks::DiskList, modules::percent};
 
 /// More than the widest graph can show.
 const KEPT: usize = 120;
@@ -24,7 +25,7 @@ const QUIET: f32 = 20_000.0;
 /// Memory comes in powers of two.
 const GIBIBYTE: f64 = (1_u64 << 30) as f64;
 /// Disks are counted as the system's own file manager does it.
-const DISK_GIGABYTE: f64 = if cfg!(windows) { GIBIBYTE } else { 1e9 };
+pub const DISK_GIGABYTE: f64 = if cfg!(windows) { GIBIBYTE } else { 1e9 };
 
 #[derive(Default)]
 struct Graphs {
@@ -42,6 +43,7 @@ pub struct Readings {
     shown: Cell<bool>,
     sampler: RefCell<Option<Sampler>>,
     graphs: RefCell<Graphs>,
+    disks: Rc<DiskList>,
 }
 
 impl Readings {
@@ -54,6 +56,7 @@ impl Readings {
             shown: Cell::new(false),
             sampler: RefCell::default(),
             graphs: RefCell::default(),
+            disks: DiskList::new(panel),
         }
     }
 
@@ -66,7 +69,8 @@ impl Readings {
         self.choices.get().refresh.max(1)
     }
 
-    pub fn apply(&self, enabled: bool, choices: Choices) {
+    pub fn apply(&self, enabled: bool, choices: Choices, disks: &DiskChoices) {
+        self.disks.apply(disks);
         self.enabled.set(enabled);
         let changed = self.choices.replace(choices) != choices;
         self.follow();
@@ -98,6 +102,7 @@ impl Readings {
             self.prepare(&panel);
         } else {
             clear(&panel);
+            self.disks.clear();
         }
         shown && self.sampler.borrow().is_some()
     }
@@ -124,6 +129,7 @@ impl Readings {
         page.set_enabled(enabled);
         page.set_fahrenheit(self.choices.get().fahrenheit);
         if !enabled || !self.open.get() {
+            self.disks.clear();
             self.sampler.take();
             self.graphs.take();
             let readouts = panel.global::<Readouts>();
@@ -170,7 +176,7 @@ impl Readings {
         let (shown, choices) = (self.shown.get(), self.choices.get());
         let mut snapshot = if !shown {
             sampler.sample_load()
-        } else if choices.disk || choices.temperatures {
+        } else if choices.temperatures {
             sampler.sample()
         } else {
             sampler.sample_brief()
@@ -179,6 +185,11 @@ impl Readings {
         show_load(panel, &snapshot, &choices);
         if shown {
             show_details(panel, &snapshot, &choices);
+            if choices.disk {
+                self.disks.look(choices.low_disk);
+            } else {
+                self.disks.clear();
+            }
         }
         Some(snapshot)
     }
@@ -191,9 +202,6 @@ fn leave_out(snapshot: &mut Snapshot, choices: &Choices) {
     }
     if !choices.memory {
         snapshot.memory = None;
-    }
-    if !choices.disk {
-        snapshot.disk = None;
     }
     if !choices.network {
         snapshot.network = None;
@@ -237,12 +245,6 @@ fn show_details(panel: &Panel, snapshot: &Snapshot, choices: &Choices) {
         Some(MemoryPressure::Critical) => Pressure::High,
     });
 
-    let gigabytes = |bytes: u64| (bytes as f64 / DISK_GIGABYTE) as f32;
-    let disk = snapshot.disk.unwrap_or(DiskUse { used: 0, total: 0 });
-    page.set_disk_used(gigabytes(disk.used));
-    page.set_disk_total(gigabytes(disk.total));
-    page.set_disk_low(is_low(disk, choices.low_disk));
-
     let rate = snapshot.network;
     page.set_download(rate.map_or(-1.0, |rate| rate.received as f32));
     page.set_upload(rate.map_or(-1.0, |rate| rate.sent as f32));
@@ -283,11 +285,6 @@ pub fn room(disk: DiskUse) -> f32 {
     (disk.total.saturating_sub(disk.used) as f64 / DISK_GIGABYTE) as f32
 }
 
-/// The limit of the user counts, also when no notification is wanted.
-fn is_low(disk: DiskUse, limit: u32) -> bool {
-    disk.total > 0 && room(disk) < limit as f32
-}
-
 /// Zero would hide it.
 fn degrees(heat: f32, fahrenheit: bool) -> i32 {
     let heat = if fahrenheit { heat.mul_add(1.8, 32.0) } else { heat };
@@ -301,8 +298,6 @@ pub fn heat_text(heat: f32, fahrenheit: bool) -> String {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use std::rc::Rc;
-
     use slint::{
         Model, PlatformError,
         platform::{
@@ -312,21 +307,6 @@ mod tests {
     };
 
     use super::*;
-
-    const GB: u64 = 1_000_000_000;
-
-    fn disk(free: u64, total: u64) -> DiskUse {
-        DiskUse { used: (total - free) * GB, total: total * GB }
-    }
-
-    #[test]
-    fn a_disk_is_low_below_the_limit_of_the_user() {
-        assert!(is_low(disk(20, 500), 25));
-        assert!(is_low(disk(0, 500), 25));
-        assert!(!is_low(disk(42, 494), 25));
-        assert!(is_low(disk(42, 494), 50));
-        assert!(!is_low(disk(0, 0), 25), "nothing is known");
-    }
 
     #[test]
     fn heat_comes_in_the_unit_of_the_user() {
@@ -348,7 +328,8 @@ mod tests {
         let panel = Panel::new().unwrap();
         let page = panel.global::<Page>();
         let readings = Readings::new(&panel);
-        readings.apply(true, Choices::default());
+        let disks = DiskChoices::default();
+        readings.apply(true, Choices::default(), &disks);
         assert!(readings.sampler.borrow().is_none(), "nothing is read before it can be seen");
 
         readings.set_open(true);
@@ -363,6 +344,7 @@ mod tests {
         readings.set_open(false);
         assert_eq!(page.get_load().row_count(), 0);
         assert_eq!(page.get_cores().row_count(), 0);
+        assert_eq!(page.get_disks().row_count(), 0);
         assert!(readings.sampler.borrow().is_none());
 
         readings.set_open(true);
@@ -370,14 +352,16 @@ mod tests {
         assert_eq!(page.get_load().row_count(), 0, "the graphs start again");
 
         // What is not wanted goes at once.
-        assert!(page.get_disk_total() > 0.0 && !panel.global::<Readouts>().get_memory().is_empty());
+        assert!(
+            page.get_disks().row_count() > 0 && !panel.global::<Readouts>().get_memory().is_empty()
+        );
         let few = Choices { disk: false, memory: false, network: false, ..Choices::default() };
-        readings.apply(true, few);
+        readings.apply(true, few, &disks);
         assert!(!page.get_network());
-        assert!(page.get_disk_total() == 0.0 && page.get_memory_total() == 0.0);
+        assert!(page.get_disks().row_count() == 0 && page.get_memory_total() == 0.0);
         assert!(panel.global::<Readouts>().get_memory().is_empty());
 
-        readings.apply(false, few);
+        readings.apply(false, few, &disks);
         assert!(!page.get_enabled());
         assert!(readings.sampler.borrow().is_none());
     }

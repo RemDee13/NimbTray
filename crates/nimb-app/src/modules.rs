@@ -53,6 +53,8 @@ use crate::{
 /// Processor use needs two samples, so the second one comes soon after opening.
 const FIRST_LOOK: Duration = Duration::from_millis(400);
 const REFRESH: Duration = Duration::from_secs(1);
+/// A player that has not gone to the wanted place by then does not do it.
+const SEEK_PATIENCE: Duration = Duration::from_millis(2500);
 /// Artwork is shown at 64 points, on displays with up to 2 pixels per point.
 const ARTWORK_SIDE: u32 = 128;
 /// The sound of a message or an alert is shorter than this and is not worth a place.
@@ -117,6 +119,10 @@ pub struct Modules {
     power: RefCell<Option<PowerMonitor>>,
     readings: Readings,
     open: Cell<bool>,
+    /// The details hang below the island.
+    detailed: Cell<bool>,
+    /// Where the user has gone in the track, and when. The player takes a moment to say so.
+    sought: Cell<Option<(Duration, Instant)>>,
     /// The page with the clipboard history is in front in the panel.
     shows_clips: Cell<bool>,
     menu: Cell<MenuView>,
@@ -180,6 +186,8 @@ impl Modules {
             power: RefCell::default(),
             readings: Readings::new(panel),
             open: Cell::new(false),
+            detailed: Cell::new(false),
+            sought: Cell::default(),
             shows_clips: Cell::new(false),
             menu: Cell::default(),
             ticks: Cell::new(0),
@@ -243,17 +251,10 @@ impl Modules {
             }
         });
         let media = panel.global::<Media>();
-        let send = |command| {
-            let weak = Rc::downgrade(self);
-            move || {
-                if let Some(this) = weak.upgrade() {
-                    this.control_playback(command);
-                }
-            }
-        };
-        media.on_previous(send(Command::Previous));
-        media.on_toggle(send(Command::PlayPause));
-        media.on_next(send(Command::Next));
+        self.connect_playback(&media);
+        if let Some(rest) = self.rest.upgrade() {
+            self.connect_playback(&rest.global::<Media>());
+        }
         let weak = Rc::downgrade(self);
         media.on_outdated(move || {
             if let Some(this) = weak.upgrade() {
@@ -423,7 +424,6 @@ impl Modules {
         if gone {
             panel.set_page(PageKind::Home);
         }
-        panel.global::<Media>().set_enabled(enabled.music);
         // Not measured by what runs, because a part of it may have failed to start.
         if self.music.replace(enabled.music) != enabled.music {
             self.media.replace(if enabled.music { self.start_media() } else { None });
@@ -443,8 +443,8 @@ impl Modules {
             }
         }
         self.show_choices(&panel, settings);
-        self.readings.apply(enabled.system, settings.system);
-        self.guard.apply(enabled.system, settings.system);
+        self.readings.apply(enabled.system, settings.system, &settings.disks);
+        self.guard.apply(enabled.system, settings.system, &settings.disks);
         self.follow_clock();
         let island = &settings.island;
         let shown = settings.style == ShellStyle::Island && island.levels && enabled.controls;
@@ -466,8 +466,13 @@ impl Modules {
                 && settings.modules.controls
                 && audio::microphone_support().is_available(),
         );
-        panel.global::<Media>().set_shows_progress(settings.music.progress);
-        panel.global::<Media>().set_shows_cover(settings.music.cover);
+        self.each_media(|media| {
+            media.set_enabled(settings.modules.music);
+            media.set_shows_progress(settings.music.progress);
+            media.set_shows_cover(settings.music.cover);
+            media.set_under_island(settings.music.player);
+            media.set_step(settings.music.skip.try_into().unwrap_or_default());
+        });
         if *self.rules.borrow() != settings.music {
             self.rules.replace(settings.music.clone());
             self.follow_sound();
@@ -549,6 +554,55 @@ impl Modules {
             next_step(brightness.level().ok()?, press.key == LevelKey::BrightnessUp, press.fine, 0);
         brightness.set_level(level).ok()?;
         Some((LevelKind::Brightness, level))
+    }
+
+    /// The panel and the island have the same buttons.
+    fn connect_playback(self: &Rc<Self>, media: &Media) {
+        let send = |command| {
+            let weak = Rc::downgrade(self);
+            move || {
+                if let Some(this) = weak.upgrade() {
+                    this.control_playback(command);
+                }
+            }
+        };
+        media.on_previous(send(Command::Previous));
+        media.on_toggle(send(Command::PlayPause));
+        media.on_next(send(Command::Next));
+        let weak = Rc::downgrade(self);
+        media.on_seek(move |share| {
+            if let Some(this) = weak.upgrade()
+                && let Some(length) = this.playback().track.and_then(|track| track.duration)
+            {
+                this.seek(length.mul_f32(share.clamp(0.0, 1.0)));
+            }
+        });
+        let weak = Rc::downgrade(self);
+        media.on_skip(move |seconds| {
+            if let Some(this) = weak.upgrade()
+                && let Some(track) = this.playback().track
+                && let Some(position) = this.position(&track)
+            {
+                this.seek(skipped(position, seconds, track.duration));
+            }
+        });
+    }
+
+    fn seek(&self, to: Duration) {
+        self.control_playback(Command::Seek(to));
+        self.sought.set(Some((to, Instant::now())));
+        self.show_track();
+    }
+
+    /// Where the track is now, or where it is about to be.
+    fn position(&self, track: &MediaState) -> Option<Duration> {
+        let sought = self.sought.get().filter(|(_, at)| {
+            // A player that cannot do it says nothing.
+            track.updated_at <= *at && at.elapsed() < SEEK_PATIENCE
+        });
+        let Some((to, at)) = sought else { return track.position_at(Instant::now()) };
+        let position = if track.playing { to + at.elapsed() } else { to };
+        Some(track.duration.map_or(position, |duration| position.min(duration)))
     }
 
     pub fn control_playback(&self, command: Command) {
@@ -775,9 +829,19 @@ impl Modules {
             media.set_title(title.into());
             media.set_artist((&track.artist).into());
             media.set_playing(track.playing);
-            show_position(&panel, track);
         }
         self.follow_silence(&media);
+        // The island has windows and values of its own.
+        let below = rest.global::<Media>();
+        below.set_available(media.get_available());
+        below.set_controllable(media.get_controllable());
+        below.set_artwork(media.get_artwork());
+        below.set_title(media.get_title());
+        below.set_artist(media.get_artist());
+        below.set_playing(media.get_playing());
+        below.set_duration(media.get_duration());
+        below.set_hidden(media.get_hidden());
+        self.show_track();
         let island = rest.global::<IslandPage>();
         island.set_artwork(media.get_artwork());
         island.set_playing(media.get_playing());
@@ -800,10 +864,10 @@ impl Modules {
             self.idle.stop();
             media.set_hidden(false);
         } else if !media.get_hidden() && !(self.idle.running() && self.idle.interval() == after) {
-            let panel = self.panel.clone();
+            let weak = Rc::downgrade(self);
             self.idle.start(TimerMode::SingleShot, after, move || {
-                if let Some(panel) = panel.upgrade() {
-                    panel.global::<Media>().set_hidden(true);
+                if let Some(this) = weak.upgrade() {
+                    this.each_media(|media| media.set_hidden(true));
                 }
             });
         }
@@ -994,7 +1058,9 @@ impl Modules {
     }
 
     fn follow_clock(self: &Rc<Self>) {
-        let needed = self.open.get() && (self.readings.enabled() || self.media.borrow().is_some());
+        let music = self.media.borrow().is_some();
+        let below = self.detailed.get() && music && self.rules.borrow().player;
+        let needed = below || self.open.get() && (self.readings.enabled() || music);
         if !needed {
             self.refresh.stop();
             return;
@@ -1016,12 +1082,38 @@ impl Modules {
         });
     }
 
-    fn tick(&self) {
-        let Some(panel) = self.panel.upgrade() else { return };
+    /// The time of the track runs below the island too, as long as somebody looks at it.
+    pub fn set_detailed(self: &Rc<Self>, detailed: bool) {
+        if self.detailed.replace(detailed) != detailed {
+            self.show_track();
+            self.follow_clock();
+        }
+    }
+
+    fn each_media(&self, change: impl Fn(&Media)) {
+        if let Some(panel) = self.panel.upgrade() {
+            change(&panel.global::<Media>());
+        }
+        if let Some(rest) = self.rest.upgrade() {
+            change(&rest.global::<Media>());
+        }
+    }
+
+    /// How far the track is.
+    fn show_track(&self) {
         let playback = self.playback();
         let hidden = self.sound.borrow().is_some() && !playback.plays();
         if let Some(track) = playback.track.as_ref().filter(|_| !hidden) {
-            show_position(&panel, track);
+            let position = self.position(track).unwrap_or_default();
+            self.each_media(|media| show_position(media, position, track.duration));
+        }
+    }
+
+    fn tick(&self) {
+        self.show_track();
+        // Nobody sees the readings below the island.
+        if !self.open.get() {
+            return;
         }
         let ticks = self.ticks.get();
         self.ticks.set(ticks.wrapping_add(1));
@@ -1066,13 +1158,19 @@ fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn show_position(panel: &Panel, state: &MediaState) {
-    let media = panel.global::<Media>();
-    let position = state.position_at(Instant::now()).unwrap_or_default();
-    match state.duration.filter(|duration| !duration.is_zero()) {
+/// So many seconds on or back, but not out of the track.
+fn skipped(position: Duration, seconds: i32, length: Option<Duration>) -> Duration {
+    let by = Duration::from_secs(seconds.unsigned_abs().into());
+    let to = if seconds < 0 { position.saturating_sub(by) } else { position + by };
+    length.map_or(to, |length| to.min(length))
+}
+
+fn show_position(media: &Media, position: Duration, length: Option<Duration>) {
+    match length.filter(|length| !length.is_zero()) {
         Some(duration) => {
             media.set_elapsed(clock(position).into());
             media.set_duration(clock(duration).into());
+            media.set_length(duration.as_secs().try_into().unwrap_or(i32::MAX));
             media.set_progress(position.as_secs_f32() / duration.as_secs_f32());
         }
         None => media.set_duration("".into()),
@@ -1191,6 +1289,18 @@ pub fn report<T, E: Display>(action: &str, result: Result<T, E>) -> Option<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skipping_stays_inside_the_track() {
+        let seconds = Duration::from_secs;
+        let length = Some(seconds(100));
+        assert_eq!(skipped(seconds(50), 15, length), seconds(65));
+        assert_eq!(skipped(seconds(50), -15, length), seconds(35));
+        assert_eq!(skipped(seconds(10), -15, length), Duration::ZERO);
+        assert_eq!(skipped(seconds(95), 15, length), seconds(100));
+        // A live stream has no end.
+        assert_eq!(skipped(seconds(95), 15, None), seconds(110));
+    }
 
     #[test]
     fn keys_go_from_line_to_line() {

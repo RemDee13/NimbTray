@@ -103,6 +103,12 @@ fn follow(panel: &Panel) -> Log {
     shelf.on_drag(index("drag"));
     shelf.on_remove(index("take off"));
     shelf.on_clear(plain("clear"));
+    shelf.on_paste(plain("paste"));
+    shelf.on_put(text("put"));
+    shelf.on_rename({
+        let log = log.clone();
+        move |index, name| log.borrow_mut().push(format!("rename {index} {name}"))
+    });
     let notes = panel.global::<Notes>();
     notes.on_create(text("create"));
     notes.on_pick(index("pick"));
@@ -185,27 +191,54 @@ fn presses_do_what_the_page_shows() {
     assert!(hits, "the button that asks for the permission was not found");
 
     panel.set_page(PageKind::Shelf);
-    pointer.click(60.0, 150.0);
-    pointer.drag((60.0, 150.0), (90.0, 170.0));
+    pointer.click(60.0, 192.0);
+    pointer.drag((60.0, 192.0), (90.0, 212.0));
     // The file is gone, so there is nothing to drag.
-    pointer.drag((180.0, 150.0), (200.0, 170.0));
+    pointer.drag((180.0, 192.0), (200.0, 212.0));
     let events = take();
     assert!(events.starts_with(&["open 0".to_owned(), "drag 0".to_owned()]), "{events:?}");
     assert!(!events.contains(&"drag 1".to_owned()), "{events:?}");
 
     // Clearing takes two presses in different places, unless the user wants it at once.
-    pointer.click(600.0, 82.0);
-    pointer.click(600.0, 82.0);
+    pointer.click(600.0, 124.0);
+    pointer.click(600.0, 124.0);
     assert_eq!(take(), [""; 0], "a double click clears the shelf");
     let clears = (300..600).step_by(6).any(|x| {
-        pointer.click(600.0, 82.0);
-        pointer.click(x as f32, 82.0);
+        pointer.click(600.0, 124.0);
+        pointer.click(x as f32, 124.0);
         take() == ["clear"]
     });
     assert!(clears, "the shelf cannot be cleared");
     shelf.set_ask_first(false);
-    pointer.click(600.0, 82.0);
+    pointer.click(600.0, 124.0);
     assert_eq!(take(), ["clear"]);
+
+    // The same button takes the clipboard, or what is typed.
+    pointer.click(600.0, 82.0);
+    assert_eq!(take(), ["paste"]);
+    pointer.click(200.0, 82.0);
+    pointer.key("a");
+    pointer.click(600.0, 82.0);
+    pointer.key("b");
+    pointer.key(Key::Return);
+    assert_eq!(take(), ["typing", "put a", "put ab"]);
+    shelf.set_typed("".into());
+
+    // Only what has no name of its own gets one here.
+    shelf.set_items(ModelRc::from([
+        ShelfItem { kind: ItemKind::File, title: title("a file"), ..ShelfItem::default() },
+        ShelfItem { kind: ItemKind::Link, title: title("a page"), ..ShelfItem::default() },
+    ]));
+    let name = |left: f32| {
+        pointer.move_to(left + 40.0, 192.0);
+        pointer.click(left + 15.0, 163.0);
+        take();
+        pointer.key("c");
+        pointer.key(Key::Return);
+        take()
+    };
+    assert_eq!(name(16.0), [""; 0]);
+    assert_eq!(name(138.0), ["rename 1 c"]);
 
     panel.set_page(PageKind::Notes);
     pointer.click(60.0, 146.0);

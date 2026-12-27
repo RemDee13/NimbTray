@@ -448,6 +448,10 @@ impl Island {
             first.and_then(|first| looks[first])
         };
         update(&self.signs, signs);
+        // The buttons for the music already say what plays.
+        let player = self.rest.upgrade().is_some_and(|rest| rest.global::<Media>().get_strip());
+        let mut events = events;
+        events.retain(|event| !(player && event.slot.kind == SlotKind::Music));
         update(&self.events, events);
         self.later(&self.second, next, Self::show_events);
     }

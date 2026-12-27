@@ -56,6 +56,8 @@
 - [ ] Keep awake: the lid closed for an hour or longer, then the same look into the log
 - [ ] Keep awake: the lid on Windows and on Linux
 - [x] Readings: page with processor, memory, disk, network and temperatures
+- [x] Readings: every disk with its name, open, take out, hide, and warnings that name the disk
+- [ ] Readings: a plugged in disk and one in the network, live. Letters of disks on Windows
 - [ ] Readings: try the temperatures on other Macs than an M2
 - [x] Notifications: banner, settings, battery and keep awake
 - [x] Notifications: connect AI and the timer
@@ -72,6 +74,8 @@
 - [ ] Settings of the program on Windows: size, full screen, theme of the system
 - [x] Music, volume, brightness, battery, processor and memory with live data
 - [x] English and Russian
+- [x] German, Spanish, French, Italian, Polish, Portuguese, Turkish, Ukrainian, Thai, Chinese, Japanese and Korean
+- [ ] The twelve languages read by people who speak them
 - [x] Connect clipboard history, shelf and notes
 - [x] One-press permission button, Permissions page
 - [ ] Clipboard: try the permission question with a packaged app, drag and drop with a real pointer
@@ -115,7 +119,12 @@
 - [x] Shortcuts for keep awake, the timer, the clipboard, a new note and the microphone
 - [x] Page "Panel": pause, display, first page, closing, the lines of Home and their order
 - [x] Keep awake: the usual time, AI at work, a second display, open applications
-- [ ] Two displays: the island follows the pointer, and keep awake while the second one is connected
+- [x] Several displays: an island on each, the choice of displays, a place for each, notifications where the pointer is
+- [ ] Several displays, live: plugging, unplugging, different scales, the main one changed, keep awake while the second one is connected
+- [x] Music: buttons and the place in the track under the island, seeking, seconds instead of tracks
+- [ ] Music: seek in several players on Windows
+- [x] Shelf: paste with the keys, links with names, a field, a choice of what is shown
+- [ ] Shelf: paste on Windows
 - [ ] Microphone: turn it off in a real call
 - [ ] Shortcuts: try them on Windows
 - [ ] Accessibility of our macOS host

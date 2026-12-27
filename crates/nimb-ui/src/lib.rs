@@ -52,20 +52,7 @@ pub fn connect_search(options: &Options<'_>) {
 }
 
 /// Every word that was typed is somewhere in the text.
-fn matches(text: &str, query: &str) -> bool {
+pub fn matches(text: &str, query: &str) -> bool {
     let text = text.to_lowercase();
     query.to_lowercase().split_whitespace().all(|word| text.contains(word))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_search_knows_no_case_and_no_order() {
-        assert!(matches("Clipboard Forget entries after", "forget CLIP"));
-        assert!(matches("Не засыпать", "ЗАСЫ"));
-        assert!(matches("anything", "  "));
-        assert!(!matches("Timer", "timer sound"));
-    }
 }

@@ -6,6 +6,7 @@ import { NoticeOptions } from "notice-options.slint";
 import { Options, SettingsPage } from "options.slint";
 import { AppList, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { ShortcutOf, ShortcutRow, Shortcuts } from "shortcut.slint";
+import { System } from "system.slint";
 
 component PartRow inherits SwitchRow {
     in property <ComputerSwitch> part;
@@ -89,8 +90,21 @@ export component MusicSettings inherits Sheet {
             checked: Options.island-music;
             toggled(on) => { Options.set-island-music(on); }
         }
+        PartRow { title: @tr("Buttons under the island"); part: ComputerSwitch.under-island; checked: ComputerOptions.under-island; }
         PartRow { title: @tr("Cover"); part: ComputerSwitch.cover; checked: ComputerOptions.cover; }
         PartRow { title: @tr("Progress of the track"); part: ComputerSwitch.progress; checked: ComputerOptions.progress; }
+        Row {
+            title: @tr("Beside the pause");
+            Numbers {
+                label: @tr("Beside the pause");
+                options: [@tr("Tracks"), "15", "30"];
+                values: [0, 15, 30];
+                unit: @tr("s");
+                value: ComputerOptions.skip;
+                maximum: 600;
+                picked(seconds) => { ComputerOptions.pick-skip(seconds); }
+            }
+        }
         Row {
             title: @tr("Hide after a pause of");
             Numbers {
@@ -187,6 +201,23 @@ export component SystemSettings inherits Sheet {
         if Options.system: Row {
             title: @tr("Page in the panel");
             TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(SettingsPage.system); } }
+        }
+    }
+    if Options.system && ComputerOptions.disk: Section { text: @tr("Disks"); }
+    if Options.system && ComputerOptions.disk: Group {
+        for disk[index] in ComputerOptions.disks: Row {
+            first: index == 0;
+            icon: System.disk-icon(disk.kind);
+            title: disk.name;
+            note: disk.here ? "" : @tr("Not connected");
+            Switch { label: disk.name; checked: disk.on; toggled(on) => { ComputerOptions.allow-disk(disk.name, on); } }
+        }
+        PartRow {
+            first: ComputerOptions.disks.length == 0;
+            icon: Icons.server;
+            title: @tr("Disks in the network");
+            part: ComputerSwitch.network-disks;
+            checked: ComputerOptions.network-disks;
         }
     }
     if Options.system: Section { text: @tr("Warn"); }

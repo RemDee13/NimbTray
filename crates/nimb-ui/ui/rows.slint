@@ -214,6 +214,143 @@ export component Choices inherits Rectangle {
     }
 }
 
+// One out of many, in a list that opens below.
+export component Dropdown inherits Rectangle {
+    in property <string> label;
+    // Stands above the others, if there is one.
+    in property <string> first;
+    in property <[string]> options;
+    in property <int> current: -1;
+    callback picked(int);
+    private property <int> before: root.first == "" ? 0 : 1;
+    private property <int> count: root.before + root.options.length;
+    pure function text-of(index: int) -> string {
+        index < 0 || index >= root.count ? "" : index < root.before ? root.first : root.options[index - root.before]
+    }
+    // The line that the keys or the pointer are on.
+    private property <int> marked;
+    private property <length> line: 26px;
+    function open() {
+        root.marked = root.current;
+        list.show();
+    }
+    width: 200px;
+    height: 30px;
+    border-radius: 9px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: name.text;
+    accessible-expandable: true;
+    accessible-action-expand => { root.open(); }
+    accessible-action-default => { root.open(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 9px;
+        spacing: 8px;
+        name := Text {
+            text: root.text-of(root.current);
+            color: Theme.text;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+        }
+    }
+    scope := PressScope { pressed => { root.open(); } }
+    list := PopupWindow {
+        x: 0;
+        y: root.height + 3px;
+        width: root.width;
+        height: root.count * root.line + 10px;
+        close-policy: close-on-click-outside;
+        keys := FocusScope {
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if (event.text == Key.DownArrow) {
+                    root.marked = mod(root.marked + 1, root.count);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow) {
+                    root.marked = mod(max(root.marked, 0) + root.count - 1, root.count);
+                    return accept;
+                }
+                if (event.text == Key.Return || event.text == " ") {
+                    list.close();
+                    if (root.marked >= 0) {
+                        root.picked(root.marked);
+                    }
+                    return accept;
+                }
+                if (event.text == Key.Escape) {
+                    list.close();
+                    return accept;
+                }
+                reject
+            }
+            Rectangle {
+                border-radius: 12px;
+                background: Theme.base;
+                Rectangle {
+                    border-radius: parent.border-radius;
+                    border-width: 1px;
+                    border-color: Theme.hairline;
+                    background: Theme.trough;
+                }
+                VerticalLayout {
+                    padding: 5px;
+                    for index in root.count: Rectangle {
+                        property <string> option: root.text-of(index);
+                        height: root.line;
+                        border-radius: 7px;
+                        background: root.current == index ? Theme.light : root.marked == index ? Theme.trough : transparent;
+                        accessible-role: list-item;
+                        accessible-label: self.option;
+                        accessible-item-selected: root.current == index;
+                        accessible-item-index: index;
+                        accessible-action-default => { touch.pick(); }
+                        Text {
+                            x: 9px;
+                            width: parent.width - 38px;
+                            text: parent.option;
+                            color: root.current == index ? Theme.on-light : Theme.text;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if root.current == index: Icon {
+                            x: parent.width - self.width - 8px;
+                            commands: Icons.check;
+                            tone: Theme.on-light;
+                            width: 14px;
+                            height: 14px;
+                        }
+                        touch := TouchArea {
+                            function pick() {
+                                list.close();
+                                root.picked(index);
+                            }
+                            changed has-hover => {
+                                if (self.has-hover) {
+                                    root.marked = index;
+                                }
+                            }
+                            clicked => { self.pick(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Ready numbers, and a field for any other one.
 export component Numbers inherits HorizontalLayout {
     in property <string> label;

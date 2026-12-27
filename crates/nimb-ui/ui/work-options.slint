@@ -29,11 +29,13 @@ export global WorkOptions {
     in property <bool> drags-out;
     in property <bool> open-on-drag: true;
     in property <bool> ask-before-clearing: true;
+    in property <bool> copy-links;
     in property <int> shelf-length;
     callback pick-shelf-days(int);
     callback set-remove-dragged(bool);
     callback set-open-on-drag(bool);
     callback set-ask-before-clearing(bool);
+    callback set-copy-links(bool);
     callback clear-shelf();
 
     in property <bool> large-notes;

@@ -16,7 +16,7 @@ import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
 import { FileNote, ProgramOptions, ProgramSwitch } from "program-options.slint";
-import { CarefulRow, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { CarefulRow, Choices, Dropdown, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { PickerOptions, PickerSettings } from "picker-options.slint";
@@ -125,8 +125,10 @@ component GeneralPage inherits Sheet {
         Row {
             first: true;
             title: @tr("Language");
-            Choices {
-                options: [@tr("Same as system"), "English", "Русский"];
+            Dropdown {
+                label: @tr("Language");
+                first: @tr("Same as system");
+                options: Options.languages;
                 current: Options.language;
                 picked(index) => { Options.pick-language(index); }
             }
@@ -743,7 +745,7 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.panel, icon: Icons.panel, name: @tr("Panel"),
-            words: @tr("Open the panel") + " " + @tr("On hover") + " " + @tr("On click") + " " + @tr("Pause before it opens") + " " + @tr("Display") + " " + @tr("Close when the pointer leaves") + " " + @tr("Home"),
+            words: @tr("Open the panel") + " " + @tr("On hover") + " " + @tr("On click") + " " + @tr("Pause before it opens") + " " + @tr("Displays") + " " + @tr("Where the island is") + " " + @tr("Close when the pointer leaves") + " " + @tr("Home"),
         },
         {
             page: SettingsPage.capsule, icon: Icons.capsule, name: @tr("Capsule"),
@@ -773,11 +775,11 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.music, icon: Icons.note, name: @tr("Music"), off: !Options.music,
-            words: @tr("Show on the capsule") + " " + @tr("Cover") + " " + @tr("Progress of the track") + " " + @tr("Hide after a pause of") + " " + @tr("Never show music from"),
+            words: @tr("Show on the capsule") + " " + @tr("Cover") + " " + @tr("Progress of the track") + " " + @tr("Buttons under the island") + " " + @tr("Beside the pause") + " " + @tr("Hide after a pause of") + " " + @tr("Never show music from"),
         },
         {
             page: SettingsPage.system, icon: Icons.chip, name: @tr("System"), off: !Options.system,
-            words: @tr("Processor, memory, disk, network, temperatures") + " " + @tr("Degrees") + " " + @tr("Read every") + " " + @tr("Less room on the disk than") + " " + @tr("Memory is running out"),
+            words: @tr("Processor, memory, disk, network, temperatures") + " " + @tr("Degrees") + " " + @tr("Read every") + " " + @tr("Disks") + " " + @tr("Disks in the network") + " " + @tr("Less room on the disk than") + " " + @tr("Memory is running out"),
         },
     ];
     private property <[PageLink]> work: [
@@ -801,7 +803,7 @@ export component Settings inherits Window {
             page: SettingsPage.clipboard, icon: Icons.clipboard, name: @tr("Clipboard"), off: !Options.clipboard,
             words: @tr("Clipboard history") + " " + @tr("Forget entries after") + " " + @tr("Privacy") + " " + @tr("Clear the history"),
         },
-        { page: SettingsPage.shelf, icon: Icons.tray, name: @tr("Shelf"), off: !Options.shelf, words: @tr("Files, links and texts to pick up later") },
+        { page: SettingsPage.shelf, icon: Icons.tray, name: @tr("Shelf"), off: !Options.shelf, words: @tr("Files, links and texts to pick up later") + " " + @tr("A press on a link") },
         { page: SettingsPage.notes, icon: Icons.page, name: @tr("Notes"), off: !Options.notes, words: @tr("Short texts, saved as you type") },
     ];
     private property <[PageLink]> rest: [

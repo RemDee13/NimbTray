@@ -44,6 +44,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     page.on_set_remove_dragged(change(|settings| &mut settings.shelf.remove_dragged));
     page.on_set_open_on_drag(change(|settings| &mut settings.shelf.open_on_drag));
     page.on_set_ask_before_clearing(change(|settings| &mut settings.shelf.ask_before_clearing));
+    page.on_set_copy_links(change(|settings| &mut settings.shelf.copy_links));
     page.on_set_large_notes(change(|settings| &mut settings.notes.large_text));
     page.on_set_notes_list(change(|settings| &mut settings.notes.open_list));
     page.on_set_pastes({
@@ -198,6 +199,7 @@ pub fn show(window: &Settings, settings: &Stored) {
     page.set_remove_dragged(settings.shelf.remove_dragged);
     page.set_open_on_drag(settings.shelf.open_on_drag);
     page.set_ask_before_clearing(settings.shelf.ask_before_clearing);
+    page.set_copy_links(settings.shelf.copy_links);
     page.set_large_notes(settings.notes.large_text);
     page.set_notes_list(settings.notes.open_list);
     page.set_refresh(number(settings.limits.refresh));

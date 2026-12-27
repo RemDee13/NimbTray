@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     files,
+    language::Language,
     layout::ShellStyle,
     look::Look,
     messages::Messages,
@@ -46,6 +47,7 @@ pub struct Settings {
     pub sound: Sound,
     pub music: Music,
     pub system: System,
+    pub disks: Disks,
     pub limits: Limits,
     pub clipboard: Clipboard,
     pub shelf: Shelf,
@@ -57,15 +59,6 @@ pub struct Settings {
     pub wheel: Wheel,
     pub picker: Picker,
     pub updates: Updates,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Language {
-    #[default]
-    System,
-    English,
-    Russian,
 }
 
 /// What opens the panel.
@@ -379,6 +372,10 @@ pub struct Music {
     pub cover: bool,
     /// How far the track is.
     pub progress: bool,
+    /// The buttons are also under the island.
+    pub player: bool,
+    /// Seconds that the buttons beside the pause skip. 0 means another track.
+    pub skip: u32,
     /// The line leaves the panel when nothing has played for so many minutes. 0 means never.
     pub hide_after: u32,
     /// Players that are never shown: bundle identifiers on macOS, names of executable files on
@@ -388,7 +385,14 @@ pub struct Music {
 
 impl Default for Music {
     fn default() -> Self {
-        Self { cover: true, progress: true, hide_after: 5, hidden_apps: Vec::new() }
+        Self {
+            cover: true,
+            progress: true,
+            player: true,
+            skip: 0,
+            hide_after: 5,
+            hidden_apps: Vec::new(),
+        }
     }
 }
 
@@ -445,6 +449,36 @@ impl Default for System {
             warn_disk: true,
             low_disk: 25,
             warn_memory: false,
+        }
+    }
+}
+
+/// Which disks to show, and to warn about.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Disks {
+    /// Those in the network.
+    pub network: bool,
+    /// By their names, because a disk can be plugged in anywhere.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<String>,
+}
+
+impl Default for Disks {
+    fn default() -> Self {
+        Self { network: true, hidden: Vec::new() }
+    }
+}
+
+impl Disks {
+    pub fn hides(&self, name: &str) -> bool {
+        self.hidden.iter().any(|hidden| hidden == name)
+    }
+
+    pub fn allow(&mut self, name: &str, on: bool) {
+        self.hidden.retain(|hidden| hidden != name);
+        if !on {
+            self.hidden.push(name.to_owned());
         }
     }
 }
@@ -537,11 +571,19 @@ pub struct Shelf {
     /// Something that is dragged to the top edge opens the panel.
     pub open_on_drag: bool,
     pub ask_before_clearing: bool,
+    /// A press on a link copies its address and does not open it.
+    pub copy_links: bool,
 }
 
 impl Default for Shelf {
     fn default() -> Self {
-        Self { keep_days: 0, remove_dragged: false, open_on_drag: true, ask_before_clearing: true }
+        Self {
+            keep_days: 0,
+            remove_dragged: false,
+            open_on_drag: true,
+            ask_before_clearing: true,
+            copy_links: false,
+        }
     }
 }
 
@@ -729,6 +771,7 @@ impl Default for Settings {
             sound: Sound::default(),
             music: Music::default(),
             system: System::default(),
+            disks: Disks::default(),
             limits: Limits::default(),
             clipboard: Clipboard::default(),
             shelf: Shelf::default(),
@@ -983,6 +1026,17 @@ mod tests {
     }
 
     #[test]
+    fn a_disk_is_hidden_and_brought_back() {
+        let mut disks = Disks::default();
+        disks.allow("Backup", false);
+        disks.allow("Backup", false);
+        assert_eq!(disks.hidden, ["Backup"]);
+        assert!(disks.hides("Backup") && !disks.hides("Data"));
+        disks.allow("Backup", true);
+        assert_eq!(disks, Disks::default());
+    }
+
+    #[test]
     fn defaults_are_island_and_dark_glass() {
         let settings = Settings::load(&folder("missing")).unwrap();
         assert_eq!(settings.style, ShellStyle::Island);
@@ -1039,6 +1093,8 @@ mod tests {
             music: Music {
                 cover: false,
                 progress: false,
+                player: false,
+                skip: 45,
                 hide_after: 0,
                 hidden_apps: vec!["com.example.player".into()],
             },
@@ -1051,6 +1107,7 @@ mod tests {
                 low_disk: 100,
                 ..Default::default()
             },
+            disks: Disks { network: false, hidden: vec!["Backup".into()] },
             limits: Limits {
                 gemini: false,
                 gauge: Gauge::Rings,
@@ -1069,6 +1126,7 @@ mod tests {
                 remove_dragged: true,
                 open_on_drag: false,
                 ask_before_clearing: false,
+                copy_links: true,
             },
             notes: Notes { large_text: true, open_list: true },
             awake: Awake {
@@ -1084,6 +1142,9 @@ mod tests {
             panel: PanelRules {
                 open_after: 5,
                 display: OnDisplay::Pointer,
+                left_out: vec!["Desk 1".into()],
+                notices_at_pointer: false,
+                spots: [("Desk 1".into(), Spot::Free { x: 100, y: 0 })].into(),
                 first_page: FirstPage::Home,
                 close_on_leave: Some(false),
                 home: vec![HomePart::Timer],

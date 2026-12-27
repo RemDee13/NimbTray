@@ -1,12 +1,26 @@
 // What the computer is doing: processor, memory, disk, network and temperatures.
 
 import { Theme } from "theme.slint";
-import { Icon, Icons, Reading, Thumb } from "controls.slint";
+import { Icon, IconButton, Icons, PressScope, Reading, Thumb } from "controls.slint";
 import { Gauge } from "services.slint";
 import { Limits } from "limits.slint";
 import { Label } from "usage.slint";
 
 export enum Pressure { unknown, normal, raised, high }
+export enum DiskKind { internal, external, network }
+export enum DiskState { ready, leaving, busy, failed }
+
+export struct DiskLine {
+    name: string,
+    kind: DiskKind,
+    // Gigabytes. A total of 0 means that a server has not answered yet.
+    used: float,
+    total: float,
+    low: bool,
+    state: DiskState,
+    // It can be pulled out.
+    leaves: bool,
+}
 
 // Ready to show. An empty text hides the reading.
 export global Readouts {
@@ -27,9 +41,10 @@ export global System {
     in property <float> memory-used;
     in property <float> memory-total;
     in property <Pressure> pressure;
-    in property <float> disk-used;
-    in property <float> disk-total;
-    in property <bool> disk-low;
+    // The disk of the system comes first.
+    in property <[DiskLine]> disks;
+    callback open-disk(int);
+    callback eject-disk(int);
     in property <bool> network;
     // Bytes per second, or -1 before the second sample.
     in property <float> download: -1;
@@ -48,6 +63,9 @@ export global System {
     }
     public pure function size(gigabytes: float) -> string {
         gigabytes < 999.5 ? @tr("{} GB", root.digits(gigabytes)) : @tr("{} TB", root.digits(gigabytes / 1000))
+    }
+    public pure function disk-icon(kind: DiskKind) -> string {
+        kind == DiskKind.external ? Icons.plugged : kind == DiskKind.network ? Icons.server : Icons.disk
     }
     public pure function rate(bytes: float) -> string {
         if (bytes < 0) {
@@ -163,12 +181,105 @@ component Memory inherits Store {
 }
 
 component Disk inherits Store {
+    in property <DiskLine> disk;
     value: round(self.share * 100) + "%";
     label: @tr("Disk");
-    share: System.disk-used / max(0.001, System.disk-total);
-    filled: @tr("{} used", System.size(System.disk-used));
-    state: @tr("{} free", System.size(System.disk-total - System.disk-used));
-    short: System.disk-low;
+    share: root.disk.used / max(0.001, root.disk.total);
+    filled: @tr("{} used", System.size(root.disk.used));
+    state: @tr("{} free", System.size(root.disk.total - root.disk.used));
+    short: root.disk.low;
+    accessible-role: button;
+    accessible-action-default => { System.open-disk(0); }
+    // Over the whole of it, and not one of its lines.
+    Rectangle {
+        height: 0px;
+        scope := PressScope {
+            y: -root.height;
+            width: root.width;
+            height: root.height;
+            pressed => { System.open-disk(0); }
+        }
+        if scope.has-focus: Rectangle {
+            x: -6px;
+            y: -root.height - 4px;
+            width: root.width + 12px;
+            height: root.height + 8px;
+            border-width: 2px;
+            border-radius: 9px;
+            border-color: Theme.accent;
+        }
+    }
+}
+
+// One of several.
+component DiskRow inherits Rectangle {
+    in property <DiskLine> disk;
+    callback opened();
+    callback ejected();
+    private property <string> state: root.disk.state == DiskState.leaving ? @tr("Disconnecting")
+        : root.disk.state == DiskState.busy ? @tr("In use")
+        : root.disk.state == DiskState.failed ? @tr("Still connected")
+        : root.disk.total <= 0 ? "–" : @tr("{} free", System.size(root.disk.total - root.disk.used));
+    private property <bool> urgent: root.disk.state == DiskState.busy || root.disk.state == DiskState.failed
+        || (root.disk.state == DiskState.ready && root.disk.low);
+    preferred-width: 100px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    accessible-role: button;
+    accessible-label: root.disk.name + ", " + root.state;
+    accessible-action-default => { root.opened(); }
+    scope := PressScope { pressed => { root.opened(); } }
+    Rectangle {
+        x: -6px;
+        y: -5px;
+        width: root.width + 12px;
+        height: root.height + 10px;
+        border-radius: 9px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: scope.hovered ? Theme.surface : transparent;
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: System.disk-icon(root.disk.kind); tone: Theme.text; width: 18px; height: 18px; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0;
+            alignment: center;
+            spacing: 5px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.disk.name;
+                    color: Theme.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                }
+                Label { text: root.state; color: root.urgent ? Theme.accent : Theme.muted; }
+            }
+            Gauge {
+                kind: Limits.gauge;
+                share: clamp(root.disk.used / max(0.001, root.disk.total), 0, 1);
+                tint: root.disk.low ? Theme.accent : Theme.light;
+            }
+        }
+        if root.disk.leaves: VerticalLayout {
+            alignment: center;
+            IconButton {
+                small: true;
+                icon: Icons.eject;
+                tone: root.disk.state == DiskState.leaving ? Theme.muted : Theme.text;
+                label: @tr("Eject {}", root.disk.name);
+                clicked => { root.ejected(); }
+            }
+        }
+    }
 }
 
 component Rate inherits HorizontalLayout {
@@ -237,13 +348,21 @@ component Column inherits VerticalLayout {
         graph-height: root.network || root.stores ? 72px : 116px;
     }
     if root.stores && System.memory-total > 0: Memory { }
-    if root.stores && System.disk-total > 0: Disk { }
+    if root.stores && System.disks.length == 1 && !System.disks[0].leaves: Disk { disk: System.disks[0]; }
+    if root.stores && (System.disks.length > 1 || (System.disks.length == 1 && System.disks[0].leaves)): VerticalLayout {
+        spacing: 16px;
+        for disk[index] in System.disks: DiskRow {
+            disk: disk;
+            opened => { System.open-disk(index); }
+            ejected => { System.eject-disk(index); }
+        }
+    }
     if root.network && System.network: Network { }
     if root.temperatures && (System.processor-heat != 0 || System.graphics-heat != 0): Temperatures { }
 }
 
 export component SystemPage inherits Rectangle {
-    private property <bool> empty: Readouts.processor == "" && System.memory-total == 0 && System.disk-total == 0 && !System.network
+    private property <bool> empty: Readouts.processor == "" && System.memory-total == 0 && System.disks.length == 0 && !System.network
         && System.processor-heat == 0 && System.graphics-heat == 0;
     if root.empty: Text {
         width: 100%;

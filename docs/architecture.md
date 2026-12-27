@@ -111,7 +111,7 @@ Applications that never report a track are found with Core Audio: it lists the p
 | File | macOS | Windows | Linux |
 |---|---|---|---|
 | Settings | `~/Library/Application Support/NimbTray/` | `%APPDATA%\NimbTray\` | `$XDG_CONFIG_HOME/nimbtray/` |
-| `history.db`, `history-images/`, `notes/`, `shelf.txt`, `ai-usage.bin` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
+| `history.db`, `history-images/`, `notes/`, `shelf.txt`, `shelf/`, `ai-usage.bin` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
 
 Settings carry a `version` field and migrate forward. Files are written to a temporary file and renamed, so a crash cannot leave half a file.
 

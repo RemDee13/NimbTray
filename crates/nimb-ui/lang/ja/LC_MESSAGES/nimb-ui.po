@@ -1,0 +1,1928 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=(0);\n"
+
+msgid "About"
+msgstr "情報"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Battery"
+msgstr "バッテリー"
+
+msgid "Brightness"
+msgstr "輝度"
+
+msgid "Current track and playback buttons"
+msgstr "再生中の曲と再生ボタン"
+
+msgid "Day glass"
+msgstr "明るいガラス"
+
+msgid "Free software under the GNU GPL, version 3 or later."
+msgstr "GNU GPL バージョン3以降で配布されるフリーソフトウェアです。"
+
+msgid "General"
+msgstr "一般"
+
+msgid "Hidden"
+msgstr "非表示"
+
+msgid "Ink"
+msgstr "インク"
+
+msgid "Interface built with Slint."
+msgstr "Slint 製のインターフェイスです。"
+
+msgid "Island"
+msgstr "アイランド"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "Memory"
+msgstr "メモリ"
+
+msgid "Music"
+msgstr "音楽"
+
+msgid "Next track"
+msgstr "次の曲"
+
+msgid "Night glass"
+msgstr "暗いガラス"
+
+msgid "NimbTray settings"
+msgstr "NimbTray の設定"
+
+msgid "Nothing playing"
+msgstr "再生していません"
+
+msgid "On click"
+msgstr "クリック"
+
+msgid "On hover"
+msgstr "ポインタを重ねる"
+
+msgid "Open the panel"
+msgstr "パネルを開く操作"
+
+msgid "Panel style"
+msgstr "パネルのスタイル"
+
+msgid "Paper"
+msgstr "ペーパー"
+
+msgid "Pause"
+msgstr "一時停止"
+
+msgid "Play"
+msgstr "再生"
+
+msgid "Previous track"
+msgstr "前の曲"
+
+msgid "Processor"
+msgstr "プロセッサ"
+
+msgid "Processor, memory, disk, network, temperatures"
+msgstr "プロセッサ、メモリ、ディスク、ネットワーク、温度"
+
+msgid "Quit NimbTray"
+msgstr "NimbTray を終了"
+
+msgid "Same as system"
+msgstr "システムと同じ"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "System"
+msgstr "システム"
+
+msgid "Theme"
+msgstr "テーマ"
+
+msgid "Version {}"
+msgstr "バージョン {}"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "Volume and screen levels, battery charge"
+msgstr "音量と画面の明るさ、バッテリー残量"
+
+msgid "Wide"
+msgstr "ワイド"
+
+msgid "All modules are off"
+msgstr "すべてのモジュールがオフです"
+
+msgid "Not available on this system"
+msgstr "このシステムでは使用できません"
+
+msgid "Image, {} × {}"
+msgstr "画像、{} × {}"
+
+msgid "Put on the shelf"
+msgstr "シェルフに置く"
+
+msgid "Unpin"
+msgstr "固定を解除"
+
+msgid "Pin"
+msgstr "固定"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "now"
+msgstr "今"
+
+msgid "{} min"
+msgstr "{}分"
+
+msgid "{} h"
+msgstr "{}時間"
+
+msgid "{} d"
+msgstr "{}日"
+
+msgid "Search what you copied"
+msgstr "コピーした内容を検索"
+
+msgid "Clear the search"
+msgstr "検索を消去"
+
+msgid "The system does not allow reading the clipboard"
+msgstr "システムがクリップボードの読み取りを許可していません"
+
+msgid "Nothing found"
+msgstr "見つかりません"
+
+msgid "Nothing copied yet"
+msgstr "まだ何もコピーしていません"
+
+msgid "What you copy from now on appears here. Click an entry to copy it again."
+msgstr "これからコピーする内容がここに表示されます。項目をクリックすると、もう一度コピーできます。"
+
+msgid "Copied"
+msgstr "コピーしました"
+
+msgid "Not found"
+msgstr "見つかりません"
+
+msgid "Take off the shelf"
+msgstr "シェルフから外す"
+
+msgid "Drop to keep it here"
+msgstr "ドロップしてここに置く"
+
+msgid "The shelf is empty"
+msgstr "シェルフは空です"
+
+msgid "Drag files, links or text to the top edge of the screen. Files stay in their folder."
+msgstr "ファイル、リンク、テキストを画面の上端にドラッグしてください。ファイルは元のフォルダに残ります。"
+
+msgid "Click to open, or drag to another window"
+msgstr "クリックで開くか、別のウインドウへドラッグ"
+
+msgid "Clear the shelf"
+msgstr "シェルフを空にする"
+
+msgid "New note"
+msgstr "新規メモ"
+
+msgid "No notes yet"
+msgstr "メモはまだありません"
+
+msgid "Notes are saved as you type, on this computer only."
+msgstr "メモは入力と同時に、このコンピュータにのみ保存されます。"
+
+msgid "Name of the note"
+msgstr "メモの名前"
+
+msgid "Delete the note"
+msgstr "メモを削除"
+
+msgid "Keep"
+msgstr "残す"
+
+msgid "Text of the note"
+msgstr "メモの本文"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Clipboard"
+msgstr "クリップボード"
+
+msgid "Shelf"
+msgstr "シェルフ"
+
+msgid "Notes"
+msgstr "メモ"
+
+msgid "Clipboard history"
+msgstr "クリップボードの履歴"
+
+msgid "Files, links and texts to pick up later"
+msgstr "あとで使うファイル、リンク、テキスト"
+
+msgid "Short texts, saved as you type"
+msgstr "短いテキスト。入力と同時に保存されます"
+
+msgid "Privacy"
+msgstr "プライバシー"
+
+msgid "Forget entries after"
+msgstr "項目を消去するまで"
+
+msgid "7 days"
+msgstr "7日間"
+
+msgid "30 days"
+msgstr "30日間"
+
+msgid "Clear the history"
+msgstr "履歴を消去"
+
+msgid "This deletes every entry, pinned ones too. It cannot be undone."
+msgstr "固定した項目を含め、すべての項目が削除されます。この操作は取り消せません。"
+
+msgid "Allow"
+msgstr "許可"
+
+msgid "Allowed"
+msgstr "許可済み"
+
+msgid "Permissions"
+msgstr "アクセス権"
+
+msgid "Press the button and choose Allow next to NimbTray."
+msgstr "ボタンを押して、NimbTray の横の“許可”を選択してください。"
+
+msgid "Reading the clipboard"
+msgstr "クリップボードの読み取り"
+
+msgid "AI limits"
+msgstr "AIの利用上限"
+
+msgid "used"
+msgstr "使用"
+
+msgid "left"
+msgstr "残り"
+
+msgid "Week"
+msgstr "週"
+
+msgid "Day"
+msgstr "日"
+
+msgid "{} h {} min"
+msgstr "{}時間{}分"
+
+msgid "{} d {} h"
+msgstr "{}日{}時間"
+
+msgid "{} ago"
+msgstr "{}前"
+
+msgid "Resets in {}"
+msgstr "{}後にリセット"
+
+msgid "Used up"
+msgstr "使い切りました"
+
+msgid "Runs out in {}"
+msgstr "{}後に上限"
+
+msgid "Set up"
+msgstr "設定する"
+
+msgid "Copy the command"
+msgstr "コマンドをコピー"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "Reading…"
+msgstr "読み込み中…"
+
+msgid "Every service is off"
+msgstr "すべてのサービスがオフです"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Gauges"
+msgstr "ゲージ"
+
+msgid "Divisions"
+msgstr "目盛り"
+
+msgid "Line"
+msgstr "線"
+
+msgid "Circles"
+msgstr "円"
+
+msgid "Runs out in\n{}"
+msgstr "使える時間\n{}"
+
+msgid "Numbers show"
+msgstr "数値の表示"
+
+msgid "What is left"
+msgstr "残量"
+
+msgid "What is used"
+msgstr "使用量"
+
+msgid "No {}"
+msgstr "{}なし"
+
+msgid "Sign in to {}"
+msgstr "{}にサインイン"
+
+msgid "Update {}"
+msgstr "{}を更新"
+
+msgid "No answer"
+msgstr "応答なし"
+
+msgid "Path, if it is not found"
+msgstr "パス（見つからない場合）"
+
+msgid "Usage"
+msgstr "使用量"
+
+msgid "at API prices"
+msgstr "API料金換算"
+
+msgid "No work yet"
+msgstr "まだ利用がありません"
+
+msgid "{} tokens"
+msgstr "{}トークン"
+
+msgid "{}K"
+msgstr "{}K"
+
+msgid "{}M"
+msgstr "{}M"
+
+msgid "{}B"
+msgstr "{}B"
+
+msgid "{0} {1}"
+msgstr "{0}{1}日"
+
+msgid "Now"
+msgstr "現在"
+
+msgid "Last"
+msgstr "前回"
+
+msgid "By hour"
+msgstr "時間別"
+
+msgid "By day"
+msgstr "日別"
+
+msgid "in 13 weeks"
+msgstr "過去13週間"
+
+msgid "busiest day"
+msgstr "最も使った日"
+
+msgid "Activity"
+msgstr "アクティビティ"
+
+msgid "Counting…"
+msgstr "集計中…"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Models"
+msgstr "モデル"
+
+msgid "Projects"
+msgstr "プロジェクト"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Feb"
+msgstr "2月"
+
+msgid "Mar"
+msgstr "3月"
+
+msgid "Apr"
+msgstr "4月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "Jun"
+msgstr "6月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Aug"
+msgstr "8月"
+
+msgid "Sep"
+msgstr "9月"
+
+msgid "Oct"
+msgstr "10月"
+
+msgid "Nov"
+msgstr "11月"
+
+msgid "Dec"
+msgstr "12月"
+
+msgid "active day"
+msgid_plural "active days"
+msgstr[0] "利用した日数"
+
+msgid "day in a row"
+msgid_plural "days in a row"
+msgstr[0] "連続利用日数"
+
+msgid "From the logs of Claude Code and Codex"
+msgstr "Claude Code と Codex のログから"
+
+msgid "Show"
+msgstr "表示"
+
+msgid "Programs"
+msgstr "プログラム"
+
+msgid "in {}"
+msgstr "{}後"
+
+msgid "{0} tokens, {1}% from the cache"
+msgstr "{0}トークン、{1}%はキャッシュから"
+
+msgid "Keep awake"
+msgstr "スリープ防止"
+
+msgid "Battery below {}%"
+msgstr "残量が{}%未満"
+
+msgid "Sleeps with the lid closed"
+msgstr "ふたを閉じるとスリープ"
+
+msgid "Awake with the lid closed"
+msgstr "ふたを閉じてもスリープしない"
+
+msgid "Keeps this computer awake with the lid closed."
+msgstr "ふたを閉じても、このコンピュータはスリープしません。"
+
+msgid "Display may turn off"
+msgstr "ディスプレイのオフを許可"
+
+msgid "Stop on low battery"
+msgstr "残量が少なければ停止"
+
+msgid "Never"
+msgstr "しない"
+
+msgid "Until…"
+msgstr "終了時刻…"
+
+msgid "until {}"
+msgstr "{}まで"
+
+msgid "Disk"
+msgstr "ディスク"
+
+msgid "Network"
+msgstr "ネットワーク"
+
+msgid "Graphics"
+msgstr "グラフィックス"
+
+msgid "download"
+msgstr "下り"
+
+msgid "upload"
+msgstr "上り"
+
+msgid "normal pressure"
+msgstr "負荷は正常"
+
+msgid "raised pressure"
+msgstr "負荷がやや高い"
+
+msgid "high pressure"
+msgstr "負荷が高い"
+
+msgid "{0} of {1} GB"
+msgstr "{0}/{1} GB"
+
+msgid "{} used"
+msgstr "使用中 {}"
+
+msgid "{} free"
+msgstr "空き {}"
+
+msgid "{} GB"
+msgstr "{} GB"
+
+msgid "{} TB"
+msgstr "{} TB"
+
+msgid "{} KB/s"
+msgstr "{} KB/秒"
+
+msgid "{} MB/s"
+msgstr "{} MB/秒"
+
+msgid "{} GB/s"
+msgstr "{} GB/秒"
+
+msgid "On the left"
+msgstr "左側"
+
+msgid "On the right"
+msgstr "右側"
+
+msgid "Nothing"
+msgstr "なし"
+
+msgid "Time"
+msgstr "時刻"
+
+msgid "Only in the Island style"
+msgstr "“アイランド”スタイルのみ"
+
+msgctxt "short"
+msgid "{}K"
+msgstr "{}K"
+
+msgctxt "short"
+msgid "{}M"
+msgstr "{}M"
+
+msgctxt "short"
+msgid "{}G"
+msgstr "{}G"
+
+msgid "AI tasks"
+msgstr "AIタスク"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "Tokens"
+msgstr "トークン"
+
+msgid "Timer"
+msgstr "タイマー"
+
+msgid "Place"
+msgstr "位置"
+
+msgid "Left"
+msgstr "左"
+
+msgid "Centre"
+msgstr "中央"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Free"
+msgstr "自由"
+
+msgid "Hold the capsule for 2 seconds, then drag it"
+msgstr "カプセルを2秒間押さえてからドラッグ"
+
+msgid "Time is up"
+msgstr "時間になりました"
+
+msgid "Start"
+msgstr "開始"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "+{} min"
+msgstr "+{}分"
+
+msgid "Sound at the end"
+msgstr "終了時のサウンド"
+
+msgid "Volume and brightness keys"
+msgstr "音量と輝度のキー"
+
+msgid "Open NimbTray"
+msgstr "NimbTray を開く"
+
+msgid "Icon in the menu bar"
+msgstr "メニューバーのアイコン"
+
+msgid "Icon in the notification area"
+msgstr "通知領域のアイコン"
+
+msgid "Pomodoro"
+msgstr "ポモドーロ"
+
+msgid "Stopwatch"
+msgstr "ストップウォッチ"
+
+msgid "Focus {}/{}"
+msgstr "集中 {}/{}"
+
+msgid "Break"
+msgstr "休憩"
+
+msgid "Long break"
+msgstr "長い休憩"
+
+msgid "Focus sessions"
+msgstr "集中の回数"
+
+msgid "min"
+msgstr "分"
+
+msgid "Focus"
+msgstr "集中"
+
+msgid "{} is done"
+msgstr "{}が完了しました"
+
+msgid "{} limit is almost used"
+msgstr "{}の上限が間近です"
+
+msgid "{} limit is used up"
+msgstr "{}の上限に達しました"
+
+msgid "{} limit is full again"
+msgstr "{}の上限が回復しました"
+
+msgid "Keep awake is off"
+msgstr "スリープ防止はオフです"
+
+msgid "Battery is low"
+msgstr "バッテリー残量低下"
+
+msgid "Battery is full"
+msgstr "充電が完了しました"
+
+msgid "Notifications"
+msgstr "通知"
+
+msgid "{} left"
+msgstr "残り{}"
+
+msgid "This is how they look"
+msgstr "通知はこのように表示されます"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Full"
+msgstr "フル"
+
+msgid "Under the island"
+msgstr "アイランドの下"
+
+msgid "Middle of the screen"
+msgstr "画面の中央"
+
+msgid "Animation"
+msgstr "アニメーション"
+
+msgid "From the island"
+msgstr "アイランドから"
+
+msgid "Drop"
+msgstr "落下"
+
+msgid "Fade"
+msgstr "フェード"
+
+msgid "None"
+msgstr "なし"
+
+msgid "Stays"
+msgstr "表示時間"
+
+msgid "Until pressed"
+msgstr "クリックするまで"
+
+msgid "Sound"
+msgstr "サウンド"
+
+msgid "AI is done"
+msgstr "AIの作業が完了"
+
+msgid "AI limit almost used"
+msgstr "AIの上限が間近"
+
+msgid "AI limit full again"
+msgstr "AIの上限が回復"
+
+msgid "Hide the display of the system"
+msgstr "システムの表示を隠す"
+
+msgid "Buy me a coffee"
+msgstr "作者にコーヒーをおごる"
+
+msgid "New in {}"
+msgstr "{}の新機能"
+
+msgid "Check for updates"
+msgstr "アップデートを確認"
+
+msgid "Update automatically"
+msgstr "自動的にアップデート"
+
+msgid "Start with the system"
+msgstr "システム起動時に開く"
+
+msgid "New version {}"
+msgstr "新しいバージョン {}"
+
+msgid "Checking…"
+msgstr "確認中…"
+
+msgid "Installing {}…"
+msgstr "{}をインストール中…"
+
+msgid "No answer from GitHub"
+msgstr "GitHub から応答がありません"
+
+msgid "The update is not genuine"
+msgstr "アップデートの署名が正しくありません"
+
+msgid "Could not be installed"
+msgstr "インストールできませんでした"
+
+msgid "NimbTray {} is the newest version"
+msgstr "NimbTray {} は最新バージョンです"
+
+msgid "Install"
+msgstr "インストール"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Open page"
+msgstr "ページを開く"
+
+msgid "Check now"
+msgstr "今すぐ確認"
+
+msgid "Update to {}"
+msgstr "{}にアップデート"
+
+msgid "Volume and brightness"
+msgstr "音量と輝度"
+
+msgid "Hide the macOS display"
+msgstr "macOS の表示を隠す"
+
+msgid "Radial menu"
+msgstr "円形メニュー"
+
+msgid "Tap with four fingers"
+msgstr "4本指でタップ"
+
+msgid "Keyboard shortcut"
+msgstr "キーボードショートカット"
+
+msgid "Taken by another app"
+msgstr "ほかのアプリが使用中です"
+
+msgid "Press the keys"
+msgstr "キーを押してください"
+
+msgid "Set"
+msgstr "設定"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "App or file"
+msgstr "アプリまたはファイル"
+
+msgid "Web page"
+msgstr "Webページ"
+
+msgid "Shortcut"
+msgstr "ショートカット"
+
+msgid "Path"
+msgstr "パス"
+
+msgid "Address"
+msgstr "アドレス"
+
+msgid "Type into other apps"
+msgstr "ほかのアプリへの入力"
+
+msgid "Quick text"
+msgstr "定型文"
+
+msgid "Quick texts"
+msgstr "定型文"
+
+msgid "New text"
+msgstr "新規定型文"
+
+msgid "No texts yet"
+msgstr "定型文はまだありません"
+
+msgid "Add a text"
+msgstr "定型文を追加"
+
+msgid "Edit…"
+msgstr "編集…"
+
+msgid "Emoji"
+msgstr "絵文字"
+
+msgid "Panel"
+msgstr "パネル"
+
+msgid "Quit"
+msgstr "終了"
+
+msgid "Sound output"
+msgstr "サウンド出力"
+
+msgid "days"
+msgstr "日"
+
+msgid "s"
+msgstr "秒"
+
+msgid "Tell when it is over"
+msgstr "終了したら知らせる"
+
+msgid "Notifications are off"
+msgstr "通知がオフです"
+
+msgid "own"
+msgstr "カスタム"
+
+msgid "At the end"
+msgstr "終了時"
+
+msgid "Notification"
+msgstr "通知"
+
+msgid "Services"
+msgstr "サービス"
+
+msgid "Tell about"
+msgstr "通知する内容"
+
+msgid "Show on the capsule"
+msgstr "カプセルに表示"
+
+msgid "Sound and brightness"
+msgstr "サウンドと輝度"
+
+msgid "Page in the panel"
+msgstr "パネル内のページ"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Entries: {}"
+msgstr "項目数: {}"
+
+msgid "Pinned entries stay"
+msgstr "固定した項目は残ります"
+
+msgid "Stored only on this computer, not encrypted"
+msgstr "このコンピュータにのみ保存、暗号化なし"
+
+msgid "Copies marked as private, such as passwords, are never kept"
+msgstr "パスワードなど非公開指定のコピーは保存しません"
+
+msgctxt "state"
+msgid "Off"
+msgstr "オフ"
+
+msgid "Turn on"
+msgstr "オンにする"
+
+msgid "Until {}"
+msgstr "{}まで"
+
+msgid "Until you turn it off"
+msgstr "オフにするまで"
+
+msgid "Turn off"
+msgstr "オフにする"
+
+msgid "For a time of your own"
+msgstr "時間を指定"
+
+msgid "Until a time of day"
+msgstr "時刻を指定"
+
+msgctxt "short"
+msgid "Limit almost used"
+msgstr "上限が間近"
+
+msgctxt "short"
+msgid "Limit full again"
+msgstr "上限が回復"
+
+msgid "Keep awake is over"
+msgstr "スリープ防止が終了"
+
+msgid "Example"
+msgstr "例"
+
+msgid "Silence"
+msgstr "音を止める"
+
+msgid "Go on"
+msgstr "続ける"
+
+msgid "Next one"
+msgstr "次へ"
+
+msgid "No reading yet"
+msgstr "まだデータがありません"
+
+msgid "Updated just now"
+msgstr "たった今更新"
+
+msgid "Updated {}"
+msgstr "更新: {}"
+
+msgid "Mute"
+msgstr "消音"
+
+msgid "Add a button"
+msgstr "ボタンを追加"
+
+msgid "What is new"
+msgstr "新機能"
+
+msgid "buttons: {}"
+msgstr "ボタン数: {}"
+
+msgid "Until {}, {} left"
+msgstr "{}まで、残り{}"
+
+msgid "Paused: battery below {}%"
+msgstr "一時停止: 残量が{}%未満"
+
+msgid "Shown in one line"
+msgstr "1行で表示中"
+
+msgid "Shown"
+msgstr "表示中"
+
+msgid "Paused at {}"
+msgstr "{}で一時停止中"
+
+msgid "Paste the command into a terminal"
+msgstr "コマンドをターミナルにペーストしてください"
+
+msgid "{}, resets in {}"
+msgstr "{}、{}後にリセット"
+
+msgid "Sign in"
+msgstr "サインイン"
+
+msgid "Muted"
+msgstr "消音中"
+
+msgid "Capsule"
+msgstr "カプセル"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "{} and {}"
+msgstr "{}と{}"
+
+msgid "Needs a permission"
+msgstr "アクセス権が必要です"
+
+msgid "4 fingers"
+msgstr "4本指"
+
+msgid "Nothing opens it"
+msgstr "開く方法が未設定です"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "Updates"
+msgstr "アップデート"
+
+msgid "Shortcuts"
+msgstr "ショートカット"
+
+msgid "Work in every application"
+msgstr "すべてのアプリで使えます"
+
+msgid "Accessibility"
+msgstr "アクセシビリティ"
+
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "通知、音量と輝度のキー、4本指の操作、絵文字、定型文"
+
+msgid "off"
+msgstr "オフ"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Buttons"
+msgstr "ボタン"
+
+msgid "Program"
+msgstr "プログラム"
+
+msgid "How to open it"
+msgstr "開き方"
+
+msgid "Preview"
+msgstr "プレビュー"
+
+msgctxt "short"
+msgid "What is left"
+msgstr "残量"
+
+msgctxt "short"
+msgid "What is used"
+msgstr "使用量"
+
+msgid "While AI works"
+msgstr "AIの作業中"
+
+msgid "While a second display is connected"
+msgstr "2台目のディスプレイの接続中"
+
+msgid "While {} is open"
+msgstr "{}を開いている間"
+
+msgid "Turn on for"
+msgstr "オンにする時間"
+
+msgid "Turn on by itself"
+msgstr "自動的にオンにする"
+
+msgid "While these apps are open"
+msgstr "次のアプリを開いている間"
+
+msgid "Remove {}"
+msgstr "{}を削除"
+
+msgid "Tell and show"
+msgstr "通知と表示"
+
+msgid "Sign on the capsule"
+msgstr "カプセルのアイコン"
+
+msgid "Line in the panel"
+msgstr "パネル内の行"
+
+msgid "Keep awake is on"
+msgstr "スリープ防止はオンです"
+
+msgid "Timer is running"
+msgstr "タイマーが作動中です"
+
+msgid "Timer is paused"
+msgstr "タイマー一時停止中"
+
+msgid "This microphone cannot be turned off"
+msgstr "このマイクはオフにできません"
+
+msgid "Microphone is on"
+msgstr "マイクはオンです"
+
+msgid "Microphone is off"
+msgstr "マイクはオフです"
+
+msgid "No microphone found"
+msgstr "マイクが見つかりません"
+
+msgid "Battery, processor, memory"
+msgstr "バッテリー、プロセッサ、メモリ"
+
+msgid "Opening"
+msgstr "開き方"
+
+msgid "Pause before it opens"
+msgstr "開くまでの時間"
+
+msgid "With the pointer"
+msgstr "ポインタのあるディスプレイ"
+
+msgid "Main"
+msgstr "メイン"
+
+msgid "Page"
+msgstr "ページ"
+
+msgid "The last one"
+msgstr "前回のページ"
+
+msgid "Close when the pointer leaves"
+msgstr "ポインタが離れたら閉じる"
+
+msgid "Home page, in this order"
+msgstr "ホームの項目と順序"
+
+msgid "The home page is empty"
+msgstr "ホームには何もありません"
+
+msgid "Keep awake: on and off"
+msgstr "スリープ防止: オン/オフ"
+
+msgid "Timer: start and pause"
+msgstr "タイマー: 開始/一時停止"
+
+msgid "Microphone: on and off"
+msgstr "マイク: オン/オフ"
+
+msgid "Computer"
+msgstr "コンピュータ"
+
+msgid "Work"
+msgstr "作業"
+
+msgid "Quick buttons, minutes"
+msgstr "クイックボタン（分）"
+
+msgid "Start the next part by itself"
+msgstr "次の区切りを自動で開始"
+
+msgid "Stays until it is pressed"
+msgstr "クリックするまで表示"
+
+msgid "Show and use"
+msgstr "表示と操作"
+
+msgid "Found by itself"
+msgstr "自動で検出"
+
+msgid "Choose"
+msgstr "選択"
+
+msgid "Refresh every"
+msgstr "更新間隔"
+
+msgid "While the panel is open"
+msgstr "パネルを開いている間"
+
+msgid "When less is left than"
+msgstr "残量が次の値未満のとき"
+
+msgid "Take off after"
+msgstr "外すまでの時間"
+
+msgid "After dragging out"
+msgstr "ドラッグして取り出した後"
+
+msgid "Leave"
+msgstr "残す"
+
+msgid "Take off"
+msgstr "外す"
+
+msgid "Items: {}"
+msgstr "項目数: {}"
+
+msgid "Files stay in their folders."
+msgstr "ファイルは元のフォルダに残ります。"
+
+msgid "Clear"
+msgstr "消去"
+
+msgid "Behaviour"
+msgstr "動作"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "ファイルをドラッグしてきたらパネルを開く"
+
+msgid "Ask before clearing"
+msgstr "消去する前に確認"
+
+msgid "Size of the text"
+msgstr "文字の大きさ"
+
+msgid "Usual"
+msgstr "標準"
+
+msgid "Large"
+msgstr "大"
+
+msgid "Begin with"
+msgstr "最初に表示"
+
+msgid "List"
+msgstr "一覧"
+
+msgid "Last note"
+msgstr "前回のメモ"
+
+msgid "Files"
+msgstr "ファイル"
+
+msgid "All notes in one file"
+msgstr "全メモを1つのファイルに保存"
+
+msgid "Notes: {}"
+msgstr "メモ数: {}"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Folder of the notes"
+msgstr "メモのフォルダ"
+
+msgid "Entries at most"
+msgstr "項目の上限"
+
+msgid "Pictures"
+msgstr "画像"
+
+msgid "Never keep copies from"
+msgstr "コピーを保存しないアプリ"
+
+msgid "Add an app"
+msgstr "アプリを追加"
+
+msgid "Use"
+msgstr "使い方"
+
+msgid "A press on an entry"
+msgstr "項目をクリックしたとき"
+
+msgid "Copies"
+msgstr "コピー"
+
+msgid "Pastes"
+msgstr "ペースト"
+
+msgid "Choose a note"
+msgstr "メモを選択してください"
+
+msgid "Storage"
+msgstr "ストレージ"
+
+msgid "Step of the volume"
+msgstr "音量の調節幅"
+
+msgid "Fine"
+msgstr "細かい"
+
+msgid "In the panel"
+msgstr "パネル内"
+
+msgid "Microphone"
+msgstr "マイク"
+
+msgid "Choice of the sound output"
+msgstr "サウンド出力先の選択"
+
+msgid "Cover"
+msgstr "カバー"
+
+msgid "Progress of the track"
+msgstr "再生位置のバー"
+
+msgid "Hide after a pause of"
+msgstr "一時停止が続いたら隠すまで"
+
+msgid "Never show music from"
+msgstr "音楽を表示しないアプリ"
+
+msgid "Never show"
+msgstr "表示しない"
+
+msgid "Temperatures"
+msgstr "温度"
+
+msgid "Degrees"
+msgstr "温度の単位"
+
+msgid "Read every"
+msgstr "読み取り間隔"
+
+msgid "Warn"
+msgstr "警告"
+
+msgid "Less room on the disk than"
+msgstr "ディスクの空きが次の値未満"
+
+msgid "GB"
+msgstr "GB"
+
+msgid "Processor hotter than"
+msgstr "プロセッサが次の温度を超過"
+
+msgid "Memory is running out"
+msgstr "メモリが残りわずか"
+
+msgid "Processor is hot"
+msgstr "プロセッサが高温です"
+
+msgid "Disk is almost full"
+msgstr "ディスクの空きがわずかです"
+
+msgid "Turn the microphone on"
+msgstr "マイクをオンにする"
+
+msgid "Turn the microphone off"
+msgstr "マイクをオフにする"
+
+msgid "No readings to show"
+msgstr "表示するデータがありません"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "ふたを閉じてもスリープしないための許可を取り消します。"
+
+msgid "Charger connected"
+msgstr "充電器が接続されました"
+
+msgid "Battery is charged"
+msgstr "充電が完了しました"
+
+msgid "Only if it worked longer than"
+msgstr "作業が次の時間より長い場合のみ"
+
+msgid "Do not disturb"
+msgstr "おやすみモード"
+
+msgid "In full screen apps"
+msgstr "フルスクリーンのアプリ使用中"
+
+msgid "At certain hours"
+msgstr "指定した時間帯"
+
+msgid "From"
+msgstr "開始"
+
+msgid "Until"
+msgstr "終了"
+
+msgid "Save to a file"
+msgstr "ファイルに保存"
+
+msgid "Saved"
+msgstr "保存しました"
+
+msgid "Could not be saved"
+msgstr "保存できませんでした"
+
+msgid "Load from a file"
+msgstr "ファイルから読み込む"
+
+msgid "Loaded"
+msgstr "読み込みました"
+
+msgid "These are not the settings of NimbTray"
+msgstr "これは NimbTray の設定ではありません"
+
+msgid "As after the installation"
+msgstr "インストール直後の状態に戻す"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "履歴、メモ、シェルフは残ります"
+
+msgid "Reset"
+msgstr "リセット"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "すべての設定が最初の状態に戻ります。"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Change with the system"
+msgstr "システムに合わせて変更"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "昼は“{}”、夜は“{}”"
+
+msgid "Accent colour"
+msgstr "アクセントカラー"
+
+msgid "Size and motion"
+msgstr "サイズと動き"
+
+msgid "Panel size"
+msgstr "パネルのサイズ"
+
+msgid "Glass transparency"
+msgstr "ガラスの透明度"
+
+msgid "Animations"
+msgstr "アニメーション"
+
+msgid "Fast"
+msgstr "速い"
+
+msgid "Without"
+msgstr "なし"
+
+msgid "At rest"
+msgstr "待機時"
+
+msgid "Hide while nothing goes on"
+msgstr "何もないときは隠す"
+
+msgid "What goes on, the most important first"
+msgstr "進行中の内容（重要な順）"
+
+msgid "Place on the screen"
+msgstr "画面上の位置"
+
+msgid "Hide in full screen apps"
+msgstr "フルスクリーンのアプリでは隠す"
+
+msgid "Two commands without a password"
+msgstr "パスワード不要の2つのコマンド"
+
+msgid "Paused"
+msgstr "一時停止中"
+
+msgid "Keep awake is paused"
+msgstr "スリープ防止は一時停止中です"
+
+msgid "Find"
+msgstr "検索"
+
+msgid "Recent"
+msgstr "最近の項目"
+
+msgid "Smileys"
+msgstr "スマイリー"
+
+msgid "People"
+msgstr "人"
+
+msgid "Nature"
+msgstr "自然"
+
+msgid "Food"
+msgstr "食べ物"
+
+msgid "Places"
+msgstr "場所"
+
+msgid "Activities"
+msgstr "アクティビティ"
+
+msgid "Things"
+msgstr "物"
+
+msgid "Signs"
+msgstr "記号"
+
+msgid "Flags"
+msgstr "旗"
+
+msgid "Skin tone"
+msgstr "肌の色"
+
+msgid "Close after a choice"
+msgstr "選択後に閉じる"
+
+msgid "Icons"
+msgstr "アイコン"
+
+msgid "Name and text"
+msgstr "名前と本文"
+
+msgid "Name only"
+msgstr "名前のみ"
+
+msgid "Hide"
+msgstr "隠す"
+
+msgid "Like all"
+msgstr "ほかと同じ"
+
+msgid "Not shown"
+msgstr "表示しない"
+
+msgid "Only in the list"
+msgstr "一覧のみ"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "標準の通知の代わりにアイランドに表示"
+
+msgid "Without it the standard ones stay"
+msgstr "オフの場合は標準の通知のままです"
+
+msgid "Look"
+msgstr "表示形式"
+
+msgid "One line"
+msgstr "1行"
+
+msgid "Only the sign"
+msgstr "アイコンのみ"
+
+msgid "Lines of text"
+msgstr "テキストの行数"
+
+msgid "As in macOS"
+msgstr "macOS と同じ"
+
+msgid "Own"
+msgstr "カスタム"
+
+msgid "No sound"
+msgstr "サウンドなし"
+
+msgid "Listen"
+msgstr "試聴"
+
+msgid "Sound of the notifications"
+msgstr "通知のサウンド"
+
+msgid "Own file"
+msgstr "独自のファイル"
+
+msgid "Choose another"
+msgstr "別のものを選択"
+
+msgid "Choose a picture"
+msgstr "画像を選択"
+
+msgid "Usual icon"
+msgstr "標準のアイコン"
+
+msgid "To the menu"
+msgstr "メニューへ"
+
+msgid "Into “{}”"
+msgstr "“{}”に入れる"
+
+msgid "Menu"
+msgstr "メニュー"
+
+msgid "Put back"
+msgstr "元に戻す"
+
+msgid "No buttons yet"
+msgstr "ボタンはまだありません"
+
+msgid "No button chosen"
+msgstr "ボタンが未選択です"
+
+msgid "Change the icon"
+msgstr "アイコンを変更"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "Folder"
+msgstr "フォルダ"
+
+msgid "Music folder"
+msgstr "ミュージックフォルダ"
+
+msgid "Play and pause"
+msgstr "再生/一時停止"
+
+msgid "Quieter"
+msgstr "音量を下げる"
+
+msgid "Louder"
+msgstr "音量を上げる"
+
+msgid "Nothing is playing"
+msgstr "再生していません"
+
+msgid "Mine"
+msgstr "自分用"
+
+msgid "Key"
+msgstr "キー"
+
+msgid "Get"
+msgstr "取得"
+
+msgid "Emoji and GIFs"
+msgstr "絵文字とGIF"
+
+msgid "Search via {}"
+msgstr "{}で検索"
+
+msgid "Without adult content"
+msgstr "成人向けコンテンツを除外"
+
+msgid "Stickers"
+msgstr "ステッカー"
+
+msgid "Open the folder"
+msgstr "フォルダを開く"
+
+msgid "New set"
+msgstr "新規セット"
+
+msgid "Show the file"
+msgstr "ファイルを表示"
+
+msgid "Paste the key"
+msgstr "キーをペースト"
+
+msgid "Giphy stickers"
+msgstr "Giphy ステッカー"
+
+msgid "No stickers yet"
+msgstr "ステッカーなし"
+
+msgid "Search for GIFs"
+msgstr "GIFを検索"
+
+msgid "Search for pictures"
+msgstr "画像を検索"
+
+msgid "via {}"
+msgstr "提供: {}"
+
+msgid "A key from {} is needed"
+msgstr "{}のキーが必要です"
+
+msgid "Get a key"
+msgstr "キーを取得"
+
+msgid "{} does not accept the key"
+msgstr "{}でキーが拒否されました"
+
+msgid "Change"
+msgstr "変更"
+
+msgid "No connection"
+msgstr "接続できません"
+
+msgid "Limit of {}"
+msgstr "{}の上限"
+
+msgid "again within an hour"
+msgstr "1時間以内に再び使えます"
+
+msgid "Photos: {}"
+msgstr "写真: {}"
+
+msgid "To “{}”"
+msgstr "“{}”に追加"
+
+msgid "Change the colour"
+msgstr "カラーを変更"
+
+msgid "Colour wheel"
+msgstr "カラーホイール"
+
+msgid "Colour"
+msgstr "カラー"
+
+msgid "Usual colour"
+msgstr "標準のカラー"
+
+msgid "List in the island"
+msgstr "アイランド内の一覧"
+
+msgid "Until cleared"
+msgstr "消去するまで"
+
+msgid "h"
+msgstr "時間"
+
+msgid "Number of new ones in the island"
+msgstr "アイランドに新着件数を表示"
+
+msgid "AI, limits, timer, battery"
+msgstr "AI、上限、タイマー、バッテリー"
+
+msgid "The others appear with their first notification"
+msgstr "ほかのアプリは最初の通知が届くと表示されます"
+
+msgid "Notifications of NimbTray"
+msgstr "NimbTray の通知"
+
+msgid "In the island"
+msgstr "アイランド内"
+
+msgid "No"
+msgstr "いいえ"
+
+msgid "Also while the others are quiet"
+msgstr "おやすみモード中も表示"
+
+msgid "Remove from the list"
+msgstr "一覧から削除"
+
+msgid "Under the pointer"
+msgstr "ポインタを重ねた位置"
+
+msgid "Only when the panel opens on click"
+msgstr "クリックでパネルを開く場合のみ"
+
+msgid "AI tasks and limits"
+msgstr "AIのタスクと上限"
+
+msgid "Limits of the AI tools above them"
+msgstr "AIツールの上限バーを上に表示"
+
+msgid "Seen without scrolling"
+msgstr "スクロールせずに見える数"
+
+msgid "No new notifications"
+msgstr "新しい通知はありません"
+
+msgid "Text"
+msgstr "テキスト"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "Basso"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "Blow"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "Bottle"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "Frog"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "Funk"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "Glass"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "Hero"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "Morse"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "Ping"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "Pop"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "Purr"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "Sosumi"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "Submarine"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "Tink"
+
+msgid "Keep them"
+msgstr "保存期間"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "通知はこのように表示されます。長いテキストは選択した行数まで表示され、残りは送信元のアプリで読めます。"
+
+msgid "Notifications and volume"
+msgstr "通知と音量"
+
+msgid "In the notch instead of macOS"
+msgstr "macOS の代わりにノッチに表示"
+
+msgid "Added"
+msgstr "追加"
+
+msgid "Removed"
+msgstr "削除"
+
+msgid "Fixed"
+msgstr "修正"
+
+msgid "Displays"
+msgstr "ディスプレイ"
+
+msgid "Where the island is"
+msgstr "アイランドを表示する画面"
+
+msgid "On all"
+msgstr "すべて"
+
+msgid "All"
+msgstr "すべて"
+
+msgid "Links"
+msgstr "リンク"
+
+msgid "Texts"
+msgstr "テキスト"
+
+msgid "Paste"
+msgstr "ペースト"
+
+msgid "Put"
+msgstr "置く"
+
+msgid "Rename"
+msgstr "名称変更"
+
+msgid "Picture"
+msgstr "画像"
+
+msgid "Link or text"
+msgstr "リンクまたはテキスト"
+
+msgid "Nothing is copied"
+msgstr "クリップボードは空です"
+
+msgid "This cannot go on the shelf"
+msgstr "これはシェルフに置けません"
+
+msgid "A press on a link"
+msgstr "リンクをクリックしたとき"
+
+msgid "Opens it"
+msgstr "開く"
+
+msgid "Copies it"
+msgstr "コピーする"
+
+msgid "Drag files, links or text to the top edge of the screen, or press {}. Files stay in their folder."
+msgstr "ファイル、リンク、テキストを画面の上端にドラッグするか、{}を押してください。ファイルは元のフォルダに残ります。"
+
+msgid "Buttons under the island"
+msgstr "アイランド下のボタン"
+
+msgid "Beside the pause"
+msgstr "一時停止の両側"
+
+msgid "Tracks"
+msgstr "曲送り"
+
+msgid "Place in the track"
+msgstr "再生位置"
+
+msgid "{} seconds forward"
+msgstr "{}秒進む"
+
+msgid "{} seconds back"
+msgstr "{}秒戻る"
+
+msgid "NimbTray may not read the clipboard"
+msgstr "NimbTray はクリップボードを読み取れません"
+
+msgid "Disconnecting"
+msgstr "取り出し中"
+
+msgid "In use"
+msgstr "使用中"
+
+msgid "Still connected"
+msgstr "まだ接続されています"
+
+msgid "Eject {}"
+msgstr "{}を取り出す"
+
+msgid "Disks"
+msgstr "ディスク"
+
+msgid "Not connected"
+msgstr "未接続"
+
+msgid "Disks in the network"
+msgstr "ネットワーク上のディスク"

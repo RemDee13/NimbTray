@@ -11,17 +11,20 @@ use std::{
     rc::Rc,
 };
 
-use nimb_core::layout::{Display, Placement, ShellStyle, place};
+use nimb_core::{
+    language::Language,
+    layout::{Display, Placement, ShellStyle, place},
+};
 use nimb_ui::{
     AppMessages, Awake, AwakeOptions, Clip, Clips, ComputerOptions, Controls, Countdown,
-    CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, FileNote, GaugeKind, Happening,
-    HappeningLine, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media,
-    MessageOptions, MessagesPart, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options,
-    PageKind, Panel, PanelOptions, Pressure, ProgramOptions, ProgramState, Readouts,
-    SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf,
-    ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
-    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
-    WheelOptions, WorkOptions,
+    CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, DiskChoice, DiskKind, DiskLine,
+    DiskState, DisplayLine, FileNote, GaugeKind, Happening, HappeningLine, HomeLine, HomePart,
+    ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart, NewsBlock,
+    NewsKind, NewsPart, Notes, NoticeOptions, Options, PageKind, Panel, PanelOptions, Pressure,
+    ProgramOptions, ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind,
+    Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind,
+    System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart,
+    UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -75,6 +78,7 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     media.set_progress(0.42);
     media.set_elapsed("1:02:38".into());
     media.set_duration("2:13:54".into());
+    media.set_length(8034);
     let (title, artist) = match language {
         "ru" => ("Северное сияние".into(), "Пример исполнителя".into()),
         "xx" => (
@@ -311,9 +315,30 @@ fn fill_system(panel: &Panel, content: Content, cores: usize) {
     system.set_memory_used(if full { 127.6 } else { 3.94 });
     system.set_memory_total(if full { 128.0 } else { 4.0 });
     system.set_pressure(if full { Pressure::High } else { Pressure::Unknown });
-    system.set_disk_used(if full { 994.4 } else { 0.0 });
-    system.set_disk_total(if full { 1000.0 } else { 7999.0 });
-    system.set_disk_low(full);
+    let disk = |name: &str, kind, used, total| DiskLine {
+        name: name.into(),
+        kind,
+        used,
+        total,
+        low: total - used < 25.0,
+        state: DiskState::Ready,
+        leaves: kind != DiskKind::Internal,
+    };
+    let system_disk = disk("Macintosh HD", DiskKind::Internal, 0.0, 7999.0);
+    system.set_disks(match content {
+        Content::Full => ModelRc::from([
+            disk("Macintosh HD", DiskKind::Internal, 994.4, 1000.0),
+            disk("Samsung T7 with the pictures of all summers", DiskKind::External, 1982.0, 2000.0),
+            DiskLine {
+                state: DiskState::Failed,
+                ..disk("Домашний сервер", DiskKind::Network, 1500.0, 4000.0)
+            },
+            DiskLine { state: DiskState::Busy, ..disk("NO NAME", DiskKind::External, 0.1, 64.0) },
+            disk("Backup", DiskKind::Network, 0.0, 0.0),
+        ]),
+        Content::Empty => ModelRc::default(),
+        _ => ModelRc::from([system_disk]),
+    });
     system.set_network(full);
     system.set_download(999_499.0);
     system.set_upload(998_000_000.0);
@@ -376,10 +401,18 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
         missing,
         ..ShelfItem::default()
     };
+    shelf.set_mixed(full);
+    shelf.set_paste_keys("⌘V".into());
+    let page = |text: &str, letter: &str, tone| ShelfItem {
+        letter: letter.into(),
+        tone: slint::Color::from_argb_encoded(tone),
+        ..item(ItemKind::Link, text, false)
+    };
     let items = [
         item(ItemKind::File, "Report for the third quarter.pdf", false),
         item(ItemKind::Folder, "Project", false),
-        item(ItemKind::Link, "example.com", false),
+        page("example.com", "E", 0xff8a_4b2a),
+        page("Карта и маршрут до северного входа", "К", 0xffd3_3f31),
         item(ItemKind::Text, "Remember to buy milk", false),
         item(ItemKind::File, "Old.txt", true),
         item(ItemKind::File, "Averyveryverylongnamewithoutanyspaces.tar.gz", false),
@@ -410,6 +443,18 @@ fn nothing_overflows_in_russian() {
 #[test]
 fn nothing_overflows_with_long_texts() {
     check(|folder, problems| check_panel(&["xx"], GaugeKind::Divisions, folder, problems));
+}
+
+#[test]
+fn nothing_overflows_in_western_europe() {
+    let languages = ["de", "es", "fr", "it", "pt-BR"];
+    check(|folder, problems| check_panel(&languages, GaugeKind::Divisions, folder, problems));
+}
+
+#[test]
+fn nothing_overflows_further_east() {
+    let languages = ["pl", "tr", "uk", "th", "zh-Hans", "ja", "ko"];
+    check(|folder, problems| check_panel(&languages, GaugeKind::Divisions, folder, problems));
 }
 
 #[test]
@@ -756,10 +801,16 @@ fn check_panel(
     folder: Option<&Path>,
     problems: &mut Vec<String>,
 ) {
-    let widths = [341.0, 512.0, 720.0, 1024.0, 1280.0, 1470.0, 1920.0, 3440.0];
+    // The long texts stand for all languages. Of the others a few sizes are enough.
+    let thorough = languages.iter().all(|language| LANGUAGES.contains(language));
+    let widths = if thorough {
+        &[341.0, 512.0, 720.0, 1024.0, 1280.0, 1470.0, 1920.0, 3440.0][..]
+    } else {
+        &[341.0, 720.0, 1470.0]
+    };
     let mut slots: Vec<Placement> = Vec::new();
     for style in ShellStyle::ALL {
-        for width in widths {
+        for &width in widths {
             let display = Display { width, height: 900.0, cutout: None, top_inset: 24.0 };
             let slot = place(style, display, 0.0);
             if !slots.iter().any(|s| s.open.width == slot.open.width && s.columns == slot.columns) {
@@ -767,7 +818,7 @@ fn check_panel(
             }
         }
     }
-    assert!(slots.len() >= 6, "the matrix lost its variety: {slots:?}");
+    assert!(slots.len() >= if thorough { 6 } else { 3 }, "the matrix lost its variety: {slots:?}");
 
     // One panel goes through all cases, as it does when settings or the display change.
     let panel = Panel::new().unwrap();
@@ -777,7 +828,9 @@ fn check_panel(
     panel.show().unwrap();
     panel.global::<Limits>().set_gauge(gauge);
     // On the other pages a gauge has the same size whatever its kind.
-    let (shown, contents) = if gauge == GaugeKind::Divisions {
+    let (shown, contents) = if !thorough {
+        (&PAGES[..], &[Content::Full][..])
+    } else if gauge == GaugeKind::Divisions {
         (&PAGES[..], &[Content::Full, Content::Sparse, Content::Empty][..])
     } else {
         (&PAGES[..4], &[Content::Full, Content::Sparse][..])
@@ -876,6 +929,15 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     shortcuts.set_microphone(taken);
     let page = settings.global::<PanelOptions>();
     page.set_follows_pointer(true);
+    page.set_display(3);
+    let displays = [
+        ("Built-in Retina Display", "2560 × 1664", true),
+        ("LG UltraFine Display Ergo 32UN880 of the desk", "3840 × 2160", true),
+        ("DISPLAY3", "1920 × 1080", false),
+    ];
+    let displays =
+        displays.map(|(name, size, on)| DisplayLine { name: name.into(), size: size.into(), on });
+    page.set_displays(ModelRc::from(displays));
     page.set_open_after(25);
     let parts = [
         HomePart::Readings,
@@ -893,7 +955,9 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_program(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
-    for language in LANGUAGES {
+    let others = Language::ALL.map(Language::code).into_iter();
+    let others = others.filter(|language| !LANGUAGES.contains(language));
+    for language in LANGUAGES.into_iter().chain(others) {
         slint::select_bundled_translation(language).unwrap();
         let parts = [("notices-own", MessagesPart::Own), ("notices-app", MessagesPart::App)];
         let parts = parts.map(|(name, part)| (name, SettingsPage::Notices, part));
@@ -989,6 +1053,12 @@ fn fill_computer(settings: &Settings) {
     page.set_hot(203);
     page.set_low_disk(999);
     page.set_warn_memory(true);
+    let disk = |name: &str, kind, here| DiskChoice { name: name.into(), kind, here, on: here };
+    page.set_disks(ModelRc::from([
+        disk("Macintosh HD", DiskKind::Internal, true),
+        disk("Samsung T7 with the pictures of all summers", DiskKind::External, true),
+        disk("Домашний сервер", DiskKind::Network, false),
+    ]));
 }
 
 fn fill_wheel(settings: &Settings) {

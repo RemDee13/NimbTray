@@ -1,15 +1,32 @@
-//! Puts history entries back on the clipboard.
+//! Puts history entries back on the clipboard, and takes what is there when the user asks for it.
 //!
 //! What is written here carries a mark that makes [`crate::watcher`] skip it. Sending the paste
 //! keystroke to another app is not part of this crate.
 //!
-//! On macOS both functions must be called on the main thread.
+//! On macOS all functions must be called on the main thread.
 
 use crate::{Board, Content, Error, Result, platform};
 
 /// Replaces the clipboard with the contents, formatting included.
 pub fn put(board: &Board, content: &Content) -> Result<()> {
     platform::write(board, content)
+}
+
+/// What [`take`] has found.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Taken {
+    Content(Content),
+    Nothing,
+    /// A password, or something that nobody here can read.
+    Refused,
+    /// The user does not let this application read the clipboard.
+    Denied,
+}
+
+/// Reads the clipboard once, because the user has pressed the keys or the button for it. The
+/// system may ask the user first.
+pub fn take(board: &Board) -> Result<Taken> {
+    platform::take(board)
 }
 
 /// What was on the clipboard before [`lend`], if it could be kept.

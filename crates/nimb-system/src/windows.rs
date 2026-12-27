@@ -1,6 +1,9 @@
 //! Windows readings. Temperatures are missing: no official interface covers most computers
 //! without a driver.
 
+#[path = "windows_volumes.rs"]
+pub(crate) mod volumes;
+
 use std::ffi::c_void;
 use std::mem::size_of;
 use std::ptr::null_mut;
@@ -15,7 +18,6 @@ use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, NO_ERROR};
 use windows::Win32::NetworkManagement::IpHelper::{
     FreeMibTable, GetIfTable2, MIB_IF_ROW2, MIB_IF_TABLE2,
 };
-use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows::Win32::System::Memory::{
     CreateMemoryResourceNotification, LowMemoryResourceNotification,
     QueryMemoryResourceNotification,
@@ -27,7 +29,7 @@ use windows::Win32::System::Threading::GetSystemTimes;
 use windows::Win32::System::WindowsProgramming::{
     QueryInterruptTimePrecise, SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION,
 };
-use windows::core::{BOOL, PCWSTR};
+use windows::core::BOOL;
 
 use crate::rates::{CpuTicks, Link, Ticks};
 use crate::{DiskUse, Group, MemoryPressure, MemoryUse, Temperatures};
@@ -93,11 +95,7 @@ impl Backend {
     }
 
     pub fn disk(&self) -> Option<DiskUse> {
-        let folder = PCWSTR(self.system_folder.as_ref()?.as_ptr());
-        let (mut total, mut free) = (0, 0);
-        // SAFETY: the path ends with a zero, and both results point to live variables.
-        unsafe { GetDiskFreeSpaceExW(folder, None, Some(&mut total), Some(&mut free)) }.ok()?;
-        Some(DiskUse { used: total.saturating_sub(free), total })
+        volumes::room(self.system_folder.as_ref()?)
     }
 
     pub fn links(&self) -> Option<Vec<Link>> {

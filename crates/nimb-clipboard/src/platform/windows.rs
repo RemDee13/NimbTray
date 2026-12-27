@@ -4,7 +4,9 @@
 
 use super::windows_data;
 use crate::{
-    Board, Content, Error, Result, Rich, RichKind, SourceApp, image, privacy,
+    Board, Content, Error, Result, Rich, RichKind, SourceApp, image,
+    paste::Taken,
+    privacy,
     watcher::{Access, Event, Options, Sink, text_content},
 };
 use nimb_core::support::Support;
@@ -19,8 +21,8 @@ use windows::{
         Foundation::{CloseHandle, GlobalFree, HANDLE, HGLOBAL, HWND, LPARAM, WPARAM},
         System::{
             DataExchange::{
-                AddClipboardFormatListener, CloseClipboard, EmptyClipboard, EnumClipboardFormats,
-                GetClipboardData, GetClipboardFormatNameW, GetClipboardOwner,
+                AddClipboardFormatListener, CloseClipboard, CountClipboardFormats, EmptyClipboard,
+                EnumClipboardFormats, GetClipboardData, GetClipboardFormatNameW, GetClipboardOwner,
                 GetClipboardSequenceNumber, OpenClipboard, RegisterClipboardFormatW,
                 RemoveClipboardFormatListener, SetClipboardData,
             },
@@ -126,7 +128,8 @@ fn listen(window: &MessageWindow, options: &Options, sink: &Sink) {
                 // SAFETY: Takes no arguments and only returns a number.
                 let current = unsafe { GetClipboardSequenceNumber() };
                 if current != seen
-                    && let Some((content, source, number)) = read(window, options, sink)
+                    && let Some((content, source, number)) =
+                        read(window, options, || sink.is_closed(), false)
                 {
                     seen = number;
                     if let Some(content) = content
@@ -149,8 +152,16 @@ type Reading = (Option<Content>, Option<SourceApp>, u32);
 ///
 /// Returns `None` if the clipboard could not be opened, and no content if there is nothing to
 /// store.
-fn read(window: &MessageWindow, options: &Options, sink: &Sink) -> Option<Reading> {
-    let clipboard = OpenedClipboard::new(window, || sink.is_closed())?;
+///
+/// `asked` means that the user wants this very moment to be read, and then our own copies are as
+/// good as others.
+fn read(
+    window: &MessageWindow,
+    options: &Options,
+    is_closed: impl Fn() -> bool,
+    asked: bool,
+) -> Option<Reading> {
+    let clipboard = OpenedClipboard::new(window, is_closed)?;
     // SAFETY: Takes no arguments and only returns a number.
     let number = unsafe { GetClipboardSequenceNumber() };
     let nothing = Some((None, None, number));
@@ -163,7 +174,8 @@ fn read(window: &MessageWindow, options: &Options, sink: &Sink) -> Option<Readin
         let bytes = clipboard.bytes(id, usize::MAX)?;
         Some(u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?))
     });
-    let names = formats.iter().map(|format| format.name.as_str());
+    let own = |name: &str| asked && name.eq_ignore_ascii_case(privacy::OWN_COPY);
+    let names = formats.iter().map(|format| format.name.as_str()).filter(|name| !own(name));
     if !privacy::may_store_formats(names, history) {
         return nothing;
     }
@@ -220,6 +232,17 @@ pub fn keep(_board: &Board) -> Option<Kept> {
 
 pub fn bring_back(_board: &Board, _kept: Kept) -> Result<bool> {
     Ok(false)
+}
+
+pub fn take(board: &Board) -> Result<Taken> {
+    check(board)?;
+    // SAFETY: Takes no arguments and only returns a number.
+    if unsafe { CountClipboardFormats() } == 0 {
+        return Ok(Taken::Nothing);
+    }
+    let (content, ..) = read(&MessageWindow::new()?, &Options::default(), || false, true)
+        .ok_or(Error::Platform("OpenClipboard"))?;
+    Ok(content.map_or(Taken::Refused, Taken::Content))
 }
 
 pub fn write(board: &Board, content: &Content) -> Result<()> {

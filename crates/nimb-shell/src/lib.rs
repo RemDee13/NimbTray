@@ -22,15 +22,15 @@ pub use imp::{
 pub use imp::{FOLLOWS_APPEARANCE, SEES_FULL_SCREEN, is_dark, set_above_panels, set_zoom};
 pub use imp::{
     SEES_PRESSES, TAKES_KEYS, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
-    create_standard_window, file_icon, install, keys_allowed, on_display_change, on_event,
-    on_terminate, open_file, open_permission, place, pointer_inside, preferred_language,
+    create_standard_window, feel_pointer, file_icon, install, keys_allowed, on_display_change,
+    on_event, on_terminate, open_file, open_permission, place, pointer_inside, preferred_language,
     reduce_motion, request_keys, return_keyboard, run_as_administrator, set_backdrop, start_drag,
     take_keyboard, target_display, thumbnail, watch_presses,
 };
 
 pub use imp::{
-    AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, FrontWatch, PointerWatch, aim_at_pointer, bundle_id,
-    front_app, open_among,
+    AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, FrontWatch, PointerWatch, aim, bundle_id, front_app,
+    monitors, open_among, pin, pointer_monitor,
 };
 
 pub use imp::{
@@ -42,12 +42,22 @@ pub use imp::{
 pub use imp::{
     DRAWS_EMOJI, EmojiFont, READS_PICTURES, animate, cover, press_state, show_file, throw_away,
 };
+pub use imp::{EJECTS, eject};
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].
 pub fn open_link(link: &str) -> bool {
     nimb_core::link::is_web(link) && imp::open_address(link)
+}
+
+/// What became of a disk that should go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ejected {
+    Done,
+    /// A program still has a file of it open.
+    Busy,
+    Failed,
 }
 
 /// What happens to a window beyond the events that the interface handles itself.
@@ -213,8 +223,8 @@ pub enum Recorded {
 #[derive(Clone, PartialEq, Eq)]
 pub enum DragItem {
     File(PathBuf),
-    /// The address of a web page. Other addresses are texts.
-    Link(String),
+    /// The address of a web page, with its name if the source tells it. Other addresses are texts.
+    Link(String, Option<String>),
     Text(String),
 }
 
@@ -223,7 +233,7 @@ impl std::fmt::Debug for DragItem {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::File(_) => "File",
-            Self::Link(_) => "Link",
+            Self::Link(..) => "Link",
             Self::Text(_) => "Text",
         })
     }

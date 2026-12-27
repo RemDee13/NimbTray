@@ -124,6 +124,7 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     show_login(window);
     choices::show(controller, window, settings);
     choices::show_panel(window, settings);
+    choices::show_displays(window, settings, &controller.monitors());
     picker_options::show(window, settings);
     work_options::show(window, settings);
     computer_options::show(window, settings);

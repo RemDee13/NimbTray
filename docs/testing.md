@@ -13,11 +13,11 @@
 
 The [Checks](../.github/workflows/checks.yml) workflow also runs the formatter, Clippy, the licence check, a release build and a compile check for Linux. Its jobs run in parallel, and a normal pull request should finish in a few minutes.
 
-Before a push, the same checks run locally:
+Before a push, the same checks run locally. The generated interface of `nimb-ui` takes 3 GB to analyse, so Clippy leaves it to the workflow:
 
 ```sh
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo clippy --workspace --exclude nimb-ui --no-deps --all-targets --locked -- -D warnings
 cargo test --workspace --tests --locked
 cargo xtask third-party --check
 cargo xtask package

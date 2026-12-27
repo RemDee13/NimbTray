@@ -11,19 +11,20 @@ use std::{
 use nimb_clipboard::shelf::Item;
 use nimb_controls::audio::Microphones;
 use nimb_core::{
+    language::Language,
     layout::{self, Display, Placement, Rect, ShellStyle, place_zoomed},
     look::{Colour, Look},
     notice::{Size, Stage},
-    panel::{FirstPage, OnDisplay},
-    settings::{KeyAction, Language, Modules as Functions, OnPress, Settings, Spot, Trigger},
+    panel::{FirstPage, Monitor, OnDisplay, PanelRules},
+    settings::{KeyAction, Modules as Functions, OnPress, Settings, Spot, Trigger},
     theme::Theme as ThemeChoice,
     version::Version,
 };
-use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, PointerWatch, QuietWatch};
+use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, HotKey, PointerWatch, QuietWatch};
 use nimb_ui::{
     Awake, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage,
-    Options as SettingsOptions, PageKind, Panel, PickerTab, Rest, Settings as SettingsWindow,
-    SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
+    Options as SettingsOptions, PageKind, Panel, PasteProblem, PickerTab, Rest,
+    Settings as SettingsWindow, SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
 use slint::{Color, ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
@@ -40,6 +41,7 @@ use crate::{
     notices::{Notice, Notices, Source},
     options::{Options, Popup},
     picker::Picker,
+    pictures::Pictures,
     program_options, settings_window,
     signs::Signs,
     tray,
@@ -104,6 +106,8 @@ pub struct Controller {
     held: Cell<bool>,
     /// Keys go to the panel, so it stays open without the pointer.
     typing: Cell<bool>,
+    /// The keys for pasting, while they belong to the shelf.
+    paste_keys: RefCell<Option<HotKey>>,
     /// Something is being dragged over one of the windows.
     dragging: Cell<bool>,
     /// The island is a little larger, because the pointer is over it.
@@ -119,6 +123,9 @@ pub struct Controller {
     moving: Cell<Option<Spot>>,
     /// Tells that the pointer may be on another display, if that matters.
     displays: RefCell<Option<PointerWatch>>,
+    /// The display with the island.
+    at: RefCell<Option<String>>,
+    pictures: Pictures,
     /// Behaves as on a display without a camera.
     no_camera: bool,
     hover: Timer,
@@ -185,6 +192,7 @@ impl Controller {
             over_panel: Cell::new(false),
             held: Cell::new(false),
             typing: Cell::new(false),
+            paste_keys: RefCell::default(),
             dragging: Cell::new(false),
             grown: Cell::new(false),
             previews: Cell::new(false),
@@ -193,6 +201,8 @@ impl Controller {
             panel_place: Cell::new(None),
             moving: Cell::new(None),
             displays: RefCell::default(),
+            at: RefCell::default(),
+            pictures: Pictures::default(),
             no_camera: options.no_camera,
             hover: Timer::default(),
             hide: Timer::default(),
@@ -203,6 +213,8 @@ impl Controller {
         this.panel.set_page(options.page);
         this.connect();
         this.modules.connect_notices(&this.notices);
+        let weak = Rc::downgrade(&this);
+        this.notices.on_coming(move || with(&weak, Self::go_to_notices));
         let weak = Rc::downgrade(&this);
         let open = move || with(&weak, |this| this.open_page(PageKind::System));
         this.modules.guard.connect(&this.notices, Rc::new(open));
@@ -225,6 +237,8 @@ impl Controller {
         this.watch_displays();
         this.apply_settings();
         this.rest.show()?;
+        // Some systems know the displays only from a window that can be seen.
+        this.follow_display();
         let weak = Rc::downgrade(&this);
         let samples = options.notices.clone();
         let update = options.update;
@@ -307,6 +321,10 @@ impl Controller {
         &self.signs
     }
 
+    pub fn pictures(&self) -> &Pictures {
+        &self.pictures
+    }
+
     pub fn picker(&self) -> &Picker {
         &self.picker
     }
@@ -366,6 +384,10 @@ impl Controller {
                 this.place_panel();
             }
         }));
+        self.rest.on_look_changed({
+            let weak = weak.clone();
+            move || with(&weak, |this| this.pictures.changed(&weak, Self::draw_pictures))
+        });
         nimb_shell::on_event(self.rest.window(), {
             let weak = weak.clone();
             move |event| with(&weak, |this| this.window_event(event, true))
@@ -378,6 +400,7 @@ impl Controller {
             if this.open.get() && !this.demo {
                 this.modules.show_page(true);
             }
+            this.follow_paste();
         }));
         self.panel.on_dismissed(on(|this| this.dismiss()));
         self.panel.global::<Typing>().on_started({
@@ -395,6 +418,15 @@ impl Controller {
             }
         });
         self.panel.global::<Clips>().on_allow(choices::allow_clipboard);
+        self.panel.global::<Shelf>().on_allow({
+            let weak = self.panel.as_weak();
+            move || {
+                if let Some(panel) = weak.upgrade() {
+                    panel.global::<Shelf>().set_problem(PasteProblem::None);
+                }
+                choices::allow_clipboard();
+            }
+        });
         self.panel.global::<Live>().on_changed(on(Self::follow_live));
         self.panel.global::<Clips>().on_copy({
             let weak = weak.clone();
@@ -433,7 +465,15 @@ impl Controller {
             }
         }));
         nimb_shell::on_display_change(on(|this| {
+            let monitors = nimb_shell::monitors(this.rest.window());
+            let at = this.at.borrow().clone();
+            if !monitors.iter().any(|monitor| Some(&monitor.id) == at.as_ref()) {
+                // Its display is gone.
+                this.dismiss();
+            }
             this.watch_displays();
+            this.draw_pictures();
+            this.show_displays();
             this.place_rest();
             if this.open.get() {
                 this.place_panel();
@@ -539,10 +579,10 @@ impl Controller {
             }
             Event::Dropped(items) => {
                 self.set_dragging(false);
-                self.modules.shelf.add(items.into_iter().map(|item| match item {
-                    DragItem::File(path) => Item::File(path),
-                    DragItem::Link(link) => Item::Link(link),
-                    DragItem::Text(text) => Item::Text(text),
+                self.modules.shelf.add_named(items.into_iter().map(|item| match item {
+                    DragItem::File(path) => (Item::File(path), None),
+                    DragItem::Link(link, name) => (Item::Link(link), name),
+                    DragItem::Text(text) => (Item::Text(text), None),
                 }));
                 // The system reports no movement during a drag.
                 let window = if rest { self.rest.window() } else { self.panel.window() };
@@ -551,6 +591,26 @@ impl Controller {
         }
         self.grow_island(self.over_rest.get());
         self.follow_pointer();
+        self.follow_paste();
+    }
+
+    /// The keys for pasting work over the open shelf, so nobody has to press a field first. They
+    /// are taken from other applications only while the pointer is there.
+    fn follow_paste(self: &Rc<Self>) {
+        let wanted = nimb_shell::HAS_SHORTCUTS
+            && !self.demo
+            && self.open.get()
+            && self.panel.get_page() == PageKind::Shelf
+            && self.settings.borrow().modules.shelf
+            && (self.over_panel.get() || self.typing.get());
+        if wanted == self.paste_keys.borrow().is_some() {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        let paste = move || later(&weak, |this| this.modules.shelf.paste());
+        let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
+        let keys = keys.parse().ok().filter(|_| wanted);
+        self.paste_keys.replace(keys.and_then(|keys| HotKey::new(&keys, paste)));
     }
 
     /// Opens the page that belongs to the pressed value, or closes the panel.
@@ -603,7 +663,7 @@ impl Controller {
         self.hide_details();
         self.dismiss();
         self.place_rest();
-        self.moving.set(Some(self.settings.borrow().island.spot));
+        self.moving.set(Some(self.spot(self.at.borrow().as_deref())));
     }
 
     /// The distance is measured inside the window, so it is what the window has to move.
@@ -625,7 +685,14 @@ impl Controller {
 
     fn drop_island(self: &Rc<Self>) {
         let Some(spot) = self.moving.take() else { return };
-        self.edit_settings(|settings| settings.island.spot = spot);
+        let several = nimb_shell::monitors(self.rest.window()).len() > 1;
+        let at = self.at.borrow().clone().filter(|_| several);
+        self.edit_settings(|settings| match at {
+            Some(at) => {
+                settings.panel.spots.insert(at, spot);
+            }
+            None => settings.island.spot = spot,
+        });
         self.fit_rest();
     }
 
@@ -636,6 +703,7 @@ impl Controller {
         if !self.demo {
             self.modules.island.set_detailed(true);
             self.modules.messages.set_detailed(true);
+            self.modules.set_detailed(true);
         }
         self.rest.set_detailed(true);
         self.fit_rest();
@@ -666,6 +734,7 @@ impl Controller {
         self.rest.set_detailed(false);
         self.modules.island.set_detailed(false);
         self.modules.messages.set_detailed(false);
+        self.modules.set_detailed(false);
         self.notices.refresh();
     }
 
@@ -879,6 +948,7 @@ impl Controller {
             // The permission may have been given in the system settings.
             self.wheel.follow_fingers(self);
         }
+        self.follow_paste();
     }
 
     /// Frees the picture and the glass, so a closed panel costs nothing.
@@ -906,41 +976,163 @@ impl Controller {
     fn watch_displays(self: &Rc<Self>) {
         let follow = self.settings.borrow().panel.display == OnDisplay::Pointer;
         let weak = Rc::downgrade(self);
-        let watch = follow.then(|| PointerWatch::new(move || with(&weak, Self::follow_display)));
+        let moved = move || with(&weak, Self::follow_display);
+        let watch = follow.then(|| PointerWatch::new(self.rest.window(), moved));
         self.displays.replace(watch.flatten());
         self.follow_display();
     }
 
-    /// Takes the island to the display with the pointer. Whatever is open stays where it is.
+    /// Takes the island to the display with the pointer, if it may be there. Whatever is open
+    /// stays where it is.
     fn follow_display(self: &Rc<Self>) {
-        let follow = self.settings.borrow().panel.display == OnDisplay::Pointer;
-        let busy = self.open.get() || self.hide.running() || self.moving.get().is_some();
-        if !busy && nimb_shell::aim_at_pointer(follow) {
+        self.go_to(nimb_shell::pointer_monitor(self.rest.window()).as_deref());
+    }
+
+    /// Notifications come out of the island, so it has to be where they are wanted.
+    fn go_to_notices(self: &Rc<Self>) {
+        if self.over_rest.get() {
+            // It does not leave from under the pointer.
+            return;
+        }
+        if self.settings.borrow().panel.notices_at_pointer {
+            return self.follow_display();
+        }
+        let monitors = nimb_shell::monitors(self.rest.window());
+        let main = monitors.into_iter().find(|monitor| monitor.primary);
+        self.go_to(main.map(|monitor| monitor.id).as_deref());
+    }
+
+    fn is_busy(&self) -> bool {
+        self.open.get() || self.hide.running() || self.moving.get().is_some()
+    }
+
+    fn go_to(self: &Rc<Self>, wanted: Option<&str>) {
+        let monitors = nimb_shell::monitors(self.rest.window());
+        let wanted = wanted.filter(|_| !self.is_busy());
+        let now = self.at.borrow().clone();
+        let (island, others) = {
+            let settings = self.settings.borrow();
+            let places = settings.panel.places(&monitors, wanted, now.as_deref());
+            let Some(places) = places else { return };
+            let others: Vec<_> = places.pictures.iter().map(|other| other.id.clone()).collect();
+            (places.island.id.clone(), others)
+        };
+        let moved = nimb_shell::aim(&island);
+        self.at.replace(Some(island));
+        if moved {
             self.place_rest();
+        }
+        self.pictures.keep(&Rc::downgrade(self), &others);
+        self.draw_pictures();
+        if moved {
             self.notices.refresh();
+            nimb_shell::feel_pointer(self.rest.window());
         }
     }
 
+    /// The pointer is on a picture of the island.
+    pub fn enter(self: &Rc<Self>, display: &str) {
+        if !self.is_busy() {
+            self.go_to(Some(display));
+        }
+    }
+
+    /// Without a pointer over it before, or while the panel is open on another display.
+    pub fn press_picture(self: &Rc<Self>, display: &str, on: SlotKind) {
+        let wait = if self.is_busy() {
+            self.dismiss();
+            self.takes(HIDE_DELAY) + SPARE
+        } else {
+            Duration::ZERO
+        };
+        let (weak, display) = (Rc::downgrade(self), display.to_owned());
+        Timer::single_shot(wait, move || {
+            with(&weak, |this| {
+                this.go_to(Some(&display));
+                this.press_rest(on);
+            });
+        });
+    }
+
+    pub fn draw_pictures(self: &Rc<Self>) {
+        let covered = self.covered.get();
+        for picture in self.pictures.all() {
+            picture.copy(&self.rest);
+            paint(&picture.rest.global(), ThemeChoice::NightGlass, &self.settings.borrow().look);
+            let window = picture.rest.window();
+            nimb_shell::set_over_full_screen(
+                window,
+                !self.settings.borrow().island.hide_full_screen,
+            );
+            nimb_shell::accept_drags(window, self.opens_on_drag());
+            if let Some(rect) = self.shape(&picture.rest, Some(&picture.display()), false) {
+                nimb_shell::place(window, rect);
+            }
+            // The island itself is there before anybody can take hold of it.
+            picture.rest.set_movable(false);
+            if covered == window.is_visible() {
+                let done = if covered { picture.rest.hide() } else { picture.rest.show() };
+                modules::report("show the island on a display", done);
+            }
+        }
+    }
+
+    fn opens_on_drag(&self) -> bool {
+        let settings = self.settings.borrow();
+        !self.demo && settings.modules.shelf && settings.shelf.open_on_drag
+    }
+
+    /// The open settings name the displays.
+    pub fn show_displays(&self) {
+        if let Some(window) = &*self.settings_window.borrow() {
+            choices::show_displays(window, &self.settings.borrow(), &self.monitors());
+        }
+    }
+
+    pub fn monitors(&self) -> Vec<Monitor> {
+        nimb_shell::monitors(self.rest.window())
+    }
+
     fn display(&self) -> Option<Display> {
-        let display = nimb_shell::target_display(self.rest.window())?;
+        self.display_of(&self.rest)
+    }
+
+    fn display_of(&self, rest: &Rest) -> Option<Display> {
+        let display = nimb_shell::target_display(rest.window())?;
         Some(if self.no_camera { Display { cutout: None, ..display } } else { display })
+    }
+
+    /// Where the capsule is on this display.
+    fn spot(&self, display: Option<&str>) -> Spot {
+        let settings = self.settings.borrow();
+        let own = display.and_then(|display| settings.panel.spots.get(display));
+        own.copied().unwrap_or(settings.island.spot)
     }
 
     /// The height of the content is in the units of the interface.
     fn placement(&self, content_height: f64) -> Option<Placement> {
-        let display = self.display()?;
-        let (style, spot, zoom) = {
+        self.placement_of(&self.rest, self.at.borrow().as_deref(), content_height)
+    }
+
+    fn placement_of(
+        &self,
+        rest: &Rest,
+        at: Option<&str>,
+        content_height: f64,
+    ) -> Option<Placement> {
+        let display = self.display_of(rest)?;
+        let (style, zoom) = {
             let settings = self.settings.borrow();
-            (settings.style, settings.island.spot, settings.look.zoom())
+            (settings.style, settings.look.zoom())
         };
         let mut placement = place_zoomed(style, display, content_height, zoom)
-            .with_room(self.rest.get_room().into(), display);
-        if self.rest.global::<Island>().get_listing() {
+            .with_room(rest.get_room().into(), display);
+        if rest.global::<Island>().get_listing() {
             placement = placement.with_list(display);
         }
-        placement = placement.with_details(self.rest.get_details_height().into());
+        placement = placement.with_details(rest.get_details_height().into());
         if style == ShellStyle::Island {
-            placement = placement.at(spot, display);
+            placement = placement.at(self.spot(at), display);
         }
         for rect in [
             &mut placement.closed,
@@ -955,40 +1147,48 @@ impl Controller {
 
     /// Nothing goes on, and then the user does not want to see the island. The pointer brings it
     /// back.
-    fn is_tucked(&self, display: Display) -> bool {
+    fn is_tucked(&self, rest: &Rest, display: Display, used: bool) -> bool {
         let settings = self.settings.borrow();
         settings.style == ShellStyle::Island
             && settings.island.hide_idle
             && display.cutout.is_none()
-            && self.rest.get_idle()
-            && self.moving.get().is_none()
-            && !(self.grown.get() || self.rest.get_detailed() || self.open.get())
+            && rest.get_idle()
+            && !used
     }
 
-    /// Tells the island its size. Returns where its window belongs.
     fn shape_rest(&self) -> Option<Rect> {
-        let display = self.display()?;
+        let used = self.moving.get().is_some()
+            || self.grown.get()
+            || self.rest.get_detailed()
+            || self.open.get();
+        self.shape(&self.rest, self.at.borrow().as_deref(), used)
+    }
+
+    /// Tells the island or a picture of it its size. `used` means that it has the pointer or the
+    /// panel, which a picture never has. Returns where its window belongs.
+    fn shape(&self, rest: &Rest, at: Option<&str>, used: bool) -> Option<Rect> {
+        let display = self.display_of(rest)?;
         let island = self.settings.borrow().style == ShellStyle::Island;
-        self.rest.set_island(island);
-        self.rest.set_capsule(island && display.cutout.is_none());
-        self.rest.set_movable(island && display.cutout.is_none());
-        self.rest.set_camera(display.cutout.map_or(0.0, |cutout| cutout.width) as f32);
-        let mut placement = self.placement(0.0)?;
-        self.rest.set_rest_height(placement.closed.height as f32);
-        self.rest.set_details_width(placement.detailed.width as f32);
-        let tucked = self.is_tucked(display);
-        self.rest.set_tucked(tucked);
+        rest.set_island(island);
+        rest.set_capsule(island && display.cutout.is_none());
+        rest.set_movable(island && display.cutout.is_none());
+        rest.set_camera(display.cutout.map_or(0.0, |cutout| cutout.width) as f32);
+        let mut placement = self.placement_of(rest, at, 0.0)?;
+        rest.set_rest_height(placement.closed.height as f32);
+        rest.set_details_width(placement.detailed.width as f32);
+        let tucked = self.is_tucked(rest, display, used);
+        rest.set_tucked(tucked);
         if tucked {
             placement = placement.hidden(display);
         }
-        let detailed = self.rest.get_detailed() && self.rest.get_details_height() > 0.0;
-        let rect = match (detailed, self.grown.get()) {
+        let detailed = rest.get_detailed() && rest.get_details_height() > 0.0;
+        let rect = match (detailed, used && self.grown.get()) {
             (true, _) => placement.detailed,
             (false, true) => placement.grown,
             (false, false) => placement.closed,
         };
-        self.rest.set_shape_width(rect.width as f32);
-        self.rest.set_shape_height(rect.height as f32);
+        rest.set_shape_width(rect.width as f32);
+        rest.set_shape_height(rect.height as f32);
         Some(rect)
     }
 
@@ -1524,7 +1724,7 @@ impl Controller {
         self.fit_cover();
     }
 
-    fn fit_cover(&self) {
+    fn fit_cover(self: &Rc<Self>) {
         let watches = self.cover.borrow().is_some();
         let covered = watches && nimb_shell::is_covered(self.rest.window());
         if self.covered.replace(covered) == covered {
@@ -1537,6 +1737,7 @@ impl Controller {
             modules::report("show the island", self.rest.show());
             self.place_rest();
         }
+        self.draw_pictures();
     }
 
     pub fn edit_settings(self: &Rc<Self>, change: impl FnOnce(&mut Settings)) {
@@ -1545,7 +1746,8 @@ impl Controller {
         if before == *self.settings.borrow() {
             return;
         }
-        if before.panel.display != self.settings.borrow().panel.display {
+        let displays = |panel: &PanelRules| (panel.display, panel.left_out.clone());
+        if displays(&before.panel) != displays(&self.settings.borrow().panel) {
             self.watch_displays();
         }
         self.apply_settings();
@@ -1574,9 +1776,9 @@ impl Controller {
         self.follow_shortcuts();
         self.updates.apply(settings.updates);
         self.show_updates();
-        let (shelf, opens) = (settings.modules.shelf, settings.shelf.open_on_drag);
-        nimb_shell::accept_drags(self.rest.window(), shelf && opens);
-        nimb_shell::accept_drags(self.panel.window(), shelf);
+        nimb_shell::accept_drags(self.rest.window(), self.opens_on_drag());
+        nimb_shell::accept_drags(self.panel.window(), settings.modules.shelf);
+        self.draw_pictures();
     }
 
     fn apply_notices(&self) {
@@ -1673,19 +1875,15 @@ fn fill_opacity(theme: ThemeChoice, look: &Look) -> f32 {
 }
 
 fn speaks_russian(language: Language) -> bool {
-    match language {
-        Language::English => false,
-        Language::Russian => true,
-        Language::System => {
-            nimb_shell::preferred_language().is_some_and(|language| language.starts_with("ru"))
-        }
-    }
+    spoken(language) == Language::Russian
+}
+
+fn spoken(language: Language) -> Language {
+    language.or_system(nimb_shell::preferred_language().as_deref())
 }
 
 fn apply_language(language: Language) {
-    // An empty name selects the original English text.
-    let name = if speaks_russian(language) { "ru" } else { "" };
-    if let Err(error) = slint::select_bundled_translation(name) {
+    if let Err(error) = slint::select_bundled_translation(spoken(language).code()) {
         eprintln!("cannot change the language: {error}");
     }
 }

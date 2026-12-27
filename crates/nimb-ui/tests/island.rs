@@ -10,7 +10,7 @@ use std::{
 
 use nimb_core::layout::{Cutout, Display, ShellStyle, place};
 use nimb_ui::{
-    GaugeKind, Island, IslandEvent, IslandRow, LevelKind, LimitWindow, Limits, MessageLine,
+    GaugeKind, Island, IslandEvent, IslandRow, LevelKind, LimitWindow, Limits, Media, MessageLine,
     NoticeContent, NoticeSource, Rest, ServiceBrief, ServiceKind, Slot, SlotKind, Theme,
 };
 use slint::{
@@ -349,6 +349,129 @@ fn line(title: &str, text: &str, count: i32, age: i32) -> MessageLine {
         ..NoticeContent::default()
     };
     MessageLine { notice, count, age }
+}
+
+/// Above the limits and the notifications, with buttons of its own and a place for the track.
+#[test]
+fn the_music_has_its_buttons_below() {
+    let stage = Stage::new();
+    stage.show(&cases().remove(3).1);
+    let (island, media) = (stage.rest.global::<Island>(), stage.rest.global::<Media>());
+    let width = 420.0;
+    stage.rest.set_details_width(width);
+    let height = || {
+        nimb_ui::settle(stage.rest.window());
+        stage.rest.get_details_height()
+    };
+    assert_eq!(height(), 0.0);
+    media.set_available(true);
+    media.set_playing(true);
+    media.set_progress(0.42);
+    media.set_elapsed("1:42".into());
+    media.set_duration("4:03".into());
+    media.set_length(243);
+    assert!(height() > 60.0);
+    media.set_controllable(false);
+    assert_eq!(height(), 0.0, "nothing to press for a program that only plays sound");
+    media.set_controllable(true);
+    media.set_under_island(false);
+    assert_eq!(height(), 0.0);
+    media.set_under_island(true);
+    stage.rest.set_detailed(true);
+
+    let brief = |kind, used, warning| ServiceBrief { kind, used, warning };
+    let strips = [
+        brief(ServiceKind::Claude, 0.71, true),
+        brief(ServiceKind::ChatGpt, 0.18, false),
+        brief(ServiceKind::Gemini, 0.06, false),
+    ];
+    island.set_strips(ModelRc::from(strips));
+    let long = "A song with a name that does not end anywhere soon ".repeat(3);
+    for (language, title) in [("", "Northern Lights"), ("ru", "Северное сияние"), ("xx", &*long)]
+    {
+        slint::select_bundled_translation(language).unwrap();
+        media.set_title(title.into());
+        media.set_artist(title.into());
+        for (name, listing, messages) in
+            [("events", false, 0), ("alone", true, 0), ("messages", true, 2)]
+        {
+            for step in [0, 15, 600] {
+                media.set_step(step);
+                island.set_listing(listing);
+                let rows = vec![line("Garden club", "On Thursday at six", 1, 42); messages];
+                island.set_messages(ModelRc::from(&*rows));
+                let name = format!("music-{name}-{step}-{language}");
+                let bright = stage.bright_columns(width, HEIGHT + height(), &name);
+                let edge = (8.0 * SCALE) as usize;
+                assert!(
+                    !bright[..edge].contains(&true)
+                        && !bright[bright.len() - edge..].contains(&true),
+                    "{name}: something touches the edge"
+                );
+            }
+        }
+    }
+    slint::select_bundled_translation("").unwrap();
+    media.set_step(0);
+    play(&stage);
+}
+
+fn play(stage: &Stage) {
+    let media = stage.rest.global::<Media>();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let note = |what: &'static str| {
+        let seen = seen.clone();
+        move || seen.borrow_mut().push(what.to_owned())
+    };
+    media.on_previous(note("previous"));
+    media.on_toggle(note("toggle"));
+    media.on_next(note("next"));
+    media.on_skip({
+        let seen = seen.clone();
+        move |seconds| seen.borrow_mut().push(format!("skip {seconds}"))
+    });
+    let shares = Rc::new(RefCell::new(Vec::new()));
+    media.on_seek({
+        let shares = shares.clone();
+        move |share| shares.borrow_mut().push(share)
+    });
+    let place = Rc::new(Cell::new(SlotKind::Time));
+    stage.rest.on_pressed({
+        let place = place.clone();
+        move |kind| place.set(kind)
+    });
+    let drag = |from: f32, to: f32, y: f32| {
+        let position = |x| slint::LogicalPosition::new(x, HEIGHT + y);
+        let button = PointerEventButton::Left;
+        for event in [
+            WindowEvent::PointerMoved { position: position(from) },
+            WindowEvent::PointerPressed { position: position(from), button },
+            WindowEvent::PointerMoved { position: position(to) },
+            WindowEvent::PointerReleased { position: position(to), button },
+        ] {
+            stage.rest.window().dispatch_event_with_result(event).unwrap();
+        }
+        seen.take()
+    };
+    assert_eq!(drag(312.0, 312.0, 22.0), ["previous"]);
+    assert_eq!(drag(349.0, 349.0, 22.0), ["toggle"]);
+    assert_eq!(drag(386.0, 386.0, 22.0), ["next"]);
+    media.set_step(15);
+    assert_eq!(drag(312.0, 312.0, 22.0), ["skip -15"]);
+    assert_eq!(drag(386.0, 386.0, 22.0), ["skip 15"]);
+    assert_eq!(place.get(), SlotKind::Time, "the panel stays closed");
+
+    assert_eq!(drag(150.0, 150.0, 49.0), [""; 0]);
+    drag(150.0, 300.0, 49.0);
+    drag(300.0, 900.0, 49.0);
+    let shares = shares.take();
+    assert_eq!(shares.len(), 3, "one place for each drag");
+    assert!(shares[0] > 0.05 && shares[0] < 0.4, "{shares:?}");
+    assert!(shares[1] > shares[0] + 0.3 && shares[1] < 0.9, "{shares:?}");
+    assert_eq!(shares[2], 1.0);
+    // The rest of it opens the panel.
+    drag(120.0, 120.0, 22.0);
+    assert_eq!(place.get(), SlotKind::Music);
 }
 
 /// In place of what goes on, with a place to press for every row.
