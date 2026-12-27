@@ -1456,13 +1456,29 @@ impl Controller {
         if !self.previews.get() {
             return;
         }
-        self.save_settings();
-        self.apply_notices();
-        self.menu.refresh(self);
+        self.store_look();
         let weak = Rc::downgrade(self);
         self.look.start(TimerMode::SingleShot, LOOK_STAYS, move || {
             with(&weak, Self::end_preview);
         });
+    }
+
+    /// The hand is on the circle with all colours. What can be seen follows at once, and nothing
+    /// is stored before the hand lets go, see [`Self::store_look`].
+    pub fn try_accent(&self, accent: Colour) {
+        self.settings.borrow_mut().look.pick_accent(accent);
+        self.apply_theme();
+        if let Some(window) = &*self.settings_window.borrow() {
+            self.paint(&window.global());
+            program_options::show_look(window, &self.settings.borrow());
+        }
+    }
+
+    /// Whatever has not followed on the way does now.
+    pub fn store_look(self: &Rc<Self>) {
+        self.save_settings();
+        self.apply_notices();
+        self.menu.refresh(self);
     }
 
     fn end_preview(self: &Rc<Self>) {

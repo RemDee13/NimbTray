@@ -41,10 +41,14 @@ export global ProgramOptions {
     in property <int> motion;
     in property <[color]> accents: [#ff9447];
     in property <string> accent: "#ff9447";
+    in property <color> accent-tone: #ff9447;
     // Index of the chosen one, or -1 for a colour of the user.
     in property <int> accent-index;
     callback pick-accent(int);
     callback type-accent(string) -> bool;
+    // The same for the circle: what can be seen follows, and it is kept in the end.
+    callback move-accent(color);
+    callback keep-accent();
     callback pick-motion(int);
     // The look follows at once. It is kept when the hand lets go.
     callback move-transparency(int);

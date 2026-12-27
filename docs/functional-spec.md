@@ -202,7 +202,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ### Appearance
 
 - **Theme:** four tiles. **Change with the system** takes a light one by day and a dark one in the evening, and both tiles are marked. A press on a tile then changes the one for its half of the day.
-- **Accent colour:** five ready ones or a typed `#rrggbb`. On light themes a colour that is too bright to read gets darker.
+- **Accent colour:** five ready ones, a typed `#rrggbb`, or any other from a circle with all colours and a slider for the brightness. Two samples show it on a dark and on a light ground. The page and the island follow the hand at once, and the colour is stored when the hand lets go. On light themes a colour that is too bright to read gets darker.
 - **Panel size** from 70 to 150% and **glass transparency** from 0 to 80%, each on a slider with a field for a number. While the slider moves, the real panel comes out and follows. It leaves 2 s after the hand has let go, unless the pointer is over it. The usual value has a mark, and the slider stops there more easily. The transparency is there only with a glass theme.
 - **Animations:** like the system, twice as fast, or none.
 

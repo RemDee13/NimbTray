@@ -1,0 +1,151 @@
+// A circle to choose any colour from, and the button that opens it.
+
+import { Theme } from "theme.slint";
+import { PressScope } from "controls.slint";
+
+export global Colours {
+    // All colours in a circle, large while somebody chooses, and small.
+    in property <image> wheel;
+    in property <image> rainbow;
+    callback want-wheel(bool);
+    // As people write it.
+    pure callback written(color) -> string;
+}
+
+// Beside the ready colours, as large as they are.
+export component RainbowDot inherits Rectangle {
+    in property <bool> open;
+    // A colour that is not among the ready ones.
+    in property <bool> own;
+    in property <color> tone;
+    callback clicked();
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    border-width: root.own || root.open || scope.has-focus ? 2px : 0px;
+    border-color: root.own ? Theme.light : Theme.muted;
+    accessible-role: button;
+    accessible-label: @tr("Colour wheel");
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => { root.clicked(); }
+    Image { source: Colours.rainbow; width: 18px; height: 18px; }
+    if root.own: Rectangle {
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: root.tone;
+        border-width: 1.5px;
+        border-color: Theme.base;
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
+// All colours in a circle: the direction is the colour, and white is in the middle.
+export component ColourCircle inherits Rectangle {
+    // The one under the mark.
+    out property <color> colour: hsv(root.hue, root.saturation, root.value / 100);
+    // How light it is, in percent.
+    in-out property <float> value: 100;
+    // There is a colour to show.
+    in property <bool> marked: true;
+    // On the way, and when the hand lets go.
+    callback moved();
+    callback picked();
+    callback left();
+    // After a press nobody has to be shown where the keys are.
+    private property <bool> pressed-last;
+    private property <float> hue;
+    private property <float> saturation;
+    private property <length> reach: root.width / 2;
+    width: 136px;
+    height: 136px;
+    accessible-role: slider;
+    accessible-label: @tr("Colour wheel");
+    accessible-value: Colours.written(root.colour);
+
+    // The mark goes to this colour. Grey has no direction, and the last one stays.
+    public function take(wanted: color) {
+        if (wanted != root.colour) {
+            if (wanted.to-hsv().saturation > 0) {
+                root.hue = wanted.to-hsv().hue;
+            }
+            root.saturation = wanted.to-hsv().saturation;
+            root.value = wanted.to-hsv().value * 100;
+        }
+    }
+    function follow(x: length, y: length) {
+        // In the very middle there is no direction, and the last one stays.
+        if (abs(x) + abs(y) > 1px) {
+            root.hue = mod(atan2(y / 1px, x / 1px) / 1deg + 360, 360);
+        }
+        root.saturation = min(1, sqrt((x / root.reach) * (x / root.reach) + (y / root.reach) * (y / root.reach)));
+        root.moved();
+    }
+    function step(turn: float, out: float) {
+        root.hue = mod(root.hue + turn + 360, 360);
+        root.saturation = clamp(root.saturation + out, 0, 1);
+        root.moved();
+        root.picked();
+    }
+
+    init => { Colours.want-wheel(true); }
+    Image { source: Colours.wheel; width: 100%; height: 100%; }
+    // Black over a colour is the same as less light of it.
+    Rectangle { border-radius: root.reach; background: #000000.with-alpha(1 - root.value / 100); }
+    if scope.has-focus && !root.pressed-last: Rectangle {
+        width: root.width + 8px;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+    if root.marked: Rectangle {
+        x: root.reach + (root.reach - 8px) * root.saturation * cos(root.hue * 1deg) - self.width / 2;
+        y: root.reach + (root.reach - 8px) * root.saturation * sin(root.hue * 1deg) - self.height / 2;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: #00000066;
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            border-width: 2.5px;
+            border-color: #ffffff;
+            background: root.colour;
+        }
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-gained => { root.pressed-last = false; }
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                root.step(event.text == Key.RightArrow ? 5 : -5, 0);
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.step(0, event.text == Key.UpArrow ? 0.05 : -0.05);
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                root.left();
+                return accept;
+            }
+            reject
+        }
+        area := TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    scope.focus();
+                    root.pressed-last = true;
+                    root.follow(self.mouse-x - root.reach, self.mouse-y - root.reach);
+                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    root.picked();
+                }
+            }
+            moved => { root.follow(self.mouse-x - root.reach, self.mouse-y - root.reach); }
+        }
+    }
+}

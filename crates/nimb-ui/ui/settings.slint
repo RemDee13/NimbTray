@@ -9,6 +9,7 @@ import { NoticeSettings } from "notice-pages.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
 import { HoverTile, IslandPreview, SideRow } from "capsule.slint";
+import { ColourCircle, Colours, RainbowDot } from "colour-wheel.slint";
 import { ColourDot, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
@@ -190,6 +191,29 @@ component GeneralPage inherits Sheet {
     }
 }
 
+// How a colour looks on a dark or on a light ground: a small text and a part of a line.
+component Sample inherits Rectangle {
+    in property <color> ground;
+    in property <color> ink;
+    in property <color> tone;
+    horizontal-stretch: 1;
+    min-width: 0;
+    border-radius: 10px;
+    background: root.ground;
+    border-width: 1px;
+    border-color: Theme.hairline;
+    Text { x: 12px; y: 9px; text: "72%"; color: root.tone; font-size: 15px; font-weight: 600; }
+    Rectangle {
+        x: 12px;
+        y: root.height - 15px;
+        width: root.width - 24px;
+        height: 4px;
+        border-radius: 2px;
+        background: root.ink.with-alpha(0.16);
+        Rectangle { x: 0; width: 72%; border-radius: 2px; background: root.tone; }
+    }
+}
+
 // Seen at once on the panel, which comes out for as long as the hand is on it.
 component LookRow inherits Row {
     in property <int> value;
@@ -220,7 +244,63 @@ component LookRow inherits Row {
     Text { text: "%"; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
 }
 
+// Any colour, with a sample of it on both grounds, because each one gets the shade that can be
+// read there.
+component AccentCard inherits Rectangle {
+    callback closed();
+    height: 152px;
+    private property <color> tone: ProgramOptions.accent-tone;
+    changed tone => { circle.take(root.tone); }
+    HorizontalLayout {
+        padding-top: 4px;
+        padding-bottom: 12px;
+        spacing: 18px;
+        circle := ColourCircle {
+            init => { self.take(root.tone); }
+            moved => { ProgramOptions.move-accent(self.colour); }
+            picked => { ProgramOptions.keep-accent(); }
+            left => { root.closed(); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            HorizontalLayout {
+                height: 28px;
+                Rectangle { horizontal-stretch: 1; }
+                IconButton { icon: Icons.cross; tone: Theme.muted; label: @tr("Close"); clicked => { root.closed(); } }
+            }
+            HorizontalLayout {
+                height: 28px;
+                spacing: 12px;
+                Text { text: @tr("Brightness"); color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0; }
+                Slider {
+                    width: 190px;
+                    label: @tr("Brightness");
+                    value: round(circle.value);
+                    usual: 100;
+                    moved(value) => {
+                        circle.value = value;
+                        ProgramOptions.move-accent(circle.colour);
+                    }
+                    picked => { ProgramOptions.keep-accent(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Sample { ground: #0e0f11; ink: #f4f5f7; tone: Theme.accent-on-dark; }
+                Sample { ground: #f3f4f6; ink: #17181b; tone: Theme.accent-on-light; }
+            }
+        }
+    }
+}
+
 component AppearancePage inherits Sheet {
+    private property <bool> choosing;
+    changed choosing => {
+        if (!root.choosing) {
+            Colours.want-wheel(false);
+        }
+    }
     Title { text: @tr("Appearance"); }
     Section { text: @tr("Theme"); }
     HorizontalLayout {
@@ -271,6 +351,12 @@ component AppearancePage inherits Sheet {
                     selected: ProgramOptions.accent-index == index;
                     picked => { ProgramOptions.pick-accent(index); }
                 }
+                RainbowDot {
+                    open: root.choosing;
+                    own: ProgramOptions.accent-index < 0;
+                    tone: ProgramOptions.accent-tone;
+                    clicked => { root.choosing = !root.choosing; }
+                }
             }
             WordField {
                 width: 78px;
@@ -279,6 +365,7 @@ component AppearancePage inherits Sheet {
                 typed(text) => { ProgramOptions.type-accent(text) }
             }
         }
+        if root.choosing: AccentCard { closed => { root.choosing = false; } }
     }
     Section { text: @tr("Panel style"); }
     HorizontalLayout {
@@ -652,7 +739,7 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.appearance, icon: Icons.sun, name: @tr("Appearance"),
-            words: @tr("Theme") + " " + @tr("Panel style") + " " + @tr("Night glass") + " " + @tr("Day glass") + " " + @tr("Ink") + " " + @tr("Paper") + " " + @tr("Change with the system") + " " + @tr("Accent colour") + " " + @tr("Panel size") + " " + @tr("Glass transparency") + " " + @tr("Animations"),
+            words: @tr("Theme") + " " + @tr("Panel style") + " " + @tr("Night glass") + " " + @tr("Day glass") + " " + @tr("Ink") + " " + @tr("Paper") + " " + @tr("Change with the system") + " " + @tr("Accent colour") + " " + @tr("Colour wheel") + " " + @tr("Panel size") + " " + @tr("Glass transparency") + " " + @tr("Animations"),
         },
         {
             page: SettingsPage.panel, icon: Icons.panel, name: @tr("Panel"),

@@ -8,18 +8,17 @@ use std::{
 
 use nimb_core::{
     link,
-    look::{Colour, colour_wheel},
+    look::Colour,
     settings::{KeyAction, Settings as Stored},
     wheel::{Aim, Button, COLOURS, Item, MOST_ITEMS, Sign, aim},
 };
 use nimb_shell::{KeyRecorder, Recorded};
 use nimb_ui::{ShortcutOf, WheelAim, WheelItem, WheelKind, WheelOptions};
-use slint::{
-    Color, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, VecModel,
-};
+use slint::{Model, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{
     choices::{Choices, edit},
+    colours::stored,
     controller::{Controller, colour},
     gallery::number,
     signs::Signs,
@@ -29,10 +28,6 @@ use crate::{
 const APPLICATIONS: &str = "/Applications";
 /// How close to the middle of a folder a button has to be held to go into it.
 const NEAR_FOLDER: f64 = 26.0;
-/// Points of the circle to choose a colour from, and of the small one on the button for it. The
-/// same as in wheel-options.slint.
-const COLOUR_WHEEL: f32 = 136.0;
-const RAINBOW: f32 = 22.0;
 /// Of the folder that begins with the buttons for music.
 const MUSIC: &str = "music-notes";
 
@@ -215,15 +210,6 @@ fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
             });
         }
     });
-    options.on_want_wheel({
-        let window = window.as_weak();
-        move |wanted| {
-            let Some(window) = window.upgrade() else { return };
-            let scale = window.window().scale_factor();
-            let picture = wanted.then(|| colour_picture(COLOUR_WHEEL * scale));
-            window.wheel_options().set_wheel(picture.unwrap_or_default());
-        }
-    });
     options.on_remove({
         let (removed, window) = (removed.clone(), window.as_weak());
         let change = change.clone();
@@ -268,13 +254,10 @@ fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
 /// `store` gives the button at this place its colour, or takes it away.
 fn connect_colours(options: &WheelOptions, store: impl Fn(i32, Option<Colour>) + 'static) {
     options.set_colours(ModelRc::from(COLOURS.map(colour)));
-    // Small, so it is sharp enough on every display.
-    options.set_rainbow(colour_picture(RAINBOW * 2.0));
-    options.on_written(|shown| stored_colour(shown).to_string().into());
     let store = Rc::new(store);
     options.on_set_colour({
         let store = store.clone();
-        move |at, wanted| store(at, Some(stored_colour(wanted)))
+        move |at, wanted| store(at, Some(stored(wanted)))
     });
     options.on_clear_colour({
         let store = store.clone();
@@ -289,18 +272,6 @@ fn connect_colours(options: &WheelOptions, store: impl Fn(i32, Option<Colour>) +
         }
         known
     });
-}
-
-fn stored_colour(colour: Color) -> Colour {
-    Colour([colour.red(), colour.green(), colour.blue()])
-}
-
-/// All colours in a circle that is so many pixels wide.
-fn colour_picture(side: f32) -> Image {
-    let side = side.round().max(1.0) as u32;
-    let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
-    pixels.make_mut_bytes().copy_from_slice(&colour_wheel(side as usize));
-    Image::from_rgba8_premultiplied(pixels)
 }
 
 /// A page, also without its beginning, or something that exists on this computer.
@@ -459,15 +430,6 @@ fn follow(model: &VecModel<SharedString>, wanted: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_colour_comes_back_as_it_was() {
-        for wanted in COLOURS {
-            assert_eq!(stored_colour(colour(wanted)), wanted);
-        }
-        let size = colour_picture(COLOUR_WHEEL * 1.5).size();
-        assert_eq!((size.width, size.height), (204, 204));
-    }
 
     #[test]
     fn rows_keep_their_places() {

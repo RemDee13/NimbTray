@@ -7,6 +7,7 @@ mod awake;
 mod bar_menu;
 mod choices;
 mod clips;
+mod colours;
 mod computer_options;
 mod controller;
 mod countdown;

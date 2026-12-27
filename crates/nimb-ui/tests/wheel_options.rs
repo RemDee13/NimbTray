@@ -12,13 +12,13 @@ use std::{
 
 use nimb_core::{
     icons,
-    look::{Colour, colour_wheel},
+    look::{Colour, Look, colour_wheel},
     tiles::Tiles,
     wheel::{Aim, COLOURS, aim},
 };
 use nimb_ui::{
-    Settings, SettingsPage, SignOptions, SignTab, Theme, ThemeKind, Tile, WheelAim, WheelItem,
-    WheelKind, WheelOptions,
+    Colours, ProgramOptions, Settings, SettingsPage, SignOptions, SignTab, Theme, ThemeKind, Tile,
+    WheelAim, WheelItem, WheelKind, WheelOptions,
 };
 use slint::{
     Color, ComponentHandle, Image, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError,
@@ -366,15 +366,16 @@ fn a_colour_is_chosen() {
     let middle = page.middle();
     let options = page.settings.global::<WheelOptions>();
     options.set_colours(ModelRc::from(COLOURS.map(colour)));
-    options.set_rainbow(circle(44));
-    options.on_want_wheel({
+    let colours = page.settings.global::<Colours>();
+    colours.set_rainbow(circle(44));
+    colours.on_want_wheel({
         let weak = page.settings.as_weak();
         move |wanted| {
             let picture = if wanted { circle(272) } else { Image::default() };
-            weak.unwrap().global::<WheelOptions>().set_wheel(picture);
+            weak.unwrap().global::<Colours>().set_wheel(picture);
         }
     });
-    options
+    colours
         .on_written(|shown| Colour([shown.red(), shown.green(), shown.blue()]).to_string().into());
     // Keeps what is chosen, as the settings do.
     let keep = {
@@ -482,5 +483,111 @@ fn a_colour_is_chosen() {
     assert_eq!(page.asked.take(), ["1 usual"]);
     page.press(opener.0, opener.1);
     page.draw();
-    assert_eq!(options.get_wheel().size().width, 0, "the large picture is gone");
+    assert_eq!(colours.get_wheel().size().width, 0, "the large picture is gone");
+}
+
+#[test]
+fn any_accent_comes_from_the_circle() {
+    let page = Page::new();
+    page.settings.set_page(SettingsPage::Appearance);
+    let options = page.settings.global::<ProgramOptions>();
+    options.set_accents(ModelRc::from(Colour::ALL.map(colour)));
+    let colours = page.settings.global::<Colours>();
+    colours.set_rainbow(circle(44));
+    let open = Rc::new(Cell::new(None));
+    colours.on_want_wheel({
+        let (weak, open) = (page.settings.as_weak(), open.clone());
+        move |wanted| {
+            open.set(Some(wanted));
+            let picture = if wanted { circle(272) } else { Image::default() };
+            weak.unwrap().global::<Colours>().set_wheel(picture);
+        }
+    });
+    // The program shows it at once.
+    let show = {
+        let weak = page.settings.as_weak();
+        move |accent: Color| {
+            let settings = weak.unwrap();
+            let options = settings.global::<ProgramOptions>();
+            let chosen = Colour([accent.red(), accent.green(), accent.blue()]);
+            options.set_accent(chosen.to_string().into());
+            options.set_accent_tone(accent);
+            let ready = Colour::ALL.iter().position(|ready| *ready == chosen);
+            options.set_accent_index(ready.map_or(-1, |ready| ready as i32));
+            let mut look = Look::default();
+            look.pick_accent(chosen);
+            let (on_dark, on_light) = look.accents();
+            settings.global::<Theme>().set_accent_on_dark(colour(on_dark));
+            settings.global::<Theme>().set_accent_on_light(colour(on_light));
+            chosen.to_string()
+        }
+    };
+    options.on_move_accent({
+        let (asked, show) = (page.asked.clone(), show.clone());
+        move |accent| asked.borrow_mut().push(show(accent))
+    });
+    options.on_keep_accent({
+        let asked = page.asked.clone();
+        move || asked.borrow_mut().push("kept".into())
+    });
+    page.draw();
+
+    // The last one before the field with the colour.
+    let dot = 623.0;
+    let answers = |y: &f32| {
+        page.press(dot, *y);
+        open.take().is_some()
+    };
+    let rows: Vec<_> = (120..330).step_by(4).map(|y| y as f32).filter(answers).collect();
+    assert!((5..=8).contains(&rows.len()), "{rows:?}");
+    let row = f32::midpoint(rows[0], rows[rows.len() - 1]);
+    if rows.len() % 2 == 0 {
+        page.press(dot, row);
+    }
+    let centre = (229.0 + 13.0 + 68.0, row + 21.0 + 4.0 + 68.0);
+    page.asked.take();
+    page.save("accent-usual");
+
+    page.down(centre.0, centre.1 + 20.0);
+    page.to(centre.0 + 40.0, centre.1);
+    page.to(centre.0 + 300.0, centre.1);
+    assert!(!page.asked.borrow().contains(&"kept".to_owned()), "the hand is still on the way");
+    page.up(centre.0 + 300.0, centre.1);
+    let asked = page.asked.take();
+    assert!(asked.len() > 3, "it follows all the way: {asked:?}");
+    let red = &asked[asked.len() - 2];
+    // The row was found to a point or two.
+    assert!(red.starts_with("#ff00") && asked.ends_with(&["kept".to_owned()]), "{asked:?}");
+    page.save("accent-red");
+
+    // The knob stands at its end, and black is at the beginning.
+    let slider = (229.0 + 506.0 - 13.0 - 9.0, centre.1 - 68.0 + 36.0 + 14.0);
+    page.down(slider.0, slider.1);
+    page.to(slider.0 - 300.0, slider.1);
+    page.up(slider.0 - 300.0, slider.1);
+    assert_eq!(page.asked.take(), ["#000000", "kept"]);
+    page.press(slider.0, slider.1);
+    assert_eq!(page.asked.take(), [red.as_str(), "kept"], "black forgets no colour");
+
+    // One of the ready ones, and the circle goes on from there.
+    show(colour(Colour([0x00, 0x80, 0xff])));
+    page.draw();
+    page.down(slider.0, slider.1);
+    page.to(slider.0 - 300.0, slider.1);
+    page.to(slider.0 + 20.0, slider.1);
+    page.up(slider.0 + 20.0, slider.1);
+    assert_eq!(page.asked.take(), ["#000000", "#0080ff", "kept"]);
+    page.press(centre.0 + 34.0, centre.1);
+    page.asked.take();
+    page.key(Key::RightArrow);
+    page.key(Key::UpArrow);
+    let asked = page.asked.take();
+    assert!(asked.len() == 4 && asked[1] == "kept" && asked[3] == "kept", "{asked:?}");
+    for kind in [ThemeKind::Ink, ThemeKind::Paper, ThemeKind::NightGlass, ThemeKind::DayGlass] {
+        page.settings.global::<Theme>().set_kind(kind);
+        page.save(&format!("accent-{kind:?}"));
+    }
+
+    page.key(Key::Escape);
+    assert_eq!(open.take(), Some(false), "the circle is gone, and its picture with it");
 }

@@ -19,6 +19,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::{
     choices::{edit, number},
+    colours::{self, stored},
     controller::{Controller, colour, later},
     modules::report,
 };
@@ -52,6 +53,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
             });
         }
     });
+    colours::connect(window);
     connect_look(&page, &weak);
     connect_lines(&page, &weak);
     connect_file(&page, &weak, window);
@@ -105,6 +107,22 @@ fn connect_look(page: &ProgramOptions, weak: &Weak<Controller>) {
     };
     page.on_move_transparency(slide(|look| &mut look.transparency));
     page.on_move_size(slide(|look| &mut look.size));
+    page.on_move_accent({
+        let weak = weak.clone();
+        move |colour| {
+            if let Some(controller) = weak.upgrade() {
+                controller.try_accent(stored(colour));
+            }
+        }
+    });
+    page.on_keep_accent({
+        let weak = weak.clone();
+        move || {
+            if let Some(controller) = weak.upgrade() {
+                controller.store_look();
+            }
+        }
+    });
     let weak = weak.clone();
     page.on_keep_look(move || {
         if let Some(controller) = weak.upgrade() {
@@ -204,6 +222,10 @@ pub fn show_look(window: &Settings, settings: &Stored) {
     page.set_day_fill(fill(Theme::DayGlass));
     page.set_transparency(number(look.transparency));
     page.set_size(number(look.size));
+    let accent = look.accent.unwrap_or(Colour::ALL[0]);
+    page.set_accent(SharedString::from(accent.to_string()));
+    page.set_accent_tone(colour(accent));
+    page.set_accent_index(index_of(&Colour::ALL, &accent));
 }
 
 pub fn show(window: &Settings, settings: &Stored) {
@@ -214,9 +236,6 @@ pub fn show(window: &Settings, settings: &Stored) {
     let themes = themes.map(|theme| settings.has_theme(theme));
     page.set_themes(ModelRc::from(themes));
     page.set_glass(themes[0] || themes[1]);
-    let accent = look.accent.unwrap_or(Colour::ALL[0]);
-    page.set_accent(SharedString::from(accent.to_string()));
-    page.set_accent_index(index_of(&Colour::ALL, &accent));
     page.set_motion(index_of(&MOTIONS, &look.motion));
     page.set_hide_idle(settings.island.hide_idle);
     page.set_hide_full_screen(settings.island.hide_full_screen);
