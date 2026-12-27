@@ -12,7 +12,7 @@ use crate::{
     computer_options,
     controller::Controller,
     modules::report,
-    picker_options, program_options, tray, work_options,
+    picker_options, program_options, sign_options, tray, work_options,
 };
 
 /// Matches the size in settings.slint.
@@ -25,6 +25,8 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     choices::connect(controller, &window);
     choices::connect_panel(controller, &window);
     picker_options::connect(controller, &window);
+    sign_options::connect(controller, &window);
+    controller.signs().tidy(&controller.settings().wheel);
     work_options::connect(controller, &window);
     computer_options::connect(controller, &window);
     program_options::connect(controller, &window);
@@ -120,7 +122,7 @@ pub fn show_state(controller: &Controller, window: &Settings) {
 pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     controller.paint(&window.global());
     show_login(window);
-    choices::show(window, settings);
+    choices::show(controller, window, settings);
     choices::show_panel(window, settings);
     picker_options::show(window, settings);
     work_options::show(window, settings);

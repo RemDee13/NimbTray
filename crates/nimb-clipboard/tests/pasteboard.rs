@@ -80,6 +80,7 @@ mod macos {
             ("notices contents that arrive late", notices_late_contents),
             ("does not report own writes", ignores_own_writes),
             ("writes every kind", writes_every_kind),
+            ("gives back what was there before", gives_back),
             ("works only on the main thread", needs_main_thread),
             ("reports nothing after drop", stops_on_drop),
         ] {
@@ -234,6 +235,38 @@ mod macos {
         assert_eq!(urls, ["file:///tmp/a%20b.txt", "file:///Applications/"]);
         paste::put_plain(&setup.board, &files).unwrap();
         assert_eq!(string(TEXT).as_deref(), Some("/tmp/a b.txt\n/Applications"));
+        setup.expect_nothing();
+    }
+
+    fn gives_back(setup: &mut Setup) {
+        let string = |setup: &Setup, name: &str| {
+            let text = setup.pasteboard.stringForType(&NSString::from_str(name));
+            text.map(|text| text.to_string())
+        };
+        // Also what only the other application understands, on every item.
+        let own = "com.example.editor.private";
+        let before: [&[(&str, &[u8])]; 2] = [&[(TEXT, b"before"), (own, b"7")], &[(TEXT, b"two")]];
+        write(&setup.pasteboard, &before);
+        assert_eq!(setup.next().0.kind(), Kind::Text);
+        // The system may put the texts of all items together.
+        let text = string(setup, TEXT);
+        assert!(text.as_deref().is_some_and(|text| text.starts_with("before")));
+        let lent = paste::lend(&setup.board, &Content::text("sticker")).unwrap();
+        assert_eq!(string(setup, TEXT).as_deref(), Some("sticker"));
+        assert!(lent.give_back(&setup.board).unwrap());
+        assert_eq!(string(setup, TEXT), text);
+        assert_eq!(string(setup, own).as_deref(), Some("7"));
+        assert_eq!(setup.pasteboard.pasteboardItems().unwrap().len(), 2);
+        setup.expect_nothing();
+
+        // What was copied meanwhile stays.
+        let lent = paste::lend(&setup.board, &Content::text("sticker")).unwrap();
+        write(&setup.pasteboard, &[&[(TEXT, b"newer")]]);
+        assert!(!lent.give_back(&setup.board).unwrap());
+        assert!(setup.next().0 == Content::text("newer"));
+        setup.pasteboard.clearContents();
+        let lent = paste::lend(&setup.board, &Content::text("sticker")).unwrap();
+        assert!(!lent.give_back(&setup.board).unwrap(), "there was nothing");
         setup.expect_nothing();
     }
 

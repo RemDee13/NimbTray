@@ -819,12 +819,6 @@ msgstr "Set lo"
 msgid "Remove"
 msgstr "Remove lo"
 
-msgid "Move back"
-msgstr "Move back lor"
-
-msgid "Move on"
-msgstr "Move on lo"
-
 msgid "Add"
 msgstr "Add lo"
 
@@ -1522,3 +1516,135 @@ msgstr "Skin tone lor"
 
 msgid "Close after a choice"
 msgstr "Close after a choice lorem i"
+
+msgid "Icons"
+msgstr "Icons lor"
+
+msgid "Own file"
+msgstr "Own file lor"
+
+msgid "Choose another"
+msgstr "Choose another lore"
+
+msgid "Choose a picture"
+msgstr "Choose a picture lorem"
+
+msgid "Usual icon"
+msgstr "Usual icon lor"
+
+msgid "To the menu"
+msgstr "To the menu lor"
+
+msgid "Into “{}”"
+msgstr "Into “{}” lor"
+
+msgid "Menu"
+msgstr "Menu lor"
+
+msgid "Put back"
+msgstr "Put back lor"
+
+msgid "No buttons yet"
+msgstr "No buttons yet lore"
+
+msgid "No button chosen"
+msgstr "No button chosen lorem"
+
+msgid "Change the icon"
+msgstr "Change the icon lorem"
+
+msgid "Name"
+msgstr "Name lor"
+
+msgid "Folder"
+msgstr "Folder lor"
+
+msgid "Music folder"
+msgstr "Music folder lor"
+
+msgid "Play and pause"
+msgstr "Play and pause lore"
+
+msgid "Quieter"
+msgstr "Quieter lor"
+
+msgid "Louder"
+msgstr "Louder lor"
+
+msgid "Nothing is playing"
+msgstr "Nothing is playing lorem "
+
+msgid "Mine"
+msgstr "Mine lor"
+
+msgid "Key"
+msgstr "Key lor"
+
+msgid "Get"
+msgstr "Get lor"
+
+msgid "Emoji and GIFs"
+msgstr "Emoji and GIFs lore"
+
+msgid "Search via {}"
+msgstr "Search via {} lore"
+
+msgid "Without adult content"
+msgstr "Without adult content lorem i"
+
+msgid "Stickers"
+msgstr "Stickers lor"
+
+msgid "Open the folder"
+msgstr "Open the folder lorem"
+
+msgid "New set"
+msgstr "New set lor"
+
+msgid "Show the file"
+msgstr "Show the file lore"
+
+msgid "Paste the key"
+msgstr "Paste the key lore"
+
+msgid "Giphy stickers"
+msgstr "Giphy stickers lore"
+
+msgid "No stickers yet"
+msgstr "No stickers yet lorem"
+
+msgid "Search for GIFs"
+msgstr "Search for GIFs lorem"
+
+msgid "Search for pictures"
+msgstr "Search for pictures lorem "
+
+msgid "via {}"
+msgstr "via {} lor"
+
+msgid "A key from {} is needed"
+msgstr "A key from {} is needed lorem ip"
+
+msgid "Get a key"
+msgstr "Get a key lor"
+
+msgid "{} does not accept the key"
+msgstr "{} does not accept the key lorem ips"
+
+msgid "Change"
+msgstr "Change lor"
+
+msgid "No connection"
+msgstr "No connection lore"
+
+msgid "Limit of {}"
+msgstr "Limit of {} lor"
+
+msgid "again within an hour"
+msgstr "again within an hour lorem i"
+
+msgid "Photos: {}"
+msgstr "Photos: {} lor"
+
+msgid "To “{}”"
+msgstr "To “{}” lor"

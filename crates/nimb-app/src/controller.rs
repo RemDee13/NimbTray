@@ -22,8 +22,8 @@ use nimb_core::{
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, PointerWatch, QuietWatch};
 use nimb_ui::{
     Awake, Clips, Controls, Countdown, Home, Limits, Live, Notes as NotesPage,
-    Options as SettingsOptions, PageKind, Panel, Rest, Settings as SettingsWindow, SettingsPage,
-    Shelf, SlotKind, Theme, Tray, Typing,
+    Options as SettingsOptions, PageKind, Panel, PickerTab, Rest, Settings as SettingsWindow,
+    SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
 use slint::{Color, ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
@@ -39,7 +39,9 @@ use crate::{
     notices::{Notice, Notices, Source},
     options::{Options, Popup},
     picker::Picker,
-    program_options, settings_window, tray,
+    program_options, settings_window,
+    signs::Signs,
+    tray,
     updates::Updates,
     wheel::{KEYBOARD_DELAY, Wheel},
 };
@@ -77,6 +79,7 @@ pub struct Controller {
     live: Cell<bool>,
     wheel: Wheel,
     picker: Picker,
+    signs: Signs,
     keys: HotKeys,
     updates: Updates,
     data_dir: Option<PathBuf>,
@@ -163,6 +166,7 @@ impl Controller {
             live: Cell::new(false),
             wheel: Wheel::default(),
             picker,
+            signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
             updates,
             data_dir: options.data_dir.clone(),
@@ -247,7 +251,7 @@ impl Controller {
                 self.menu.press(self, Some((screen, icon)));
             }
             (Popup::Wheel, _) => self.wheel.open(self, false),
-            (Popup::Emoji, _) => self.picker.toggle(self),
+            (Popup::Emoji, _) => self.picker.toggle(self, PickerTab::Emoji),
             (Popup::Menu, None) => {}
         }
     }
@@ -279,6 +283,10 @@ impl Controller {
 
     pub fn wheel(&self) -> &Wheel {
         &self.wheel
+    }
+
+    pub fn signs(&self) -> &Signs {
+        &self.signs
     }
 
     pub fn picker(&self) -> &Picker {
@@ -668,7 +676,7 @@ impl Controller {
         match action {
             KeyAction::Panel => self.toggle_by_keys(),
             KeyAction::Wheel => self.wheel.toggle(self, true),
-            KeyAction::Picker => self.picker.toggle(self),
+            KeyAction::Picker => self.picker.toggle(self, PickerTab::Emoji),
             KeyAction::Awake => self.switch_awake(),
             KeyAction::Timer => self.switch_timer(),
             KeyAction::Clipboard => self.search_clipboard(),
@@ -1145,11 +1153,13 @@ impl Controller {
 
     /// Something that the modules know has changed, often several things at once.
     fn follow_live(self: &Rc<Self>) {
-        let watched = self.menu.is_open() || self.settings_window.borrow().is_some();
+        let watched =
+            self.menu.is_open() || self.wheel.is_open() || self.settings_window.borrow().is_some();
         if watched && !self.live.replace(true) {
             later(&Rc::downgrade(self), |this| {
                 this.live.set(false);
                 this.menu.follow(this);
+                this.wheel.follow(this);
                 if let Some(window) = &*this.settings_window.borrow() {
                     settings_window::show_state(this, window);
                 }

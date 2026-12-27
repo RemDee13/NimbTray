@@ -2656,6 +2656,7 @@ dependencies = [
  "nimb-core",
  "nimb-limits",
  "nimb-media",
+ "nimb-pictures",
  "nimb-shell",
  "nimb-system",
  "nimb-ui",
@@ -2723,6 +2724,14 @@ dependencies = [
  "serde_json",
  "windows",
  "windows-future",
+]
+
+[[package]]
+name = "nimb-pictures"
+version = "0.1.1"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

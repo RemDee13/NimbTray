@@ -1,8 +1,8 @@
 //! The wheel around the pointer: what is on it, and the touch that opens it.
 
-use std::{path::PathBuf, str::FromStr, time::Duration};
+use std::{fmt, path::PathBuf, str::FromStr, time::Duration};
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::IgnoredAny, ser::SerializeMap};
 
 use crate::{layout::Rect, link, shortcut::Shortcut};
 
@@ -16,8 +16,8 @@ pub struct Wheel {
     pub four_fingers: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shortcut: Option<Shortcut>,
-    #[serde(deserialize_with = "known_items")]
-    pub items: Vec<Item>,
+    #[serde(deserialize_with = "known_buttons")]
+    pub items: Vec<Button>,
     /// Texts that the user writes often.
     pub phrases: Vec<String>,
 }
@@ -27,17 +27,194 @@ impl Default for Wheel {
         Self {
             four_fingers: true,
             shortcut: None,
-            items: vec![
-                Item::Emoji,
-                Item::Phrases,
-                Item::Notes,
-                Item::Timer,
-                Item::Awake,
-                Item::Panel,
-            ],
+            items: [Item::Emoji, Item::Phrases, Item::Notes, Item::Timer, Item::Awake, Item::Panel]
+                .map(Button::from)
+                .to_vec(),
             phrases: Vec::new(),
         }
     }
+}
+
+impl Wheel {
+    /// The buttons of the wheel, or those of the folder at this place on it.
+    pub fn buttons(&self, folder: Option<usize>) -> &[Button] {
+        let Some(folder) = folder else { return &self.items };
+        self.items.get(folder).map_or(&[], Button::inside)
+    }
+
+    pub fn buttons_mut(&mut self, folder: Option<usize>) -> Option<&mut Vec<Button>> {
+        let Some(folder) = folder else { return Some(&mut self.items) };
+        match &mut self.items.get_mut(folder)?.item {
+            Item::Folder(buttons) => Some(buttons),
+            _ => None,
+        }
+    }
+
+    /// Adds a button at the end. A folder inside a folder would be hard to find, so there is none.
+    pub fn add(&mut self, folder: Option<usize>, button: Button) -> bool {
+        let fits = folder.is_none() || !button.item.is_folder();
+        match self.buttons_mut(folder) {
+            Some(buttons) if fits && buttons.len() < MOST_ITEMS => {
+                buttons.push(button);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    pub fn remove(&mut self, folder: Option<usize>, at: usize) -> Option<Button> {
+        let buttons = self.buttons_mut(folder)?;
+        (at < buttons.len()).then(|| buttons.remove(at))
+    }
+
+    /// The others close up behind it and make room at its new place.
+    pub fn move_to(&mut self, folder: Option<usize>, from: usize, to: usize) {
+        if let Some(buttons) = self.buttons_mut(folder)
+            && from.max(to) < buttons.len()
+        {
+            let button = buttons.remove(from);
+            buttons.insert(to, button);
+        }
+    }
+
+    /// Puts a button of the wheel into a folder on it. Returns where the folder is afterwards.
+    pub fn move_into(&mut self, from: usize, folder: usize) -> Option<usize> {
+        let button = self.items.get(from).filter(|_| from != folder)?.clone();
+        if !self.add(Some(folder), button) {
+            return None;
+        }
+        self.items.remove(from);
+        Some(if from < folder { folder - 1 } else { folder })
+    }
+
+    /// Takes a button out of its folder and puts it on the wheel.
+    pub fn move_out(&mut self, folder: usize, from: usize) -> bool {
+        let Some(button) = self.buttons(Some(folder)).get(from).cloned() else { return false };
+        self.add(None, button) && self.remove(Some(folder), from).is_some()
+    }
+}
+
+/// Where a button on the way to another place would go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Aim {
+    /// Between the others, which make room there.
+    Place(usize),
+    /// Into the folder that is at this place now.
+    Folder(usize),
+}
+
+/// The place of a button while the one from `from` is held over the place `to`.
+pub fn place_while_moving(index: usize, from: usize, to: usize) -> usize {
+    if index == from {
+        return to;
+    }
+    let without = index - usize::from(index > from);
+    without + usize::from(without >= to)
+}
+
+/// `to` is the place that the button had a moment ago, `x` and `y` are the pointer seen from the
+/// middle, and `near` is how close to the middle of a folder the pointer means the folder itself.
+pub fn aim(
+    folders: &[bool],
+    from: usize,
+    to: usize,
+    (x, y): (f64, f64),
+    ring: f64,
+    near: f64,
+) -> Aim {
+    let count = folders.len();
+    let distance = x.hypot(y);
+    // In the middle every direction is the same.
+    if from >= count || distance < ring * 0.4 {
+        return Aim::Place(to);
+    }
+    let turn = std::f64::consts::TAU;
+    let step = turn / count as f64;
+    // From the top, clockwise.
+    let angle = (x.atan2(-y) + turn) % turn;
+    let nearest = (angle / step).round() as usize % count;
+    let held = folders[from];
+    let there = (0..count).find(|index| place_while_moving(*index, from, to) == nearest);
+    let is_folder = there.is_some_and(|index| index != from && folders[index]);
+    if held || !is_folder {
+        return Aim::Place(nearest);
+    }
+    let own = nearest as f64 * step;
+    let (own_x, own_y) = (ring * own.sin(), -ring * own.cos());
+    if (x - own_x).hypot(y - own_y) <= near {
+        return Aim::Folder(nearest);
+    }
+    // A folder waits until the pointer has passed it. Otherwise it would run away every time.
+    let mut beyond = angle - own;
+    if beyond > turn / 2.0 {
+        beyond -= turn;
+    }
+    let forward = (nearest + count - to) % count <= count / 2;
+    Aim::Place(if (beyond > 0.0) == forward { nearest } else { to })
+}
+
+/// One drop of the wheel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Button {
+    pub item: Item,
+    /// Instead of the name that the item has by itself.
+    pub name: Option<String>,
+    /// Instead of the sign that the item has by itself.
+    pub sign: Option<Sign>,
+}
+
+impl Button {
+    /// The buttons of a folder. For everything else there are none.
+    pub fn inside(&self) -> &[Self] {
+        match &self.item {
+            Item::Folder(buttons) => buttons,
+            _ => &[],
+        }
+    }
+}
+
+impl From<Item> for Button {
+    fn from(item: Item) -> Self {
+        Self { item, name: None, sign: None }
+    }
+}
+
+/// A sign that the user has chosen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Sign {
+    /// The name of an icon that comes with the program.
+    Icon(String),
+    Emoji(String),
+    /// The name of a picture in the folder of the program.
+    File(String),
+}
+
+impl fmt::Display for Sign {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Icon(name) => write!(f, "icon:{name}"),
+            Self::Emoji(text) => write!(f, "emoji:{text}"),
+            Self::File(name) => write!(f, "file:{name}"),
+        }
+    }
+}
+
+impl FromStr for Sign {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        match text.split_once(':') {
+            Some(("icon", name)) if !name.is_empty() => Ok(Self::Icon(name.to_owned())),
+            Some(("emoji", emoji)) if !emoji.is_empty() => Ok(Self::Emoji(emoji.to_owned())),
+            // A name and not a path, so that nothing outside the folder is ever read or removed.
+            Some(("file", name)) if is_plain_name(name) => Ok(Self::File(name.to_owned())),
+            _ => Err(format!("unknown sign `{text}`")),
+        }
+    }
+}
+
+fn is_plain_name(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with('.') && !name.contains(['/', '\\', ':'])
 }
 
 /// What one drop of the wheel does.
@@ -45,6 +222,11 @@ impl Default for Wheel {
 pub enum Item {
     /// The window with all emoji.
     Emoji,
+    /// The same window with moving pictures.
+    Gifs,
+    /// With photos.
+    Photos,
+    Stickers,
     /// The list of [`Wheel::phrases`].
     Phrases,
     Panel,
@@ -56,6 +238,13 @@ pub enum Item {
     /// Keeps the computer awake, or stops that.
     Awake,
     Settings,
+    PlayPause,
+    PreviousTrack,
+    NextTrack,
+    Quieter,
+    Louder,
+    /// More buttons, in the place of the wheel.
+    Folder(Vec<Button>),
     /// An application, a file or a folder.
     Open(PathBuf),
     /// The address of a web page.
@@ -66,8 +255,11 @@ pub enum Item {
 
 impl Item {
     /// Everything that needs no further choice.
-    pub const PLAIN: [Self; 10] = [
+    pub const PLAIN: [Self; 18] = [
         Self::Emoji,
+        Self::Gifs,
+        Self::Photos,
+        Self::Stickers,
         Self::Phrases,
         Self::Panel,
         Self::Limits,
@@ -77,11 +269,32 @@ impl Item {
         Self::Notes,
         Self::Awake,
         Self::Settings,
+        Self::PlayPause,
+        Self::PreviousTrack,
+        Self::NextTrack,
+        Self::Quieter,
+        Self::Louder,
     ];
+    /// What a folder for music begins with. The first one is at the top.
+    pub const MUSIC: [Self; 5] =
+        [Self::PlayPause, Self::NextTrack, Self::Louder, Self::Quieter, Self::PreviousTrack];
+
+    pub fn is_folder(&self) -> bool {
+        matches!(self, Self::Folder(_))
+    }
+
+    /// Belongs to the music that plays now. The wheel stays open, because one press is often
+    /// followed by another.
+    pub fn is_music(&self) -> bool {
+        Self::MUSIC.contains(self)
+    }
 
     fn name(&self) -> &'static str {
         match self {
             Self::Emoji => "emoji",
+            Self::Gifs => "gifs",
+            Self::Photos => "photos",
+            Self::Stickers => "stickers",
             Self::Phrases => "phrases",
             Self::Panel => "panel",
             Self::Limits => "limits",
@@ -91,6 +304,12 @@ impl Item {
             Self::Notes => "notes",
             Self::Awake => "awake",
             Self::Settings => "settings",
+            Self::PlayPause => "play-pause",
+            Self::PreviousTrack => "previous-track",
+            Self::NextTrack => "next-track",
+            Self::Quieter => "quieter",
+            Self::Louder => "louder",
+            Self::Folder(_) => "folder",
             Self::Open(_) => "open",
             Self::Link(_) => "link",
             Self::Keys(_) => "keys",
@@ -98,15 +317,16 @@ impl Item {
     }
 }
 
-/// As it is stored: a name, and what belongs to it after a colon.
-impl Serialize for Item {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+/// As it is stored: a name, and what belongs to it after a colon. What is in a folder is stored
+/// beside it.
+impl fmt::Display for Item {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let name = self.name();
         match self {
-            Self::Open(path) => serializer.collect_str(&format_args!("{name}:{}", path.display())),
-            Self::Link(link) => serializer.collect_str(&format_args!("{name}:{link}")),
-            Self::Keys(keys) => serializer.collect_str(&format_args!("{name}:{keys}")),
-            _ => serializer.serialize_str(name),
+            Self::Open(path) => write!(f, "{name}:{}", path.display()),
+            Self::Link(link) => write!(f, "{name}:{link}"),
+            Self::Keys(keys) => write!(f, "{name}:{keys}"),
+            _ => f.write_str(name),
         }
     }
 }
@@ -120,15 +340,76 @@ impl FromStr for Item {
             Some(("open", path)) if !path.is_empty() => Ok(Self::Open(path.into())),
             Some(("link", address)) if link::is_web(address) => Ok(Self::Link(address.to_owned())),
             Some(("keys", keys)) => keys.parse().map(Self::Keys),
+            None if text == "folder" => Ok(Self::Folder(Vec::new())),
             _ => Self::PLAIN.into_iter().find(|item| item.name() == text).ok_or_else(unknown),
         }
     }
 }
 
-/// An item of a later version costs only itself.
-fn known_items<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Item>, D::Error> {
-    let texts = Vec::<String>::deserialize(deserializer)?;
-    Ok(texts.iter().filter_map(|text| text.parse().ok()).take(MOST_ITEMS).collect())
+/// A text if the user has changed nothing about it, as in the files of the first versions.
+impl Serialize for Button {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let inside = match &self.item {
+            Item::Folder(buttons) => Some(buttons),
+            _ if self.name.is_none() && self.sign.is_none() => {
+                return serializer.collect_str(&self.item);
+            }
+            _ => None,
+        };
+        let mut map = serializer.serialize_map(None)?;
+        map.serialize_entry("does", &self.item.to_string())?;
+        if let Some(name) = &self.name {
+            map.serialize_entry("name", name)?;
+        }
+        if let Some(sign) = &self.sign {
+            map.serialize_entry("sign", &sign.to_string())?;
+        }
+        if let Some(buttons) = inside {
+            map.serialize_entry("items", buttons)?;
+        }
+        map.end()
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Stored {
+    Plain(String),
+    Changed {
+        does: String,
+        name: Option<String>,
+        sign: Option<String>,
+        #[serde(default)]
+        items: Vec<Stored>,
+    },
+    /// From a later version.
+    Unknown(IgnoredAny),
+}
+
+impl Stored {
+    fn read(self, inside: bool) -> Option<Button> {
+        let (does, name, sign, items) = match self {
+            Self::Plain(does) => (does, None, None, Vec::new()),
+            Self::Changed { does, name, sign, items } => (does, name, sign, items),
+            Self::Unknown(_) => return None,
+        };
+        let item = match does.parse().ok()? {
+            Item::Folder(_) if inside => return None,
+            Item::Folder(_) => Item::Folder(read_all(items, true)),
+            item => item,
+        };
+        let name = name.filter(|name| !name.trim().is_empty());
+        Some(Button { item, name, sign: sign.and_then(|sign| sign.parse().ok()) })
+    }
+}
+
+fn read_all(stored: Vec<Stored>, inside: bool) -> Vec<Button> {
+    stored.into_iter().filter_map(|button| button.read(inside)).take(MOST_ITEMS).collect()
+}
+
+/// A button of a later version costs only itself.
+fn known_buttons<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Button>, D::Error> {
+    Ok(read_all(Vec::deserialize(deserializer)?, false))
 }
 
 /// A square window with the pointer in its middle, or as near to that as the display allows.
@@ -253,6 +534,44 @@ mod tests {
         assert_eq!(place(1440.0, 900.0), (1140.0, 600.0));
     }
 
+    #[test]
+    fn the_others_make_room() {
+        let order = |from, to| -> Vec<usize> {
+            let mut order: Vec<_> = (0..5).collect();
+            order.sort_by_key(|index| place_while_moving(*index, from, to));
+            order
+        };
+        assert_eq!(order(1, 1), [0, 1, 2, 3, 4]);
+        assert_eq!(order(1, 3), [0, 2, 3, 1, 4]);
+        assert_eq!(order(3, 0), [3, 0, 1, 2, 4]);
+        assert_eq!(order(0, 4), [1, 2, 3, 4, 0]);
+    }
+
+    #[test]
+    fn a_held_button_finds_its_place() {
+        // Four of them: at the top, right, below and left.
+        let plain = [false; 4];
+        let folder = [false, true, false, false];
+        let aim = |folders: &[bool], from, to, place| aim(folders, from, to, place, 100.0, 26.0);
+        assert_eq!(aim(&plain, 0, 0, (0.0, -100.0)), Aim::Place(0));
+        assert_eq!(aim(&plain, 0, 0, (90.0, 20.0)), Aim::Place(1));
+        assert_eq!(aim(&plain, 0, 1, (-300.0, 5.0)), Aim::Place(3), "also far outside");
+        assert_eq!(aim(&plain, 0, 2, (10.0, 10.0)), Aim::Place(2), "nothing changes in the middle");
+
+        // On the way to the folder at the right, over it, and behind it.
+        assert_eq!(aim(&folder, 0, 0, (80.0, -60.0)), Aim::Place(0), "it waits");
+        assert_eq!(aim(&folder, 0, 0, (95.0, -10.0)), Aim::Folder(1));
+        assert_eq!(aim(&folder, 0, 0, (90.0, 40.0)), Aim::Place(1), "now it makes room");
+        // It has gone up then, and the way back leads over it again.
+        assert_eq!(aim(&folder, 0, 1, (5.0, -100.0)), Aim::Folder(0));
+        assert_eq!(aim(&folder, 0, 1, (45.0, -80.0)), Aim::Place(1));
+        assert_eq!(aim(&folder, 0, 1, (-40.0, -80.0)), Aim::Place(0));
+        // A folder does not go into a folder, and nothing goes into itself.
+        assert_eq!(aim(&[true, true, false], 0, 0, (87.0, 50.0)), Aim::Place(1));
+        assert_eq!(aim(&folder, 1, 1, (100.0, 0.0)), Aim::Place(1));
+        assert_eq!(aim(&[], 0, 0, (100.0, 0.0)), Aim::Place(0));
+    }
+
     fn at(milliseconds: u64) -> Duration {
         Duration::from_millis(5_000 + milliseconds)
     }
@@ -353,10 +672,27 @@ mod tests {
             four_fingers: false,
             shortcut: Some("ctrl+alt+Space".parse().unwrap()),
             items: vec![
-                Item::Emoji,
-                Item::Open("/Applications/Some App.app".into()),
-                Item::Link("https://example.com/a:b".into()),
-                Item::Keys("shift+cmd+5".parse().unwrap()),
+                Item::Emoji.into(),
+                Item::Open("/Applications/Some App.app".into()).into(),
+                Item::Link("https://example.com/a:b".into()).into(),
+                Button {
+                    item: Item::Keys("shift+cmd+5".parse().unwrap()),
+                    name: Some("Part of the \"screen\"".into()),
+                    sign: Some(Sign::Emoji("📸".into())),
+                },
+                Button {
+                    item: Item::Folder(vec![
+                        Item::PlayPause.into(),
+                        Button {
+                            item: Item::Louder,
+                            name: None,
+                            sign: Some(Sign::Icon("speaker-high".into())),
+                        },
+                    ]),
+                    name: Some("Music".into()),
+                    sign: Some(Sign::File("note.png".into())),
+                },
+                Item::Folder(Vec::new()).into(),
             ],
             phrases: vec!["Good morning, \"team\"!".into(), String::new()],
         };
@@ -370,8 +706,75 @@ mod tests {
         let text = "[wheel]\nitems = [\"emoji\", \"weather\", \"link:file:///etc\", \"open:\", \
                     \"keys:hyper+A\", \"notes\"]\n";
         let file: File = toml::from_str(text).unwrap();
-        assert_eq!(file.wheel.items, [Item::Emoji, Item::Notes]);
+        assert_eq!(file.wheel.items, [Item::Emoji, Item::Notes].map(Button::from));
         let many = format!("[wheel]\nitems = {:?}\n", ["notes"; 30]);
         assert_eq!(toml::from_str::<File>(&many).unwrap().wheel.items.len(), MOST_ITEMS);
+    }
+
+    #[test]
+    fn a_later_version_costs_only_what_is_new() {
+        let text = r#"[wheel]
+items = [
+  "emoji",
+  7,
+  { does = "weather", name = "Rain" },
+  { does = "notes", name = "  ", sign = "file:../../secret" },
+  { does = "timer", sign = "icon:clock", colour = "red" },
+  { does = "folder", name = "Work", items = [
+    "limits", { does = "folder", items = ["notes"] }, "folder", { place = 1 }, "panel",
+  ] },
+]
+"#;
+        let wheel = toml::from_str::<File>(text).unwrap().wheel;
+        let clock = Some(Sign::Icon("clock".into()));
+        let inside = vec![Item::Limits.into(), Item::Panel.into()];
+        let work = Button { name: Some("Work".into()), ..Item::Folder(inside).into() };
+        let timer = Button { sign: clock, ..Item::Timer.into() };
+        assert_eq!(wheel.items, [Item::Emoji.into(), Item::Notes.into(), timer, work]);
+    }
+
+    fn names(buttons: &[Button]) -> Vec<String> {
+        buttons.iter().map(|button| button.item.to_string()).collect()
+    }
+
+    #[test]
+    fn buttons_move() {
+        let mut wheel = Wheel::default();
+        assert!(wheel.add(None, Item::Folder(vec![Item::Louder.into()]).into()));
+        assert_eq!(
+            names(wheel.buttons(None)),
+            ["emoji", "phrases", "notes", "timer", "awake", "panel", "folder"]
+        );
+        wheel.move_to(None, 0, 2);
+        wheel.move_to(None, 6, 0);
+        wheel.move_to(None, 9, 0);
+        assert_eq!(
+            names(wheel.buttons(None)),
+            ["folder", "phrases", "notes", "emoji", "timer", "awake", "panel"]
+        );
+        assert_eq!(wheel.move_into(3, 0), Some(0));
+        wheel.move_to(None, 0, 5);
+        assert_eq!(wheel.move_into(1, 5), Some(4), "the folder closes up");
+        assert_eq!(names(wheel.buttons(None)), ["phrases", "timer", "awake", "panel", "folder"]);
+        assert_eq!(names(wheel.buttons(Some(4))), ["louder", "emoji", "notes"]);
+        assert_eq!(wheel.move_into(4, 4), None, "not into itself");
+        assert_eq!(wheel.move_into(0, 1), None, "the timer is no folder");
+        assert!(wheel.move_out(4, 1));
+        assert_eq!(names(wheel.buttons(None)).last().unwrap(), "emoji");
+        assert_eq!(names(wheel.buttons(Some(4))), ["louder", "notes"]);
+        assert!(!wheel.add(Some(4), Item::Folder(Vec::new()).into()), "no folder in a folder");
+        assert!(wheel.remove(Some(4), 7).is_none());
+        assert!(wheel.buttons(Some(0)).is_empty());
+    }
+
+    #[test]
+    fn a_full_circle_takes_no_more() {
+        let mut wheel = Wheel::default();
+        while wheel.add(None, Item::Limits.into()) {}
+        assert_eq!(wheel.items.len(), MOST_ITEMS);
+        wheel.items[0] = Item::Folder(vec![Item::Notes.into(); MOST_ITEMS]).into();
+        assert_eq!(wheel.move_into(1, 0), None);
+        assert!(!wheel.move_out(0, 0));
+        assert_eq!(wheel.items.len(), MOST_ITEMS, "nothing got lost");
     }
 }

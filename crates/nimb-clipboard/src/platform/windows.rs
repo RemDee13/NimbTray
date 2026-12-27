@@ -205,6 +205,23 @@ fn read(window: &MessageWindow, options: &Options, sink: &Sink) -> Option<Readin
     Some((content, source, number))
 }
 
+/// Not implemented yet, so what was copied before is lost.
+pub struct Kept;
+
+impl Kept {
+    pub fn replaced(self, _board: &Board) -> Self {
+        self
+    }
+}
+
+pub fn keep(_board: &Board) -> Option<Kept> {
+    None
+}
+
+pub fn bring_back(_board: &Board, _kept: Kept) -> Result<bool> {
+    Ok(false)
+}
+
 pub fn write(board: &Board, content: &Content) -> Result<()> {
     check(board)?;
     // Everything is prepared first, so a failure does not leave the clipboard empty.

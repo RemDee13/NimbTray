@@ -376,7 +376,7 @@ export component CapsuleMenu inherits VerticalLayout {
 export component WheelMenu inherits VerticalLayout {
     callback more();
     if !WheelOptions.enabled: OffRow { clicked => { WheelOptions.set-enabled(true); } }
-    WheelSample { }
+    WheelSample { with-bin: true; }
     HorizontalLayout {
         padding-top: 8px;
         alignment: center;

@@ -34,11 +34,13 @@ pub use imp::{
 
 pub use imp::{
     CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KeyRecorder, TYPES,
-    choose_file, choose_program, move_bubble, place_on, pointer, press_keys, pressed_icon,
-    save_file, set_bubbles, type_text,
+    choose_file, choose_pictures, choose_program, move_bubble, place_on, pointer, press_keys,
+    pressed_icon, save_file, set_bubbles, type_text,
 };
 
-pub use imp::{DRAWS_EMOJI, EmojiFont};
+pub use imp::{
+    DRAWS_EMOJI, EmojiFont, READS_PICTURES, animate, cover, press_state, show_file, throw_away,
+};
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 

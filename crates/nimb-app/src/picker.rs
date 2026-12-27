@@ -1,61 +1,99 @@
-//! The window for emoji. It exists only while it is open, and so do its list, its pictures and the
-//! thread that reads them.
+//! The window for emoji, moving pictures, photos and stickers. It exists only while it is open, and
+//! so do its lists, its pictures and the threads that read them.
 
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
-    fs,
     path::PathBuf,
     rc::Rc,
-    sync::mpsc::{self, Receiver, Sender},
-    thread,
     time::Duration,
 };
 
 use nimb_clipboard::{Board, Content, paste};
-use nimb_core::{
-    emoji::{self, List, Tone},
-    files,
-    layout::Rect,
-    tiles::{Step, Tiles},
-    wheel::centred,
-};
-use nimb_shell::{EmojiFont, Event, Screen};
-use nimb_ui::{Heading, Picker as Window, PickerState, PickerTab, Tile};
-use slint::{
-    ComponentHandle, Image, Model, ModelRc, PlatformError, Rgba8Pixel, SharedPixelBuffer, Timer,
-    TimerMode, VecModel, Weak,
-};
+use nimb_core::{layout::Rect, stickers::Stickers, wheel::centred};
+use nimb_pictures::{Network, Service};
+use nimb_shell::{DragItem, Event, Screen};
+use nimb_ui::{Picker as Window, PickerTab};
+use slint::{ComponentHandle, ModelRc, PlatformError, Timer, TimerMode};
 
 use crate::{
-    choices::edit,
     controller::{Controller, later},
+    emoji_tab::{self, Emoji},
+    gallery::{Gallery, number},
     modules::report,
+    recent::Recent,
+    sticker_tab::{self, StickerSets, Words},
+    web_tab::{Keys, Web},
     wheel::type_soon,
 };
 
-/// One emoji per line, the last one first.
-const RECENT: &str = "emoji-recent";
-/// Two rows.
-const MOST_RECENT: usize = 16;
-const COLUMNS: usize = 8;
-const TILE: f32 = 40.0;
-/// Points of the picture in a tile.
-const PICTURE: f32 = 26.0;
-const HEADING: f32 = 24.0;
-/// More tiles than ever fit into the window.
-const SLOTS: usize = 96;
-/// Points above and below the window whose pictures are there before they are seen.
-const AHEAD: f32 = 40.0;
-/// About 7 MB. The list has three times as many.
-const MOST_PICTURES: usize = 640;
-/// So many pictures come at once, because each arrival draws the window.
-const BATCH: usize = 16;
+const RECENT_EMOJI: &str = "emoji-recent";
+const RECENT_STICKERS: &str = "sticker-recent";
+/// One folder in it for each set.
+const STICKERS: &str = "stickers";
 /// Slightly longer than the fading in picker.slint.
 const HIDE_DELAY: Duration = Duration::from_millis(150);
+/// Pastes on every Mac, also with a Russian keyboard.
+const PASTE: &str = "cmd+V";
+/// How often the button of the mouse is looked at while something may be dragged here.
+const RELEASE: Duration = Duration::from_millis(60);
+/// The application in front has read the clipboard by then.
+const LENT_FOR: Duration = Duration::from_millis(1500);
 
 /// Where on which display something opens.
 pub type Place = (Screen, f64, f64);
+
+/// What goes into the application in front.
+#[derive(Clone)]
+pub enum Pick {
+    Text(String),
+    /// Goes over the clipboard, because there is no other way.
+    Content(Content),
+}
+
+/// What the window shows. Only the open tab exists.
+pub trait Tab {
+    fn gallery(&self) -> &Gallery;
+    /// Shows what fits the text in the field, or everything.
+    fn search(&mut self, window: &Window);
+    /// Gives the window the tiles that it shows now, and asks for the pictures that are missing.
+    fn fill(&mut self, window: &Window);
+    /// Something from another thread is there.
+    fn take(&mut self, window: &Window) -> Option<Pick>;
+    fn pick(&mut self, window: &Window, index: usize) -> Option<Pick>;
+    /// The pointer is over a tile, or over none.
+    fn point(&mut self, _: &Window, _: Option<usize>) {}
+    /// More about a tile that was pressed for longer. False if there is nothing.
+    fn offer(&mut self, _: &Window, _: usize) -> bool {
+        false
+    }
+    fn pick_offered(&mut self, _: &Window, _: usize) -> Option<Pick> {
+        None
+    }
+    /// The room above the first row that belongs to it.
+    fn heading(&self) -> f32 {
+        0.0
+    }
+    fn go_to(&mut self, _: &Window, _group: usize) {}
+    fn go_to_set(&mut self, _: &Window, _: usize) {}
+    fn shown_set(&self) -> Option<String> {
+        None
+    }
+    fn show_file(&mut self) -> bool {
+        false
+    }
+    fn remove(&mut self, _: &Window) {}
+    /// Something is held over the window. Returns whether it can be dropped here.
+    fn hold_over(&mut self, _: &Window, _over: bool) -> bool {
+        false
+    }
+    fn drop_in(&mut self, _: &Window, _: Vec<DragItem>) {}
+    fn turn_on(&mut self, _: &Window) {}
+    fn take_key(&mut self, _: &Window, _: &str) {}
+    /// Whom it asks.
+    fn service(&self) -> Option<Service> {
+        None
+    }
+}
 
 pub struct Picker {
     open: RefCell<Option<Open>>,
@@ -64,67 +102,79 @@ pub struct Picker {
     folder: Option<PathBuf>,
     board: Board,
     hide: Timer,
+    /// The set of stickers that was shown last.
+    set: RefCell<Option<String>>,
+    /// The user has gone to the page of a service or chooses a file, and comes back.
+    is_away: Cell<bool>,
+    give_back: Timer,
+    /// Runs only from a press beside the stickers until its end.
+    release: Timer,
 }
-
-/// An emoji and its picture, or nothing if it cannot be drawn.
-type Drawn = (String, Option<SharedPixelBuffer<Rgba8Pixel>>);
 
 struct Open {
     window: Window,
-    list: List,
-    russian: bool,
-    tone: Tone,
-    recent: Vec<String>,
-    /// What each tile puts into the text, with the place in the list if it is there.
-    shown: Vec<(String, Option<usize>)>,
-    tiles: Tiles,
-    slots: Rc<VecModel<Tile>>,
-    pictures: HashMap<String, Image>,
-    /// The emoji that waits for a skin tone.
-    toned: Option<usize>,
-    wanted: Sender<Vec<String>>,
-    drawn: Receiver<Vec<Drawn>>,
+    tab: Box<dyn Tab>,
+}
+
+/// What a thread calls when it has something for the window. False if the window is gone.
+pub fn arrives(window: &Window) -> impl Fn() -> bool + Send + Sync + 'static {
+    let window = window.as_weak();
+    move || window.upgrade_in_event_loop(|window| window.invoke_arrived()).is_ok()
 }
 
 impl Picker {
     pub fn new(folder: Option<PathBuf>, board: Board) -> Self {
-        let (open, version) = (RefCell::default(), Cell::default());
-        Self { open, version, folder, board, hide: Timer::default() }
+        Self {
+            open: RefCell::default(),
+            version: Cell::default(),
+            folder,
+            board,
+            hide: Timer::default(),
+            set: RefCell::default(),
+            is_away: Cell::default(),
+            give_back: Timer::default(),
+            release: Timer::default(),
+        }
     }
 
     pub fn is_open(&self) -> bool {
         self.open.borrow().is_some()
     }
 
-    pub fn toggle(&self, controller: &Rc<Controller>) {
+    pub fn toggle(&self, controller: &Rc<Controller>, tab: PickerTab) {
         if self.is_open() {
             self.close(controller, None);
         } else if let Some(place) = nimb_shell::pointer(controller.rest().window()) {
-            self.open(controller, place);
+            self.open(controller, place, tab);
         }
     }
 
     /// `place` is where its middle should be.
-    pub fn open(&self, controller: &Rc<Controller>, place: Place) {
+    pub fn open(&self, controller: &Rc<Controller>, place: Place, tab: PickerTab) {
         if self.is_open() {
             return;
         }
-        report("open the emoji", self.show(controller, place));
+        report("open the emoji", self.show(controller, place, tab));
     }
 
-    fn show(&self, controller: &Rc<Controller>, place: Place) -> Result<(), PlatformError> {
+    fn show(
+        &self,
+        controller: &Rc<Controller>,
+        place: Place,
+        tab: PickerTab,
+    ) -> Result<(), PlatformError> {
         let (screen, x, y) = place;
-        let Some(version) = self.version.get().or_else(newest) else {
-            eprintln!("cannot read the font with the emoji");
-            return Ok(());
-        };
-        self.version.set(Some(version));
         let sample = controller.shows_samples();
         let window = Window::new()?;
         controller.dress(&window.global());
         window.set_fades_itself(!nimb_shell::FADES_WINDOWS);
         window.set_allowed(sample || can_type());
-        window.set_tabs(ModelRc::from([PickerTab::Emoji]));
+        window.set_tabs(ModelRc::from([
+            PickerTab::Emoji,
+            PickerTab::Gifs,
+            PickerTab::Photos,
+            PickerTab::Stickers,
+        ]));
         connect(controller, &window);
         let theme = controller.theme();
         nimb_shell::set_bubbles(window.window(), theme.is_glass().into(), theme.is_dark());
@@ -136,57 +186,129 @@ impl Picker {
         }
         nimb_shell::place_on(window.window(), &screen, place);
         nimb_ui::settle(window.window());
-        let side = (PICTURE * window.window().scale_factor()).round() as u32;
-        let (wanted, drawn) = draw_beside(&window.as_weak(), side);
-        let slots = Rc::new(VecModel::from(vec![Tile { index: -1, ..Tile::default() }; SLOTS]));
-        window.set_tiles(ModelRc::from(slots.clone()));
-        let mut open = Open {
-            list: List::read(version),
-            russian: controller.speaks_russian(),
-            tone: controller.settings().picker.tone,
-            recent: self.recent(),
-            shown: Vec::new(),
-            tiles: Tiles::default(),
-            pictures: HashMap::new(),
-            toned: None,
-            window,
-            slots,
-            wanted,
-            drawn,
-        };
-        open.search();
-        nimb_shell::set_opacity(open.window.window(), 0.0);
-        nimb_shell::prepare_banner(open.window.window());
-        open.window.show()?;
+        self.is_away.set(false);
+        let Some(tab) = self.start(controller, &window, tab) else { return Ok(()) };
+        let window = window.clone_strong();
+        nimb_shell::set_opacity(window.window(), 0.0);
+        nimb_shell::prepare_banner(window.window());
+        window.show()?;
         if !sample {
-            nimb_shell::watch_presses(open.window.window(), true);
-            nimb_shell::take_keyboard(open.window.window());
+            nimb_shell::watch_presses(window.window(), true);
+            nimb_shell::take_keyboard(window.window());
+        }
+        window.invoke_start();
+        window.set_open(true);
+        self.open.replace(Some(Open { window, tab }));
+        Ok(())
+    }
+
+    /// Fills the window with a tab.
+    fn start(
+        &self,
+        controller: &Rc<Controller>,
+        window: &Window,
+        tab: PickerTab,
+    ) -> Option<Box<dyn Tab>> {
+        window.set_tab(tab);
+        window.set_held(-1);
+        window.set_getting(false);
+        window.set_headings(ModelRc::default());
+        window.set_sets(ModelRc::default());
+        let web = |service| {
+            let folder = self.folder.clone();
+            Box::new(Web::new(controller, window, service, Network::default(), folder))
+        };
+        let tab: Box<dyn Tab> = match tab {
+            PickerTab::Emoji => {
+                let Some(version) = self.version.get().or_else(emoji_tab::newest) else {
+                    eprintln!("cannot read the font with the emoji");
+                    return None;
+                };
+                self.version.set(Some(version));
+                Box::new(Emoji::new(controller, window, self.recent_emoji(), version))
+            }
+            PickerTab::Gifs => web(Service::Giphy),
+            PickerTab::Photos => web(Service::Pexels),
+            PickerTab::Stickers => {
+                let words = Words { recent: window.get_recent(), mine: window.get_mine() };
+                let shown = self.set.borrow().clone();
+                Box::new(StickerSets::new(
+                    window,
+                    self.stickers()?,
+                    self.recent_stickers(),
+                    words,
+                    shown,
+                ))
+            }
+        };
+        window.set_tiles(tab.gallery().model());
+        let mut open = Open { window: window.clone_strong(), tab };
+        open.search();
+        // The drops of the clipboard go into the sets.
+        nimb_shell::accept_drags(window.window(), window.get_tab() == PickerTab::Stickers);
+        Some(open.tab)
+    }
+
+    fn change_tab(&self, controller: &Rc<Controller>, tab: PickerTab) {
+        let Some(mut open) = self.open.take() else { return };
+        self.set.replace(open.tab.shown_set().or(self.set.take()));
+        self.is_away.set(false);
+        open.window.set_query("".into());
+        if let Some(new) = self.start(controller, &open.window, tab) {
+            open.tab = new;
         }
         open.window.invoke_start();
-        open.window.set_open(true);
         self.open.replace(Some(open));
-        Ok(())
     }
 
     pub fn hide(&self) {
         // Hiding a window that is already hidden is harmless.
-        let _ = self.open.take().map(|open| open.window.hide());
+        let open = self.open.take();
+        if let Some(open) = &open {
+            self.set.replace(open.tab.shown_set().or(self.set.take()));
+        }
+        let _ = open.map(|open| open.window.hide());
     }
 
-    /// `text` goes into the application in front as soon as the window is gone.
-    fn close(&self, controller: &Rc<Controller>, text: Option<String>) {
+    /// `pick` goes into the application in front as soon as the window is gone.
+    fn close(&self, controller: &Rc<Controller>, pick: Option<Pick>) {
         let open = self.open.borrow();
         // It may be closing already, and what was picked must not be forgotten.
         let Some(open) = open.as_ref().filter(|_| !self.hide.running()) else { return };
         nimb_shell::watch_presses(open.window.window(), false);
         open.window.set_open(false);
         let weak = Rc::downgrade(controller);
-        let text = Cell::new(text);
+        let pick = Cell::new(pick);
         self.hide.start(TimerMode::SingleShot, controller.takes(HIDE_DELAY), move || {
             let Some(controller) = weak.upgrade() else { return };
             controller.picker().hide();
-            if let Some(text) = text.take() {
-                type_soon(&weak, move || nimb_shell::type_text(&text));
+            if let Some(pick) = pick.take() {
+                controller.picker().put(&controller, pick);
+            }
+        });
+    }
+
+    /// The user has pressed somewhere else. That closes the window, unless a sticker is dragged
+    /// from there.
+    fn pressed_outside(&self, controller: &Rc<Controller>) {
+        if self.is_away.get() {
+            return;
+        }
+        let takes = |open: &Open| open.window.get_tab() == PickerTab::Stickers;
+        if !self.open.borrow().as_ref().is_some_and(takes) {
+            return self.close(controller, None);
+        }
+        let weak = Rc::downgrade(controller);
+        let (_, before) = nimb_shell::press_state();
+        self.release.start(TimerMode::Repeated, RELEASE, move || {
+            let (down, drags) = nimb_shell::press_state();
+            if down {
+                return;
+            }
+            let Some(controller) = weak.upgrade() else { return };
+            controller.picker().release.stop();
+            if drags == before {
+                controller.picker().close(&controller, None);
             }
         });
     }
@@ -198,53 +320,64 @@ impl Picker {
         }
     }
 
-    fn pick(&self, controller: &Rc<Controller>, index: usize) {
-        let text = {
-            let open = self.open.borrow();
-            open.as_ref().and_then(|open| Some(open.shown.get(index)?.0.clone()))
-        };
-        if let Some(text) = text {
-            self.insert(controller, text);
-        }
-    }
-
-    fn pick_tone(&self, controller: &Rc<Controller>, index: usize) {
-        let Some(tone) = Tone::ALL.get(index).copied() else { return };
-        let text = {
-            let mut open = self.open.borrow_mut();
-            let Some(open) = open.as_mut() else { return };
-            let Some(at) = open.toned.take() else { return };
-            open.tone = tone;
-            open.window.set_toned(-1);
-            open.list.emoji[at].with(tone)
-        };
-        edit(&Rc::downgrade(controller), |settings| settings.picker.tone = tone);
-        self.insert(controller, text);
-    }
-
-    fn insert(&self, controller: &Rc<Controller>, text: String) {
+    fn insert(&self, controller: &Rc<Controller>, pick: Pick) {
         // The second half of a double press.
         if self.hide.running() {
             return;
         }
-        let mut recent = self.recent();
-        emoji::remember(&mut recent, &text, MOST_RECENT);
-        self.keep_recent(&recent);
-        if !can_type() {
-            let copied = report("copy the emoji", paste::put(&self.board, &Content::text(text)));
+        if !can_type() && !controller.shows_samples() {
+            let content = match pick {
+                Pick::Text(text) => Content::text(text),
+                Pick::Content(content) => content,
+            };
+            let copied = report("copy the emoji", paste::put(&self.board, &content));
             if let Some(open) = &*self.open.borrow() {
                 open.window.set_copied(copied.is_some());
             }
             return;
         }
         if controller.settings().picker.close_after {
-            return self.close(controller, Some(text));
+            return self.close(controller, Some(pick));
         }
-        if let Some(open) = &mut *self.open.borrow_mut() {
-            open.follow_tone();
+        if let Some(open) = &*self.open.borrow() {
             nimb_shell::return_keyboard(open.window.window());
         }
-        type_soon(&Rc::downgrade(controller), move || nimb_shell::type_text(&text));
+        self.put(controller, pick);
+    }
+
+    fn put(&self, controller: &Rc<Controller>, pick: Pick) {
+        let weak = Rc::downgrade(controller);
+        let content = match pick {
+            Pick::Text(text) => return type_soon(&weak, move || nimb_shell::type_text(&text)),
+            Pick::Content(content) => content,
+        };
+        let own = weak.clone();
+        type_soon(&weak, move || {
+            let (Some(controller), Ok(keys)) = (own.upgrade(), PASTE.parse()) else { return true };
+            let board = controller.picker().board.clone();
+            let Some(lent) = report("copy the picture", paste::lend(&board, &content)) else {
+                return true;
+            };
+            let pressed = nimb_shell::press_keys(&keys);
+            if pressed {
+                let lent = Cell::new(Some(lent));
+                let give_back = move || {
+                    if let Some(lent) = lent.take() {
+                        report("bring back the clipboard", lent.give_back(&board));
+                    }
+                };
+                controller.picker().give_back.start(TimerMode::SingleShot, LENT_FOR, give_back);
+            }
+            pressed
+        });
+    }
+
+    /// Lets the tab do something, and puts what comes out of it into the application in front.
+    fn act(&self, controller: &Rc<Controller>, action: impl FnOnce(&mut Open) -> Option<Pick>) {
+        let pick = self.open.borrow_mut().as_mut().and_then(action);
+        if let Some(pick) = pick {
+            self.insert(controller, pick);
+        }
     }
 
     fn change(&self, action: impl FnOnce(&mut Open)) {
@@ -253,243 +386,72 @@ impl Picker {
         }
     }
 
-    fn recent(&self) -> Vec<String> {
-        let Some(folder) = &self.folder else { return Vec::new() };
-        // Without the file nothing was used yet.
-        let text = fs::read_to_string(folder.join(RECENT)).unwrap_or_default();
-        text.lines().take(MOST_RECENT).map(str::to_owned).collect()
+    fn recent_emoji(&self) -> Recent {
+        Recent::new(self.folder.as_ref(), RECENT_EMOJI, emoji_tab::MOST_RECENT)
     }
 
-    fn keep_recent(&self, recent: &[String]) {
-        let Some(folder) = &self.folder else { return };
-        let path = folder.join(RECENT);
-        let kept = if recent.is_empty() {
-            files::remove_if_exists(&path)
-        } else {
-            files::write_atomic(&path, (recent.join("\n") + "\n").as_bytes())
-        };
-        report("remember the emoji", kept);
+    fn recent_stickers(&self) -> Recent {
+        Recent::new(self.folder.as_ref(), RECENT_STICKERS, sticker_tab::MOST_RECENT)
+    }
+
+    /// `None` in a demo, which keeps nothing.
+    pub fn stickers(&self) -> Option<Stickers> {
+        Some(Stickers::new(self.folder.as_ref()?.join(STICKERS)))
+    }
+
+    pub fn keys(&self) -> Keys {
+        Keys::new(self.folder.clone())
     }
 
     pub fn has_recent(&self) -> bool {
-        self.folder.as_ref().is_some_and(|folder| folder.join(RECENT).exists())
+        !self.recent_emoji().is_empty() || !self.recent_stickers().is_empty()
     }
 
     pub fn forget_recent(&self) {
-        self.keep_recent(&[]);
+        self.recent_emoji().write(&[]);
+        self.recent_stickers().write(&[]);
     }
 }
 
 impl Open {
     /// Shows what fits the text in the field, or everything.
     fn search(&mut self) {
-        let query = self.window.get_query();
-        let toned = |at: usize| (self.list.emoji[at].with(self.tone), Some(at));
-        let sections = if query.trim().is_empty() {
-            let known = |text: &String| (text.clone(), self.list.find(text));
-            self.shown = self.recent.iter().map(known).collect();
-            self.shown.extend((0..self.list.emoji.len()).map(toned));
-            let groups = self.list.groups.iter().map(ExactSizeIterator::len);
-            std::iter::once(self.recent.len()).chain(groups).collect()
-        } else {
-            self.shown = self.list.search(&query).into_iter().map(toned).collect();
-            vec![self.shown.len()]
-        };
-        let heading = if sections.len() > 1 { HEADING } else { 0.0 };
-        self.tiles = Tiles::grid(&sections, COLUMNS, (TILE, TILE), heading);
-        let headings = self.tiles.sections.iter().zip(&sections).enumerate();
-        let headings = headings.filter(|(_, (_, count))| heading > 0.0 && **count > 0);
-        let headings = headings.map(|(name, (y, _))| Heading { name: number(name), y: *y });
-        self.window.set_headings(ModelRc::from(&*headings.collect::<Vec<_>>()));
-        self.window.set_content_height(self.tiles.height);
-        let empty = self.shown.is_empty();
-        self.window.set_state(if empty { PickerState::Nothing } else { PickerState::List });
-        self.window.set_hot(-1);
-        self.window.invoke_scroll_to(0.0);
-        self.fill();
+        let Self { window, tab } = self;
+        tab.search(window);
+        window.set_content_height(tab.gallery().tiles().height);
+        window.set_hot(-1);
+        window.invoke_scroll_to(0.0);
+        tab.fill(window);
     }
 
-    /// After another skin tone was chosen, without moving anything.
-    fn follow_tone(&mut self) {
-        for (text, at) in self.shown.iter_mut().skip(self.recent.len()) {
-            if let Some(at) = at {
-                *text = self.list.emoji[*at].with(self.tone);
-            }
+    fn offer(&mut self, index: usize) {
+        if !self.tab.offer(&self.window, index) {
+            return;
         }
-        self.fill();
-    }
-
-    /// Gives the window the tiles that it shows now, and asks for the pictures that are missing.
-    fn fill(&mut self) {
-        let (top, height) = (self.window.get_top(), self.window.get_visible_height());
-        let visible = self.tiles.visible(top - AHEAD, top + height.max(TILE) + AHEAD);
-        let mut missing = Vec::new();
-        let mut used = [false; SLOTS];
-        for index in visible.clone().take(SLOTS) {
-            let (text, at) = &self.shown[index];
-            let picture = self.pictures.get(text);
-            if picture.is_none() {
-                missing.push(text.clone());
-            }
-            let place = self.tiles.places[index];
-            let emoji = at.map(|at| &self.list.emoji[at]);
-            let tile = Tile {
-                index: number(index),
-                x: place.x,
-                y: place.y,
-                width: place.width,
-                height: place.height,
-                label: emoji.map_or(&**text, |emoji| emoji.name(self.russian)).into(),
-                picture: picture.cloned().unwrap_or_default(),
-                more: emoji.is_some_and(emoji::Emoji::has_tones),
-                ..Tile::default()
-            };
-            used[index % SLOTS] = true;
-            if self.slots.row_data(index % SLOTS).as_ref() != Some(&tile) {
-                self.slots.set_row_data(index % SLOTS, tile);
-            }
-        }
-        for slot in (0..SLOTS).filter(|slot| !used[*slot]) {
-            if self.slots.row_data(slot).is_some_and(|tile| tile.index >= 0) {
-                self.slots.set_row_data(slot, Tile { index: -1, ..Tile::default() });
-            }
-        }
-        if let Some(at) = self.toned {
-            missing.extend(self.show_tones(at));
-        }
-        let section = self.tiles.section(top + HEADING / 2.0);
-        self.window.set_group(number(section));
-        if !missing.is_empty() {
-            // Fails only when the thread has ended, and then no picture can come.
-            let _ = self.wanted.send(missing);
-        }
-        if self.pictures.len() > MOST_PICTURES {
-            let seen: Vec<_> = visible.map(|index| &self.shown[index].0).collect();
-            self.pictures.retain(|text, _| seen.contains(&text));
-        }
-    }
-
-    /// Returns those without a picture.
-    fn show_tones(&self, at: usize) -> Vec<String> {
-        let texts = Tone::ALL.map(|tone| self.list.emoji[at].with(tone));
-        let pictures = texts.iter().map(|text| self.pictures.get(text).cloned());
-        self.window.set_tones(ModelRc::from(
-            &*pictures.map(Option::unwrap_or_default).collect::<Vec<Image>>(),
-        ));
-        texts.into_iter().filter(|text| !self.pictures.contains_key(text)).collect()
-    }
-
-    fn offer_tones(&mut self, index: usize) {
-        let Some((_, Some(at))) = self.shown.get(index) else { return };
-        let place = self.tiles.places[index];
-        self.toned = Some(*at);
-        self.window.set_toned_x(place.x + place.width / 2.0);
-        self.window.set_toned_y(place.y);
-        self.window.set_toned(number(index));
-        self.fill();
-    }
-
-    /// New pictures are there.
-    fn take(&mut self) {
-        let mut any = false;
-        while let Ok(drawn) = self.drawn.try_recv() {
-            any = true;
-            // One that cannot be drawn stays empty and is not asked for again.
-            let image = |picture: Option<_>| picture.map(Image::from_rgba8_premultiplied);
-            let drawn = drawn.into_iter();
-            self.pictures.extend(drawn.map(|(text, one)| (text, image(one).unwrap_or_default())));
-        }
-        if any {
-            self.fill();
-        }
+        let Some(place) = self.tab.gallery().tiles().places.get(index).copied() else { return };
+        self.window.set_held_x(place.x + place.width / 2.0);
+        self.window.set_held_y(place.y);
+        self.window.set_held(number(index));
+        self.tab.fill(&self.window);
     }
 
     fn step(&mut self, right: i32, down: i32) {
-        let Ok(hot) = usize::try_from(self.window.get_hot()) else {
-            if right + down > 0 && !self.shown.is_empty() {
-                self.choose(0);
-            }
-            return;
-        };
-        let step = match (right, down) {
-            (1.., _) => Step::Right,
-            (..=-1, _) => Step::Left,
-            (_, 1..) => Step::Down,
-            _ => Step::Up,
-        };
-        let next = self.tiles.step(hot, step);
-        if next == hot && step == Step::Up {
+        let gallery = self.tab.gallery();
+        let Some(index) = gallery.step(self.window.get_hot(), right, down) else {
             // Back to the text.
-            self.window.set_hot(-1);
-        } else {
-            self.choose(next);
-        }
-    }
-
-    fn choose(&mut self, index: usize) {
-        let place = self.tiles.places[index];
+            return self.window.set_hot(-1);
+        };
+        let place = gallery.tiles().places[index];
         self.window.set_hot(number(index));
-        // The first row brings its heading with it.
-        let top = if place.y <= HEADING { 0.0 } else { place.y };
+        let top = if place.y <= self.tab.heading() { 0.0 } else { place.y };
         self.window.invoke_reveal(top, place.y + place.height);
-        self.fill();
+        self.tab.fill(&self.window);
+        self.tab.point(&self.window, Some(index));
     }
-
-    fn go_to_group(&mut self, group: usize) {
-        if let Some(top) = self.tiles.sections.get(group) {
-            self.window.invoke_scroll_to(*top);
-            self.fill();
-        }
-    }
-}
-
-fn number(index: usize) -> i32 {
-    i32::try_from(index).unwrap_or(i32::MAX)
 }
 
 fn can_type() -> bool {
     nimb_shell::TYPES && nimb_shell::keys_allowed()
-}
-
-/// The newest version of which the system has the emoji.
-fn newest() -> Option<u16> {
-    let font = EmojiFont::open()?;
-    emoji::samples().into_iter().find(|(_, text)| font.knows(text)).map(|(version, _)| version)
-}
-
-/// Starts the thread that reads pictures. It ends when the sender is gone, so with the window.
-fn draw_beside(window: &Weak<Window>, side: u32) -> (Sender<Vec<String>>, Receiver<Vec<Drawn>>) {
-    let (wanted, wishes) = mpsc::channel::<Vec<String>>();
-    let (done, drawn) = mpsc::channel();
-    let window = window.clone();
-    let work = move || {
-        let Some(font) = EmojiFont::open() else { return };
-        let mut left = Vec::new();
-        loop {
-            if left.is_empty() {
-                let Ok(wish) = wishes.recv() else { return };
-                left = wish;
-            }
-            // Only the last wish counts: it names everything that is in sight and missing.
-            if let Some(wish) = wishes.try_iter().last() {
-                left = wish;
-            }
-            let some = left.drain(..left.len().min(BATCH));
-            let some = some.map(|text| {
-                let picture = font.draw(&text, side);
-                (text, picture)
-            });
-            // Both fail only when the window is gone.
-            if done.send(some.collect()).is_err()
-                || window.upgrade_in_event_loop(|window| window.invoke_arrived()).is_err()
-            {
-                return;
-            }
-        }
-    };
-    let thread = thread::Builder::new().name("nimb-emoji".into()).spawn(work);
-    report("start the thread for pictures", thread);
-    (wanted, drawn)
 }
 
 fn connect(controller: &Rc<Controller>, window: &Window) {
@@ -508,25 +470,125 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
             nimb_shell::set_opacity(window.window(), seen.into());
         }
     });
-    let on = |action: fn(&Picker, &Rc<Controller>, usize)| {
+    let on = |action: fn(&mut Open, usize) -> Option<Pick>| {
         let weak = weak.clone();
         move |index: i32| {
             if let Ok(index) = index.try_into() {
-                later(&weak, move |controller| action(controller.picker(), controller, index));
+                later(&weak, move |controller| {
+                    controller.picker().act(controller, |open| action(open, index));
+                });
             }
         }
     };
-    window.on_picked(on(Picker::pick));
-    window.on_picked_tone(on(Picker::pick_tone));
-    window.on_held(on(|this, _, index| this.change(|open| open.offer_tones(index))));
-    window.on_go_to_group(on(|this, _, group| this.change(|open| open.go_to_group(group))));
-    let act = |action: fn(&mut Open)| {
+    window.on_picked(on(|open, index| open.tab.pick(&open.window, index)));
+    window.on_picked_tone(on(|open, index| {
+        open.window.set_held(-1);
+        open.tab.pick_offered(&open.window, index)
+    }));
+    window.on_moved_to_set(on(|open, index| {
+        open.window.set_held(-1);
+        open.tab.pick_offered(&open.window, index)
+    }));
+    window.on_offer(on(|open, index| {
+        open.offer(index);
+        None
+    }));
+    window.on_go_to_group(on(|open, group| {
+        open.tab.go_to(&open.window, group);
+        None
+    }));
+    window.on_go_to_set(on(|open, set| {
+        open.tab.go_to_set(&open.window, set);
+        None
+    }));
+    let act = |action: fn(&mut Open) -> Option<Pick>| {
         let weak = weak.clone();
-        move || later(&weak, move |controller| controller.picker().change(action))
+        move || later(&weak, move |controller| controller.picker().act(controller, action))
     };
-    window.on_searched(act(Open::search));
-    window.on_scrolled(act(Open::fill));
-    window.on_arrived(act(Open::take));
+    window.on_arrived(act(|open| open.tab.take(&open.window)));
+    window.on_searched(act(|open| {
+        open.search();
+        None
+    }));
+    window.on_scrolled(act(|open| {
+        open.tab.fill(&open.window);
+        None
+    }));
+    window.on_retry(act(|open| {
+        open.search();
+        None
+    }));
+    window.on_turn_on(act(|open| {
+        open.tab.turn_on(&open.window);
+        open.window.invoke_start();
+        None
+    }));
+    window.on_change_key(act(|open| {
+        open.window.set_state(nimb_ui::PickerState::NoKey);
+        open.window.invoke_start();
+        None
+    }));
+    window.on_show_file(act(|open| {
+        open.window.set_held(-1);
+        if !open.tab.show_file() {
+            eprintln!("cannot show the file");
+        }
+        None
+    }));
+    window.on_remove(act(|open| {
+        open.window.set_held(-1);
+        open.tab.remove(&open.window);
+        None
+    }));
+    window.on_open_home(act(|open| {
+        if open.tab.service().is_some_and(|service| !nimb_shell::open_link(service.home())) {
+            eprintln!("cannot open a web page");
+        }
+        None
+    }));
+    window.on_get_key({
+        let weak = weak.clone();
+        move || {
+            later(&weak, |controller| {
+                let picker = controller.picker();
+                picker.change(|open| {
+                    let page = open.tab.service().map(Service::key_page);
+                    picker.is_away.set(page.is_some_and(nimb_shell::open_link));
+                });
+            });
+        }
+    });
+    window.on_key_typed({
+        let weak = weak.clone();
+        move |key| {
+            later(&weak, move |controller| {
+                controller.picker().is_away.set(false);
+                controller.picker().change(|open| {
+                    open.tab.take_key(&open.window, &key);
+                    open.window.invoke_start();
+                });
+            });
+        }
+    });
+    window.on_pointed({
+        let weak = weak.clone();
+        move |index| {
+            let index = usize::try_from(index).ok();
+            later(&weak, move |controller| {
+                controller.picker().change(|open| open.tab.point(&open.window, index));
+            });
+        }
+    });
+    window.on_pick_tab({
+        let weak = weak.clone();
+        move |tab| {
+            later(&weak, move |controller| controller.picker().change_tab(controller, tab));
+        }
+    });
+    window.on_add({
+        let weak = weak.clone();
+        move || later(&weak, add_files)
+    });
     window.on_step({
         let weak = weak.clone();
         move |right, down| {
@@ -539,13 +601,51 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
         let weak = weak.clone();
         move || later(&weak, |controller| controller.allow_keys())
     });
-    let close = move || {
-        later(&weak, |controller| controller.picker().close(controller, None));
+    let close = {
+        let weak = weak.clone();
+        move || later(&weak, |controller| controller.picker().close(controller, None))
     };
-    window.on_dismissed(close.clone());
-    nimb_shell::on_event(window.window(), move |event| {
-        if event == Event::PressedOutside {
-            close();
+    window.on_dismissed(close);
+    nimb_shell::on_event(window.window(), move |event| match event {
+        Event::PressedOutside => {
+            later(&weak, |controller| controller.picker().pressed_outside(controller));
         }
+        // The user is back from the page of a service or from choosing a file.
+        Event::Keyboard(true) => {
+            if let Some(controller) = weak.upgrade() {
+                controller.picker().is_away.set(false);
+            }
+        }
+        Event::DragOver(over) => later(&weak, move |controller| {
+            controller.picker().change(|open| {
+                let takes = open.tab.hold_over(&open.window, over);
+                open.window.set_dropping(takes);
+            });
+        }),
+        Event::Dropped(items) => later(&weak, move |controller| {
+            controller.picker().change(|open| {
+                open.window.set_dropping(false);
+                open.tab.drop_in(&open.window, items);
+            });
+        }),
+        _ => {}
+    });
+}
+
+/// Lets the user choose pictures for the open set, or folders with pictures.
+fn add_files(controller: &Rc<Controller>) {
+    let own = std::env::home_dir().map(|home| home.join("Pictures")).unwrap_or_default();
+    // The other window takes the keyboard and all presses.
+    controller.picker().is_away.set(true);
+    let weak = Rc::downgrade(controller);
+    nimb_shell::choose_pictures(&own, move |paths| {
+        later(&weak, move |controller| {
+            controller.picker().is_away.set(false);
+            controller.picker().change(|open| {
+                nimb_shell::take_keyboard(open.window.window());
+                let files = paths.into_iter().map(DragItem::File).collect();
+                open.tab.drop_in(&open.window, files);
+            });
+        });
     });
 }

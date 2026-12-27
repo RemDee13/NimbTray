@@ -2,11 +2,13 @@
 // part of the window that the pointer is in chooses, so nobody has to aim at a drop. The list of
 // texts is the middle drop, grown.
 
+import { PickerIcons } from "picker-icons.slint";
 import { Theme } from "theme.slint";
 import { CountdownIcons } from "countdown.slint";
 import { Icon, Icons, PressScope, Thumb } from "controls.slint";
+import { Sign } from "tiles.slint";
 
-export enum WheelKind { emoji, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, open, link, keys }
+export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, folder, open, link, keys }
 
 export struct WheelItem {
     kind: WheelKind,
@@ -14,12 +16,23 @@ export struct WheelItem {
     label: string,
     // Instead of the sign.
     picture: image,
+    // The name that the user has given it, or empty.
+    name: string,
+    // An icon that the user has chosen, on a 256 by 256 grid.
+    sign: string,
 }
 
 export global WheelWords {
     public pure function name(item: WheelItem) -> string {
+        item.name != "" ? item.name : root.own-name(item)
+    }
+    // Without the one that the user has given it.
+    public pure function own-name(item: WheelItem) -> string {
         item.label != "" ? item.label
             : item.kind == WheelKind.emoji ? @tr("Emoji")
+            : item.kind == WheelKind.gifs ? "GIF"
+            : item.kind == WheelKind.photos ? @tr("Pictures")
+            : item.kind == WheelKind.stickers ? @tr("Stickers")
             : item.kind == WheelKind.phrases ? @tr("Quick texts")
             : item.kind == WheelKind.panel ? @tr("Panel")
             : item.kind == WheelKind.limits ? @tr("AI limits")
@@ -28,7 +41,13 @@ export global WheelWords {
             : item.kind == WheelKind.shelf ? @tr("Shelf")
             : item.kind == WheelKind.notes ? @tr("Notes")
             : item.kind == WheelKind.awake ? @tr("Keep awake")
-            : item.kind == WheelKind.settings ? @tr("Settings") : ""
+            : item.kind == WheelKind.settings ? @tr("Settings")
+            : item.kind == WheelKind.play-pause ? @tr("Play and pause")
+            : item.kind == WheelKind.previous-track ? @tr("Previous track")
+            : item.kind == WheelKind.next-track ? @tr("Next track")
+            : item.kind == WheelKind.quieter ? @tr("Quieter")
+            : item.kind == WheelKind.louder ? @tr("Louder")
+            : item.kind == WheelKind.folder ? @tr("Folder") : ""
     }
     public pure function sign(kind: WheelKind) -> string {
         kind == WheelKind.emoji ? Icons.smile
@@ -41,8 +60,46 @@ export global WheelWords {
             : kind == WheelKind.notes ? Icons.page
             : kind == WheelKind.awake ? Icons.cup
             : kind == WheelKind.settings ? Icons.gear
+            : kind == WheelKind.play-pause ? Icons.play
+            : kind == WheelKind.previous-track ? Icons.previous
+            : kind == WheelKind.next-track ? Icons.next
+            : kind == WheelKind.quieter ? Icons.quieter
+            : kind == WheelKind.louder ? Icons.speaker
+            : kind == WheelKind.folder ? Icons.folder
             : kind == WheelKind.link ? Icons.link
             : kind == WheelKind.keys ? Icons.keyboard : Icons.file
+    }
+}
+
+// What stands for an item, in the middle of whatever holds it.
+export component ItemSign inherits Rectangle {
+    in property <WheelItem> item;
+    in property <color> tone: Theme.text;
+    // The width of a sign. Pictures are larger, because they have no room around them.
+    in property <length> size;
+    // The music plays, so the button stops it.
+    in property <bool> plays;
+    private property <string> sign: root.item.sign != "" ? root.item.sign
+        : root.item.kind == WheelKind.gifs ? PickerIcons.gif
+        : root.item.kind == WheelKind.photos ? PickerIcons.picture
+        : root.item.kind == WheelKind.stickers ? PickerIcons.sticker : "";
+    if root.item.picture.width > 0: Image {
+        source: root.item.picture;
+        width: root.size * 1.48;
+        height: self.width;
+        image-fit: contain;
+    }
+    if root.item.picture.width == 0 && root.sign != "": Sign {
+        commands: root.sign;
+        tone: root.tone;
+        width: root.size;
+        height: self.width;
+    }
+    if root.item.picture.width == 0 && root.sign == "": Icon {
+        commands: root.plays && root.item.kind == WheelKind.play-pause ? Icons.pause : WheelWords.sign(root.item.kind);
+        tone: root.tone;
+        width: root.size;
+        height: self.width;
     }
 }
 
@@ -53,23 +110,34 @@ export component Drop inherits Rectangle {
     in property <bool> chosen;
     // Runs right now, such as keep awake.
     in property <bool> on;
+    in property <bool> plays;
     in property <float> shown;
+    // A folder has a second edge.
+    if root.item.kind == WheelKind.folder: Rectangle {
+        x: -5px;
+        y: -5px;
+        width: root.width + 10px;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 5px;
+        border-color: Theme.text.with-alpha(0.32);
+        opacity: root.shown;
+        Rectangle {
+            border-radius: self.width / 2;
+            border-width: 1.5px;
+            border-color: Theme.text.with-alpha(0.72);
+        }
+    }
     border-radius: self.width / 2;
     background: root.chosen ? Theme.light : root.fill;
     border-width: root.focused ? 2px : 1px;
     border-color: root.focused ? Theme.accent : root.chosen ? transparent : Theme.rim;
     animate background { duration: 100ms * Theme.pace; }
-    if root.item.picture.width > 0: Image {
-        source: root.item.picture;
-        width: root.width * 0.62;
-        height: self.width;
-        opacity: root.shown;
-    }
-    if root.item.picture.width == 0: Icon {
-        commands: WheelWords.sign(root.item.kind);
+    ItemSign {
+        item: root.item;
         tone: root.chosen ? Theme.on-light : root.on ? Theme.accent : Theme.text;
-        width: root.width * 0.42;
-        height: self.width;
+        size: root.width * 0.42;
+        plays: root.plays;
         opacity: root.shown;
     }
 }
@@ -107,18 +175,36 @@ export component Wheel inherits Window {
     in-out property <bool> listing;
     // Otherwise the whole window fades, glass included.
     in property <bool> fades-itself;
+    // The items of the fullest folder or of the wheel, because the window keeps its size.
+    in property <int> most: root.count;
+    // A folder is in the place of the wheel.
+    in property <bool> inside;
+    in property <string> folder;
+    // It holds buttons for the music, so the middle says what plays.
+    in property <bool> musical;
+    in property <bool> plays;
+    // Not all that plays can be stopped from here.
+    in property <bool> controllable;
+    // Empty when nothing plays.
+    in property <string> track;
+    in property <string> artist;
 
     out property <length> drop: 58px;
     private property <int> count: root.items.length;
     // Far enough from the middle that two neighbours never touch.
-    private property <length> ring: max(100px, (root.drop + 21px) / (2 * sin(180deg / max(3, root.count))));
+    pure function ring-of(count: int) -> length {
+        max(100px, (root.drop + 21px) / (2 * sin(180deg / max(3, count))))
+    }
+    private property <length> ring: root.ring-of(root.count);
     private property <length> middle: min(116px, 2 * (root.ring - root.drop / 2 - 20px));
     // Room for a drop that grows under the pointer.
-    out property <length> side: max(2 * (root.ring + root.drop / 2 + 9px), 340px);
+    out property <length> side: max(2 * (root.ring-of(max(root.count, root.most)) + root.drop / 2 + 9px), 340px);
 
     // The drop that the pointer points at, or -1.
     private property <int> chosen: -1;
-    private property <float> spread: root.open && !root.listing ? 1 : 0;
+    // The drops go back into the middle, and others come out of it.
+    private property <bool> turning;
+    private property <float> spread: root.open && !root.listing && !root.turning ? 1 : 0;
     private property <float> grown: root.open && root.listing ? 1 : 0;
     private property <float> seen: root.open ? 1 : 0;
     private property <float> own: root.fades-itself ? root.seen : 1;
@@ -135,6 +221,12 @@ export component Wheel inherits Window {
     callback picked-phrase(int);
     callback edit-phrases();
     callback dismissed();
+    // Back from a folder.
+    callback left();
+    // The old drops are in the middle, so nobody sees how the new ones take their place.
+    callback turned();
+    // Shows other items.
+    public function turn() { root.turning = true; }
     changed seen => { root.seen-changed(root.seen); }
 
     title: "NimbTray";
@@ -144,6 +236,40 @@ export component Wheel inherits Window {
     forward-focus: keys;
     width: root.side;
     height: root.side;
+
+    // Without music there is nothing to control. The volume always works.
+    pure function idle(item: WheelItem) -> bool {
+        !root.controllable && (item.kind == WheelKind.play-pause || item.kind == WheelKind.previous-track || item.kind == WheelKind.next-track)
+    }
+    pure function is-music(kind: WheelKind) -> bool {
+        kind == WheelKind.play-pause || kind == WheelKind.previous-track || kind == WheelKind.next-track
+            || kind == WheelKind.quieter || kind == WheelKind.louder
+    }
+    function pick(index: int) {
+        if (!root.turning && !root.idle(root.items[index])) {
+            root.picked(index);
+        }
+    }
+    function go-back() {
+        if (root.turning) {
+            return;
+        }
+        if (root.inside) {
+            root.left();
+        } else {
+            root.dismissed();
+        }
+    }
+
+    Timer {
+        interval: 120ms * Theme.pace;
+        running: root.turning;
+        triggered => {
+            root.chosen = -1;
+            root.turned();
+            root.turning = false;
+        }
+    }
 
     pure function pointed(x: length, y: length) -> int {
         root.count == 0 || sqrt((x / 1px) * (x / 1px) + (y / 1px) * (y / 1px)) * 1px < root.middle / 2
@@ -157,7 +283,7 @@ export component Wheel inherits Window {
                 if (root.listing && root.count > 0) {
                     root.listing = false;
                 } else {
-                    root.dismissed();
+                    root.go-back();
                 }
                 return accept;
             }
@@ -170,7 +296,7 @@ export component Wheel inherits Window {
                 return accept;
             }
             if (!root.listing && root.chosen >= 0 && (event.text == Key.Return || event.text == " ")) {
-                root.picked(root.chosen);
+                root.pick(root.chosen);
                 return accept;
             }
             reject
@@ -187,14 +313,15 @@ export component Wheel inherits Window {
             y: root.height / 2 + root.ring * root.spread * sin(self.direction) - self.height / 2;
             // Behind the middle drop there is nothing to see.
             visible: root.spread > 0.02;
-            shown: clamp((root.spread - 0.35) / 0.5, 0, 1) * root.own;
+            shown: clamp((root.spread - 0.35) / 0.5, 0, 1) * root.own * (root.idle(item) ? 0.35 : 1);
+            plays: root.plays;
             opacity: root.own;
             item: item;
             chosen: root.chosen == index && !root.listing;
             on: item.kind == WheelKind.awake && root.awake;
             accessible-role: button;
             accessible-label: WheelWords.name(item);
-            accessible-action-default => { root.picked(index); }
+            accessible-action-default => { root.pick(index); }
             init => { root.moved(index, self.x, self.y, self.width, self.height, self.width / 2); }
             changed reach => { root.moved(index, self.x, self.y, self.width, self.height, self.width / 2); }
         }
@@ -210,13 +337,43 @@ export component Wheel inherits Window {
             border-color: Theme.rim;
             opacity: root.own;
             clip: true;
-            init => { root.moved(root.count, self.x, self.y, self.width, self.height, self.border-radius); }
-            changed reach => { root.moved(root.count, self.x, self.y, self.width, self.height, self.border-radius); }
+            init => { root.moved(root.most, self.x, self.y, self.width, self.height, self.border-radius); }
+            changed reach => { root.moved(root.most, self.x, self.y, self.width, self.height, self.border-radius); }
 
             if !root.listing: Rectangle {
                 opacity: clamp((root.spread - 0.4) / 0.5, 0, 1);
-                if root.chosen < 0: Icon { commands: Icons.cross; tone: Theme.muted; width: 20px; height: 20px; }
-                if root.chosen >= 0 && root.chosen < root.count: Text {
+                private property <bool> pointing: root.chosen >= 0 && root.chosen < root.count;
+                private property <bool> plays-something: root.musical && (!self.pointing || root.is-music(root.items[root.chosen].kind));
+                if !self.pointing && !root.inside: Icon { commands: Icons.cross; tone: Theme.muted; width: 20px; height: 20px; }
+                if root.inside && (!self.pointing || self.plays-something): VerticalLayout {
+                    width: root.middle - 18px;
+                    alignment: center;
+                    spacing: 1px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Icon { commands: Icons.previous-item; tone: Theme.muted; width: 15px; height: 15px; }
+                    }
+                    Text {
+                        // Two lines. The rest is cut, so that the artist has a place.
+                        min-height: 0;
+                        max-height: 34px;
+                        text: !root.musical ? root.folder : root.track == "" ? @tr("Nothing is playing") : root.track;
+                        color: Theme.text;
+                        font-size: 13px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                    if root.musical && root.track != "" && root.artist != "": Text {
+                        text: root.artist;
+                        color: Theme.muted;
+                        font-size: 11px;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                if self.pointing && !self.plays-something: Text {
                     width: root.middle - 16px;
                     height: root.middle - 34px;
                     text: WheelWords.name(root.items[root.chosen]);
@@ -240,9 +397,9 @@ export component Wheel inherits Window {
             clicked => {
                 root.chosen = root.pointed(self.right, self.down);
                 if (root.chosen < 0) {
-                    root.dismissed();
+                    root.go-back();
                 } else {
-                    root.picked(root.chosen);
+                    root.pick(root.chosen);
                 }
             }
         }

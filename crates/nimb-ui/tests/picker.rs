@@ -31,6 +31,9 @@ const THEMES: [(ThemeKind, &str); 4] = [
 const SCALE: f32 = 2.0;
 const SIZE: (f32, f32) = (344.0, 390.0);
 
+const TABS: [PickerTab; 4] =
+    [PickerTab::Emoji, PickerTab::Gifs, PickerTab::Photos, PickerTab::Stickers];
+
 thread_local! {
     static WINDOW: RefCell<Option<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(None) };
     static START: Instant = Instant::now();
@@ -54,8 +57,13 @@ impl Platform for TestPlatform {
 #[derive(Debug, Clone, PartialEq)]
 enum Said {
     Picked(i32),
-    Held(i32),
+    Offer(i32),
     Tone(i32),
+    Moved(i32),
+    Set(i32),
+    Tab(PickerTab),
+    Key(String),
+    Plain(&'static str),
     Step(i32, i32),
     Group(i32),
     Searched(String),
@@ -114,7 +122,9 @@ impl Hands {
             move |index| said.borrow_mut().push(what(index))
         };
         picker.on_picked(say(Said::Picked));
-        picker.on_held(say(Said::Held));
+        picker.on_offer(say(Said::Offer));
+        picker.on_moved_to_set(say(Said::Moved));
+        picker.on_go_to_set(say(Said::Set));
         picker.on_picked_tone(say(Said::Tone));
         picker.on_go_to_group(say(Said::Group));
         picker.on_dismissed({
@@ -124,6 +134,26 @@ impl Hands {
         picker.on_allow({
             let said = said.clone();
             move || said.borrow_mut().push(Said::Allow)
+        });
+        let plain = |what: &'static str| {
+            let said = said.clone();
+            move || said.borrow_mut().push(Said::Plain(what))
+        };
+        picker.on_add(plain("add"));
+        picker.on_turn_on(plain("turn on"));
+        picker.on_get_key(plain("get a key"));
+        picker.on_change_key(plain("change the key"));
+        picker.on_retry(plain("retry"));
+        picker.on_show_file(plain("show"));
+        picker.on_remove(plain("remove"));
+        picker.on_open_home(plain("home"));
+        picker.on_key_typed({
+            let said = said.clone();
+            move |key| said.borrow_mut().push(Said::Key(key.into()))
+        });
+        picker.on_pick_tab({
+            let said = said.clone();
+            move |tab| said.borrow_mut().push(Said::Tab(tab))
         });
         picker.on_step({
             let said = said.clone();
@@ -204,6 +234,43 @@ impl Hands {
         self.said.take()
     }
 
+    /// Shows another tab, as the program does it.
+    fn go_to(&self, tab: PickerTab, state: PickerState) {
+        self.picker.set_tabs(ModelRc::from(TABS));
+        self.picker.set_tab(tab);
+        self.picker.set_state(state);
+        self.picker.set_headings(ModelRc::default());
+        self.picker.set_service(
+            match tab {
+                PickerTab::Gifs => "Giphy",
+                PickerTab::Photos => "Pexels",
+                _ => "",
+            }
+            .into(),
+        );
+        let sets = match tab {
+            PickerTab::Stickers if state != PickerState::Empty => {
+                ["Recent", "Cats", "Work and other very long names of sets"].map(Into::into).into()
+            }
+            _ => ModelRc::default(),
+        };
+        self.picker.set_sets(sets);
+        self.settle();
+        self.picker.invoke_start();
+        self.said.take();
+    }
+
+    /// Presses along the middle line until something answers.
+    fn press_step(&self) -> Vec<Said> {
+        for y in (60..340).step_by(6) {
+            let said = self.press(SIZE.0 / 2.0, y as f32);
+            if !said.is_empty() {
+                return said;
+            }
+        }
+        Vec::new()
+    }
+
     /// The middle of the first tile. The list begins below the field and the groups.
     fn first(&self) -> (f32, f32) {
         let top = SIZE.1 - self.picker.get_visible_height();
@@ -230,7 +297,7 @@ fn a_press_picks_and_a_long_one_offers_more() {
         std::thread::sleep(Duration::from_millis(460));
         slint::platform::update_timers_and_animations();
         hands.up(x + column * 40.0, y);
-        let expected = if more { Said::Held(0) } else { Said::Picked(1) };
+        let expected = if more { Said::Offer(0) } else { Said::Picked(1) };
         assert_eq!(hands.said.take(), [expected], "a long press on tile {column}");
     }
 }
@@ -248,9 +315,9 @@ fn the_tones_are_above_the_emoji() {
         face(90, 65, 50),
     ]));
     // Those of the third row, in the middle of the window.
-    hands.picker.set_toned_x(180.0);
-    hands.picker.set_toned_y(208.0);
-    hands.picker.set_toned(27);
+    hands.picker.set_held_x(180.0);
+    hands.picker.set_held_y(208.0);
+    hands.picker.set_held(27);
     hands.settle();
     let top = SIZE.1 - hands.picker.get_visible_height();
     let y = top + 208.0 - 23.0;
@@ -259,7 +326,7 @@ fn the_tones_are_above_the_emoji() {
     // A press beside it only takes the tones away.
     let (x, y) = hands.first();
     assert_eq!(hands.press(x, y), []);
-    assert_eq!(hands.picker.get_toned(), -1);
+    assert_eq!(hands.picker.get_held(), -1);
     assert_eq!(hands.press(x, y), [Said::Picked(0)]);
 }
 
@@ -277,9 +344,9 @@ fn the_keys_are_enough() {
     assert_eq!(hands.key(Key::LeftArrow), [Said::Step(-1, 0)]);
     assert_eq!(hands.key(Key::UpArrow), [Said::Step(0, -1)]);
     assert_eq!(hands.key(Key::Return), [Said::Picked(4)]);
-    hands.picker.set_toned(4);
+    hands.picker.set_held(4);
     assert_eq!(hands.key(Key::Escape), []);
-    assert_eq!(hands.picker.get_toned(), -1);
+    assert_eq!(hands.picker.get_held(), -1);
     assert_eq!(hands.key(Key::Escape), [Said::Searched(String::new())]);
     assert_eq!(hands.key(Key::Escape), [Said::Dismissed]);
 }
@@ -304,6 +371,70 @@ fn the_list_scrolls_only_as_far_as_it_goes() {
     let position = LogicalPosition::new(x, y);
     hands.send(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: -60.0 });
     assert_eq!(hands.picker.get_top(), 60.0);
+}
+
+#[test]
+fn the_tabs_are_below() {
+    start();
+    let hands = Hands::new();
+    hands.go_to(PickerTab::Emoji, PickerState::List);
+    for (at, tab) in TABS.into_iter().enumerate() {
+        let x = 8.0 + 84.0 * at as f32 + 40.0;
+        assert_eq!(hands.press(x, SIZE.1 - 22.0), [Said::Tab(tab)]);
+    }
+}
+
+#[test]
+fn every_state_offers_its_step() {
+    start();
+    let hands = Hands::new();
+    let steps = [
+        (PickerTab::Stickers, PickerState::Empty, "add"),
+        (PickerTab::Gifs, PickerState::Off, "turn on"),
+        (PickerTab::Photos, PickerState::NoKey, "get a key"),
+        (PickerTab::Gifs, PickerState::WrongKey, "change the key"),
+        (PickerTab::Gifs, PickerState::Offline, "retry"),
+        (PickerTab::Photos, PickerState::Limit, "retry"),
+    ];
+    for (tab, state, step) in steps {
+        hands.go_to(tab, state);
+        assert_eq!(hands.press_step(), [Said::Plain(step)], "{tab:?} {state:?}");
+        assert_eq!(hands.key(Key::Escape), [Said::Dismissed], "{tab:?} {state:?}");
+    }
+}
+
+#[test]
+fn a_key_is_typed_where_it_is_missing() {
+    start();
+    let hands = Hands::new();
+    hands.go_to(PickerTab::Gifs, PickerState::NoKey);
+    for letter in ["a", "b", "1"] {
+        assert_eq!(hands.key(letter), []);
+    }
+    assert_eq!(hands.key(Key::Return), [Said::Key("ab1".into())]);
+    assert_eq!(hands.key(Key::Return), [], "the field is empty again");
+}
+
+#[test]
+fn a_sticker_offers_what_can_be_done_with_it() {
+    start();
+    let hands = Hands::new();
+    hands.go_to(PickerTab::Stickers, PickerState::List);
+    hands.picker.set_other_sets(["Work", "Dogs"].map(Into::into).into());
+    hands.picker.set_held_x(162.0);
+    hands.picker.set_held_y(60.0);
+    let top = SIZE.1 - 47.0 - hands.picker.get_visible_height();
+    // The menu begins 26 points below the top of the tile.
+    let line = |at: f32| top + 60.0 + 22.0 + 5.0 + 28.0 * at + 14.0;
+    let lines = [Said::Moved(0), Said::Moved(1), Said::Plain("show"), Said::Plain("remove")];
+    for (at, said) in lines.into_iter().enumerate() {
+        hands.picker.set_held(4);
+        hands.settle();
+        assert_eq!(hands.press(SIZE.0 / 2.0, line(at as f32)), [said]);
+    }
+    hands.picker.set_held(4);
+    assert_eq!(hands.key(Key::Escape), []);
+    assert_eq!(hands.picker.get_held(), -1);
 }
 
 #[test]
@@ -346,16 +477,58 @@ fn every_state_has_a_picture() {
                 face(155, 100, 60),
                 face(90, 65, 50),
             ]));
-            picker.set_toned_x(300.0);
-            picker.set_toned_y(208.0);
-            picker.set_toned(30);
+            picker.set_held_x(300.0);
+            picker.set_held_y(208.0);
+            picker.set_held(30);
             save("tones");
-            picker.set_toned(-1);
+            picker.set_held(-1);
             picker.set_state(PickerState::Nothing);
             picker.set_query("something long that nobody has ever looked for".into());
             save("nothing");
             picker.set_query("".into());
-            picker.set_state(PickerState::List);
+            let web = [PickerTab::Gifs, PickerTab::Photos];
+            let states = [
+                (PickerState::Off, "off"),
+                (PickerState::NoKey, "no-key"),
+                (PickerState::WrongKey, "wrong-key"),
+                (PickerState::Offline, "offline"),
+                (PickerState::Limit, "limit"),
+                (PickerState::List, "pictures"),
+            ];
+            for (tab, name) in web.into_iter().zip(["gifs", "photos"]) {
+                for (state, state_name) in states {
+                    hands.go_to(tab, state);
+                    save(&format!("{name}-{state_name}"));
+                }
+                picker.set_getting_picture(face(120, 160, 90));
+                picker.set_getting_share(0.4);
+                picker.set_getting(true);
+                save(&format!("{name}-getting"));
+                picker.set_getting(false);
+            }
+            hands.go_to(PickerTab::Stickers, PickerState::Empty);
+            save("stickers-empty");
+            hands.go_to(PickerTab::Stickers, PickerState::List);
+            picker.set_set(1);
+            save("stickers");
+            picker
+                .set_other_sets(["Work and other very long names", "Dogs"].map(Into::into).into());
+            picker.set_held_x(20.0);
+            picker.set_held_y(120.0);
+            picker.set_held(9);
+            save("stickers-menu");
+            picker.set_held(-1);
+            picker.set_dropping_set("Work and other very long names of sets".into());
+            picker.set_dropping(true);
+            save("stickers-drop");
+            picker.set_dropping(false);
+            picker.set_set(0);
+            hands.go_to(PickerTab::Emoji, PickerState::List);
+            picker.set_headings(ModelRc::from([
+                Heading { y: 0.0, name: 0 },
+                Heading { y: 104.0, name: 1 },
+            ]));
+            picker.set_tabs(ModelRc::from([PickerTab::Emoji]));
         }
     }
 }

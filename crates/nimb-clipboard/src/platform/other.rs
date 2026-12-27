@@ -25,6 +25,23 @@ pub fn support() -> Support {
     Support::Unavailable("Not implemented for this system yet".into())
 }
 
+/// Not implemented yet, so what was copied before is lost.
+pub struct Kept;
+
+impl Kept {
+    pub fn replaced(self, _board: &Board) -> Self {
+        self
+    }
+}
+
+pub fn keep(_board: &Board) -> Option<Kept> {
+    None
+}
+
+pub fn bring_back(_board: &Board, _kept: Kept) -> Result<bool> {
+    Ok(false)
+}
+
 pub fn write(_board: &Board, _content: &Content) -> Result<()> {
     Err(Error::Unsupported(REASON))
 }

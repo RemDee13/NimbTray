@@ -1,9 +1,17 @@
-// The page about the window for emoji.
+// The page about the window for emoji, GIFs, pictures and stickers.
 
 import { Theme } from "theme.slint";
-import { PressScope, Switch, TextButton } from "controls.slint";
-import { Group, Row, Sheet, Title } from "rows.slint";
+import { IconButton, Icons, Line, PressScope, Switch, TextButton } from "controls.slint";
+import { PickerIcons } from "picker-icons.slint";
+import { KeyField } from "picker-parts.slint";
+import { Group, Row, Section, Sheet, Title } from "rows.slint";
+import { Sign } from "tiles.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+
+export struct StickerSet {
+    name: string,
+    count: int,
+}
 
 export global PickerOptions {
     // Other systems show their own window.
@@ -13,13 +21,92 @@ export global PickerOptions {
     in property <[image]> tones;
     in property <int> tone;
     in property <bool> has-recent;
+    // The two searches are off until the user turns them on.
+    in property <bool> gifs;
+    in property <bool> photos;
+    in property <bool> family: true;
+    // The ends of the keys, or empty.
+    in property <string> gifs-key;
+    in property <string> photos-key;
+    in property <[StickerSet]> sets;
+    callback set-gifs(bool);
+    callback set-photos(bool);
+    callback set-family(bool);
+    callback type-gifs-key(string);
+    callback type-photos-key(string);
+    callback get-gifs-key();
+    callback get-photos-key();
+    callback add-set();
+    // Of a new set, as long as the user gives it no other one.
+    public pure function first-name() -> string { @tr("Mine") }
+    callback rename-set(int, string);
+    callback remove-set(int);
+    callback open-sets();
     callback set-close-after(bool);
     callback pick-tone(int);
     callback forget-recent();
 }
 
+component KeyRow inherits Row {
+    in property <string> kept <=> field.kept;
+    callback done <=> field.done;
+    callback get();
+    title: @tr("Key");
+    HorizontalLayout {
+        spacing: 8px;
+        field := KeyField { width: 176px; }
+        VerticalLayout {
+            alignment: center;
+            TextButton { label: @tr("Get"); clicked => { root.get(); } }
+        }
+    }
+}
+
+component SetRow inherits Rectangle {
+    in property <StickerSet> set;
+    in property <bool> first;
+    callback renamed(string);
+    callback removed();
+    height: 42px;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Sign { commands: PickerIcons.sticker; tone: Theme.muted; width: 17px; height: 17px; }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            field := Line {
+                x: 0;
+                width: 100%;
+                height: 100%;
+                text: root.set.name;
+                accessible-role: text-input;
+                accessible-label: @tr("Name");
+                accepted => { root.keep(); }
+                changed has-focus => {
+                    if (!self.has-focus) {
+                        root.keep();
+                    }
+                }
+            }
+        }
+        Text { text: root.set.count; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+        VerticalLayout {
+            alignment: center;
+            IconButton { small: true; icon: Icons.bin; tone: Theme.muted; label: @tr("Remove") + " " + root.set.name; clicked => { root.removed(); } }
+        }
+    }
+    function keep() {
+        if (field.text != root.set.name) {
+            root.renamed(field.text);
+        }
+    }
+}
+
 export component PickerSettings inherits Sheet {
-    Title { text: @tr("Emoji"); }
+    Title { text: @tr("Emoji and GIFs"); }
     Group {
         if Shortcuts.available: ShortcutRow { first: true; title: @tr("Keyboard shortcut"); of: ShortcutOf.picker; }
         Row {
@@ -55,6 +142,68 @@ export component PickerSettings inherits Sheet {
         if PickerOptions.has-recent: Row {
             title: @tr("Recent");
             TextButton { small: true; label: @tr("Clear"); clicked => { PickerOptions.forget-recent(); } }
+        }
+    }
+    Section { text: "GIF"; }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Search via {}", "Giphy");
+            Switch {
+                label: @tr("Search via {}", "Giphy");
+                checked: PickerOptions.gifs;
+                toggled(on) => { PickerOptions.set-gifs(on); }
+            }
+        }
+        KeyRow {
+            kept: PickerOptions.gifs-key;
+            done(key) => { PickerOptions.type-gifs-key(key); }
+            get => { PickerOptions.get-gifs-key(); }
+        }
+        Row {
+            title: @tr("Without adult content");
+            Switch {
+                label: @tr("Without adult content");
+                checked: PickerOptions.family;
+                toggled(on) => { PickerOptions.set-family(on); }
+            }
+        }
+    }
+    Section { text: @tr("Pictures"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Search via {}", "Pexels");
+            Switch {
+                label: @tr("Search via {}", "Pexels");
+                checked: PickerOptions.photos;
+                toggled(on) => { PickerOptions.set-photos(on); }
+            }
+        }
+        KeyRow {
+            kept: PickerOptions.photos-key;
+            done(key) => { PickerOptions.type-photos-key(key); }
+            get => { PickerOptions.get-photos-key(); }
+        }
+    }
+    Section { text: @tr("Stickers"); }
+    Group {
+        for set[index] in PickerOptions.sets: SetRow {
+            first: index == 0;
+            set: set;
+            renamed(name) => { PickerOptions.rename-set(index, name); }
+            removed => { PickerOptions.remove-set(index); }
+        }
+        Rectangle {
+            if PickerOptions.sets.length > 0: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+            HorizontalLayout {
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 8px;
+                alignment: end;
+                if PickerOptions.sets.length > 0: TextButton { label: @tr("Open the folder"); clicked => { PickerOptions.open-sets(); } }
+                TextButton { prominent: true; label: @tr("New set"); clicked => { PickerOptions.add-set(); } }
+            }
         }
     }
 }

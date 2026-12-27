@@ -3,6 +3,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     rc::Rc,
+    time::Duration,
 };
 
 use nimb_core::{
@@ -71,9 +72,49 @@ pub fn create_standard_window<T>(
     create()
 }
 
+/// Whether [`thumbnail`] works.
+pub const READS_PICTURES: bool = false;
+
 /// Not implemented yet: the interface shows its own symbol instead of a picture.
 pub fn thumbnail(_encoded: &[u8], _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     None
+}
+
+/// Not implemented yet, as [`thumbnail`].
+pub fn cover(
+    _encoded: &[u8],
+    _size: (u32, u32),
+    _radius: f64,
+) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    None
+}
+
+/// Not implemented yet, so nothing moves.
+pub fn animate(
+    _encoded: &[u8],
+    _size: (u32, u32),
+    _radius: f64,
+    _show: impl FnMut(SharedPixelBuffer<Rgba8Pixel>, Duration) -> bool,
+) -> bool {
+    false
+}
+
+/// Not implemented yet.
+pub fn throw_away(_path: &Path) -> bool {
+    false
+}
+
+/// Not implemented yet.
+pub fn choose_pictures(_folder: &Path, _on_done: impl Fn(Vec<PathBuf>) + 'static) {}
+
+/// Not implemented yet.
+pub fn press_state() -> (bool, isize) {
+    (false, 0)
+}
+
+/// Not implemented yet.
+pub fn show_file(_path: &Path) -> bool {
+    false
 }
 
 /// Not implemented yet: the interface shows its own symbol instead of an icon.

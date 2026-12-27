@@ -4,7 +4,15 @@ import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, Line, PressScope, Switch, TextButton } from "controls.slint";
 import { Group, Row, Section, Sheet, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
-import { Drop, WheelItem, WheelKind, WheelWords } from "wheel.slint";
+import { Drop, ItemSign, WheelItem, WheelKind, WheelWords } from "wheel.slint";
+import { SignOptions, SignPicker } from "sign-picker.slint";
+
+// Where a button on the way to another place would go.
+export struct WheelAim {
+    place: int,
+    // The folder that would take it, or -1.
+    folder: int,
+}
 
 export global WheelOptions {
     // There is a way to open it on this system.
@@ -15,70 +23,227 @@ export global WheelOptions {
     // Typing, pressing keys and feeling fingers need the permission for the keys.
     in property <bool> allowed: true;
     in property <bool> chooses-files;
+    // The folder whose buttons are shown, or -1 for the wheel itself.
+    in-out property <int> folder: -1;
+    in property <WheelItem> opened;
     in property <[WheelItem]> items;
-    // What needs no further choice and is not on the wheel yet.
+    // What needs no further choice and is not among them yet.
     in property <[WheelItem]> more;
     in property <bool> full;
+    // Something was removed and can come back.
+    in property <bool> restorable;
     in property <[string]> phrases;
     callback set-enabled(bool);
     callback set-four-fingers(bool);
     callback allow();
     callback add(WheelKind);
+    // The name, or nothing for the usual one, and whether it begins with the buttons for music.
+    callback add-folder(string, bool);
     // A page or a path. False if it is neither.
     callback add-address(string) -> bool;
     callback choose-file();
+    // Folder -1 is the wheel itself.
+    callback open-folder(int);
+    // Which button is held, the place it had a moment ago, the pointer seen from the middle, and
+    // how far the buttons are from it.
+    callback aim(int, int, length, length, length) -> WheelAim;
     // From one place to another.
     callback move(int, int);
+    // A button into a folder beside it.
+    callback move-into(int, int);
+    // Out of the folder that is open.
+    callback move-out(int);
     callback remove(int);
+    callback restore();
+    callback rename(int, string);
     callback add-phrase(string);
     callback change-phrase(int, string);
     callback remove-phrase(int);
 }
 
-component Tools inherits Rectangle {
-    height: 36px;
-    border-radius: 18px;
-    background: Theme.base.with-alpha(0.82);
-}
-
-// The wheel as it will look. A press chooses the item to move or to remove.
+// The wheel as it will look. A press chooses a button, and all of them can be dragged: to another
+// place, into a folder, out of it, and into the bin.
 export component WheelSample inherits Rectangle {
     in-out property <int> chosen: -1;
+    // Beside it nothing else can remove a button.
+    in property <bool> with-bin;
     private property <int> count: WheelOptions.items.length;
-    private property <length> ring: 84px;
+    private property <length> ring: 92px;
     private property <bool> valid: root.chosen >= 0 && root.chosen < root.count;
-    height: 238px;
+    // The button under the pointer that is pressed, and whether it has left its place.
+    private property <int> held: -1;
+    private property <bool> dragging;
+    // Where it would go.
+    private property <int> to;
+    private property <int> into: -1;
+    private property <bool> over-bin;
+    private property <bool> over-path;
+    height: 264px;
     border-radius: 12px;
     clip: true;
     background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
 
+    pure function place-of(index: int) -> int {
+        !root.dragging ? index
+            : index == root.held ? root.to
+            : index - (index > root.held ? 1 : 0) + (index - (index > root.held ? 1 : 0) >= root.to ? 1 : 0)
+    }
+    pure function direction(place: int) -> angle { 360deg * place / max(1, root.count) - 90deg }
+    pure function hit(x: length, y: length) -> int {
+        root.count > 0 && abs(sqrt((x / 1px) * (x / 1px) + (y / 1px) * (y / 1px)) - root.ring / 1px) < 30
+            ? mod(round((atan2(y / 1px, x / 1px) + 450deg) / (360deg / root.count)), root.count) : -1
+    }
+    // A second press opens a folder.
+    function press(index: int) {
+        if (index >= 0 && root.chosen == index && WheelOptions.items[index].kind == WheelKind.folder) {
+            root.open(index);
+        } else {
+            root.chosen = index;
+        }
+    }
+    public function open(folder: int) {
+        root.chosen = -1;
+        WheelOptions.open-folder(folder);
+    }
+    function let-go() {
+        root.held = -1;
+        root.dragging = false;
+        root.into = -1;
+        root.over-bin = false;
+        root.over-path = false;
+    }
+    function follow(x: length, y: length) {
+        root.over-bin = x > root.width - 62px && y > root.height - 62px;
+        root.over-path = WheelOptions.folder >= 0 && x < path.x + path.width + 14px && y < path.y + path.height + 14px;
+        if (root.over-bin || root.over-path) {
+            root.into = -1;
+        } else {
+            root.aimed(WheelOptions.aim(root.held, root.to, x - root.width / 2, y - root.height / 2, root.ring));
+        }
+    }
+    function aimed(aim: WheelAim) {
+        root.into = aim.folder;
+        root.to = aim.place;
+    }
+    // Everything is put back first, because the buttons are others after a change.
+    function finish(from: int, to: int, into: int, bin: bool, path: bool) {
+        root.let-go();
+        if (bin) {
+            root.remove(from);
+        } else if (path) {
+            root.chosen = -1;
+            WheelOptions.move-out(from);
+        } else if (into >= 0) {
+            root.chosen = into > from ? into - 1 : into;
+            WheelOptions.move-into(from, into);
+        } else {
+            root.chosen = to;
+            WheelOptions.move(from, to);
+        }
+    }
+    public function remove(index: int) {
+        root.chosen = min(index, root.count - 2);
+        WheelOptions.remove(index);
+    }
+    function shift(by: int) {
+        if (root.valid && root.count > 1) {
+            root.finish(root.chosen, mod(root.chosen + by + root.count, root.count), -1, false, false);
+        }
+    }
+
+    keys := FocusScope {
+        focus-on-click: true;
+        key-pressed(event) => {
+            if (event.text == Key.RightArrow || event.text == Key.DownArrow || event.text == Key.LeftArrow || event.text == Key.UpArrow) {
+                if (event.modifiers.alt) {
+                    root.shift(event.text == Key.RightArrow || event.text == Key.DownArrow ? 1 : -1);
+                } else if (root.count > 0) {
+                    root.chosen = mod(max(0, root.chosen) + (event.text == Key.RightArrow || event.text == Key.DownArrow ? 1 : root.count - 1), root.count);
+                }
+                return accept;
+            }
+            if (root.valid && (event.text == Key.Return || event.text == " ") && WheelOptions.items[root.chosen].kind == WheelKind.folder) {
+                root.open(root.chosen);
+                return accept;
+            }
+            if (root.valid && (event.text == Key.Backspace || event.text == Key.Delete)) {
+                root.remove(root.chosen);
+                return accept;
+            }
+            if (event.text == Key.Escape && WheelOptions.folder >= 0) {
+                root.open(-1);
+                return accept;
+            }
+            reject
+        }
+        area := TouchArea {
+            mouse-cursor: root.dragging ? MouseCursor.grabbing : MouseCursor.default;
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    // The press does not reach the scope, and the name may be typed just now.
+                    keys.focus();
+                    root.held = root.hit(self.mouse-x - self.width / 2, self.mouse-y - self.height / 2);
+                } else if (event.kind == PointerEventKind.up) {
+                    if (root.dragging) {
+                        root.finish(root.held, root.to, root.into, root.over-bin, root.over-path);
+                    } else if (root.held >= 0) {
+                        root.press(root.held);
+                        root.held = -1;
+                    }
+                } else if (event.kind == PointerEventKind.cancel) {
+                    root.let-go();
+                }
+            }
+            moved => {
+                if (root.held >= 0 && !root.dragging && abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) > 6px) {
+                    root.to = root.held;
+                    root.chosen = root.held;
+                    root.dragging = true;
+                }
+                if (root.dragging) {
+                    root.follow(self.mouse-x, self.mouse-y);
+                }
+            }
+        }
+    }
+
     for item[index] in WheelOptions.items: Drop {
-        private property <angle> direction: 360deg * index / root.count - 90deg;
-        width: root.chosen == index ? 48px : 42px;
+        private property <bool> held: root.dragging && root.held == index;
+        private property <angle> direction: root.direction(root.place-of(index));
+        private property <length> around-x: root.width / 2 + root.ring * cos(self.direction);
+        private property <length> around-y: root.height / 2 + root.ring * sin(self.direction);
+        animate around-x, around-y { duration: 180ms * Theme.pace; easing: ease-out; }
+        z: self.held ? 1 : 0;
+        width: root.chosen == index || root.into == index ? 48px : 42px;
         height: self.width;
-        x: root.width / 2 + root.ring * cos(self.direction) - self.width / 2;
-        y: root.height / 2 + root.ring * sin(self.direction) - self.height / 2;
+        x: (self.held ? area.mouse-x : self.around-x) - self.width / 2;
+        y: (self.held ? area.mouse-y : self.around-y) - self.height / 2;
         fill: Theme.base.with-alpha(0.82);
         shown: 1;
         item: item;
         chosen: root.chosen == index;
-        focused: scope.has-focus;
+        focused: root.into == index || (keys.has-focus && root.chosen == index);
         accessible-role: radio-button;
         accessible-label: WheelWords.name(item);
         accessible-checkable: true;
         accessible-checked: root.chosen == index;
-        accessible-action-default => { root.chosen = index; }
-        scope := PressScope { pressed => { root.chosen = root.chosen == index ? -1 : index; } }
+        accessible-action-default => { root.press(index); }
     }
     Rectangle {
         width: 92px;
         height: 92px;
         border-radius: 46px;
         background: Theme.base.with-alpha(0.82);
-        if root.valid: Text {
+        private property <string> says:
+            root.over-bin ? @tr("Remove")
+            : root.over-path ? @tr("To the menu")
+            : root.into >= 0 ? @tr("Into “{}”", WheelWords.name(WheelOptions.items[root.into]))
+            : root.valid ? WheelWords.name(WheelOptions.items[root.chosen])
+            : root.count == 0 ? @tr("Empty") : "";
+        if self.says != "": Text {
             width: 78px;
             height: 60px;
-            text: WheelWords.name(WheelOptions.items[root.chosen]);
+            text: parent.says;
             color: Theme.text;
             font-size: 12px;
             font-weight: 600;
@@ -87,44 +252,58 @@ export component WheelSample inherits Rectangle {
             wrap: word-wrap;
             overflow: elide;
         }
-        if !root.valid: Icon { commands: Icons.wheel; tone: Theme.muted; width: 26px; height: 26px; }
+        if self.says == "": Icon { commands: Icons.wheel; tone: Theme.muted; width: 26px; height: 26px; }
     }
-    if root.valid: Tools {
-        x: 12px;
-        y: root.height - self.height - 12px;
-        width: 68px;
-        IconButton {
-            x: 2px;
-            icon: Icons.previous-item;
-            label: @tr("Move back");
-            clicked => {
-                WheelOptions.move(root.chosen, mod(root.chosen + root.count - 1, root.count));
-                root.chosen = mod(root.chosen + root.count - 1, root.count);
+    path := Rectangle {
+        x: 10px;
+        y: 10px;
+        width: min(way.preferred-width, root.width - 20px);
+        height: 26px;
+        border-radius: 13px;
+        background: root.over-path ? Theme.light : Theme.base.with-alpha(0.82);
+        way := HorizontalLayout {
+            padding-left: 11px;
+            padding-right: 11px;
+            spacing: 4px;
+            if WheelOptions.folder >= 0: VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.previous-item; tone: root.over-path ? Theme.on-light : Theme.muted; width: 13px; height: 13px; }
+            }
+            Text { text: @tr("Menu"); color: root.over-path ? Theme.on-light : Theme.text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+            if WheelOptions.folder >= 0: Text {
+                text: "› " + WheelWords.name(WheelOptions.opened);
+                color: root.over-path ? Theme.on-light : Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+                min-width: 0;
             }
         }
-        IconButton {
-            x: 34px;
-            icon: Icons.next-item;
-            label: @tr("Move on");
-            clicked => {
-                WheelOptions.move(root.chosen, mod(root.chosen + 1, root.count));
-                root.chosen = mod(root.chosen + 1, root.count);
-            }
+        if WheelOptions.folder >= 0 && !root.dragging: PressScope {
+            accessible-role: button;
+            accessible-label: @tr("To the menu");
+            accessible-action-default => { root.open(-1); }
+            pressed => { root.open(-1); }
         }
     }
-    if root.valid: Tools {
+    if WheelOptions.restorable && !root.dragging: Rectangle {
+        x: root.width - self.width - 10px;
+        y: 10px;
+        width: back.preferred-width;
+        height: 26px;
+        border-radius: 13px;
+        background: Theme.base.with-alpha(0.82);
+        back := TextButton { small: true; label: @tr("Put back"); clicked => { WheelOptions.restore(); } }
+    }
+    if root.dragging || (root.with-bin && root.valid): Rectangle {
         x: root.width - self.width - 12px;
         y: root.height - self.height - 12px;
-        width: 36px;
-        IconButton {
-            x: 2px;
-            icon: Icons.bin;
-            label: @tr("Remove");
-            clicked => {
-                WheelOptions.remove(root.chosen);
-                root.chosen = -1;
-            }
-        }
+        width: root.over-bin ? 42px : 36px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.over-bin ? Theme.light : Theme.base.with-alpha(0.82);
+        if root.dragging: Icon { commands: Icons.bin; tone: root.over-bin ? Theme.on-light : Theme.text; width: 20px; height: 20px; }
+        if !root.dragging: IconButton { icon: Icons.bin; label: @tr("Remove"); clicked => { root.remove(root.chosen); } }
     }
 }
 
@@ -199,6 +378,71 @@ component Field inherits Rectangle {
     }
 }
 
+// What can be changed about the chosen button.
+component ButtonCard inherits Rectangle {
+    in property <int> index;
+    private property <bool> valid: root.index >= 0 && root.index < WheelOptions.items.length;
+    private property <WheelItem> item: WheelOptions.items[root.index];
+    callback change-sign();
+    callback open();
+    callback remove();
+    height: 50px;
+    border-radius: 12px;
+    background: Theme.surface;
+    if !root.valid: Text {
+        x: 14px;
+        width: parent.width - 28px;
+        text: WheelOptions.items.length == 0 ? @tr("No buttons yet") : @tr("No button chosen");
+        color: Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.valid: HorizontalLayout {
+        padding: 8px;
+        padding-left: 10px;
+        spacing: 8px;
+        Rectangle {
+            width: 34px;
+            border-radius: 17px;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            background: scope.hovered ? Theme.hairline : Theme.trough;
+            accessible-role: button;
+            accessible-label: @tr("Change the icon");
+            accessible-action-default => { root.change-sign(); }
+            ItemSign { item: root.item; size: 18px; }
+            scope := PressScope { pressed => { root.change-sign(); } }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            name := Field {
+                label: @tr("Name");
+                hint: WheelWords.own-name(root.item);
+                private property <int> of: root.index;
+                private property <string> stored: root.item.name;
+                init => { self.text = root.item.name; }
+                changed of => { self.text = root.item.name; }
+                changed stored => {
+                    if (self.text != self.stored) {
+                        self.text = self.stored;
+                    }
+                }
+                edited => { WheelOptions.rename(root.index, self.text); }
+            }
+        }
+        if root.item.kind == WheelKind.folder: VerticalLayout {
+            alignment: center;
+            TextButton { prominent: true; label: @tr("Open"); clicked => { root.open(); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { icon: Icons.bin; tone: Theme.muted; label: @tr("Remove"); clicked => { root.remove(); } }
+        }
+    }
+}
+
 // Also in the menu under the icon.
 export component WheelWays inherits VerticalLayout {
     in property <bool> tight;
@@ -263,14 +507,18 @@ export component Phrases inherits VerticalLayout {
 }
 
 export component WheelSettings inherits Sheet {
-    private property <int> chosen: -1;
     // The field for a page or a path is open.
     private property <bool> asking;
     private property <bool> asking-path;
     private property <bool> refused;
     private property <int> columns: 2;
     private property <int> plain: WheelOptions.more.length;
+    private property <int> tiles: root.plain + (WheelOptions.folder < 0 ? 5 : 3);
+    // The icon of the chosen button is being changed.
+    private property <bool> signing;
 
+    pure function tile-x(index: int, width: length) -> length { mod(index, root.columns) * (width + 8px) / root.columns }
+    pure function tile-y(index: int) -> length { floor(index / root.columns) * 42px }
     function add-address() {
         if (address.text != "" && WheelOptions.add-address(address.text)) {
             address.text = "";
@@ -282,26 +530,46 @@ export component WheelSettings inherits Sheet {
     }
 
     Title { text: @tr("Radial menu"); switchable: true; checked: WheelOptions.enabled; toggled(on) => { WheelOptions.set-enabled(on); } }
-    Section { text: @tr("How to open it"); }
-    Group { WheelWays { } }
     Section { text: @tr("Buttons"); }
-    WheelSample { }
+    Rectangle {
+        height: root.signing ? 398px : 322px;
+        sample := WheelSample {
+            y: 0;
+            visible: !root.signing;
+            chosen: 0;
+        }
+        ButtonCard {
+            y: 272px;
+            visible: !root.signing;
+            index: sample.chosen;
+            change-sign => {
+                SignOptions.start(sample.chosen);
+                root.signing = true;
+            }
+            open => { sample.open(sample.chosen); }
+            remove => { sample.remove(sample.chosen); }
+        }
+        if root.signing: SignPicker {
+            private property <int> closed: SignOptions.closings;
+            changed closed => { root.signing = false; }
+        }
+    }
     if !WheelOptions.full: Section { text: @tr("Add"); }
     if !WheelOptions.full: Rectangle {
-        height: ceil((root.plain + 3) / root.columns) * 42px - 8px;
+        height: ceil(root.tiles / root.columns) * 42px - 8px;
         for item[index] in WheelOptions.more: AddTile {
-            x: mod(index, root.columns) * (self.width + 8px);
-            y: floor(index / root.columns) * 42px;
+            x: root.tile-x(index, parent.width);
+            y: root.tile-y(index);
             width: (parent.width - 8px) / 2;
             icon: WheelWords.sign(item.kind);
             label: WheelWords.name(item);
             clicked => { WheelOptions.add(item.kind); }
         }
         AddTile {
-            x: mod(root.plain, root.columns) * (self.width + 8px);
-            y: floor(root.plain / root.columns) * 42px;
+            x: root.tile-x(root.plain, parent.width);
+            y: root.tile-y(root.plain);
             width: (parent.width - 8px) / 2;
-            icon: Icons.folder;
+            icon: Icons.file;
             label: @tr("App or file");
             active: root.asking && root.asking-path;
             clicked => {
@@ -314,8 +582,8 @@ export component WheelSettings inherits Sheet {
             }
         }
         AddTile {
-            x: mod(root.plain + 1, root.columns) * (self.width + 8px);
-            y: floor((root.plain + 1) / root.columns) * 42px;
+            x: root.tile-x(root.plain + 1, parent.width);
+            y: root.tile-y(root.plain + 1);
             width: (parent.width - 8px) / 2;
             icon: Icons.link;
             label: @tr("Web page");
@@ -326,13 +594,29 @@ export component WheelSettings inherits Sheet {
             }
         }
         AddTile {
-            x: mod(root.plain + 2, root.columns) * (self.width + 8px);
-            y: floor((root.plain + 2) / root.columns) * 42px;
+            x: root.tile-x(root.plain + 2, parent.width);
+            y: root.tile-y(root.plain + 2);
             width: (parent.width - 8px) / 2;
             icon: Icons.keyboard;
             label: Shortcuts.recording == ShortcutOf.item ? @tr("Press the keys") : @tr("Shortcut");
             active: Shortcuts.recording == ShortcutOf.item;
             clicked => { Shortcuts.record(ShortcutOf.item); }
+        }
+        if WheelOptions.folder < 0: AddTile {
+            x: root.tile-x(root.plain + 3, parent.width);
+            y: root.tile-y(root.plain + 3);
+            width: (parent.width - 8px) / 2;
+            icon: Icons.folder;
+            label: @tr("Folder");
+            clicked => { WheelOptions.add-folder("", false); }
+        }
+        if WheelOptions.folder < 0: AddTile {
+            x: root.tile-x(root.plain + 4, parent.width);
+            y: root.tile-y(root.plain + 4);
+            width: (parent.width - 8px) / 2;
+            icon: Icons.note;
+            label: @tr("Music folder");
+            clicked => { WheelOptions.add-folder(@tr("Music"), true); }
         }
     }
     HorizontalLayout {
@@ -350,6 +634,8 @@ export component WheelSettings inherits Sheet {
         }
         TextButton { label: @tr("Add"); prominent: true; clicked => { root.add-address(); } }
     }
+    Section { text: @tr("How to open it"); }
+    Group { WheelWays { } }
     Section { text: @tr("Quick texts"); }
     Phrases { }
 }

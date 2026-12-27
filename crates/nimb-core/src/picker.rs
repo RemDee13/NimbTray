@@ -1,4 +1,4 @@
-//! The window for emoji.
+//! The window for emoji, moving pictures, photos and stickers.
 
 use serde::{Deserialize, Serialize};
 
@@ -14,10 +14,23 @@ pub struct Picker {
     pub close_after: bool,
     /// The one that was used last.
     pub tone: Tone,
+    /// Asks Giphy. Nothing goes out before the user has turned it on.
+    pub gifs: bool,
+    /// Asks Pexels.
+    pub photos: bool,
+    /// Only what everybody may see.
+    pub family: bool,
 }
 
 impl Default for Picker {
     fn default() -> Self {
-        Self { shortcut: None, close_after: true, tone: Tone::None }
+        Self {
+            shortcut: None,
+            close_after: true,
+            tone: Tone::None,
+            gifs: false,
+            photos: false,
+            family: true,
+        }
     }
 }

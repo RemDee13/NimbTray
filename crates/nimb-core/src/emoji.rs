@@ -99,25 +99,29 @@ impl Emoji {
         [person, tone.sign(), rest, last].concat()
     }
 
-    /// How well it fits, 0 is the best. Every word has to be the beginning of one of its words.
     fn fits(&self, query: &str) -> Option<u8> {
-        let begins = |texts: [&str; 2], query: &str| {
-            let words = |text: &'_ str| words(text).any(|word| begins_with(word, query));
-            texts.into_iter().any(words)
-        };
-        let mut worst = 0;
-        for word in words(query) {
-            if begins(self.names, word) {
-                worst = worst.max(1);
-            } else if begins(self.words, word) {
-                worst = worst.max(2);
-            } else {
-                return None;
-            }
-        }
-        let is_name = self.names.iter().any(|name| begins_with(name, query.trim()));
-        Some(if is_name { 0 } else { worst })
+        fits(self.names, self.words, query)
     }
+}
+
+/// How well something fits, 0 is the best. Every word has to be the beginning of one of its words.
+pub(crate) fn fits(names: [&str; 2], more: [&str; 2], query: &str) -> Option<u8> {
+    let begins = |texts: [&str; 2], query: &str| {
+        let words = |text: &'_ str| words(text).any(|word| begins_with(word, query));
+        texts.into_iter().any(words)
+    };
+    let mut worst = 0;
+    for word in words(query) {
+        if begins(names, word) {
+            worst = worst.max(1);
+        } else if begins(more, word) {
+            worst = worst.max(2);
+        } else {
+            return None;
+        }
+    }
+    let is_name = names.iter().any(|name| begins_with(name, query.trim()));
+    Some(if is_name { 0 } else { worst })
 }
 
 fn words(text: &str) -> impl Iterator<Item = &str> {
@@ -189,6 +193,11 @@ pub fn samples() -> Vec<(u16, &'static str)> {
     }
     samples.sort_unstable_by_key(|(version, _)| std::cmp::Reverse(*version));
     samples
+}
+
+/// The newest version of which something, such as a font, has the emoji.
+pub fn newest(knows: impl Fn(&str) -> bool) -> Option<u16> {
+    samples().into_iter().find(|(_, text)| knows(text)).map(|(version, _)| version)
 }
 
 /// Puts what was used just now in front.

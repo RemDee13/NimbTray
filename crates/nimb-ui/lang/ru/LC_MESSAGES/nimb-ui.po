@@ -823,12 +823,6 @@ msgstr "Задать"
 msgid "Remove"
 msgstr "Убрать"
 
-msgid "Move back"
-msgstr "Сдвинуть назад"
-
-msgid "Move on"
-msgstr "Сдвинуть вперёд"
-
 msgid "Add"
 msgstr "Добавить"
 
@@ -1526,3 +1520,135 @@ msgstr "Оттенок кожи"
 
 msgid "Close after a choice"
 msgstr "Закрывать после вставки"
+
+msgid "Icons"
+msgstr "Значки"
+
+msgid "Own file"
+msgstr "Свой файл"
+
+msgid "Choose another"
+msgstr "Выбрать другой"
+
+msgid "Choose a picture"
+msgstr "Выбрать картинку"
+
+msgid "Usual icon"
+msgstr "Обычный значок"
+
+msgid "To the menu"
+msgstr "В меню"
+
+msgid "Into “{}”"
+msgstr "В папку «{}»"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Put back"
+msgstr "Вернуть"
+
+msgid "No buttons yet"
+msgstr "Кнопок пока нет"
+
+msgid "No button chosen"
+msgstr "Кнопка не выбрана"
+
+msgid "Change the icon"
+msgstr "Сменить значок"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Music folder"
+msgstr "Музыка"
+
+msgid "Play and pause"
+msgstr "Пауза и пуск"
+
+msgid "Quieter"
+msgstr "Тише"
+
+msgid "Louder"
+msgstr "Громче"
+
+msgid "Nothing is playing"
+msgstr "Ничего не играет"
+
+msgid "Mine"
+msgstr "Мои"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Get"
+msgstr "Получить"
+
+msgid "Emoji and GIFs"
+msgstr "Эмодзи и GIF"
+
+msgid "Search via {}"
+msgstr "Искать через {}"
+
+msgid "Without adult content"
+msgstr "Без контента 18+"
+
+msgid "Stickers"
+msgstr "Стикеры"
+
+msgid "Open the folder"
+msgstr "Открыть папку"
+
+msgid "New set"
+msgstr "Новый набор"
+
+msgid "Show the file"
+msgstr "Показать файл"
+
+msgid "Paste the key"
+msgstr "Вставить ключ"
+
+msgid "Giphy stickers"
+msgstr "Стикеры Giphy"
+
+msgid "No stickers yet"
+msgstr "Стикеров пока нет"
+
+msgid "Search for GIFs"
+msgstr "Поиск GIF"
+
+msgid "Search for pictures"
+msgstr "Поиск картинок"
+
+msgid "via {}"
+msgstr "через {}"
+
+msgid "A key from {} is needed"
+msgstr "Нужен ключ {}"
+
+msgid "Get a key"
+msgstr "Получить ключ"
+
+msgid "{} does not accept the key"
+msgstr "{}: ключ не подошёл"
+
+msgid "Change"
+msgstr "Изменить"
+
+msgid "No connection"
+msgstr "Нет сети"
+
+msgid "Limit of {}"
+msgstr "Лимит {}"
+
+msgid "again within an hour"
+msgstr "снова в течение часа"
+
+msgid "Photos: {}"
+msgstr "Фото: {}"
+
+msgid "To “{}”"
+msgstr "В набор «{}»"

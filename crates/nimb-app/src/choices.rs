@@ -463,7 +463,7 @@ pub fn show_state(controller: &Controller, window: &impl Choices) {
 }
 
 /// Shows the current choices.
-pub fn show(window: &impl Choices, settings: &Stored) {
+pub fn show(controller: &Controller, window: &impl Choices, settings: &Stored) {
     show_access(window);
     let options = window.options();
     options.set_language(match settings.language {
@@ -536,7 +536,7 @@ pub fn show(window: &impl Choices, settings: &Stored) {
     }
     countdown.set_quick_full(settings.timer.quick.is_full());
     show_notices(window, settings);
-    wheel_options::show(window, settings);
+    wheel_options::show(window, settings, controller.signs());
 }
 
 /// `is_taken`: whether another application has the keys.

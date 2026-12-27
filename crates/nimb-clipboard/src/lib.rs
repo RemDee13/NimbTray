@@ -30,3 +30,4 @@ use nimb_core::files;
 
 pub use content::{Board, Content, Kind, Rich, RichKind, SourceApp, Text};
 pub use error::{Error, Result};
+pub use image::from_premultiplied;
