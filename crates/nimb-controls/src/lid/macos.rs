@@ -41,9 +41,12 @@ pub fn is_portable() -> bool {
     property("AppleClamshellState").is_some()
 }
 
-/// An earlier run has ended without taking the setting back.
+/// An earlier run has ended without taking the setting back. While another copy of the app holds
+/// it, nothing is left over.
 pub fn is_left_over(folder: &Path) -> bool {
-    fs::metadata(folder.join(LOCK)).is_ok_and(|file| file.len() > 0)
+    File::open(folder.join(LOCK)).is_ok_and(|file| {
+        file.metadata().is_ok_and(|file| file.len() > 0) && file.try_lock().is_ok()
+    })
 }
 
 /// Everybody has a rule of their own, because it names the user.
@@ -339,6 +342,11 @@ mod tests {
             answer
         }
 
+        /// The lock names a process.
+        fn has_name(&self) -> bool {
+            fs::metadata(self.0.join(LOCK)).is_ok_and(|file| file.len() > 0)
+        }
+
         fn slept(&self) -> bool {
             self.0.join("slept").exists()
         }
@@ -358,7 +366,8 @@ mod tests {
 
     impl Read for Told<'_> {
         fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-            self.1.set(self.0.is("SleepDisabled") && is_left_over(&self.0.0));
+            assert!(!is_left_over(&self.0.0), "somebody still holds it");
+            self.1.set(self.0.is("SleepDisabled") && self.0.has_name());
             self.2.read(buffer)
         }
     }
@@ -372,7 +381,7 @@ mod tests {
             let answer = fake.keep(Told(&fake, &held, Cursor::new(told.to_vec())), NONE);
             assert_eq!(answer, [HELD]);
             assert!(held.get(), "while the app runs");
-            assert!(!fake.is("SleepDisabled") && !is_left_over(&fake.0));
+            assert!(!fake.is("SleepDisabled") && !fake.has_name());
             assert!(!fake.slept(), "the lid is open");
         }
     }
@@ -395,7 +404,7 @@ mod tests {
     fn without_the_permission_it_says_so() {
         let fake = Fake::new("refused", "exit 1");
         assert_eq!(fake.keep(&b"s"[..], NONE), [NOT_HELD]);
-        assert!(!fake.is("SleepDisabled") && !fake.slept() && !is_left_over(&fake.0));
+        assert!(!fake.is("SleepDisabled") && !fake.slept() && !fake.has_name());
     }
 
     #[test]
@@ -406,6 +415,7 @@ mod tests {
         assert!(fake.is("SleepDisabled"));
         // But one that we have left behind goes.
         fake.write(LOCK, "1");
+        assert!(is_left_over(&fake.0));
         assert_eq!(fake.keep(&b"s"[..], NONE), [HELD]);
         assert!(!fake.is("SleepDisabled") && !is_left_over(&fake.0));
     }
