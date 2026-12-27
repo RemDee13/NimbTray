@@ -1,0 +1,84 @@
+// What is new, version by version: what was added, then what was removed, then what was fixed.
+
+import { Theme } from "theme.slint";
+import { Heading, Icon } from "controls.slint";
+import { NewsKind, NewsPart } from "options.slint";
+
+// The accent is the only colour everywhere else. Here a colour says at a glance what a line is
+// about, and the sign says it once more for everybody who does not see the colour.
+global Signs {
+    pure public function outline(kind: NewsKind) -> string {
+        kind == NewsKind.added ? "M10.2 4 H13.8 V10.2 H20 V13.8 H13.8 V20 H10.2 V13.8 H4 V10.2 H10.2 Z" :
+        kind == NewsKind.removed ? "M4 10.2 H20 V13.8 H4 Z" :
+        "M21.01 6.11 L16.33 10.78 L13.22 7.67 L17.89 2.99 A6.4 6.4 0 0 0 9.35 11.40 L3.53 17.21 A2.3 2.3 0 0 0 6.79 20.47 L12.60 14.65 A6.4 6.4 0 0 0 21.01 6.11 Z"
+    }
+    // Yellow is light in every theme, so what is written on it is always dark.
+    pure public function fill(kind: NewsKind) -> color {
+        kind == NewsKind.added ? (Theme.dark ? #3ddc84 : #179a55) :
+        kind == NewsKind.removed ? (Theme.dark ? #ff6259 : #e0352b) :
+        Theme.dark ? #ffcf3f : #ffc21a
+    }
+    pure public function on-fill(kind: NewsKind) -> color {
+        Theme.dark || kind == NewsKind.fixed ? #0b0c0e : #ffffff
+    }
+    // On a pale ground of the same colour.
+    pure public function tone(kind: NewsKind) -> color {
+        Theme.dark ? fill(kind) :
+        kind == NewsKind.added ? #0f7a43 : kind == NewsKind.removed ? #c42a22 : #7a5200
+    }
+    pure public function title(kind: NewsKind) -> string {
+        kind == NewsKind.added ? @tr("Added") : kind == NewsKind.removed ? @tr("Removed") : @tr("Fixed")
+    }
+}
+
+component Sign inherits Rectangle {
+    in property <NewsKind> kind;
+    // The one at the head of a block.
+    in property <bool> filled;
+    width: root.filled ? 24px : 18px;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: Signs.fill(root.kind).with-alpha(root.filled ? 1 : Theme.dark ? 0.16 : root.kind == NewsKind.fixed ? 0.42 : 0.18);
+    Icon {
+        commands: Signs.outline(root.kind);
+        tone: root.filled ? Signs.on-fill(root.kind) : Signs.tone(root.kind);
+        width: root.filled ? 14px : 10px;
+        height: self.width;
+    }
+}
+
+export component News inherits VerticalLayout {
+    in property <[NewsPart]> parts;
+    spacing: 18px;
+    for part in root.parts: VerticalLayout {
+        spacing: 10px;
+        Heading { text: @tr("New in {}", part.version); }
+        for block in part.blocks: Rectangle {
+            border-radius: 14px;
+            background: Theme.surface;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 9px;
+                HorizontalLayout {
+                    padding-bottom: 3px;
+                    spacing: 10px;
+                    Sign { kind: block.kind; filled: true; }
+                    Text { text: Signs.title(block.kind); color: Theme.text; font-size: 15px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                }
+                for line in block.lines: HorizontalLayout {
+                    padding-left: 3px;
+                    spacing: 13px;
+                    VerticalLayout {
+                        alignment: start;
+                        Sign { kind: block.kind; }
+                    }
+                    VerticalLayout {
+                        padding-top: 1px;
+                        horizontal-stretch: 1;
+                        Text { text: line; color: Theme.text; font-size: 13px; wrap: word-wrap; }
+                    }
+                }
+            }
+        }
+    }
+}

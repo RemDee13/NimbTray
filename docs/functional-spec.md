@@ -322,6 +322,7 @@ Works on macOS. The Windows code is type-checked only.
 ## About, and what is new (0.1)
 
 - The page "About" has the version, a large button for a donation, and what is new in this version, in the language of the interface. The button opens the donation page in the browser.
+- What is new comes in up to three blocks for each version: added (a green plus), removed (a red minus), fixed (a yellow wrench). A block without lines is not shown.
 - The first start after an update opens this page once. It then lists all versions since the last one that ran. In full screen it waits until that ends. The first start after an installation shows nothing.
 
 ## Timer, pomodoro, stopwatch (0.1)

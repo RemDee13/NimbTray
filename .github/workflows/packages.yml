@@ -202,7 +202,8 @@ jobs:
           (cd packages && cat SHA256SUMS-*.txt | tr -d '\r' > SHA256SUMS && sha256sum --check --strict SHA256SUMS)
           [ "$(ls packages/NimbTray-* | wc -l)" -eq "$(wc -l < packages/SHA256SUMS)" ]
           # The part of this version in the changelog, then what is the same for every release.
-          awk -v "version=$version" '/^## /{ on = $2 == version; next } on' CHANGELOG.md > notes.md
+          awk -v "version=$version" '/^## /{ on = $2 == version; next } on' CHANGELOG.md \
+            | sed -e 's/^### Added/### 🟢 Added/' -e 's/^### Removed/### 🔴 Removed/' -e 's/^### Fixed/### 🟡 Fixed/' > notes.md
           grep -q '[^[:space:]]' notes.md
           sed "s/{version}/$version/g" packaging/release-notes.md >> notes.md
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "NimbTray $version" --notes-file notes.md packages/NimbTray-* packages/SHA256SUMS

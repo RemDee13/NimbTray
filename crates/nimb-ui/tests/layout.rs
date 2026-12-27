@@ -16,11 +16,12 @@ use nimb_ui::{
     AppMessages, Awake, AwakeOptions, Clip, Clips, ComputerOptions, Controls, Countdown,
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, FileNote, GaugeKind, Happening,
     HappeningLine, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media,
-    MessageOptions, MessagesPart, NewsPart, Notes, NoticeOptions, Options, PageKind, Panel,
-    PanelOptions, Pressure, ProgramOptions, ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief,
-    ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts,
-    SoundOutput, StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar,
-    UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions,
+    MessageOptions, MessagesPart, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options,
+    PageKind, Panel, PanelOptions, Pressure, ProgramOptions, ProgramState, Readouts,
+    SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf,
+    ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
+    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
+    WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -825,7 +826,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     let options = settings.global::<Options>();
     options.set_version("0.1.0".into());
     // As long as the news of a large version.
-    let lines: Vec<_> = (0..8)
+    let lines: Vec<_> = (0..3)
         .map(|index| {
             [
                 "Short",
@@ -834,7 +835,9 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 .into()
         })
         .collect();
-    let part = NewsPart { version: "0.1.0".into(), lines: lines.as_slice().into() };
+    let blocks = [NewsKind::Added, NewsKind::Removed, NewsKind::Fixed]
+        .map(|kind| NewsBlock { kind, lines: lines.as_slice().into() });
+    let part = NewsPart { version: "0.1.0".into(), blocks: blocks.as_slice().into() };
     options.set_news([part].as_slice().into());
     options.set_music_unavailable(true);
     // The longest form of the pages: the history is on, but not allowed.
@@ -921,6 +924,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Notices => 2.6,
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
+                // Three blocks, and a version may have many lines.
+                SettingsPage::About => 1.6,
                 _ if language == "xx" => 1.35,
                 _ => 1.25,
             };

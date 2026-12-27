@@ -1653,3 +1653,12 @@ msgstr "Notifications and volume lorem ips"
 
 msgid "In the notch instead of macOS"
 msgstr "In the notch instead of macOS lorem ipsum"
+
+msgid "Added"
+msgstr "Added lor"
+
+msgid "Removed"
+msgstr "Removed lor"
+
+msgid "Fixed"
+msgstr "Fixed lor"

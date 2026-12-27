@@ -13,10 +13,17 @@ export global Live {
     callback changed();
 }
 
+export enum NewsKind { added, removed, fixed }
+
+export struct NewsBlock {
+    kind: NewsKind,
+    lines: [string],
+}
+
 // One version and what is new in it.
 export struct NewsPart {
     version: string,
-    lines: [string],
+    blocks: [NewsBlock],
 }
 
 export enum SettingsPage {

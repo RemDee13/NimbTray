@@ -4,11 +4,12 @@ import { Theme, ThemeKind } from "theme.slint";
 import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { CountdownOptions, CountdownSettings } from "countdown.slint";
 import { MessageOptions, MessagesPart } from "message-options.slint";
+import { News } from "news.slint";
 import { NoticeSettings } from "notice-pages.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
 import { HoverTile, IslandPreview, SideRow } from "capsule.slint";
-import { Heading, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
+import { Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { OrderList } from "order.slint";
@@ -544,16 +545,7 @@ component AboutPage inherits Sheet {
         Text { text: @tr("Version {}", Options.version); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
     }
     CoffeeButton { clicked => { Options.donate(); } }
-    for part in Options.news: VerticalLayout {
-        padding-top: 8px;
-        spacing: 7px;
-        Heading { text: @tr("New in {}", part.version); }
-        for line in part.lines: HorizontalLayout {
-            spacing: 10px;
-            Text { text: "•"; color: Theme.muted; font-size: 13px; horizontal-stretch: 0; }
-            Text { text: line; color: Theme.text; font-size: 13px; wrap: word-wrap; horizontal-stretch: 1; }
-        }
-    }
+    News { padding-top: 8px; parts: Options.news; }
     VerticalLayout {
         padding-top: 8px;
         spacing: 4px;
