@@ -1,6 +1,6 @@
 # Updates
 
-**Status: works on macOS since 0.1.1.** On 2026-12-27 a copy of the released 0.1.0 replaced itself with 0.1.1 from the public release in 3 s, with its settings, its notes and the same identity for macOS. That copy was in a folder of its own, not in `/Applications`. The code is in `crates/nimb-update`. What the maintainer has decided is under [Decisions](#decisions).
+**Status: works on macOS since 0.1.1.** On 2026-12-27 a copy of the released 0.1.0 replaced itself with 0.1.1 from the public release in 3 s, with its settings, its notes and the same identity for macOS. On the same day the maintainer's copy in `/Applications` did it with one press: the settings were not touched, keep awake went on, and the permission for the volume keys was kept. The code is in `crates/nimb-update`. What the maintainer has decided is under [Decisions](#decisions).
 
 NimbTray looks for a new version at most once a day and says so. One press installs it, if NimbTray came from our own DMG or installer. Homebrew, npm and Linux packages have their own way to update, so there NimbTray only shows the command.
 
