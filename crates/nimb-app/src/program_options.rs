@@ -130,6 +130,7 @@ fn connect_lines(page: &ProgramOptions, weak: &Weak<Controller>) {
             Happening::Timer => settings.timer.on_island = on,
             // Off, or the time as at first. The line itself offers more.
             Happening::Work => settings.island.work = if on { Work::Time } else { Work::Nothing },
+            Happening::Messages => settings.messages.count = on,
             Happening::Music => settings.island.music = on,
             Happening::Awake => settings.awake.on_island = on,
         });
@@ -182,6 +183,7 @@ fn line(settings: &Stored, what: Stage) -> HappeningLine {
         Stage::Charger => (Happening::Charger, island.charger),
         Stage::Timer => (Happening::Timer, settings.timer.on_island),
         Stage::Work => (Happening::Work, island.work != Work::Nothing),
+        Stage::Messages => (Happening::Messages, settings.messages.count),
         Stage::Music => (Happening::Music, island.music),
         Stage::Awake => (Happening::Awake, settings.awake.on_island),
     };

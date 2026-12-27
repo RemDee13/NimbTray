@@ -15,6 +15,10 @@ pub enum Size {
     Full,
     /// One line: a sign and a few words.
     Minimal,
+    /// Only who it is from.
+    Sign,
+    /// None at all, except for what waits for an answer. They are in the list of the island.
+    List,
     Off,
 }
 
@@ -145,6 +149,20 @@ impl Notices {
         self.size = size;
     }
 
+    /// The size of a banner, also while those of NimbTray itself are off.
+    pub fn shape(&self) -> Size {
+        if self.size == Size::Off { self.last_size } else { self.size }
+    }
+
+    /// Another size leaves them on or off.
+    pub fn reshape(&mut self, size: Size) {
+        if self.size == Size::Off {
+            self.last_size = size;
+        } else {
+            self.size = size;
+        }
+    }
+
     /// How many minutes the quiet hours still last, or `None` outside of them. `now` is the minute
     /// of the day. Two equal times leave nothing between them.
     pub fn quiet_for(&self, now: u16) -> Option<u16> {
@@ -160,6 +178,9 @@ const ROOM_ABOVE: f64 = 8.0;
 /// Height, radius of the corners and smallest width. The width comes from the words.
 const FULL: (f64, f64, f64) = (50.0, 20.0, 310.0);
 const LINE: (f64, f64, f64) = (32.0, 16.0, 96.0);
+const SIGN: (f64, f64, f64) = (38.0, 19.0, 38.0);
+/// Of one more line of text.
+const LINE_HEIGHT: f64 = 15.0;
 /// A banner is a remark, not a window: longer words are cut, and sooner on a small display.
 const MAX_WIDTH: f64 = 360.0;
 const MAX_SHARE: f64 = 0.22;
@@ -192,11 +213,20 @@ pub struct Spot {
 }
 
 impl Stage {
-    /// `words` is the width that the content needs.
-    pub fn spot(&self, place: Place, size: Size, words: f64) -> Spot {
+    /// `words` is the width that the content needs, and `lines` how much text there is in it.
+    pub fn spot(&self, place: Place, size: Size, words: f64, lines: u32) -> Spot {
         let display = self.display;
-        let (height, radius, least) = if size == Size::Minimal { LINE } else { FULL };
-        let most = MAX_WIDTH.min(display.width * MAX_SHARE).max(SMALLEST_MOST);
+        let (height, radius, least) = match size {
+            Size::Minimal => LINE,
+            Size::Sign => SIGN,
+            Size::Full | Size::List | Size::Off => {
+                (FULL.0 + f64::from(lines.saturating_sub(1)) * LINE_HEIGHT, FULL.1, FULL.2)
+            }
+        };
+        let most = match size {
+            Size::Sign => least,
+            _ => MAX_WIDTH.min(display.width * MAX_SHARE).max(SMALLEST_MOST),
+        };
         let width = words.ceil().clamp(least, most);
         let y = match place {
             Place::UnderIsland => display.top_inset.max(self.closed.height) + ROOM_ABOVE,
@@ -426,8 +456,13 @@ mod tests {
     fn spots() -> impl Iterator<Item = (Stage, Place, Spot)> {
         stages().into_iter().flat_map(|stage| {
             PLACES.into_iter().flat_map(move |place| {
-                [(Size::Full, 280.0), (Size::Minimal, 90.0), (Size::Full, 9000.0)]
-                    .map(|(size, line)| (stage, place, stage.spot(place, size, line)))
+                [
+                    (Size::Full, 280.0, 1),
+                    (Size::Full, 9000.0, 4),
+                    (Size::Minimal, 90.0, 1),
+                    (Size::Sign, 90.0, 1),
+                ]
+                .map(|(size, line, lines)| (stage, place, stage.spot(place, size, line, lines)))
             })
         })
     }
@@ -476,7 +511,8 @@ mod tests {
     #[test]
     fn a_banner_is_small() {
         for (Stage { display, .. }, _, Spot { rect, .. }) in spots() {
-            assert!(rect.width <= 360.0 && rect.height <= 50.0, "{rect:?}");
+            // Fifty and three more lines of text.
+            assert!(rect.width <= 360.0 && rect.height <= 95.0, "{rect:?}");
             let share = rect.width / display.width;
             assert!(share <= 0.22 || rect.width <= 310.0, "{display:?} {rect:?}");
         }
@@ -522,7 +558,7 @@ mod tests {
     #[test]
     fn the_glass_lets_go_of_the_island_before_the_words_can_be_read() {
         let stage = stages()[20];
-        let spot = stage.spot(Place::UnderIsland, Size::Full, 280.0);
+        let spot = stage.spot(Place::UnderIsland, Size::Full, 280.0, 1);
         let arrive = stage.arrive(Animation::FromIsland, &spot, None);
         for step in 0..=100 {
             let frame = arrive.at(f64::from(step) / 100.0);
@@ -558,7 +594,7 @@ mod tests {
     #[test]
     fn an_interrupted_movement_goes_on_without_a_jump() {
         let stage = stages()[20];
-        let spot = stage.spot(Place::UnderIsland, Size::Full, 280.0);
+        let spot = stage.spot(Place::UnderIsland, Size::Full, 280.0, 1);
         for animation in ANIMATIONS {
             let half = stage.arrive(animation, &spot, None).at(0.4);
             assert_eq!(stage.leave(animation, &spot, half).at(0.0), half);
@@ -580,7 +616,7 @@ mod tests {
     #[test]
     fn other_words_come_without_moving_the_banner() {
         let stage = stages()[0];
-        let still = Frame::still(&stage.spot(Place::Middle, Size::Full, 280.0));
+        let still = Frame::still(&stage.spot(Place::Middle, Size::Full, 280.0, 1));
         let hush = Motion::hush(still, Animation::Fade);
         assert_eq!(hush.at(0.5).shape, still.shape);
         assert_eq!((hush.at(1.0).words, hush.at(1.0).opacity), (0.0, 1.0));

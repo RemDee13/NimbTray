@@ -20,6 +20,8 @@ pub enum Popup {
     Menu,
     Wheel,
     Emoji,
+    /// What hangs below the island.
+    Details,
 }
 
 #[derive(Default)]
@@ -37,7 +39,8 @@ pub struct Options {
     pub page: PageKind,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
-    /// Open the menu of the icon or the wheel after launch, beside the screen.
+    /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
+    /// screen.
     pub show: Option<Popup>,
     /// Fill the panel with sample data.
     pub demo: bool,
@@ -83,9 +86,10 @@ impl Options {
                         "menu" => Popup::Menu,
                         "wheel" => Popup::Wheel,
                         "emoji" => Popup::Emoji,
+                        "details" => Popup::Details,
                         other => {
                             return Err(format!(
-                                "unknown value `{other}`, expected menu, wheel or emoji"
+                                "unknown value `{other}`, expected menu, wheel, emoji or details"
                             ));
                         }
                     });
@@ -153,10 +157,12 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "awake-switched" => Ok(NoticeSource::AwakeSwitched),
         "timer-switched" => Ok(NoticeSource::TimerSwitched),
         "microphone" => Ok(NoticeSource::Microphone),
+        "message" => Ok(NoticeSource::Message),
+        "call" => Ok(NoticeSource::Alert),
         "preview" => Ok(NoticeSource::App),
         other => Err(format!(
             "unknown notification `{other}`, expected ai, limit, reset, timer, awake, \
-             battery-low, battery-full, keys or preview"
+             battery-low, battery-full, keys, message, call or preview"
         )),
     }
 }

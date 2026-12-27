@@ -1,6 +1,6 @@
 # Updates
 
-**Status: built for macOS, not used in a release yet.** The code is in `crates/nimb-update`. What the maintainer has decided is under [Decisions](#decisions).
+**Status: works on macOS since 0.1.1.** On 2026-12-27 a copy of the released 0.1.0 replaced itself with 0.1.1 from the public release in 3 s, with its settings, its notes and the same identity for macOS. On the same day the maintainer's copy in `/Applications` did it with one press: the settings were not touched, keep awake went on, and the permission for the volume keys was kept. The code is in `crates/nimb-update`. What the maintainer has decided is under [Decisions](#decisions).
 
 NimbTray looks for a new version at most once a day and says so. One press installs it, if NimbTray came from our own DMG or installer. Homebrew, npm and Linux packages have their own way to update, so there NimbTray only shows the command.
 
@@ -191,7 +191,7 @@ Without these, 0.1.0 cannot get to 0.1.1 by itself:
 - [x] Check, signature, comparison of versions, and the notice.
 - [x] macOS: replace, wait for the sign, roll back.
 - [x] `--version` and `--after-update`. **Every later version has to understand both** and write the same sign, because the old version starts it.
-- [ ] In the release: `update.toml`, `update.toml.minisig`, and the zip files beside the DMG.
+- [x] In the release: `update.toml`, `update.toml.minisig`, and the zip files beside the DMG.
 - [ ] Names that never change: the repository, `update.toml`, the package names, the bundle identifier `io.github.remdee13.nimbtray`, the application identifier of the Windows installer.
 - [x] The lock is given back before the new version starts.
 - [x] The Windows installer runs silently and does not refuse because NimbTray is running. Tried on GitHub, not on a computer of a user.

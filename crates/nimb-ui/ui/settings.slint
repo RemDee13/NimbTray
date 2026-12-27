@@ -3,17 +3,18 @@
 import { Theme, ThemeKind } from "theme.slint";
 import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { CountdownOptions, CountdownSettings } from "countdown.slint";
-import { NoticeSettings } from "notice.slint";
+import { MessageOptions, MessagesPart } from "message-options.slint";
+import { NoticeSettings } from "notice-pages.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
-import { IslandPreview, SideRow } from "capsule.slint";
+import { HoverTile, IslandPreview, SideRow } from "capsule.slint";
 import { ColourDot, Heading, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
 import { FileNote, ProgramOptions, ProgramSwitch } from "program-options.slint";
-import { CarefulRow, Choices, Group, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { CarefulRow, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { PickerOptions, PickerSettings } from "picker-options.slint";
@@ -343,6 +344,35 @@ component CapsulePage inherits Sheet {
     }
     if Options.style != StyleKind.island: Rectangle { height: 12px; }
     IslandPreview { }
+    if MessageOptions.available: Section { text: @tr("Under the pointer"); }
+    if MessageOptions.available && !Options.open-on-click: Group {
+        Row {
+            first: true;
+            title: @tr("Only when the panel opens on click");
+            TextButton { small: true; prominent: true; label: @tr("Turn on"); clicked => { Options.pick-open-on-click(true); } }
+        }
+    }
+    if MessageOptions.available && !Options.open-on-click: Rectangle { height: 12px; }
+    if MessageOptions.available: HorizontalLayout {
+        spacing: 10px;
+        HoverTile { label: @tr("AI tasks and limits"); index: 0; }
+        HoverTile { label: @tr("Notifications"); index: 1; }
+    }
+    if MessageOptions.available && MessageOptions.hover == 1: Rectangle { height: 10px; }
+    if MessageOptions.available && MessageOptions.hover == 1: Group {
+        SwitchRow { first: true; title: @tr("Limits of the AI tools above them"); checked: MessageOptions.limits; toggled(on) => { MessageOptions.set-limits(on); } }
+        Row {
+            title: @tr("Seen without scrolling");
+            Numbers {
+                label: @tr("Seen without scrolling");
+                options: ["3", "4", "6"];
+                values: [3, 4, 6];
+                value: MessageOptions.rows;
+                maximum: 12;
+                picked(rows) => { MessageOptions.pick-rows(rows); }
+            }
+        }
+    }
     Section { text: @tr("At rest"); }
     Group {
         SideRow {
@@ -433,7 +463,7 @@ component PermissionsPage inherits Sheet {
         }
         if Options.keys-available: PermissionRow {
             title: @tr("Accessibility");
-            note: @tr("Volume and brightness keys, four fingers, emoji, quick texts");
+            note: @tr("Notifications, volume and brightness keys, four fingers, emoji, quick texts");
             allowed: Options.keys-allowed;
             allow => { Options.allow-keys(); }
         }
@@ -619,6 +649,7 @@ export component Settings inherits Window {
     in-out property <string> query <=> search.text;
     changed page => {
         flick.content-y = 0px;
+        MessageOptions.part = MessagesPart.all;
         ProgramOptions.file-note = FileNote.nothing;
     }
 
@@ -637,11 +668,11 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.capsule, icon: Icons.capsule, name: @tr("Capsule"),
-            words: @tr("Island") + " " + @tr("Hide while nothing goes on") + " " + @tr("Hide in full screen apps") + " " + @tr("Charger connected") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
+            words: @tr("Island") + " " + @tr("Hide while nothing goes on") + " " + @tr("Hide in full screen apps") + " " + @tr("Under the pointer") + " " + @tr("Notifications") + " " + @tr("Charger connected") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
         },
         {
-            page: SettingsPage.notices, icon: Icons.bell, name: @tr("Notifications"), off: NoticeOptions.size == 2,
-            words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done") + " " + @tr("Do not disturb") + " " + @tr("In full screen apps") + " " + @tr("At certain hours"),
+            page: SettingsPage.notices, icon: Icons.bell, name: @tr("Notifications"), off: !NoticeOptions.on && !(MessageOptions.available && MessageOptions.on),
+            words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Show in the island instead of the standard ones") + " " + @tr("Lines of text") + " " + @tr("List in the island") + " " + @tr("Programs") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done") + " " + @tr("Do not disturb") + " " + @tr("In full screen apps") + " " + @tr("At certain hours"),
         },
         {
             page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,
@@ -803,7 +834,18 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.shortcuts: ShortcutsPage { }
                         if root.page == SettingsPage.permissions: PermissionsPage { }
                         if root.page == SettingsPage.awake: AwakeSettings { }
-                        if root.page == SettingsPage.notices: NoticeSettings { }
+                        if root.page == SettingsPage.notices: NoticeSettings {
+                            // Back to where the list of the programs was left.
+                            private property <length> left-at;
+                            turned(part) => {
+                                if (part == MessagesPart.all) {
+                                    flick.content-y = self.left-at;
+                                } else {
+                                    self.left-at = flick.content-y;
+                                    flick.content-y = 0px;
+                                }
+                            }
+                        }
                         if root.page == SettingsPage.timer: CountdownSettings { }
                         if root.page == SettingsPage.limits: LimitsSettings { }
                         if root.page == SettingsPage.sound: SoundSettings { }

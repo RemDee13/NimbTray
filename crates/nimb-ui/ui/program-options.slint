@@ -8,7 +8,7 @@ import { OrderLine } from "order.slint";
 export enum ProgramSwitch { follow-system, hide-idle, hide-full-screen }
 
 // What can take the place of the values in the capsule.
-export enum Happening { levels, charger, timer, work, music, awake }
+export enum Happening { levels, charger, timer, work, messages, music, awake }
 
 export struct HappeningLine {
     what: Happening,
@@ -75,6 +75,7 @@ export global ProgramOptions {
             : what == Happening.charger ? @tr("Charger connected")
             : what == Happening.timer ? @tr("Timer")
             : what == Happening.work ? @tr("AI tasks")
+            : what == Happening.messages ? @tr("Notifications")
             : what == Happening.music ? @tr("Music") : @tr("Keep awake")
     }
     pure function sign(what: Happening) -> string {
@@ -82,6 +83,7 @@ export global ProgramOptions {
             : what == Happening.charger ? Icons.bolt
             : what == Happening.timer ? Icons.clock
             : what == Happening.work ? Icons.rays
+            : what == Happening.messages ? Icons.bell
             : what == Happening.music ? Icons.note : Icons.cup
     }
     private property <[string]> no-options: [];
@@ -93,5 +95,5 @@ export global ProgramOptions {
         }
     }
     // Always all of them.
-    out property <[OrderLine]> faces: [root.line(0), root.line(1), root.line(2), root.line(3), root.line(4), root.line(5)];
+    out property <[OrderLine]> faces: [root.line(0), root.line(1), root.line(2), root.line(3), root.line(4), root.line(5), root.line(6)];
 }

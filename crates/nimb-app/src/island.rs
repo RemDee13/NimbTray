@@ -22,7 +22,7 @@ use nimb_controls::{
 use nimb_core::{
     layout::ShellStyle,
     notice::Size,
-    settings::{Happening, Island as Choices, Order, Settings, Side, Spot, Work},
+    settings::{Happening, Hover, Island as Choices, Order, Settings, Side, Spot, Work},
 };
 use nimb_limits::{Activity, Finished, Service, Status, Task, usage::local_offset};
 use nimb_system::{Sampler, Snapshot};
@@ -77,6 +77,7 @@ const EMPTY: Choices = Choices {
     hide_idle: false,
     hide_full_screen: false,
     spot: Spot::Centre,
+    hover: Hover::Work,
 };
 
 pub struct Island {
@@ -91,6 +92,8 @@ pub struct Island {
     shows_awake: Cell<bool>,
     /// While the computer is kept awake, with the end if there is one.
     awake: Cell<Option<Option<SystemTime>>>,
+    /// Notifications that nobody has seen yet.
+    messages: Cell<u32>,
     services: RefCell<Vec<Service>>,
     /// Those of them that the island and the notifications tell about.
     shown: RefCell<Vec<Service>>,
@@ -147,6 +150,7 @@ impl Island {
             choices: Cell::new(EMPTY),
             shows_awake: Cell::new(false),
             awake: Cell::new(None),
+            messages: Cell::default(),
             services: RefCell::default(),
             shown: RefCell::default(),
             activity: RefCell::default(),
@@ -298,6 +302,12 @@ impl Island {
     /// `None` while the computer may sleep, and otherwise the end if there is one.
     pub fn set_awake(self: &Rc<Self>, awake: Option<Option<SystemTime>>) {
         if self.awake.replace(awake) != awake && self.shows_awake.get() {
+            self.refresh();
+        }
+    }
+
+    pub fn set_messages(self: &Rc<Self>, new: u32) {
+        if self.messages.replace(new) != new && self.visible.get() {
             self.refresh();
         }
     }
@@ -463,6 +473,14 @@ impl Island {
                 let tasks = self.tasks();
                 let event = |task| (task_event(task, now), Some(next_look(now, task.started)));
                 tasks.iter().take(TASKS).map(event).collect()
+            }
+            Happening::Messages => {
+                let new = Some(self.messages.get()).filter(|new| *new > 0 && self.visible.get());
+                let event = |new| IslandEvent {
+                    slot: slot(SlotKind::Message, new as f32),
+                    ..IslandEvent::default()
+                };
+                new.map(|new| (event(new), None)).into_iter().collect()
             }
             Happening::Music => self.music_event().map(|event| (event, None)).into_iter().collect(),
             Happening::Awake => {
@@ -661,7 +679,7 @@ fn next_look(now: SystemTime, started: SystemTime) -> Duration {
 }
 
 /// Changes only what is different, so the rest is not drawn again.
-fn update<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) {
+pub fn update<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) {
     if model.row_count() != rows.len() {
         model.set_vec(rows);
         return;

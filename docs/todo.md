@@ -14,7 +14,7 @@
    - A long quick text (4000 characters) holds the interface for about 0.6 s while it is typed.
    - A number above the limit keeps the digits that fit: 25 becomes 2 where 12 is the most.
    - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
-2. **Version 0.1.1** after that. Before the release: the live checks below, the README and its pictures.
+2. **Version 0.1.2** with the notifications of all applications. Before the release: the live checks below, the README and its pictures.
 3. **Rustyard:** the application is prepared.
 4. **Windows:** the installer from the test build, tried by the external tester.
 
@@ -59,6 +59,11 @@
 - [ ] Readings: try the temperatures on other Macs than an M2
 - [x] Notifications: banner, settings, battery and keep awake
 - [x] Notifications: connect AI and the timer
+- [x] Notifications of all applications on macOS: caught, shown, opened, kept in a list below the island, with settings for all and for each one
+- [x] Notifications of all applications, live on macOS 27.2: a press on a banner and on a line of the list opens the place it came from, one that stays until it is answered stays in the island too, a widget on the desktop keeps its place
+- [x] Notifications of all applications: the window of the system comes back after an ordinary end, after `kill`, and after a crash with the next start, also with the notifications switched off
+- [ ] Notifications of all applications: a real call with its buttons, a locked screen, two displays, macOS 27.3
+- [ ] Notifications of all applications on Windows and Linux
 - [ ] Notifications: wait for a real AI limit at 90% and for its reset
 - [ ] Notifications: try them with an application in full screen, a mirrored display and a locked screen
 - [ ] Notifications: Do not disturb on Windows, through `NotificationMode`
@@ -149,6 +154,8 @@
 - [x] README: install steps for the first release, new pictures
 - [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built
 - [x] First release: 0.1.0 on 2026-12-26, with a signed list for the updater
+- [x] Version 0.1.1 on 2026-12-27, the first one that the updater, npm and Homebrew got by themselves
+- [ ] Measure 0.1.1 installed from its disk image, and update the numbers in the README
 - [x] npm: four packages, later versions are published by GitHub. Installed from npm on macOS, not on Windows
 - [x] Homebrew: our own tap, checked with `brew audit` and `brew fetch`. Later versions are published by GitHub
 - [ ] After the first release: an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system

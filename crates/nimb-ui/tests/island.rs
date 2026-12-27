@@ -1,17 +1,22 @@
 //! Reads the values beside the camera from the pixels.
 #![allow(clippy::unwrap_used)]
 
-use std::{cell::RefCell, fs, path::Path, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    fs,
+    path::Path,
+    rc::Rc,
+};
 
 use nimb_core::layout::{Cutout, Display, ShellStyle, place};
 use nimb_ui::{
-    GaugeKind, Island, IslandEvent, IslandRow, LevelKind, LimitWindow, Limits, Rest, ServiceKind,
-    Slot, SlotKind, Theme,
+    GaugeKind, Island, IslandEvent, IslandRow, LevelKind, LimitWindow, Limits, MessageLine,
+    NoticeContent, NoticeSource, Rest, ServiceBrief, ServiceKind, Slot, SlotKind, Theme,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
     platform::{
-        Platform, WindowAdapter, WindowEvent,
+        Platform, PointerEventButton, WindowAdapter, WindowEvent,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
     },
 };
@@ -145,6 +150,7 @@ fn cases() -> Vec<(&'static str, Case)> {
         ("task-music", Case::going_on(&[task(ServiceKind::Gemini, 185, -1.0), music()])),
         ("music", Case::going_on(&[music()])),
         ("timer", Case::going_on(&[slot(SlotKind::Timer, 24 * 60 + 58, -1.0)])),
+        ("messages", Case::going_on(&[slot(SlotKind::Message, -1, 128.0)])),
     ]
 }
 
@@ -327,4 +333,138 @@ fn the_details_hang_below() {
             "{language}: a row touches the edge"
         );
     }
+}
+
+fn line(title: &str, text: &str, count: i32, age: i32) -> MessageLine {
+    let mut icon = slint::SharedPixelBuffer::new(64, 64);
+    icon.make_mut_slice().fill(slint::Rgba8Pixel { r: 111, g: 182, b: 255, a: 255 });
+    let notice = NoticeContent {
+        source: NoticeSource::Message,
+        title: title.into(),
+        text: text.into(),
+        picture: slint::Image::from_rgba8(icon),
+        share: -1.0,
+        minutes: -1,
+        ..NoticeContent::default()
+    };
+    MessageLine { notice, count, age }
+}
+
+/// In place of what goes on, with a place to press for every row.
+#[test]
+fn the_notifications_hang_below() {
+    let stage = Stage::new();
+    stage.show(&cases().remove(3).1);
+    let island = stage.rest.global::<Island>();
+    let width = 420.0;
+    stage.rest.set_details_width(width);
+    island.set_listing(true);
+    let height = || {
+        nimb_ui::settle(stage.rest.window());
+        stage.rest.get_details_height()
+    };
+    let empty = height();
+    assert!(empty > 30.0, "an empty list says so");
+    let brief = |kind, used, warning| ServiceBrief { kind, used, warning };
+    island.set_strips(ModelRc::from([
+        brief(ServiceKind::Claude, 0.75, true),
+        brief(ServiceKind::ChatGpt, 0.18, false),
+        brief(ServiceKind::Gemini, 1.0, false),
+    ]));
+    assert!(height() > empty);
+    stage.rest.set_detailed(true);
+    for language in ["", "ru", "xx"] {
+        slint::select_bundled_translation(language).unwrap();
+        stage.bright_columns(width, HEIGHT + height(), &format!("list-empty-{language}"));
+    }
+
+    let long = "We meet at the north entrance at half past six and then go on together. ".repeat(4);
+    let own = NoticeContent {
+        source: NoticeSource::AiFinished,
+        share: -1.0,
+        minutes: -1,
+        ..NoticeContent::default()
+    };
+    let lines = [
+        line("Northern Lights", "See you at six", 3, 0),
+        line("A conversation whose name does not end anywhere soon at all", &long, 128, 59),
+        line("Mail", "", 1, 1439),
+        MessageLine { notice: own, count: 1, age: 6 },
+        line("The fifth", "Can be seen after scrolling", 1, 3000),
+        line("The sixth", "And this one too", 1, 3000),
+    ];
+    let mut heights = Vec::new();
+    for count in 1..=lines.len() {
+        island.set_messages(ModelRc::from(&lines[..count]));
+        heights.push(height());
+    }
+    assert!(heights[..4].windows(2).all(|pair| pair[1] > pair[0] + 30.0), "{heights:?}");
+    assert_eq!(heights[3], heights[5], "the others are below");
+    // Two lines of the long text at most, or as many as the user wants.
+    island.set_message_lines(4);
+    assert!(height() > heights[5] + 20.0);
+    island.set_message_lines(2);
+
+    for language in ["", "ru", "xx"] {
+        slint::select_bundled_translation(language).unwrap();
+        let name = format!("list-{language}");
+        let bright = stage.bright_columns(width, HEIGHT + height(), &name);
+        let edge = (8.0 * SCALE) as usize;
+        assert!(
+            !bright[..edge].contains(&true) && !bright[bright.len() - edge..].contains(&true),
+            "{language}: a row touches the edge"
+        );
+    }
+    slint::select_bundled_translation("").unwrap();
+    presses(&stage, width);
+}
+
+/// Every row, its cross, the button below and the limits above answer on their own.
+fn presses(stage: &Stage, width: f32) {
+    let island = stage.rest.global::<Island>();
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let note = |what: &'static str| {
+        let seen = seen.clone();
+        move |index| seen.borrow_mut().push((what, index))
+    };
+    island.on_open_message(note("open"));
+    island.on_remove_message(note("remove"));
+    let clear = note("clear");
+    island.on_clear_messages(move || clear(0));
+    let place = Rc::new(Cell::new(SlotKind::Time));
+    stage.rest.on_pressed({
+        let place = place.clone();
+        move |kind| place.set(kind)
+    });
+    let window = stage.rest.window();
+    let position = |x, y| slint::LogicalPosition::new(x, y);
+    let press = |x: f32, y: f32| {
+        let button = PointerEventButton::Left;
+        let position = position(x, y);
+        for event in [
+            WindowEvent::PointerMoved { position },
+            WindowEvent::PointerPressed { position, button },
+            WindowEvent::PointerReleased { position, button },
+        ] {
+            window.dispatch_event_with_result(event).unwrap();
+        }
+        seen.take()
+    };
+    let top = HEIGHT + 2.0 + 28.0;
+    assert_eq!(press(100.0, top + 20.0), [("open", 0)]);
+    assert_eq!(press(width - 24.0, top + 14.0), [("remove", 0)]);
+    assert_eq!(press(100.0, top + 70.0), [("open", 1)]);
+    let bottom = HEIGHT + stage.rest.get_details_height();
+    assert_eq!(press(width / 2.0, bottom - 26.0), [("clear", 0)]);
+    assert_eq!(place.get(), SlotKind::Time, "nothing else was pressed");
+    assert_eq!(press(100.0, HEIGHT + 10.0), []);
+    assert_eq!(place.replace(SlotKind::Time), SlotKind::Task, "the limits");
+    let wheel = WindowEvent::PointerScrolled {
+        position: position(100.0, top + 70.0),
+        delta_x: 0.0,
+        delta_y: -400.0,
+    };
+    window.dispatch_event_with_result(wheel).unwrap();
+    let last = HEIGHT + stage.rest.get_details_height() - 12.0 - 34.0;
+    assert_eq!(press(100.0, last - 10.0), [("open", 5)]);
 }

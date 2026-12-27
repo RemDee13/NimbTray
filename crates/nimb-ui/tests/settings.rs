@@ -637,8 +637,8 @@ fn an_accent_is_picked_or_typed() {
 fn what_goes_on_is_moved_and_switched() {
     let hands = Hands::new(SettingsPage::Capsule);
     let page = hands.settings.global::<ProgramOptions>();
-    use Happening::{Awake, Charger, Levels, Music, Timer, Work};
-    let all = [Levels, Charger, Timer, Work, Music, Awake];
+    use Happening::{Awake, Charger, Levels, Messages, Music, Timer, Work};
+    let all = [Levels, Charger, Timer, Work, Messages, Music, Awake];
     page.set_lines(all.map(|what| HappeningLine { what, shown: true }).as_slice().into());
     let (moved, switched) = (Rc::new(Cell::new(None)), Rc::new(Cell::new(None)));
     page.on_move_line({
@@ -657,10 +657,10 @@ fn what_goes_on_is_moved_and_switched() {
     });
     let found: Vec<_> = places.iter().map(|(what, _)| *what).collect();
     // The AI tasks offer more than on and off.
-    assert_eq!(found, [Levels, Charger, Timer, Music, Awake]);
+    assert_eq!(found, [Levels, Charger, Timer, Messages, Music, Awake]);
     let place = |what| places.iter().find(|(known, _)| *known == what).unwrap().1;
     hands.drag((SIDE + 120, place(Awake)), (SIDE + 120, place(Levels) - 30));
-    assert_eq!(moved.take(), Some((5, 0)));
+    assert_eq!(moved.take(), Some((6, 0)));
 }
 
 #[test]

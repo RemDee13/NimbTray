@@ -8,6 +8,7 @@ import { LevelRows } from "computer-pages.slint";
 import { Icon, Icons, Line, NumberField, PressScope, TextButton } from "controls.slint";
 import { Countdown, CountdownMode, CountdownPhase, TimeDigits } from "countdown.slint";
 import { Limits, Service } from "limits.slint";
+import { MessageOptions } from "message-options.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Options, StyleKind } from "options.slint";
 import { ClipboardPage } from "pages.slint";
@@ -167,7 +168,15 @@ component SourceChip inherits Chip {
 }
 
 export component NoticesMenu inherits VerticalLayout {
-    if NoticeOptions.size == 2: OffRow { clicked => { NoticeOptions.turn(true); } }
+    if MessageOptions.available: SwitchRow {
+        first: true;
+        tight: true;
+        title: @tr("Show in the island instead of the standard ones");
+        checked: MessageOptions.on;
+        toggled(on) => { MessageOptions.set-on(on); }
+    }
+    if MessageOptions.available: Rectangle { height: 6px; }
+    if !NoticeOptions.on: OffRow { clicked => { NoticeOptions.turn(true); } }
     Section { tight: true; text: @tr("Tell about"); }
     VerticalLayout {
         spacing: 6px;

@@ -1,13 +1,12 @@
-// Notifications: the banner and the page of the settings about it.
+// The banner of a notification.
 //
-// The banner is a drop of glass that leaves the island and opens. It shows a sign, a few words and
+// It is a drop of glass that leaves the island and opens. It shows a sign, a few words and
 // one large number.
 
 import { Theme } from "theme.slint";
 import { AwakeMark } from "awake.slint";
-import { Icon, Icons, NumberField, PressScope, Switch, TextButton, WordField } from "controls.slint";
-import { NoticeOptions, NoticeSource } from "notice-options.slint";
-import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title as PageTitle } from "rows.slint";
+import { Icon, Icons } from "controls.slint";
+import { NoticeSource } from "notice-options.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
 import { System } from "system.slint";
 
@@ -39,9 +38,13 @@ export global NoticeEvents {
     callback power-changed();
     // The hours without notifications have ended.
     callback quiet-over();
+    // Another application has sent a notification, or taken one back.
+    callback caught();
 }
 
-global Words {
+export global Words {
+    // Long enough to see how many lines there are.
+    out property <string> example: @tr("This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it.");
     public pure function title(notice: NoticeContent) -> string {
         notice.title != "" ? notice.title
             : notice.source == NoticeSource.ai-finished ? @tr("{} is done", Services.name(notice.service))
@@ -54,6 +57,7 @@ global Words {
             : notice.source == NoticeSource.battery-low ? @tr("Battery is low")
             : notice.source == NoticeSource.battery-full && notice.share >= 0 && notice.share < 0.995 ? @tr("Battery is charged")
             : notice.source == NoticeSource.battery-full ? @tr("Battery is full")
+            : notice.source == NoticeSource.keys && notice.share > 0 ? @tr("Notifications and volume")
             : notice.source == NoticeSource.keys ? @tr("Volume and brightness")
             : notice.source == NoticeSource.awake-switched && notice.share > 0 ? @tr("Keep awake is on")
             : notice.source == NoticeSource.awake-switched && notice.minutes > 0 ? @tr("Keep awake is paused")
@@ -77,6 +81,7 @@ global Words {
             : notice.source == NoticeSource.awake-switched && notice.share == 0 && notice.minutes > 0 ? @tr("Battery below {}%", notice.minutes)
             : notice.source == NoticeSource.awake-switched && notice.share > 0 && notice.minutes < 0 ? @tr("Until you turn it off")
             : notice.source == NoticeSource.disk-low ? @tr("{} free", System.size(notice.minutes))
+            : notice.source == NoticeSource.keys && notice.share > 0 ? @tr("In the notch instead of macOS")
             : notice.source == NoticeSource.keys ? @tr("Hide the macOS display")
             : notice.source == NoticeSource.app && notice.title == "" ? @tr("This is how they look") : ""
     }
@@ -89,6 +94,10 @@ global Words {
     public pure function urgent(notice: NoticeContent) -> bool {
         notice.source == NoticeSource.limit-almost-used || notice.source == NoticeSource.battery-low
             || notice.source == NoticeSource.processor-hot || notice.source == NoticeSource.disk-low || notice.source == NoticeSource.memory-low
+    }
+    // Of another application. Its text can be long.
+    public pure function foreign(notice: NoticeContent) -> bool {
+        notice.source == NoticeSource.message || notice.source == NoticeSource.alert
     }
 }
 
@@ -116,7 +125,7 @@ component Charge inherits Rectangle {
     Rectangle { x: parent.width - 2px; width: 2px; height: root.height * 0.45; border-radius: 1px; background: Theme.muted; }
 }
 
-component Sign inherits Rectangle {
+export component Sign inherits Rectangle {
     in property <NoticeContent> notice;
     in property <length> size;
     private property <color> tint: Words.urgent(root.notice) ? Theme.accent : Theme.light;
@@ -156,7 +165,7 @@ component Sign inherits Rectangle {
             : root.source == NoticeSource.disk-low ? Icons.disk
             : root.source == NoticeSource.memory-low ? Icons.stick
             : root.source == NoticeSource.keys ? Icons.speaker
-            : root.source == NoticeSource.app ? Icons.bell
+            : root.source == NoticeSource.app || root.source == NoticeSource.message || root.source == NoticeSource.alert ? Icons.bell
             : root.notice.service == ServiceKind.claude ? Icons.rays
             : root.notice.service == ServiceKind.chat-gpt ? Icons.hexagon : Icons.star;
     }
@@ -252,8 +261,30 @@ component LineContent inherits HorizontalLayout {
     padding-right: 14px;
     spacing: 8px;
     opacity: root.words;
-    Mark { notice: root.notice; hovered: root.hovered; size: 16px; closed => { root.closed(); } }
-    Title { text: Words.title(root.notice); font-size: 13px; horizontal-stretch: 1; }
+    private property <bool> worded: Words.foreign(root.notice) && root.notice.text != "";
+    Mark {
+        notice: root.notice;
+        hovered: root.hovered;
+        size: Words.foreign(root.notice) ? 20px : 16px;
+        closed => { root.closed(); }
+    }
+    title := Title {
+        text: Words.title(root.notice);
+        font-size: 13px;
+        horizontal-stretch: root.worded ? 0 : 1;
+        // The text needs a part of the line as well.
+        min-width: root.worded ? min(self.preferred-width, 150px) : 0px;
+        max-width: root.worded ? 150px : 1000px;
+    }
+    if root.worded: Text {
+        text: root.notice.text;
+        color: Soft.tone;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+        min-width: 0;
+        horizontal-stretch: 1;
+    }
     if Words.value(root.notice) != "": Text {
         text: Words.value(root.notice);
         color: Words.urgent(root.notice) ? Theme.accent : Soft.tone;
@@ -264,9 +295,19 @@ component LineContent inherits HorizontalLayout {
     }
 }
 
+// Nothing but who it is from.
+component BareContent inherits Rectangle {
+    in property <NoticeContent> notice;
+    in property <float> words: 1;
+    opacity: root.words;
+    Sign { notice: root.notice; size: root.notice.picture.width > 0 ? 25px : 18px; }
+}
+
 component FullContent inherits HorizontalLayout {
     in property <NoticeContent> notice;
     in property <bool> hovered;
+    // Lines of text below the title.
+    in property <int> lines: 1;
     // The sign comes first, then the words, then the rest.
     in property <float> words: 1;
     callback acted(int);
@@ -280,13 +321,16 @@ component FullContent inherits HorizontalLayout {
     // Next to a button there is no room for a large value.
     private property <string> small-value: root.choices ? root.value : "";
     private property <bool> two-lines: root.text != "" || root.small-value != "";
-    padding-left: 18px;
+    // An icon has an edge of its own, a sign has none.
+    private property <bool> foreign: Words.foreign(root.notice);
+    private property <length> more: (root.lines - 1) * 7.5px;
+    padding-left: root.foreign ? 14px : 18px;
     padding-right: 19px;
     spacing: 14px;
     Mark {
         notice: root.notice;
         hovered: root.hovered;
-        size: 25px;
+        size: root.foreign ? 30px : 25px;
         scale: 0.6 + 0.4 * root.first;
         opacity: root.first;
         closed => { root.closed(); }
@@ -298,22 +342,24 @@ component FullContent inherits HorizontalLayout {
         opacity: root.second;
         title := Title {
             x: 0;
-            y: (parent.height - (root.two-lines ? 33px : 18px)) / 2 + (1 - root.second) * 6px;
+            y: (parent.height - (root.two-lines ? 33px : 18px)) / 2 - root.more + (1 - root.second) * 6px;
             width: 100%;
             height: 18px;
             text: Words.title(root.notice);
         }
         below := HorizontalLayout {
             x: 0;
-            y: parent.height / 2 + 1px + (1 - root.second) * 6px;
+            y: parent.height / 2 + 1px - root.more + (1 - root.second) * 6px;
             width: 100%;
-            height: 15px;
+            height: root.lines * 15px;
             spacing: 6px;
             if root.text != "": Text {
                 text: root.text;
                 color: Soft.tone;
                 font-size: 12px;
-                vertical-alignment: center;
+                // From its beginning, when there is more than fits.
+                vertical-alignment: root.lines > 1 ? top : center;
+                wrap: root.lines > 1 ? word-wrap : no-wrap;
                 overflow: elide;
                 min-width: 0;
                 horizontal-stretch: root.small-value != "" ? 0 : 1;
@@ -356,7 +402,8 @@ component FullContent inherits HorizontalLayout {
 
 export component Banner inherits Window {
     in property <NoticeContent> notice;
-    in property <bool> minimal;
+    // 0 full, 1 one line, 2 only the sign.
+    in property <int> look;
     // The size at rest. The words are laid out for it once and only uncovered.
     in property <length> full-width;
     in property <length> full-height;
@@ -374,6 +421,9 @@ export component Banner inherits Window {
     in property <duration> length;
     // What the words need.
     out property <length> needed-width: measure.preferred-width;
+    // And how many lines of text there are at the full width.
+    out property <int> needed-lines: root.look != 0 || !Words.foreign(root.notice) || root.notice.text == "" ? 1
+        : max(1, round(whole.preferred-height / single.preferred-height));
     out property <float> clock: root.goal;
     animate clock { duration: root.length; }
     callback tick();
@@ -394,6 +444,7 @@ export component Banner inherits Window {
     private property <bool> dragged;
     private property <bool> hovered: root.touched && area.has-hover;
     private property <bool> glass: Theme.fill-opacity < 1;
+    private property <int> lines: root.look == 0 ? max(1, 1 + round((root.full-height - 50px) / 15px)) : 1;
     changed clock => { root.tick(); }
     changed hovered => { root.hover-changed(root.hovered); }
     public function forget-pointer() {
@@ -410,8 +461,23 @@ export component Banner inherits Window {
     measure := HorizontalLayout {
         visible: false;
         width: 0px;
-        if root.minimal: LineContent { notice: root.notice; }
-        if !root.minimal: FullContent { notice: root.notice; }
+        if root.look == 1: LineContent { notice: root.notice; }
+        if root.look == 0: FullContent { notice: root.notice; }
+    }
+    // Only for its lines. The same margins as in the full one.
+    whole := Text {
+        visible: false;
+        width: max(40px, root.full-width - 77px - (root.notice.buttons.length > 0 ? answers.preferred-width + 14px : 0px));
+        text: root.notice.text;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    single := Text { visible: false; text: "0"; font-size: 12px; }
+    answers := HorizontalLayout {
+        visible: false;
+        width: 0px;
+        spacing: 4px;
+        for choice[index] in root.notice.buttons: Choice { choice: choice; lit: index == root.notice.buttons.length - 1; }
     }
 
     shape := Rectangle {
@@ -469,220 +535,21 @@ export component Banner inherits Window {
                 y: (parent.height - self.height) / 2;
                 width: root.full-width;
                 height: root.full-height;
-                if root.minimal: LineContent {
+                if root.look == 2: BareContent { notice: root.notice; words: root.words; }
+                if root.look == 1: LineContent {
                     notice: root.notice;
                     hovered: root.hovered;
                     words: root.words;
                     closed => { root.closed(); }
                 }
-                if !root.minimal: FullContent {
+                if root.look == 0: FullContent {
                     notice: root.notice;
+                    lines: root.lines;
                     hovered: root.hovered;
                     words: root.words;
                     acted(index) => { root.acted(index); }
                     closed => { root.closed(); }
                 }
-            }
-        }
-    }
-}
-
-// The upper part of a small desktop with a banner in it.
-component SizeTile inherits VerticalLayout {
-    in property <string> label;
-    in property <int> size;
-    private property <bool> selected: NoticeOptions.size == root.size;
-    private property <bool> middle: NoticeOptions.place == 1;
-    spacing: 6px;
-    horizontal-stretch: 1;
-    // Equal widths, whatever the labels say.
-    preferred-width: 90px;
-    min-width: 76px;
-    accessible-role: radio-button;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.selected;
-    accessible-action-default => { NoticeOptions.pick-size(root.size); }
-    Rectangle {
-        height: 66px;
-        border-radius: 13px;
-        border-width: root.selected || scope.has-focus ? 2px : 0px;
-        border-color: root.selected ? Theme.light : Theme.muted;
-        Rectangle {
-            width: parent.width - 8px;
-            height: 58px;
-            border-radius: 9px;
-            clip: true;
-            background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
-            Rectangle { y: 0; height: 5px; background: #0000004d; }
-            Rectangle { y: 0; width: 24px; height: 5px; border-radius: 2.5px; background: #000000; }
-            Rectangle {
-                y: root.middle ? (parent.height - self.height) * 0.5 : 8px;
-                width: root.size == 0 ? 54px : 38px;
-                height: root.size == 0 ? 14px : 9px;
-                border-radius: root.size == 0 ? 5.5px : 4.5px;
-                border-width: 1px;
-                border-color: #ffffff40;
-                background: #0a0b0d80;
-                Rectangle { x: 4px; width: root.size == 0 ? 6px : 3px; height: self.width; border-radius: self.width / 2; background: #f4f5f7; }
-                Rectangle { x: root.size == 0 ? 13px : 10px; y: root.size == 0 ? 4px : (parent.height - 2px) / 2; width: root.size == 0 ? 20px : 22px; height: 2px; border-radius: 1px; background: #f4f5f7; }
-                if root.size == 0: Rectangle { x: 13px; y: 8px; width: 14px; height: 1.5px; background: #ffffff80; }
-                if root.size == 0: Rectangle { x: parent.width - 14px; width: 9px; height: 4px; border-radius: 2px; background: #f4f5f7; }
-            }
-        }
-        scope := PressScope { pressed => { NoticeOptions.pick-size(root.size); } }
-    }
-    Text {
-        text: root.label;
-        color: root.selected ? Theme.text : Theme.muted;
-        font-size: 12px;
-        horizontal-alignment: center;
-        overflow: elide;
-    }
-}
-
-component SourceRow inherits SwitchRow {
-    in property <NoticeSource> source;
-    toggled(on) => { NoticeOptions.set-source(root.source, on); }
-}
-
-// Told at a level of the user.
-component LevelRow inherits Row {
-    in property <NoticeSource> source;
-    in property <bool> checked;
-    in property <int> level;
-    in property <string> unit: "%";
-    in property <int> minimum;
-    in property <int> maximum;
-    callback picked(int);
-    if root.checked: NumberField {
-        label: root.title;
-        value: root.level;
-        minimum: root.minimum;
-        maximum: root.maximum;
-        patient: true;
-        picked(level) => { root.picked(level); }
-    }
-    if root.checked: Text { text: root.unit; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
-    VerticalLayout {
-        alignment: center;
-        Switch { label: root.title; checked: root.checked; toggled(on) => { NoticeOptions.set-source(root.source, on); } }
-    }
-}
-
-export component NoticeSettings inherits Sheet {
-    PageTitle { text: @tr("Notifications"); switchable: true; checked: NoticeOptions.size < 2; toggled(on) => { NoticeOptions.turn(on); } }
-    Section { text: @tr("Tell about"); }
-    Group {
-        LevelRow {
-            first: true;
-            icon: Icons.rays;
-            title: @tr("AI is done");
-            note: self.checked ? @tr("Only if it worked longer than") : "";
-            source: NoticeSource.ai-finished;
-            checked: NoticeOptions.ai-finished;
-            level: NoticeOptions.ai-after;
-            unit: @tr("min");
-            minimum: 0;
-            maximum: 600;
-            picked(minutes) => { NoticeOptions.pick-ai-after(minutes); }
-        }
-        SourceRow { icon: Icons.gauge; title: @tr("AI limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
-        SourceRow { icon: Icons.refresh; title: @tr("AI limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
-        SourceRow { icon: Icons.clock; title: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
-        SourceRow { icon: Icons.cup; title: @tr("Keep awake is over"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
-        if NoticeOptions.battery: LevelRow {
-            icon: Icons.battery;
-            title: @tr("Battery is low");
-            source: NoticeSource.battery-low;
-            checked: NoticeOptions.battery-low;
-            level: NoticeOptions.low;
-            minimum: 5;
-            maximum: 50;
-            picked(percent) => { NoticeOptions.pick-low(percent); }
-        }
-        if NoticeOptions.battery: LevelRow {
-            icon: Icons.bolt;
-            title: @tr("Battery is full");
-            source: NoticeSource.battery-full;
-            checked: NoticeOptions.battery-full;
-            level: NoticeOptions.full;
-            minimum: 60;
-            maximum: 100;
-            picked(percent) => { NoticeOptions.pick-full(percent); }
-        }
-    }
-    HorizontalLayout {
-        Section { text: @tr("Look and sound"); horizontal-stretch: 1; }
-        VerticalLayout {
-            alignment: end;
-            padding-bottom: 4px;
-            TextButton { small: true; label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
-        }
-    }
-    HorizontalLayout {
-        spacing: 10px;
-        SizeTile { label: @tr("Full"); size: 0; }
-        SizeTile { label: @tr("Minimal"); size: 1; }
-    }
-    Rectangle { height: 10px; }
-    Group {
-        Row {
-            first: true;
-            title: @tr("Place");
-            Choices {
-                options: [@tr("Under the island"), @tr("Middle of the screen")];
-                current: NoticeOptions.place;
-                picked(index) => { NoticeOptions.pick-place(index); }
-            }
-        }
-        Row {
-            title: @tr("Animation");
-            Choices {
-                options: [@tr("From the island"), @tr("Drop"), @tr("Fade"), @tr("None")];
-                current: NoticeOptions.animation;
-                picked(index) => { NoticeOptions.pick-animation(index); }
-            }
-        }
-        Row {
-            title: @tr("Stays");
-            Numbers {
-                label: @tr("Stays");
-                options: ["3", "5", "10", @tr("Until pressed")];
-                values: [3, 5, 10, 0];
-                unit: @tr("s");
-                value: NoticeOptions.stay;
-                maximum: 600;
-                picked(seconds) => { NoticeOptions.pick-stay(seconds); }
-            }
-        }
-        SwitchRow { title: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
-    }
-    Section { text: @tr("Do not disturb"); }
-    Group {
-        if NoticeOptions.sees-full-screen: SwitchRow {
-            first: true;
-            title: @tr("In full screen apps");
-            checked: NoticeOptions.quiet-full-screen;
-            toggled(on) => { NoticeOptions.set-quiet-full-screen(on); }
-        }
-        Row {
-            first: !NoticeOptions.sees-full-screen;
-            title: @tr("At certain hours");
-            if NoticeOptions.quiet-hours: WordField {
-                label: @tr("From");
-                value: NoticeOptions.quiet-from;
-                typed(text) => { NoticeOptions.type-quiet-from(text) }
-            }
-            if NoticeOptions.quiet-hours: Text { text: "–"; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
-            if NoticeOptions.quiet-hours: WordField {
-                label: @tr("Until");
-                value: NoticeOptions.quiet-to;
-                typed(text) => { NoticeOptions.type-quiet-to(text) }
-            }
-            VerticalLayout {
-                alignment: center;
-                Switch { label: @tr("At certain hours"); checked: NoticeOptions.quiet-hours; toggled(on) => { NoticeOptions.set-quiet-hours(on); } }
             }
         }
     }

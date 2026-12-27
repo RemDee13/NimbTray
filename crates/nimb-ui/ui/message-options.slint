@@ -1,0 +1,104 @@
+// What the user can choose about the notifications of other applications.
+
+export enum MessagesPart { all, own, app }
+
+export struct AppMessages {
+    name: string,
+    picture: image,
+    // 0 out of the island, 1 only in the list, 2 nowhere.
+    show: int,
+    // 0 name and text, 1 only the name, 2 nothing of both. -1 is the common choice.
+    words: int,
+    // Seconds, or 0 until it is pressed. -1 is the common choice.
+    stay: int,
+    // It has a sound of its own, or none if both are empty: one of the system, or a file.
+    tuned: bool,
+    tune: string,
+    file: string,
+    // Comes also when the others have to wait.
+    urgent: bool,
+}
+
+// In the settings window and in the menu under the icon.
+export global MessageOptions {
+    // Whether the system lets NimbTray show them instead.
+    in property <bool> available;
+    in property <bool> on: true;
+    in property <bool> allowed: true;
+    in property <int> words;
+    in property <int> lines: 2;
+    // 0 of the system, 1 of NimbTray, 2 none.
+    in property <int> sound;
+    in property <[string]> tunes;
+    in property <string> tune;
+    in property <string> file;
+    in property <int> volume: 60;
+    // Hours, or 0 until the user clears the list.
+    in property <int> keep: 24;
+    in property <bool> count: true;
+    // Under the pointer: 0 what goes on and the limits, 1 the notifications.
+    in property <int> hover: 1;
+    in property <bool> limits: true;
+    in property <int> rows: 4;
+    // Everybody who has sent something.
+    in property <[AppMessages]> apps;
+    // A page of its own inside the page.
+    in-out property <MessagesPart> part;
+    in property <AppMessages> app;
+
+    callback set-on(bool);
+    // Also those of NimbTray.
+    callback turn(bool);
+    callback allow();
+    callback pick-words(int);
+    callback pick-lines(int);
+    callback pick-sound(int);
+    callback pick-tune(string);
+    callback choose-tune();
+    // As loud as it will be.
+    callback play(string);
+    callback move-volume(int);
+    callback keep-volume();
+    callback pick-keep(int);
+    callback set-count(bool);
+    callback pick-hover(int);
+    callback set-limits(bool);
+    callback pick-rows(int);
+
+    callback open-app(string);
+    callback pick-app-show(int);
+    callback pick-app-words(int);
+    callback pick-app-stay(int);
+    callback follow-app-tune();
+    callback pick-app-tune(string);
+    callback choose-app-tune();
+    callback set-app-urgent(bool);
+    callback forget-app();
+
+    out property <[string]> word-names: [@tr("Name and text"), @tr("Name only"), @tr("Hide")];
+    // The files of the system have English names.
+    public pure function tune-name(tune: string) -> string {
+        tune == "Basso" ? @tr("sound" => "Basso")
+            : tune == "Blow" ? @tr("sound" => "Blow")
+            : tune == "Bottle" ? @tr("sound" => "Bottle")
+            : tune == "Frog" ? @tr("sound" => "Frog")
+            : tune == "Funk" ? @tr("sound" => "Funk")
+            : tune == "Glass" ? @tr("sound" => "Glass")
+            : tune == "Hero" ? @tr("sound" => "Hero")
+            : tune == "Morse" ? @tr("sound" => "Morse")
+            : tune == "Ping" ? @tr("sound" => "Ping")
+            : tune == "Pop" ? @tr("sound" => "Pop")
+            : tune == "Purr" ? @tr("sound" => "Purr")
+            : tune == "Sosumi" ? @tr("sound" => "Sosumi")
+            : tune == "Submarine" ? @tr("sound" => "Submarine")
+            : tune == "Tink" ? @tr("sound" => "Tink") : tune
+    }
+    public pure function app-tune(app: AppMessages) -> string {
+        !app.tuned ? @tr("Like all") : app.file != "" ? app.file : app.tune != "" ? root.tune-name(app.tune) : @tr("None")
+    }
+    public pure function summary(app: AppMessages) -> string {
+        app.show == 2 ? @tr("Not shown") : app.show == 1 ? @tr("Only in the list")
+            : root.word-names[app.words >= 0 ? app.words : root.words]
+            + (app.tuned && root.sound != 0 ? ", " + root.app-tune(app) : "")
+    }
+}

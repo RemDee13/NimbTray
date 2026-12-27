@@ -111,11 +111,31 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
             "keys",
             NoticeContent { buttons: ModelRc::from([more(0)]), ..content(NoticeSource::Keys) },
         ),
+        (
+            "reads",
+            NoticeContent {
+                buttons: ModelRc::from([more(0)]),
+                share: 1.0,
+                ..content(NoticeSource::Keys)
+            },
+        ),
         ("hot", NoticeContent { text: "203 °F".into(), ..content(NoticeSource::ProcessorHot) }),
         ("disk", NoticeContent { minutes: 999, ..content(NoticeSource::DiskLow) }),
         ("memory", NoticeContent { share: 1.0, ..content(NoticeSource::MemoryLow) }),
         ("preview", content(NoticeSource::App)),
     ]
+}
+
+/// Somebody has written something in another application.
+fn written(text: &str) -> NoticeContent {
+    let mut icon = slint::SharedPixelBuffer::new(64, 64);
+    icon.make_mut_slice().fill(slint::Rgba8Pixel { r: 111, g: 182, b: 255, a: 255 });
+    NoticeContent {
+        title: "Northern Lights".into(),
+        text: text.into(),
+        picture: slint::Image::from_rgba8(icon),
+        ..content(NoticeSource::Message)
+    }
 }
 
 /// More than any banner can show.
@@ -215,8 +235,8 @@ impl Picture {
     }
 }
 
-/// Name, whether it is minimal, and its height.
-const SHAPES: [(&str, bool, f32); 2] = [("full", false, 50.0), ("line", true, 32.0)];
+/// Name, the number of the look, and its height.
+const SHAPES: [(&str, i32, f32); 2] = [("full", 0, 50.0), ("line", 1, 32.0)];
 /// The same limits as in `nimb_core::notice`: anywhere, and on a small display.
 const MOST: f32 = 360.0;
 const SMALL: f32 = 310.0;
@@ -241,8 +261,9 @@ fn matrix(language: &str) {
     slint::select_bundled_translation(language).unwrap();
     let folder = std::env::var_os("NIMB_SNAPSHOT_DIR");
     let mut problems = Vec::new();
-    for (shape, minimal, height) in SHAPES {
-        banner.set_minimal(minimal);
+    for (shape, look, height) in SHAPES {
+        banner.set_look(look);
+        let minimal = look == 1;
         for (name, content) in usual().into_iter().chain([overflowing()]) {
             banner.set_notice(content);
             nimb_ui::settle(banner.window());
@@ -278,6 +299,69 @@ fn matrix(language: &str) {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
+#[test]
+fn a_long_text_gets_more_lines() {
+    let (banner, window) = banner();
+    slint::select_bundled_translation("").unwrap();
+    let folder = std::env::var_os("NIMB_SNAPSHOT_DIR");
+    let long = "We meet at the north entrance at half past six and then go on together. ".repeat(4);
+    let call = |text: &str| NoticeContent {
+        source: NoticeSource::Alert,
+        buttons: ModelRc::from(
+            ["Decline", "Answer"].map(|label| NoticeButton { label: label.into(), minutes: 0 }),
+        ),
+        ..written(text)
+    };
+    let cases = [
+        ("nothing", written(""), 1),
+        ("short", written("See you at six"), 1),
+        ("long", written(&long), 5),
+        ("call", call("Incoming call"), 1),
+        ("long-call", call(&long), 9),
+    ];
+    for (name, content, least) in cases {
+        for language in ["", "ru"] {
+            slint::select_bundled_translation(language).unwrap();
+            banner.set_look(0);
+            banner.set_notice(content.clone());
+            banner.set_full_width(MOST);
+            nimb_ui::settle(banner.window());
+            let needed = banner.get_needed_lines();
+            assert!(needed >= least && (least > 1 || needed == 1), "{name}: {needed} lines");
+        }
+        for lines in 1..=banner.get_needed_lines().min(3) {
+            let height = 50.0 + 15.0 * (lines - 1) as f32;
+            for (kind, theme) in THEMES {
+                banner.global::<Theme>().set_kind(kind);
+                fit(&banner, 2.0, (MOST, height));
+                let picture = Picture::take(&window);
+                let Some(folder) = &folder else { break };
+                let file = format!("message-{name}-{lines}-{theme}.bmp");
+                picture.save(&Path::new(folder).join(file));
+            }
+            // The words keep away from both edges.
+            banner.global::<Theme>().set_kind(ThemeKind::Ink);
+            fit(&banner, 2.0, (MOST, height));
+            let picture = Picture::take(&window);
+            let columns = picture.columns(20.0, height - 20.0);
+            let empty = |column: &Vec<Rgb8Pixel>| column.iter().all(|pixel| *pixel == column[0]);
+            assert!(columns[6..20].iter().all(empty), "{name}: on the left edge");
+            let right = columns.len() - 24..columns.len() - 8;
+            assert!(columns[right].iter().all(empty), "{name}: on the right edge");
+        }
+        for (look, size) in [(1, (MOST, 32.0)), (2, (38.0, 38.0))] {
+            banner.set_look(look);
+            nimb_ui::settle(banner.window());
+            assert_eq!(banner.get_needed_lines(), 1);
+            fit(&banner, 2.0, size);
+            if let Some(folder) = &folder {
+                let file = format!("message-{name}-look{look}.bmp");
+                Picture::take(&window).save(&Path::new(folder).join(file));
+            }
+        }
+    }
+}
+
 /// What happened, in order.
 fn log(banner: &Banner) -> Rc<RefCell<Vec<String>>> {
     let log = Rc::new(RefCell::new(Vec::new()));
@@ -304,7 +388,8 @@ fn log(banner: &Banner) -> Rc<RefCell<Vec<String>>> {
 
 #[test]
 fn the_pointer_does_what_it_should() {
-    for (_, minimal, height) in SHAPES {
+    for (_, look, height) in SHAPES {
+        let minimal = look == 1;
         let (banner, _window) = match WINDOW.take() {
             Some(_) => unreachable!("every banner takes its window"),
             None if TIME.get().is_zero() => banner(),
@@ -315,7 +400,7 @@ fn the_pointer_does_what_it_should() {
                 (banner, WINDOW.take().unwrap())
             }
         };
-        banner.set_minimal(minimal);
+        banner.set_look(look);
         banner.set_notice(NoticeContent {
             buttons: ModelRc::from(
                 [5, 60].map(|minutes| NoticeButton { minutes, ..NoticeButton::default() }),

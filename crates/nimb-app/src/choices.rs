@@ -19,12 +19,12 @@ use nimb_core::{
 use nimb_shell::Permission;
 use nimb_ui::{
     AwakeOptions, BarMenu, CountdownOptions, GaugeKind, HomeLine, HomePart as HomeKind,
-    NoticeOptions, NoticeSource, Options, PanelOptions, Settings, ShortcutKeys, Shortcuts,
-    SlotKind, StyleKind, ThemeKind, Updates, WheelOptions,
+    MessageOptions, NoticeOptions, NoticeSource, Options, PanelOptions, Settings, ShortcutKeys,
+    Shortcuts, SlotKind, StyleKind, ThemeKind, Updates, WheelOptions,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
 
-use crate::{awake, controller::Controller, wheel, wheel_options};
+use crate::{awake, controller::Controller, message_options, wheel, wheel_options};
 
 pub const APPLICATIONS: &str = "/Applications";
 /// The order in the interface.
@@ -36,6 +36,7 @@ pub trait Choices: ComponentHandle + 'static {
     fn awake_options(&self) -> AwakeOptions<'_>;
     fn countdown_options(&self) -> CountdownOptions<'_>;
     fn notice_options(&self) -> NoticeOptions<'_>;
+    fn message_options(&self) -> MessageOptions<'_>;
     fn wheel_options(&self) -> WheelOptions<'_>;
     fn shortcuts(&self) -> Shortcuts<'_>;
     fn updates(&self) -> Updates<'_>;
@@ -54,6 +55,9 @@ macro_rules! with_choices {
                 self.global()
             }
             fn notice_options(&self) -> NoticeOptions<'_> {
+                self.global()
+            }
+            fn message_options(&self) -> MessageOptions<'_> {
                 self.global()
             }
             fn wheel_options(&self) -> WheelOptions<'_> {
@@ -89,6 +93,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     connect_awake(controller, window);
     connect_notices(controller, window);
     connect_updates(controller, window);
+    message_options::connect(controller, window);
     wheel_options::connect(controller, window);
     let weak = Rc::downgrade(controller);
     let awake_options = window.awake_options();
@@ -342,10 +347,11 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
         }
     };
     options.on_pick_size(change(|settings, index| {
-        settings.notices.resize(match index {
-            0 => Size::Full,
+        settings.notices.reshape(match index {
             1 => Size::Minimal,
-            _ => Size::Off,
+            2 => Size::Sign,
+            3 => Size::List,
+            _ => Size::Full,
         });
     }));
     options.on_pick_place(change(|settings, index| {
@@ -386,6 +392,8 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     NoticeSource::BatteryFull => notices.battery_full = on,
                     NoticeSource::Keys
                     | NoticeSource::App
+                    | NoticeSource::Message
+                    | NoticeSource::Alert
                     | NoticeSource::AwakeSwitched
                     | NoticeSource::TimerSwitched
                     | NoticeSource::Microphone
@@ -450,6 +458,7 @@ pub fn show_access(window: &impl Choices) {
     let allowed = nimb_shell::keys_allowed();
     options.set_keys_allowed(allowed);
     window.wheel_options().set_allowed(allowed);
+    message_options::show_access(&window.message_options(), allowed);
 }
 
 /// Shows what changes without a choice of the user.
@@ -536,6 +545,7 @@ pub fn show(controller: &Controller, window: &impl Choices, settings: &Stored) {
     }
     countdown.set_quick_full(settings.timer.quick.is_full());
     show_notices(window, settings);
+    message_options::show(controller, window, settings);
     wheel_options::show(window, settings, controller.signs());
 }
 
@@ -678,10 +688,12 @@ fn switch_on(settings: &mut Stored, part: HomePart) {
 
 fn show_notices(window: &impl Choices, settings: &Stored) {
     let (options, notices) = (window.notice_options(), &settings.notices);
-    options.set_size(match notices.size {
-        Size::Full => 0,
+    options.set_on(notices.size != Size::Off);
+    options.set_size(match notices.shape() {
+        Size::Full | Size::Off => 0,
         Size::Minimal => 1,
-        Size::Off => 2,
+        Size::Sign => 2,
+        Size::List => 3,
     });
     options.set_place((notices.place == Place::Middle).into());
     options.set_animation(match notices.animation {

@@ -1,6 +1,6 @@
 //! Sample data for screenshots and layout checks.
 
-use std::rc::Rc;
+use std::{path::Path, rc::Rc};
 
 use nimb_limits::{
     Service,
@@ -8,12 +8,14 @@ use nimb_limits::{
 };
 use nimb_ui::{
     Awake, Clip, Clips, Controls, Countdown, CountdownPhase, Island, IslandEvent, IslandRow,
-    ItemKind, LimitWindow, Limits, Media, Notes, Panel, Pressure, Readouts, Rest, ServiceBrief,
-    ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System, Usage,
+    ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure, Readouts, Rest,
+    ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System,
+    Usage,
 };
-use slint::{ComponentHandle, Model, ModelRc, SharedString};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 
 use crate::{
+    messages::ICON_SIDE,
     notices::{Button, Notice, Source},
     usage,
 };
@@ -84,6 +86,19 @@ pub fn notice(source: Source) -> Notice {
         Source::TimerSwitched => Notice { share: Some(1.0), minutes: Some(25), ..empty },
         Source::Microphone => Notice { share: Some(0.0), ..empty },
         Source::App => empty,
+        Source::Message => Notice {
+            title: "Anna".into(),
+            text: "The tomatoes are ripe. Shall I bring you some tomorrow?".into(),
+            picture: icon("Messages.app"),
+            ..empty
+        },
+        Source::Alert => {
+            let answer =
+                |label: &str| Button { label: label.into(), minutes: 0, run: Rc::new(|| {}) };
+            let buttons = vec![answer("Decline"), answer("Answer")];
+            let picture = icon("FaceTime.app");
+            Notice { title: "Ben".into(), text: "Is calling".into(), picture, buttons, ..empty }
+        }
     }
 }
 
@@ -211,6 +226,26 @@ fn fill_island(panel: &Panel, rest: &Rest) {
         window,
     });
     island.set_rows(ModelRc::from(&*rows.collect::<Vec<_>>()));
+    island.set_strips(panel.global::<Limits>().get_briefs());
+    let line = |notice: Notice, count, age| MessageLine { notice: notice.content(), count, age };
+    let mail = Notice {
+        title: "Garden club".into(),
+        text: "We meet on Thursday at six this week".into(),
+        picture: icon("Mail.app"),
+        ..Notice::new(Source::Message)
+    };
+    island.set_messages(ModelRc::from([
+        line(notice(Source::Message), 2, 1),
+        line(notice(Source::AiFinished), 0, 6),
+        line(mail, 0, 42),
+    ]));
+}
+
+/// Of an application that comes with macOS. Elsewhere the sign of the source has to do.
+fn icon(name: &str) -> Option<Image> {
+    let path = Path::new("/System/Applications").join(name);
+    let icon = path.exists().then(|| nimb_shell::file_icon(&path, ICON_SIDE)).flatten();
+    icon.map(Image::from_rgba8)
 }
 
 fn fill_usage(panel: &Panel) {

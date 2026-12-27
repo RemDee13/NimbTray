@@ -18,6 +18,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
 pub mod alarm;
+pub mod alerts;
 pub mod audio;
 pub mod awake;
 pub mod battery;

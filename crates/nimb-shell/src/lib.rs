@@ -29,13 +29,14 @@ pub use imp::{
 };
 
 pub use imp::{
-    AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, PointerWatch, aim_at_pointer, bundle_id, open_among,
+    AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, FrontWatch, PointerWatch, aim_at_pointer, bundle_id,
+    front_app, open_among,
 };
 
 pub use imp::{
-    CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KeyRecorder, TYPES,
-    choose_file, choose_pictures, choose_program, move_bubble, place_on, pointer, press_keys,
-    pressed_icon, save_file, set_bubbles, type_text,
+    CATCHES_MESSAGES, CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS,
+    KeyRecorder, TYPES, choose_file, choose_pictures, choose_program, move_bubble, place_on,
+    play_tune, pointer, press_keys, pressed_icon, save_file, set_bubbles, tunes, type_text,
 };
 
 pub use imp::{
@@ -107,6 +108,73 @@ impl LevelKeys {
     pub fn works(&self) -> bool {
         self.0.works()
     }
+}
+
+/// A notification of another application, as the system shows it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Message {
+    pub id: String,
+    /// The name of the application, in the language of the user.
+    pub app: String,
+    /// Where the application is, if it is on this computer.
+    pub program: Option<PathBuf>,
+    pub title: String,
+    pub subtitle: String,
+    pub body: String,
+    /// It waits for the user instead of leaving by itself.
+    pub stays: bool,
+    /// Of one that waits: what the application lets the user answer.
+    pub buttons: Vec<String>,
+    /// The screen was locked, so the system has shown it there.
+    pub locked: bool,
+}
+
+/// Without the texts, because they are private.
+impl std::fmt::Debug for Message {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Message").field("app", &self.app).finish_non_exhaustive()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Caught {
+    /// It is new, or its text has changed.
+    Came(Message),
+    /// The system does not show the one with this id any longer. It may still be in its list.
+    Gone(String),
+}
+
+/// Takes the notifications of other applications off the screen and tells about them, while it
+/// lives. The system keeps its own list of them.
+pub struct MessageWatch(imp::MessageWatch);
+
+impl MessageWatch {
+    /// `on_caught` runs on another thread. `None` without [`Permission::Keys`].
+    pub fn new(on_caught: impl Fn(Caught) + Send + 'static) -> Option<Self> {
+        imp::MessageWatch::new(Box::new(on_caught)).map(Self)
+    }
+
+    /// Does what a press on it would do, also later. If the system has it no longer, the
+    /// application opens.
+    pub fn open(&self, message: &Message) {
+        self.0.open(message);
+    }
+
+    /// Presses one of [`Message::buttons`] while the system still shows it.
+    pub fn act(&self, message: &Message, button: &str) {
+        self.0.act(message, button);
+    }
+
+    /// Ends one that stays.
+    pub fn dismiss(&self, message: &Message) {
+        self.0.dismiss(message);
+    }
+}
+
+/// Call it at the start if there is no [`MessageWatch`]. A sudden end of an earlier one may have
+/// left the notifications of the system beside the displays, and this brings them back.
+pub fn mend_messages() {
+    imp::mend_messages();
 }
 
 /// A display, for windows that belong to a place on it and not to the island.

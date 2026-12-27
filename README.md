@@ -16,7 +16,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-1b1d21" alt="License: GPL-3.0-or-later"></a>
 </p>
 
-**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. It is written in Rust without a web engine. With the panel closed, version 0.1.0 used 25 MB of memory and about 0.05% of one processor core.
+**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to the notifications of all your apps, music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. It is written in Rust without a web engine. With the panel closed, version 0.1.0 used 25 MB of memory and about 0.05% of one processor core.
 
 [See it](#see-it) · [Features](#features) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
 
@@ -29,6 +29,10 @@
   <tr>
     <td width="50%"><img src="assets/readme/home.png" alt="Home page: current track with playback buttons, volume and brightness, keep awake, a running timer and a short view of AI limits"><br><b>Home.</b> Music, volume, brightness, keep awake, the timer and your tightest AI limits.</td>
     <td width="50%"><img src="assets/readme/limits.png" alt="AI page: what is left of the Claude, ChatGPT and Gemini plans, with reset times, and the amount used today at API prices"><br><b>AI limits.</b> What is left of each plan and when it resets.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/messages.png" alt="The latest notifications below the notch: a message from Anna, an answer of Claude and a mail, with what is left of three AI plans in one line above them"><br><b>Notifications.</b> Point at the notch and see the latest ones. A press opens the place they came from.</td>
+    <td width="50%"><img src="assets/readme/banner.png" alt="A message and a call as small drops of dark glass, with the icon of the app, a name and a text. The call has the buttons Decline and Answer"><br><b>Banners.</b> They come out of the notch instead of the corner of the screen.</td>
   </tr>
   <tr>
     <td width="50%"><img src="assets/readme/usage.png" alt="AI page, usage: bars for seven days, the amount of one day at API prices, and the projects being worked on right now"><br><b>AI usage.</b> What Claude Code and Codex have used, and what they work on now.</td>
@@ -63,7 +67,7 @@ The pictures show the real interface with sample data. The background is drawn, 
 | **System** | Battery, processor, memory, disk, network and temperatures, sampled only while the panel is open |
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
 | **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Pauses on a low battery until there is power |
-| **Notifications** | A small drop of glass for AI answers, AI limits, the timer, keep awake and the battery, with quiet hours |
+| **Notifications** | On macOS those of all apps, in the notch instead of the corner: a small drop of glass when one comes, and a list on hover. Looks, length of the text, sound and quiet hours are yours to choose, also for a single app. AI answers, AI limits, the timer, keep awake and the battery come the same way |
 | **Clipboard history** | Text, links, images and files, with search and pins |
 | **File shelf** | Files, links and text at hand. Drag and drop is still being tested |
 | **Notes** | Tabs, autosave, plain files |
@@ -188,6 +192,10 @@ No. ChatGPT values are the Codex limits of your plan. We found no local source f
 ### Does it work on a Mac without a notch?
 
 It is designed to: a small capsule takes the place of the notch. So far it has been tested on one MacBook with a notch.
+
+### Can I see my Mac notifications in the notch?
+
+Yes. NimbTray takes the banners of macOS off the screen and shows them in the notch, whatever app they come from. Notification Center still keeps them all. It needs the Accessibility permission. The texts are kept in memory only, for a day unless you choose otherwise, and never leave your computer. An app whose banners are off in the system settings stays silent here too. It is one switch if you prefer the banners of macOS.
 
 ### Can it keep a MacBook awake with the lid closed?
 

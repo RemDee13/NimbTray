@@ -6,6 +6,7 @@ pub mod icons;
 pub mod layout;
 pub mod link;
 pub mod look;
+pub mod messages;
 pub mod notice;
 pub mod panel;
 pub mod picker;

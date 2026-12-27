@@ -1,10 +1,12 @@
 // What the user can choose about notifications.
 
-export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app, awake-switched, timer-switched, microphone, processor-hot, disk-low, memory-low }
+export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app, awake-switched, timer-switched, microphone, processor-hot, disk-low, memory-low, message, alert }
 
 // In the settings window and in the menu under the icon.
 export global NoticeOptions {
-    // 0 full, 1 minimal, 2 off.
+    // Those of NimbTray itself.
+    in property <bool> on: true;
+    // For all of them: 0 full, 1 minimal, 2 only the sign, 3 only in the list.
     in property <int> size;
     // 0 under the island, 1 in the middle of the screen.
     in property <int> place;

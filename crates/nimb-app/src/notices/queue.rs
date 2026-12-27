@@ -1,7 +1,7 @@
 //! Which notification is on the screen, and which ones wait.
 //!
-//! There is at most one of each source, so the queue is short and the user never has to click
-//! away a pile.
+//! There is at most one of each source, or of each conversation in another application, so the
+//! queue is short and the user never has to click away a pile.
 
 use std::{collections::VecDeque, time::Duration};
 
@@ -11,6 +11,19 @@ use super::{Notice, Rules, Source};
 
 /// How long a banner stays at most while others wait.
 const CROWDED: Duration = Duration::from_secs(3);
+/// Somebody may be calling, and the others can wait for as long as it rings.
+const RINGS: Duration = Duration::from_secs(20);
+/// All of them are in the list of the island anyway.
+const MOST_MESSAGES: usize = 4;
+
+/// Who may still come.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Quiet {
+    No,
+    /// An application is in full screen. Whoever waits for an answer comes even then.
+    FullScreen,
+    Always,
+}
 
 #[derive(Default)]
 pub struct Queue {
@@ -28,21 +41,34 @@ pub enum Added {
 impl Queue {
     /// A newer notice takes the place of the older one from the same source.
     pub fn add(&mut self, notice: Notice) -> Added {
-        if let Some(shown) = self.shown.as_mut().filter(|shown| shown.source == notice.source) {
+        if let Some(shown) = self.shown.as_mut().filter(|shown| shown.is_about(&notice)) {
             *shown = notice;
             return Added::Replaced;
         }
-        match self.waiting.iter_mut().find(|waiting| waiting.source == notice.source) {
+        match self.waiting.iter_mut().find(|waiting| waiting.is_about(&notice)) {
             Some(waiting) => *waiting = notice,
             None => self.waiting.push_back(notice),
         }
+        let is_message = |notice: &Notice| notice.source == Source::Message;
+        if self.waiting.iter().filter(|notice| is_message(notice)).count() > MOST_MESSAGES
+            && let Some(oldest) = self.waiting.iter().position(is_message)
+        {
+            self.waiting.remove(oldest);
+        }
         Added::Waits
+    }
+
+    /// Whether the same one, perhaps with other words, is there already.
+    pub fn has(&self, notice: &Notice) -> bool {
+        self.shown.iter().chain(&self.waiting).any(|known| known.is_about(notice))
     }
 
     /// Takes the place of the one on the screen, which comes back afterwards. Older answers to keys
     /// say what is not true any more.
     pub fn interrupt(&mut self, notice: Notice) -> Added {
-        self.waiting.retain(|waiting| !waiting.source.answers_keys());
+        if notice.source.answers_keys() {
+            self.waiting.retain(|waiting| !waiting.source.answers_keys());
+        }
         let Some(shown) = self.shown.as_mut() else {
             self.waiting.push_front(notice);
             return Added::Waits;
@@ -62,13 +88,31 @@ impl Queue {
         !self.waiting.is_empty()
     }
 
-    /// Whether another one could come now.
-    pub fn has_next(&self, quiet: bool) -> bool {
-        self.waiting.iter().any(|notice| may_come(notice, quiet))
+    /// Whether another one could come now. Those who wait for an answer do not take turns.
+    pub fn has_next(&self, quiet: Quiet) -> bool {
+        self.next(quiet).is_some()
+    }
+
+    fn next(&self, quiet: Quiet) -> Option<usize> {
+        let asks = |notice: &Notice| notice.source == Source::Alert;
+        let stays = self.shown.as_ref().is_some_and(asks);
+        self.waiting.iter().position(|notice| may_come(notice, quiet) && !(stays && asks(notice)))
+    }
+
+    /// The time of this one is up. It comes back after the others if it still waits for an answer.
+    pub fn take_turns(&mut self, quiet: Quiet) -> bool {
+        let next = self.next(quiet).and_then(|index| self.waiting.remove(index));
+        let before = std::mem::replace(&mut self.shown, next);
+        if let Some(before) = before.filter(|before| before.source == Source::Alert)
+            && self.shown.is_some()
+        {
+            self.waiting.push_back(before);
+        }
+        self.shown.is_some()
     }
 
     /// Goes on to the next one. Without one, nothing is shown and the answer is false.
-    pub fn go_on(&mut self, quiet: bool) -> bool {
+    pub fn go_on(&mut self, quiet: Quiet) -> bool {
         let next = self.waiting.iter().position(|notice| may_come(notice, quiet));
         self.shown = next.and_then(|index| self.waiting.remove(index));
         self.shown.is_some()
@@ -88,12 +132,10 @@ impl Queue {
         self.waiting.retain(|notice| notice.lasting || notice.source.needs_attention());
     }
 
-    /// Forgets what the settings do not want any more. One that rings stays until it is silenced.
-    /// Returns whether one of them is on the screen.
-    pub fn keep_only(&mut self, wanted: impl Fn(Source) -> bool) -> bool {
-        let stays = |notice: &Notice| notice.lasting || wanted(notice.source);
-        self.waiting.retain(stays);
-        self.shown.as_ref().is_some_and(|shown| !stays(shown))
+    /// Forgets what is not wanted any more. Returns whether one of them is on the screen.
+    pub fn keep_only(&mut self, wanted: impl Fn(&Notice) -> bool) -> bool {
+        self.waiting.retain(&wanted);
+        self.shown.as_ref().is_some_and(|shown| !wanted(shown))
     }
 
     /// The service in the notice of this source, if there is one.
@@ -102,26 +144,27 @@ impl Queue {
         all.find(|notice| notice.source == source).map(|notice| notice.service)
     }
 
-    /// It is not true any more. Returns whether it was on the screen.
-    pub fn withdraw(&mut self, source: Source) -> bool {
-        self.waiting.retain(|notice| notice.source != source);
-        self.shown.as_ref().is_some_and(|shown| shown.source == source)
-    }
-
     pub fn clear(&mut self) {
         self.shown = None;
         self.waiting.clear();
     }
 }
 
-fn may_come(notice: &Notice, quiet: bool) -> bool {
-    !quiet || notice.source.breaks_quiet()
+pub fn may_come(notice: &Notice, quiet: Quiet) -> bool {
+    notice.urgent
+        || notice.source.breaks_quiet()
+        || match quiet {
+            Quiet::No => true,
+            Quiet::FullScreen => notice.source == Source::Alert,
+            Quiet::Always => false,
+        }
 }
 
 /// `None` means until it is pressed. That never holds up others.
-pub fn stay(seconds: u32, others_wait: bool) -> Option<Duration> {
+pub fn stay(source: Source, seconds: u32, others_wait: bool) -> Option<Duration> {
+    let most = if source == Source::Alert { RINGS } else { CROWDED };
     let chosen = (seconds > 0).then(|| Duration::from_secs(seconds.into()));
-    if others_wait { Some(chosen.map_or(CROWDED, |chosen| chosen.min(CROWDED))) } else { chosen }
+    if others_wait { Some(chosen.map_or(most, |chosen| chosen.min(most))) } else { chosen }
 }
 
 #[cfg(test)]
@@ -152,15 +195,15 @@ mod tests {
     #[test]
     fn they_come_one_after_another() {
         let mut queue = Queue::default();
-        assert!(!queue.go_on(false));
+        assert!(!queue.go_on(Quiet::No));
         for (source, title) in [(Source::AiFinished, "a"), (Source::BatteryLow, "b")] {
             assert_eq!(queue.add(named(source, title)), Added::Waits);
         }
-        assert!(queue.has_next(false) && queue.go_on(false));
+        assert!(queue.has_next(Quiet::No) && queue.go_on(Quiet::No));
         assert_eq!(shown(&queue), "a");
-        assert!(queue.go_on(false));
+        assert!(queue.go_on(Quiet::No));
         assert_eq!(shown(&queue), "b");
-        assert!(!queue.go_on(false));
+        assert!(!queue.go_on(Quiet::No));
         assert!(queue.shown().is_none());
     }
 
@@ -168,15 +211,15 @@ mod tests {
     fn a_newer_one_replaces_the_older_one_of_its_source() {
         let mut queue = Queue::default();
         queue.add(named(Source::AiFinished, "first"));
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
         assert_eq!(queue.add(named(Source::AiFinished, "second")), Added::Replaced);
         assert_eq!(shown(&queue), "second");
         queue.add(named(Source::BatteryLow, "20%"));
         queue.add(named(Source::Timer, "tea"));
         assert_eq!(queue.add(named(Source::BatteryLow, "10%")), Added::Waits);
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
         assert_eq!(shown(&queue), "10%", "it keeps its place");
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
         assert_eq!(shown(&queue), "tea");
         assert!(!queue.is_waiting());
     }
@@ -186,29 +229,29 @@ mod tests {
         let mut queue = Queue::default();
         queue.add(named(Source::BatteryLow, "20%"));
         assert_eq!(queue.interrupt(named(Source::TimerSwitched, "goes")), Added::Waits);
-        queue.go_on(true);
+        queue.go_on(Quiet::Always);
         assert_eq!(shown(&queue), "goes");
         assert_eq!(queue.interrupt(named(Source::Microphone, "off")), Added::Replaced);
         assert_eq!(shown(&queue), "off");
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
         assert_eq!(shown(&queue), "20%", "the answer before it is not true any more");
         assert_eq!(queue.interrupt(named(Source::Microphone, "on")), Added::Replaced);
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
         assert_eq!(shown(&queue), "20%");
-        assert!(!queue.go_on(false));
+        assert!(!queue.go_on(Quiet::No));
     }
 
     #[test]
     fn quiet_holds_everything_but_the_timer() {
         let mut queue = Queue::default();
         queue.add(named(Source::AiFinished, "a"));
-        assert!(!queue.has_next(true) && !queue.go_on(true));
+        assert!(!queue.has_next(Quiet::Always) && !queue.go_on(Quiet::Always));
         assert!(queue.is_waiting());
         queue.add(named(Source::Timer, "tea"));
-        assert!(queue.go_on(true));
+        assert!(queue.go_on(Quiet::Always));
         assert_eq!(shown(&queue), "tea");
-        assert!(!queue.has_next(true), "the other one does not hurry the timer");
-        assert!(queue.go_on(false));
+        assert!(!queue.has_next(Quiet::Always), "the other one does not hurry the timer");
+        assert!(queue.go_on(Quiet::No));
         assert_eq!(shown(&queue), "a");
     }
 
@@ -218,10 +261,10 @@ mod tests {
         for source in ALL {
             queue.add(Notice::new(source));
         }
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
         queue.send_away();
         let mut left = Vec::new();
-        while queue.go_on(false) {
+        while queue.go_on(Quiet::No) {
             left.push(queue.shown().unwrap().source);
         }
         assert_eq!(left, [Source::LimitAlmostUsed, Source::BatteryLow]);
@@ -232,22 +275,22 @@ mod tests {
         let mut queue = Queue::default();
         let ringing = || Notice { lasting: true, ..Notice::new(Source::Timer) };
         queue.add(Notice::new(Source::AiFinished));
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
         queue.add(ringing());
         queue.send_away();
-        assert!(queue.go_on(false));
+        assert!(queue.go_on(Quiet::No));
         assert_eq!(queue.shown().unwrap().source, Source::Timer);
         // An example comes in between.
         queue.add(Notice::new(Source::BatteryLow));
         queue.force(Notice::new(Source::App));
         assert_eq!(queue.shown().unwrap().source, Source::App);
-        assert!(queue.go_on(false));
+        assert!(queue.go_on(Quiet::No));
         assert_eq!(queue.shown().unwrap().source, Source::Timer);
-        assert!(!queue.keep_only(|_| false));
+        assert!(!queue.keep_only(|notice| notice.lasting));
         assert!(!queue.is_waiting(), "the battery is switched off");
         // Its own cross ends it.
         queue.send_away();
-        assert!(!queue.go_on(false));
+        assert!(!queue.go_on(Quiet::No));
     }
 
     #[test]
@@ -256,31 +299,77 @@ mod tests {
         for source in [Source::AiFinished, Source::BatteryLow, Source::LimitReset] {
             queue.add(Notice::new(source));
         }
-        queue.go_on(false);
-        assert!(!queue.keep_only(|source| source != Source::BatteryLow));
-        assert!(queue.keep_only(|source| source != Source::AiFinished), "the banner has to go");
-        queue.go_on(false);
+        queue.go_on(Quiet::No);
+        assert!(!queue.keep_only(|notice| notice.source != Source::BatteryLow));
+        assert!(
+            queue.keep_only(|notice| notice.source != Source::AiFinished),
+            "the banner has to go"
+        );
+        queue.go_on(Quiet::No);
         assert_eq!(queue.shown().unwrap().source, Source::LimitReset);
         assert!(!queue.is_waiting());
     }
 
+    fn written(key: &str, title: &str) -> Notice {
+        Notice { key: key.into(), ..named(Source::Message, title) }
+    }
+
     #[test]
-    fn what_is_not_true_any_more_does_not_come() {
+    fn every_conversation_has_a_place_of_its_own() {
         let mut queue = Queue::default();
-        queue.add(Notice::new(Source::BatteryLow));
-        assert!(!queue.withdraw(Source::BatteryLow));
+        queue.add(written("Anna", "a1"));
+        queue.go_on(Quiet::No);
+        queue.add(written("Ben", "b1"));
+        assert_eq!(queue.add(written("Anna", "a2")), Added::Replaced);
+        assert_eq!(shown(&queue), "a2");
+        for key in ["c", "d", "e", "f"] {
+            queue.add(written(key, key));
+        }
+        let mut left = Vec::new();
+        while queue.go_on(Quiet::No) {
+            left.push(shown(&queue).to_owned());
+        }
+        assert_eq!(left, ["c", "d", "e", "f"], "the oldest is only in the list");
+    }
+
+    #[test]
+    fn a_call_waits_for_its_answer_and_lets_others_through() {
+        let mut queue = Queue::default();
+        let call = |key: &str| Notice { key: key.into(), ..named(Source::Alert, key) };
+        queue.add(named(Source::AiFinished, "done"));
+        queue.go_on(Quiet::No);
+        assert_eq!(queue.interrupt(call("one")), Added::Replaced);
+        assert_eq!(queue.interrupt(call("two")), Added::Replaced);
+        assert_eq!(shown(&queue), "two");
+        assert!(queue.has_next(Quiet::No) && queue.take_turns(Quiet::No));
+        assert_eq!(shown(&queue), "done");
+        assert!(queue.take_turns(Quiet::No));
+        assert_eq!(shown(&queue), "one");
+        assert!(!queue.has_next(Quiet::No), "two calls do not take turns for ever");
+        assert!(queue.go_on(Quiet::No), "the first one is answered");
+        assert_eq!(shown(&queue), "two");
+        assert!(!queue.go_on(Quiet::No));
+
+        queue.add(call("three"));
+        queue.add(written("Anna", "a"));
+        assert!(!queue.has_next(Quiet::Always));
+        assert!(queue.go_on(Quiet::FullScreen));
+        assert_eq!(shown(&queue), "three");
+        assert!(!queue.has_next(Quiet::FullScreen));
+        queue.add(Notice { urgent: true, ..written("Ben", "b") });
+        assert!(queue.has_next(Quiet::Always));
+        queue.send_away();
         assert!(!queue.is_waiting());
-        queue.add(Notice::new(Source::BatteryLow));
-        queue.go_on(false);
-        assert!(queue.withdraw(Source::BatteryLow), "the banner has to go");
-        assert!(!queue.withdraw(Source::Timer));
     }
 
     #[test]
     fn nobody_waits_long_for_a_banner_that_stays() {
-        assert_eq!(stay(5, false), Some(Duration::from_secs(5)));
-        assert_eq!(stay(10, true), Some(CROWDED));
-        assert_eq!(stay(0, false), None);
-        assert_eq!(stay(0, true), Some(CROWDED));
+        let of = |seconds, crowded| stay(Source::Message, seconds, crowded);
+        assert_eq!(of(5, false), Some(Duration::from_secs(5)));
+        assert_eq!(of(10, true), Some(CROWDED));
+        assert_eq!(of(0, false), None);
+        assert_eq!(of(0, true), Some(CROWDED));
+        assert_eq!(stay(Source::Alert, 0, false), None);
+        assert_eq!(stay(Source::Alert, 0, true), Some(RINGS));
     }
 }

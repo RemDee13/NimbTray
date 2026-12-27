@@ -4,6 +4,7 @@ import { Theme } from "theme.slint";
 import { Icon, Icons, PressScope } from "controls.slint";
 import { Slot, SlotKind, SlotView } from "island.slint";
 import { Options } from "options.slint";
+import { MessageOptions } from "message-options.slint";
 import { Choices, Row, SwitchRow } from "rows.slint";
 
 component SlotChoice inherits Rectangle {
@@ -146,6 +147,73 @@ export component IslandPreview inherits Rectangle {
         if !root.narrow && Options.island-work > 0: SampleIsland { active: true; left: root.task; right: root.task; }
         if !root.narrow && Options.island-work == 0 && Options.island-music: SampleIsland { active: true; left: root.music; right: root.music; }
         SampleIsland { left: root.sample(Options.island-left); right: root.sample(Options.island-right); }
+    }
+}
+
+// What hangs below the island under the pointer: 0 what goes on, 1 the notifications.
+export component HoverTile inherits VerticalLayout {
+    in property <string> label;
+    in property <int> index;
+    private property <bool> selected: MessageOptions.hover == root.index;
+    private property <[length]> widths: [46px, 34px, 52px, 40px];
+    spacing: 6px;
+    horizontal-stretch: 1;
+    // Equal widths, whatever the labels say.
+    preferred-width: 180px;
+    min-width: 120px;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { MessageOptions.pick-hover(root.index); }
+    Rectangle {
+        height: 84px;
+        border-radius: 13px;
+        border-width: root.selected || scope.has-focus ? 2px : 0px;
+        border-color: root.selected ? Theme.light : Theme.muted;
+        Rectangle {
+            width: parent.width - 8px;
+            height: 76px;
+            border-radius: 9px;
+            clip: true;
+            background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
+            Rectangle { y: 0; height: 7px; background: #0000004d; }
+            Rectangle {
+                y: -8px;
+                width: 132px;
+                height: 74px;
+                border-radius: 10px;
+                background: #000000;
+                if root.index == 0: Rectangle {
+                    for row in 4: Rectangle {
+                        y: 21px + row * 11px;
+                        height: 4px;
+                        Rectangle { x: 12px; width: 18px; border-radius: 1px; background: #ffffff80; }
+                        Rectangle { x: 38px; width: 58px; border-radius: 1px; background: #ffffff33; Rectangle { x: 0; width: root.widths[row]; border-radius: 1px; background: #f4f5f7; } }
+                        Rectangle { x: 104px; width: 15px; border-radius: 1px; background: #f4f5f7; }
+                    }
+                }
+                if root.index == 1: Rectangle {
+                    if MessageOptions.limits: Rectangle { x: 12px; y: 17px; width: 48px; height: 2px; background: #ffffff33; Rectangle { x: 0; width: 34px; background: #f4f5f7; } }
+                    if MessageOptions.limits: Rectangle { x: 72px; y: 17px; width: 48px; height: 2px; background: #ffffff33; Rectangle { x: 0; width: 12px; background: #f4f5f7; } }
+                    for row in 3: Rectangle {
+                        y: 24px + row * 14px;
+                        height: 10px;
+                        Rectangle { x: 12px; width: 10px; border-radius: 3px; background: row == 0 ? #6fb6ff : row == 1 ? #7ddc8c : #ff9447; }
+                        Rectangle { x: 27px; y: 1px; width: root.widths[row] * 0.8; height: 3px; border-radius: 1px; background: #f4f5f7; }
+                        Rectangle { x: 27px; y: 6px; width: root.widths[row] * 1.5; height: 2.5px; border-radius: 1px; background: #ffffff66; }
+                    }
+                }
+            }
+        }
+        scope := PressScope { pressed => { MessageOptions.pick-hover(root.index); } }
+    }
+    Text {
+        text: root.label;
+        color: root.selected ? Theme.text : Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        overflow: elide;
     }
 }
 

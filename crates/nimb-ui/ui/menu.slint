@@ -9,6 +9,7 @@ import { Countdown, CountdownMode, CountdownPhase } from "countdown.slint";
 import { SlotKind } from "island.slint";
 import { LimitsProblem } from "limits.slint";
 import { AwakeMenu, CapsuleMenu, ClipboardMenu, LimitsMenu, NoticesMenu, SoundMenu, TimerMenu, WheelMenu } from "menu-pages.slint";
+import { MessageOptions } from "message-options.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { Options, SettingsPage, StyleKind } from "options.slint";
 import { Clips } from "pages.slint";
@@ -242,9 +243,11 @@ component Home inherits VerticalLayout {
     MenuRow {
         icon: Icons.bell;
         title: @tr("Notifications");
-        state: NoticeOptions.size == 2 ? root.off : NoticeOptions.size == 1 ? @tr("Shown in one line") : @tr("Shown");
+        private property <bool> on: NoticeOptions.on || (MessageOptions.available && MessageOptions.on);
+        state: !self.on ? root.off : NoticeOptions.size == 1 ? @tr("Shown in one line")
+            : NoticeOptions.size == 3 ? @tr("Only in the list") : @tr("Shown");
         opened => { root.opened(SettingsPage.notices); }
-        Switch { label: @tr("Notifications"); checked: NoticeOptions.size < 2; toggled(on) => { NoticeOptions.turn(on); } }
+        Switch { label: @tr("Notifications"); checked: parent.on; toggled(on) => { MessageOptions.turn(on); } }
     }
     MenuRow {
         private property <bool> idle: Countdown.phase == CountdownPhase.idle;

@@ -302,6 +302,8 @@ pub struct Countdown {
     ringing: Timer,
     changed: RefCell<Vec<Listener<State>>>,
     ended: RefCell<Option<Listener<Part>>>,
+    /// Rings in the place of the system. False if the system has to do it.
+    bell: RefCell<Option<Box<dyn Fn() -> bool>>>,
 }
 
 impl Countdown {
@@ -321,6 +323,7 @@ impl Countdown {
             ringing: Timer::default(),
             changed: RefCell::default(),
             ended: RefCell::default(),
+            bell: RefCell::default(),
         });
         let page = panel.global::<Page>();
         page.set_longest(LONGEST.try_into().unwrap_or(i32::MAX));
@@ -469,6 +472,11 @@ impl Countdown {
         self.changed.borrow_mut().push(Rc::new(listener));
     }
 
+    /// The sounds of the system may be off, and then `bell` rings and returns true.
+    pub fn set_bell(&self, bell: impl Fn() -> bool + 'static) {
+        self.bell.replace(Some(Box::new(bell)));
+    }
+
     /// Calls back when the time of a part is up, also when a pomodoro goes on with the next one.
     /// There is one listener.
     pub fn on_end(&self, listener: impl Fn(Part) + 'static) {
@@ -562,7 +570,9 @@ impl Countdown {
     /// Once if something else follows, the row is in sight or the notification does not wait for
     /// anybody either. Otherwise until somebody looks.
     fn ring(self: &Rc<Self>) {
-        let rang = self.choices().sound && report("play a sound", sound::play()).is_some();
+        let bell = || self.bell.borrow().as_ref().is_some_and(|bell| bell());
+        let rang =
+            self.choices().sound && (bell() || report("play a sound", sound::play()).is_some());
         let again = self.choices().holds && self.state().rings_again(SystemTime::now());
         if !rang || self.shown.get() || !again {
             return;

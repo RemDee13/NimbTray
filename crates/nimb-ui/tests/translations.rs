@@ -22,11 +22,13 @@ fn all_texts_are_translated() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut used = BTreeSet::new();
     for file in fs::read_dir(root.join("ui")).unwrap() {
-        let source = fs::read_to_string(file.unwrap().path()).unwrap();
-        // The same text can have another translation where there is little room, or in a row that
-        // says how something is.
-        let source = source.replace("@tr(\"short\" => \"", "@tr(\"");
-        used.extend(quoted(&source.replace("@tr(\"state\" => \"", "@tr(\""), "@tr(\""));
+        let mut source = fs::read_to_string(file.unwrap().path()).unwrap();
+        // The same text can have another translation where there is little room, in a row that
+        // says how something is, or as the name of a sound.
+        for context in ["short", "state", "sound"] {
+            source = source.replace(&format!("@tr(\"{context}\" => \""), "@tr(\"");
+        }
+        used.extend(quoted(&source, "@tr(\""));
     }
     assert!(used.len() > 40, "the texts were not found: {used:?}");
     for language in ["ru", "xx"] {

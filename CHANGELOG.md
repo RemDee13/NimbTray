@@ -2,13 +2,15 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines.
 
-## Unreleased
+## 0.1.2
 
-- Radial menu: drag the buttons where you want them, and give each one its own name and icon
-- Radial menu: folders, and one for music with pause, the next track and the volume
-- A window for emoji that opens at once, with a search, the ones you used last and skin tones
-- GIFs from Giphy and pictures from Pexels in the same window, with a free key of your own
-- Your own stickers in sets, by dragging pictures into the window
+- On a Mac the notifications of all applications come out of the island, with their icons, and the list of macOS still keeps them
+- Point at the island, and the latest ones hang below it, with the AI limits in one thin line above them. A press opens the place they came from
+- The island shows whose notification you have not seen yet, and how many there are
+- Choose how much of the text is seen, how many lines, and how long they are kept, for all applications and for each one
+- The sound is that of macOS, one of NimbTray, a file of your own or none, also for a single application
+- Below the island there can be what goes on, as before. It is one choice in the settings
+- Two more looks of a notification: only the sign, or only in the list
 
 ## 0.1.1
 

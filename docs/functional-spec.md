@@ -128,14 +128,17 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
   1. The charger, for 4 s after it was plugged in: the charge.
   2. A countdown with the time left.
   3. A question that Claude Code, Codex or Antigravity works on. The value is the time since it was asked or the tokens written so far, whichever the user picks. Of several questions the oldest is shown.
-  4. Music that plays: the cover and moving bars.
-  5. Keep awake. As the last one it has only its cup, higher up also the time that is left.
+  4. Notifications that nobody has seen yet: the icon of the application with the newest one, and how many there are.
+  5. Music that plays: the cover and moving bars.
+  6. Keep awake. As the last one it has only its cup, higher up also the time that is left.
 - **Volume and brightness** take the place of everything below them for 1.6 s when somebody changes them with the keyboard or in the system: a sign and the number on the left, and on the right the level, drawn in the way that is chosen for the AI limits. The island grows for it and shrinks again. The light sensor alone does not cause this. The settings can switch it off.
-- **Instead of the display of the system:** on macOS NimbTray can take the keys for the volume and the brightness, so that only the island shows the level. This needs the Accessibility permission and has a switch, which is on. Without the permission, a silent notification with the button "Allow" asks for it 2 s after the start, and once more after the first change of a level. Once it is answered or closed by hand, it does not come back. The permission works within a second, without a restart. Steps are the same sixteen, and Option and Shift together make them four times smaller. In full screen, where the island is not visible, and for an output without a volume of its own, the keys stay with the system.
+- **Instead of the display of the system:** on macOS NimbTray can take the keys for the volume and the brightness, so that only the island shows the level. This needs the Accessibility permission and has a switch, which is on. Without the permission, a silent notification with the button "Allow" asks for it 2 s after the start, and once more after the first change of a level. It also names the notifications of other applications while they wait for the same permission. Once it is answered or closed by hand, it does not come back. The permission works within a second, without a restart. Steps are the same sixteen, and Option and Shift together make them four times smaller. In full screen, where the island is not visible, and for an output without a volume of its own, the keys stay with the system.
 - When two things go on, the sign of the second stands beside the first. More signs would not fit.
 - **Otherwise** each side shows what the user has picked for it: nothing, the time, the battery, the network speed, the processor load or the memory.
 - The island is as wide as the widest value of its kind, so it stays still while the digits change. Both sides are equally wide, so the camera stays in the middle.
-- With the click trigger, the pointer on the island for 0.3 s lets the details hang below: every question with its project, tokens and time, the music, and the AI limits with the time until the reset. A press on a question opens the AI page, a press on a load or the network opens the system page.
+- With the click trigger, the pointer on the island for 0.3 s lets something hang below it. The user chooses what:
+  - **The notifications,** which is the choice at first on macOS, see [the list](#the-list-below-the-island).
+  - **What goes on:** every question with its project, tokens and time, the music, and the AI limits with the time until the reset. A press on a question opens the AI page, a press on a load or the network opens the system page. This is also there while the permission for the list is missing.
 - The "Hidden" and "Wide" styles have no values.
 - **Place.** A camera holds the island: on such a display it is always behind it. Everywhere else it is a capsule in the middle of the upper edge, and the settings also offer left, right and a free place.
 - A press of two seconds takes the capsule off its place, wherever it is. It gives way slowly, jumps back with a light rim and follows the pointer until it is let go. The upper edge and the middle attract it. A shorter press opens the panel as usual.
@@ -206,11 +209,16 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ### Capsule
 
 - What is on the left and on the right at rest, and **hide while nothing goes on.** The pointer at the upper edge brings it back. A display with a camera has nothing to hide.
-- **What goes on, the most important first:** six lines that are dragged or moved with the arrow keys, each with a switch, and time or tokens for the AI tasks.
+- **With the pointer on it:** the notifications or what goes on, each with a small picture. For the list, whether the AI limits are above it and how many rows are visible.
+- **What goes on, the most important first:** seven lines that are dragged or moved with the arrow keys, each with a switch, and time or tokens for the AI tasks.
 - The place, and **hide in full screen apps,** which is on at first.
 
 ### Notifications
 
+- **Of all applications,** macOS only: the switch, the permission if it is missing, how much of the text is seen, how many lines, how long the list keeps them, and whether the island counts the new ones.
+- **Look:** full, one line, only the sign, or only in the list. Place, animation and how long they stay, as before.
+- **Sound:** of macOS, one of NimbTray or none. For the second one the sounds of the system, each played when it is pressed, a file of the user's own and the volume.
+- **NimbTray** has a page of its own with what it tells about, and every application that has sent something has one too, see [notifications](#of-all-applications-012-macos). An application can be removed from the list. It comes back with its next notification.
 - What to tell about. **AI is done** has the shortest time that is worth telling, 1 minute at first. **Battery is low** has its level from 5 to 50%, 20% at first, and is told once more at 10%. **Battery is full** has its level from 60 to 100%, 80% at first.
 - **Do not disturb:** in full screen apps, on at first, and at certain hours, off at first, from 23:00 to 8:00. What comes then waits for the end. The timer still rings, because the user has set it.
 
@@ -361,11 +369,11 @@ Not planned: several timers at once, laps, tenths of a second.
 NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 
 - A small drop of system glass, 310 to 360 points wide and 50 high. It shows a sign, a title, one line of text, and a large number or up to two buttons. The width follows the words, is at most 22% of a wide display, and longer words are cut. The opaque themes and systems without glass have an opaque banner.
-- **Size:** full, minimal (one line, 32 points high) or off.
+- **Size:** full, one line (32 points high), only the sign, or no banner at all and only the list below the island. A notice with buttons and one that waits for an answer are always full.
 - **Place:** under the island, or in the middle of the screen a little above the exact centre.
 - **Animation:** from the island (a drop leaves the island, holds on to it for a moment, lets go and opens, and in the end it flows back), drop, fade or none. With the reduced-motion setting of the system, movements become a fade.
 - **Stays:** 3, 5 or 10 seconds, a typed number up to 600, or until pressed. 5 by default.
-- **Sound:** the alert sound of the system, at the volume of its alerts. On by default.
+- **Sound:** the alert sound of the system, at the volume of its alerts, or the one that is chosen for all notifications. On by default.
 - **Sources,** each with a switch: AI is done, AI limit almost used, AI limit full again, timer, keep awake, battery is low (20% and 10%, once each until there is power), battery is full (off by default).
 - **AI is done** comes for an answer that took a minute or longer, with the project and the time.
 - **AI limit almost used** comes once when less than 20% or what the user has chosen is left, with the time until the reset, unless the panel is open. **Full again** comes only for a limit that was announced before.
@@ -384,6 +392,38 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 - It never takes the keyboard, and it covers only its own area as soon as it stands still.
 
 **Quiet:** while an application is in full screen, the display is mirrored, asleep or locked, notices wait and come afterwards. The timer comes through, because the user has set it. Known gaps: macOS tells about a Focus only with a permission, and has no public way to say that the screen is shared. On Windows full screen and presentations are respected, and Do not disturb is not read yet. Quiet was not tried with a real application in full screen.
+
+### Of all applications (0.1.2, macOS)
+
+What other applications tell comes out of the island as well, instead of the banner of the system in the corner. The list of macOS keeps all of it. This needs the Accessibility permission and has a switch, which is on.
+
+- The banner shows the icon of the application, the title and one to four lines of the text, two at first. The user can also choose to see only who has written, or only the application.
+- A press opens what the system would open: the conversation, the letter, the event. The cross only closes it.
+- A notification that waits for an answer, such as a call, has the buttons of the application and stays until it is answered or taken back.
+- One conversation has one banner at a time, and its newest words replace the older ones. At most four wait. The others are only in the list.
+- **Quiet:** in the quiet hours and over an application in full screen an ordinary notification goes into the list without a banner and without a sound, and no banner follows later. A call still comes over full screen, but not in the quiet hours. An application that is marked as urgent always comes.
+- **Sound:** that of the system, one of NimbTray, or none. With the last two, NimbTray turns the volume of the alerts of macOS off, because there is no other way to silence a notification. The other alert sounds of the system are silent then too, but the timer still rings: with the chosen sound, or as before if there is none. The volume comes back when the choice changes and when NimbTray ends, also after a crash.
+- **For every application** that has sent something: with a banner, only in the list or not at all, how much of the text, how long it stays, a sound of its own, urgent.
+
+What macOS does not let anybody change:
+
+- When one application sends several within about half a second, macOS shows only the first and the last, so only these two arrive here. The list of macOS has all.
+- An application whose banners are switched off in the system settings, or a Focus, sends nothing.
+- An application that plays its sound itself is heard anyway.
+- What comes while the user has the whole list of macOS open stays there.
+
+### The list below the island
+
+The pointer rests on the island, and the notifications of the last hours hang below it, 420 points wide.
+
+- At the top the AI limits in one line: the name, a thin bar and the number for every service. They can be switched off.
+- One row for every conversation: icon, title, text, how many are new, how old. The newest one is on top. With hidden texts there is one row for each application.
+- A press opens it and takes it from the list. The cross only takes it from the list. "Clear" empties it.
+- What NimbTray itself has told is in the list too. A press opens the page about it.
+- Four rows are visible at first, 1 to 12 can be chosen. The rest scrolls.
+- They leave after 24 hours, or after a time of the user's own, or only when the list is cleared. At most 50 conversations are kept, in memory only, so a restart begins with an empty list.
+- A notification is new until the pointer was on the island, the panel was open, or the user has gone to that application.
+- With the hover trigger and in the styles "Hidden" and "Wide" there is no list, because the panel itself is in its place. The banners come there too.
 
 ## Clipboard, shelf, notes (0.3)
 

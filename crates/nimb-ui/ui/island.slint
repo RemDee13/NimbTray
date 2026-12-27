@@ -4,13 +4,14 @@
 
 import { Theme } from "theme.slint";
 import { AwakeMark } from "awake.slint";
-import { Clock, Icon, Icons } from "controls.slint";
+import { Clock, Icon, Icons, TextButton, Thumb } from "controls.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
-import { Limits, LimitWindow } from "limits.slint";
+import { Limits, LimitWindow, ServiceBrief } from "limits.slint";
+import { NoticeContent, Sign as NoticeSign, Words } from "notice.slint";
 import { System } from "system.slint";
 import { Usage } from "usage.slint";
 
-export enum SlotKind { nothing, task, music, timer, time, battery, network, processor, memory, charger, awake }
+export enum SlotKind { nothing, task, music, timer, time, battery, network, processor, memory, charger, awake, message }
 
 // A level that somebody is changing now.
 export enum LevelKind { none, volume, brightness }
@@ -22,8 +23,8 @@ export struct Slot {
     service: ServiceKind,
     // A running clock, or minutes of the day. Below 0 there is none.
     seconds: int,
-    // Tokens, bytes per second, minutes to stay awake, or a share from 0 to 1. Below 0 it is unknown
-    // or has no end.
+    // Tokens, bytes per second, minutes to stay awake, new notifications, or a share from 0 to 1.
+    // Below 0 it is unknown or has no end.
     amount: float,
     // The battery is charging, or more is sent than received.
     on: bool,
@@ -44,6 +45,15 @@ export struct IslandRow {
     window: LimitWindow,
 }
 
+// In the list of the notifications, the newest one of a conversation.
+export struct MessageLine {
+    notice: NoticeContent,
+    // So many are new in it.
+    count: int,
+    // Minutes since it came.
+    age: int,
+}
+
 export global Island {
     // What is going on. The signs are on the left, and the first one has its value on the right.
     in property <[Slot]> signs;
@@ -54,6 +64,19 @@ export global Island {
     in property <[IslandRow]> rows;
     in property <image> artwork;
     in property <bool> playing;
+    // The application with the newest notification.
+    in property <image> sender;
+    // The details are the notifications, not what goes on.
+    in property <bool> listing;
+    // The limit of every service that is nearest to its end, above the list.
+    in property <[ServiceBrief]> strips;
+    in property <[MessageLine]> messages;
+    // Lines of a text, and rows that can be seen without scrolling.
+    in property <int> message-lines: 2;
+    in property <int> message-rows: 4;
+    callback open-message(int);
+    callback remove-message(int);
+    callback clear-messages();
     // Takes the place of everything else for a moment.
     in property <LevelKind> level;
     in property <float> volume;
@@ -90,14 +113,21 @@ component Sign inherits Rectangle {
     in property <Slot> slot;
     private property <bool> small: root.slot.kind == SlotKind.battery || root.slot.kind == SlotKind.network
         || root.slot.kind == SlotKind.processor || root.slot.kind == SlotKind.memory;
-    width: root.slot.kind == SlotKind.music ? 20px : root.small ? 13px : 15px;
+    private property <bool> pictured: root.slot.kind == SlotKind.music ? Island.artwork.width > 0
+        : root.slot.kind == SlotKind.message && Island.sender.width > 0;
+    width: root.slot.kind == SlotKind.music || root.pictured ? 20px : root.small ? 13px : 15px;
     height: self.width;
-    if root.slot.kind == SlotKind.music && Island.artwork.width > 0: Rectangle {
+    if root.pictured: Rectangle {
         border-radius: 5px;
         clip: true;
-        Image { source: Island.artwork; width: 100%; height: 100%; image-fit: cover; }
+        Image {
+            source: root.slot.kind == SlotKind.message ? Island.sender : Island.artwork;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
     }
-    if root.slot.kind != SlotKind.music || Island.artwork.width == 0: Icon {
+    if !root.pictured: Icon {
         width: root.small ? 13px : 15px;
         height: self.width;
         tone: root.slot.warning || !root.small ? Theme.accent-on-dark : #ffffff99;
@@ -107,6 +137,7 @@ component Sign inherits Rectangle {
             : root.slot.kind == SlotKind.timer ? Icons.clock
             : root.slot.kind == SlotKind.charger ? Icons.bolt
             : root.slot.kind == SlotKind.awake ? Icons.cup
+            : root.slot.kind == SlotKind.message ? Icons.bell
             : root.slot.kind == SlotKind.battery ? (root.slot.on ? Icons.bolt : Icons.battery)
             : root.slot.kind == SlotKind.network ? (root.slot.on ? Icons.up : Icons.down)
             : root.slot.kind == SlotKind.processor ? Icons.chip : Icons.stick;
@@ -137,12 +168,13 @@ component Value inherits HorizontalLayout {
         text: root.long ? Services.span(floor(root.slot.seconds / 60))
             : root.slot.kind == SlotKind.awake ? (root.slot.amount < 0 ? "∞" : Services.span(root.slot.amount))
             : root.slot.amount < 0 ? "–"
+            : root.slot.kind == SlotKind.message ? round(root.slot.amount)
             : root.slot.kind == SlotKind.task && root.slot.amount < 1000 ? round(root.slot.amount)
             : root.slot.kind == SlotKind.task || root.slot.kind == SlotKind.network ? System.short(root.slot.amount)
             // A share of the charge.
             : round(root.slot.amount * 100) + "%";
         // As wide as the widest value of its kind, so the island keeps its size.
-        min-width: root.long || root.slot.kind == SlotKind.awake ? 0px
+        min-width: root.long || root.slot.kind == SlotKind.awake || root.slot.kind == SlotKind.message ? 0px
             : root.slot.kind == SlotKind.task || root.slot.kind == SlotKind.network ? max(slow.preferred-width, fast.preferred-width)
             : full.preferred-width;
     }
@@ -223,7 +255,8 @@ component EventLine inherits HorizontalLayout {
         text: root.event.title != "" ? root.event.title
             : root.event.slot.kind == SlotKind.timer ? @tr("Timer")
             : root.event.slot.kind == SlotKind.charger ? @tr("Charger connected")
-            : root.event.slot.kind == SlotKind.awake ? @tr("Keep awake") : Services.name(root.event.slot.service);
+            : root.event.slot.kind == SlotKind.awake ? @tr("Keep awake")
+            : root.event.slot.kind == SlotKind.message ? @tr("Notifications") : Services.name(root.event.slot.service);
         color: Theme.text;
         font-size: 13px;
         font-weight: 600;
@@ -301,6 +334,155 @@ component LimitLine inherits HorizontalLayout {
     }
 }
 
+// A service with its share, side by side with the others.
+component Strip inherits HorizontalLayout {
+    in property <ServiceBrief> brief;
+    private property <color> tint: root.brief.warning ? Theme.accent : Theme.light;
+    spacing: 7px;
+    // Equal widths, whatever the names say.
+    preferred-width: 0;
+    min-width: 0;
+    horizontal-stretch: 1;
+    accessible-role: progress-indicator;
+    accessible-label: Services.name(root.brief.kind);
+    accessible-value: Limits.percent(root.brief.used);
+    Text {
+        text: Services.name(root.brief.kind);
+        color: Theme.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        horizontal-stretch: 0;
+        overflow: elide;
+        min-width: 0;
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Rectangle {
+            height: 3px;
+            border-radius: 1.5px;
+            background: Theme.hairline;
+            Rectangle {
+                x: 0;
+                width: Limits.share(root.brief.used) > 0 ? max(3px, parent.width * Limits.share(root.brief.used)) : 0px;
+                border-radius: 1.5px;
+                background: root.tint;
+            }
+        }
+    }
+    Text {
+        text: Limits.percent(root.brief.used);
+        color: root.brief.warning ? Theme.accent : Theme.text;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
+        horizontal-stretch: 0;
+    }
+}
+
+component MessageRow inherits Rectangle {
+    in property <MessageLine> line;
+    callback opened();
+    callback removed();
+    private property <bool> hovered: touch.has-hover || cross.has-hover;
+    private property <string> text: Words.text(root.line.notice) != "" ? Words.text(root.line.notice)
+        : Words.foreign(root.line.notice) ? "" : "NimbTray";
+    border-radius: 10px;
+    background: touch.pressed ? #ffffff26 : root.hovered ? #ffffff14 : transparent;
+    accessible-role: button;
+    accessible-label: Words.title(root.line.notice);
+    accessible-description: root.text;
+    accessible-action-default => { root.opened(); }
+    touch := TouchArea { clicked => { root.opened(); } }
+    HorizontalLayout {
+        padding: 6px;
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                NoticeSign { notice: root.line.notice; size: root.line.notice.picture.width > 0 ? 28px : 20px; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                height: 17px;
+                spacing: 6px;
+                Text {
+                    text: Words.title(root.line.notice);
+                    color: Theme.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    min-width: 0;
+                }
+                if root.line.count > 1: VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    Rectangle {
+                        height: 15px;
+                        min-width: max(15px, number.preferred-width + 9px);
+                        border-radius: 7.5px;
+                        background: Theme.accent;
+                        number := Text {
+                            text: root.line.count;
+                            color: Theme.on-light;
+                            font-size: 11px;
+                            font-weight: 700;
+                        }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; min-width: 0; }
+                Text {
+                    text: root.hovered ? "" : root.line.age < 1 ? @tr("now")
+                        : root.line.age < 60 ? @tr("{} min", root.line.age)
+                        : root.line.age < 2880 ? @tr("{} h", floor(root.line.age / 60)) : @tr("{} d", floor(root.line.age / 1440));
+                    color: Theme.muted;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    horizontal-stretch: 0;
+                    // The cross takes its place.
+                    min-width: max(14px, self.preferred-width);
+                }
+            }
+            if root.text != "": Text {
+                text: root.text;
+                color: Theme.muted;
+                font-size: 12px;
+                wrap: word-wrap;
+                overflow: elide;
+                height: min(self.preferred-height, Island.message-lines * single.preferred-height);
+            }
+        }
+    }
+    single := Text { visible: false; text: "0"; font-size: 12px; }
+    cross := TouchArea {
+        x: parent.width - self.width;
+        y: 0;
+        width: 30px;
+        height: 28px;
+        accessible-role: button;
+        accessible-label: @tr("Remove {}", Words.title(root.line.notice));
+        accessible-action-default => { root.removed(); }
+        clicked => { root.removed(); }
+        if root.hovered: Icon {
+            x: parent.width - self.width - 8px;
+            y: 8px;
+            width: 13px;
+            height: 13px;
+            commands: Icons.cross;
+            tone: cross.has-hover ? Theme.text : Theme.muted;
+        }
+    }
+}
+
 export component Rest inherits Window {
     // A black pill that is always there, for a display without a camera.
     in property <bool> capsule;
@@ -326,8 +508,9 @@ export component Rest inherits Window {
 
     // Width that both sides and the camera need, or 0 when there is nothing to show.
     out property <length> room: root.wing > 0 ? 2 * root.wing + root.camera : 0px;
-    out property <length> details-height: root.island && root.lines > 0
-        ? Island.events.length * 24px + Island.rows.length * 22px + (Island.events.length > 0 && Island.rows.length > 0 ? 8px : 0px) + 14px : 0px;
+    out property <length> details-height: !root.island ? 0px
+        : Island.listing ? root.strips-height + (Island.messages.length > 0 ? first.preferred-height + 34px : 36px) + 12px
+        : root.lines > 0 ? Island.events.length * 24px + Island.rows.length * 22px + (Island.events.length > 0 && Island.rows.length > 0 ? 8px : 0px) + 14px : 0px;
     // Pressed on a value, or on nothing in particular.
     callback pressed(SlotKind);
     callback lift();
@@ -335,6 +518,8 @@ export component Rest inherits Window {
     callback dragged(length, length);
     callback dropped();
     callback room-changed();
+    // As wide as they will be, because a text needs more lines when there is less room.
+    in property <length> details-width: 420px;
     // Nobody would miss it now.
     out property <bool> idle: !root.active && !root.levelled && !root.awake && !root.microphone-off;
     changed idle => { root.room-changed(); }
@@ -342,6 +527,7 @@ export component Rest inherits Window {
     changed details-height => { root.room-changed(); }
 
     private property <int> lines: Island.events.length + Island.rows.length;
+    private property <length> strips-height: Island.strips.length > 0 ? 28px : 4px;
     private property <bool> active: Island.signs.length > 0;
     private property <Slot> value: root.active ? Island.signs[0] : Island.right;
     private property <bool> levelled: root.island && Island.level != LevelKind.none;
@@ -478,7 +664,7 @@ export component Rest inherits Window {
             rest: #ffffff33;
         }
     }
-    if root.hanging: VerticalLayout {
+    if root.hanging && !Island.listing: VerticalLayout {
         x: (root.width - self.width) / 2;
         y: root.rest-height + 2px;
         width: root.shape-width - 36px;
@@ -491,7 +677,8 @@ export component Rest inherits Window {
     }
     area := TouchArea {
         private property <SlotKind> target:
-            self.mouse-y > root.rest-height && root.hanging ? SlotKind.task
+            self.mouse-y > root.rest-height && root.hanging
+                ? (Island.listing && self.mouse-y > root.rest-height + root.strips-height ? SlotKind.nothing : SlotKind.task)
             : self.mouse-x < shape.x + root.wing ? (root.active ? Island.signs[0].kind : Island.left.kind)
             : self.mouse-x > shape.x + shape.width - root.wing ? root.value.kind
             : SlotKind.nothing;
@@ -524,6 +711,73 @@ export component Rest inherits Window {
             } else if (max(abs(self.right / 1px), abs(self.down / 1px)) > 8) {
                 root.holding = false;
             }
+        }
+    }
+    // Only for its height: what can be seen without scrolling.
+    first := VerticalLayout {
+        visible: false;
+        width: root.details-width - 20px;
+        for index in root.island && Island.listing ? min(Island.message-rows, Island.messages.length) : 0: MessageRow {
+            line: Island.messages[index];
+        }
+    }
+    // Above the area, because its rows are pressed one by one.
+    if root.hanging && Island.listing: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.rest-height + 2px;
+        width: root.details-width - 20px;
+        height: root.details-height - 2px;
+        opacity: root.settled-height >= root.shape-height - 6px ? 1 : 0;
+        animate opacity { duration: 120ms * Theme.pace; }
+        if Island.strips.length > 0: HorizontalLayout {
+            x: 8px;
+            y: 0;
+            width: parent.width - 16px;
+            height: 22px;
+            spacing: 18px;
+            for brief in Island.strips: Strip { brief: brief; }
+        }
+        if Island.messages.length == 0: Text {
+            y: root.strips-height;
+            width: 100%;
+            height: 36px;
+            text: @tr("No new notifications");
+            color: Theme.muted;
+            font-size: 13px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if Island.messages.length > 0: Rectangle {
+            y: root.strips-height;
+            height: first.preferred-height;
+            list := Flickable {
+                interactive: false;
+                content-height: max(rows.preferred-height, self.height);
+                rows := VerticalLayout {
+                    width: list.width;
+                    alignment: start;
+                    for line[index] in Island.messages: MessageRow {
+                        line: line;
+                        opened => { Island.open-message(index); }
+                        removed => { Island.remove-message(index); }
+                    }
+                }
+            }
+            Thumb {
+                x: parent.width - self.width;
+                visible-height: list.height;
+                content-height: list.content-height;
+                content-y: list.content-y;
+            }
+        }
+        if Island.messages.length > 0: TextButton {
+            x: (parent.width - self.width) / 2;
+            y: root.strips-height + first.preferred-height + 5px;
+            width: self.preferred-width;
+            small: true;
+            label: @tr("Clear");
+            clicked => { Island.clear-messages(); }
         }
     }
 }

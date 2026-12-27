@@ -8,10 +8,13 @@ use std::{
     ffi::c_void,
     ptr::{self, NonNull},
     rc::Rc,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 use block2::RcBlock;
-use dispatch2::DispatchQueue;
+use dispatch2::{
+    _dispatch_source_type_signal, DispatchObject, DispatchQueue, DispatchRetained, DispatchSource,
+};
 use objc2::{MainThreadMarker, rc::Retained};
 use objc2_app_kit::{
     NSApplication, NSApplicationDidFinishLaunchingNotification, NSEvent, NSEventModifierFlags,
@@ -69,7 +72,9 @@ impl Platform for MacPlatform {
                 &start,
             )
         };
+        let signals = SIGNALS.map(end_by_signal);
         NSApplication::sharedApplication(mtm).run();
+        signals.iter().for_each(|source| source.cancel());
         // SAFETY: the token comes from the same notification center.
         unsafe { NSNotificationCenter::defaultCenter().removeObserver(token.as_ref()) };
         observer.invalidate();
@@ -100,6 +105,39 @@ impl Platform for MacPlatform {
     fn new_event_loop_proxy(&self) -> Option<Box<dyn EventLoopProxy>> {
         Some(Box::new(MainQueue))
     }
+}
+
+/// From `kill`, from a terminal, and from one that closes.
+const SIGNALS: [libc::c_int; 3] = [libc::SIGTERM, libc::SIGINT, libc::SIGHUP];
+
+/// The application then ends as with the session of the user, because what it has changed in the
+/// system has to go back.
+fn end_by_signal(signal: libc::c_int) -> DispatchRetained<DispatchSource> {
+    /// Whoever asks a second time does not want to wait.
+    extern "C" fn asked(signal: libc::c_int) {
+        static ASKED: AtomicBool = AtomicBool::new(false);
+        if ASKED.swap(true, Ordering::Relaxed) {
+            // SAFETY: this function is allowed while a signal is handled.
+            unsafe { libc::_exit(128 + signal) }
+        }
+    }
+    let handler: extern "C" fn(libc::c_int) = asked;
+    // SAFETY: the function only does what is allowed while a signal is handled. Other programs
+    // that we start do not inherit it.
+    unsafe { libc::signal(signal, handler as libc::sighandler_t) };
+    let kind = (&raw const _dispatch_source_type_signal).cast_mut();
+    // SAFETY: the handle of this kind is the number of a signal, and it has no mask.
+    let source =
+        unsafe { DispatchSource::new(kind, signal as usize, 0, Some(DispatchQueue::main())) };
+    let end = RcBlock::new(|| {
+        if let Some(mtm) = MainThreadMarker::new() {
+            NSApplication::sharedApplication(mtm).terminate(None);
+        }
+    });
+    // SAFETY: the source copies the block, which runs on the main thread.
+    unsafe { source.set_event_handler_with_block(RcBlock::as_ptr(&end)) };
+    source.activate();
+    source
 }
 
 struct MainQueue;

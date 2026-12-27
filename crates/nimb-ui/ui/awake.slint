@@ -398,7 +398,7 @@ export component AwakeSettings inherits Sheet {
         SwitchRow {
             first: true;
             title: @tr("Tell when it is over");
-            note: NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
+            note: !NoticeOptions.on ? @tr("Notifications are off") : "";
             checked: NoticeOptions.keep-awake-ended;
             toggled(on) => { NoticeOptions.set-source(NoticeSource.keep-awake-ended, on); }
         }
