@@ -1930,3 +1930,45 @@ msgstr "Не під’єднано"
 
 msgid "Disks in the network"
 msgstr "Мережеві диски"
+
+msgid "Copy the text"
+msgstr "Копіювати текст"
+
+msgid "Text copied"
+msgstr "Текст скопійовано"
+
+msgid "No text found"
+msgstr "Тексту не видно"
+
+msgid "Reading the text"
+msgstr "Читаю текст"
+
+msgid "The first time it takes a minute or two"
+msgstr "Першого разу хвилина або дві"
+
+msgid "Show it"
+msgstr "Показати"
+
+msgid "Text in pictures"
+msgstr "Текст на картинках"
+
+msgid "Copy the text of a picture"
+msgstr "Копіювати текст із картинки"
+
+msgid "Line breaks"
+msgstr "Переноси рядків"
+
+msgid "Join into paragraphs"
+msgstr "З’єднати в абзаци"
+
+msgid "Language of the text"
+msgstr "Мова тексту"
+
+msgid "Detect"
+msgstr "Визначати"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}, ще {n} рядок"
+msgstr[1] "{0}, ще {n} рядки"
+msgstr[2] "{0}, ще {n} рядків"

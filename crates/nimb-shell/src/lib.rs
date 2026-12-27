@@ -43,6 +43,7 @@ pub use imp::{
     DRAWS_EMOJI, EmojiFont, READS_PICTURES, animate, cover, press_state, show_file, throw_away,
 };
 pub use imp::{EJECTS, eject};
+pub use imp::{READS_TEXT, read_text};
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 

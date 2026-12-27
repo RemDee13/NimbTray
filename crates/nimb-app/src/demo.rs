@@ -88,6 +88,16 @@ pub fn notice(source: Source) -> Notice {
         Source::AwakeSwitched => Notice { share: Some(1.0), ..empty },
         Source::TimerSwitched => Notice { share: Some(1.0), minutes: Some(25), ..empty },
         Source::Microphone => Notice { share: Some(0.0), ..empty },
+        Source::PictureText => {
+            let show = Button { label: "Show".into(), minutes: 0, run: Rc::new(|| {}) };
+            Notice {
+                share: Some(1.0),
+                text: "The Lighthouse".into(),
+                minutes: Some(2),
+                buttons: vec![show],
+                ..empty
+            }
+        }
         Source::App => empty,
         Source::Message => Notice {
             title: "Anna".into(),

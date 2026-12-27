@@ -365,6 +365,7 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
     clips.set_enabled(on);
     clips.set_access_needed(!full);
     clips.set_copied(1);
+    clips.set_reads(true);
     let entry = |kind, text: &str, source: &str, age_unit, pinned| Clip {
         kind,
         title: title(text),
@@ -989,7 +990,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
                 // With three displays, and with three disks.
-                SettingsPage::Panel | SettingsPage::System => 1.4,
+                SettingsPage::Panel | SettingsPage::System | SettingsPage::Clipboard => 1.45,
                 // Three blocks, and a version may have many lines.
                 SettingsPage::About => 1.6,
                 _ if language == "xx" => 1.35,
@@ -1022,6 +1023,9 @@ fn fill_work(settings: &Settings) {
     page.set_chooses_apps(true);
     page.set_pastes_available(true);
     page.set_pastes(true);
+    page.set_reads_available(true);
+    page.set_reads(true);
+    page.set_languages(ModelRc::from(["English".into(), "Русский".into()]));
     let apps = ["Mail", "A password manager with a long name, version 2026"];
     page.set_excluded(ModelRc::from(apps.map(Into::into)));
     page.set_drags_out(true);

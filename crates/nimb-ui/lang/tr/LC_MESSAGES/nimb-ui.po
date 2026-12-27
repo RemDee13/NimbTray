@@ -1928,3 +1928,44 @@ msgstr "Bağlı değil"
 
 msgid "Disks in the network"
 msgstr "Ağ diskleri"
+
+msgid "Copy the text"
+msgstr "Metni kopyala"
+
+msgid "Text copied"
+msgstr "Metin kopyalandı"
+
+msgid "No text found"
+msgstr "Metin bulunamadı"
+
+msgid "Reading the text"
+msgstr "Metin okunuyor"
+
+msgid "The first time it takes a minute or two"
+msgstr "İlk seferde bir iki dakika sürer"
+
+msgid "Show it"
+msgstr "Göster"
+
+msgid "Text in pictures"
+msgstr "Görsellerdeki metin"
+
+msgid "Copy the text of a picture"
+msgstr "Görseldeki metni kopyala"
+
+msgid "Line breaks"
+msgstr "Satır sonları"
+
+msgid "Join into paragraphs"
+msgstr "Paragraflara birleştir"
+
+msgid "Language of the text"
+msgstr "Metnin dili"
+
+msgid "Detect"
+msgstr "Algıla"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}, {n} satır daha"
+msgstr[1] "{0}, {n} satır daha"

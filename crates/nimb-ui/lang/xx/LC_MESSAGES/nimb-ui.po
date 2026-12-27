@@ -1926,3 +1926,43 @@ msgstr "Not connected lore"
 
 msgid "Disks in the network"
 msgstr "Disks in the network lorem i"
+
+msgid "Copy the text"
+msgstr "Copy the text lore"
+
+msgid "Text copied"
+msgstr "Text copied lor"
+
+msgid "No text found"
+msgstr "No text found lore"
+
+msgid "Reading the text"
+msgstr "Reading the text lorem"
+
+msgid "The first time it takes a minute or two"
+msgstr "The first time it takes a minute or two lorem ipsum dol"
+
+msgid "Text in pictures"
+msgstr "Text in pictures lorem"
+
+msgid "Copy the text of a picture"
+msgstr "Copy the text of a picture lorem ips"
+
+msgid "Line breaks"
+msgstr "Line breaks lor"
+
+msgid "Join into paragraphs"
+msgstr "Join into paragraphs lorem i"
+
+msgid "Language of the text"
+msgstr "Language of the text lorem i"
+
+msgid "Detect"
+msgstr "Detect lor"
+
+msgid "Show it"
+msgstr "Show it lor"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}, {n} more lines lorem ipsum"

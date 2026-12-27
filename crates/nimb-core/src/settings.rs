@@ -17,6 +17,7 @@ use crate::{
     notice::Notices,
     panel::{HomePart, PanelRules},
     picker::Picker,
+    screen_text::ScreenText,
     shortcut::Shortcut,
     theme::Theme,
     wheel::Wheel,
@@ -50,6 +51,7 @@ pub struct Settings {
     pub disks: Disks,
     pub limits: Limits,
     pub clipboard: Clipboard,
+    pub screen_text: ScreenText,
     pub shelf: Shelf,
     pub notes: Notes,
     pub awake: Awake,
@@ -328,6 +330,8 @@ pub struct Modules {
     pub timer: bool,
     /// The menu around the pointer.
     pub wheel: bool,
+    /// Copies the text of a picture.
+    pub screen_text: bool,
 }
 
 impl Default for Modules {
@@ -343,6 +347,7 @@ impl Default for Modules {
             awake: true,
             timer: true,
             wheel: true,
+            screen_text: true,
         }
     }
 }
@@ -774,6 +779,7 @@ impl Default for Settings {
             disks: Disks::default(),
             limits: Limits::default(),
             clipboard: Clipboard::default(),
+            screen_text: ScreenText::default(),
             shelf: Shelf::default(),
             notes: Notes::default(),
             awake: Awake::default(),
@@ -1113,6 +1119,10 @@ mod tests {
                 gauge: Gauge::Rings,
                 codex_program: "/opt/codex".into(),
                 ..Default::default()
+            },
+            screen_text: ScreenText {
+                breaks: crate::screen_text::Breaks::Join,
+                language: Some("ru-RU".into()),
             },
             clipboard: Clipboard {
                 keep_days: 7,

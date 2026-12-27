@@ -155,6 +155,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island on every display, music bars | 240 ms for each display, only while music plays | they move |
 | Place in the track | 1 s, only while the panel is open or the details hang below the island | the time runs |
 | Shelf, after a paste that found nothing | one single-shot timer of 2.5 s | the words leave again |
+| Text of a picture, while it is being read | one single-shot timer of 1.5 s | if it takes longer, the user is told |
 | Page of the readings, after a disk could not be taken out | one single-shot timer of 4 s | the same |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
@@ -165,6 +166,8 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
 
 "While these apps are open" and a microphone that is off need no timer. The system tells about applications that open or close and about changes of the sound devices, and the app listens only while there is a list or while the microphone is off.
+
+The text of a picture is read by a second process of about 75 MB that lives for a second. The first time it takes a minute or two, because macOS prepares its models with one core at work. This happens once, and only after somebody has pressed the button.
 
 The [update check](updates.md#check) needs no timer. It runs when the panel opens and the last check was more than 24 hours ago by the wall clock.
 

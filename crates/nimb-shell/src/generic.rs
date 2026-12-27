@@ -10,6 +10,7 @@ use std::{
 use nimb_core::{
     layout::{Display, Rect},
     panel::Monitor,
+    screen_text::Line,
     shortcut::{Key, Shortcut},
 };
 use slint::{
@@ -644,6 +645,13 @@ pub const EJECTS: bool = false;
 
 pub fn eject(_path: &Path, _device: bool, on_answer: impl FnOnce(crate::Ejected) + 'static) {
     on_answer(crate::Ejected::Failed);
+}
+
+/// Not implemented yet.
+pub const READS_TEXT: bool = false;
+
+pub fn read_text(_picture: &[u8], _language: Option<&str>) -> Option<Vec<Line>> {
+    None
 }
 
 /// Nothing needs a permission here.

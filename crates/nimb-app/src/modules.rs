@@ -406,6 +406,9 @@ impl Modules {
         self.limits.apply(enabled.limits, &settings.limits);
         self.usage.apply(enabled.limits, &settings.limits);
         self.clips.apply(enabled.clipboard, &settings.clipboard);
+        let reads = enabled.screen_text && nimb_shell::READS_TEXT;
+        panel.global::<ClipsPage>().set_reads(reads);
+        self.shelf.set_reads(reads);
         self.shelf.apply(enabled.shelf, &settings.shelf);
         self.notes.apply(enabled.notes, &settings.notes);
         self.awake.apply(&settings.awake);

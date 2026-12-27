@@ -6,7 +6,10 @@ use std::{
     time::Duration,
 };
 
-use nimb_core::settings::{OnPress, Settings as Stored};
+use nimb_core::{
+    screen_text::{Breaks, LANGUAGES},
+    settings::{OnPress, Settings as Stored},
+};
 use nimb_limits::{Problem, Service};
 use nimb_ui::{ProgramState, ServiceKind, Settings, WorkOptions};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer};
@@ -47,6 +50,29 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     page.on_set_copy_links(change(|settings| &mut settings.shelf.copy_links));
     page.on_set_large_notes(change(|settings| &mut settings.notes.large_text));
     page.on_set_notes_list(change(|settings| &mut settings.notes.open_list));
+    page.set_reads_available(nimb_shell::READS_TEXT);
+    page.on_set_reads(change(|settings| &mut settings.modules.screen_text));
+    page.on_set_joins_lines({
+        let weak = weak.clone();
+        move |joins| {
+            edit(&weak, |settings| {
+                settings.screen_text.breaks = if joins { Breaks::Join } else { Breaks::Keep };
+            });
+        }
+    });
+    let names = LANGUAGES.map(|(_, name)| SharedString::from(name));
+    page.set_languages(ModelRc::from(&names[..]));
+    page.on_pick_language({
+        let weak = weak.clone();
+        // The first line leaves it to the system.
+        move |index| {
+            let chosen = index.checked_sub(1).and_then(|index| usize::try_from(index).ok());
+            let chosen = chosen.and_then(|index| LANGUAGES.get(index));
+            edit(&weak, |settings| {
+                settings.screen_text.language = chosen.map(|(code, _)| (*code).to_owned());
+            });
+        }
+    });
     page.on_set_pastes({
         let weak = weak.clone();
         move |pastes| {
@@ -195,6 +221,11 @@ pub fn show(window: &Settings, settings: &Stored) {
     };
     let apps: Vec<_> = clipboard.excluded_apps.iter().map(name).collect();
     page.set_excluded(ModelRc::from(&*apps));
+    page.set_reads(settings.modules.screen_text);
+    page.set_joins_lines(settings.screen_text.breaks == Breaks::Join);
+    let chosen = settings.screen_text.language();
+    let chosen = LANGUAGES.iter().position(|(code, _)| Some(*code) == chosen);
+    page.set_language(chosen.map_or(0, |index| number(index as u32 + 1)));
     page.set_shelf_days(number(settings.shelf.keep_days));
     page.set_remove_dragged(settings.shelf.remove_dragged);
     page.set_open_on_drag(settings.shelf.open_on_drag);

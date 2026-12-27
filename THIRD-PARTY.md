@@ -138,6 +138,7 @@ Crates that only help to build the program, such as build scripts and procedural
 | [objc2-io-kit](https://crates.io/crates/objc2-io-kit/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-metal](https://crates.io/crates/objc2-metal/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-quartz-core](https://crates.io/crates/objc2-quartz-core/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
+| [objc2-vision](https://crates.io/crates/objc2-vision/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [once_cell](https://crates.io/crates/once_cell/1.21.4) | 1.21.4 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [parlance](https://crates.io/crates/parlance/0.1.1) | 0.1.1 | MIT | Apache-2.0 OR MIT | macOS, Windows |
 | [parley](https://crates.io/crates/parley/0.12.0) | 0.12.0 | MIT | Apache-2.0 OR MIT | macOS, Windows |
@@ -642,7 +643,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-**block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-audio 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-foundation 0.3.2, objc2-io-kit 0.3.2, objc2-metal 0.3.2, objc2-quartz-core 0.3.2**
+**block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-audio 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-foundation 0.3.2, objc2-io-kit 0.3.2, objc2-metal 0.3.2, objc2-quartz-core 0.3.2, objc2-vision 0.3.2**
 
 ````text
 Copyright 2026 Mads Marquart

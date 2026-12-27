@@ -22,7 +22,7 @@ use nimb_core::{
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, HotKey, PointerWatch, QuietWatch};
 use nimb_ui::{
-    Awake, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage,
+    Awake, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage, NoticeWords,
     Options as SettingsOptions, PageKind, Panel, PasteProblem, PickerTab, Rest,
     Settings as SettingsWindow, SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
 };
@@ -38,11 +38,13 @@ use crate::{
     messages,
     modules::{self, COPIED_DELAY, MenuView, Modules},
     news,
-    notices::{Notice, Notices, Source},
+    notices::{Button, Notice, Notices, Source},
     options::{Options, Popup},
     picker::Picker,
     pictures::Pictures,
-    program_options, settings_window,
+    program_options,
+    reading::{Picture, Reading},
+    settings_window,
     signs::Signs,
     tray,
     updates::Updates,
@@ -85,6 +87,7 @@ pub struct Controller {
     signs: Signs,
     keys: HotKeys,
     updates: Updates,
+    reading: Reading,
     data_dir: Option<PathBuf>,
     /// The version before an update whose news has not been shown yet.
     updated_from: Cell<Option<Version>>,
@@ -178,6 +181,7 @@ impl Controller {
             signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
             updates,
+            reading: Reading::default(),
             data_dir: options.data_dir.clone(),
             updated_from: Cell::default(),
             quiet: RefCell::default(),
@@ -451,6 +455,29 @@ impl Controller {
                 });
             }
         });
+        self.panel.global::<Clips>().on_read({
+            let weak = weak.clone();
+            move |index| {
+                with(&weak, |this| {
+                    if let Some(picture) = this.modules.clips.picture(index) {
+                        this.read(Picture::Bytes(picture));
+                    }
+                });
+            }
+        });
+        self.panel.global::<Shelf>().on_read({
+            let weak = weak.clone();
+            move |index| {
+                with(&weak, |this| {
+                    if let Some(path) = this.modules.shelf.file(index) {
+                        this.read(Picture::File(path));
+                    }
+                });
+            }
+        });
+        self.panel.global::<Clips>().on_read_through(on(|this| {
+            this.reading.finish(this, &this.settings.borrow().screen_text);
+        }));
         self.panel.global::<Controls>().on_toggle_microphone(on(|this| {
             let now = this.modules.toggle_microphone();
             // The button itself shows on and off.
@@ -833,6 +860,21 @@ impl Controller {
             return self.dismiss();
         }
         self.write_on(PageKind::Clipboard);
+    }
+
+    fn read(self: &Rc<Self>, picture: Picture) {
+        self.reading.start(self, picture, &self.settings.borrow().screen_text);
+    }
+
+    /// Leads to the text that was just copied. Nothing without a history.
+    pub fn show_copies(self: &Rc<Self>) -> Vec<Button> {
+        if !self.settings.borrow().modules.clipboard {
+            return Vec::new();
+        }
+        let weak = Rc::downgrade(self);
+        let run = Rc::new(move || with(&weak, |this| this.write_on(PageKind::Clipboard)));
+        let label = self.panel.global::<NoticeWords>().get_show().into();
+        vec![Button { label, minutes: 0, run }]
     }
 
     fn write_note(self: &Rc<Self>) {
@@ -1445,6 +1487,10 @@ impl Controller {
             SettingsPage::Sound => PageKind::Sound,
             _ => PageKind::Home,
         });
+    }
+
+    pub fn notices(&self) -> &Rc<Notices> {
+        &self.notices
     }
 
     pub fn updates(&self) -> &Updates {

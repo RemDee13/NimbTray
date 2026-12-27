@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-28: Text of pictures, read by the system
+
+- **Decision:** a button on a picture in the clipboard history and on the shelf copies its text. The reading is done by Vision, which is a part of macOS, through `objc2-vision` (Zlib, Apache-2.0 or MIT, the same project as the other bindings).
+- **Why not a library of our own:** its models are tens of megabytes to download, and it reads worse. Vision knows 29 languages and works without the network.
+- **A process of its own:** Vision keeps 40 to 75 MB in the memory of the process that uses it, also when it has nothing to do. So a copy of the program reads one picture and ends. The picture goes there through a pipe and never into a file.
+- **The first time** macOS prepares its models for this program. That took 88 s on a MacBook Air M2, once, and a new version of the program does not need it again. After that a picture takes about a second. Running on the processor alone did not avoid it. A notification says so while it lasts, and nothing is prepared before somebody uses it.
+- **Lines:** what stands side by side becomes one line, as in a table. With "Join into paragraphs" a gap, another size of the letters or a mark of a list begins a new paragraph, and a word that was divided is put together.
+- **Not on Windows and Linux yet.** Windows has a reader of its own, which needs a tester.
+
 ## 2026-12-28: An island on every display
 
 - **What happened:** there was one island, and it always preferred the display with the camera. With a second display the user had to go back to the first one for everything.

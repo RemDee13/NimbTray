@@ -32,6 +32,7 @@ mod picker;
 mod picker_options;
 mod pictures;
 mod program_options;
+mod reading;
 mod readings;
 mod recent;
 mod settings_window;
@@ -65,7 +66,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!("NimbTray {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
-    if let Some(done) = lid::helper(std::env::args().skip(1)) {
+    let arguments = || std::env::args().skip(1);
+    if let Some(done) = lid::helper(arguments()).or_else(|| reading::helper(arguments())) {
         return if done { Ok(()) } else { Err("it did not work".into()) };
     }
     let options = Options::parse(std::env::args().skip(1))?;

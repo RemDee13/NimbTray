@@ -1926,3 +1926,43 @@ msgstr "未连接"
 
 msgid "Disks in the network"
 msgstr "网络磁盘"
+
+msgid "Copy the text"
+msgstr "拷贝文字"
+
+msgid "Text copied"
+msgstr "文字已拷贝"
+
+msgid "No text found"
+msgstr "未找到文字"
+
+msgid "Reading the text"
+msgstr "正在读取文字"
+
+msgid "The first time it takes a minute or two"
+msgstr "首次需要一两分钟"
+
+msgid "Show it"
+msgstr "显示"
+
+msgid "Text in pictures"
+msgstr "图片中的文字"
+
+msgid "Copy the text of a picture"
+msgstr "拷贝图片中的文字"
+
+msgid "Line breaks"
+msgstr "换行"
+
+msgid "Join into paragraphs"
+msgstr "合并为段落"
+
+msgid "Language of the text"
+msgstr "文字的语言"
+
+msgid "Detect"
+msgstr "自动检测"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}，还有 {n} 行"

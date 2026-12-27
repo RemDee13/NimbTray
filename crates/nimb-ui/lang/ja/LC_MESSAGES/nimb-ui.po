@@ -1926,3 +1926,43 @@ msgstr "未接続"
 
 msgid "Disks in the network"
 msgstr "ネットワーク上のディスク"
+
+msgid "Copy the text"
+msgstr "テキストをコピー"
+
+msgid "Text copied"
+msgstr "テキストをコピーしました"
+
+msgid "No text found"
+msgstr "テキストが見つかりません"
+
+msgid "Reading the text"
+msgstr "テキストを読み取り中"
+
+msgid "The first time it takes a minute or two"
+msgstr "初回は1〜2分かかります"
+
+msgid "Show it"
+msgstr "表示"
+
+msgid "Text in pictures"
+msgstr "画像内のテキスト"
+
+msgid "Copy the text of a picture"
+msgstr "画像のテキストをコピー"
+
+msgid "Line breaks"
+msgstr "改行"
+
+msgid "Join into paragraphs"
+msgstr "段落にまとめる"
+
+msgid "Language of the text"
+msgstr "テキストの言語"
+
+msgid "Detect"
+msgstr "自動検出"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}、ほか{n}行"

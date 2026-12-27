@@ -29,6 +29,8 @@ export struct ShelfItem {
     // The first letter of a page, on a tile in the colour of its site.
     letter: string,
     tone: color,
+    // A picture whose text can be copied.
+    readable: bool,
 }
 
 // What the shelf shows, once it holds different things.
@@ -45,15 +47,20 @@ export global Clips {
     in property <int> copied: -1;
     // The system does not let the application read the clipboard.
     in property <bool> access-needed;
+    // The text of a picture can be copied.
+    in property <bool> reads;
     callback search(string);
     callback copy(int);
     callback pin(int, bool);
     callback remove(int);
     callback keep(int);
+    callback read(int);
     // Opens the system settings where the user can allow reading.
     callback allow();
     // The store has changed in the background.
     callback outdated();
+    // A picture has been read in the background.
+    callback read-through();
 }
 
 export global Shelf {
@@ -86,6 +93,7 @@ export global Shelf {
     callback drag(int);
     callback remove(int);
     callback rename(int, string);
+    callback read(int);
     callback pick(ShelfPart);
     callback put(string);
     // Whatever is on the clipboard.
@@ -185,6 +193,7 @@ component ClipCell inherits Rectangle {
     callback pin(bool);
     callback remove();
     callback keep();
+    callback read();
 
     private property <string> title: root.entry.kind == ItemKind.picture
         ? @tr("Image, {} × {}", root.entry.width, root.entry.height) : root.entry.title;
@@ -243,6 +252,13 @@ component ClipCell inherits Rectangle {
             if !root.copied && touch.has-hover: VerticalLayout {
                 alignment: center;
                 HorizontalLayout {
+                    if Clips.reads && root.entry.kind == ItemKind.picture: IconButton {
+                        small: true;
+                        icon: Icons.scan;
+                        tone: Theme.muted;
+                        label: @tr("Copy the text");
+                        clicked => { root.read(); }
+                    }
                     if Shelf.enabled && root.entry.kind != ItemKind.picture: IconButton {
                         small: true;
                         icon: Icons.tray;
@@ -412,6 +428,7 @@ export component ClipboardPage inherits VerticalLayout {
                 pin(on) => { Clips.pin(self.index, on); }
                 remove => { Clips.remove(self.index); }
                 keep => { Clips.keep(self.index); }
+                read => { Clips.read(self.index); }
             }
         }
     }
@@ -427,6 +444,7 @@ component ShelfTile inherits Rectangle {
     callback drag();
     callback remove();
     callback rename(string);
+    callback read();
 
     private property <bool> dragged;
     private property <bool> naming;
@@ -539,6 +557,14 @@ component ShelfTile inherits Rectangle {
             icon: Icons.pencil;
             label: @tr("Rename");
             clicked => { root.naming = true; }
+        }
+        if touch.has-hover && root.item.readable && !root.item.missing: IconButton {
+            x: 2px;
+            y: 2px;
+            small: true;
+            icon: Icons.scan;
+            label: @tr("Copy the text");
+            clicked => { root.read(); }
         }
         if touch.has-hover: IconButton {
             x: root.width - self.width - 2px;
@@ -707,6 +733,7 @@ export component ShelfPage inherits Rectangle {
                 drag => { Shelf.drag(index); }
                 remove => { Shelf.remove(index); }
                 rename(name) => { Shelf.rename(index, name); }
+                read => { Shelf.read(index); }
             }
         }
     }

@@ -241,6 +241,27 @@ impl Clips {
         true
     }
 
+    /// Puts a text on the clipboard and into the history, because the user has asked for it.
+    pub fn copy_text(&self, text: &str) -> bool {
+        let content = Content::text(text);
+        if report("copy the text", paste::put(&self.board, &content)).is_none() {
+            return false;
+        }
+        if let Some(running) = &*self.running.borrow() {
+            report("store a copy", lock(&running.store).add(&content, None));
+        }
+        self.refresh();
+        true
+    }
+
+    /// `None` if the entry is no picture.
+    pub fn picture(&self, index: i32) -> Option<Vec<u8>> {
+        match self.load(index)? {
+            Content::Image(png) => Some(png),
+            Content::Text(_) | Content::Files(_) => None,
+        }
+    }
+
     /// The entry in the form the shelf takes. Pictures have none.
     pub fn shelf_items(&self, index: i32) -> Vec<Item> {
         match self.load(index) {

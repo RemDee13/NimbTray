@@ -26,6 +26,14 @@ objc2-core-graphics = "0.3"
 objc2-core-text = "0.3"
 objc2-foundation = "0.3"
 objc2-quartz-core = "0.3"
+objc2-vision = { version = "0.3", default-features = false, features = [
+    "std",
+    "VNObservation",
+    "VNRecognizeTextRequest",
+    "VNRequest",
+    "VNRequestHandler",
+    "objc2-core-foundation",
+] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", default-features = false, features = [

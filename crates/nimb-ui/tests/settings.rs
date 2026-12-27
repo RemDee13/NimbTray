@@ -862,6 +862,35 @@ fn quick_lengths_are_added_and_taken_away() {
 }
 
 #[test]
+fn the_text_of_pictures_has_its_choices() {
+    let hands = Hands::new(SettingsPage::Clipboard);
+    let page = hands.settings.global::<WorkOptions>();
+    page.set_reads_available(true);
+    page.set_reads(true);
+    page.set_languages(ModelRc::from(["English".into(), "Русский".into()]));
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let log = || {
+        let seen = seen.clone();
+        move |what: String| seen.borrow_mut().push(what)
+    };
+    let (reads, joins, language) = (log(), log(), log());
+    page.on_set_reads(move |on| reads(format!("reads {on}")));
+    page.on_set_joins_lines(move |on| joins(format!("joins {on}")));
+    page.on_pick_language(move |index| language(format!("language {index}")));
+    nimb_ui::settle(hands.settings.window());
+    hands.scroll(-2000.0);
+    let x = SIZE.0 as i32 - 60;
+    for y in (40..SIZE.1 as i32).step_by(8) {
+        hands.press((x, y));
+        hands.key(Key::DownArrow);
+        hands.key(Key::Return);
+    }
+    let mut seen = seen.take();
+    seen.dedup();
+    assert_eq!(seen, ["reads false", "joins true", "language 1"]);
+}
+
+#[test]
 fn an_application_is_typed_where_none_can_be_chosen() {
     let hands = Hands::new(SettingsPage::Clipboard);
     let page = hands.settings.global::<WorkOptions>();

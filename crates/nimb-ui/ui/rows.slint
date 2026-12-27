@@ -2,7 +2,7 @@
 // menu under the icon.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, Line, NumberField, Paragraph, PressScope, Switch, TextButton } from "controls.slint";
+import { Icon, IconButton, Icons, Line, NumberField, Paragraph, PressScope, Switch, TextButton, Thumb } from "controls.slint";
 
 // Lines that belong together share one surface.
 export component Group inherits Rectangle {
@@ -230,6 +230,8 @@ export component Dropdown inherits Rectangle {
     // The line that the keys or the pointer are on.
     private property <int> marked;
     private property <length> line: 26px;
+    // A longer list scrolls.
+    private property <int> lines: min(root.count, 15);
     function open() {
         root.marked = root.current;
         list.show();
@@ -269,17 +271,25 @@ export component Dropdown inherits Rectangle {
         x: 0;
         y: root.height + 3px;
         width: root.width;
-        height: root.count * root.line + 10px;
+        height: root.lines * root.line + 10px;
         close-policy: close-on-click-outside;
         keys := FocusScope {
-            init => { self.focus(); }
+            function show-marked() {
+                lines.content-y = clamp(lines.content-y, lines.height - (max(root.marked, 0) + 1) * root.line, -max(root.marked, 0) * root.line);
+            }
+            init => {
+                self.focus();
+                self.show-marked();
+            }
             key-pressed(event) => {
                 if (event.text == Key.DownArrow) {
                     root.marked = mod(root.marked + 1, root.count);
+                    self.show-marked();
                     return accept;
                 }
                 if (event.text == Key.UpArrow) {
                     root.marked = mod(max(root.marked, 0) + root.count - 1, root.count);
+                    self.show-marked();
                     return accept;
                 }
                 if (event.text == Key.Return || event.text == " ") {
@@ -304,10 +314,17 @@ export component Dropdown inherits Rectangle {
                     border-color: Theme.hairline;
                     background: Theme.trough;
                 }
-                VerticalLayout {
-                    padding: 5px;
+                lines := Flickable {
+                    x: 5px;
+                    y: 5px;
+                    width: parent.width - 10px;
+                    height: parent.height - 10px;
+                    content-height: root.count * root.line;
+                    // Only the wheel and the keys scroll.
+                    interactive: false;
                     for index in root.count: Rectangle {
                         property <string> option: root.text-of(index);
+                        y: index * root.line;
                         height: root.line;
                         border-radius: 7px;
                         background: root.current == index ? Theme.light : root.marked == index ? Theme.trough : transparent;
@@ -346,6 +363,13 @@ export component Dropdown inherits Rectangle {
                             clicked => { self.pick(); }
                         }
                     }
+                }
+                Thumb {
+                    x: parent.width - self.width - 2px;
+                    y: 5px + (self.visible-height - self.height) * clamp(-self.content-y / max(1px, self.content-height - self.visible-height), 0, 1);
+                    visible-height: lines.height;
+                    content-height: lines.content-height;
+                    content-y: lines.content-y;
                 }
             }
         }

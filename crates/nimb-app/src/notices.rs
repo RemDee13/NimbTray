@@ -181,7 +181,10 @@ impl Rules for Source {
     }
 
     fn answers_keys(self) -> bool {
-        matches!(self, Self::AwakeSwitched | Self::TimerSwitched | Self::Microphone)
+        matches!(
+            self,
+            Self::AwakeSwitched | Self::TimerSwitched | Self::Microphone | Self::PictureText
+        )
     }
 
     fn needs_attention(self) -> bool {
@@ -223,7 +226,8 @@ impl Rules for Source {
                 | Self::MemoryLow
                 | Self::AwakeSwitched
                 | Self::TimerSwitched
-                | Self::Microphone => true,
+                | Self::Microphone
+                | Self::PictureText => true,
             }
     }
 }

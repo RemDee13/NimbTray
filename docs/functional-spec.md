@@ -280,6 +280,8 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Never keep copies from:** a list of applications. They are chosen in a window of the system, or typed on Linux.
 - **A press on an entry** copies it or pastes it. Pasting sends the keys for it to the application in front, needs the same permission as the quick texts, and only copies until it has it. The entry stays in the clipboard.
 
+- **Text in pictures** (macOS): a switch for the button that copies the text of a picture. **Line breaks** stay, or the lines are joined into paragraphs. **Language of the text** is detected, or one of 29.
+
 ### Shelf
 
 - **A press on a link** opens it, which is the choice at first, or copies it.
@@ -441,6 +443,7 @@ The pointer rests on the island, and the notifications of the last hours hang be
 
 - History with search and pins (an unpinned entry starts its time anew), plain-text paste, exclusions, automatic cleanup after a number of days and of entries, see [settings](#clipboard). A typed number counts when the field is left, because a shorter time forgets at once.
 - Files, web links and text parked on the shelf and dragged out again.
+- **Text of a picture** (macOS): the button is on a picture in the history and on a picture on the shelf. The text goes on the clipboard and into the history. A notification shows its first line and leads to the history. If there is no text, it says so, and the clipboard stays as it was. The very first time takes a minute or two, and the notification says that too.
 - **Pasting on the shelf:** ⌘V, or Ctrl+V on Windows, works as soon as the pointer is over the open shelf, without a press in a field. A button does the same. Files, pictures, links and text are taken. Several addresses on lines of their own become several links. A picture without a file gets one in the folder of the program, and that file goes with the item. A password that is marked as such is refused.
 - **The field on the shelf** takes an address or a text. `example.com` becomes a link by itself. While something is typed there, the keys paste into the field.
 - **Links** have a tile with the first letter in the colour of their site. Links and texts can be given a name. Something that is there already blinks instead of coming twice.

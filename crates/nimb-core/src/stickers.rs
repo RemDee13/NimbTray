@@ -16,6 +16,11 @@ const KINDS: [&str; 10] =
 const LARGEST: u64 = 20 * 1024 * 1024;
 const LONGEST_NAME: usize = 40;
 
+/// By its name, without looking into the file.
+pub fn is_picture(path: &Path) -> bool {
+    kind(path).is_some_and(|kind| KINDS.contains(&&*kind))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Set {
     pub name: String,
@@ -114,8 +119,7 @@ fn kind(path: &Path) -> Option<String> {
 }
 
 fn is_sticker(path: &Path) -> bool {
-    kind(path).is_some_and(|kind| KINDS.contains(&&*kind))
-        && path.metadata().is_ok_and(|data| data.is_file() && data.len() <= LARGEST)
+    is_picture(path) && path.metadata().is_ok_and(|data| data.is_file() && data.len() <= LARGEST)
 }
 
 /// The visible names in a folder, sorted.

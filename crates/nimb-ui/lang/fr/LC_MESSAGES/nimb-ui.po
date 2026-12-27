@@ -1928,3 +1928,44 @@ msgstr "Non connecté"
 
 msgid "Disks in the network"
 msgstr "Disques réseau"
+
+msgid "Copy the text"
+msgstr "Copier le texte"
+
+msgid "Text copied"
+msgstr "Texte copié"
+
+msgid "No text found"
+msgstr "Aucun texte trouvé"
+
+msgid "Reading the text"
+msgstr "Lecture du texte"
+
+msgid "The first time it takes a minute or two"
+msgstr "La première fois, il faut une à deux minutes"
+
+msgid "Show it"
+msgstr "Afficher"
+
+msgid "Text in pictures"
+msgstr "Texte dans les images"
+
+msgid "Copy the text of a picture"
+msgstr "Copier le texte d’une image"
+
+msgid "Line breaks"
+msgstr "Sauts de ligne"
+
+msgid "Join into paragraphs"
+msgstr "Réunir en paragraphes"
+
+msgid "Language of the text"
+msgstr "Langue du texte"
+
+msgid "Detect"
+msgstr "Détecter"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}, {n} ligne de plus"
+msgstr[1] "{0}, {n} lignes de plus"

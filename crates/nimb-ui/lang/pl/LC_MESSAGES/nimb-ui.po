@@ -1930,3 +1930,45 @@ msgstr "Niepodłączony"
 
 msgid "Disks in the network"
 msgstr "Dyski sieciowe"
+
+msgid "Copy the text"
+msgstr "Kopiuj tekst"
+
+msgid "Text copied"
+msgstr "Tekst skopiowany"
+
+msgid "No text found"
+msgstr "Nie znaleziono tekstu"
+
+msgid "Reading the text"
+msgstr "Odczytywanie tekstu"
+
+msgid "The first time it takes a minute or two"
+msgstr "Za pierwszym razem trwa to minutę lub dwie"
+
+msgid "Show it"
+msgstr "Pokaż"
+
+msgid "Text in pictures"
+msgstr "Tekst na obrazach"
+
+msgid "Copy the text of a picture"
+msgstr "Kopiuj tekst z obrazu"
+
+msgid "Line breaks"
+msgstr "Podziały wierszy"
+
+msgid "Join into paragraphs"
+msgstr "Połącz w akapity"
+
+msgid "Language of the text"
+msgstr "Język tekstu"
+
+msgid "Detect"
+msgstr "Wykryj"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}, jeszcze {n} wiersz"
+msgstr[1] "{0}, jeszcze {n} wiersze"
+msgstr[2] "{0}, jeszcze {n} wierszy"

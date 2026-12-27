@@ -1930,3 +1930,45 @@ msgstr "Не подключён"
 
 msgid "Disks in the network"
 msgstr "Сетевые диски"
+
+msgid "Copy the text"
+msgstr "Скопировать текст"
+
+msgid "Text copied"
+msgstr "Текст скопирован"
+
+msgid "No text found"
+msgstr "Текста не видно"
+
+msgid "Reading the text"
+msgstr "Читаю текст"
+
+msgid "The first time it takes a minute or two"
+msgstr "В первый раз минута или две"
+
+msgid "Text in pictures"
+msgstr "Текст на картинках"
+
+msgid "Copy the text of a picture"
+msgstr "Копировать текст с картинки"
+
+msgid "Line breaks"
+msgstr "Переносы строк"
+
+msgid "Join into paragraphs"
+msgstr "Склеить в абзацы"
+
+msgid "Language of the text"
+msgstr "Язык текста"
+
+msgid "Detect"
+msgstr "Определять"
+
+msgid "Show it"
+msgstr "Показать"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0}, ещё {n} строка"
+msgstr[1] "{0}, ещё {n} строки"
+msgstr[2] "{0}, ещё {n} строк"

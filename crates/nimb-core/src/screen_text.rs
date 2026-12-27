@@ -1,0 +1,289 @@
+//! Text that was read from a picture: from the lines that were found to something to paste.
+
+use serde::{Deserialize, Serialize};
+
+/// What happens to the ends of the lines.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Breaks {
+    #[default]
+    Keep,
+    /// One line for every paragraph.
+    Join,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct ScreenText {
+    pub breaks: Breaks,
+    /// One of [`LANGUAGES`]. Without it the language is detected.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+}
+
+impl ScreenText {
+    /// The chosen language, if this version knows it.
+    pub fn language(&self) -> Option<&'static str> {
+        let wanted = self.language.as_deref()?;
+        LANGUAGES.iter().map(|(code, _)| *code).find(|code| *code == wanted)
+    }
+}
+
+/// What macOS can read, with the name that the language has for itself.
+pub const LANGUAGES: [(&str, &str); 29] = [
+    ("en-US", "English"),
+    ("de-DE", "Deutsch"),
+    ("es-ES", "Español"),
+    ("fr-FR", "Français"),
+    ("it-IT", "Italiano"),
+    ("pl-PL", "Polski"),
+    ("pt-BR", "Português"),
+    ("tr-TR", "Türkçe"),
+    ("ru-RU", "Русский"),
+    ("uk-UA", "Українська"),
+    ("cs-CZ", "Čeština"),
+    ("da-DK", "Dansk"),
+    ("nl-NL", "Nederlands"),
+    ("no-NO", "Norsk"),
+    ("ro-RO", "Română"),
+    ("fi-FI", "Suomi"),
+    ("sv-SE", "Svenska"),
+    ("id-ID", "Bahasa Indonesia"),
+    ("ms-MY", "Bahasa Melayu"),
+    ("vi-VT", "Tiếng Việt"),
+    ("ar-SA", "العربية"),
+    ("hi-IN", "हिन्दी"),
+    ("mr-IN", "मराठी"),
+    ("th-TH", "ไทย"),
+    ("zh-Hans", "简体中文"),
+    ("zh-Hant", "繁體中文"),
+    ("yue-Hant", "粵語"),
+    ("ja-JP", "日本語"),
+    ("ko-KR", "한국어"),
+];
+
+/// A line of a picture. The numbers are parts of its size, counted from the top left corner.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    pub left: f32,
+    pub top: f32,
+    pub width: f32,
+    pub height: f32,
+    pub text: String,
+}
+
+/// More empty space than this is the end of a paragraph. In heights of a line.
+const PARAGRAPH_GAP: f32 = 0.85;
+/// A line that is so much taller or lower than the one before is a heading, or follows one.
+const OTHER_SIZE: f32 = 1.35;
+
+impl Line {
+    fn bottom(&self) -> f32 {
+        self.top + self.height
+    }
+
+    /// Stands to the right of `other`, as the value of a table stands beside its name.
+    fn continues(&self, other: &Self) -> bool {
+        let shared = self.bottom().min(other.bottom()) - self.top.max(other.top);
+        shared > self.height.min(other.height) / 2.0 && self.left >= other.left + other.width
+    }
+}
+
+/// Puts the lines together. They come in the order of reading.
+pub fn compose(lines: &[Line], breaks: Breaks) -> String {
+    let mut rows: Vec<Line> = Vec::new();
+    for line in lines {
+        let words = line.text.trim();
+        if words.is_empty() {
+            continue;
+        }
+        match rows.last_mut().filter(|row| line.continues(row)) {
+            Some(row) => {
+                row.text.push(' ');
+                row.text.push_str(words);
+                let (top, bottom) = (row.top.min(line.top), row.bottom().max(line.bottom()));
+                (row.top, row.height) = (top, bottom - top);
+                row.width = line.left + line.width - row.left;
+            }
+            None => rows.push(Line { text: words.to_owned(), ..*line }),
+        }
+    }
+    let mut text = String::new();
+    for (index, row) in rows.iter().enumerate() {
+        let Some(before) = index.checked_sub(1).map(|index| &rows[index]) else {
+            text.push_str(&row.text);
+            continue;
+        };
+        if breaks == Breaks::Keep || starts_anew(before, row) {
+            text.push('\n');
+        } else if is_divided(&text, &row.text) {
+            text.pop();
+        } else if !(ends_without_space(&text) && begins_without_space(&row.text)) {
+            text.push(' ');
+        }
+        text.push_str(&row.text);
+    }
+    text
+}
+
+fn starts_anew(before: &Line, line: &Line) -> bool {
+    let lower = before.height.min(line.height);
+    let gap = line.top - before.bottom();
+    // Upwards is the next column.
+    gap > lower * PARAGRAPH_GAP
+        || gap < -lower
+        || before.height.max(line.height) > lower * OTHER_SIZE
+        || is_item(&line.text)
+}
+
+/// An entry of a list, such as "• Milk" or "2. Milk".
+fn is_item(text: &str) -> bool {
+    let Some((mark, _)) = text.split_once(' ') else { return false };
+    let number = mark.strip_suffix(['.', ')']);
+    matches!(mark, "•" | "-" | "–" | "—" | "*" | "◦" | "▪" | "·")
+        || number.is_some_and(|number| {
+            (1..=3).contains(&number.len()) && number.bytes().all(|byte| byte.is_ascii_digit())
+        })
+}
+
+/// A word that did not fit is divided between the two lines.
+fn is_divided(text: &str, next: &str) -> bool {
+    let Some(word) = text.strip_suffix(['-', '‐', '\u{ad}']) else { return false };
+    word.ends_with(char::is_alphabetic) && next.starts_with(char::is_lowercase)
+}
+
+fn ends_without_space(text: &str) -> bool {
+    text.chars().next_back().is_some_and(is_written_without_spaces)
+}
+
+fn begins_without_space(text: &str) -> bool {
+    text.chars().next().is_some_and(is_written_without_spaces)
+}
+
+/// Thai, Chinese and Japanese have no space between words. Korean has one.
+fn is_written_without_spaces(letter: char) -> bool {
+    matches!(letter,
+        '\u{0e00}'..='\u{0e7f}'
+        | '\u{3000}'..='\u{30ff}'
+        | '\u{3400}'..='\u{4dbf}'
+        | '\u{4e00}'..='\u{9fff}'
+        | '\u{ff00}'..='\u{ffef}')
+}
+
+/// The first line, and how many more there are.
+pub fn summary(text: &str) -> (&str, usize) {
+    let mut lines = text.lines().map(str::trim).filter(|line| !line.is_empty());
+    (lines.next().unwrap_or_default(), lines.count())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Lines of one size below each other, each with its distance to the one before.
+    fn page(lines: &[(f32, &str)]) -> Vec<Line> {
+        let mut top = 0.0;
+        let line = |(gap, text): &(f32, &str)| {
+            top += gap * 0.05;
+            let line = Line { left: 0.1, top, width: 0.5, height: 0.05, text: (*text).to_owned() };
+            top += line.height;
+            line
+        };
+        lines.iter().map(line).collect()
+    }
+
+    #[test]
+    fn lines_stay_as_they_were() {
+        let page =
+            page(&[(0.0, "Кафе «Маяк»"), (0.3, " Ежедневно "), (2.0, "+351 21"), (0.3, " ")]);
+        assert_eq!(compose(&page, Breaks::Keep), "Кафе «Маяк»\nЕжедневно\n+351 21");
+        assert_eq!(compose(&[], Breaks::Keep), "");
+    }
+
+    #[test]
+    fn what_stands_side_by_side_is_one_line() {
+        let part = |left, top, text: &str| Line {
+            left,
+            top,
+            width: 0.2,
+            height: 0.04,
+            text: text.to_owned(),
+        };
+        let table = [
+            part(0.1, 0.10, "Keys"),
+            part(0.6, 0.105, "⌥⇧T"),
+            part(0.1, 0.20, "Language"),
+            part(0.4, 0.195, "Detect"),
+            part(0.7, 0.20, "Choose"),
+            // Below, and not beside.
+            part(0.7, 0.23, "Later"),
+        ];
+        let text = compose(&table, Breaks::Keep);
+        assert_eq!(text, "Keys ⌥⇧T\nLanguage Detect Choose\nLater");
+    }
+
+    #[test]
+    fn paragraphs_are_joined() {
+        let page = page(&[
+            (0.0, "The panel opens at the"),
+            (0.4, "top of the screen, and it"),
+            (0.4, "closes again."),
+            (1.2, "Next para-"),
+            (0.4, "graph, well-"),
+            (0.4, "Known, and 1-"),
+            (0.4, "2 more."),
+        ]);
+        let text = compose(&page, Breaks::Join);
+        let joined = "The panel opens at the top of the screen, and it closes again.\n\
+            Next paragraph, well- Known, and 1- 2 more.";
+        assert_eq!(text, joined);
+    }
+
+    #[test]
+    fn lists_headings_and_columns_stay_apart() {
+        let mut lines = page(&[
+            (0.0, "Shopping"),
+            (0.4, "• Milk and"),
+            (0.4, "bread"),
+            (0.4, "2. Tea"),
+            (0.4, "1999. was a year"),
+        ]);
+        assert_eq!(
+            compose(&lines, Breaks::Join),
+            "Shopping\n• Milk and bread\n2. Tea 1999. was a year"
+        );
+        lines.truncate(1);
+        lines.push(Line { height: 0.08, top: 0.06, text: "Heading".into(), ..lines[0].clone() });
+        lines.push(Line { left: 0.7, top: 0.0, text: "Column".into(), ..lines[0].clone() });
+        assert_eq!(compose(&lines, Breaks::Join), "Shopping\nHeading\nColumn");
+    }
+
+    #[test]
+    fn some_languages_have_no_spaces() {
+        let joined = |first, second| compose(&page(&[(0.0, first), (0.4, second)]), Breaks::Join);
+        assert_eq!(joined("屏幕顶部", "的面板"), "屏幕顶部的面板");
+        assert_eq!(joined("パネルを", "開く"), "パネルを開く");
+        assert_eq!(joined("แผงด้านบน", "ของจอ"), "แผงด้านบนของจอ");
+        assert_eq!(joined("화면 위의", "패널"), "화면 위의 패널");
+        assert_eq!(joined("打开", "NimbTray"), "打开 NimbTray");
+    }
+
+    #[test]
+    fn a_text_is_told_by_its_first_line() {
+        assert_eq!(summary("\n Кафе «Маяк» \n\nЕжедневно\n+351"), ("Кафе «Маяк»", 2));
+        assert_eq!(summary("One"), ("One", 0));
+        assert_eq!(summary(" \n"), ("", 0));
+    }
+
+    #[test]
+    fn an_unknown_language_is_detected() {
+        let chosen = |code: &str| ScreenText { language: Some(code.into()), ..Default::default() };
+        assert_eq!(chosen("ru-RU").language(), Some("ru-RU"));
+        assert_eq!(chosen("tlh").language(), None);
+        assert_eq!(ScreenText::default().language(), None);
+        for (index, (code, name)) in LANGUAGES.iter().enumerate() {
+            assert!(!name.is_empty());
+            assert!(LANGUAGES[..index].iter().all(|(other, _)| other != code), "{code}");
+        }
+    }
+}

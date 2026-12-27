@@ -1926,3 +1926,43 @@ msgstr "ไม่ได้เชื่อมต่อ"
 
 msgid "Disks in the network"
 msgstr "ดิสก์ในเครือข่าย"
+
+msgid "Copy the text"
+msgstr "คัดลอกข้อความ"
+
+msgid "Text copied"
+msgstr "คัดลอกข้อความแล้ว"
+
+msgid "No text found"
+msgstr "ไม่พบข้อความ"
+
+msgid "Reading the text"
+msgstr "กำลังอ่านข้อความ"
+
+msgid "The first time it takes a minute or two"
+msgstr "ครั้งแรกใช้เวลาหนึ่งถึงสองนาที"
+
+msgid "Show it"
+msgstr "แสดง"
+
+msgid "Text in pictures"
+msgstr "ข้อความในรูปภาพ"
+
+msgid "Copy the text of a picture"
+msgstr "คัดลอกข้อความจากรูปภาพ"
+
+msgid "Line breaks"
+msgstr "การขึ้นบรรทัดใหม่"
+
+msgid "Join into paragraphs"
+msgstr "รวมเป็นย่อหน้า"
+
+msgid "Language of the text"
+msgstr "ภาษาของข้อความ"
+
+msgid "Detect"
+msgstr "ตรวจหา"
+
+msgid "{0}, {n} more line"
+msgid_plural "{0}, {n} more lines"
+msgstr[0] "{0} และอีก {n} บรรทัด"

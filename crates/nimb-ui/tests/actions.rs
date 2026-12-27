@@ -91,6 +91,7 @@ fn follow(panel: &Panel) -> Log {
     let clips = panel.global::<Clips>();
     clips.on_copy(index("copy"));
     clips.on_keep(index("keep"));
+    clips.on_read(index("read"));
     clips.on_remove(index("delete"));
     clips.on_search(text("search"));
     clips.on_pin({
@@ -101,6 +102,7 @@ fn follow(panel: &Panel) -> Log {
     let shelf = panel.global::<Shelf>();
     shelf.on_open(index("open"));
     shelf.on_drag(index("drag"));
+    shelf.on_read(index("read"));
     shelf.on_remove(index("take off"));
     shelf.on_clear(plain("clear"));
     shelf.on_paste(plain("paste"));
@@ -173,6 +175,12 @@ fn presses_do_what_the_page_shows() {
     pointer.click(539.0, 176.0);
     pointer.click(565.0, 176.0);
     assert_eq!(take(), ["copy 1", "pin 1 false"]);
+    // Where text can be read, it has a third one.
+    clips.set_reads(true);
+    pointer.click(539.0, 176.0);
+    assert_eq!(take(), ["read 1"]);
+    pointer.click(539.0, 128.0);
+    assert_eq!(take(), ["keep 0"]);
 
     pointer.click(300.0, 78.0);
     pointer.key("a");
@@ -241,6 +249,16 @@ fn presses_do_what_the_page_shows() {
     };
     assert_eq!(name(16.0), [""; 0]);
     assert_eq!(name(138.0), ["rename 1 c"]);
+    // A picture has a button there that copies its text.
+    shelf.set_items(ModelRc::from([
+        ShelfItem { kind: ItemKind::File, readable: true, ..ShelfItem::default() },
+        ShelfItem { kind: ItemKind::File, readable: true, missing: true, ..ShelfItem::default() },
+    ]));
+    for left in [16.0, 138.0] {
+        pointer.move_to(left + 40.0, 192.0);
+        pointer.click(left + 15.0, 163.0);
+    }
+    assert_eq!(take(), ["read 0", "open 1"]);
 
     panel.set_page(PageKind::Notes);
     pointer.click(60.0, 146.0);

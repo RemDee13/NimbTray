@@ -16,7 +16,7 @@ use nimb_clipboard::{
     paste::{self, Taken},
     shelf::{Item, ItemId, Shelf as Store, ShelfEntry},
 };
-use nimb_core::{link, settings::Shelf as Rules};
+use nimb_core::{link, settings::Shelf as Rules, stickers};
 use nimb_shell::DragItem;
 use nimb_ui::{ItemKind, Panel, PasteProblem, Shelf as Page, ShelfItem, ShelfPart};
 use slint::{
@@ -58,6 +58,8 @@ pub struct Shelf {
     board: Board,
     store: RefCell<Option<Store>>,
     rules: Cell<Rules>,
+    /// The text of a picture can be copied.
+    reads: Cell<bool>,
     /// What the user is dragging to another application.
     dragged: Cell<Option<ItemId>>,
     looks: Looks,
@@ -79,6 +81,7 @@ impl Shelf {
             board,
             store: RefCell::default(),
             rules: Cell::default(),
+            reads: Cell::default(),
             dragged: Cell::default(),
             looks: Looks::default(),
             shown: Cell::new(false),
@@ -348,7 +351,8 @@ impl Shelf {
         }
         page.set_part(wanted);
         let looks = lock(&self.looks);
-        let items: Vec<_> = visible.iter().map(|entry| describe(entry, &looks)).collect();
+        let reads = self.reads.get();
+        let items: Vec<_> = visible.iter().map(|entry| describe(entry, &looks, reads)).collect();
         self.visible.replace(visible.iter().map(|entry| entry.id).collect());
         page.set_items(ModelRc::from(items.as_slice()));
     }
@@ -398,6 +402,19 @@ impl Shelf {
         let id = self.id(index)?;
         let entry = store.as_ref()?.entries().iter().find(|entry| entry.id == id)?;
         Some(entry.item.clone())
+    }
+
+    pub fn set_reads(&self, reads: bool) {
+        if self.reads.replace(reads) != reads {
+            self.show();
+        }
+    }
+
+    pub fn file(&self, index: i32) -> Option<PathBuf> {
+        match self.item(index)? {
+            Item::File(path) => Some(path),
+            Item::Link(_) | Item::Text(_) => None,
+        }
     }
 
     fn open(&self, index: i32) {
@@ -457,7 +474,7 @@ impl Shelf {
     }
 }
 
-fn describe(entry: &ShelfEntry, looks: &HashMap<PathBuf, Look>) -> ShelfItem {
+fn describe(entry: &ShelfEntry, looks: &HashMap<PathBuf, Look>, reads: bool) -> ShelfItem {
     let (kind, title) = match &entry.item {
         Item::File(path) => {
             let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
@@ -471,6 +488,7 @@ fn describe(entry: &ShelfEntry, looks: &HashMap<PathBuf, Look>) -> ShelfItem {
                 title: name.into(),
                 picture: icon.map(Image::from_rgba8_premultiplied).unwrap_or_default(),
                 missing: look.is_some_and(|look| look.missing),
+                readable: reads && stickers::is_picture(path),
                 ..ShelfItem::default()
             };
         }
