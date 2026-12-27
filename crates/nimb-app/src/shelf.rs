@@ -98,12 +98,14 @@ impl Shelf {
     }
 
     pub fn apply(&self, enabled: bool, rules: &Rules) {
-        if enabled != self.store.borrow().is_some() {
+        let opened = enabled != self.store.borrow().is_some();
+        if opened {
             let folder = self.folder.as_deref().filter(|_| enabled);
             let store = folder.and_then(|folder| report("open the shelf", Store::open(folder)));
             self.store.replace(store);
         }
-        if self.rules.replace(*rules).keep_days != rules.keep_days {
+        // The page can be on the screen before the shelf is open.
+        if self.rules.replace(*rules).keep_days != rules.keep_days || opened {
             self.forget();
             self.refresh();
         }
@@ -302,8 +304,30 @@ fn lock(looks: &Looks) -> MutexGuard<'_, HashMap<PathBuf, Look>> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
+    use slint::Model;
+
     use super::*;
+    use crate::notices::testing::wait;
+
+    #[test]
+    fn a_page_that_is_there_first_shows_the_shelf_too() {
+        wait(0);
+        let folder = std::env::temp_dir().join(format!("nimb-shelf-page-{}", std::process::id()));
+        Store::open(&folder).unwrap().add(Item::Text("Milk".into())).unwrap();
+        let panel = Panel::new().unwrap();
+        let page = panel.global::<Page>();
+        let board = Board::Private("nimb-shelf-page".into());
+        let shelf = Shelf::new(&panel, Some(folder.clone()), board);
+        shelf.set_shown(true);
+        assert_eq!(page.get_items().row_count(), 0);
+        shelf.apply(true, &Rules::default());
+        assert_eq!(page.get_items().row_count(), 1);
+        shelf.apply(false, &Rules::default());
+        assert_eq!(page.get_items().row_count(), 0);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn links_lose_their_technical_part() {

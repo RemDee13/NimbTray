@@ -74,7 +74,8 @@ impl Notes {
 
     pub fn apply(&self, enabled: bool, rules: &Rules) {
         self.rules.set(*rules);
-        if enabled != self.store.borrow().is_some() {
+        let opened = enabled != self.store.borrow().is_some();
+        if opened {
             if self.shown.get() {
                 self.keep_name();
             }
@@ -82,6 +83,11 @@ impl Notes {
             let folder = self.folder.as_deref().filter(|_| enabled);
             let store = folder.and_then(|folder| report("open the notes", NoteStore::open(folder)));
             self.store.replace(store);
+        }
+        // The page can be on the screen before the notes are open.
+        if opened && self.shown.get() {
+            self.refresh();
+            self.load();
         }
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
@@ -275,5 +281,34 @@ impl Notes {
         }
         self.refresh();
         self.load();
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use slint::Model;
+
+    use super::*;
+    use crate::notices::testing::wait;
+
+    #[test]
+    fn a_page_that_is_there_first_shows_the_notes_too() {
+        wait(0);
+        let folder = std::env::temp_dir().join(format!("nimb-notes-page-{}", std::process::id()));
+        NoteStore::open(&folder).unwrap().create("Milk").unwrap();
+        let panel = Panel::new().unwrap();
+        let page = panel.global::<Page>();
+        let notes = Notes::new(&panel, Some(folder.clone()));
+        notes.set_shown(true);
+        assert_eq!(page.get_names().row_count(), 0);
+        notes.apply(true, &Rules::default());
+        assert_eq!((page.get_names().row_count(), page.get_name().as_str()), (1, "Milk"));
+        // Nothing of it stays on the page without the module, and nothing is lost.
+        notes.apply(false, &Rules::default());
+        assert_eq!((page.get_names().row_count(), page.get_name().as_str()), (0, ""));
+        notes.apply(true, &Rules::default());
+        assert_eq!(page.get_name().as_str(), "Milk");
+        fs::remove_dir_all(folder).unwrap();
     }
 }
