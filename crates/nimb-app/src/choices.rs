@@ -755,6 +755,7 @@ fn page_kind(page: Page) -> PageKind {
         Page::Shelf => PageKind::Shelf,
         Page::Notes => PageKind::Notes,
         Page::Calendar => PageKind::Calendar,
+        Page::Calculator => PageKind::Calculator,
         Page::World => PageKind::World,
     }
 }
@@ -771,6 +772,7 @@ fn page_function(settings: &mut Stored, page: Page) -> Option<&mut bool> {
         Page::Shelf => &mut modules.shelf,
         Page::Notes => &mut modules.notes,
         Page::Calendar => &mut modules.calendar,
+        Page::Calculator => &mut modules.calculator,
         Page::World => &mut modules.world,
     })
 }

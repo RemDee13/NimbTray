@@ -2377,3 +2377,31 @@ msgstr "캘린더 페이지의 일정"
 msgctxt "date"
 msgid "until {}"
 msgstr "{}까지"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "월"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "화"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "수"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "목"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "금"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "토"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "일"

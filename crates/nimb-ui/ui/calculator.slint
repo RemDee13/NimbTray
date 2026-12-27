@@ -1,0 +1,498 @@
+// The page with the calculator and the converter.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, Line, PressScope, Typing } from "controls.slint";
+import { ListView } from "pages.slint";
+import { Chip } from "rows.slint";
+
+export global CalculatorIcons {
+    out property <string> calculator: "M5.5 3.5 H18.5 V20.5 H5.5 Z M7 5 V9 H17 V5 Z M7.2 11.2 H9.4 V13.2 H7.2 Z M10.9 11.2 H13.1 V13.2 H10.9 Z M14.6 11.2 H16.8 V13.2 H14.6 Z M7.2 15.4 H9.4 V17.4 H7.2 Z M10.9 15.4 H13.1 V17.4 H10.9 Z M14.6 15.4 H16.8 V17.4 H14.6 Z";
+    out property <string> swap: "M7.5 4 L12 8.5 L10.9 9.6 L8.3 7 V19 H6.7 V7 L4.1 9.6 L3 8.5 Z M16.5 20 L12 15.5 L13.1 14.4 L15.7 17 V5 H17.3 V17 L19.9 14.4 L21 15.5 Z";
+}
+
+// The answer in a favourite currency.
+export struct Exchange {
+    name: string,
+    amount: string,
+}
+
+export struct PastSum {
+    text: string,
+    result: string,
+}
+
+export struct UnitChoice {
+    name: string,
+    // What stands behind an amount, or the code of a currency.
+    sign: string,
+    chosen: bool,
+}
+
+// The two fields of the converter.
+export enum Side { none, left, right }
+
+export global Calculator {
+    in property <bool> enabled;
+    in-out property <string> text;
+    // Empty as long as there is no answer.
+    in property <string> result;
+    // Such as a division by zero.
+    in property <bool> impossible;
+    // What one of the converted currency costs.
+    in property <string> rate;
+    // The day of the rates, or zeros without them.
+    in property <int> month;
+    in property <int> day;
+    in property <bool> old;
+    // An amount waits for the rates, and whether they are on their way.
+    in property <bool> waiting;
+    in property <bool> loading;
+    in property <bool> copied;
+    in property <[Exchange]> others;
+    in property <[PastSum]> history;
+
+    // The place of the kind in the list of all kinds, with money first.
+    in property <int> kind;
+    in-out property <string> left;
+    in-out property <string> right;
+    in property <string> left-unit;
+    in property <string> right-unit;
+    // The same for a narrow panel.
+    in property <string> left-sign;
+    in property <string> right-sign;
+    // The field whose unit is being chosen.
+    in-out property <Side> choosing;
+    // The field that has just got one, so it takes the cursor.
+    in-out property <Side> chosen;
+    in property <[UnitChoice]> choices;
+
+    callback typed(string);
+    callback copy();
+    callback recall(int);
+    callback pick-kind(int);
+    // A field got the cursor, so its number is shown without spaces.
+    callback begin(Side);
+    callback converted(Side, string);
+    callback swap();
+    callback choose-unit(Side);
+    callback search(string);
+    callback pick-unit(int);
+    // The rates have come, or they have not.
+    callback arrived(bool);
+
+    public pure function kind-name(kind: int) -> string {
+        kind == 0 ? @tr("Currency") : kind == 1 ? @tr("Length") : kind == 2 ? @tr("Area") : kind == 3 ? @tr("space" => "Volume")
+            : kind == 4 ? @tr("Weight") : kind == 5 ? @tr("Temperature") : kind == 6 ? @tr("Speed") : kind == 7 ? @tr("Time")
+            : kind == 8 ? @tr("Data") : kind == 9 ? @tr("Pressure") : kind == 10 ? @tr("Energy") : kind == 11 ? @tr("Power")
+            : kind == 12 ? @tr("Angle") : @tr("Fuel")
+    }
+    public pure function date() -> string {
+        root.month == 1 ? @tr("rate of January {}", root.day) : root.month == 2 ? @tr("rate of February {}", root.day)
+            : root.month == 3 ? @tr("rate of March {}", root.day) : root.month == 4 ? @tr("rate of April {}", root.day)
+            : root.month == 5 ? @tr("rate of May {}", root.day) : root.month == 6 ? @tr("rate of June {}", root.day)
+            : root.month == 7 ? @tr("rate of July {}", root.day) : root.month == 8 ? @tr("rate of August {}", root.day)
+            : root.month == 9 ? @tr("rate of September {}", root.day) : root.month == 10 ? @tr("rate of October {}", root.day)
+            : root.month == 11 ? @tr("rate of November {}", root.day) : @tr("rate of December {}", root.day)
+    }
+}
+
+component Answer inherits Rectangle {
+    in property <length> largest;
+    private property <string> shown: Calculator.impossible ? @tr("Impossible")
+        : Calculator.text == "" ? "0" : Calculator.result;
+    private property <bool> copyable: Calculator.result != "" && Calculator.text != "";
+    private property <length> room: root.width - 30px;
+    height: root.largest * 1.13;
+    accessible-role: button;
+    accessible-label: Calculator.copied ? @tr("Copied") : @tr("Copy {}", root.shown);
+    accessible-enabled: root.copyable;
+    accessible-action-default => { Calculator.copy(); }
+
+    // As wide as the number would be, so a long one gets smaller letters instead of losing digits.
+    // With a place of its own it does not ask the layout for this room.
+    measure := Text { x: 0; visible: false; text: root.shown; font-size: root.largest; font-weight: 600; }
+    number := Text {
+        x: 0;
+        width: min(self.preferred-width, root.width);
+        height: 100%;
+        text: root.shown;
+        color: root.copyable ? Theme.text : Theme.muted;
+        font-size: max(16px, root.largest * min(1, root.room / max(1px, measure.preferred-width)));
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if Calculator.copied: Icon { x: number.width + 8px; commands: Icons.check; tone: Theme.accent; width: 20px; height: 20px; }
+    TouchArea {
+        enabled: root.copyable;
+        x: 0;
+        width: number.width;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { Calculator.copy(); }
+    }
+}
+
+component RateLine inherits Text {
+    text: Calculator.waiting ? (Calculator.loading ? @tr("Loading the rates") : @tr("No connection"))
+        : Calculator.rate == "" ? "" : Calculator.rate + ", " + Calculator.date();
+    color: Calculator.old && !Calculator.waiting ? Theme.accent : Theme.muted;
+    font-size: 13px;
+    overflow: elide;
+    min-width: 0;
+}
+
+component Others inherits Rectangle {
+    ListView {
+        width: 100%;
+        height: 100%;
+        for other in Calculator.others: Rectangle {
+            height: 26px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text { width: 62px; text: other.name; color: Theme.muted; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                Text { text: other.amount; color: Theme.text; font-size: 15px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; min-width: 0; overflow: elide; }
+            }
+        }
+    }
+}
+
+component Amount inherits Rectangle {
+    in property <Side> side;
+    in property <string> unit;
+    in property <string> sign;
+    in property <bool> narrow;
+    in property <string> label;
+    in-out property <string> text <=> field.text;
+    horizontal-stretch: 1;
+    // Both have the same width, whatever is in them.
+    preferred-width: 100px;
+    min-width: 100px;
+    height: 42px;
+    border-radius: Theme.inner-radius;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    clip: true;
+    HorizontalLayout {
+        // With a place of its own it does not ask for room, which would depend on the width.
+        x: 0;
+        width: 100%;
+        height: 100%;
+        padding-left: root.narrow ? 9px : 12px;
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 48px;
+            clip: true;
+            field := Line {
+                x: 0;
+                width: 100%;
+                height: 100%;
+                font-size: root.narrow ? 14px : 16px;
+                font-weight: 600;
+                accessible-role: text-input;
+                accessible-label: root.label + ", " + root.unit;
+                edited => { Calculator.converted(root.side, self.text); }
+                accepted => { self.clear-focus(); }
+                changed has-focus => {
+                    if (self.has-focus) {
+                        Calculator.begin(root.side);
+                        self.select-all();
+                    }
+                }
+            }
+        }
+        Rectangle {
+            max-width: root.width * 0.62;
+            horizontal-stretch: 0;
+            background: scope.hovered ? Theme.trough : transparent;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            border-radius: Theme.inner-radius;
+            accessible-role: button;
+            accessible-label: @tr("Change {}", root.unit);
+            accessible-action-default => { scope.pressed(); }
+            HorizontalLayout {
+                padding-left: root.narrow ? 6px : 10px;
+                padding-right: root.narrow ? 9px : 12px;
+                Text { text: root.narrow ? root.sign : root.unit; color: Theme.muted; font-size: 13px; vertical-alignment: center; horizontal-alignment: right; overflow: elide; min-width: 0; }
+            }
+            scope := PressScope { pressed => { Calculator.choose-unit(root.side); } }
+        }
+    }
+    init => {
+        if (Calculator.chosen == root.side) {
+            Calculator.chosen = Side.none;
+            field.focus();
+        }
+    }
+}
+
+component Converter inherits VerticalLayout {
+    // Kinds that fit side by side.
+    in property <int> fitting;
+    in property <bool> narrow;
+    private property <int> kinds: 14;
+    private property <int> page: floor(Calculator.kind / root.fitting);
+    private property <int> first: root.page * root.fitting;
+    private property <int> chosen: Calculator.kind;
+    // What is chosen has to be in sight.
+    changed chosen => { root.page = floor(Calculator.kind / root.fitting); }
+    changed fitting => { root.page = floor(Calculator.kind / root.fitting); }
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: start;
+        spacing: 5px;
+        for place in max(0, min(root.fitting, root.kinds - root.first)): Chip {
+            private property <int> kind: root.first + place;
+            label: Calculator.kind-name(self.kind);
+            checked: Calculator.kind == self.kind;
+            toggled => { Calculator.pick-kind(self.kind); }
+        }
+        if root.fitting < root.kinds: Chip {
+            label: @tr("More");
+            toggled => { root.page = root.first + root.fitting < root.kinds ? root.page + 1 : 0; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        Amount { side: Side.left; label: @tr("First amount"); unit: Calculator.left-unit; sign: Calculator.left-sign; narrow: root.narrow; text <=> Calculator.left; }
+        VerticalLayout {
+            alignment: center;
+            IconButton { small: true; icon: CalculatorIcons.swap; tone: Theme.muted; label: @tr("Swap"); clicked => { Calculator.swap(); } }
+        }
+        Amount { side: Side.right; label: @tr("Second amount"); unit: Calculator.right-unit; sign: Calculator.right-sign; narrow: root.narrow; text <=> Calculator.right; }
+    }
+}
+
+component Past inherits Rectangle {
+    in property <PastSum> sum;
+    callback picked();
+    border-radius: 6px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? Theme.trough : transparent;
+    accessible-role: button;
+    accessible-label: root.sum.text + " = " + root.sum.result;
+    accessible-action-default => { root.picked(); }
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        Text { text: root.sum.text; color: Theme.muted; font-size: 12px; vertical-alignment: center; overflow: elide; min-width: 0; }
+        Text { text: " = "; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        Text { text: root.sum.result; color: Theme.text; font-size: 12px; font-weight: 600; vertical-alignment: center; overflow: elide; min-width: min(self.preferred-width, 110px); }
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+component HistoryLine inherits HorizontalLayout {
+    in property <length> room;
+    private property <int> count: min(Calculator.history.length, max(1, floor((root.room - 20px) / 190px)));
+    height: 24px;
+    spacing: 6px;
+    alignment: start;
+    VerticalLayout {
+        alignment: center;
+        padding-right: 2px;
+        Icon { commands: Icons.clock; tone: Theme.muted; width: 14px; height: 14px; }
+    }
+    for index in root.count: Past {
+        max-width: (root.room - 22px) / root.count - 6px;
+        sum: Calculator.history[index];
+        picked => { Calculator.recall(index); }
+    }
+}
+
+component UnitPicker inherits VerticalLayout {
+    in property <int> columns;
+    private property <int> count: Calculator.choices.length;
+    spacing: 6px;
+    Rectangle {
+        height: 34px;
+        Rectangle { y: parent.height - 1px; height: 1px; background: query.has-focus ? Theme.text : Theme.hairline; }
+        HorizontalLayout {
+            padding-left: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.lens; tone: Theme.muted; width: 16px; height: 16px; }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+                if query.text == "": Text { x: 0; width: 100%; text: @tr("Search"); color: Theme.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
+                query := Line {
+                    x: 0;
+                    width: 100%;
+                    height: 100%;
+                    accessible-role: text-input;
+                    accessible-label: @tr("Search");
+                    edited => { Calculator.search(self.text); }
+                    accepted => {
+                        if (root.count > 0) {
+                            Calculator.pick-unit(0);
+                        }
+                    }
+                    key-pressed(event) => {
+                        if (event.text != Key.Escape) {
+                            return reject;
+                        }
+                        if (self.text != "") {
+                            self.text = "";
+                            Calculator.search("");
+                        } else {
+                            Calculator.choosing = Side.none;
+                        }
+                        accept
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Back"); clicked => { Calculator.choosing = Side.none; } }
+            }
+        }
+    }
+    ListView {
+        for row in ceil(root.count / root.columns): Rectangle {
+            height: 30px;
+            for column in root.columns: cell := Rectangle {
+                private property <int> index: row * root.columns + column;
+                private property <UnitChoice> unit: Calculator.choices[self.index];
+                private property <length> step: (parent.width - 6px) / root.columns;
+                visible: self.index < root.count;
+                x: column * self.step;
+                width: self.step - 4px;
+                height: 28px;
+                border-radius: 8px;
+                border-width: scope.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                background: self.unit.chosen ? Theme.light : scope.hovered ? Theme.trough : transparent;
+                accessible-role: button;
+                accessible-label: self.unit.name + ", " + self.unit.sign;
+                accessible-action-default => { scope.pressed(); }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 8px;
+                    Text { text: cell.unit.name; color: cell.unit.chosen ? Theme.on-light : Theme.text; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+                    Text { text: cell.unit.sign; color: cell.unit.chosen ? Theme.on-light : Theme.muted; font-size: 12px; vertical-alignment: center; }
+                }
+                scope := PressScope { enabled: cell.visible; pressed => { Calculator.pick-unit(cell.index); } }
+            }
+        }
+    }
+    init => { query.focus(); }
+}
+
+export component CalculatorPage inherits VerticalLayout {
+    // The menu, or a narrow panel.
+    private property <bool> narrow: self.width < 460px;
+    private property <bool> roomy: self.width >= 1100px;
+    spacing: 8px;
+
+    private property <bool> wanted: Typing.wanted && Typing.ready;
+    function begin() {
+        if (root.wanted) {
+            Typing.wanted = false;
+            input.focus();
+            if (Typing.early != "") {
+                Calculator.text = Typing.early;
+                Typing.early = "";
+                input.set-selection-offsets(1000000, 1000000);
+                Calculator.typed(Calculator.text);
+            } else {
+                input.select-all();
+            }
+        }
+    }
+    changed wanted => { root.begin(); }
+    init => { root.begin(); }
+
+    Rectangle {
+        height: 44px;
+        border-radius: Theme.inner-radius;
+        background: Theme.trough;
+        clip: true;
+        Rectangle {
+            x: 14px;
+            width: parent.width - 28px - (input.text != "" ? 24px : 0px);
+            clip: true;
+            if input.text == "": Text {
+                x: 0;
+                width: 100%;
+                text: @tr("100 thousand baht in dollars");
+                color: Theme.muted;
+                font-size: 17px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            input := Line {
+                x: 0;
+                width: 100%;
+                height: 100%;
+                font-size: 17px;
+                font-weight: 500;
+                text <=> Calculator.text;
+                accessible-role: text-input;
+                accessible-label: @tr("Calculator");
+                edited => { Calculator.typed(self.text); }
+                accepted => {
+                    Calculator.copy();
+                    self.select-all();
+                }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape && self.text != "") {
+                        self.text = "";
+                        Calculator.typed("");
+                        return accept;
+                    }
+                    reject
+                }
+            }
+        }
+        if input.text != "": IconButton {
+            x: parent.width - self.width - 8px;
+            small: true;
+            icon: Icons.cross;
+            tone: Theme.muted;
+            label: @tr("Clear");
+            clicked => {
+                input.text = "";
+                Calculator.typed("");
+                input.focus();
+            }
+        }
+    }
+    if Calculator.choosing != Side.none: UnitPicker { columns: root.roomy ? 5 : root.narrow ? 1 : 3; }
+    if Calculator.choosing == Side.none: HorizontalLayout {
+        height: root.narrow ? 60px : 80px;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: start;
+            horizontal-stretch: 1;
+            Answer { largest: root.narrow ? 34px : 46px; }
+            RateLine { }
+        }
+        if !root.narrow && Calculator.others.length > 0: Others {
+            width: 200px;
+            horizontal-stretch: 0;
+        }
+    }
+    if Calculator.choosing == Side.none && root.narrow && Calculator.others.length > 0: HorizontalLayout {
+        height: 18px;
+        spacing: 14px;
+        for index in min(2, Calculator.others.length): Text {
+            text: Calculator.others[index].amount;
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 600;
+            horizontal-stretch: 1;
+            preferred-width: 60px;
+            min-width: 0;
+            overflow: elide;
+        }
+    }
+    if Calculator.choosing == Side.none: Rectangle { vertical-stretch: 1; }
+    if Calculator.choosing == Side.none: Converter { fitting: root.roomy ? 14 : root.narrow ? 3 : 7; narrow: root.narrow; }
+    if Calculator.choosing == Side.none && Calculator.history.length > 0: HistoryLine { room: root.width; }
+}

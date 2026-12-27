@@ -2380,3 +2380,31 @@ msgstr "Termine auf der Kalenderseite"
 msgctxt "date"
 msgid "until {}"
 msgstr "bis {}"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "Mo"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "Di"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "Mi"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "Do"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "Fr"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "Sa"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "So"

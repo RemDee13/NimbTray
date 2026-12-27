@@ -2473,3 +2473,164 @@ msgstr "События на странице календаря"
 msgctxt "date"
 msgid "until {}"
 msgstr "до {}"
+
+msgid "Currency"
+msgstr "Валюта"
+
+msgid "Length"
+msgstr "Длина"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "Объём"
+
+msgid "Weight"
+msgstr "Вес"
+
+msgid "Temperature"
+msgstr "Температура"
+
+msgid "Speed"
+msgstr "Скорость"
+
+msgid "Data"
+msgstr "Данные"
+
+msgid "Pressure"
+msgstr "Давление"
+
+msgid "Energy"
+msgstr "Энергия"
+
+msgid "Power"
+msgstr "Мощность"
+
+msgid "Angle"
+msgstr "Угол"
+
+msgid "Fuel"
+msgstr "Топливо"
+
+msgid "rate of January {}"
+msgstr "курс на {} января"
+
+msgid "rate of February {}"
+msgstr "курс на {} февраля"
+
+msgid "rate of March {}"
+msgstr "курс на {} марта"
+
+msgid "rate of April {}"
+msgstr "курс на {} апреля"
+
+msgid "rate of May {}"
+msgstr "курс на {} мая"
+
+msgid "rate of June {}"
+msgstr "курс на {} июня"
+
+msgid "rate of July {}"
+msgstr "курс на {} июля"
+
+msgid "rate of August {}"
+msgstr "курс на {} августа"
+
+msgid "rate of September {}"
+msgstr "курс на {} сентября"
+
+msgid "rate of October {}"
+msgstr "курс на {} октября"
+
+msgid "rate of November {}"
+msgstr "курс на {} ноября"
+
+msgid "rate of December {}"
+msgstr "курс на {} декабря"
+
+msgid "Impossible"
+msgstr "Нельзя"
+
+msgid "Copy {}"
+msgstr "Скопировать {}"
+
+msgid "Loading the rates"
+msgstr "Курсы загружаются"
+
+msgid "Change {}"
+msgstr "Изменить: {}"
+
+msgid "More"
+msgstr "Ещё"
+
+msgid "Swap"
+msgstr "Поменять местами"
+
+msgid "First amount"
+msgstr "Первое число"
+
+msgid "Second amount"
+msgstr "Второе число"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 тысяч бат в долларах"
+
+msgid "Calculator"
+msgstr "Калькулятор"
+
+msgid "Add {}"
+msgstr "Добавить: {}"
+
+msgid "Favourite currencies"
+msgstr "Избранные валюты"
+
+msgid "Add a currency"
+msgstr "Добавить валюту"
+
+msgid "Results"
+msgstr "Результаты"
+
+msgid "Places after the point"
+msgstr "Знаков после запятой"
+
+msgid "Last calculations"
+msgstr "Последние расчёты"
+
+msgid "Calculations: {}"
+msgstr "Расчётов: {}"
+
+msgid "This cannot be undone."
+msgstr "Вернуть будет нельзя."
+
+msgid "Exchange rates"
+msgstr "Курсы валют"
+
+msgid "Converter"
+msgstr "Конвертер"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "Чт"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "Вс"

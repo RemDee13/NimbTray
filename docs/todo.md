@@ -15,6 +15,7 @@
    - A number above the limit keeps the digits that fit: 25 becomes 2 where 12 is the most.
    - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
 2. **After version 0.1.2** (released on 2026-12-28): search for GIFs and pictures with real keys, inserting them into Messages, Telegram and a browser, and the live checks below.
+   - Calculator: built, see [functional-spec.md](functional-spec.md#calculator-and-converter). Left: a button for it on the radial menu, and a trial on Windows.
 3. **Rustyard:** the application is prepared.
 4. **Windows:** the installer from the test build, tried by the external tester.
 

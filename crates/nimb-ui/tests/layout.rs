@@ -17,18 +17,19 @@ use nimb_core::{
     world::map::Map,
 };
 use nimb_ui::{
-    AppMessages, Awake, AwakeOptions, Calendar, CalendarAccess, CalendarDay, CalendarLine,
-    CalendarOptions, CalendarSource, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
-    CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, DiskChoice,
-    DiskKind, DiskLine, DiskState, DisplayLine, FileNote, GaugeKind, Happening, HappeningLine,
-    HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions,
-    MessagesPart, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine,
-    OwnDayLine, PageKind, Pages, Panel, PanelOptions, Pressure, ProgramOptions, ProgramState,
-    QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings,
-    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme,
-    ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem,
-    WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit,
-    WorldOptions, WorldSide,
+    AppMessages, Awake, AwakeOptions, Calculator, CalculatorOptions, Calendar, CalendarAccess,
+    CalendarDay, CalendarLine, CalendarOptions, CalendarSource, Clip, Clips, CodeKind,
+    ComputerOptions, Controls, Countdown, CountdownMode, CountdownOptions, CountdownPart,
+    CountdownPhase, CountryLine, CurrencyLine, DiskChoice, DiskKind, DiskLine, DiskState,
+    DisplayLine, Exchange, FileNote, GaugeKind, Happening, HappeningLine, HomeLine, HomePart,
+    ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart, NewsBlock,
+    NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind, Pages,
+    Panel, PanelOptions, PastSum, Pressure, ProgramOptions, ProgramState, QuickOptions, Readouts,
+    SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf,
+    ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
+    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
+    WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit, WorldOptions,
+    WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -162,6 +163,7 @@ const PAGES: [(PageKind, &str); 9] = [
     (PageKind::Notes, "notes"),
     (PageKind::World, "world"),
     (PageKind::Calendar, "calendar"),
+    (PageKind::Calculator, "calculator"),
     (PageKind::Sound, "sound"),
 ];
 
@@ -487,6 +489,7 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
     notes.set_name(title("Ideas for the trip"));
     notes.set_text(title("Lake, then the old town.\n\nBook the train before Friday. "));
     fill_world(panel, content, language);
+    fill_calculator(panel, content, long);
 }
 
 /// Full: the map with a zone under the pointer, or in Russian a search with every kind of line.
@@ -577,6 +580,54 @@ fn fill_world(panel: &Panel, content: Content, language: &str) {
         let same = ["Asia/Tokyo", "Asia/Seoul", "Asia/Yakutsk", "Asia/Chita", "Asia/Jayapura"];
         world.set_lit(picture(radius * 1.15, &|zone| same.contains(&zone)));
     });
+}
+
+/// Full: money with everything beside it. Sparse: the first use without a connection.
+fn fill_calculator(panel: &Panel, content: Content, long: bool) {
+    let page = panel.global::<Calculator>();
+    page.set_enabled(content != Content::Empty);
+    let full = content == Content::Full;
+    page.set_text("100 тысяч бат в долларах".into());
+    let result = if long { "123 456 789 012 345 678,123456 CN¥" } else { "2 947,11 $" };
+    page.set_result(if full { result.into() } else { "".into() });
+    page.set_waiting(!full);
+    page.set_copied(full);
+    page.set_rate(if full { "1 ฿ = 0,0295 $".into() } else { "".into() });
+    page.set_month(9);
+    page.set_day(28);
+    page.set_old(long);
+    let other = |name: &str, amount: &str| Exchange {
+        name: if long { name.repeat(3).into() } else { name.into() },
+        amount: if long { amount.repeat(4).into() } else { amount.into() },
+    };
+    let others = [
+        other("Евро", "2 753,86 €"),
+        other("Рубль", "242 176,61 ₽"),
+        other("Юань", "19 717,16 ¥"),
+        other("Фунт", "2 331,40 £"),
+        other("Лира", "121 210,00 ₺"),
+    ];
+    page.set_others(if full { ModelRc::from(others) } else { ModelRc::default() });
+    let sum = |text: &str, result: &str| PastSum {
+        text: if long { text.repeat(5).into() } else { text.into() },
+        result: result.into(),
+    };
+    let history = [
+        sum("15% от 4200", "630"),
+        sum("5 миль", "8,05 км"),
+        sum("48 × 12", "576"),
+        sum("6 футов 2 дюйма в см", "187,96 см"),
+    ];
+    page.set_history(if full { ModelRc::from(history) } else { ModelRc::default() });
+    // The last kind is on the last row of the chips.
+    page.set_kind(if long { 13 } else { 0 });
+    page.set_left("100 000".into());
+    page.set_right(if full { "2 947,11".into() } else { "".into() });
+    let unit = |name: &str| if long { name.repeat(3).into() } else { name.into() };
+    page.set_left_unit(unit("THB, бат"));
+    page.set_right_unit(unit("USD, доллар"));
+    page.set_left_sign("THB".into());
+    page.set_right_sign("USD".into());
 }
 
 // The interface platform belongs to a thread, and every test has its own, so these run in parallel.
@@ -1119,6 +1170,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_quick(&settings);
     fill_program(&settings);
     fill_calendar_options(&settings);
+    fill_calculator_options(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
     let others = Language::ALL.map(Language::code).into_iter();
@@ -1182,6 +1234,24 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
         }
     }
+}
+
+/// More currencies than most people have, and a search that has found some.
+fn fill_calculator_options(settings: &Settings) {
+    let page = settings.global::<CalculatorOptions>();
+    let line = |code: &str, name: &str| CurrencyLine { code: code.into(), name: name.into() };
+    page.set_currencies(ModelRc::from([
+        line("USD", "US dollar"),
+        line("EUR", "Euro"),
+        line("RUB", "Russian ruble"),
+        line("BAM", "Bosnia and Herzegovina convertible mark"),
+    ]));
+    page.set_found(ModelRc::from([
+        line("THB", "Thai baht"),
+        line("STN", "Sao Tome and Principe dobra"),
+    ]));
+    page.set_past_length(20);
+    page.set_decimals(10);
 }
 
 /// Every line of the pages at once.

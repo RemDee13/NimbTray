@@ -2383,3 +2383,31 @@ msgstr "Wydarzenia na stronie kalendarza"
 msgctxt "date"
 msgid "until {}"
 msgstr "do {}"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "Pn"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "Wt"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "Śr"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "Cz"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "Pt"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "Sb"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "Nd"

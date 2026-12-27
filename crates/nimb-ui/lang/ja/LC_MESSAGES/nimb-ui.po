@@ -2377,3 +2377,31 @@ msgstr "カレンダーページの予定"
 msgctxt "date"
 msgid "until {}"
 msgstr "{}まで"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "月"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "火"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "水"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "木"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "金"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "土"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "日"

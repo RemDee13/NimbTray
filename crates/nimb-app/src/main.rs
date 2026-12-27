@@ -5,6 +5,8 @@ mod alerts;
 mod ask_keys;
 mod awake;
 mod bar_menu;
+mod calculator;
+mod calculator_options;
 mod calendar;
 mod calendar_options;
 mod choices;

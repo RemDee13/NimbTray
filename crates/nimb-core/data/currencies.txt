@@ -1,0 +1,166 @@
+USD	$	доллар США	US dollar	usd, $, доллар*, долл, долл сша, бакс*, американск* доллар*, доллар* сша, us $, dollar*, buck*, us dollar*
+AED	-	дирхам ОАЭ	UAE dirham	aed, дирхам*, дирхам* оаэ, dirham*
+AFN	-	афгани	Afghan afghani	afn, афгани, afghani*
+ALL	-	албанский лек	Albanian lek	all, лек*, албанск* лек*, lek
+AMD	-	армянский драм	Armenian dram	amd, драм*, армянск* драм*, dram*, ֏
+ANG	-	антильский гульден	Antillean guilder	ang, антильск* гульден*, antillean guilder*
+AOA	-	ангольская кванза	Angolan kwanza	aoa, кванз*, ангольск* кванз*, kwanza*
+ARS	-	аргентинское песо	Argentine peso	ars, аргентинск* песо, argentine peso*
+AUD	A$	австралийский доллар	Australian dollar	aud, a $, австралийск* доллар*, au $, australian dollar*
+AWG	-	арубанский флорин	Aruban florin	awg, арубанск* флорин*, aruban florin*
+AZN	₼	азербайджанский манат	Azerbaijani manat	azn, ₼, манат*, азербайджанск* манат*, manat*, azerbaijani manat*
+BAM	-	конвертируемая марка	Bosnian mark	bam, конвертируем* марк*, боснийск* марк*, bosnian mark*
+BBD	-	барбадосский доллар	Barbadian dollar	bbd, барбадосск* доллар*, barbadian dollar*
+BDT	-	бангладешская така	Bangladeshi taka	bdt, так*, бангладешск* так*, taka*, ৳
+BGN	-	болгарский лев	Bulgarian lev	bgn, лев, лев*, болгарск* лев*, lev, leva
+BHD	-	бахрейнский динар	Bahraini dinar	bhd, бахрейнск* динар*, bahraini dinar*
+BIF	-	бурундийский франк	Burundian franc	bif, бурундийск* франк*, burundian franc*
+BMD	-	бермудский доллар	Bermudian dollar	bmd, бермудск* доллар*, bermudian dollar*
+BND	-	брунейский доллар	Brunei dollar	bnd, брунейск* доллар*, brunei dollar*
+BOB	-	боливиано	Bolivian boliviano	bob, боливиано, boliviano*
+BRL	R$	бразильский реал	Brazilian real	brl, r $, реал*, бразильск* реал*, brazilian real*, reais
+BSD	-	багамский доллар	Bahamian dollar	bsd, багамск* доллар*, bahamian dollar*
+BTN	-	бутанский нгултрум	Bhutanese ngultrum	btn, нгултрум*, ngultrum*
+BWP	-	ботсванская пула	Botswana pula	bwp, пул*, ботсванск* пул*, pula*
+BYN	-	белорусский рубль	Belarusian ruble	byn, белорусск* рубл*, бел руб, br, belarusian ruble*, belarusian rouble*
+BZD	-	белизский доллар	Belize dollar	bzd, белизск* доллар*, belize dollar*
+CAD	C$	канадский доллар	Canadian dollar	cad, c $, ca $, канадск* доллар*, canadian dollar*
+CDF	-	конголезский франк	Congolese franc	cdf, конголезск* франк*, congolese franc*
+CHF	-	швейцарский франк	Swiss franc	chf, франк*, швейцарск* франк*, franc*, swiss franc*
+CLF	-	чилийская единица расчёта	Chilean unit of account	clf, uf
+CLP	-	чилийское песо	Chilean peso	clp, чилийск* песо, chilean peso*
+CNH	-	офшорный юань	Offshore yuan	cnh, офшорн* юан*, offshore yuan*
+CNY	¥	китайский юань	Chinese yuan	cny, cn ¥, юан*, китайск* юан*, yuan*, renminbi, rmb, chinese yuan*, ¥
+COP	-	колумбийское песо	Colombian peso	cop, колумбийск* песо, colombian peso*
+CRC	-	костариканский колон	Costa Rican colon	crc, костариканск* колон*, costa rican colon*, ₡
+CUP	-	кубинское песо	Cuban peso	cup, кубинск* песо, cuban peso*
+CVE	-	эскудо Кабо-Верде	Cape Verdean escudo	cve, эскудо, cape verdean escudo*
+CZK	Kč	чешская крона	Czech koruna	czk, kč, крон*, чешск* крон*, koruna*, czech koruna*, czech crown*
+DJF	-	франк Джибути	Djiboutian franc	djf, франк* джибути, djiboutian franc*
+DKK	-	датская крона	Danish krone	dkk, датск* крон*, danish krone*, kr
+DOP	-	доминиканское песо	Dominican peso	dop, доминиканск* песо, dominican peso*
+DZD	-	алжирский динар	Algerian dinar	dzd, алжирск* динар*, algerian dinar*
+EGP	-	египетский фунт	Egyptian pound	egp, египетск* фунт*, egyptian pound*
+ERN	-	эритрейская накфа	Eritrean nakfa	ern, накф*, эритрейск* накф*, nakfa*
+ETB	-	эфиопский быр	Ethiopian birr	etb, быр*, эфиопск* быр*, birr*
+EUR	€	евро	euro	eur, €, евро, euro*
+FJD	-	доллар Фиджи	Fijian dollar	fjd, доллар* фиджи, fijian dollar*, fiji dollar*
+FKP	-	фунт Фолклендских островов	Falkland Islands pound	fkp, фолклендск* фунт*, falkland pound*
+FOK	-	фарерская крона	Faroese króna	fok, фарерск* крон*, faroese krona*
+GBP	£	фунт стерлингов	British pound	gbp, £, фунт*, фунт* стерлинг*, британск* фунт*, английск* фунт*, стерлинг*, pound*, british pound*, pound* sterling, sterling, quid
+GEL	₾	грузинский лари	Georgian lari	gel, ₾, лари, грузинск* лари, lari*, georgian lari*
+GGP	-	гернсийский фунт	Guernsey pound	ggp, гернсийск* фунт*, guernsey pound*
+GHS	-	ганский седи	Ghanaian cedi	ghs, седи, ганск* седи, cedi*, ₵
+GIP	-	гибралтарский фунт	Gibraltar pound	gip, гибралтарск* фунт*, gibraltar pound*
+GMD	-	гамбийский даласи	Gambian dalasi	gmd, даласи, гамбийск* даласи, dalasi*
+GNF	-	гвинейский франк	Guinean franc	gnf, гвинейск* франк*, guinean franc*
+GTQ	-	гватемальский кетсаль	Guatemalan quetzal	gtq, кетсал*, гватемальск* кетсал*, quetzal*
+GYD	-	гайанский доллар	Guyanese dollar	gyd, гайанск* доллар*, guyanese dollar*
+HKD	HK$	гонконгский доллар	Hong Kong dollar	hkd, hk $, гонконгск* доллар*, hong kong dollar*
+HNL	-	гондурасская лемпира	Honduran lempira	hnl, лемпир*, гондурасск* лемпир*, lempira*
+HRK	-	хорватская куна	Croatian kuna	hrk, кун*, хорватск* кун*, kuna*
+HTG	-	гаитянский гурд	Haitian gourde	htg, гурд*, гаитянск* гурд*, gourde*
+HUF	-	венгерский форинт	Hungarian forint	huf, форинт*, венгерск* форинт*, forint*, ft
+IDR	-	индонезийская рупия	Indonesian rupiah	idr, индонезийск* рупи*, rupiah*, indonesian rupiah*, rp
+ILS	₪	новый шекель	Israeli shekel	ils, ₪, шекел*, израильск* шекел*, нов* шекел*, shekel*, israeli shekel*, nis
+IMP	-	фунт острова Мэн	Isle of Man pound	imp, manx pound*
+INR	₹	индийская рупия	Indian rupee	inr, ₹, рупи*, индийск* рупи*, rupee*, indian rupee*
+IQD	-	иракский динар	Iraqi dinar	iqd, иракск* динар*, iraqi dinar*
+IRR	-	иранский риал	Iranian rial	irr, риал*, иранск* риал*, rial*, iranian rial*
+ISK	-	исландская крона	Icelandic króna	isk, исландск* крон*, icelandic krona*
+JEP	-	джерсийский фунт	Jersey pound	jep, джерсийск* фунт*, jersey pound*
+JMD	-	ямайский доллар	Jamaican dollar	jmd, ямайск* доллар*, jamaican dollar*
+JOD	-	иорданский динар	Jordanian dinar	jod, иорданск* динар*, jordanian dinar*
+JPY	JP¥	японская иена	Japanese yen	jpy, jp ¥, ¥, иен*, йен*, японск* иен*, японск* йен*, yen, japanese yen
+KES	-	кенийский шиллинг	Kenyan shilling	kes, шиллинг*, кенийск* шиллинг*, shilling*, kenyan shilling*
+KGS	-	киргизский сом	Kyrgyzstani som	kgs, сом*, киргизск* сом*, кыргызск* сом*, som, soms
+KHR	-	камбоджийский риель	Cambodian riel	khr, риел*, камбоджийск* риел*, riel*, ៛
+KID	-	доллар Кирибати	Kiribati dollar	kid, доллар* кирибати, kiribati dollar*
+KMF	-	коморский франк	Comorian franc	kmf, коморск* франк*, comorian franc*
+KRW	₩	южнокорейская вона	South Korean won	krw, ₩, вон*, корейск* вон*, южнокорейск* вон*, won, korean won, south korean won
+KWD	-	кувейтский динар	Kuwaiti dinar	kwd, кувейтск* динар*, kuwaiti dinar*
+KYD	-	доллар Каймановых островов	Cayman Islands dollar	kyd, каймановск* доллар*, cayman dollar*
+KZT	₸	казахстанский тенге	Kazakhstani tenge	kzt, ₸, тенге, тг, казахстанск* тенге, казахск* тенге, tenge*
+LAK	-	лаосский кип	Lao kip	lak, кип*, лаосск* кип*, kip*, lao kip*, ₭
+LBP	-	ливанский фунт	Lebanese pound	lbp, ливанск* фунт*, lebanese pound*
+LKR	-	шри-ланкийская рупия	Sri Lankan rupee	lkr, шри ланкийск* рупи*, ланкийск* рупи*, sri lankan rupee*
+LRD	-	либерийский доллар	Liberian dollar	lrd, либерийск* доллар*, liberian dollar*
+LSL	-	лоти Лесото	Lesotho loti	lsl, лоти, loti, maloti
+LYD	-	ливийский динар	Libyan dinar	lyd, ливийск* динар*, libyan dinar*
+MAD	-	марокканский дирхам	Moroccan dirham	mad, марокканск* дирхам*, moroccan dirham*
+MDL	-	молдавский лей	Moldovan leu	mdl, ле*, молдавск* ле*, leu, lei, moldovan leu, moldovan lei
+MGA	-	малагасийский ариари	Malagasy ariary	mga, ариари, малагасийск* ариари, ariary
+MKD	-	македонский денар	Macedonian denar	mkd, денар*, македонск* денар*, denar*
+MMK	-	мьянманский кьят	Myanmar kyat	mmk, кьят*, мьянманск* кьят*, kyat*
+MNT	-	монгольский тугрик	Mongolian tögrög	mnt, тугрик*, монгольск* тугрик*, tugrik*, togrog*, ₮
+MOP	-	патака Макао	Macanese pataca	mop, патак*, pataca*
+MRU	-	мавританская угия	Mauritanian ouguiya	mru, уги*, мавританск* уги*, ouguiya*
+MUR	-	маврикийская рупия	Mauritian rupee	mur, маврикийск* рупи*, mauritian rupee*
+MVR	-	мальдивская руфия	Maldivian rufiyaa	mvr, руфи*, мальдивск* руфи*, rufiyaa*
+MWK	-	малавийская квача	Malawian kwacha	mwk, малавийск* квач*, malawian kwacha*
+MXN	-	мексиканское песо	Mexican peso	mxn, песо, мексиканск* песо, peso*, mexican peso*, mx $
+MYR	-	малайзийский ринггит	Malaysian ringgit	myr, ринггит*, рингит*, малайзийск* ринггит*, малайзийск* рингит*, ringgit*, rm
+MZN	-	мозамбикский метикал	Mozambican metical	mzn, метикал*, мозамбикск* метикал*, metical*
+NAD	-	намибийский доллар	Namibian dollar	nad, намибийск* доллар*, namibian dollar*
+NGN	-	нигерийская найра	Nigerian naira	ngn, найр*, нигерийск* найр*, naira*, ₦
+NIO	-	никарагуанская кордоба	Nicaraguan córdoba	nio, кордоб*, никарагуанск* кордоб*, cordoba*
+NOK	-	норвежская крона	Norwegian krone	nok, норвежск* крон*, norwegian krone*
+NPR	-	непальская рупия	Nepalese rupee	npr, непальск* рупи*, nepalese rupee*
+NZD	NZ$	новозеландский доллар	New Zealand dollar	nzd, nz $, новозеландск* доллар*, new zealand dollar*, kiwi
+OMR	-	оманский риал	Omani rial	omr, оманск* риал*, omani rial*
+PAB	-	панамский бальбоа	Panamanian balboa	pab, бальбоа, balboa*
+PEN	-	перуанский соль	Peruvian sol	pen, соль, сол*, перуанск* сол*, peruvian sol*, soles
+PGK	-	кина Папуа — Новой Гвинеи	Papua New Guinean kina	pgk, кин*, kina*
+PHP	₱	филиппинское песо	Philippine peso	php, ₱, филиппинск* песо, philippine peso*
+PKR	-	пакистанская рупия	Pakistani rupee	pkr, пакистанск* рупи*, pakistani rupee*
+PLN	zł	польский злотый	Polish złoty	pln, zł, zl, злот*, польск* злот*, zloty*, złoty*, polish zloty*
+PYG	-	парагвайский гуарани	Paraguayan guaraní	pyg, гуарани, парагвайск* гуарани, guarani*, ₲
+QAR	-	катарский риал	Qatari riyal	qar, катарск* риал*, катарск* риял*, qatari riyal*, qatari rial*
+RON	-	румынский лей	Romanian leu	ron, румынск* ле*, romanian leu, romanian lei
+RSD	-	сербский динар	Serbian dinar	rsd, динар*, сербск* динар*, dinar*, serbian dinar*
+RUB	₽	российский рубль	Russian ruble	rub, ₽, рубл*, руб, р, российск* рубл*, rubl*, ruble*, rouble*, russian ruble*, russian rouble*
+RWF	-	руандийский франк	Rwandan franc	rwf, руандийск* франк*, rwandan franc*
+SAR	-	саудовский риял	Saudi riyal	sar, риял*, саудовск* риял*, саудовск* риал*, riyal*, saudi riyal*
+SBD	-	доллар Соломоновых островов	Solomon Islands dollar	sbd, solomon dollar*
+SCR	-	сейшельская рупия	Seychellois rupee	scr, сейшельск* рупи*, seychellois rupee*, seychelles rupee*
+SDG	-	суданский фунт	Sudanese pound	sdg, суданск* фунт*, sudanese pound*
+SEK	-	шведская крона	Swedish krona	sek, шведск* крон*, swedish krona*, krona*
+SGD	S$	сингапурский доллар	Singapore dollar	sgd, s $, sg $, сингапурск* доллар*, singapore dollar*
+SHP	-	фунт острова Святой Елены	Saint Helena pound	shp, saint helena pound*
+SLE	-	сьерра-леонский леоне	Sierra Leonean leone	sle, леоне, leone*
+SLL	-	старый леоне	Old Sierra Leonean leone	sll, стар* леоне, old leone*
+SOS	-	сомалийский шиллинг	Somali shilling	sos, сомалийск* шиллинг*, somali shilling*
+SRD	-	суринамский доллар	Surinamese dollar	srd, суринамск* доллар*, surinamese dollar*
+SSP	-	южносуданский фунт	South Sudanese pound	ssp, южносуданск* фунт*, south sudanese pound*
+STN	-	добра Сан-Томе и Принсипи	São Tomé dobra	stn, добр*, dobra*
+SYP	-	сирийский фунт	Syrian pound	syp, сирийск* фунт*, syrian pound*
+SZL	-	свазилендский лилангени	Swazi lilangeni	szl, лилангени, lilangeni, emalangeni
+THB	฿	тайский бат	Thai baht	thb, ฿, бат, бат*, бахт*, тайск* бат*, baht*, thai baht*
+TJS	-	таджикский сомони	Tajikistani somoni	tjs, сомони, таджикск* сомони, somoni*
+TMT	-	туркменский манат	Turkmenistani manat	tmt, туркменск* манат*, turkmenistani manat*, turkmen manat*
+TND	-	тунисский динар	Tunisian dinar	tnd, тунисск* динар*, tunisian dinar*
+TOP	-	тонганская паанга	Tongan paʻanga	top, паанг*, paanga*
+TRY	₺	турецкая лира	Turkish lira	try, ₺, лир*, турецк* лир*, lira*, turkish lira*, tl
+TTD	-	доллар Тринидада и Тобаго	Trinidad and Tobago dollar	ttd, trinidad dollar*
+TVD	-	доллар Тувалу	Tuvaluan dollar	tvd, доллар* тувалу, tuvaluan dollar*
+TWD	NT$	новый тайваньский доллар	New Taiwan dollar	twd, nt $, тайваньск* доллар*, нов* тайваньск* доллар*, taiwan dollar*, new taiwan dollar*
+TZS	-	танзанийский шиллинг	Tanzanian shilling	tzs, танзанийск* шиллинг*, tanzanian shilling*
+UAH	₴	украинская гривна	Ukrainian hryvnia	uah, ₴, гривн*, гривен, грн, украинск* гривн*, украинск* гривен, hryvnia*, hryvna*, ukrainian hryvnia*
+UGX	-	угандийский шиллинг	Ugandan shilling	ugx, угандийск* шиллинг*, ugandan shilling*
+UYU	-	уругвайское песо	Uruguayan peso	uyu, уругвайск* песо, uruguayan peso*
+UZS	-	узбекский сум	Uzbekistani sum	uzs, сум*, узбекск* сум*, sum, sums, uzbek sum*
+VES	-	венесуэльский боливар	Venezuelan bolívar	ves, боливар*, венесуэльск* боливар*, bolivar*
+VND	₫	вьетнамский донг	Vietnamese dong	vnd, ₫, донг*, вьетнамск* донг*, dong*, vietnamese dong*
+VUV	-	вату Вануату	Vanuatu vatu	vuv, вату, vatu*
+WST	-	самоанская тала	Samoan tālā	wst, тал*, самоанск* тал*, tala*
+XAF	-	франк КФА BEAC	Central African CFA franc	xaf, франк* кфа, cfa franc*, central african franc*
+XCD	-	восточнокарибский доллар	East Caribbean dollar	xcd, восточнокарибск* доллар*, east caribbean dollar*
+XCG	-	карибский гульден	Caribbean guilder	xcg, гульден*, карибск* гульден*, guilder*, caribbean guilder*
+XDR	-	СДР МВФ	IMF special drawing rights	xdr, сдр, sdr
+XOF	-	франк КФА BCEAO	West African CFA franc	xof, west african franc*
+XPF	-	франк КФП	CFP franc	xpf, франк* кфп, cfp franc*
+YER	-	йеменский риал	Yemeni rial	yer, йеменск* риал*, yemeni rial*
+ZAR	-	южноафриканский рэнд	South African rand	zar, рэнд*, ранд*, южноафриканск* рэнд*, rand*, south african rand*
+ZMW	-	замбийская квача	Zambian kwacha	zmw, квач*, замбийск* квач*, kwacha*, zambian kwacha*
+ZWG	-	зимбабвийский зиг	Zimbabwe gold	zwg, зиг*, zig, zimbabwe gold
+ZWL	-	зимбабвийский доллар	Zimbabwean dollar	zwl, зимбабвийск* доллар*, zimbabwean dollar*

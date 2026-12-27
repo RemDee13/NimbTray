@@ -2380,3 +2380,31 @@ msgstr "Takvim sayfasındaki etkinlikler"
 msgctxt "date"
 msgid "until {}"
 msgstr "{} tarihine dek"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "Pzt"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "Sal"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "Çar"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "Per"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "Cum"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "Cmt"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "Paz"

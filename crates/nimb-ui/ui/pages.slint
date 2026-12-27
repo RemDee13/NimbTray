@@ -122,7 +122,7 @@ export global Notes {
 }
 
 // The compiler knows this name and creates only the rows that can be seen.
-component ListView {
+export component ListView {
     out property <length> visible-width <=> flick.width;
     out property <length> visible-height <=> flick.height;
     in-out property <length> content-width <=> flick.content-width;

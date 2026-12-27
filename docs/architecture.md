@@ -20,14 +20,14 @@ One process and one UI thread. Module crates may own background threads that sle
 ```text
 crates/
   nimb-app/        binary: startup, wiring, settings window, single instance
-  nimb-core/       settings, themes, layout rules, private files, time zones and phone codes; no OS calls
+  nimb-core/       settings, themes, layout rules, calculator, private files, time zones and phone codes; no OS calls
   nimb-shell/      windows: placement, glass, pointer and keyboard, event loop
   nimb-ui/         .slint files, translations, layout matrix test
   nimb-media/      now playing and playback commands
   nimb-controls/   volume, outputs, brightness, battery, keep awake, the lid
   nimb-system/     processor, memory, disk, network, temperatures, files of the time zones
   nimb-clipboard/  clipboard history, shelf and notes storage
-  nimb-pictures/   search for GIFs and pictures, through the curl of the system
+  nimb-pictures/   search for GIFs and pictures, exchange rates, through the curl of the system
   nimb-calendar/   calendars of the system behind a trait, invented ones for tests, holidays
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
   nimb-update/     signed updates: check, download, replacing the app, way back
@@ -121,7 +121,7 @@ Applications that never report a track are found with Core Audio: it lists the p
 | File | macOS | Windows | Linux |
 |---|---|---|---|
 | Settings | `~/Library/Application Support/NimbTray/` | `%APPDATA%\NimbTray\` | `$XDG_CONFIG_HOME/nimbtray/` |
-| `history.db`, `history-images/`, `notes/`, `holidays/`, `shelf.txt`, `shelf/`, `ai-usage.bin` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
+| `history.db`, `history-images/`, `notes/`, `holidays/`, `shelf.txt`, `shelf/`, `ai-usage.bin`, `calculations.txt`, `rates.json` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
 
 Settings carry a `version` field and migrate forward. Files are written to a temporary file and renamed, so a crash cannot leave half a file.
 

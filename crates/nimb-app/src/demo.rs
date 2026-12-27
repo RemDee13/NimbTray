@@ -7,10 +7,10 @@ use nimb_limits::{
     usage::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work},
 };
 use nimb_ui::{
-    Awake, Clip, Clips, Controls, Countdown, CountdownPhase, DiskLine, Island, IslandEvent,
-    IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure,
-    QuickPanel, Readouts, Rest, ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot,
-    SlotKind, SoundOutput, System, Usage, World,
+    Awake, Calculator, Clip, Clips, Controls, Countdown, CountdownPhase, DiskLine, Exchange,
+    Island, IslandEvent, IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Notes,
+    Panel, PastSum, Pressure, QuickPanel, Readouts, Rest, ServiceBrief, ServiceCard, ServiceKind,
+    Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System, Usage, World,
 };
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 
@@ -475,4 +475,30 @@ fn fill_pages(panel: &Panel) {
     notes.set_name("Weekend trip".into());
     notes
         .set_text("Train leaves at 9:40, platform 3.\n\nPack the camera and a warm jacket.".into());
+    fill_calculator(&panel.global());
+}
+
+fn fill_calculator(page: &Calculator) {
+    page.set_enabled(true);
+    page.set_text("100 thousand baht in dollars".into());
+    page.set_result("$2,947.11".into());
+    page.set_rate("฿1 = $0.0295".into());
+    page.set_month(12);
+    page.set_day(27);
+    let other = |name: &str, amount: &str| Exchange { name: name.into(), amount: amount.into() };
+    page.set_others(ModelRc::from([
+        other("Euro", "€2,753.86"),
+        other("Ruble", "₽242,176.61"),
+        other("Yuan", "¥19,717.16"),
+    ]));
+    page.set_left("100,000.00".into());
+    page.set_left_unit("THB, baht".into());
+    page.set_right("2,947.11".into());
+    page.set_right_unit("USD, dollar".into());
+    let sum = |text: &str, result: &str| PastSum { text: text.into(), result: result.into() };
+    page.set_history(ModelRc::from([
+        sum("15% of 4200 + 380", "1,010"),
+        sum("6 feet 2 inches in cm", "187.96 cm"),
+        sum("5 miles", "8.05 km"),
+    ]));
 }

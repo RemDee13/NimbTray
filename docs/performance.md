@@ -182,6 +182,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
 | Window for emoji, after a picture was inserted | one single-shot timer of 1.5 s | the clipboard gets back what it held |
 | Window for stickers, after a press beside it | 60 ms, only until the button of the mouse is let go | a picture may be dragged from there, and then the window stays |
+| Calculator, after a result was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
 | Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
@@ -211,6 +212,8 @@ Tried on 2026-12-26 with a development build and only Keep awake and the timer o
 ## Short-lived helpers
 
 AI limits and the speed test start another program, read its answer and stop it. On 2026-12-26 Codex took 1 to 2 s and up to 138 MB of resident memory, Antigravity 3 to 4 s and up to 198 MB, Claude Code 5 to 8 s and up to 176 MB. Such helpers are not part of the closed-panel budget, so they must not stay running: one at a time, always with a timeout. See the [reading rules](ai-limits.md#reading-rules).
+
+The exchange rates need the `curl` of the system too, at most once a day and only when somebody calculates with a currency. The answer has 3 KB.
 
 The update check starts the `curl` of the system at most once a day. A trial on 2026-12-26 took 0.3 to 0.9 s and 4.7 MB of memory.
 

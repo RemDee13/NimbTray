@@ -13,6 +13,8 @@ import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.sli
 import { HoverTile, IslandPreview, SideRow } from "capsule.slint";
 import { ColourCircle, Colours, RainbowDot } from "colour-wheel.slint";
 import { ColourDot, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
+import { CalculatorIcons } from "calculator.slint";
+import { CalculatorOptions, CalculatorSettings } from "calculator-options.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { OrderList } from "order.slint";
@@ -831,6 +833,10 @@ export component Settings inherits Window {
             page: SettingsPage.calendar, icon: CalendarIcons.calendar, name: @tr("Calendar"), off: !Options.calendar,
             words: @tr("First day of the week") + " " + @tr("Remind before an event") + " " + @tr("Calendars") + " " + @tr("Holidays") + " " + @tr("Add a country") + " " + @tr("Own days"),
         },
+        {
+            page: SettingsPage.calculator, icon: CalculatorIcons.calculator, name: @tr("Calculator"), off: !CalculatorOptions.enabled,
+            words: @tr("Favourite currencies") + " " + @tr("Converter") + " " + @tr("Exchange rates") + " " + @tr("Places after the point") + " " + @tr("Last calculations"),
+        },
     ];
     private property <[PageLink]> rest: [
         { page: SettingsPage.about, icon: Icons.info, name: @tr("About"), words: @tr("Buy me a coffee") + " " + @tr("Version {}", Options.version) },
@@ -966,6 +972,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.notes: NotesSettings { }
                         if root.page == SettingsPage.world: WorldSettings { }
                         if root.page == SettingsPage.calendar: CalendarSettings { }
+                        if root.page == SettingsPage.calculator: CalculatorSettings { }
                         if root.page == SettingsPage.about: AboutPage { }
                     }
                 }

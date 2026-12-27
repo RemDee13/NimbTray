@@ -26,13 +26,15 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Clipboard | Search, pinned, recent |
 | Shelf | Files, links and text dropped in |
 | Notes | Tabs, autosave |
+| Calendar | A month, the events of the chosen day, holidays, a line to type a new event |
+| Calculator | A field for sums and conversions, the answer in favourite currencies, a converter with two fields, last calculations |
 | World time | Map of the zones, search by city, country or phone code, two clocks, favourites |
-| Search | Apps, calculator, commands |
+| Search | Apps, commands |
 | Tools | Window layouts, screenshot |
 
 Settings open in a normal window from the gear in the panel, and from the gear on a page of the [menu under the icon](functional-spec.md#rows-of-the-menu) at the page of the same function. Every function has [one page](functional-spec.md#settings-window).
 
-Working pages: Home with music, volume, brightness, quick buttons, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf, Notes and World time. A row of equal buttons at the lower edge switches between them, in the order of the user. So do the arrow keys. Every page is as high as Home, so the buttons stay where they are. Only the map of World time needs more. The other pages are planned.
+Working pages: Home with music, volume, brightness, quick buttons, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf, Notes, Calendar, Calculator and World time. A row of equal buttons at the lower edge switches between them, in the order of the user. So do the arrow keys. Every page is as high as Home, so the buttons stay where they are. Only the map of World time needs more. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
 

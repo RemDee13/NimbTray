@@ -66,6 +66,7 @@ macOS has no simple per-app volume setting. The module captures an app's audio, 
 | Shelf: drop files in | ✅ | ✅ | ✅ | none |
 | Shelf: drag files out | ✅ native drag source | ✅ native drag source | ⚠️ | none |
 | Notes with autosave | ✅ | ✅ | ✅ | none |
+| Calculator with units and currencies | ✅ | ✅ not run there yet | ✅ | none |
 | Calendar: events of all accounts, writing them, reminder with "Join" | ✅ EventKit | ❌ not done yet, needs a package identity | ❌ not done yet, no common service | Calendars on macOS |
 | Holidays of any country, own days | ✅ public files of Google | ✅ not tried | ✅ not tried | none |
 
@@ -82,7 +83,7 @@ macOS has no simple per-app volume setting. The module captures an app's audio, 
 |---|---|---|---|---|
 | Window layouts | ✅ Accessibility API | ✅ Win32 | ⚠️ X11 only, ❌ on Wayland | Accessibility on macOS |
 | Screenshot: area, window, screen | ✅ ScreenCaptureKit | ✅ Windows Graphics Capture | ⚠️ desktop portal | Screen Recording on macOS |
-| Launcher: apps, calculator, commands | ✅ | ✅ | ✅ | none |
+| Launcher: apps, commands | ✅ | ✅ | ✅ | none |
 
 v1 screenshots save to a file or the clipboard, with a simple crop. An annotation editor comes later.
 

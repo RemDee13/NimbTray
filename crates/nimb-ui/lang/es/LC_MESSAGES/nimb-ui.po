@@ -2380,3 +2380,31 @@ msgstr "Eventos de la página del calendario"
 msgctxt "date"
 msgid "until {}"
 msgstr "hasta el {}"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "Lun"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "Mar"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "Mié"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "Jue"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "Vie"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "Sáb"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "Dom"

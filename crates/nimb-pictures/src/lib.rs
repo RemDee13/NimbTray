@@ -110,6 +110,18 @@ impl fmt::Display for Problem {
 
 impl std::error::Error for Problem {}
 
+/// One small file from an address that belongs to this program, such as the exchange rates. Nothing
+/// is sent but the question itself.
+pub fn download(address: &str, limit: u64) -> Result<Vec<u8>, Problem> {
+    let answer = fetch::ask("=https", address, None, limit, &|_| true)?;
+    if answer.status == 200 {
+        Ok(answer.body)
+    } else {
+        eprintln!("the server answers with {}", answer.status);
+        Err(if answer.status == 429 { Problem::Limit } else { Problem::NoAnswer })
+    }
+}
+
 /// The services on the internet, or a small server of a test in their place.
 #[derive(Debug, Clone, Default)]
 pub struct Network {

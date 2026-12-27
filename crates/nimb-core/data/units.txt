@@ -1,0 +1,138 @@
+length
+nm	1e-9	um	нм	nm	нанометр	nanometre	нм, nm, нанометр*, nanometer*, nanometre*
+um	0.000001	mm	мкм	µm	микрометр	micrometre	мкм, µm, микрометр*, микрон*, micrometer*, micrometre*, micron*, μm
+mm	0.001	in	мм	mm	миллиметр	millimetre	мм, mm, миллиметр*, millimeter*, millimetre*
+cm	0.01	in	см	cm	сантиметр	centimetre	см, cm, сантиметр*, centimeter*, centimetre*, сантим*
+dm	0.1	cm	дм	dm	дециметр	decimetre	дм, dm, дециметр*, decimeter*, decimetre*
+m	1	ft	м	m	метр	metre	м, m, метр*, meter*, metre*
+km	1000	mi	км	km	километр	kilometre	км, km, километр*, kilometer*, kilometre*
+in	0.0254	cm	дюйм	in	дюйм	inch	дюйм, in, дюйм*, inch*, "
+ft	0.3048	m	фут	ft	фут	foot	фут, ft, фут*, foot, feet, '
+yd	0.9144	m	ярд	yd	ярд	yard	ярд, yd, ярд*, yard*, yds
+mi	1609.344	km	миля	mi	миля	mile	миля, mi, мил*, mile*
+nmi	1852	km	мор. миля	nmi	морская миля	nautical mile	мор миля, nmi, морск* мил*, мор мил*, nautical mile*
+au	149597870700	km	а. е.	au	астрономическая единица	astronomical unit	а е, au, астрономическ* единиц*, astronomical unit*
+ly	9460730472580800	km	св. год	ly	световой год	light year	св год, ly, светов* год*, светов* лет, св год*, св лет, light year*
+area
+mm2	0.000001	cm2	мм²	mm²	квадратный миллиметр	square millimetre	мм2, mm2, кв мм, квадратн* миллиметр*, sq mm, square millimeter*, square millimetre*
+cm2	0.0001	in2	см²	cm²	квадратный сантиметр	square centimetre	см2, cm2, кв см, квадратн* сантиметр*, sq cm, square centimeter*, square centimetre*
+m2	1	ft2	м²	m²	квадратный метр	square metre	м2, m2, кв м, квадрат*, квадратн* метр*, sq m, sqm, square meter*, square metre*, кв метр*
+a	100	m2	сотка	a	сотка	are	сотка, a, сотк*, соток, ар, ара, аров, арах, are*
+ha	10000	m2	га	ha	гектар	hectare	га, ha, гектар*, hectare*
+km2	1000000	mi2	км²	km²	квадратный километр	square kilometre	км2, km2, кв км, квадратн* километр*, sq km, square kilometer*, square kilometre*
+in2	0.00064516	cm2	дюйм²	in²	квадратный дюйм	square inch	дюйм2, in2, кв дюйм*, квадратн* дюйм*, sq in, square inch*
+ft2	0.09290304	m2	фут²	ft²	квадратный фут	square foot	фут2, ft2, кв фут*, квадратн* фут*, sq ft, sqft, square foot, square feet
+yd2	0.83612736	m2	ярд²	yd²	квадратный ярд	square yard	ярд2, yd2, кв ярд*, квадратн* ярд*, sq yd, square yard*
+wah	4	m2	кв. ва	sq wah	квадратный ва	square wah	кв ва, sq wah, талангва, talang wah, square wah
+rai	1600	m2	рай	rai	рай	rai	рай, rai, рай*, рае, раев, раи, раях, рая
+ac	4046.8564224	ha	акр	ac	акр	acre	акр, ac, акр*, acre*
+mi2	2589988.110336	km2	миля²	mi²	квадратная миля	square mile	миля2, mi2, кв мил*, квадратн* мил*, sq mi, square mile*
+volume
+mm3	0.000001	ml	мм³	mm³	кубический миллиметр	cubic millimetre	мм3, mm3, куб мм, кубическ* миллиметр*, cubic millimeter*, cubic millimetre*
+ml	0.001	floz	мл	ml	миллилитр	millilitre	мл, ml, миллилитр*, milliliter*, millilitre*
+cm3	0.001	ml	см³	cm³	кубический сантиметр	cubic centimetre	см3, cm3, куб см, кубическ* сантиметр*, cc, cubic centimeter*, cubic centimetre*
+cl	0.01	ml	сл	cl	сантилитр	centilitre	сл, cl, сантилитр*, centiliter*, centilitre*
+dl	0.1	ml	дл	dl	децилитр	decilitre	дл, dl, децилитр*, deciliter*, decilitre*
+l	1	gal	л	l	литр	litre	л, l, литр*, liter*, litre*, дм3, dm3
+m3	1000	l	м³	m³	кубический метр	cubic metre	м3, m3, куб м, куб, куба, кубов, кубометр*, кубическ* метр*, cubic meter*, cubic metre*, cbm
+teaspoon	0.005	ml	ч. л.	metric tsp	чайная ложка	metric teaspoon	ч л, metric tsp, чайн* ложк*, чайн* ложек, metric teaspoon*
+tablespoon	0.015	ml	ст. л.	metric tbsp	столовая ложка	metric tablespoon	ст л, metric tbsp, столов* ложк*, столов* ложек, metric tablespoon*
+tsp	0.00492892159375	ml	ч. л. США	tsp	чайная ложка США	teaspoon	ч л сша, tsp, teaspoon*, tsps
+tbsp	0.01478676478125	ml	ст. л. США	tbsp	столовая ложка США	tablespoon	ст л сша, tbsp, tablespoon*, tbsps
+floz	0.0295735295625	ml	жидк. унция	fl oz	жидкая унция	fluid ounce	жидк унция, fl oz, жидк* унц*, fluid ounce*, oz fl
+cup	0.2365882365	ml	чашка	cup	чашка	cup	чашка, cup, чашк*, чашек, cup*
+pt	0.473176473	l	пинта	pt	пинта	pint	пинта, pt, пинт*, pint*
+qt	0.946352946	l	кварта	qt	кварта	quart	кварта, qt, кварт*, quart*
+gal	3.785411784	l	галлон	gal	галлон	gallon	галлон, gal, галлон*, gallon*, gals, амер* галлон*, us gallon*, us gal
+ukgal	4.54609	l	брит. галлон	UK gal	британский галлон	UK gallon	брит галлон, uk gal, британск* галлон*, англ* галлон*, imperial gallon*, uk gallon*, imp gal
+in3	0.016387064	ml	дюйм³	in³	кубический дюйм	cubic inch	дюйм3, in3, куб дюйм*, кубическ* дюйм*, cu in, cubic inch*
+ft3	28.316846592	l	фут³	ft³	кубический фут	cubic foot	фут3, ft3, куб фут*, кубическ* фут*, cu ft, cubic foot, cubic feet
+bbl	158.987294928	l	баррель	bbl	баррель нефти	barrel of oil	баррель, bbl, баррел*, barrel*
+weight
+mg	0.000001	g	мг	mg	миллиграмм	milligram	мг, mg, миллиграмм*, milligram*
+ct	0.0002	g	карат	ct	карат	carat	карат, ct, карат*, carat*, кар
+g	0.001	oz	г	g	грамм	gram	г, g, грамм*, гр, gram*, gramme*, gr
+kg	1	lb	кг	kg	килограмм	kilogram	кг, kg, килограмм*, кило, kilogram*, kilo*
+q	100	kg	ц	q	центнер	quintal	ц, q, центнер*, quintal*
+t	1000	lb	т	t	тонна	tonne	т, t, тонн*, tonne*, metric ton*
+oz	0.028349523125	g	унция	oz	унция	ounce	унция, oz, унц*, ounce*
+ozt	0.0311034768	g	тр. унция	oz t	тройская унция	troy ounce	тр унция, oz t, тройск* унц*, тр унц*, унц* золота, унц* серебра, troy ounce*, troy oz, ounce* of gold
+lb	0.45359237	kg	фунт	lb	фунт	pound	фунт, lb, фунт*, pound*, lbs
+st	6.35029318	kg	стоун	st	стоун	stone	стоун, st, стоун*, stone*
+pood	16.3804964	kg	пуд	pood	пуд	pood	пуд, pood, пуд*, pood*
+ton	907.18474	kg	кор. тонна	US ton	короткая тонна	short ton	кор тонна, us ton, коротк* тонн*, short ton*, us ton*, ton*
+speed
+m/s	1	km/h	м/с	m/s	метр в секунду	metre per second	м / с, m / s, м / сек, м в с, м в сек, метр* в секунд*, метр* / с, m / sec, mps, meter* per second, metre* per second
+km/h	5/18	mph	км/ч	km/h	километр в час	kilometre per hour	км / ч, km / h, км / час, км в ч, км в час, километр* в час, kph, kmh, km / hr, kilometer* per hour, kilometre* per hour, кмч
+mph	0.44704	km/h	миля/ч	mph	миля в час	mile per hour	миля / ч, mph, мил* / ч, мил* / час, мил* в час, mi / h, mile* per hour, mile* an hour
+kn	1852/3600	km/h	узел	kn	узел	knot	узел, kn, узл*, knot*, kt, kts
+ft/s	0.3048	m/s	фут/с	ft/s	фут в секунду	foot per second	фут / с, ft / s, фут* / с, фут* в секунд*, fps, feet per second, foot per second
+time
+ns	1e-9	us	нс	ns	наносекунда	nanosecond	нс, ns, наносекунд*, nanosecond*
+us	0.000001	ms	мкс	µs	микросекунда	microsecond	мкс, µs, микросекунд*, microsecond*, μs
+ms	0.001	s	мс	ms	миллисекунда	millisecond	мс, ms, миллисекунд*, millisecond*
+s	1	min	с	s	секунда	second	с, s, сек, секунд*, sec, secs, second*
+min	60	h	мин	min	минута	minute	мин, min, минут*, minute*, mins
+h	3600	min	ч	h	час	hour	ч, h, час*, hour*, hr, hrs
+d	86400	h	дн.	d	день	day	дн, d, день, дн*, сут, сутк*, суток, day*
+wk	604800	d	нед.	wk	неделя	week	нед, wk, недел*, week*
+mo	2629746	d	мес.	mo	месяц	month	мес, mo, месяц*, month*
+yr	31556952	d	год	yr	год	year	год, yr, год*, лет, year*, yrs
+temperature
+C	1+273.15	F	°C	°C	градус Цельсия	degree Celsius	° c, градус* цельси*, ° с, c, с, цельси*, градус*, °, celsius, centigrade, degree* celsius, degree* c, degree*, градус* c, градус* с
+F	5/9+459.67	C	°F	°F	градус Фаренгейта	degree Fahrenheit	° f, градус* фаренгейт*, ° ф, f, фаренгейт*, fahrenheit, degree* fahrenheit, degree* f, градус* f
+K	1+0	C	К	K	кельвин	kelvin	к, k, кельвин*, ° k, ° к, kelvin*
+data
+bit	1/8	B	бит	bit	бит	bit	бит, bit, бит*, bit*
+kbit	125	kB	кбит	kbit	килобит	kilobit	кбит, kbit, килобит*, kilobit*, kbits
+Mbit	125000	MB	Мбит	Mbit	мегабит	megabit	мбит, mbit, мегабит*, megabit*, mbits
+Gbit	125000000	GB	Гбит	Gbit	гигабит	gigabit	гбит, gbit, гигабит*, gigabit*, gbits
+B	1	bit	Б	B	байт	byte	б, b, байт*, byte*
+kB	1000	KiB	КБ	kB	килобайт	kilobyte	кб, kb, килобайт*, kilobyte*
+MB	1000000	MiB	МБ	MB	мегабайт	megabyte	мб, mb, мегабайт*, мег, мегов, meg*, megabyte*
+GB	1000000000	GiB	ГБ	GB	гигабайт	gigabyte	гб, gb, гигабайт*, гиг, гига, гигов, gig*, gigabyte*
+TB	1000000000000	TiB	ТБ	TB	терабайт	terabyte	тб, tb, терабайт*, тер, terabyte*
+PB	1000000000000000	TB	ПБ	PB	петабайт	petabyte	пб, pb, петабайт*, petabyte*
+KiB	1024	kB	КиБ	KiB	кибибайт	kibibyte	киб, kib, кибибайт*, kibibyte*
+MiB	1048576	MB	МиБ	MiB	мебибайт	mebibyte	миб, mib, мебибайт*, mebibyte*
+GiB	1073741824	GB	ГиБ	GiB	гибибайт	gibibyte	гиб, gib, гибибайт*, gibibyte*
+TiB	1099511627776	TB	ТиБ	TiB	тебибайт	tebibyte	тиб, tib, тебибайт*, tebibyte*
+pressure
+Pa	1	mmHg	Па	Pa	паскаль	pascal	па, pa, паскал*, pascal*
+hPa	100	mmHg	гПа	hPa	гектопаскаль	hectopascal	гпа, hpa, гектопаскал*, hectopascal*, mbar, мбар, миллибар*, millibar*
+kPa	1000	bar	кПа	kPa	килопаскаль	kilopascal	кпа, kpa, килопаскал*, kilopascal*
+MPa	1000000	bar	МПа	MPa	мегапаскаль	megapascal	мпа, mpa, мегапаскал*, megapascal*
+bar	100000	psi	бар	bar	бар	bar	бар, bar, бар*, bar*
+atm	101325	bar	атм	atm	атмосфера	atmosphere	атм, atm, атмосфер*, atmosphere*
+at	98066.5	bar	кгс/см²	kgf/cm²	килограмм на см²	kilogram per cm²	кгс / см2, kgf / cm2, кг / см2, kg / cm2
+mmHg	133.322387415	hPa	мм рт. ст.	mmHg	миллиметр ртутного столба	millimetre of mercury	мм рт ст, mmhg, мм рт, мм ртутн* столб*, миллиметр* ртутн* столб*, mm hg, torr, торр
+psi	4.4482216152605/0.00064516	bar	psi	psi	фунт на дюйм²	pound per inch²	psi, пси, фунт* на дюйм2, фунт* на квадратн* дюйм*, pound* per square inch
+energy
+J	1	cal	Дж	J	джоуль	joule	дж, j, джоул*, joule*
+kJ	1000	kcal	кДж	kJ	килоджоуль	kilojoule	кдж, kj, килоджоул*, kilojoule*
+MJ	1000000	kWh	МДж	MJ	мегаджоуль	megajoule	мдж, mj, мегаджоул*, megajoule*
+cal	4.184	J	кал	cal	калория	calorie	кал, cal, калори*, calorie*, cals
+kcal	4184	kJ	ккал	kcal	килокалория	kilocalorie	ккал, kcal, килокалори*, kilocalorie*
+Wh	3600	kJ	Вт·ч	Wh	ватт-час	watt hour	вт * ч, wh, вт ч, втч, ватт час*, watt hour*, w h
+kWh	3600000	MJ	кВт·ч	kWh	киловатт-час	kilowatt hour	квт * ч, kwh, квт ч, квтч, квт час*, киловатт час*, kilowatt hour*, kw h
+BTU	1055.05585262	kJ	БТЕ	BTU	британская тепловая единица	British thermal unit	бте, btu, бту, btus
+eV	1.602176634e-19	J	эВ	eV	электронвольт	electronvolt	эв, ev, электронвольт*, electronvolt*
+power
+W	1	kW	Вт	W	ватт	watt	вт, w, ватт*, watt*
+kW	1000	PS hp	кВт	kW	киловатт	kilowatt	квт, kw, киловатт*, kilowatt*
+MW	1000000	kW	МВт	MW	мегаватт	megawatt	мвт, mw, мегаватт*, megawatt*
+PS	735.49875	kW	л. с.	PS	лошадиная сила	metric horsepower	л с, ps, лс, лошадин* сил*, лошад*, metric horsepower, metric hp
+hp	745.69987158227022	kW	брит. л. с.	hp	британская лошадиная сила	horsepower	брит л с, hp, британск* лошадин* сил*, horsepower, horse power, bhp
+BTU/h	1055.05585262/3600	kW	БТЕ/ч	BTU/h	БТЕ в час	BTU per hour	бте / ч, btu / h, бте в час, бту / ч, btu / hr, btu per hour
+angle
+arcsec	1/3600	deg	″	″	угловая секунда	arcsecond	", углов* секунд*, arcsecond*
+arcmin	1/60	deg	′	′	угловая минута	arcminute	', углов* минут*, arcminute*
+deg	1	rad	°	°	градус	degree	°, градус*, degree*, degs
+grad	0.9	deg	град	gon	град	gradian	град, gon, град*, gradian*, grads
+rad	57.295779513082320877	deg	рад	rad	радиан	radian	рад, rad, радиан*, radian*, rads
+turn	360	deg	оборот	turn	оборот	turn	оборот, turn, оборот*, turn*, об
+fuel
+L/100	1	mpg	л/100 км	l/100 km	литр на 100 км	litre per 100 km	л / 100 км, l / 100 km, л на 100 км, л на сотню, литр* на 100 км, литр* на 100 километр*, литр* на сотню, l per 100 km, liter* per 100 km, litre* per 100 km
+km/l	:100	L/100	км/л	km/l	километр на литр	kilometre per litre	км / л, km / l, км на литр, километр* на литр, километр* на литре, km per l, kpl, kilometer* per liter, kilometre* per litre
+mpg	:378.5411784/1.609344	L/100	миля/галлон	mpg	миля на галлон	mile per gallon	миля / галлон, mpg, мил* на галлон, мил* / галлон, mi / gal, mile* per gallon
+ukmpg	:454.609/1.609344	L/100	миля/брит. галлон	UK mpg	миля на британский галлон	mile per UK gallon	миля / брит галлон, uk mpg, мил* на британск* галлон, mile* per uk gallon, imperial mpg

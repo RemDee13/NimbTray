@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2026-12-28: The calculator is our own, and its rates come once a day
+
+- **Decision:** the reading of what was typed, the tables of units and the names of the currencies are our own code in `nimb-core`, without a new dependency.
+- **Reason:** the ready libraries read English only, or bring more than the whole page needs. Words in Russian have cases, and one word can be several things: "м" is a metre, a million or a minute.
+- **Exact numbers:** fractions of two whole numbers with 128 bits. `0.1 + 0.2` is `0.3`. When they are too small for a result, the usual floating point takes over.
+- **Rates:** the open address of Exchange Rate API. It needs no key and has 166 currencies with the baht and the ruble, which the European Central Bank does not publish. It changes once a day and asks for a link, which is on the settings page.
+- **When they are loaded:** only when an amount of money is calculated or typed into the converter, and the stored rates are older than a day. After a failure the next try waits for a minute. Opening the page alone loads nothing.
+- **What goes out:** the address, the same for everybody. What is calculated stays on the computer.
+- **In memory** the tables, the rates and the history are only while the page is in front.
+
 ## 2026-12-28: A calendar page on top of the calendars of the system
 
 - **Decision:** the events come from EventKit, so every account that works in the calendar application of macOS works here, and there is no sign-in of our own. The new dependency is `objc2-event-kit` from the family that the project already uses. The program grows by 0.04 MB.

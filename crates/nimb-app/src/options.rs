@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|world|sound] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound] [--calculate TEXT] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -38,6 +38,8 @@ pub struct Options {
     pub settings_page: Option<SettingsPage>,
     /// The page that is in front at launch.
     pub page: PageKind,
+    /// Typed into the calculator at launch.
+    pub calculate: String,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
     /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
@@ -113,6 +115,7 @@ impl Options {
                 "--sample-calendar" => {
                     options.sample_calendar = Some(parse_calendar(&value()?)?);
                 }
+                "--calculate" => options.calculate = value()?,
                 UPDATE => options.update = true,
                 handover::ARGUMENT => options.after_update = true,
                 "--private-clipboard" => options.board = Board::Private(value()?),
@@ -142,10 +145,11 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "notes" => Ok(PageKind::Notes),
         "world" => Ok(PageKind::World),
         "calendar" => Ok(PageKind::Calendar),
+        "calculator" => Ok(PageKind::Calculator),
         "sound" => Ok(PageKind::Sound),
         other => Err(format!(
             "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes, \
-             calendar, world or sound"
+             calendar, calculator, world or sound"
         )),
     }
 }

@@ -2383,3 +2383,31 @@ msgstr "Події на сторінці календаря"
 msgctxt "date"
 msgid "until {}"
 msgstr "до {}"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "Чт"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "Нд"

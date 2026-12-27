@@ -1,0 +1,156 @@
+// The page of the settings window about the calculator.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, Line, PressScope, TextButton } from "controls.slint";
+import { Options, SettingsPage } from "options.slint";
+import { CarefulRow, Group, ListLine, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+
+export struct CurrencyLine {
+    code: string,
+    name: string,
+}
+
+export global CalculatorOptions {
+    in property <bool> enabled: true;
+    in property <[CurrencyLine]> currencies;
+    // What the search has found, without those that are chosen already.
+    in property <[CurrencyLine]> found;
+    in property <bool> history: true;
+    in property <int> past-length;
+    in property <int> decimals: 2;
+    in property <int> most-decimals: 10;
+    callback set-enabled(bool);
+    callback search(string);
+    callback add(int);
+    callback remove(int);
+    callback set-history(bool);
+    callback clear-history();
+    callback pick-decimals(int);
+    // The page of those who publish the rates.
+    callback open-source();
+}
+
+component FoundLine inherits Rectangle {
+    in property <CurrencyLine> currency;
+    callback picked();
+    height: 30px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? Theme.trough : transparent;
+    accessible-role: button;
+    accessible-label: @tr("Add {}", root.currency.name);
+    accessible-action-default => { root.picked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.plus; tone: Theme.muted; width: 14px; height: 14px; }
+        }
+        Text { width: 38px; text: root.currency.code; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        Text { text: root.currency.name; color: Theme.text; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+export component CalculatorSettings inherits Sheet {
+    Title {
+        text: @tr("Calculator");
+        switchable: true;
+        checked: CalculatorOptions.enabled;
+        toggled(on) => { CalculatorOptions.set-enabled(on); }
+    }
+    Section { text: @tr("Favourite currencies"); tight: true; }
+    Group {
+        for currency[index] in CalculatorOptions.currencies: ListLine {
+            inset: 0px;
+            name: currency.code + ", " + currency.name;
+            remove => { CalculatorOptions.remove(index); }
+        }
+        Row {
+            first: CalculatorOptions.currencies.length == 0;
+            title: @tr("Add a currency");
+            Rectangle {
+                width: 220px;
+                height: 28px;
+                border-radius: 8px;
+                border-width: query.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                background: Theme.trough;
+                clip: true;
+                Icon { x: 8px; commands: Icons.lens; tone: Theme.muted; width: 14px; height: 14px; }
+                Rectangle {
+                    x: 28px;
+                    width: parent.width - 36px;
+                    clip: true;
+                    query := Line {
+                        x: 0;
+                        width: 100%;
+                        height: 100%;
+                        accessible-role: text-input;
+                        accessible-label: @tr("Add a currency");
+                        edited => { CalculatorOptions.search(self.text); }
+                        accepted => {
+                            if (CalculatorOptions.found.length > 0) {
+                                self.text = "";
+                                CalculatorOptions.add(0);
+                            }
+                        }
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape && self.text != "") {
+                                self.text = "";
+                                CalculatorOptions.search("");
+                                return accept;
+                            }
+                            reject
+                        }
+                    }
+                }
+            }
+        }
+        for currency[index] in CalculatorOptions.found: FoundLine {
+            currency: currency;
+            picked => {
+                query.text = "";
+                CalculatorOptions.add(index);
+            }
+        }
+    }
+    Section { text: @tr("Results"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Places after the point");
+            Numbers {
+                label: @tr("Places after the point");
+                options: ["2", "4", "6"];
+                values: [2, 4, 6];
+                value: CalculatorOptions.decimals;
+                minimum: 0;
+                maximum: CalculatorOptions.most-decimals;
+                picked(number) => { CalculatorOptions.pick-decimals(number); }
+            }
+        }
+        SwitchRow { title: @tr("Last calculations"); checked: CalculatorOptions.history; toggled(on) => { CalculatorOptions.set-history(on); } }
+        if CalculatorOptions.past-length > 0: CarefulRow {
+            title: @tr("Calculations: {}", CalculatorOptions.past-length);
+            action: @tr("Clear the history");
+            warning: @tr("This cannot be undone.");
+            confirmed => { CalculatorOptions.clear-history(); }
+        }
+        if CalculatorOptions.enabled: Row {
+            title: @tr("Page in the panel");
+            TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(SettingsPage.calculator); } }
+        }
+    }
+    Section { text: @tr("Exchange rates"); }
+    Group {
+        Row {
+            first: true;
+            title: "Rates By Exchange Rate API";
+            TextButton { small: true; label: @tr("Open"); clicked => { CalculatorOptions.open-source(); } }
+        }
+    }
+}

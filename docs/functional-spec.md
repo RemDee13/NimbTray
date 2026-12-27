@@ -221,7 +221,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, World time. At the bottom "About".
+- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -343,6 +343,13 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Calendars:** which ones are shown, and where new events go.
 - **Holidays:** a search for countries. Each can be hidden without being removed. **Include observances** also shows the days that are not free.
 - **Own days:** a name, a date as people write it, and whether it comes every year.
+
+### Calculator
+
+- **Favourite currencies:** a list, a search that adds one of the 166, and a cross that takes one off. US dollar, euro, Russian ruble and Chinese yuan at first. The first two are also what the converter begins with.
+- **Places after the point:** 2, 4, 6 or a typed number up to 10. Whole numbers stay whole, and an amount of money always has all of its places.
+- **Last calculations** can be switched off, which keeps nothing new, and cleared.
+- **Exchange rates** leads to the page of those who publish them.
 
 ## Radial menu (0.1)
 
@@ -555,9 +562,22 @@ On Windows and Linux the page has the holidays and the own days. There are no ev
 - The calendar application of the system may remind of the same event, and its banner comes to us too. Within two minutes only one of the two is shown: ours if it has the button, otherwise the one that came first.
 - An event that was over before the computer woke up is not reminded of. One that begins in 15 minutes or less still is, if NimbTray has started or the invitation has come too late for the usual moment.
 
+## Calculator and converter
+
+- One field that has the keyboard as soon as the page is opened with a press or a shortcut. The answer follows every key, and Return copies it. Opening with the pointer alone takes the keyboard from nobody.
+- **It reads** sums with brackets, powers and percent, amounts with units, and a wish for another unit, in Russian and in English: `100 тысяч бат в долларах`, `15% от 4200 + 380`, `6 футов 2 дюйма в см`, `1,5 млн руб в евро`, `100 thb usd`. Both decimal signs and spaces within numbers are read.
+- **A unit without a wish** goes to the usual partner: miles to kilometres, a currency to the first favourite.
+- **What cannot be read** has no answer and no message. The text stays. A division by zero says "Impossible".
+- **Beside an amount of money** the same amount stands in the favourite currencies, and below it the rate and its day. A day more than three days ago has the colour of the accent.
+- **Converter** with two fields, and both can be typed into. Currency, length, area, volume, weight, temperature, speed, time, data, pressure, energy, power, angle and fuel. A press on a unit opens the list of them with a search. While somebody types above, the converter shows the same conversion.
+- **Last calculations** are one line. A press brings one back. A calculation is kept when it is copied or when the page is left, 20 at most, and a number alone is none.
+- **Numbers are exact** as long as the parts of a fraction fit into 128 bits. Roots and very large powers have about 15 digits.
+- **Rates** come from [Exchange Rate API](https://www.exchangerate-api.com), once a day at most and only when somebody calculates with a currency. Without a connection the last ones are used with their day. See [privacy](privacy.md).
+- Switched off, there is no tab, and nothing is read or downloaded.
+
 ## Windows, capture, search (0.4)
 
-- Window layouts by hotkey. Screenshot of an area, window or screen. Launcher with calculator.
+- Window layouts by hotkey. Screenshot of an area, window or screen. Launcher, which can use the calculator.
 - A new screenshot waits on the island for a few seconds and can be dragged straight into another app.
 - Later: annotation, text and QR code recognition, colour picker, screen recording, camera check before a call.
 - Later: more [quick buttons](#quick-buttons), such as empty trash and eject drives.

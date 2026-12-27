@@ -40,9 +40,11 @@ use crate::{
     alerts::Alerts,
     ask_keys::AskKeys,
     awake::Awake,
+    calculator::Sums,
     calendar::Calendar,
     clips::Clips,
     controller,
+    controller::speaks_russian,
     countdown::{Countdown, Part, State},
     focus::Focus,
     guard::Guard,
@@ -143,6 +145,7 @@ pub struct Modules {
     pub notes: Rc<Notes>,
     pub world: Rc<World>,
     pub calendar: Rc<Calendar>,
+    pub calculator: Rc<Sums>,
     pub awake: Rc<Awake>,
     /// Only while the microphones are off.
     microphone: RefCell<Option<Microphone>>,
@@ -212,6 +215,7 @@ impl Modules {
             world: World::new(panel, board),
             notes: Notes::new(panel, folder.clone()),
             calendar: Calendar::new(panel, folder.clone(), calendars),
+            calculator: Sums::new(panel, folder.clone(), board),
             awake: Awake::new(panel, rest, folder, lid),
             microphone: RefCell::default(),
             step: Cell::default(),
@@ -487,6 +491,8 @@ impl Modules {
         let reminds = notices.event && notices.size != Size::Off;
         let (russian, region) = spoken(settings.language);
         self.calendar.apply(enabled.calendar, reminds, &settings.calendar, russian, &region);
+        let russian = speaks_russian(settings.language);
+        self.calculator.apply(enabled.calculator, &settings.calculator, russian);
         self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);
@@ -500,6 +506,7 @@ impl Modules {
             PageKind::Notes => !enabled.notes,
             PageKind::World => !enabled.world,
             PageKind::Calendar => !enabled.calendar,
+            PageKind::Calculator => !enabled.calculator,
             PageKind::Sound => !enabled.controls,
         };
         if gone {
@@ -777,6 +784,7 @@ impl Modules {
         self.notes.set_shown(visible && page == PageKind::Notes);
         self.world.set_shown(visible && page == PageKind::World);
         self.calendar.set_shown(visible && page == PageKind::Calendar);
+        self.calculator.set_shown(visible && page == PageKind::Calculator);
         if self.readings.set_shown(visible && page == PageKind::System) {
             // Starts again, so the second sample comes as soon as after opening.
             self.refresh.stop();
@@ -1075,6 +1083,7 @@ impl Modules {
     /// Stores what is still being typed, because the application ends.
     pub fn save(&self) {
         self.notes.finish();
+        self.calculator.set_shown(false);
     }
 
     /// The built-in display has come or gone, for example with the lid.

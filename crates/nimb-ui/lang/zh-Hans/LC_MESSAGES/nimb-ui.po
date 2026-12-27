@@ -2377,3 +2377,31 @@ msgstr "日历页面的日程"
 msgctxt "date"
 msgid "until {}"
 msgstr "至 {}"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "周一"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "周二"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "周三"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "周四"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "周五"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "周六"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "周日"

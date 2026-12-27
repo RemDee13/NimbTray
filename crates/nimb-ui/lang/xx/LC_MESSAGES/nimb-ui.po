@@ -2467,3 +2467,164 @@ msgstr "Events on the calendar page lorem ipsu"
 msgctxt "date"
 msgid "until {}"
 msgstr "until {} lor"
+
+msgid "Currency"
+msgstr "Currency lor"
+
+msgid "Length"
+msgstr "Length lor"
+
+msgctxt "space"
+msgid "Volume"
+msgstr "Volume lor"
+
+msgid "Weight"
+msgstr "Weight lor"
+
+msgid "Temperature"
+msgstr "Temperature lore"
+
+msgid "Speed"
+msgstr "Speed lor"
+
+msgid "Data"
+msgstr "Data lor"
+
+msgid "Pressure"
+msgstr "Pressure lor"
+
+msgid "Energy"
+msgstr "Energy lor"
+
+msgid "Power"
+msgstr "Power lor"
+
+msgid "Angle"
+msgstr "Angle lor"
+
+msgid "Fuel"
+msgstr "Fuel lor"
+
+msgid "rate of January {}"
+msgstr "rate of January {} lorem i"
+
+msgid "rate of February {}"
+msgstr "rate of February {} lorem i"
+
+msgid "rate of March {}"
+msgstr "rate of March {} lorem"
+
+msgid "rate of April {}"
+msgstr "rate of April {} lorem"
+
+msgid "rate of May {}"
+msgstr "rate of May {} lorem"
+
+msgid "rate of June {}"
+msgstr "rate of June {} lorem"
+
+msgid "rate of July {}"
+msgstr "rate of July {} lorem"
+
+msgid "rate of August {}"
+msgstr "rate of August {} lorem"
+
+msgid "rate of September {}"
+msgstr "rate of September {} lorem ip"
+
+msgid "rate of October {}"
+msgstr "rate of October {} lorem i"
+
+msgid "rate of November {}"
+msgstr "rate of November {} lorem i"
+
+msgid "rate of December {}"
+msgstr "rate of December {} lorem i"
+
+msgid "Impossible"
+msgstr "Impossible lore"
+
+msgid "Copy {}"
+msgstr "Copy {} lor"
+
+msgid "Loading the rates"
+msgstr "Loading the rates lorem"
+
+msgid "Change {}"
+msgstr "Change {} lor"
+
+msgid "More"
+msgstr "More lor"
+
+msgid "Swap"
+msgstr "Swap lor"
+
+msgid "First amount"
+msgstr "First amount lore"
+
+msgid "Second amount"
+msgstr "Second amount lorem"
+
+msgid "100 thousand baht in dollars"
+msgstr "100 thousand baht in dollars lorem ipsum"
+
+msgid "Calculator"
+msgstr "Calculator lore"
+
+msgid "Add {}"
+msgstr "Add {} lor"
+
+msgid "Favourite currencies"
+msgstr "Favourite currencies lorem ip"
+
+msgid "Add a currency"
+msgstr "Add a currency lorem"
+
+msgid "Results"
+msgstr "Results lor"
+
+msgid "Places after the point"
+msgstr "Places after the point lorem ip"
+
+msgid "Last calculations"
+msgstr "Last calculations lorem"
+
+msgid "Calculations: {}"
+msgstr "Calculations: {} lorem"
+
+msgid "This cannot be undone."
+msgstr "This cannot be undone. lorem ip"
+
+msgid "Exchange rates"
+msgstr "Exchange rates lorem"
+
+msgid "Converter"
+msgstr "Converter lor"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "Mon l"
+
+msgctxt "column"
+msgid "Tue"
+msgstr "Tue l"
+
+msgctxt "column"
+msgid "Wed"
+msgstr "Wed l"
+
+msgctxt "column"
+msgid "Thu"
+msgstr "Thu l"
+
+msgctxt "column"
+msgid "Fri"
+msgstr "Fri l"
+
+msgctxt "column"
+msgid "Sat"
+msgstr "Sat l"
+
+msgctxt "column"
+msgid "Sun"
+msgstr "Sun l"

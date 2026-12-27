@@ -8,7 +8,7 @@ use nimb_ui::{Options, Settings};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
 use crate::{
-    calendar_options,
+    calculator_options, calendar_options,
     choices::{self, edit},
     computer_options,
     controller::Controller,
@@ -31,6 +31,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     controller.signs().tidy(&controller.settings().wheel);
     work_options::connect(controller, &window);
     world_options::connect(controller, &window);
+    calculator_options::connect(controller, &window);
     computer_options::connect(controller, &window);
     quick_options::connect(controller, &window);
     program_options::connect(controller, &window);
@@ -119,6 +120,7 @@ pub fn show_state(controller: &Controller, window: &Settings) {
     choices::show_state(controller, window);
     picker_options::show_state(controller, window);
     work_options::show_state(controller, window);
+    calculator_options::show_state(controller, window);
     computer_options::show_state(controller, window);
     program_options::show_state(window);
     calendar_options::show_state(controller, window);
@@ -134,6 +136,7 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     picker_options::show(window, settings);
     work_options::show(window, settings);
     world_options::show(controller, window, settings);
+    calculator_options::show(window, settings);
     computer_options::show(window, settings);
     quick_options::show(window, settings, controller.signs());
     program_options::show(window, settings);

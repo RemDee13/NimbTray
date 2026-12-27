@@ -9,6 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    calc,
     calendar::Calendar,
     files,
     language::Language,
@@ -57,6 +58,7 @@ pub struct Settings {
     pub screen_text: ScreenText,
     pub shelf: Shelf,
     pub notes: Notes,
+    pub calculator: calc::Choices,
     pub awake: Awake,
     pub timer: TimerSettings,
     pub notices: Notices,
@@ -333,6 +335,7 @@ pub struct Modules {
     pub notes: bool,
     /// The month, the events of the system and holidays.
     pub calendar: bool,
+    pub calculator: bool,
     pub awake: bool,
     pub timer: bool,
     /// The menu around the pointer.
@@ -354,6 +357,7 @@ impl Default for Modules {
             shelf: true,
             notes: true,
             calendar: true,
+            calculator: true,
             awake: true,
             timer: true,
             wheel: true,
@@ -838,6 +842,7 @@ impl Default for Settings {
             screen_text: ScreenText::default(),
             shelf: Shelf::default(),
             notes: Notes::default(),
+            calculator: calc::Choices::default(),
             awake: Awake::default(),
             timer: TimerSettings::default(),
             notices: Notices::default(),
@@ -1219,6 +1224,11 @@ mod tests {
                 copy_links: true,
             },
             notes: Notes { large_text: true, open_list: true },
+            calculator: calc::Choices {
+                currencies: vec!["THB".into(), "USD".into()],
+                history: false,
+                decimals: 4,
+            },
             awake: Awake {
                 display_off: true,
                 lid_closed: false,

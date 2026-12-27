@@ -2377,3 +2377,31 @@ msgstr "กิจกรรมในหน้าปฏิทิน"
 msgctxt "date"
 msgid "until {}"
 msgstr "จนถึง {}"
+
+msgctxt "column"
+msgid "Mon"
+msgstr "จ."
+
+msgctxt "column"
+msgid "Tue"
+msgstr "อ."
+
+msgctxt "column"
+msgid "Wed"
+msgstr "พ."
+
+msgctxt "column"
+msgid "Thu"
+msgstr "พฤ."
+
+msgctxt "column"
+msgid "Fri"
+msgstr "ศ."
+
+msgctxt "column"
+msgid "Sat"
+msgstr "ส."
+
+msgctxt "column"
+msgid "Sun"
+msgstr "อา."

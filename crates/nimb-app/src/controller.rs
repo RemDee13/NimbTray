@@ -27,9 +27,10 @@ use nimb_core::{
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, HotKey, PointerWatch, QuietWatch};
 use nimb_ui::{
-    Awake, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage,
-    NoticeWords, Options as SettingsOptions, PageKind, Pages, Panel, PasteProblem, PickerTab, Rest,
-    Settings as SettingsWindow, SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
+    Awake, Calculator, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live,
+    Notes as NotesPage, NoticeWords, Options as SettingsOptions, PageKind, Pages, Panel,
+    PasteProblem, PickerTab, Rest, Settings as SettingsWindow, SettingsPage, Shelf, SlotKind,
+    Theme, Tray, Typing,
 };
 use nimb_update::handover;
 use slint::{Color, ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
@@ -231,6 +232,7 @@ impl Controller {
             look: Timer::default(),
         });
         this.panel.set_page(options.page);
+        this.panel.global::<Calculator>().set_text((&options.calculate).into());
         this.connect();
         this.modules.connect_notices(&this.notices);
         let weak = Rc::downgrade(&this);
@@ -395,7 +397,11 @@ impl Controller {
                 });
             }
         });
-        self.panel.on_open_settings(on(|this| this.leave_for_settings(None)));
+        self.panel.on_open_settings(on(|this| {
+            let page = this.panel.get_page();
+            let own = (page == PageKind::Calculator).then_some(SettingsPage::Calculator);
+            this.leave_for_settings(own);
+        }));
         self.panel.global::<Limits>().on_set_up(on(|this| {
             this.leave_for_settings(Some(SettingsPage::Limits));
         }));
@@ -443,6 +449,8 @@ impl Controller {
         self.panel.on_page_changed(on(|this| {
             if this.open.get() && !this.demo {
                 this.modules.show_page(true);
+                // Later, because the interface is still handling the press on the tab.
+                later(&Rc::downgrade(this), |this| this.type_sum());
             }
             this.follow_paste();
         }));
@@ -701,6 +709,7 @@ impl Controller {
         }
         self.held.set(open && !self.settings.borrow().closes_on_leave());
         self.set_open(open);
+        self.type_sum();
     }
 
     /// Shows that the island can be pressed, and after a moment what is behind its values.
@@ -832,6 +841,7 @@ impl Controller {
         } else {
             self.keep_open();
             nimb_shell::take_keyboard(self.panel.window());
+            self.type_sum();
         }
     }
 
@@ -934,6 +944,15 @@ impl Controller {
         self.open_page(page);
         nimb_shell::take_keyboard(self.panel.window());
         self.panel.global::<Typing>().set_wanted(true);
+    }
+
+    /// The calculator is opened to type, so a press that shows it takes the keyboard too. A copy
+    /// beside the screen leaves it to the user.
+    fn type_sum(&self) {
+        if self.open.get() && self.panel.get_page() == PageKind::Calculator && self.shift == 0.0 {
+            nimb_shell::take_keyboard(self.panel.window());
+            self.panel.global::<Typing>().set_wanted(true);
+        }
     }
 
     fn tell_microphone(&self, now: &Microphones, before: Option<audio::Input>) {
@@ -1548,6 +1567,7 @@ impl Controller {
             SettingsPage::Notes => PageKind::Notes,
             SettingsPage::World => PageKind::World,
             SettingsPage::Calendar => PageKind::Calendar,
+            SettingsPage::Calculator => PageKind::Calculator,
             SettingsPage::Sound => PageKind::Sound,
             _ => PageKind::Home,
         });
