@@ -919,6 +919,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             // The made-up long words take more lines, most of all in the wider font of Windows.
             let limit = match page {
                 SettingsPage::Notices => 2.6,
+                SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
                 _ if language == "xx" => 1.35,
                 _ => 1.25,

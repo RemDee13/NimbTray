@@ -63,6 +63,16 @@ The samples are taken on the main thread. They are short, so a thread of their o
 
 The work of the system's window server, which draws the glass, is not included. About half of our own time goes into converting the colours of the picture for the display. That happens in every window, so a better way to hand over pictures would help everywhere.
 
+2026-12-27, the same computer, `measure` build, panel closed. Version 0.1.1 next to the build that shows the notifications of other applications, once with that switched off and once switched on. 25 s of rest, twice. The computer was busy.
+
+| Metric | 0.1.1 | Switched off | Switched on |
+|---|---|---|---|
+| CPU at rest, 25 s | 0.01 s | 0.00 to 0.01 s | 0.00 to 0.01 s |
+| Memory at rest | 16 MB | 16 MB | 16 MB |
+| Threads | 4 to 6 | 4 to 6 | one more |
+| CPU for 6 notifications within 12 s | | | 0.38 to 0.41 s of one core, with their banners |
+| Memory right after them | | | 19 MB |
+
 ### Radial menu
 
 2026-12-26, the same computer, optimised builds, panel closed, AI limits and music off, 40 to 45 s. Copies side by side while somebody used the trackpad almost without a break. The system then sends about 60 events a second.
