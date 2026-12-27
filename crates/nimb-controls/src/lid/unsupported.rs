@@ -31,7 +31,15 @@ pub fn is_left_over(_folder: &Path) -> bool {
     false
 }
 
+pub fn is_allowed() -> bool {
+    false
+}
+
 pub fn permission_script() -> String {
+    String::new()
+}
+
+pub fn removal_script(_held: bool) -> String {
     String::new()
 }
 

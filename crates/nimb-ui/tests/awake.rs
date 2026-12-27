@@ -85,7 +85,7 @@ fn panel() -> (Panel, Rc<MinimalSoftwareWindow>) {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let panel = Panel::new().unwrap();
     let window = WINDOW.take().unwrap();
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     panel.global::<Media>().set_enabled(false);
     panel.global::<Controls>().set_volume_available(false);
     panel.global::<Controls>().set_brightness_available(false);
@@ -309,7 +309,7 @@ fn the_island_is_marked_only_while_it_is_on() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let rest = Rest::new().unwrap();
     let window = WINDOW.take().unwrap();
-    rest.global::<Theme>().set_reduce_motion(true);
+    rest.global::<Theme>().set_pace(0.0);
     rest.set_capsule(true);
     rest.set_island(true);
     rest.show().unwrap();

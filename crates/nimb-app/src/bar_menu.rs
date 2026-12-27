@@ -19,7 +19,7 @@ use slint::{ComponentHandle, Model, PlatformError, Timer, TimerMode};
 
 use crate::{
     choices::{self, allow_clipboard},
-    controller::{Controller, dress, later},
+    controller::{Controller, later},
     limits,
     modules::{COPIED_DELAY, MenuView, report},
 };
@@ -122,7 +122,7 @@ impl Menu {
         menu.invoke_finish_typing();
         menu.set_open(false);
         let weak = Rc::downgrade(controller);
-        self.hide.start(TimerMode::SingleShot, HIDE_DELAY, move || {
+        self.hide.start(TimerMode::SingleShot, controller.takes(HIDE_DELAY), move || {
             if let Some(controller) = weak.upgrade() {
                 controller.menu().hide();
                 controller.follow_menu(MenuView::Closed);
@@ -138,7 +138,7 @@ impl Menu {
 
 fn fill(controller: &Controller, menu: &BarMenu) {
     let settings = controller.settings();
-    dress(&menu.global(), settings.theme);
+    controller.dress(&menu.global());
     choices::show(menu, &settings);
     choices::show_state(controller, menu);
     choices::show_shortcuts(menu, &settings, |action| controller.is_taken(action));
@@ -409,7 +409,7 @@ fn hand_over(controller: &Rc<Controller>, menu: &BarMenu) {
             if let Some(controller) = weak.upgrade() {
                 controller.menu().close(&controller);
                 if pastes {
-                    controller.paste_after(HIDE_DELAY);
+                    controller.paste_after(controller.takes(HIDE_DELAY));
                 }
             }
         });
@@ -418,9 +418,9 @@ fn hand_over(controller: &Rc<Controller>, menu: &BarMenu) {
 
 /// Keeps the system glass the same size as the visible part.
 fn fit_backdrop(controller: &Controller, menu: &BarMenu) {
-    let theme = controller.settings().theme;
+    let theme = controller.theme();
     let size = menu.window().size().to_logical(menu.window().scale_factor());
-    let backdrop = theme.glass_fill().map(|_| Backdrop {
+    let backdrop = theme.is_glass().then(|| Backdrop {
         width: size.width.into(),
         height: menu.get_shape_height().into(),
         radius: menu.get_radius().into(),

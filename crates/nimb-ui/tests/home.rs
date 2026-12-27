@@ -97,7 +97,7 @@ fn the_levels_show_what_the_user_wants() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let panel = Panel::new().unwrap();
     let window = WINDOW.take().unwrap();
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     fill(&panel);
     panel.global::<Home>().set_parts(ModelRc::from([HomePart::Levels]));
     panel.set_page(PageKind::Home);
@@ -180,7 +180,7 @@ fn every_order_fits() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let panel = Panel::new().unwrap();
     let window = WINDOW.take().unwrap();
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     fill(&panel);
     panel.set_page(PageKind::Home);
     panel.set_open(true);

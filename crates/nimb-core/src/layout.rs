@@ -14,6 +14,8 @@ const COMPACT_WIDTH: f64 = 400.0;
 const WIDE_MAX_WIDTH: f64 = 1600.0;
 /// Room above the open panel, so that its upper corners are seen as well as the lower ones.
 const ROOM_ABOVE: f64 = 6.0;
+/// What is left of an island that hides: a line at the edge that still feels the pointer.
+const HIDDEN_HEIGHT: f64 = 3.0;
 /// How far the island grows under the pointer, on each side and downwards.
 const GROWS_ASIDE: f64 = 7.0;
 const GROWS_DOWN: f64 = 5.0;
@@ -80,6 +82,7 @@ pub struct Placement {
     /// The island with details below. Its height is the height of the closed one until
     /// [`Placement::with_details`] adds them.
     pub detailed: Rect,
+    /// In real pixels, whatever the size of the interface in it.
     pub open: Rect,
     /// Width of the panel at the moment it starts to open. It widens from there.
     pub mouth: f64,
@@ -107,6 +110,15 @@ impl Placement {
     /// Lets the island reach down by `height`.
     pub fn with_details(mut self, height: f64) -> Self {
         self.detailed.height += height;
+        self
+    }
+
+    /// The island goes out of sight, and only its edge stays. Comes after [`Placement::at`]. With a
+    /// camera there is nothing to hide, because the island is not larger than it then.
+    pub fn hidden(mut self, display: Display) -> Self {
+        if display.cutout.is_none() {
+            self.closed.height = HIDDEN_HEIGHT;
+        }
         self
     }
 
@@ -182,6 +194,17 @@ fn inside(rect: Rect, display: Display, margin: f64) -> Rect {
 /// either of them. `content_height` is what the page would like to have. The result is
 /// capped, and the page scrolls when it does not fit.
 pub fn place(style: ShellStyle, display: Display, content_height: f64) -> Placement {
+    place_zoomed(style, display, content_height, 1.0)
+}
+
+/// The same for a panel whose interface is drawn `zoom` times as large. `content_height` is in the
+/// units of that interface. The island keeps its size, because the camera does as well.
+pub fn place_zoomed(
+    style: ShellStyle,
+    display: Display,
+    content_height: f64,
+    zoom: f64,
+) -> Placement {
     let available = (display.width - 2.0 * SIDE_MARGIN).max(0.0);
     let (island_width, island_columns) = match display.width {
         w if w < 1100.0 => (560.0, 1),
@@ -189,12 +212,16 @@ pub fn place(style: ShellStyle, display: Display, content_height: f64) -> Placem
         _ => (720.0, 2),
     };
     let (open_width, columns) = match style {
-        ShellStyle::Island | ShellStyle::Hidden => (available.min(island_width), island_columns),
+        ShellStyle::Island | ShellStyle::Hidden => {
+            (available.min(island_width * zoom), island_columns)
+        }
         ShellStyle::Wide => {
             let width = available.min(WIDE_MAX_WIDTH);
-            (width, if width < 900.0 { island_columns } else { 3 })
+            (width, if width / zoom < 900.0 { island_columns } else { 3 })
         }
     };
+    // What was measured for a small display may not fit into a larger interface either.
+    let columns = if open_width / zoom < 600.0 { columns.min(1) } else { columns };
 
     let (closed_width, closed_height) = match (style, display.cutout) {
         // The camera housing is dead space, so using exactly its area covers no menus.
@@ -211,7 +238,7 @@ pub fn place(style: ShellStyle, display: Display, content_height: f64) -> Placem
         ShellStyle::Hidden | ShellStyle::Wide => display.top_inset,
     } + ROOM_ABOVE;
     let free_height = (display.height - top).max(0.0);
-    let open_height = content_height.clamp(0.0, free_height * MAX_HEIGHT_RATIO);
+    let open_height = (content_height * zoom).clamp(0.0, free_height * MAX_HEIGHT_RATIO);
 
     let closed = centred(display.width, 0.0, closed_width.min(available), closed_height);
     let island = style == ShellStyle::Island;
@@ -230,7 +257,7 @@ pub fn place(style: ShellStyle, display: Display, content_height: f64) -> Placem
         mouth: if island { grown.width.min(open_width) } else { open_width },
         open: centred(display.width, top, open_width, open_height),
         columns,
-        compact: open_width < COMPACT_WIDTH,
+        compact: open_width / zoom < COMPACT_WIDTH,
     }
 }
 
@@ -399,6 +426,45 @@ mod tests {
         assert!((kept.x - shown.x).abs() < 0.2 && (kept.y - shown.y).abs() < 0.2, "{kept:?}");
         let (shown, _) = at(5000.0, -80.0);
         assert_eq!((shown.x, shown.y), (display.width - p.closed.width, 0.0));
+    }
+
+    #[test]
+    fn a_larger_panel_stays_on_screen_and_clear_of_the_island() {
+        for display in displays() {
+            for style in ShellStyle::ALL {
+                for zoom in [0.7, 0.9, 1.15, 1.5] {
+                    let p = place_zoomed(style, display, 320.0, zoom);
+                    let usual = place(style, display, 320.0);
+                    assert_eq!((p.closed, p.grown), (usual.closed, usual.grown));
+                    assert!(p.open.x >= 0.0 && p.open.x + p.open.width <= display.width);
+                    assert!(p.open.y > p.grown.height && p.open.y > display.top_inset);
+                    assert!(p.open.y + p.open.height <= display.height, "{display:?} {p:?}");
+                    assert!(p.mouth <= p.open.width, "{display:?} {p:?}");
+                    if p.columns > 1 {
+                        assert!(p.open.width / zoom >= 600.0, "{style:?} {display:?} {zoom}");
+                    }
+                }
+            }
+        }
+        let display = display(1470.0, 956.0);
+        let open = place_zoomed(ShellStyle::Island, display, 300.0, 1.15).open;
+        assert_eq!((open.width.round(), open.height.round()), (736.0, 345.0));
+    }
+
+    #[test]
+    fn a_hidden_island_leaves_an_edge_that_can_be_found() {
+        for display in displays() {
+            for spot in [Spot::Centre, Spot::Left, Spot::Free { x: 4_000, y: 3_000 }] {
+                let p = place(ShellStyle::Island, display, 320.0).at(spot, display);
+                let hidden = p.hidden(display);
+                if display.cutout.is_some() {
+                    assert_eq!(hidden, p);
+                    continue;
+                }
+                assert_eq!(hidden.closed, Rect { height: 3.0, ..p.closed });
+                assert_eq!((hidden.grown, hidden.open), (p.grown, p.open));
+            }
+        }
     }
 
     #[test]

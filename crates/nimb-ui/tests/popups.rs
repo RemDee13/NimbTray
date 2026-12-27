@@ -218,7 +218,7 @@ fn the_menu_has_room_for_every_text() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let menu = BarMenu::new().unwrap();
     let window = WINDOW.take().unwrap();
-    menu.global::<Theme>().set_reduce_motion(true);
+    menu.global::<Theme>().set_pace(0.0);
     menu.show().unwrap();
     menu.set_open(true);
     let mut problems = Vec::new();
@@ -256,7 +256,7 @@ fn what_is_typed_in_the_menu_counts() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let menu = BarMenu::new().unwrap();
     let window = WINDOW.take().unwrap();
-    menu.global::<Theme>().set_reduce_motion(true);
+    menu.global::<Theme>().set_pace(0.0);
     menu.show().unwrap();
     menu.set_open(true);
     let picked = Rc::new(Cell::new(-1));
@@ -361,7 +361,7 @@ fn the_wheel_answers_to_a_direction() {
     for count in [0, 1, 2, 3, 6, 10] {
         let wheel = Wheel::new().unwrap();
         let window = WINDOW.take().unwrap();
-        wheel.global::<Theme>().set_reduce_motion(true);
+        wheel.global::<Theme>().set_pace(0.0);
         wheel.on_picked({
             let picked = picked.clone();
             move |index| picked.borrow_mut().push(index)
@@ -438,7 +438,7 @@ fn the_texts_take_the_place_of_the_wheel() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let wheel = Wheel::new().unwrap();
     let window = WINDOW.take().unwrap();
-    wheel.global::<Theme>().set_reduce_motion(true);
+    wheel.global::<Theme>().set_pace(0.0);
     let picked = Rc::new(RefCell::new(Vec::new()));
     wheel.on_picked_phrase({
         let picked = picked.clone();

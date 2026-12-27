@@ -18,7 +18,7 @@ use slint::{
             event::WindowEvent,
             keyboard::{KeyCode, ModifiersState, PhysicalKey},
             monitor::MonitorHandle,
-            window::Window,
+            window::{Window, WindowLevel},
         },
     },
 };
@@ -146,6 +146,7 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
                     callback(Event::PressedOutside);
                 }
             }
+            WindowEvent::ThemeChanged(_) => callback(Event::Appearance),
             WindowEvent::HoveredFile(_) => callback(Event::DragOver(true)),
             WindowEvent::HoveredFileCancelled => callback(Event::DragOver(false)),
             // Sent once for every file.
@@ -390,6 +391,27 @@ fn free_place(folder: &Path, name: &str) -> PathBuf {
     places.find(|place| !place.exists()).unwrap_or_else(|| folder.join(name))
 }
 
+/// Everything that arrives from the system is measured with this scale as well.
+pub fn set_zoom(window: &slint::Window, zoom: f64) {
+    let scale = window.with_winit_window(|window| Some(target_monitor(window)?.scale_factor()));
+    if let Some(scale) = scale.flatten() {
+        let scale_factor = (scale * zoom) as f32;
+        if window.scale_factor() != scale_factor {
+            // A window that does not want it keeps its scale, and nothing else depends on it.
+            let event = slint::platform::WindowEvent::ScaleFactorChanged { scale_factor };
+            let _ = window.dispatch_event_with_result(event);
+        }
+    }
+}
+
+/// On Linux the desktops do not agree on a way to tell it.
+pub const FOLLOWS_APPEARANCE: bool = cfg!(windows);
+
+pub fn is_dark(window: &slint::Window) -> bool {
+    let theme = window.with_winit_window(Window::theme).flatten();
+    theme == Some(slint::winit_030::winit::window::Theme::Dark)
+}
+
 pub fn set_bubbles(_window: &slint::Window, _count: usize, _dark: bool) {}
 
 pub fn move_bubble(_window: &slint::Window, _index: usize, _rect: Rect, _radius: f64) {}
@@ -471,6 +493,17 @@ pub fn set_opacity(_window: &slint::Window, _opacity: f64) {}
 
 pub fn set_drops(_window: &slint::Window, _drops: Option<Drops>) {}
 
+/// Keeps an ordinary window in front of the panels, for as long as it needs to be seen with them.
+pub fn set_above_panels(window: &slint::Window, above: bool) {
+    let level = if above { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal };
+    window.with_winit_window(|window| {
+        window.set_window_level(level);
+        if above {
+            window.focus_window();
+        }
+    });
+}
+
 /// Windows shown later are in front here.
 pub fn set_in_front(_window: &slint::Window, _front: bool) {}
 
@@ -488,20 +521,37 @@ pub fn play_sound() {
     banner::play_sound();
 }
 
-/// Whether an application is in full screen or the user gives a presentation. Do not disturb is
-/// not included, because this interface does not report it.
-pub fn is_quiet() -> bool {
+/// Windows of this program are in front of every application here, see [`is_covered`].
+pub fn set_over_full_screen(_window: &slint::Window, _over: bool) {}
+
+/// Whether [`is_covered`] ever says yes.
+pub const SEES_FULL_SCREEN: bool = cfg!(windows);
+
+/// Whether an application is in full screen or the user gives a presentation.
+pub fn is_covered(_window: &slint::Window) -> bool {
     #[cfg(windows)]
-    return banner::is_quiet();
+    return banner::is_covered();
     #[cfg(not(windows))]
     false
+}
+
+/// Whether the screen is locked, or covered, if that counts. Do not disturb is not included,
+/// because this interface does not report it.
+pub fn is_quiet(full_screen: bool) -> bool {
+    #[cfg(windows)]
+    return banner::is_locked() || (full_screen && banner::is_covered());
+    #[cfg(not(windows))]
+    {
+        let _ = full_screen;
+        false
+    }
 }
 
 /// Watches while it lives.
 pub struct QuietWatch(#[allow(dead_code, reason = "stops when it is dropped")] slint::Timer);
 
-/// Calls back whenever [`is_quiet`] may have changed. Windows sends no event for that, so this
-/// asks again from time to time. Use it only while something waits.
+/// Calls back whenever [`is_quiet`] or [`is_covered`] may have changed. Windows sends no event for
+/// that, so this asks again from time to time. Use it only while something depends on it.
 pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(10), callback);
@@ -519,8 +569,9 @@ mod banner {
     const GWL_EXSTYLE: i32 = -20;
     const WS_EX_NOACTIVATE: isize = 0x0800_0000;
     const MB_ICONINFORMATION: u32 = 0x40;
-    /// Locked, an application in full screen, a game in full screen, a presentation.
-    const QUIET: std::ops::RangeInclusive<i32> = 1..=4;
+    const LOCKED: i32 = 1;
+    /// An application in full screen, a game in full screen, a presentation.
+    const COVERED: std::ops::RangeInclusive<i32> = 2..=4;
 
     #[link(name = "user32")]
     unsafe extern "system" {
@@ -551,11 +602,19 @@ mod banner {
         unsafe { MessageBeep(MB_ICONINFORMATION) };
     }
 
-    pub fn is_quiet() -> bool {
+    fn state() -> Option<i32> {
         let mut state = 0;
         // SAFETY: the result is written to a local variable.
         let status = unsafe { SHQueryUserNotificationState(&raw mut state) };
-        status >= 0 && QUIET.contains(&state)
+        (status >= 0).then_some(state)
+    }
+
+    pub fn is_locked() -> bool {
+        state() == Some(LOCKED)
+    }
+
+    pub fn is_covered() -> bool {
+        state().is_some_and(|state| COVERED.contains(&state))
     }
 }
 

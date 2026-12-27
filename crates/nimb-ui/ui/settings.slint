@@ -6,12 +6,14 @@ import { CountdownOptions, CountdownSettings } from "countdown.slint";
 import { NoticeSettings } from "notice.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
-import { CapsuleEvents, IslandPreview, SlotChoices } from "capsule.slint";
-import { Heading, Icon, IconButton, Icons, Line, PressScope, Switch, TextButton, Thumb } from "controls.slint";
+import { IslandPreview, SideRow } from "capsule.slint";
+import { Heading, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
+import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
-import { Choices, Group, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { FileNote, ProgramOptions, ProgramSwitch } from "program-options.slint";
+import { CarefulRow, Choices, Group, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { Updates, UpdateState } from "updates.slint";
@@ -22,6 +24,7 @@ component Scene inherits Rectangle {
     in property <color> mark;
     in property <color> accent;
     in property <StyleKind> style;
+    private property <float> zoom: ProgramOptions.size / 100;
 
     height: 64px;
     border-radius: 9px;
@@ -37,8 +40,8 @@ component Scene inherits Rectangle {
     }
     Rectangle {
         y: 8px;
-        width: root.style == StyleKind.wide ? parent.width - 14px : 62px;
-        height: root.style == StyleKind.wide ? 20px : 34px;
+        width: root.style == StyleKind.wide ? parent.width - 14px : 62px * root.zoom;
+        height: (root.style == StyleKind.wide ? 20px : 34px) * root.zoom;
         background: root.panel;
         border-radius: 7px;
         Rectangle { x: 6px; y: 6px; width: 9px; height: 9px; border-radius: 2.5px; background: root.mark; }
@@ -150,12 +153,94 @@ component GeneralPage inherits Sheet {
         }
         UpdateRow { }
     }
+    Section { text: @tr("Settings"); }
+    Group {
+        if ProgramOptions.has-files: Row {
+            first: true;
+            title: @tr("Save to a file");
+            note: ProgramOptions.file-note == FileNote.saved ? @tr("Saved") : ProgramOptions.file-note == FileNote.not-saved ? @tr("Could not be saved") : "";
+            warning: ProgramOptions.file-note == FileNote.not-saved;
+            TextButton { small: true; label: @tr("Save"); clicked => { ProgramOptions.save-file(); } }
+        }
+        if ProgramOptions.has-files: Row {
+            title: @tr("Load from a file");
+            note: ProgramOptions.file-note == FileNote.loaded ? @tr("Loaded") : ProgramOptions.file-note == FileNote.not-loaded ? @tr("These are not the settings of NimbTray") : "";
+            warning: ProgramOptions.file-note == FileNote.not-loaded;
+            TextButton { small: true; label: @tr("Choose"); clicked => { ProgramOptions.load-file(); } }
+        }
+        CarefulRow {
+            first: !ProgramOptions.has-files;
+            title: @tr("As after the installation");
+            note: @tr("The history, the notes and the shelf stay");
+            action: @tr("Reset");
+            warning: @tr("Every setting goes back to what it was at first.");
+            yes: @tr("Reset");
+            no: @tr("Cancel");
+            confirmed => { ProgramOptions.reset(); }
+        }
+    }
     Rectangle { height: 14px; }
     HorizontalLayout {
         alignment: end;
         // The only way out while the icon in the bar is off.
         TextButton { small: true; label: @tr("Quit NimbTray"); clicked => { Options.quit(); } }
     }
+}
+
+component AccentDot inherits Rectangle {
+    in property <color> tone;
+    in property <string> label;
+    in property <bool> selected;
+    callback picked();
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    border-width: root.selected || scope.has-focus ? 2px : 0px;
+    border-color: root.selected ? Theme.light : Theme.muted;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+    Rectangle {
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.tone;
+        border-width: 1px;
+        border-color: Theme.hairline;
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+// Seen at once on the panel, which comes out for as long as the hand is on it.
+component LookRow inherits Row {
+    in property <int> value;
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <int> usual;
+    callback moved(int);
+    Slider {
+        label: root.title;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        usual: root.usual;
+        moved(value) => { root.moved(value); }
+        picked => { ProgramOptions.keep-look(); }
+    }
+    NumberField {
+        label: root.title;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        patient: true;
+        picked(value) => {
+            root.moved(value);
+            ProgramOptions.keep-look();
+        }
+    }
+    Text { text: "%"; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
 }
 
 component AppearancePage inherits Sheet {
@@ -165,27 +250,57 @@ component AppearancePage inherits Sheet {
         spacing: 10px;
         Tile {
             label: @tr("Night glass");
-            panel: #0a0b0dc4; mark: #ffffff40; accent: #f4f5f7;
-            selected: Theme.kind == ThemeKind.night-glass;
+            panel: #0a0b0d.with-alpha(ProgramOptions.night-fill); mark: #ffffff40; accent: #f4f5f7;
+            selected: ProgramOptions.themes[0];
             picked => { Options.pick-theme(ThemeKind.night-glass); }
         }
         Tile {
             label: @tr("Day glass");
-            panel: #f3f4f6b8; mark: #12131633; accent: #17181b;
-            selected: Theme.kind == ThemeKind.day-glass;
+            panel: #f3f4f6.with-alpha(ProgramOptions.day-fill); mark: #12131633; accent: #17181b;
+            selected: ProgramOptions.themes[1];
             picked => { Options.pick-theme(ThemeKind.day-glass); }
         }
         Tile {
             label: @tr("Ink");
             panel: #0e0f11; mark: #ffffff30; accent: #f4f5f7;
-            selected: Theme.kind == ThemeKind.ink;
+            selected: ProgramOptions.themes[2];
             picked => { Options.pick-theme(ThemeKind.ink); }
         }
         Tile {
             label: @tr("Paper");
             panel: #fbfbfb; mark: #12131626; accent: #17181b;
-            selected: Theme.kind == ThemeKind.paper;
+            selected: ProgramOptions.themes[3];
             picked => { Options.pick-theme(ThemeKind.paper); }
+        }
+    }
+    Rectangle { height: 12px; }
+    Group {
+        if ProgramOptions.follows-appearance: SwitchRow {
+            first: true;
+            title: @tr("Change with the system");
+            note: ProgramOptions.follow-system ? @tr("“{}” by day, “{}” in the evening",
+                ProgramOptions.themes[1] ? @tr("Day glass") : @tr("Paper"), ProgramOptions.themes[0] ? @tr("Night glass") : @tr("Ink")) : "";
+            checked: ProgramOptions.follow-system;
+            toggled(on) => { ProgramOptions.set(ProgramSwitch.follow-system, on); }
+        }
+        Row {
+            first: !ProgramOptions.follows-appearance;
+            title: @tr("Accent colour");
+            HorizontalLayout {
+                spacing: 3px;
+                for tone[index] in ProgramOptions.accents: AccentDot {
+                    tone: tone;
+                    label: @tr("Accent colour") + " " + (index + 1);
+                    selected: ProgramOptions.accent-index == index;
+                    picked => { ProgramOptions.pick-accent(index); }
+                }
+            }
+            WordField {
+                width: 78px;
+                label: @tr("Accent colour");
+                value: ProgramOptions.accent;
+                typed(text) => { ProgramOptions.type-accent(text) }
+            }
         }
     }
     Section { text: @tr("Panel style"); }
@@ -210,9 +325,39 @@ component AppearancePage inherits Sheet {
             picked => { Options.pick-style(StyleKind.wide); }
         }
     }
+    Section { text: @tr("Size and motion"); }
+    Group {
+        LookRow {
+            first: true;
+            title: @tr("Panel size");
+            value: ProgramOptions.size;
+            minimum: ProgramOptions.smallest;
+            maximum: ProgramOptions.largest;
+            usual: 100;
+            moved(value) => { ProgramOptions.move-size(value); }
+        }
+        if ProgramOptions.glass: LookRow {
+            title: @tr("Glass transparency");
+            value: ProgramOptions.transparency;
+            minimum: 0;
+            maximum: ProgramOptions.most-transparency;
+            usual: ProgramOptions.usual-transparency;
+            moved(value) => { ProgramOptions.move-transparency(value); }
+        }
+        Row {
+            title: @tr("Animations");
+            Choices {
+                options: [@tr("Same as system"), @tr("Fast"), @tr("Without")];
+                current: ProgramOptions.motion;
+                picked(index) => { ProgramOptions.pick-motion(index); }
+            }
+        }
+    }
 }
 
 component CapsulePage inherits Sheet {
+    // 1 left, 2 right.
+    private property <int> open;
     Title { text: @tr("Capsule"); }
     if Options.style != StyleKind.island: Group {
         Row {
@@ -223,45 +368,55 @@ component CapsulePage inherits Sheet {
     }
     if Options.style != StyleKind.island: Rectangle { height: 12px; }
     IslandPreview { }
-    HorizontalLayout {
-        spacing: 12px;
-        for left in [true, false]: VerticalLayout {
-            preferred-width: 0;
-            min-width: 0;
-            horizontal-stretch: 1;
-            Section { text: left ? @tr("On the left") : @tr("On the right"); }
-            Group {
-                VerticalLayout {
-                    padding: 3px;
-                    padding-left: -8px;
-                    padding-right: -8px;
-                    SlotChoices {
-                        current: left ? Options.island-left : Options.island-right;
-                        picked(kind) => {
-                            if (left) {
-                                Options.pick-island-left(kind);
-                            } else {
-                                Options.pick-island-right(kind);
-                            }
-                        }
-                    }
-                }
-            }
+    Section { text: @tr("At rest"); }
+    Group {
+        SideRow {
+            first: true;
+            title: @tr("On the left");
+            kind: Options.island-left;
+            open: root.open == 1;
+            clicked => { root.open = root.open == 1 ? 0 : 1; }
+            picked(kind) => { Options.pick-island-left(kind); }
+        }
+        SideRow {
+            title: @tr("On the right");
+            kind: Options.island-right;
+            open: root.open == 2;
+            clicked => { root.open = root.open == 2 ? 0 : 2; }
+            picked(kind) => { Options.pick-island-right(kind); }
+        }
+        SwitchRow {
+            title: @tr("Hide while nothing goes on");
+            checked: ProgramOptions.hide-idle;
+            toggled(on) => { ProgramOptions.set(ProgramSwitch.hide-idle, on); }
         }
     }
-    Section { text: @tr("What goes on"); }
-    Group { CapsuleEvents { } }
-    if Options.island-movable: Rectangle { height: 12px; }
-    if Options.island-movable: Group {
-        Row {
+    Section { text: @tr("What goes on, the most important first"); }
+    Group {
+        OrderList {
+            lines: ProgramOptions.faces;
+            moved(from, to) => { ProgramOptions.move-line(from, to); }
+            toggled(index, on) => { ProgramOptions.show-line(ProgramOptions.lines[index].what, on); }
+            picked(_, option) => { Options.pick-island-work(option); }
+        }
+    }
+    if Options.island-movable || ProgramOptions.sees-full-screen: Section { text: @tr("Place"); }
+    if Options.island-movable || ProgramOptions.sees-full-screen: Group {
+        if Options.island-movable: Row {
             first: true;
-            title: @tr("Place");
+            title: @tr("Place on the screen");
             note: Options.island-spot == 3 ? @tr("Hold the capsule for 2 seconds, then drag it") : "";
             Choices {
                 options: [@tr("Left"), @tr("Centre"), @tr("Right"), @tr("Free")];
                 current: Options.island-spot;
                 picked(index) => { Options.pick-island-spot(index); }
             }
+        }
+        if ProgramOptions.sees-full-screen: SwitchRow {
+            first: !Options.island-movable;
+            title: @tr("Hide in full screen apps");
+            checked: ProgramOptions.hide-full-screen;
+            toggled(on) => { ProgramOptions.set(ProgramSwitch.hide-full-screen, on); }
         }
     }
 }
@@ -282,7 +437,10 @@ component ShortcutsPage inherits Sheet {
 component PermissionRow inherits Row {
     in property <bool> allowed;
     callback allow();
-    if root.allowed: Icon { commands: Icons.check; width: 16px; height: 16px; }
+    if root.allowed: VerticalLayout {
+        alignment: center;
+        Icon { commands: Icons.check; width: 16px; height: 16px; }
+    }
     if root.allowed: Text { text: @tr("Allowed"); color: Theme.text; font-size: 13px; vertical-alignment: center; }
     if !root.allowed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { root.allow(); } }
 }
@@ -303,6 +461,24 @@ component PermissionsPage inherits Sheet {
             allowed: Options.keys-allowed;
             allow => { Options.allow-keys(); }
         }
+        if ProgramOptions.has-lid: PermissionRow {
+            title: @tr("Awake with the lid closed");
+            note: @tr("Two commands without a password");
+            allowed: ProgramOptions.lid-allowed;
+            allow => { ProgramOptions.allow-lid(); }
+            if ProgramOptions.lid-allowed: TextButton { small: true; label: @tr("Remove"); clicked => { ProgramOptions.forget-lid(); } }
+        }
+        if Options.login-available: PermissionRow {
+            title: @tr("Start with the system");
+            allowed: Options.login;
+            allow => {
+                if (Options.login-blocked) {
+                    Options.allow-login();
+                } else {
+                    Options.set-login(true);
+                }
+            }
+        }
     }
 }
 
@@ -314,7 +490,7 @@ component CoffeeButton inherits Rectangle {
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: scope.hovered ? #ffe74d : #ffdd00;
-    animate background { duration: 120ms; }
+    animate background { duration: 120ms * Theme.pace; }
     accessible-role: button;
     accessible-label: @tr("Buy me a coffee");
     accessible-action-default => { root.clicked(); }
@@ -465,16 +641,19 @@ export component Settings inherits Window {
     out property <length> page-min-height: pages.min-height + root.title-bar / 2;
     out property <length> list-min-height: side.y + list.min-height;
     in-out property <string> query <=> search.text;
-    changed page => { flick.content-y = 0px; }
+    changed page => {
+        flick.content-y = 0px;
+        ProgramOptions.file-note = FileNote.nothing;
+    }
 
     private property <[PageLink]> program: [
         {
             page: SettingsPage.general, icon: Icons.gear, name: @tr("General"),
-            words: @tr("Language") + " " + @tr("Start with the system") + " " + @tr("Icon in the menu bar") + " " + @tr("Updates") + " " + @tr("Update automatically"),
+            words: @tr("Language") + " " + @tr("Start with the system") + " " + @tr("Icon in the menu bar") + " " + @tr("Updates") + " " + @tr("Update automatically") + " " + @tr("Save to a file") + " " + @tr("Load from a file") + " " + @tr("Reset"),
         },
         {
             page: SettingsPage.appearance, icon: Icons.sun, name: @tr("Appearance"),
-            words: @tr("Theme") + " " + @tr("Panel style") + " " + @tr("Night glass") + " " + @tr("Day glass") + " " + @tr("Ink") + " " + @tr("Paper"),
+            words: @tr("Theme") + " " + @tr("Panel style") + " " + @tr("Night glass") + " " + @tr("Day glass") + " " + @tr("Ink") + " " + @tr("Paper") + " " + @tr("Change with the system") + " " + @tr("Accent colour") + " " + @tr("Panel size") + " " + @tr("Glass transparency") + " " + @tr("Animations"),
         },
         {
             page: SettingsPage.panel, icon: Icons.panel, name: @tr("Panel"),
@@ -482,11 +661,11 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.capsule, icon: Icons.capsule, name: @tr("Capsule"),
-            words: @tr("Island") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
+            words: @tr("Island") + " " + @tr("Hide while nothing goes on") + " " + @tr("Hide in full screen apps") + " " + @tr("Charger connected") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
         },
         {
             page: SettingsPage.notices, icon: Icons.bell, name: @tr("Notifications"), off: NoticeOptions.size == 2,
-            words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done"),
+            words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done") + " " + @tr("Do not disturb") + " " + @tr("In full screen apps") + " " + @tr("At certain hours"),
         },
         {
             page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,
@@ -494,7 +673,7 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.permissions, icon: Icons.check, name: @tr("Permissions"),
-            words: @tr("Allow") + " " + @tr("Accessibility") + " " + @tr("Reading the clipboard"),
+            words: @tr("Allow") + " " + @tr("Accessibility") + " " + @tr("Reading the clipboard") + " " + @tr("Awake with the lid closed") + " " + @tr("Start with the system"),
         },
     ];
     private property <[PageLink]> computer: [

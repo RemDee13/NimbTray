@@ -3,6 +3,7 @@
 pub mod files;
 pub mod layout;
 pub mod link;
+pub mod look;
 pub mod notice;
 pub mod panel;
 pub mod settings;

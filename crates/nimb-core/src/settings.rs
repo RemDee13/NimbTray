@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     files,
     layout::ShellStyle,
+    look::Look,
     notice::Notices,
     panel::{HomePart, PanelRules},
     shortcut::Shortcut,
@@ -19,6 +20,8 @@ use crate::{
 };
 
 const FILE_NAME: &str = "settings.toml";
+/// No file that was made here is nearly as long.
+const LONGEST: u64 = 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -26,6 +29,7 @@ pub struct Settings {
     pub version: u32,
     pub style: ShellStyle,
     pub theme: Theme,
+    pub look: Look,
     pub language: Language,
     pub trigger: Trigger,
     /// Keys that open and close the panel in every application.
@@ -120,10 +124,98 @@ pub struct Island {
     pub levels: bool,
     /// Only the island shows them, not the system as well.
     pub hide_system_levels: bool,
+    /// The battery for a moment when the computer gets power.
+    pub charger: bool,
+    /// What comes first when several things are going on.
+    pub order: Order,
     /// The values while nothing is going on.
     pub left: Side,
     pub right: Side,
+    /// Out of sight while nothing is going on.
+    pub hide_idle: bool,
+    /// And while an application is in full screen.
+    pub hide_full_screen: bool,
     pub spot: Spot,
+}
+
+/// What can take the place of the values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Happening {
+    Levels,
+    Charger,
+    Timer,
+    /// The questions that AI tools work on.
+    Work,
+    Music,
+    Awake,
+}
+
+/// Every one of them once, the most important one first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "Vec<Happening>", into = "Vec<Happening>")]
+pub struct Order([Happening; 6]);
+
+impl Order {
+    /// What somebody has just done with their hands is shown at once, and it is over soon.
+    pub const USUAL: Self = {
+        use Happening::{Awake, Charger, Levels, Music, Timer, Work};
+        Self([Levels, Charger, Timer, Work, Music, Awake])
+    };
+
+    pub fn iter(&self) -> impl Iterator<Item = Happening> {
+        self.0.into_iter()
+    }
+
+    /// Whether `one` comes before `other`.
+    pub fn puts_first(&self, one: Happening, other: Happening) -> bool {
+        self.iter().find(|happening| [one, other].contains(happening)) == Some(one)
+    }
+
+    pub fn is_last(&self, one: Happening) -> bool {
+        self.0.last() == Some(&one)
+    }
+
+    /// The ones in between move up or down.
+    pub fn move_line(&mut self, from: usize, to: usize) {
+        if from.max(to) < self.0.len() {
+            let range = from.min(to)..=from.max(to);
+            if from < to {
+                self.0[range].rotate_left(1);
+            } else {
+                self.0[range].rotate_right(1);
+            }
+        }
+    }
+}
+
+impl Default for Order {
+    fn default() -> Self {
+        Self::USUAL
+    }
+}
+
+impl From<Vec<Happening>> for Order {
+    /// Also when the file repeats one or comes from a version that had fewer.
+    fn from(wanted: Vec<Happening>) -> Self {
+        let mut order = Self::default();
+        let mut place = 0;
+        for one in wanted {
+            if let Some(from) = order.0.iter().position(|known| *known == one)
+                && from >= place
+            {
+                order.move_line(from, place);
+                place += 1;
+            }
+        }
+        order
+    }
+}
+
+impl From<Order> for Vec<Happening> {
+    fn from(order: Order) -> Self {
+        order.0.to_vec()
+    }
 }
 
 /// Where the island is on a display without a camera. Otherwise it is always behind the camera.
@@ -181,8 +273,12 @@ impl Default for Island {
             music: true,
             levels: true,
             hide_system_levels: true,
+            charger: true,
+            order: Order::default(),
             left: Side::Time,
             right: Side::Battery,
+            hide_idle: false,
+            hide_full_screen: true,
             spot: Spot::Centre,
         }
     }
@@ -596,6 +692,7 @@ impl Default for Settings {
             version: 1,
             style: ShellStyle::default(),
             theme: Theme::default(),
+            look: Look::default(),
             language: Language::default(),
             trigger: Trigger::default(),
             shortcut: None,
@@ -624,6 +721,44 @@ impl Settings {
     /// Without a choice, a panel that was opened by a press stays until the next one.
     pub fn closes_on_leave(&self) -> bool {
         self.panel.close_on_leave.unwrap_or(self.trigger == Trigger::Hover)
+    }
+
+    /// The theme for now. `dark` is the appearance of the system.
+    pub fn theme_now(&self, dark: bool) -> Theme {
+        match (self.look.follow_system, dark) {
+            (false, _) => self.theme,
+            (true, true) => self.look.evening,
+            (true, false) => self.look.day,
+        }
+    }
+
+    /// Turns that on or off without a change of the colours, as far as possible.
+    pub fn follow_system(&mut self, follow: bool, dark: bool) {
+        if follow && !self.look.follow_system {
+            let (theme, other) = (self.theme, self.theme.counterpart());
+            (self.look.evening, self.look.day) =
+                if theme.is_dark() { (theme, other) } else { (other, theme) };
+        } else if !follow {
+            self.theme = self.theme_now(dark);
+        }
+        self.look.follow_system = follow;
+    }
+
+    /// With the system there is one theme for the day and one for the evening.
+    pub fn pick_theme(&mut self, theme: Theme) {
+        match (self.look.follow_system, theme.is_dark()) {
+            (false, _) => self.theme = theme,
+            (true, true) => self.look.evening = theme,
+            (true, false) => self.look.day = theme,
+        }
+    }
+
+    pub fn has_theme(&self, theme: Theme) -> bool {
+        if self.look.follow_system {
+            [self.look.day, self.look.evening].contains(&theme)
+        } else {
+            self.theme == theme
+        }
     }
 
     pub fn keys(&self, action: KeyAction) -> Option<Shortcut> {
@@ -683,6 +818,48 @@ impl Settings {
         // The next start needs them too. If this fails, the copy is still there.
         let _ = settings.save(folder);
         Ok(settings)
+    }
+
+    /// As after the installation. The quick texts stay, because the user has written them.
+    pub fn reset(&mut self) {
+        let phrases = std::mem::take(&mut self.wheel.phrases);
+        *self = Self::default();
+        self.wheel.phrases = phrases;
+    }
+
+    /// Everything for another computer or another day. The places of programs stay here: they name
+    /// the user, and they are different on every computer.
+    pub fn export(&self) -> io::Result<String> {
+        let mut settings = self.clone();
+        settings.take_programs(&Self::default());
+        toml::to_string(&settings).map_err(io::Error::other)
+    }
+
+    /// Reads what [`Self::export`] has written. Programs run by themselves, so a file from
+    /// somebody else must not name any. Those of `self` stay.
+    pub fn import(&self, file: &Path) -> io::Result<Self> {
+        let wrong = |reason: &str| io::Error::new(io::ErrorKind::InvalidData, reason);
+        if fs::metadata(file)?.len() > LONGEST {
+            return Err(wrong("the file is too long"));
+        }
+        let table: toml::Table =
+            toml::from_str(&fs::read_to_string(file)?).map_err(|error| wrong(error.message()))?;
+        // Other programs use the same format.
+        if !table.get("version").is_some_and(toml::Value::is_integer)
+            || !table.contains_key("theme")
+        {
+            return Err(wrong("these are not the settings of NimbTray"));
+        }
+        let mut settings = Self::carried_over(Self::salvage(table));
+        settings.take_programs(self);
+        Ok(settings)
+    }
+
+    fn take_programs(&mut self, from: &Self) {
+        let (to, from) = (&mut self.limits, &from.limits);
+        to.claude_program.clone_from(&from.claude_program);
+        to.codex_program.clone_from(&from.codex_program);
+        to.antigravity_program.clone_from(&from.antigravity_program);
     }
 
     /// Keeping awake was a module that could be off, and that only took its line away. Now it can be
@@ -780,6 +957,15 @@ mod tests {
         let folder = folder("round-trip");
         let settings = Settings {
             theme: Theme::Paper,
+            look: Look {
+                follow_system: true,
+                day: Theme::Paper,
+                evening: Theme::Ink,
+                accent: Some(crate::look::Colour([1, 171, 255])),
+                size: 115,
+                transparency: 0,
+                motion: crate::look::Motion::None,
+            },
             style: ShellStyle::Wide,
             trigger: Trigger::Hover,
             shortcut: Some("alt+Space".parse().unwrap()),
@@ -789,8 +975,12 @@ mod tests {
                 music: false,
                 levels: false,
                 hide_system_levels: false,
+                charger: false,
+                order: vec![Happening::Awake, Happening::Music].into(),
                 left: Side::Nothing,
                 right: Side::Network,
+                hide_idle: true,
+                hide_full_screen: false,
                 spot: Spot::Free { x: 9_000, y: 2_500 },
             },
             modules: Modules {
@@ -880,6 +1070,13 @@ mod tests {
                 animation: Animation::Drop,
                 stay: 0,
                 timer: false,
+                ai_after: 0,
+                low_battery: 33,
+                full_battery: 95,
+                quiet_full_screen: false,
+                quiet_hours: true,
+                quiet_from: crate::notice::Clock::new(22 * 60 + 30).unwrap(),
+                quiet_to: crate::notice::Clock::new(7 * 60 + 5).unwrap(),
                 ..Default::default()
             },
             updates: Updates { check: false, install: true },
@@ -893,6 +1090,87 @@ mod tests {
             assert_eq!(fs::metadata(path).unwrap().permissions().mode() & 0o777, expected);
         }
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_kept_file_brings_everything_but_the_programs() {
+        let folder = folder("import");
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("kept.toml");
+        let program = |path: &str| Limits { claude_program: path.into(), ..Default::default() };
+        let mine = Settings { limits: program("/mine/claude"), ..Default::default() };
+        let theirs =
+            Settings { theme: Theme::Ink, limits: program("/theirs/claude"), ..Default::default() };
+        let text = theirs.export().unwrap();
+        assert!(!text.contains("theirs"), "the place of a program names its user");
+        fs::write(&file, text).unwrap();
+        let expected = Settings { theme: Theme::Ink, ..mine.clone() };
+        assert_eq!(mine.import(&file).unwrap(), expected);
+        // Even if somebody has written one into it.
+        let text = "version = 1\ntheme = \"ink\"\n[limits]\nclaude_program = \"/x\"\n\
+                    claude-program = \"/x\"\n[music]\ncover = \"sometimes\"\n";
+        fs::write(&file, text).unwrap();
+        assert_eq!(mine.import(&file).unwrap(), expected);
+        let long = "#".repeat(LONGEST as usize + 1);
+        for wrong in ["", "version =", "[package]\nversion = \"1\"\n", "version = 1\n", &long] {
+            fs::write(&file, wrong).unwrap();
+            assert!(mine.import(&file).is_err(), "{}", &wrong[..wrong.len().min(20)]);
+        }
+        fs::write(&file, b"version = 1\ntheme = \"\xff\"").unwrap();
+        assert!(mine.import(&file).is_err());
+        assert!(mine.import(&folder.join("missing")).is_err());
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_reset_keeps_what_the_user_has_written() {
+        let mut settings = Settings { theme: Theme::Paper, tray: false, ..Default::default() };
+        settings.wheel.phrases = vec!["On my way".into()];
+        settings.wheel.four_fingers = !settings.wheel.four_fingers;
+        settings.reset();
+        assert_eq!(settings.wheel.phrases, ["On my way"]);
+        settings.wheel.phrases = Settings::default().wheel.phrases;
+        assert_eq!(settings, Settings::default());
+    }
+
+    #[test]
+    fn the_theme_goes_with_the_system() {
+        let mut settings = Settings { theme: Theme::Ink, ..Default::default() };
+        settings.follow_system(true, true);
+        assert_eq!(
+            (settings.theme_now(true), settings.theme_now(false)),
+            (Theme::Ink, Theme::Paper)
+        );
+        // Again, which changes nothing.
+        settings.pick_theme(Theme::DayGlass);
+        settings.follow_system(true, true);
+        assert_eq!(settings.theme_now(false), Theme::DayGlass);
+        let chosen = Theme::ALL.map(|theme| settings.has_theme(theme));
+        assert_eq!(chosen, [false, true, true, false]);
+        settings.follow_system(false, false);
+        assert_eq!((settings.theme, settings.theme_now(true)), (Theme::DayGlass, Theme::DayGlass));
+        settings.follow_system(true, false);
+        assert_eq!(settings.theme_now(true), Theme::NightGlass);
+    }
+
+    #[test]
+    fn what_goes_on_has_an_order_of_its_own() {
+        use Happening::{Awake, Charger, Levels, Music, Timer, Work};
+
+        let mut order = Order::from(vec![Work, Work, Timer, Work]);
+        let list = |order: Order| Vec::from(order);
+        assert_eq!(list(order), [Work, Timer, Levels, Charger, Music, Awake]);
+        assert!(order.puts_first(Timer, Levels) && !order.puts_first(Awake, Music));
+        assert!(order.is_last(Awake));
+        order.move_line(5, 1);
+        assert_eq!(list(order), [Work, Awake, Timer, Levels, Charger, Music]);
+        order.move_line(1, 3);
+        assert_eq!(list(order), [Work, Timer, Levels, Awake, Charger, Music]);
+        order.move_line(0, 6);
+        assert_eq!(list(order), [Work, Timer, Levels, Awake, Charger, Music], "no such place");
+        assert_eq!(list(Vec::new().into()), list(Order::default()));
+        let all = vec![Awake, Music, Work, Timer, Charger, Levels];
+        assert_eq!(list(all.clone().into()), all);
     }
 
     #[test]

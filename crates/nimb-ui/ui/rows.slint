@@ -265,7 +265,7 @@ export component Chip inherits Rectangle {
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: root.checked ? Theme.light : Theme.trough;
-    animate background { duration: 140ms; }
+    animate background { duration: 140ms * Theme.pace; }
     accessible-role: switch;
     accessible-label: root.label;
     accessible-checkable: true;

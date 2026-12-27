@@ -5,7 +5,7 @@
 
 import { Theme } from "theme.slint";
 import { AwakeMark } from "awake.slint";
-import { Icon, Icons, PressScope, TextButton } from "controls.slint";
+import { Icon, Icons, NumberField, PressScope, Switch, TextButton, WordField } from "controls.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title as PageTitle } from "rows.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
@@ -37,6 +37,8 @@ export struct NoticeContent {
 // Something has changed in the background.
 export global NoticeEvents {
     callback power-changed();
+    // The hours without notifications have ended.
+    callback quiet-over();
 }
 
 global Words {
@@ -49,6 +51,7 @@ global Words {
             : notice.source == NoticeSource.timer ? @tr("Time is up")
             : notice.source == NoticeSource.keep-awake-ended ? @tr("Keep awake is off")
             : notice.source == NoticeSource.battery-low ? @tr("Battery is low")
+            : notice.source == NoticeSource.battery-full && notice.share >= 0 && notice.share < 0.995 ? @tr("Battery is charged")
             : notice.source == NoticeSource.battery-full ? @tr("Battery is full")
             : notice.source == NoticeSource.keys ? @tr("Volume and brightness")
             : notice.source == NoticeSource.awake-switched && notice.share > 0 ? @tr("Keep awake is on")
@@ -541,19 +544,80 @@ component SourceRow inherits SwitchRow {
     toggled(on) => { NoticeOptions.set-source(root.source, on); }
 }
 
+// Told at a level of the user.
+component LevelRow inherits Row {
+    in property <NoticeSource> source;
+    in property <bool> checked;
+    in property <int> level;
+    in property <string> unit: "%";
+    in property <int> minimum;
+    in property <int> maximum;
+    callback picked(int);
+    if root.checked: NumberField {
+        label: root.title;
+        value: root.level;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        patient: true;
+        picked(level) => { root.picked(level); }
+    }
+    if root.checked: Text { text: root.unit; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+    VerticalLayout {
+        alignment: center;
+        Switch { label: root.title; checked: root.checked; toggled(on) => { NoticeOptions.set-source(root.source, on); } }
+    }
+}
+
 export component NoticeSettings inherits Sheet {
     PageTitle { text: @tr("Notifications"); switchable: true; checked: NoticeOptions.size < 2; toggled(on) => { NoticeOptions.turn(on); } }
     Section { text: @tr("Tell about"); }
     Group {
-        SourceRow { first: true; icon: Icons.rays; title: @tr("AI is done"); source: NoticeSource.ai-finished; checked: NoticeOptions.ai-finished; }
+        LevelRow {
+            first: true;
+            icon: Icons.rays;
+            title: @tr("AI is done");
+            note: self.checked ? @tr("Only if it worked longer than") : "";
+            source: NoticeSource.ai-finished;
+            checked: NoticeOptions.ai-finished;
+            level: NoticeOptions.ai-after;
+            unit: @tr("min");
+            minimum: 0;
+            maximum: 600;
+            picked(minutes) => { NoticeOptions.pick-ai-after(minutes); }
+        }
         SourceRow { icon: Icons.gauge; title: @tr("AI limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
         SourceRow { icon: Icons.refresh; title: @tr("AI limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
         SourceRow { icon: Icons.clock; title: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
         SourceRow { icon: Icons.cup; title: @tr("Keep awake is over"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
-        if NoticeOptions.battery: SourceRow { icon: Icons.battery; title: @tr("Battery is low"); source: NoticeSource.battery-low; checked: NoticeOptions.battery-low; }
-        if NoticeOptions.battery: SourceRow { icon: Icons.bolt; title: @tr("Battery is full"); source: NoticeSource.battery-full; checked: NoticeOptions.battery-full; }
+        if NoticeOptions.battery: LevelRow {
+            icon: Icons.battery;
+            title: @tr("Battery is low");
+            source: NoticeSource.battery-low;
+            checked: NoticeOptions.battery-low;
+            level: NoticeOptions.low;
+            minimum: 5;
+            maximum: 50;
+            picked(percent) => { NoticeOptions.pick-low(percent); }
+        }
+        if NoticeOptions.battery: LevelRow {
+            icon: Icons.bolt;
+            title: @tr("Battery is full");
+            source: NoticeSource.battery-full;
+            checked: NoticeOptions.battery-full;
+            level: NoticeOptions.full;
+            minimum: 60;
+            maximum: 100;
+            picked(percent) => { NoticeOptions.pick-full(percent); }
+        }
     }
-    Section { text: @tr("Look and sound"); }
+    HorizontalLayout {
+        Section { text: @tr("Look and sound"); horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: end;
+            padding-bottom: 4px;
+            TextButton { small: true; label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
+        }
+    }
     HorizontalLayout {
         spacing: 10px;
         SizeTile { label: @tr("Full"); size: 0; }
@@ -591,9 +655,33 @@ export component NoticeSettings inherits Sheet {
             }
         }
         SwitchRow { title: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
+    }
+    Section { text: @tr("Do not disturb"); }
+    Group {
+        if NoticeOptions.sees-full-screen: SwitchRow {
+            first: true;
+            title: @tr("In full screen apps");
+            checked: NoticeOptions.quiet-full-screen;
+            toggled(on) => { NoticeOptions.set-quiet-full-screen(on); }
+        }
         Row {
-            title: @tr("Example");
-            TextButton { small: true; label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
+            first: !NoticeOptions.sees-full-screen;
+            title: @tr("At certain hours");
+            if NoticeOptions.quiet-hours: WordField {
+                label: @tr("From");
+                value: NoticeOptions.quiet-from;
+                typed(text) => { NoticeOptions.type-quiet-from(text) }
+            }
+            if NoticeOptions.quiet-hours: Text { text: "–"; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            if NoticeOptions.quiet-hours: WordField {
+                label: @tr("Until");
+                value: NoticeOptions.quiet-to;
+                typed(text) => { NoticeOptions.type-quiet-to(text) }
+            }
+            VerticalLayout {
+                alignment: center;
+                Switch { label: @tr("At certain hours"); checked: NoticeOptions.quiet-hours; toggled(on) => { NoticeOptions.set-quiet-hours(on); } }
+            }
         }
     }
 }

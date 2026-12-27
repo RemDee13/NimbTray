@@ -48,7 +48,7 @@ impl Stage {
             .dispatch_event_with_result(WindowEvent::ScaleFactorChanged { scale_factor: SCALE })
             .unwrap();
         // Shapes and values are at their places at once.
-        rest.global::<Theme>().set_reduce_motion(true);
+        rest.global::<Theme>().set_pace(0.0);
         rest.set_island(true);
         rest.set_camera(CAMERA);
         rest.set_rest_height(HEIGHT);

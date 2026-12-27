@@ -2,6 +2,34 @@
 
 Newest first.
 
+## 2026-12-27: The panel comes out while its look is changed
+
+- **Decision:** the transparency of the glass and the size of the panel are sliders. While one is held, the real panel comes out and changes with the hand, and two seconds after the hand has let go it leaves again. A number can still be typed beside each slider.
+- **Reason:** nobody knows how 35 % or 110 % looks. A small picture in the settings would only be a guess, because the glass depends on what is behind it.
+- **In front of what:** the panel covers the settings, unless it would cover the slider. Then the settings come to the front for that time.
+- **Cost:** nothing is written to the disk while the hand moves, only when it lets go.
+
+## 2026-12-27: The size is a zoom of the whole panel
+
+- **Decision:** the size goes from 70 to 150 % and scales the panel with its texts and its corners. The island keeps its size, because the camera of a MacBook does not grow.
+- **Reason:** a wider panel with the same small letters would not help anybody who asked for a larger one.
+
+## 2026-12-27: The user decides what is more important in the island
+
+- **Decision:** the order was fixed in the code, now it is a list in the settings: volume and brightness, the charger, the timer, the AI tools, music, keep awake. What stands higher takes the place of what is below it.
+- **Keep awake as the last one** has only its cup, as before. Higher up it also shows how long it still lasts.
+- **The charger is new** and is off at first: the charge is shown for four seconds after the cable was plugged in.
+
+## 2026-12-27: Hours without notifications end with an alarm
+
+- **Decision:** a notification that comes in the quiet hours or over an application in full screen waits. At the end of the hours one alarm on the wall clock lets it go on. The alarm exists only while something waits.
+- **What was asked for by hand comes at once,** such as an example or the answer to a key.
+
+## 2026-12-27: The settings can be saved in a file
+
+- **Decision:** the file is the same `settings.toml` that the app uses, without anything that belongs to one computer. Paths of programs in such a file are never taken over, because a file from somebody else could start a program that way.
+- **Back to the start** keeps the history, the notes, the shelf and the quick texts. They are work and not settings.
+
 ## 2026-12-27: Warnings of the computer cost one look in ten minutes
 
 - **Decision:** a full disk is told by default, heat and memory only on request. All three share one timer: every 10 minutes for the disk alone, every 30 seconds with one of the others.

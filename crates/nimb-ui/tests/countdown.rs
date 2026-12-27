@@ -57,7 +57,7 @@ impl Row {
         slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
         let panel = Panel::new().unwrap();
         let window = WINDOW.take().unwrap();
-        panel.global::<Theme>().set_reduce_motion(true);
+        panel.global::<Theme>().set_pace(0.0);
         panel.global::<Media>().set_enabled(false);
         panel.global::<Controls>().set_volume_available(false);
         panel.global::<Controls>().set_brightness_available(false);

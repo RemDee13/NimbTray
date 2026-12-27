@@ -11,12 +11,16 @@
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub use macos::{Hold, is_left_over, is_portable, keep, permission_script};
+pub use macos::{
+    Hold, is_allowed, is_left_over, is_portable, keep, permission_script, removal_script,
+};
 
 #[cfg(not(target_os = "macos"))]
 mod unsupported;
 #[cfg(not(target_os = "macos"))]
-pub use unsupported::{Hold, is_left_over, is_portable, keep, permission_script};
+pub use unsupported::{
+    Hold, is_allowed, is_left_over, is_portable, keep, permission_script, removal_script,
+};
 
 /// The first argument of the process that holds the setting. The folder follows.
 pub const ARGUMENT: &str = "--hold-awake";

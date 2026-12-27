@@ -18,7 +18,7 @@ use nimb_ui::{PageKind, SettingsPage, Wheel as Window, WheelItem, WheelKind};
 use slint::{ComponentHandle, Image, ModelRc, PlatformError, SharedString, Timer, TimerMode};
 
 use crate::{
-    controller::{Controller, dress, later},
+    controller::{Controller, later},
     modules::report,
 };
 
@@ -106,16 +106,16 @@ impl Wheel {
         let phrases: Vec<_> =
             settings.wheel.phrases.iter().filter(|text| !text.trim().is_empty()).collect();
         let wheel = Window::new()?;
-        dress(&wheel.global(), settings.theme);
+        let theme = controller.theme();
+        controller.dress(&wheel.global());
         wheel.set_fades_itself(!nimb_shell::FADES_WINDOWS);
         wheel.set_awake(controller.modules().awake.is_on());
         let line = |text: &&String| SharedString::from(text.replace('\n', " "));
         wheel.set_phrases(ModelRc::from(&*phrases.iter().map(line).collect::<Vec<_>>()));
         connect(controller, &wheel);
-        let glass = settings.theme.glass_fill().is_some();
         // One more for the middle.
-        let bubbles = if glass { items.len() + 1 } else { 0 };
-        nimb_shell::set_bubbles(wheel.window(), bubbles, settings.theme.is_dark());
+        let bubbles = if theme.is_glass() { items.len() + 1 } else { 0 };
+        nimb_shell::set_bubbles(wheel.window(), bubbles, theme.is_dark());
         let shown = items.iter().map(|item| look(item)).collect::<Vec<_>>();
         wheel.set_items(ModelRc::from(&*shown));
         let side = f64::from(wheel.get_side());
@@ -157,7 +157,7 @@ impl Wheel {
         wheel.set_open(false);
         let weak = Rc::downgrade(controller);
         let after = Cell::new(after);
-        self.hide.start(TimerMode::SingleShot, HIDE_DELAY, move || {
+        self.hide.start(TimerMode::SingleShot, controller.takes(HIDE_DELAY), move || {
             let Some(controller) = weak.upgrade() else { return };
             controller.wheel().hide();
             let run: Box<dyn FnOnce() -> bool> = match after.replace(After::Nothing) {

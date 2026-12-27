@@ -1051,9 +1051,6 @@ msgstr "Вид и звук"
 msgid "Updates"
 msgstr "Обновления"
 
-msgid "What goes on"
-msgstr "Когда что-то идёт"
-
 msgid "Shortcuts"
 msgstr "Клавиши"
 
@@ -1379,3 +1376,108 @@ msgstr "Выключить микрофон"
 
 msgid "No readings to show"
 msgstr "Нечего показывать"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "Убирает разрешение не спать с закрытой крышкой."
+
+msgid "Charger connected"
+msgstr "Зарядка подключена"
+
+msgid "Battery is charged"
+msgstr "Батарея заряжена"
+
+msgid "Only if it worked longer than"
+msgstr "Только если работал дольше"
+
+msgid "Do not disturb"
+msgstr "Не мешать"
+
+msgid "In full screen apps"
+msgstr "В полноэкранных программах"
+
+msgid "At certain hours"
+msgstr "По часам"
+
+msgid "From"
+msgstr "С"
+
+msgid "Until"
+msgstr "До"
+
+msgid "Save to a file"
+msgstr "Сохранить в файл"
+
+msgid "Saved"
+msgstr "Сохранено"
+
+msgid "Could not be saved"
+msgstr "Не удалось сохранить"
+
+msgid "Load from a file"
+msgstr "Загрузить из файла"
+
+msgid "Loaded"
+msgstr "Загружено"
+
+msgid "These are not the settings of NimbTray"
+msgstr "Это не настройки NimbTray"
+
+msgid "As after the installation"
+msgstr "Вернуть как было при установке"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "История, заметки и полка останутся"
+
+msgid "Reset"
+msgstr "Сбросить"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "Все настройки станут такими, как в самом начале."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Change with the system"
+msgstr "Менять вместе с системой"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "Днём «{}», вечером «{}»"
+
+msgid "Accent colour"
+msgstr "Цвет акцента"
+
+msgid "Size and motion"
+msgstr "Размер и движение"
+
+msgid "Panel size"
+msgstr "Размер шторки"
+
+msgid "Glass transparency"
+msgstr "Прозрачность стекла"
+
+msgid "Animations"
+msgstr "Анимации"
+
+msgid "Fast"
+msgstr "Быстрые"
+
+msgid "Without"
+msgstr "Без них"
+
+msgid "At rest"
+msgstr "В покое"
+
+msgid "Hide while nothing goes on"
+msgstr "Прятать, когда ничего не происходит"
+
+msgid "What goes on, the most important first"
+msgstr "Когда что-то идёт, по важности"
+
+msgid "Place on the screen"
+msgstr "Где на экране"
+
+msgid "Hide in full screen apps"
+msgstr "Прятать в полноэкранных программах"
+
+msgid "Two commands without a password"
+msgstr "Две команды без пароля"

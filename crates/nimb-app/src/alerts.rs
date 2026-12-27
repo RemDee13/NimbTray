@@ -18,8 +18,6 @@ use crate::{
     notices::{Notice, Notices, Source},
 };
 
-/// The user still looks at the tool after a shorter one.
-const WORTH_TELLING: Duration = Duration::from_secs(60);
 pub struct Alerts {
     panel: slint::Weak<Panel>,
     limits: Rc<Limits>,
@@ -64,7 +62,7 @@ impl Alerts {
     /// Questions were answered.
     pub fn finished(&self, answers: &[Finished]) {
         let Some(notices) = self.notices.borrow().upgrade() else { return };
-        for answer in answers.iter().filter(|answer| answer.took >= WORTH_TELLING) {
+        for answer in answers.iter().filter(|answer| answer.took >= notices.worth_telling()) {
             notices.show(Notice {
                 service: limits::kind(answer.task.service),
                 text: answer.task.project.to_string(),

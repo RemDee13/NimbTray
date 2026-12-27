@@ -124,11 +124,13 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 
 - Now: track, cover, playback buttons. Later: queue and lyrics. Lyrics need a network source and a decision.
 - On macOS an application that plays sound without telling the system what it is, such as a messenger or a game, appears with its icon and name once the sound has lasted for 1.5 s. It has no buttons, because it listens to none. A track that plays comes first, then such an application, then a paused track.
-- **What is going on** has the island for itself: a small sign on the left and one short value on the right. In this order:
-  1. A countdown with the time left.
-  2. A question that Claude Code, Codex or Antigravity works on. The value is the time since it was asked or the tokens written so far, whichever the user picks. Of several questions the oldest is shown.
-  3. Music that plays: the cover and moving bars.
-- **Volume and brightness** take the place of everything else for 1.6 s when somebody changes them with the keyboard or in the system: a sign and the number on the left, and on the right the level, drawn in the way that is chosen for the AI limits. The island grows for it and shrinks again. The light sensor alone does not cause this. The settings can switch it off.
+- **What is going on** has the island for itself: a small sign on the left and one short value on the right. The user decides about the order. At first it is this one, after volume and brightness:
+  1. The charger, for 4 s after it was plugged in: the charge. Off at first.
+  2. A countdown with the time left.
+  3. A question that Claude Code, Codex or Antigravity works on. The value is the time since it was asked or the tokens written so far, whichever the user picks. Of several questions the oldest is shown.
+  4. Music that plays: the cover and moving bars.
+  5. Keep awake. As the last one it has only its cup, higher up also the time that is left.
+- **Volume and brightness** take the place of everything below them for 1.6 s when somebody changes them with the keyboard or in the system: a sign and the number on the left, and on the right the level, drawn in the way that is chosen for the AI limits. The island grows for it and shrinks again. The light sensor alone does not cause this. The settings can switch it off.
 - **Instead of the display of the system:** on macOS NimbTray can take the keys for the volume and the brightness, so that only the island shows the level. This needs the Accessibility permission and has a switch, which is on. Without the permission, a silent notification with the button "Allow" asks for it 2 s after the start, and once more after the first change of a level. Once it is answered or closed by hand, it does not come back. The permission works within a second, without a restart. Steps are the same sixteen, and Option and Shift together make them four times smaller. In full screen, where the island is not visible, and for an output without a volume of its own, the keys stay with the system.
 - When two things go on, the sign of the second stands beside the first. More signs would not fit.
 - **Otherwise** each side shows what the user has picked for it: nothing, the time, the battery, the network speed, the processor load or the memory.
@@ -187,6 +189,34 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
 - Later: calendar, finished downloads, low battery in headphones and mice.
+
+### General
+
+- Language, start with the system, the icon in the bar, updates.
+- **Save to a file** and **load from a file.** The file has every setting except what belongs to one computer. Paths of programs in it are never taken over. A file that is no such file changes nothing, and the row says so.
+- **As after the installation** asks once and sets everything back. The history, the notes, the shelf and the quick texts stay.
+
+### Appearance
+
+- **Theme:** four tiles. **Change with the system** takes a light one by day and a dark one in the evening, and both tiles are marked. A press on a tile then changes the one for its half of the day.
+- **Accent colour:** five ready ones or a typed `#rrggbb`. On light themes a colour that is too bright to read gets darker.
+- **Panel size** from 70 to 150% and **glass transparency** from 0 to 80%, each on a slider with a field for a number. While the slider moves, the real panel comes out and follows. It leaves 2 s after the hand has let go, unless the pointer is over it. The usual value has a mark, and the slider stops there more easily. The transparency is there only with a glass theme.
+- **Animations:** like the system, twice as fast, or none.
+
+### Capsule
+
+- What is on the left and on the right at rest, and **hide while nothing goes on.** The pointer at the upper edge brings it back. A display with a camera has nothing to hide.
+- **What goes on, the most important first:** six lines that are dragged or moved with the arrow keys, each with a switch, and time or tokens for the AI tasks.
+- The place, and **hide in full screen apps,** which is on at first.
+
+### Notifications
+
+- What to tell about. **AI is done** has the shortest time that is worth telling, 1 minute at first. **Battery is low** has its level from 5 to 50%, 20% at first, and is told once more at 10%. **Battery is full** has its level from 60 to 100%, 80% at first.
+- **Do not disturb:** in full screen apps, on at first, and at certain hours, off at first, from 23:00 to 8:00. What comes then waits for the end.
+
+### Permissions
+
+- Reading the clipboard, Accessibility, the two commands for the closed lid and the start with the system. Each row says whether it is allowed. The one for the lid can be taken back here. The system asks for the password then, as it did for giving it.
 
 ### Panel
 

@@ -1,7 +1,7 @@
 // How the capsule at rest looks, and what can be on its sides. For the settings and for the menu.
 
 import { Theme } from "theme.slint";
-import { Icon, PressScope } from "controls.slint";
+import { Icon, Icons, PressScope } from "controls.slint";
 import { Slot, SlotKind, SlotView } from "island.slint";
 import { Options } from "options.slint";
 import { Choices, Row, SwitchRow } from "rows.slint";
@@ -67,6 +67,43 @@ export component SlotChoices inherits VerticalLayout {
     }
 }
 
+// One side of the capsule. Its choices are below it while it is open.
+export component SideRow inherits VerticalLayout {
+    in property <string> title;
+    in property <bool> first;
+    in property <bool> tight;
+    in property <SlotKind> kind;
+    in property <bool> open;
+    callback clicked();
+    callback picked(SlotKind);
+    Rectangle {
+        Row {
+            first: root.first;
+            tight: root.tight;
+            title: root.title;
+            Text { horizontal-stretch: 0; text: Options.slot-name(root.kind); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: root.open ? Icons.less : Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+            }
+        }
+        scope := PressScope { pressed => { root.clicked(); } }
+        Rectangle {
+            border-radius: 8px;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            accessible-role: button;
+            accessible-label: root.title;
+            accessible-value: Options.slot-name(root.kind);
+            accessible-action-default => { root.clicked(); }
+        }
+    }
+    if root.open: VerticalLayout {
+        padding-bottom: 8px;
+        SlotChoices { columns: root.tight ? 2 : 3; current: root.kind; picked(kind) => { root.picked(kind); } }
+    }
+}
+
 // The island as it will look, with sample values.
 component SampleIsland inherits Rectangle {
     in property <Slot> left;
@@ -77,7 +114,7 @@ component SampleIsland inherits Rectangle {
     height: 30px;
     background: #000000;
     border-radius: 15px;
-    animate width { duration: Theme.reduce-motion ? 0ms : 200ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate width { duration: 200ms * Theme.pace; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     first := SlotView { x: 12px; width: self.preferred-width; height: 100%; slot: root.left; value: !root.active; trailing: false; }
     second := SlotView {
         x: parent.width - self.width - 12px;

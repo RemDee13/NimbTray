@@ -1,0 +1,97 @@
+// What the pages about the program itself let the user choose: the look, the order in the capsule,
+// the file with the settings and what the system allows.
+
+import { Icons } from "controls.slint";
+import { Options } from "options.slint";
+import { OrderLine } from "order.slint";
+
+export enum ProgramSwitch { follow-system, hide-idle, hide-full-screen }
+
+// What can take the place of the values in the capsule.
+export enum Happening { levels, charger, timer, work, music, awake }
+
+export struct HappeningLine {
+    what: Happening,
+    shown: bool,
+}
+
+// How it went with the file.
+export enum FileNote { nothing, saved, not-saved, loaded, not-loaded }
+
+export global ProgramOptions {
+    callback set(ProgramSwitch, bool);
+
+    // Whether the system tells when it changes between light and dark.
+    in property <bool> follows-appearance;
+    in property <bool> follow-system;
+    // In the order of ThemeKind. Two of them while the theme goes with the system.
+    in property <[bool]> themes: [true, false, false, false];
+    // Every theme in use has glass, or none has.
+    in property <bool> glass: true;
+    // How opaque the glass themes are now, from 0 to 1.
+    in property <float> night-fill: 0.76;
+    in property <float> day-fill: 0.72;
+    in property <int> transparency: 35;
+    in property <int> usual-transparency: 35;
+    in property <int> most-transparency: 80;
+    in property <int> size: 100;
+    in property <int> smallest: 70;
+    in property <int> largest: 150;
+    // 0 like the system, 1 fast, 2 none.
+    in property <int> motion;
+    in property <[color]> accents: [#ff9447];
+    in property <string> accent: "#ff9447";
+    // Index of the chosen one, or -1 for a colour of the user.
+    in property <int> accent-index;
+    callback pick-accent(int);
+    callback type-accent(string) -> bool;
+    callback pick-motion(int);
+    // The look follows at once. It is kept when the hand lets go.
+    callback move-transparency(int);
+    callback move-size(int);
+    callback keep-look();
+
+    in property <[HappeningLine]> lines;
+    in property <bool> hide-idle;
+    in property <bool> sees-full-screen;
+    in property <bool> hide-full-screen: true;
+    callback move-line(int, int);
+    callback show-line(Happening, bool);
+
+    // The system has a window for choosing a file.
+    in property <bool> has-files;
+    in-out property <FileNote> file-note;
+    callback save-file();
+    callback load-file();
+    callback reset();
+
+    in property <bool> has-lid;
+    in property <bool> lid-allowed;
+    callback allow-lid();
+    callback forget-lid();
+
+    pure function name(what: Happening) -> string {
+        what == Happening.levels ? @tr("Volume and brightness")
+            : what == Happening.charger ? @tr("Charger connected")
+            : what == Happening.timer ? @tr("Timer")
+            : what == Happening.work ? @tr("AI tasks")
+            : what == Happening.music ? @tr("Music") : @tr("Keep awake")
+    }
+    pure function sign(what: Happening) -> string {
+        what == Happening.levels ? Icons.speaker
+            : what == Happening.charger ? Icons.bolt
+            : what == Happening.timer ? Icons.clock
+            : what == Happening.work ? Icons.rays
+            : what == Happening.music ? Icons.note : Icons.cup
+    }
+    private property <[string]> no-options: [];
+    private property <[string]> work-options: [@tr("Off"), @tr("Time"), @tr("Tokens")];
+    pure function line(index: int) -> OrderLine {
+        {
+            icon: root.sign(root.lines[index].what), title: root.name(root.lines[index].what), checked: root.lines[index].shown,
+            options: root.lines[index].what == Happening.work ? root.work-options : root.no-options, current: Options.island-work,
+        }
+    }
+    // Always all of them.
+    out property <[OrderLine]> faces: [root.line(0), root.line(1), root.line(2), root.line(3), root.line(4), root.line(5)];
+}

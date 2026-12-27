@@ -33,6 +33,7 @@ export global Awake {
     in property <bool> lid-blocked;
     // Shown by the system above the field for the password.
     out property <string> lid-question: @tr("Keeps this computer awake with the lid closed.");
+    out property <string> lid-farewell: @tr("Takes back the permission to stay awake with the lid closed.");
     // The battery level that stopped it, or 0.
     in property <int> low;
     callback pick(int);
@@ -51,6 +52,8 @@ export global Awake {
     // The answers of the system: to a start with this number, and to the question.
     callback lid-told(int, bool);
     callback lid-answered(bool);
+    // The same for taking it back.
+    callback lid-forgotten(bool);
 }
 
 // In the settings window and in the menu under the icon.

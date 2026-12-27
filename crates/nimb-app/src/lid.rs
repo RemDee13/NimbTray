@@ -21,6 +21,9 @@ use crate::modules::report;
 
 /// The first argument of the process that asks for the permission. Its words follow.
 const ASK: &str = "--allow-lid";
+/// And of the one that asks for taking it back. Whether the computer is held awake follows, and
+/// then the words.
+const FORGET: &str = "--forget-lid";
 const FILE: &str = "lid-asked";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -77,6 +80,12 @@ impl Lid {
         page.on_allow_lid(move || {
             if let Some(this) = weak.upgrade() {
                 this.ask();
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        page.on_lid_forgotten(move |forgotten| {
+            if let Some(this) = weak.upgrade() {
+                this.forgotten(forgotten);
             }
         });
         Some(this)
@@ -155,7 +164,7 @@ impl Lid {
         }
         let words = panel.global::<Page>().get_lid_question();
         let panel = self.panel.clone();
-        let asked = ask(&words, move |allowed| {
+        let asked = ask(&[ASK, &words], move |allowed| {
             // Fails only when the event loop has ended.
             let _ = panel.upgrade_in_event_loop(move |panel| {
                 panel.global::<Page>().invoke_lid_answered(allowed);
@@ -164,6 +173,38 @@ impl Lid {
         if report("ask for the permission", asked).is_none() {
             self.asking.set(false);
         }
+    }
+
+    /// Takes the permission back, which needs the question of the system as well.
+    pub fn forget(&self) {
+        let Some(panel) = self.panel.upgrade() else { return };
+        if self.asking.replace(true) {
+            return;
+        }
+        let words = panel.global::<Page>().get_lid_farewell();
+        let held = if self.hold.borrow().is_some() { "1" } else { "0" };
+        let panel = self.panel.clone();
+        let asked = ask(&[FORGET, held, &words], move |forgotten| {
+            // Fails only when the event loop has ended.
+            let _ = panel.upgrade_in_event_loop(move |panel| {
+                panel.global::<Page>().invoke_lid_forgotten(forgotten);
+            });
+        });
+        if report("take the permission back", asked).is_none() {
+            self.asking.set(false);
+        }
+    }
+
+    fn forgotten(&self, forgotten: bool) {
+        self.asking.set(false);
+        if forgotten && matches!(self.state.get(), State::Starting | State::Held) {
+            // From now on a closed lid counts, and the page has to say so.
+            self.state.set(State::Refused);
+            if let Some(hold) = self.hold.take() {
+                hold.end();
+            }
+        }
+        self.changed();
     }
 
     fn answered(&self, allowed: bool) {
@@ -186,9 +227,9 @@ impl Lid {
 }
 
 /// The question waits for the user, so it has a process of its own.
-fn ask(words: &str, told: impl FnOnce(bool) + Send + 'static) -> io::Result<()> {
+fn ask(arguments: &[&str], told: impl FnOnce(bool) + Send + 'static) -> io::Result<()> {
     let mut child = Command::new(std::env::current_exe()?)
-        .args([ASK, words])
+        .args(arguments)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .spawn()?;
@@ -206,6 +247,10 @@ pub fn helper(mut arguments: impl Iterator<Item = String>) -> Option<bool> {
             Some(report("keep the computer awake with the lid closed", kept).is_some())
         }
         ASK => Some(nimb_shell::run_as_administrator(&lid::permission_script(), &second?)),
+        FORGET => {
+            let script = lid::removal_script(second? == "1");
+            Some(nimb_shell::run_as_administrator(&script, &arguments.next()?))
+        }
         _ => None,
     }
 }

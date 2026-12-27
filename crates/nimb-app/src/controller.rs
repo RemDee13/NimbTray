@@ -2,7 +2,8 @@
 
 use std::{
     cell::{Cell, Ref, RefCell},
-    path::PathBuf,
+    io,
+    path::{Path, PathBuf},
     rc::{Rc, Weak},
     time::{Duration, SystemTime},
 };
@@ -10,7 +11,8 @@ use std::{
 use nimb_clipboard::shelf::Item;
 use nimb_controls::audio::Microphones;
 use nimb_core::{
-    layout::{self, Display, Placement, Rect, ShellStyle, place},
+    layout::{self, Display, Placement, Rect, ShellStyle, place_zoomed},
+    look::{Colour, Look},
     notice::{Size, Stage},
     panel::{FirstPage, OnDisplay},
     settings::{KeyAction, Language, Modules as Functions, OnPress, Settings, Spot, Trigger},
@@ -24,7 +26,7 @@ use nimb_ui::{
     Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
-use slint::{ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
+use slint::{Color, ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
 
 use crate::{
     bar_menu::Menu,
@@ -36,7 +38,7 @@ use crate::{
     news,
     notices::{Notice, Notices, Source},
     options::{Options, Popup},
-    settings_window, tray,
+    program_options, settings_window, tray,
     updates::Updates,
     wheel::{KEYBOARD_DELAY, Wheel},
 };
@@ -47,6 +49,14 @@ const CLOSE_DELAY: Duration = Duration::from_millis(400);
 const HIDE_DELAY: Duration = Duration::from_millis(240);
 /// Slightly longer than the animation of the island in island.slint.
 const SHRINK_DELAY: Duration = Duration::from_millis(240);
+/// The part of such a delay that does not depend on the speed of the movements.
+const SPARE: Duration = Duration::from_millis(40);
+/// How long the panel stays to be looked at after the hand has let go of a slider.
+const LOOK_STAYS: Duration = Duration::from_secs(2);
+/// Between the panel and a slider that must not be covered.
+const SLIDER_MARGIN: f64 = 28.0;
+/// The system reports a change a moment before it is complete.
+const COVER_PAUSE: Duration = Duration::from_millis(600);
 /// The pointer often crosses the island on its way to a menu.
 const DETAILS_DELAY: Duration = Duration::from_millis(300);
 /// Lets the first frame appear before the modules start talking to the system.
@@ -72,6 +82,10 @@ pub struct Controller {
     updated_from: Cell<Option<Version>>,
     /// Only while the news waits for the end of a film or a game.
     quiet: RefCell<Option<QuietWatch>>,
+    /// Only while the island has to go when an application fills the display.
+    cover: RefCell<Option<QuietWatch>>,
+    /// Such an application is there now.
+    covered: Cell<bool>,
     shift: f64,
     popup: Option<Popup>,
     keep_open: bool,
@@ -88,8 +102,13 @@ pub struct Controller {
     dragging: Cell<bool>,
     /// The island is a little larger, because the pointer is over it.
     grown: Cell<bool>,
+    /// The panel is out to show how it looks, because the user moves a slider.
+    previews: Cell<bool>,
+    /// The settings are in front of the panel then, because it would cover the slider.
+    settings_in_front: Cell<bool>,
     /// Where the window of the island is now.
     rest_place: Cell<Option<Rect>>,
+    panel_place: Cell<Option<Rect>>,
     /// The place that the island gets when the user lets it go.
     moving: Cell<Option<Spot>>,
     /// Tells that the pointer may be on another display, if that matters.
@@ -100,6 +119,7 @@ pub struct Controller {
     hide: Timer,
     shrink: Timer,
     details: Timer,
+    look: Timer,
 }
 
 impl Controller {
@@ -115,7 +135,10 @@ impl Controller {
             })
             .unwrap_or_default();
         settings.style = options.style.unwrap_or(settings.style);
-        settings.theme = options.theme.unwrap_or(settings.theme);
+        if let Some(theme) = options.theme {
+            settings.look.follow_system = false;
+            settings.theme = theme;
+        }
 
         let panel = Panel::new()?;
         let rest = Rest::new()?;
@@ -141,6 +164,8 @@ impl Controller {
             data_dir: options.data_dir.clone(),
             updated_from: Cell::default(),
             quiet: RefCell::default(),
+            cover: RefCell::default(),
+            covered: Cell::new(false),
             shift: options.shift,
             popup: options.show,
             keep_open: options.keep_open,
@@ -152,7 +177,10 @@ impl Controller {
             typing: Cell::new(false),
             dragging: Cell::new(false),
             grown: Cell::new(false),
+            previews: Cell::new(false),
+            settings_in_front: Cell::new(false),
             rest_place: Cell::new(None),
+            panel_place: Cell::new(None),
             moving: Cell::new(None),
             displays: RefCell::default(),
             no_camera: options.no_camera,
@@ -160,6 +188,7 @@ impl Controller {
             hide: Timer::default(),
             shrink: Timer::default(),
             details: Timer::default(),
+            look: Timer::default(),
         });
         this.panel.set_page(options.page);
         this.connect();
@@ -343,7 +372,7 @@ impl Controller {
                             with(&weak, |this| {
                                 this.dismiss();
                                 if pastes {
-                                    this.paste_after(HIDE_DELAY);
+                                    this.paste_after(this.takes(HIDE_DELAY));
                                 }
                             });
                         });
@@ -437,9 +466,20 @@ impl Controller {
                 // Where presses are not visible, a press on the island looks the same. The
                 // island handles its own.
                 if !self.over_rest.get() {
-                    let weak = Rc::downgrade(self);
                     // Later, because closing ends the watch that is reporting this.
-                    Timer::single_shot(Duration::ZERO, move || with(&weak, |this| this.dismiss()));
+                    later(&Rc::downgrade(self), |this| {
+                        // The press was on the slider that shows the panel.
+                        if !this.previews.get() {
+                            this.dismiss();
+                        }
+                    });
+                }
+                return;
+            }
+            Event::Appearance => {
+                if rest {
+                    // Later, because the windows are still changing.
+                    later(&Rc::downgrade(self), Self::follow_appearance);
                 }
                 return;
             }
@@ -482,7 +522,9 @@ impl Controller {
             SlotKind::Network | SlotKind::Processor | SlotKind::Memory if modules.system => {
                 Some(PageKind::System)
             }
-            SlotKind::Music | SlotKind::Timer => Some(PageKind::Home),
+            SlotKind::Music | SlotKind::Timer | SlotKind::Awake | SlotKind::Charger => {
+                Some(PageKind::Home)
+            }
             _ => None,
         };
         if let Some(page) = page.filter(|_| open) {
@@ -496,6 +538,9 @@ impl Controller {
     fn grow_island(self: &Rc<Self>, grown: bool) {
         if self.grown.replace(grown) == grown {
             return;
+        }
+        if !self.demo {
+            self.modules.island.set_near(grown);
         }
         // Where the pointer opens the panel, the panel has all of it.
         if grown && self.settings.borrow().trigger == Trigger::Click {
@@ -715,7 +760,8 @@ impl Controller {
         };
         // Resting on the edge keeps an open panel open, whatever opened it.
         let edge = self.over_rest.get() && (by_hover || self.open.get());
-        let busy = self.typing.get() || self.dragging.get() || self.held.get();
+        let busy =
+            self.typing.get() || self.dragging.get() || self.held.get() || self.previews.get();
         let open = edge || busy || self.over_panel.get();
         if open == self.open.get() {
             self.hover.stop();
@@ -764,12 +810,13 @@ impl Controller {
             nimb_shell::watch_presses(self.panel.window(), false);
             self.panel.invoke_stop_typing();
             let weak = Rc::downgrade(self);
-            self.hide.start(TimerMode::SingleShot, HIDE_DELAY, move || {
+            self.hide.start(TimerMode::SingleShot, self.takes(HIDE_DELAY), move || {
                 with(&weak, |this| {
                     this.put_away();
                     this.follow_display();
                 });
             });
+            self.fit_rest();
         }
         self.panel.set_open(open);
         if !self.demo {
@@ -824,13 +871,14 @@ impl Controller {
         Some(if self.no_camera { Display { cutout: None, ..display } } else { display })
     }
 
+    /// The height of the content is in the units of the interface.
     fn placement(&self, content_height: f64) -> Option<Placement> {
         let display = self.display()?;
-        let (style, spot) = {
+        let (style, spot, zoom) = {
             let settings = self.settings.borrow();
-            (settings.style, settings.island.spot)
+            (settings.style, settings.island.spot, settings.look.zoom())
         };
-        let mut placement = place(style, display, content_height)
+        let mut placement = place_zoomed(style, display, content_height, zoom)
             .with_room(self.rest.get_room().into(), display)
             .with_details(self.rest.get_details_height().into());
         if style == ShellStyle::Island {
@@ -847,6 +895,18 @@ impl Controller {
         Some(placement)
     }
 
+    /// Nothing goes on, and then the user does not want to see the island. The pointer brings it
+    /// back.
+    fn is_tucked(&self, display: Display) -> bool {
+        let settings = self.settings.borrow();
+        settings.style == ShellStyle::Island
+            && settings.island.hide_idle
+            && display.cutout.is_none()
+            && self.rest.get_idle()
+            && self.moving.get().is_none()
+            && !(self.grown.get() || self.rest.get_detailed() || self.open.get())
+    }
+
     /// Tells the island its size. Returns where its window belongs.
     fn shape_rest(&self) -> Option<Rect> {
         let display = self.display()?;
@@ -855,8 +915,13 @@ impl Controller {
         self.rest.set_capsule(island && display.cutout.is_none());
         self.rest.set_movable(island && display.cutout.is_none());
         self.rest.set_camera(display.cutout.map_or(0.0, |cutout| cutout.width) as f32);
-        let placement = self.placement(0.0)?;
+        let mut placement = self.placement(0.0)?;
         self.rest.set_rest_height(placement.closed.height as f32);
+        let tucked = self.is_tucked(display);
+        self.rest.set_tucked(tucked);
+        if tucked {
+            placement = placement.hidden(display);
+        }
         let detailed = self.rest.get_detailed() && self.rest.get_details_height() > 0.0;
         let rect = match (detailed, self.grown.get()) {
             (true, _) => placement.detailed,
@@ -905,7 +970,7 @@ impl Controller {
         }
         if room != rect {
             let weak = Rc::downgrade(self);
-            self.shrink.start(TimerMode::SingleShot, SHRINK_DELAY, move || {
+            self.shrink.start(TimerMode::SingleShot, self.takes(SHRINK_DELAY), move || {
                 with(&weak, |this| this.place_rest());
             });
         }
@@ -916,15 +981,18 @@ impl Controller {
         let Some(Placement { open, mouth, columns, compact, .. }) = self.placement(0.0) else {
             return;
         };
-        self.panel.set_mouth(mouth as f32);
+        let zoom = self.settings.borrow().look.zoom();
+        nimb_shell::set_zoom(self.panel.window(), zoom);
+        self.panel.set_mouth((mouth / zoom) as f32);
         self.panel.set_columns(columns.into());
         self.panel.set_compact(compact);
-        let height = self.panel.get_content_height().into();
+        let height = f64::from(self.panel.get_content_height()) * zoom;
         nimb_shell::place(self.panel.window(), Rect { height, ..open });
         nimb_ui::settle(self.panel.window());
         let height = f64::from(self.panel.get_content_height());
         if let Some(placement) = self.placement(height) {
             nimb_shell::place(self.panel.window(), placement.open);
+            self.panel_place.set(Some(placement.open));
             self.fit_backdrop();
         }
     }
@@ -952,7 +1020,7 @@ impl Controller {
                         return;
                     }
                 };
-                settings_window::show(&window, &self.settings.borrow());
+                settings_window::show(self, &window, &self.settings.borrow());
                 settings_window::show_state(self, &window);
                 self.fill_news(&window);
                 self.updates.show(&window.global());
@@ -991,7 +1059,7 @@ impl Controller {
         else {
             return;
         };
-        if nimb_shell::is_quiet() {
+        if nimb_shell::is_quiet(true) {
             let weak = Rc::downgrade(self);
             self.quiet.borrow_mut().get_or_insert_with(|| {
                 nimb_shell::watch_quiet(move || {
@@ -1021,6 +1089,10 @@ impl Controller {
             with(&weak, |this| {
                 this.settings_window.take();
                 this.updated_from.take();
+                this.settings_in_front.set(false);
+                if this.previews.get() {
+                    this.end_preview();
+                }
                 // It may have been closed while it was waiting for new keys.
                 this.pause_shortcuts(false);
             });
@@ -1253,6 +1325,139 @@ impl Controller {
         Ok(tray)
     }
 
+    /// The theme for now, and how to write with its colours.
+    pub fn dress(&self, global: &Theme) {
+        self.paint(global);
+        global.set_fill_opacity(fill_opacity(self.theme(), &self.settings.borrow().look));
+    }
+
+    /// The same for a window without glass.
+    pub fn paint(&self, global: &Theme) {
+        paint(global, self.theme(), &self.settings.borrow().look);
+    }
+
+    pub fn theme(&self) -> ThemeChoice {
+        self.settings.borrow().theme_now(nimb_shell::is_dark(self.rest.window()))
+    }
+
+    /// How long to wait for a movement, if it usually takes a little less than `usual`.
+    pub fn takes(&self, usual: Duration) -> Duration {
+        let pace = self.settings.borrow().look.motion.pace(nimb_shell::reduce_motion());
+        SPARE + usual.saturating_sub(SPARE).mul_f32(pace)
+    }
+
+    /// The system has become light or dark.
+    fn follow_appearance(self: &Rc<Self>) {
+        if self.settings.borrow().look.follow_system {
+            self.apply_settings();
+            self.apply_notices();
+        }
+    }
+
+    /// The hand is on a slider. The panel comes out and follows at once, and nothing else has to
+    /// know before the hand lets go, see [`Self::keep_look`].
+    pub fn slide_look(self: &Rc<Self>, change: impl FnOnce(&mut Look)) {
+        change(&mut self.settings.borrow_mut().look);
+        self.look.stop();
+        self.apply_theme();
+        self.hover.stop();
+        self.previews.set(true);
+        self.held.set(true);
+        if self.open.get() {
+            self.place_panel();
+        } else {
+            self.set_open(true);
+        }
+        if let Some(window) = &*self.settings_window.borrow() {
+            program_options::show_look(window, &self.settings.borrow());
+            self.keep_slider_in_sight(window);
+        }
+    }
+
+    /// The panel is in front of the settings, unless it would cover the slider.
+    fn keep_slider_in_sight(&self, window: &SettingsWindow) {
+        let covers = nimb_shell::pointer(window.window()).zip(self.panel_place.get());
+        let covers = covers.is_some_and(|((_, x, y), panel)| {
+            (panel.x - self.shift..panel.x - self.shift + panel.width).contains(&x)
+                && y < panel.y + panel.height + SLIDER_MARGIN
+        });
+        if self.settings_in_front.replace(covers) != covers {
+            nimb_shell::set_above_panels(window.window(), covers);
+        }
+    }
+
+    /// The hand has let go of the slider.
+    pub fn keep_look(self: &Rc<Self>) {
+        if !self.previews.get() {
+            return;
+        }
+        self.save_settings();
+        self.apply_notices();
+        self.menu.refresh(self);
+        let weak = Rc::downgrade(self);
+        self.look.start(TimerMode::SingleShot, LOOK_STAYS, move || {
+            with(&weak, Self::end_preview);
+        });
+    }
+
+    fn end_preview(self: &Rc<Self>) {
+        self.look.stop();
+        self.previews.set(false);
+        if self.settings_in_front.replace(false)
+            && let Some(window) = &*self.settings_window.borrow()
+        {
+            nimb_shell::set_above_panels(window.window(), false);
+        }
+        if self.over_panel.get() {
+            // Somebody has found something to do there.
+            self.held.set(!self.settings.borrow().closes_on_leave());
+        } else {
+            self.dismiss();
+        }
+    }
+
+    pub fn load_settings(self: &Rc<Self>, file: &Path) -> io::Result<()> {
+        let loaded = self.settings.borrow().import(file)?;
+        self.edit_settings(|settings| *settings = loaded);
+        Ok(())
+    }
+
+    /// The island and the panel are over an application in full screen only if the user wants it.
+    fn follow_full_screen(self: &Rc<Self>) {
+        let hides = self.settings.borrow().island.hide_full_screen;
+        for window in [self.rest.window(), self.panel.window()] {
+            nimb_shell::set_over_full_screen(window, !hides);
+        }
+        let watches = hides && nimb_shell::SEES_FULL_SCREEN;
+        if watches == self.cover.borrow().is_some() {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        let watch = watches.then(|| {
+            nimb_shell::watch_quiet(move || {
+                let weak = weak.clone();
+                Timer::single_shot(COVER_PAUSE, move || with(&weak, |this| this.fit_cover()));
+            })
+        });
+        self.cover.replace(watch);
+        self.fit_cover();
+    }
+
+    fn fit_cover(&self) {
+        let watches = self.cover.borrow().is_some();
+        let covered = watches && nimb_shell::is_covered(self.rest.window());
+        if self.covered.replace(covered) == covered {
+            return;
+        }
+        if covered {
+            // Hiding a window that is already hidden is harmless.
+            let _ = self.rest.hide();
+        } else {
+            modules::report("show the island", self.rest.show());
+            self.place_rest();
+        }
+    }
+
     pub fn edit_settings(self: &Rc<Self>, change: impl FnOnce(&mut Settings)) {
         let before = self.settings.borrow().clone();
         change(&mut self.settings.borrow_mut());
@@ -1265,6 +1470,10 @@ impl Controller {
         self.apply_settings();
         self.apply_modules();
         self.fit_tray();
+        self.save_settings();
+    }
+
+    fn save_settings(&self) {
         if let Some(folder) = &self.data_dir
             && let Err(error) = self.settings.borrow().save(folder)
         {
@@ -1273,11 +1482,12 @@ impl Controller {
     }
 
     fn apply_modules(self: &Rc<Self>) {
-        let settings = self.settings.borrow().clone();
-        self.notices.apply(&settings, !self.demo);
+        self.apply_notices();
+        self.follow_full_screen();
         if self.demo {
             return;
         }
+        let settings = self.settings.borrow().clone();
         self.modules.apply(&settings);
         self.wheel.apply(self, &settings);
         self.follow_shortcuts();
@@ -1286,6 +1496,10 @@ impl Controller {
         let (shelf, opens) = (settings.modules.shelf, settings.shelf.open_on_drag);
         nimb_shell::accept_drags(self.rest.window(), shelf && opens);
         nimb_shell::accept_drags(self.panel.window(), shelf);
+    }
+
+    fn apply_notices(&self) {
+        self.notices.apply(&self.settings.borrow(), self.theme(), !self.demo);
     }
 
     pub fn history_length(&self) -> usize {
@@ -1319,7 +1533,7 @@ impl Controller {
             self.place_panel();
         }
         if let Some(window) = &*self.settings_window.borrow() {
-            settings_window::show(window, &settings);
+            settings_window::show(self, window, &settings);
             settings_window::show_state(self, window);
             self.fill_news(window);
         }
@@ -1327,33 +1541,44 @@ impl Controller {
     }
 
     fn apply_theme(&self) {
-        let theme = self.settings.borrow().theme;
-        dress(&self.panel.global(), theme);
-        self.rest.global::<Theme>().set_reduce_motion(nimb_shell::reduce_motion());
+        self.dress(&self.panel.global());
+        // The island is black in every theme.
+        paint(&self.rest.global(), ThemeChoice::NightGlass, &self.settings.borrow().look);
         self.fit_backdrop();
     }
 
     /// Keeps the system glass the same size as the visible part of the panel.
     fn fit_backdrop(&self) {
-        let theme = self.settings.borrow().theme;
-        let backdrop = theme.glass_fill().map(|_| Backdrop {
-            width: self.panel.get_shape_width().into(),
-            height: self.panel.get_shape_height().into(),
-            radius: self.panel.global::<Theme>().get_panel_radius().into(),
+        let (theme, zoom) = (self.theme(), self.settings.borrow().look.zoom());
+        let size = |size: f32| f64::from(size) * zoom;
+        let backdrop = theme.is_glass().then(|| Backdrop {
+            width: size(self.panel.get_shape_width()),
+            height: size(self.panel.get_shape_height()),
+            radius: size(self.panel.global::<Theme>().get_panel_radius()),
             dark: theme.is_dark(),
         });
         nimb_shell::set_backdrop(self.panel.window(), backdrop);
     }
 }
 
-/// Gives a window with glass its colours.
-pub fn dress(global: &Theme, theme: ThemeChoice) {
+/// Gives a window its colours and the speed of its movements.
+pub fn paint(global: &Theme, theme: ThemeChoice, look: &Look) {
+    let (on_dark, on_light) = look.accents();
     global.set_kind(theme_kind(theme));
-    global.set_fill_opacity(match (theme.glass_fill(), nimb_shell::backdrop_kind()) {
+    global.set_accent_on_dark(colour(on_dark));
+    global.set_accent_on_light(colour(on_light));
+    global.set_pace(look.motion.pace(nimb_shell::reduce_motion()));
+}
+
+pub fn colour(Colour([red, green, blue]): Colour) -> Color {
+    Color::from_rgb_u8(red, green, blue)
+}
+
+fn fill_opacity(theme: ThemeChoice, look: &Look) -> f32 {
+    match (theme.glass_fill(look.transparency), nimb_shell::backdrop_kind()) {
         (Some(fill), BackdropKind::Glass | BackdropKind::Blur) => fill,
         _ => 1.0,
-    });
-    global.set_reduce_motion(nimb_shell::reduce_motion());
+    }
 }
 
 fn speaks_russian(language: Language) -> bool {

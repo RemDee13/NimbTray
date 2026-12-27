@@ -8,9 +8,9 @@ use std::{
 };
 
 use nimb_ui::{
-    AwakeOptions, ComputerOptions, ComputerSwitch, CountdownOptions, HomeLine, HomePart,
-    NoticeOptions, Options, PanelOptions, Settings, SettingsPage, ShortcutOf, Shortcuts, Theme,
-    WheelOptions, WorkOptions,
+    AwakeOptions, ComputerOptions, ComputerSwitch, CountdownOptions, Happening, HappeningLine,
+    HomeLine, HomePart, NoticeOptions, NoticeSource, Options, PanelOptions, ProgramOptions,
+    Settings, SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, PlatformError, SharedString, VecModel,
@@ -45,7 +45,7 @@ fn the_history_is_deleted_only_after_a_second_press() {
     let settings = Settings::new().unwrap();
     WINDOW.take().unwrap().set_size(LogicalSize::new(SIZE.0, SIZE.1));
     settings.show().unwrap();
-    settings.global::<Theme>().set_reduce_motion(true);
+    settings.global::<Theme>().set_pace(0.0);
     settings.set_page(SettingsPage::Clipboard);
     let options = settings.global::<Options>();
     let deleted = Rc::new(Cell::new(0));
@@ -155,7 +155,7 @@ impl Hands {
         let settings = Settings::new().unwrap();
         WINDOW.take().unwrap().set_size(LogicalSize::new(SIZE.0, SIZE.1));
         settings.show().unwrap();
-        settings.global::<Theme>().set_reduce_motion(true);
+        settings.global::<Theme>().set_pace(0.0);
         settings.set_page(page);
         nimb_ui::settle(settings.window());
         Self { settings }
@@ -171,6 +171,47 @@ impl Hands {
         ] {
             self.settings.window().dispatch_event_with_result(event).unwrap();
         }
+        nimb_ui::settle(self.settings.window());
+    }
+
+    /// Turns the wheel over the page.
+    fn scroll(&self, delta_y: f32) {
+        let position = LogicalPosition::new(SIZE.0 - 100.0, SIZE.1 / 2.0);
+        let wheel = WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y };
+        self.settings.window().dispatch_event_with_result(wheel).unwrap();
+        nimb_ui::settle(self.settings.window());
+    }
+
+    /// Presses along a line down the page and tells where something answered.
+    fn press_down<T: PartialEq>(&self, x: i32, answer: impl Fn() -> Option<T>) -> Vec<(T, i32)> {
+        let mut places: Vec<(T, i32)> = Vec::new();
+        for y in (40..SIZE.1 as i32).step_by(6) {
+            self.press((x, y));
+            if let Some(answer) = answer()
+                && places.last().is_none_or(|(last, _)| *last != answer)
+            {
+                places.push((answer, y));
+            }
+        }
+        places
+    }
+
+    /// Holds the first place and lets go at the second one.
+    fn drag(&self, from: (i32, i32), to: (i32, i32)) {
+        let send = |event| {
+            self.settings.window().dispatch_event_with_result(event).unwrap();
+        };
+        let at = |part: i32| {
+            let way = |from: i32, to: i32| (from + (to - from) * part / 8) as f32;
+            LogicalPosition::new(way(from.0, to.0), way(from.1, to.1))
+        };
+        let button = PointerEventButton::Left;
+        send(WindowEvent::PointerMoved { position: at(0) });
+        send(WindowEvent::PointerPressed { position: at(0), button });
+        for part in 1..=8 {
+            send(WindowEvent::PointerMoved { position: at(part) });
+        }
+        send(WindowEvent::PointerReleased { position: at(8), button });
         nimb_ui::settle(self.settings.window());
     }
 
@@ -365,6 +406,7 @@ fn every_reading_has_its_switch() {
 #[test]
 fn the_seconds_of_a_notification_can_be_typed() {
     let hands = Hands::new(SettingsPage::Notices);
+    hands.scroll(-400.0);
     let picked = Rc::new(Cell::new(5));
     hands.settings.global::<NoticeOptions>().on_pick_stay({
         let (picked, settings) = (picked.clone(), hands.settings.as_weak());
@@ -445,34 +487,16 @@ fn the_lines_of_the_home_page_are_moved_and_switched() {
     let order = || lines.iter().map(|line| line.part).collect::<Vec<_>>();
 
     // Every line has its own switch at the right end.
-    let mut places = Vec::new();
-    for y in (40..SIZE.1 as i32).step_by(6) {
-        hands.press((SIZE.0 as i32 - 50, y));
-        if let Some((part, on)) = switched.take() {
-            assert!(!on, "it was on");
-            if places.last().is_none_or(|(last, _)| *last != part) {
-                places.push((part, y));
-            }
-        }
-    }
+    let places = hands.press_down(SIZE.0 as i32 - 50, || {
+        let (part, on) = switched.take()?;
+        assert!(!on, "it was on");
+        Some(part)
+    });
     assert_eq!(places.iter().map(|(part, _)| *part).collect::<Vec<_>>(), parts);
     assert_eq!(order(), parts, "a press moves nothing");
 
     // The third line goes to the top by hand, and the first one to the end.
-    let send = |event| {
-        settings.window().dispatch_event_with_result(event).unwrap();
-    };
-    let drag = |from: i32, to: i32| {
-        let at = |y: i32| LogicalPosition::new(SIDE as f32 + 120.0, y as f32);
-        let button = PointerEventButton::Left;
-        send(WindowEvent::PointerMoved { position: at(from) });
-        send(WindowEvent::PointerPressed { position: at(from), button });
-        for step in 1..=8 {
-            send(WindowEvent::PointerMoved { position: at(from + (to - from) * step / 8) });
-        }
-        send(WindowEvent::PointerReleased { position: at(to), button });
-        nimb_ui::settle(settings.window());
-    };
+    let drag = |from, to| hands.drag((SIDE + 120, from), (SIDE + 120, to));
     drag(places[2].1, places[0].1 - 30);
     use HomePart::{Awake, Levels, Limits, Music, Readings, Timer};
     assert_eq!(order(), [Levels, Readings, Music, Awake, Timer, Limits]);
@@ -505,6 +529,202 @@ fn the_shelf_is_cleared_with_one_press_or_with_two() {
     press_right();
     assert_eq!(cleared.get(), 0, "the question comes first");
     hands.find(|| cleared.get() > 0);
+}
+
+#[test]
+fn the_look_follows_the_slider_and_is_kept_when_the_hand_lets_go() {
+    let hands = Hands::new(SettingsPage::Appearance);
+    let page = hands.settings.global::<ProgramOptions>();
+    page.set_transparency(35);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let kept = Rc::new(Cell::new(0));
+    page.on_move_transparency({
+        let (seen, settings) = (seen.clone(), hands.settings.as_weak());
+        move |value| {
+            seen.borrow_mut().push(value);
+            settings.unwrap().global::<ProgramOptions>().set_transparency(value);
+        }
+    });
+    let sizes = Rc::new(RefCell::new(Vec::new()));
+    page.on_move_size({
+        let (sizes, settings) = (sizes.clone(), hands.settings.as_weak());
+        move |value| {
+            sizes.borrow_mut().push(value);
+            settings.unwrap().global::<ProgramOptions>().set_size(value);
+        }
+    });
+    page.on_keep_look({
+        let kept = kept.clone();
+        move || kept.set(kept.get() + 1)
+    });
+    // Where a press in the middle of the slider answers.
+    let x = 560;
+    let row = |values: &Rc<RefCell<Vec<i32>>>| {
+        let values = values.clone();
+        values.take();
+        let rows = hands.press_down(x, move || values.take().last().map(|_| ()));
+        rows.first().expect("no slider").1 + 10
+    };
+    let size = row(&sizes);
+    // The first walk down the page has moved it to where the next one presses.
+    page.set_transparency(35);
+    let transparency = row(&seen);
+    assert!(size < transparency);
+    kept.set(0);
+    seen.take();
+
+    hands.drag((x, transparency), (x + 200, transparency));
+    let moves = seen.take();
+    assert!(moves.len() > 3, "it follows all the way: {moves:?}");
+    assert!(moves.is_sorted(), "{moves:?}");
+    assert_eq!(moves.last(), Some(&80), "the end is the most");
+    assert_eq!(kept.take(), 1, "only the end is kept");
+    hands.drag((x, transparency), (x - 200, transparency));
+    assert_eq!(seen.take().last(), Some(&0));
+    kept.set(0);
+
+    // The keys go one by one, and a number is typed beside it.
+    hands.key(Key::RightArrow);
+    hands.key(Key::RightArrow);
+    assert_eq!((seen.take(), kept.take()), (vec![1, 2], 2));
+    hands.press((SIZE.0 as i32 - 64, transparency));
+    hands.write("52");
+    hands.key(Key::Return);
+    assert_eq!(seen.take().last(), Some(&52));
+    assert!(kept.take() > 0);
+    hands.press((SIZE.0 as i32 - 64, size));
+    hands.write("400");
+    hands.key(Key::Return);
+    assert!(sizes.take().iter().all(|size| (70..=150).contains(size)));
+}
+
+#[test]
+fn an_accent_is_picked_or_typed() {
+    let hands = Hands::new(SettingsPage::Appearance);
+    let page = hands.settings.global::<ProgramOptions>();
+    let accents = [0xff_ff9447_u32, 0xff_5b9dff, 0xff_4cc38a];
+    let accents = accents.map(slint::Color::from_argb_encoded);
+    page.set_accents(accents.as_slice().into());
+    nimb_ui::settle(hands.settings.window());
+    let (picked, typed) = (Rc::new(Cell::new(None)), Rc::new(RefCell::new(Vec::new())));
+    page.on_pick_accent({
+        let picked = picked.clone();
+        move |index| picked.set(Some(index))
+    });
+    page.on_type_accent({
+        let typed = typed.clone();
+        move |text| {
+            typed.borrow_mut().push(text.to_string());
+            text.starts_with('#')
+        }
+    });
+    let place = hands.find(|| picked.get().is_some());
+    let mut seen = Vec::new();
+    // As far as the field with the colour.
+    for x in (place.0..SIZE.0 as i32 - 120).step_by(6) {
+        hands.press((x, place.1 + 4));
+        seen.extend(picked.take());
+    }
+    seen.dedup();
+    assert_eq!(seen, [0, 1, 2]);
+    hands.press((SIZE.0 as i32 - 60, place.1 + 4));
+    hands.write("#123abc");
+    hands.key(Key::Return);
+    assert_eq!(typed.take(), ["#123abc"]);
+}
+
+#[test]
+fn what_goes_on_is_moved_and_switched() {
+    let hands = Hands::new(SettingsPage::Capsule);
+    let page = hands.settings.global::<ProgramOptions>();
+    use Happening::{Awake, Charger, Levels, Music, Timer, Work};
+    let all = [Levels, Charger, Timer, Work, Music, Awake];
+    page.set_lines(all.map(|what| HappeningLine { what, shown: true }).as_slice().into());
+    let (moved, switched) = (Rc::new(Cell::new(None)), Rc::new(Cell::new(None)));
+    page.on_move_line({
+        let moved = moved.clone();
+        move |from, to| moved.set(Some((from, to)))
+    });
+    page.on_show_line({
+        let switched = switched.clone();
+        move |what, on| switched.set(Some((what, on)))
+    });
+    hands.scroll(-400.0);
+    let places = hands.press_down(SIZE.0 as i32 - 50, || {
+        let (what, on) = switched.take()?;
+        assert!(!on, "it was on");
+        Some(what)
+    });
+    let found: Vec<_> = places.iter().map(|(what, _)| *what).collect();
+    // The AI tasks offer more than on and off.
+    assert_eq!(found, [Levels, Charger, Timer, Music, Awake]);
+    let place = |what| places.iter().find(|(known, _)| *known == what).unwrap().1;
+    hands.drag((SIDE + 120, place(Awake)), (SIDE + 120, place(Levels) - 30));
+    assert_eq!(moved.take(), Some((5, 0)));
+}
+
+#[test]
+fn quiet_hours_and_levels_are_typed() {
+    let hands = Hands::new(SettingsPage::Notices);
+    let page = hands.settings.global::<NoticeOptions>();
+    page.set_battery(true);
+    page.set_battery_full(true);
+    page.set_quiet_hours(true);
+    page.set_quiet_from("23:00".into());
+    page.set_quiet_to("08:00".into());
+    let numbers = Rc::new(RefCell::new(Vec::new()));
+    let note = |name: &'static str| {
+        let numbers = numbers.clone();
+        move |value| numbers.borrow_mut().push((name, value))
+    };
+    page.on_pick_ai_after(note("AI"));
+    page.on_pick_low(note("low"));
+    page.on_pick_full(note("full"));
+    let sources = Rc::new(Cell::new(None));
+    page.on_set_source({
+        let sources = sources.clone();
+        move |source, on| sources.set(Some((source, on)))
+    });
+    nimb_ui::settle(hands.settings.window());
+    let rows = hands.press_down(SIZE.0 as i32 - 50, || sources.take().map(|(source, _)| source));
+    let row = |wanted| rows.iter().find(|(source, _)| *source == wanted).unwrap().1 + 6;
+    let type_in = |source, text| {
+        for x in (SIZE.0 as i32 - 180..SIZE.0 as i32 - 80).step_by(12) {
+            hands.press((x, row(source)));
+            hands.write(text);
+            hands.key(Key::Return);
+        }
+    };
+    type_in(NoticeSource::AiFinished, "0");
+    type_in(NoticeSource::BatteryLow, "35");
+    type_in(NoticeSource::BatteryFull, "90");
+    let numbers = numbers.take();
+    for wanted in [("AI", 0), ("low", 35), ("full", 90)] {
+        assert!(numbers.contains(&wanted), "{wanted:?} is not in {numbers:?}");
+    }
+
+    let times = Rc::new(RefCell::new(Vec::new()));
+    let note = |name: &'static str| {
+        let times = times.clone();
+        move |text: SharedString| {
+            times.borrow_mut().push((name, text.to_string()));
+            true
+        }
+    };
+    page.on_type_quiet_from(note("from"));
+    page.on_type_quiet_to(note("to"));
+    hands.scroll(-600.0);
+    for y in (SIZE.1 as i32 - 120..SIZE.1 as i32 - 20).step_by(12) {
+        for x in (SIZE.0 as i32 - 260..SIZE.0 as i32 - 80).step_by(20) {
+            hands.press((x, y));
+            hands.write("7:30");
+            hands.key(Key::Return);
+        }
+    }
+    let times = times.take();
+    for wanted in ["from", "to"] {
+        assert!(times.contains(&(wanted, "7:30".into())), "{wanted} is not in {times:?}");
+    }
 }
 
 #[test]

@@ -24,13 +24,13 @@ use block2::RcBlock;
 use nimb_core::layout::{Cutout, Display, Rect};
 use objc2::{MainThreadMarker, rc::Retained};
 use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy,
+    NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSApplicationActivationPolicy,
     NSApplicationDidChangeScreenParametersNotification, NSApplicationWillTerminateNotification,
     NSScreen, NSWorkspace,
 };
 use objc2_foundation::{
-    NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName, NSString,
-    NSURL,
+    NSArray, NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName,
+    NSString, NSURL,
 };
 use slint::PlatformError;
 
@@ -39,8 +39,8 @@ use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
 pub use administrator::run_as_administrator;
 pub use apps::{AppWatch, FOLLOWS_APPS, bundle_id, open_among};
 pub use banner::{
-    FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
-    set_opacity, watch_quiet,
+    FADES_WINDOWS, QuietWatch, SEES_FULL_SCREEN, is_covered, is_quiet, play_sound, prepare_banner,
+    set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen, watch_quiet,
 };
 pub use chooser::{CHOOSES_FILES, choose_file, choose_program, save_file};
 pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
@@ -215,6 +215,27 @@ pub fn set_backdrop(window: &slint::Window, backdrop: Option<Backdrop>) {
     if let Some(host) = window::find(window) {
         host.set_backdrop(backdrop);
     }
+}
+
+/// Draws the interface of a window so many times as large from now on. The window keeps its place
+/// and size until [`place`] is called.
+pub fn set_zoom(window: &slint::Window, zoom: f64) {
+    if let Some(host) = window::find(window) {
+        host.set_zoom(zoom);
+    }
+}
+
+pub const FOLLOWS_APPEARANCE: bool = true;
+
+/// Whether the system is dark now. A change comes as [`Event::Appearance`] to every window without
+/// an appearance of its own.
+pub fn is_dark(_window: &slint::Window) -> bool {
+    let Some(mtm) = MainThreadMarker::new() else { return false };
+    // SAFETY: both constants are set by AppKit before any code runs.
+    let (light, dark) = unsafe { (NSAppearanceNameAqua, NSAppearanceNameDarkAqua) };
+    let names = NSArray::from_slice(&[light, dark]);
+    let now = NSApplication::sharedApplication(mtm).effectiveAppearance();
+    now.bestMatchFromAppearancesWithNames(&names).is_some_and(|name| &*name == dark)
 }
 
 pub fn set_bubbles(window: &slint::Window, count: usize, dark: bool) {

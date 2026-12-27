@@ -56,6 +56,56 @@ pub struct Notices {
     pub keep_awake_ended: bool,
     pub battery_low: bool,
     pub battery_full: bool,
+    /// Answers that took fewer minutes are not told, because the user is still there.
+    pub ai_after: u32,
+    /// Percent of the charge.
+    pub low_battery: u32,
+    pub full_battery: u32,
+    /// Notifications wait while an application is in full screen.
+    pub quiet_full_screen: bool,
+    /// And between these two times of the day.
+    pub quiet_hours: bool,
+    pub quiet_from: Clock,
+    pub quiet_to: Clock,
+}
+
+/// A time of the day, written as `23:00`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct Clock(u16);
+
+impl Clock {
+    pub const DAY: u16 = 24 * 60;
+
+    /// `None` if a day has fewer minutes.
+    pub fn new(minutes: u16) -> Option<Self> {
+        (minutes < Self::DAY).then_some(Self(minutes))
+    }
+
+    /// Since midnight.
+    pub fn minutes(self) -> u16 {
+        self.0
+    }
+}
+
+impl From<Clock> for String {
+    fn from(Clock(minutes): Clock) -> Self {
+        format!("{:02}:{:02}", minutes / 60, minutes % 60)
+    }
+}
+
+impl TryFrom<String> for Clock {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        let parts = text.split_once(':').and_then(|(hours, minutes)| {
+            Some((hours.parse::<u16>().ok()?, minutes.parse::<u16>().ok()?))
+        });
+        parts
+            .filter(|(hours, minutes)| *hours < 24 && *minutes < 60)
+            .map(|(hours, minutes)| Self(hours * 60 + minutes))
+            .ok_or_else(|| format!("`{text}` is no time of the day"))
+    }
 }
 
 impl Default for Notices {
@@ -75,6 +125,14 @@ impl Default for Notices {
             battery_low: true,
             // Nothing has to be done about it, and it comes every day.
             battery_full: false,
+            ai_after: 1,
+            low_battery: 20,
+            // Many computers stop there to spare the battery.
+            full_battery: 80,
+            quiet_full_screen: true,
+            quiet_hours: false,
+            quiet_from: Clock(23 * 60),
+            quiet_to: Clock(8 * 60),
         }
     }
 }
@@ -85,6 +143,15 @@ impl Notices {
             self.last_size = self.size;
         }
         self.size = size;
+    }
+
+    /// How many minutes the quiet hours still last, or `None` outside of them. `now` is the minute
+    /// of the day. Two equal times leave nothing between them.
+    pub fn quiet_for(&self, now: u16) -> Option<u16> {
+        let (from, to) = (self.quiet_from.0, self.quiet_to.0);
+        // Seen from the beginning, midnight does not matter.
+        let since = |time: u16| (time + Clock::DAY - from) % Clock::DAY;
+        (self.quiet_hours && since(now) < since(to)).then(|| since(to) - since(now))
     }
 }
 
@@ -363,6 +430,37 @@ mod tests {
                     .map(|(size, line)| (stage, place, stage.spot(place, size, line)))
             })
         })
+    }
+
+    #[test]
+    fn quiet_hours_go_over_midnight() {
+        let hours = |from: u16, to: u16| Notices {
+            quiet_hours: true,
+            quiet_from: Clock(from * 60),
+            quiet_to: Clock(to * 60),
+            ..Notices::default()
+        };
+        let night = hours(23, 8);
+        let left = [22 * 60 + 59, 23 * 60, 0, 7 * 60 + 59, 8 * 60].map(|now| night.quiet_for(now));
+        assert_eq!(left, [None, Some(540), Some(480), Some(1), None]);
+        let noon = hours(12, 14);
+        assert_eq!(
+            [11, 12, 13, 14].map(|hour| noon.quiet_for(hour * 60)),
+            [None, Some(120), Some(60), None]
+        );
+        assert_eq!(hours(8, 8).quiet_for(8 * 60), None);
+        assert_eq!(Notices { quiet_hours: false, ..night }.quiet_for(0), None);
+    }
+
+    #[test]
+    fn a_time_of_the_day_is_written_like_one() {
+        let clock = |text: &str| Clock::try_from(text.to_owned());
+        assert_eq!(clock("23:05"), Ok(Clock(23 * 60 + 5)));
+        assert_eq!(String::from(Clock(8 * 60 + 5)), "08:05");
+        for wrong in ["24:00", "8", "12:60", "", "-1:00"] {
+            assert!(clock(wrong).is_err(), "{wrong}");
+        }
+        assert_eq!((Clock::new(1439), Clock::new(1440)), (Some(Clock(1439)), None));
     }
 
     #[test]

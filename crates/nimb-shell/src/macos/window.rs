@@ -16,8 +16,8 @@ use objc2::{
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent,
-    NSEventMask, NSPanel, NSRunningApplication, NSScreen, NSStatusWindowLevel, NSView,
-    NSWindowCollectionBehavior, NSWindowStyleMask, NSWindowTitleVisibility, NSWorkspace,
+    NSEventMask, NSNormalWindowLevel, NSPanel, NSRunningApplication, NSScreen, NSStatusWindowLevel,
+    NSView, NSWindowCollectionBehavior, NSWindowStyleMask, NSWindowTitleVisibility, NSWorkspace,
 };
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{
@@ -130,6 +130,8 @@ pub(super) struct PanelWindow {
     bubbles: RefCell<Option<NativeBubbles>>,
     pixels: RefCell<Vec<Pixel>>,
     size: Cell<PhysicalSize>,
+    /// The interface is drawn so many times as large as usual.
+    zoom: Cell<f64>,
     dirty: Cell<bool>,
     visible: Cell<bool>,
     on_screen: Cell<bool>,
@@ -230,6 +232,7 @@ impl PanelWindow {
                 bubbles: RefCell::default(),
                 pixels: RefCell::default(),
                 size: Cell::default(),
+                zoom: Cell::new(1.0),
                 dirty: Cell::new(true),
                 visible: Cell::new(false),
                 on_screen: Cell::new(false),
@@ -278,17 +281,28 @@ impl PanelWindow {
         self.fit(width, height, scale);
     }
 
+    /// Counts from the next time that the window gets a place.
+    pub(super) fn set_zoom(&self, zoom: f64) {
+        self.zoom.set(zoom);
+    }
+
+    pub(super) fn zoom(&self) -> f64 {
+        self.zoom.get()
+    }
+
     /// Tells the interface about the size and scale of its window.
     fn fit(&self, width: f64, height: f64, scale: f64) {
         self.surface.setFrame(self.container.bounds());
-        let scale_factor = scale as f32;
-        if self.window.scale_factor() != scale_factor {
+        let zoom = self.zoom.get();
+        let scale_factor = (scale * zoom) as f32;
+        let zoomed = self.window.scale_factor() != scale_factor;
+        if zoomed {
             self.dispatch(WindowEvent::ScaleFactorChanged { scale_factor });
         }
         let size = PhysicalSize::new((width * scale) as u32, (height * scale) as u32);
-        if self.size.replace(size) != size {
+        if self.size.replace(size) != size || zoomed {
             self.dispatch(WindowEvent::Resized {
-                size: LogicalSize::new(width as f32, height as f32),
+                size: LogicalSize::new((width / zoom) as f32, (height / zoom) as f32),
             });
         }
         self.dirty.set(true);
@@ -322,6 +336,10 @@ impl PanelWindow {
 
     pub(super) fn set_in_front(&self, front: bool) {
         self.panel.setLevel(NSStatusWindowLevel + if front { 1 } else { 0 });
+    }
+
+    pub(super) fn set_above_panels(&self, above: bool) {
+        self.panel.setLevel(if above { NSStatusWindowLevel + 2 } else { NSNormalWindowLevel });
     }
 
     pub(super) fn set_drops(&self, drops: Option<Drops>) {
@@ -365,8 +383,10 @@ impl PanelWindow {
         self.panel.setAppearance(NSAppearance::appearanceNamed(name).as_deref());
     }
 
-    pub(super) fn add_behavior(&self, behavior: NSWindowCollectionBehavior) {
-        self.panel.setCollectionBehavior(self.panel.collectionBehavior() | behavior);
+    pub(super) fn set_behavior(&self, behavior: NSWindowCollectionBehavior, on: bool) {
+        let mut now = self.panel.collectionBehavior();
+        now.set(behavior, on);
+        self.panel.setCollectionBehavior(now);
     }
 
     pub(super) fn take_keyboard(&self) {

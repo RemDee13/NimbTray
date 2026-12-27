@@ -62,7 +62,7 @@ component ServiceTile inherits Rectangle {
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: root.checked ? Theme.light : Theme.trough;
-    animate background { duration: 140ms; }
+    animate background { duration: 140ms * Theme.pace; }
     accessible-role: switch;
     accessible-label: Services.name(root.kind);
     accessible-checkable: true;
@@ -110,7 +110,7 @@ component GaugeTile inherits Rectangle {
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: root.chosen ? Theme.light : Theme.trough;
-    animate background { duration: 140ms; }
+    animate background { duration: 140ms * Theme.pace; }
     accessible-role: radio-button;
     accessible-label: root.name;
     accessible-checkable: true;

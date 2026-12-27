@@ -63,6 +63,8 @@
 - [ ] Notifications: try them with an application in full screen, a mirrored display and a locked screen
 - [ ] Notifications: Do not disturb on Windows, through `NotificationMode`
 - [x] Settings window: theme, panel style, language, opening, modules
+- [x] Settings of the program: size and transparency on sliders with the real panel beside them, accent, theme of the system, animations, order in the island, quiet hours, levels of the battery, a file with all settings
+- [ ] Settings of the program on Windows: size, full screen, theme of the system
 - [x] Music, volume, brightness, battery, processor and memory with live data
 - [x] English and Russian
 - [x] Connect clipboard history, shelf and notes

@@ -22,6 +22,10 @@ The app shows these lines under "About" and once after an update. The Russian te
 - Sound: a button that turns the microphone off, your own step for the volume keys, and only the parts you want
 - Music: hidden after a pause, without the cover or the progress, and never from the apps you choose
 - System: only the readings you want, °C or °F, and warnings about a full disk, heat and memory
+- Look: the transparency of the glass and the size of the panel on sliders that show the result at once, a colour of your own, and a theme that changes with the system
+- Island: your own order of what is shown, the charge when the charger is plugged in, and hidden while nothing goes on or an app is in full screen
+- Notifications: quiet hours, your own levels for the battery, and only answers of AI that took long enough
+- Save all settings in a file, load them again, or go back to how it was at first
 - A new icon: only the halo
 - Type your own number wherever there were only ready ones
 - A name, a number or a path that was just typed is kept when you go to another page

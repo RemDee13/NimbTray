@@ -3,11 +3,10 @@
 
 import { Theme } from "theme.slint";
 import { Awake, AwakeEnds, AwakeOptions } from "awake.slint";
-import { CapsuleEvents, IslandPreview, SlotChoices } from "capsule.slint";
+import { CapsuleEvents, IslandPreview, SideRow } from "capsule.slint";
 import { LevelRows } from "computer-pages.slint";
 import { Icon, Icons, Line, NumberField, PressScope, TextButton } from "controls.slint";
 import { Countdown, CountdownMode, CountdownPhase, TimeDigits } from "countdown.slint";
-import { SlotKind } from "island.slint";
 import { Limits, Service } from "limits.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Options, StyleKind } from "options.slint";
@@ -330,41 +329,6 @@ export component SoundMenu inherits VerticalLayout {
 }
 
 // What is on one side. A press shows the choices below.
-component SideRow inherits VerticalLayout {
-    in property <string> title;
-    in property <bool> first;
-    in property <SlotKind> kind;
-    in property <bool> open;
-    callback clicked();
-    callback picked(SlotKind);
-    Rectangle {
-        Row {
-            first: root.first;
-            tight: true;
-            title: root.title;
-            Text { horizontal-stretch: 0; text: Options.slot-name(root.kind); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
-            VerticalLayout {
-                alignment: center;
-                Icon { commands: root.open ? Icons.less : Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
-            }
-        }
-        scope := PressScope { pressed => { root.clicked(); } }
-        Rectangle {
-            border-radius: 8px;
-            border-width: scope.has-focus ? 2px : 0px;
-            border-color: Theme.accent;
-            accessible-role: button;
-            accessible-label: root.title;
-            accessible-value: Options.slot-name(root.kind);
-            accessible-action-default => { root.clicked(); }
-        }
-    }
-    if root.open: VerticalLayout {
-        padding-bottom: 8px;
-        SlotChoices { columns: 2; current: root.kind; picked(kind) => { root.picked(kind); } }
-    }
-}
-
 export component CapsuleMenu inherits VerticalLayout {
     // 1 left, 2 right.
     private property <int> open;
@@ -381,6 +345,7 @@ export component CapsuleMenu inherits VerticalLayout {
     Rectangle { height: 8px; }
     SideRow {
         first: true;
+        tight: true;
         title: @tr("On the left");
         kind: Options.island-left;
         open: root.open == 1;
@@ -388,6 +353,7 @@ export component CapsuleMenu inherits VerticalLayout {
         picked(kind) => { Options.pick-island-left(kind); }
     }
     SideRow {
+        tight: true;
         title: @tr("On the right");
         kind: Options.island-right;
         open: root.open == 2;

@@ -153,6 +153,12 @@ define_class!(
         #[unsafe(method(updateLayer))]
         fn update_layer(&self) {}
 
+        // Also comes for windows that have an appearance of their own. They do not listen.
+        #[unsafe(method(viewDidChangeEffectiveAppearance))]
+        fn view_did_change_effective_appearance(&self) {
+            self.report(Event::Appearance);
+        }
+
         #[unsafe(method(acceptsFirstMouse:))]
         fn accepts_first_mouse(&self, _event: Option<&NSEvent>) -> bool {
             true
@@ -244,9 +250,9 @@ define_class!(
             self.ivars().pressed.set(false);
             let position = self.position(event);
             self.send(WindowEvent::PointerReleased { position, button: PointerEventButton::Left });
-            let size = self.bounds().size;
-            let inside = (0.0..size.width).contains(&f64::from(position.x))
-                && (0.0..size.height).contains(&f64::from(position.y));
+            let (point, size) = (self.point(event), self.bounds().size);
+            let inside =
+                (0.0..size.width).contains(&point.x) && (0.0..size.height).contains(&point.y);
             if !inside {
                 self.leave();
             }
@@ -254,7 +260,7 @@ define_class!(
 
         #[unsafe(method(scrollWheel:))]
         fn scroll_wheel(&self, event: &NSEvent) {
-            let unit = if event.hasPreciseScrollingDeltas() { 1.0 } else { LINE };
+            let unit = if event.hasPreciseScrollingDeltas() { 1.0 } else { LINE } / self.zoom();
             self.send(WindowEvent::PointerScrolled {
                 position: self.position(event),
                 delta_x: (event.scrollingDeltaX() * unit) as f32,
@@ -338,9 +344,18 @@ impl SurfaceView {
         link
     }
 
+    fn point(&self, event: &NSEvent) -> NSPoint {
+        self.convertPoint_fromView(event.locationInWindow(), None)
+    }
+
+    /// The same place in the units of the interface.
     fn position(&self, event: &NSEvent) -> LogicalPosition {
-        let point = self.convertPoint_fromView(event.locationInWindow(), None);
-        LogicalPosition::new(point.x as f32, point.y as f32)
+        let (point, zoom) = (self.point(event), self.zoom());
+        LogicalPosition::new((point.x / zoom) as f32, (point.y / zoom) as f32)
+    }
+
+    fn zoom(&self) -> f64 {
+        self.ivars().host.upgrade().map_or(1.0, |host| host.zoom())
     }
 
     fn send(&self, event: WindowEvent) {
@@ -362,7 +377,7 @@ impl SurfaceView {
         if event.r#type() != NSEventType::LeftMouseDragged {
             return;
         }
-        let centre = self.convertPoint_fromView(event.locationInWindow(), None);
+        let centre = self.point(&event);
         let items = NSArray::from_retained_slice(&[drag::dragging_item(item, centre)]);
         self.beginDraggingSessionWithItems_event_source(
             &items,

@@ -430,7 +430,7 @@ export component Panel inherits Window {
             background: Theme.shade;
             clip: true;
             animate progress, height {
-                duration: Theme.reduce-motion ? 0ms : root.open ? 320ms : 200ms;
+                duration: (root.open ? 320ms : 200ms) * Theme.pace;
                 // Starts gently, so the eye sees where the panel comes from.
                 easing: cubic-bezier(0.4, 0, 0.1, 1);
             }

@@ -77,6 +77,18 @@ pub fn permission_script() -> String {
     )
 }
 
+/// The user has given the permission, and nobody has taken it back.
+pub fn is_allowed() -> bool {
+    rule().exists()
+}
+
+/// Takes the permission back. `held` is whether the computer is kept awake at this moment: without
+/// the rule the setting could not be taken back later, so this does it as well.
+pub fn removal_script(held: bool) -> String {
+    let sleeps = if held { format!("{PMSET} -a disablesleep 0; ") } else { String::new() };
+    format!("set -e; {sleeps}/bin/rm -f {}", rule().display())
+}
+
 /// A property of the part of the system that decides about sleep.
 fn property(name: &'static str) -> Option<bool> {
     // SAFETY: the name is a C string, and the call takes over the dictionary.
@@ -236,7 +248,8 @@ impl<Look: Fn(&'static str) -> Option<bool>> Keeper<Look> {
             }
         }
         for _ in 0..TRIES {
-            if self.set(false) && self.wait_for(false) {
+            // Somebody may have taken it back already, together with the permission to do it.
+            if (!self.is_held() || self.set(false)) && self.wait_for(false) {
                 forget(&mut lock)?;
                 break;
             }
@@ -405,6 +418,28 @@ mod tests {
         let fake = Fake::new("refused", "exit 1");
         assert_eq!(fake.keep(&b"s"[..], NONE), [NOT_HELD]);
         assert!(!fake.is("SleepDisabled") && !fake.slept() && !fake.has_name());
+    }
+
+    #[test]
+    fn the_permission_can_be_taken_back_while_it_is_used() {
+        struct Farewell<'a>(&'a Fake);
+        impl Read for Farewell<'_> {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                // What the script does: the setting goes, and then nobody may set it.
+                self.0.write("SleepDisabled", "0");
+                self.0.write("sudo", "#!/bin/sh\nexit 1\n");
+                Ok(0)
+            }
+        }
+        let fake = Fake::new("farewell", WORKS);
+        assert_eq!(fake.keep(Farewell(&fake), NONE), [HELD]);
+        assert!(!fake.is("SleepDisabled") && !fake.has_name(), "nothing is left over");
+        for held in [true, false] {
+            let script = removal_script(held);
+            assert_eq!(script.contains("disablesleep 0"), held);
+            let checked = Command::new("/bin/sh").args(["-n", "-c", &script]).status();
+            assert!(checked.unwrap().success());
+        }
     }
 
     #[test]

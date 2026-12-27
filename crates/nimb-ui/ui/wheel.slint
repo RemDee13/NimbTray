@@ -58,7 +58,7 @@ export component Drop inherits Rectangle {
     background: root.chosen ? Theme.light : root.fill;
     border-width: root.focused ? 2px : 1px;
     border-color: root.focused ? Theme.accent : root.chosen ? transparent : Theme.rim;
-    animate background { duration: 100ms; }
+    animate background { duration: 100ms * Theme.pace; }
     if root.item.picture.width > 0: Image {
         source: root.item.picture;
         width: root.width * 0.62;
@@ -122,8 +122,8 @@ export component Wheel inherits Window {
     private property <float> grown: root.open && root.listing ? 1 : 0;
     private property <float> seen: root.open ? 1 : 0;
     private property <float> own: root.fades-itself ? root.seen : 1;
-    animate spread, grown { duration: Theme.reduce-motion ? 0ms : 260ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
-    animate seen { duration: Theme.reduce-motion ? 0ms : 130ms; }
+    animate spread, grown { duration: 260ms * Theme.pace; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate seen { duration: 130ms * Theme.pace; }
 
     private property <length> list-width: 312px;
     private property <length> list-height: min(texts.preferred-height, 330px);
@@ -180,7 +180,7 @@ export component Wheel inherits Window {
             private property <angle> direction: 360deg * index / root.count - 90deg;
             private property <float> swell: root.chosen == index && !root.listing ? 1.13 : 1;
             private property <length> reach: self.x * 3 + self.y * 5 + self.width;
-            animate swell { duration: Theme.reduce-motion ? 0ms : 140ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+            animate swell { duration: 140ms * Theme.pace; easing: cubic-bezier(0.22, 1, 0.36, 1); }
             width: root.drop * (0.55 + 0.45 * root.spread) * self.swell;
             height: self.width;
             x: root.width / 2 + root.ring * root.spread * cos(self.direction) - self.width / 2;

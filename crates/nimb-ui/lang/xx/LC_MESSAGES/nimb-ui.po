@@ -1047,9 +1047,6 @@ msgstr "Look and sound lorem"
 msgid "Updates"
 msgstr "Updates lor"
 
-msgid "What goes on"
-msgstr "What goes on lorem"
-
 msgid "Shortcuts"
 msgstr "Shortcuts lore"
 
@@ -1375,3 +1372,108 @@ msgstr "Turn the microphone off lorem ip"
 
 msgid "No readings to show"
 msgstr "No readings to show lorem i"
+
+msgid "Takes back the permission to stay awake with the lid closed."
+msgstr "Takes back the permission to stay awake with the lid closed. lorem ipsum dolor sit a"
+
+msgid "Charger connected"
+msgstr "Charger connected lorem"
+
+msgid "Battery is charged"
+msgstr "Battery is charged lorem"
+
+msgid "Only if it worked longer than"
+msgstr "Only if it worked longer than lorem ipsum"
+
+msgid "Do not disturb"
+msgstr "Do not disturb lorem"
+
+msgid "In full screen apps"
+msgstr "In full screen apps lorem i"
+
+msgid "At certain hours"
+msgstr "At certain hours lorem"
+
+msgid "From"
+msgstr "From lor"
+
+msgid "Until"
+msgstr "Until lor"
+
+msgid "Save to a file"
+msgstr "Save to a file lorem"
+
+msgid "Saved"
+msgstr "Saved lor"
+
+msgid "Could not be saved"
+msgstr "Could not be saved lorem"
+
+msgid "Load from a file"
+msgstr "Load from a file lorem"
+
+msgid "Loaded"
+msgstr "Loaded lor"
+
+msgid "These are not the settings of NimbTray"
+msgstr "These are not the settings of NimbTray lorem ipsum do"
+
+msgid "As after the installation"
+msgstr "As after the installation lorem ips"
+
+msgid "The history, the notes and the shelf stay"
+msgstr "The history, the notes and the shelf stay lorem ipsum dol"
+
+msgid "Reset"
+msgstr "Reset lor"
+
+msgid "Every setting goes back to what it was at first."
+msgstr "Every setting goes back to what it was at first. lorem ipsum dolor"
+
+msgid "Cancel"
+msgstr "Cancel lor"
+
+msgid "Change with the system"
+msgstr "Change with the system lorem ip"
+
+msgid "“{}” by day, “{}” in the evening"
+msgstr "“{}” by day, “{}” in the evening lorem ipsum"
+
+msgid "Accent colour"
+msgstr "Accent colour lore"
+
+msgid "Size and motion"
+msgstr "Size and motion lorem"
+
+msgid "Panel size"
+msgstr "Panel size lor"
+
+msgid "Glass transparency"
+msgstr "Glass transparency lorem"
+
+msgid "Animations"
+msgstr "Animations lor"
+
+msgid "Fast"
+msgstr "Fast lor"
+
+msgid "Without"
+msgstr "Without lor"
+
+msgid "At rest"
+msgstr "At rest lor"
+
+msgid "Hide while nothing goes on"
+msgstr "Hide while nothing goes on lorem ips"
+
+msgid "What goes on, the most important first"
+msgstr "What goes on, the most important first lorem ipsum do"
+
+msgid "Place on the screen"
+msgstr "Place on the screen lorem i"
+
+msgid "Hide in full screen apps"
+msgstr "Hide in full screen apps lorem ips"
+
+msgid "Two commands without a password"
+msgstr "Two commands without a password lorem ipsum"

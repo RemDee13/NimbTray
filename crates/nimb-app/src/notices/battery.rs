@@ -4,10 +4,11 @@ use std::time::Duration;
 
 use nimb_controls::battery::{ChargeState, PowerSource, Status};
 
-/// Percent. Each is told once, until the computer is connected to power again.
-const LEVELS: [u32; 2] = [20, 10];
+/// Percent. After the level of the user comes this one. Each is told once, until the computer is
+/// connected to power again.
+const LAST: u32 = 10;
 /// A full battery loses a little and is filled up again. That is not news.
-const NOT_FULL: u32 = 95;
+const LOSS: u32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Event {
@@ -15,7 +16,9 @@ pub enum Event {
         charge: f32,
         left: Option<Duration>,
     },
-    Full,
+    Full {
+        charge: f32,
+    },
     /// A warning about a low battery is over.
     Connected,
 }
@@ -29,14 +32,16 @@ pub struct Watch {
 }
 
 impl Watch {
-    pub fn step(&mut self, status: &Status) -> Option<Event> {
+    /// `low` and `full` are the levels of the user in percent.
+    pub fn step(&mut self, status: &Status, low: u32, full: u32) -> Option<Event> {
         let battery = status.battery?;
         let charge = battery.charge?;
         let percent = (charge * 100.0).round() as u32;
         let started = std::mem::replace(&mut self.started, true);
         if status.source == PowerSource::Battery {
             self.full = false;
-            let level = LEVELS.into_iter().filter(|level| percent <= *level).min()?;
+            let levels = [low, LAST.min(low)];
+            let level = levels.into_iter().filter(|level| percent <= *level).min()?;
             if self.warned.is_some_and(|warned| warned <= level) {
                 return None;
             }
@@ -44,12 +49,13 @@ impl Watch {
             return started.then_some(Event::Low { charge, left: battery.time_remaining });
         }
         let warned = self.warned.take().is_some();
-        let full = battery.state == ChargeState::Full || percent >= 100;
-        if full && !self.full {
+        let whole = battery.state == ChargeState::Full || percent >= 100;
+        if (whole || percent >= full) && !self.full {
             self.full = true;
-            return started.then_some(Event::Full);
+            let charge = if whole { 1.0 } else { charge };
+            return started.then_some(Event::Full { charge });
         }
-        self.full &= percent >= NOT_FULL;
+        self.full &= percent + LOSS >= full.min(100);
         warned.then_some(Event::Connected)
     }
 }
@@ -72,9 +78,12 @@ mod tests {
 
     /// The percentages at which something was told.
     fn told(watch: &mut Watch, source: PowerSource, percents: &[u32]) -> Vec<(u32, Event)> {
-        let step = |percent: &u32| Some((*percent, watch.step(&status(source, *percent))?));
+        let step =
+            |percent: &u32| Some((*percent, watch.step(&status(source, *percent), 20, 100)?));
         percents.iter().filter_map(step).collect()
     }
+
+    const FULL: Event = Event::Full { charge: 1.0 };
 
     fn low(charge: f32) -> Event {
         Event::Low { charge, left: None }
@@ -103,9 +112,25 @@ mod tests {
     fn a_full_battery_is_told_once() {
         let mut watch = Watch::default();
         let events = told(&mut watch, PowerSource::Mains, &[98, 99, 100, 99, 100, 97, 100]);
-        assert_eq!(events, [(100, Event::Full)]);
+        assert_eq!(events, [(100, FULL)]);
         told(&mut watch, PowerSource::Battery, &[99]);
-        assert_eq!(told(&mut watch, PowerSource::Mains, &[99, 100]), [(100, Event::Full)]);
+        assert_eq!(told(&mut watch, PowerSource::Mains, &[99, 100]), [(100, FULL)]);
+    }
+
+    #[test]
+    fn the_user_decides_what_is_low_and_what_is_full() {
+        let told = |source, percents: &[u32], low, full| -> Vec<_> {
+            let mut watch = Watch::default();
+            let step = |percent: &u32| watch.step(&status(source, *percent), low, full);
+            percents.iter().filter_map(step).collect()
+        };
+        let falling: Vec<_> = (1..=60).rev().collect();
+        assert_eq!(told(PowerSource::Battery, &falling, 50, 80), [low(0.5), low(0.1)]);
+        assert_eq!(told(PowerSource::Battery, &falling, 5, 80), [low(0.05)]);
+        let rising: Vec<_> = (60..=100).collect();
+        assert_eq!(told(PowerSource::Mains, &rising, 20, 80), [Event::Full { charge: 0.8 }]);
+        let around = [79, 80, 78, 80, 76, 80, 74, 80];
+        assert_eq!(told(PowerSource::Mains, &around, 20, 80).len(), 2, "a little loss is no news");
     }
 
     #[test]
@@ -114,6 +139,6 @@ mod tests {
             assert_eq!(told(&mut Watch::default(), source, &[percent, percent]), []);
         }
         let desktop = Status { source: PowerSource::Mains, battery: None };
-        assert_eq!(Watch::default().step(&desktop), None);
+        assert_eq!(Watch::default().step(&desktop, 20, 80), None);
     }
 }

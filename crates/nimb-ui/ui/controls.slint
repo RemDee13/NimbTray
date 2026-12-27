@@ -105,7 +105,7 @@ export component IconButton inherits Rectangle {
     border-radius: self.width / 2;
     background: root.prominent ? (touch.pressed ? Theme.light.with-alpha(0.8) : Theme.light)
         : touch.pressed ? Theme.hairline : touch.has-hover ? Theme.trough : transparent;
-    animate background { duration: 120ms; }
+    animate background { duration: 120ms * Theme.pace; }
 
     accessible-role: button;
     accessible-label: root.label;
@@ -296,6 +296,169 @@ export component NumberField inherits Rectangle {
     }
 }
 
+// A number between two ends, for something that is seen while the hand moves it.
+export component Slider inherits Rectangle {
+    in property <string> label;
+    in property <int> value;
+    in property <int> minimum;
+    in property <int> maximum: 100;
+    // It has a mark, and the knob stops there more easily.
+    in property <int> usual;
+    out property <bool> held: touch.pressed;
+    // On the way, and when the hand lets go.
+    callback moved(int);
+    callback picked();
+
+    private property <length> reach: root.width - knob.width;
+    // After a press the keys go on from there, but nobody has to be shown where they are.
+    private property <bool> pressed-last;
+    private property <bool> focused: scope.has-focus && !root.pressed-last;
+    pure function place(value: int) -> length {
+        root.reach * clamp((value - root.minimum) / max(root.maximum - root.minimum, 1), 0, 1)
+    }
+    pure function number(x: length) -> int {
+        round(root.minimum + (root.maximum - root.minimum) * clamp((x - knob.width / 2) / max(root.reach, 1px), 0, 1))
+    }
+    function go(wanted: int) {
+        if (clamp(wanted, root.minimum, root.maximum) != root.value) {
+            root.moved(clamp(wanted, root.minimum, root.maximum));
+        }
+    }
+    function follow(x: length) {
+        root.go(abs(x - knob.width / 2 - root.place(root.usual)) < 4px ? root.usual : root.number(x));
+    }
+    function step(by: int) {
+        root.go(root.value + by);
+        root.picked();
+    }
+
+    width: 170px;
+    height: 28px;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: 1;
+    accessible-action-increment => { root.step(1); }
+    accessible-action-decrement => { root.step(-1); }
+    accessible-action-set-value(text) => {
+        root.go(round(text.to-float()));
+        root.picked();
+    }
+
+    Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.hairline;
+        Rectangle {
+            x: 0;
+            width: knob.x + knob.width / 2;
+            border-radius: 2px;
+            background: Theme.light;
+        }
+    }
+    // Below the track, so the knob never hides it.
+    Rectangle {
+        x: root.place(root.usual) + knob.width / 2 - 1px;
+        y: root.height - 4px;
+        width: 2px;
+        height: 4px;
+        border-radius: 1px;
+        background: Theme.muted;
+    }
+    knob := Rectangle {
+        x: root.place(root.value);
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.light;
+        border-width: root.focused ? 2px : 0px;
+        border-color: Theme.accent;
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-gained => { root.pressed-last = false; }
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                root.step(-1);
+                return accept;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                root.step(1);
+                return accept;
+            }
+            if (event.text == Key.PageDown || event.text == Key.PageUp) {
+                root.step(event.text == Key.PageUp ? 10 : -10);
+                return accept;
+            }
+            if (event.text == Key.Home || event.text == Key.End) {
+                root.step(event.text == Key.End ? root.maximum - root.minimum : root.minimum - root.maximum);
+                return accept;
+            }
+            reject
+        }
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    scope.focus();
+                    root.pressed-last = true;
+                    root.follow(self.mouse-x);
+                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    root.picked();
+                }
+            }
+            moved => { root.follow(self.mouse-x); }
+        }
+    }
+}
+
+// A short word that has to make sense, such as a time of day or a colour.
+export component WordField inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    // False if it makes no sense. The one before comes back then.
+    callback typed(string) -> bool;
+    function take() {
+        if (field.text != root.value) {
+            root.typed(field.text);
+        }
+        field.text = root.value;
+    }
+    width: 62px;
+    height: 28px;
+    border-radius: 8px;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    clip: true;
+    changed value => {
+        if (!field.has-focus) {
+            field.text = root.value;
+        }
+    }
+    field := Line {
+        x: 6px;
+        width: root.width - 12px;
+        height: 100%;
+        text: "";
+        font-weight: 600;
+        horizontal-alignment: center;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        init => { self.text = root.value; }
+        accepted => { self.clear-focus(); }
+        changed has-focus => {
+            if (self.has-focus) {
+                self.select-all();
+            } else {
+                root.take();
+            }
+        }
+    }
+}
+
 component LevelFace inherits HorizontalLayout {
     in property <string> icon;
     in property <string> label;
@@ -462,7 +625,7 @@ export component Switch inherits Rectangle {
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: root.checked ? Theme.light : Theme.hairline;
-    animate background { duration: 140ms; }
+    animate background { duration: 140ms * Theme.pace; }
     accessible-role: switch;
     accessible-label: root.label;
     accessible-checkable: true;
@@ -475,7 +638,7 @@ export component Switch inherits Rectangle {
         height: 16px;
         border-radius: 8px;
         background: root.checked ? Theme.on-light : Theme.muted;
-        animate x { duration: Theme.reduce-motion ? 0ms : 140ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        animate x { duration: 140ms * Theme.pace; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     }
     scope := PressScope { pressed => { root.toggled(!root.checked); } }
 }

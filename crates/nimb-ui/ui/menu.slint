@@ -439,7 +439,7 @@ export component BarMenu inherits Window {
             border-radius: min(root.radius, self.height / 2);
             background: Theme.fill;
             clip: true;
-            animate progress { duration: Theme.reduce-motion ? 0ms : root.open ? 220ms : 120ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+            animate progress { duration: (root.open ? 220ms : 120ms) * Theme.pace; easing: cubic-bezier(0.22, 1, 0.36, 1); }
             changed height => { root.shape-changed(); }
 
             content := Rectangle {

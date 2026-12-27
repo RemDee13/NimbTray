@@ -11,7 +11,7 @@ use std::{
 use nimb_clipboard::watcher::{self, Access};
 use nimb_core::{
     layout::ShellStyle,
-    notice::{Animation, Place, Size},
+    notice::{Animation, Clock, Place, Size},
     panel::{FirstPage, HomePart, OnDisplay},
     settings::{Gauge, KeyAction, Language, Quick, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
@@ -115,7 +115,11 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     options.on_pick_keep_for(change_number(|settings| &mut settings.clipboard.keep_days));
     awake_options.on_pick_turn_on_for(change_number(|settings| &mut settings.awake.turn_on_for));
     awake_options.on_pick_stop_below(change_number(|settings| &mut settings.awake.stop_below));
-    window.notice_options().on_pick_stay(change_number(|settings| &mut settings.notices.stay));
+    let notices = window.notice_options();
+    notices.on_pick_stay(change_number(|settings| &mut settings.notices.stay));
+    notices.on_pick_ai_after(change_number(|settings| &mut settings.notices.ai_after));
+    notices.on_pick_low(change_number(|settings| &mut settings.notices.low_battery));
+    notices.on_pick_full(change_number(|settings| &mut settings.notices.full_battery));
     countdown.on_pick_focus(change_number(|settings| &mut settings.timer.focus));
     countdown.on_pick_short_break(change_number(|settings| &mut settings.timer.short_break));
     countdown.on_pick_long_break(change_number(|settings| &mut settings.timer.long_break));
@@ -158,6 +162,21 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     }));
     awake_options.on_set_display_off(change(|settings, on| settings.awake.display_off = on));
     awake_options.on_set_lid_closed(change(|settings, on| settings.awake.lid_closed = on));
+    notices.on_set_quiet_full_screen(change(|settings, on| {
+        settings.notices.quiet_full_screen = on;
+    }));
+    notices.on_set_quiet_hours(change(|settings, on| settings.notices.quiet_hours = on));
+    let change_time = |field: fn(&mut Stored) -> &mut Clock| {
+        let weak = weak.clone();
+        move |text: SharedString| {
+            let minute = awake::parse_time(&text).and_then(|minute| minute.try_into().ok());
+            let Some(time) = minute.and_then(Clock::new) else { return false };
+            edit(&weak, |settings| *field(settings) = time);
+            true
+        }
+    };
+    notices.on_type_quiet_from(change_time(|settings| &mut settings.notices.quiet_from));
+    notices.on_type_quiet_to(change_time(|settings| &mut settings.notices.quiet_to));
     countdown.on_set_enabled(change(|settings, on| settings.modules.timer = on));
     countdown.on_set_sound(change(|settings, on| settings.timer.sound = on));
     countdown.on_set_goes_on(change(|settings, on| settings.timer.goes_on = on));
@@ -230,12 +249,12 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
         let weak = weak.clone();
         move |kind| {
             edit(&weak, |settings| {
-                settings.theme = match kind {
+                settings.pick_theme(match kind {
                     ThemeKind::NightGlass => ThemeChoice::NightGlass,
                     ThemeKind::DayGlass => ThemeChoice::DayGlass,
                     ThemeKind::Ink => ThemeChoice::Ink,
                     ThemeKind::Paper => ThemeChoice::Paper,
-                };
+                });
             });
         }
     });
@@ -311,6 +330,7 @@ fn connect_awake(controller: &Rc<Controller>, window: &impl Choices) {
 fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
     let options = window.notice_options();
     options.set_battery(awake::has_battery());
+    options.set_sees_full_screen(nimb_shell::SEES_FULL_SCREEN);
     let weak = Rc::downgrade(controller);
     let change = |apply: fn(&mut Stored, i32)| {
         let weak = weak.clone();
@@ -678,6 +698,13 @@ fn show_notices(window: &impl Choices, settings: &Stored) {
     options.set_keep_awake_ended(notices.keep_awake_ended);
     options.set_battery_low(notices.battery_low);
     options.set_battery_full(notices.battery_full);
+    options.set_ai_after(number(notices.ai_after));
+    options.set_low(number(notices.low_battery));
+    options.set_full(number(notices.full_battery));
+    options.set_quiet_full_screen(notices.quiet_full_screen);
+    options.set_quiet_hours(notices.quiet_hours);
+    options.set_quiet_from(String::from(notices.quiet_from).into());
+    options.set_quiet_to(String::from(notices.quiet_to).into());
 }
 
 /// Another number can come from the settings file, and then no choice is marked.

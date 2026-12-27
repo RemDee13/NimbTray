@@ -23,7 +23,7 @@ use nimb_controls::{
 };
 use nimb_core::{
     layout::ShellStyle,
-    settings::{self, Music, Settings},
+    settings::{self, Happening, Music, Settings},
 };
 use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
@@ -109,6 +109,8 @@ pub struct Modules {
     keys: RefCell<Option<LevelKeys>>,
     /// The island shows the levels, and nobody else should.
     wants_keys: Cell<bool>,
+    /// Nobody sees the island over an application in full screen.
+    hides_in_full_screen: Cell<bool>,
     pub ask_keys: Rc<AskKeys>,
     brightness: RefCell<Option<Brightness>>,
     power: RefCell<Option<PowerMonitor>>,
@@ -161,6 +163,7 @@ impl Modules {
             audio: RefCell::default(),
             keys: RefCell::default(),
             wants_keys: Cell::default(),
+            hides_in_full_screen: Cell::default(),
             ask_keys: AskKeys::new(folder.clone()),
             brightness: RefCell::default(),
             power: RefCell::default(),
@@ -199,6 +202,12 @@ impl Modules {
         self.island.on_work(move |working| {
             if let Some(awake) = awake.upgrade() {
                 awake.set_working(working);
+            }
+        });
+        let (awake, island) = (Rc::downgrade(&self.awake), Rc::downgrade(&self.island));
+        self.awake.on_change(move |on| {
+            if let (Some(awake), Some(island)) = (awake.upgrade(), island.upgrade()) {
+                island.set_awake(on.then(|| awake.end()));
             }
         });
         let weak = Rc::downgrade(self);
@@ -378,6 +387,7 @@ impl Modules {
         self.clips.apply(enabled.clipboard, &settings.clipboard);
         self.shelf.apply(enabled.shelf, &settings.shelf);
         self.notes.apply(enabled.notes, &settings.notes);
+        self.awake.set_signed(settings.island.order.is_last(Happening::Awake));
         self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);
@@ -420,6 +430,7 @@ impl Modules {
         let island = &settings.island;
         let shown = settings.style == ShellStyle::Island && island.levels && enabled.controls;
         self.wants_keys.set(shown && island.hide_system_levels);
+        self.hides_in_full_screen.set(island.hide_full_screen);
         self.follow_keys();
     }
 
@@ -485,7 +496,9 @@ impl Modules {
     /// Does what the system would do. False leaves the key to the system: there is nothing to
     /// change, or nobody would see the island.
     fn change_level(&self, press: KeyPress) -> bool {
-        if nimb_shell::is_quiet() {
+        // An open panel shows them itself.
+        let seen = self.open.get() || self.island.has_room_for_level();
+        if !seen || nimb_shell::is_quiet(self.hides_in_full_screen.get()) {
             return false;
         }
         let changed = match press.key {

@@ -2,17 +2,22 @@
 
 import { Theme } from "theme.slint";
 import { Icon, Icons, Switch } from "controls.slint";
+import { Choices } from "rows.slint";
 
 export struct OrderLine {
     icon: string,
     title: string,
     checked: bool,
+    // More than on and off. Then the line has these instead of a switch.
+    options: [string],
+    current: int,
 }
 
 component OrderFace inherits Rectangle {
     in property <OrderLine> line;
     in property <bool> grabbed;
     callback toggled(bool);
+    callback picked(int);
     HorizontalLayout {
         spacing: 10px;
         VerticalLayout {
@@ -34,7 +39,8 @@ component OrderFace inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
+            if root.line.options.length == 0: Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
+            if root.line.options.length > 0: Choices { options: root.line.options; current: root.line.current; picked(index) => { root.picked(index); } }
         }
     }
 }
@@ -44,6 +50,7 @@ export component OrderList inherits Rectangle {
     // From one place to another.
     callback moved(int, int);
     callback toggled(int, bool);
+    callback picked(int, int);
     private property <length> step: 42px;
     private property <int> last: root.lines.length - 1;
     // The line that the pointer has taken, how far, and the place where it would go.
@@ -135,7 +142,8 @@ export component OrderList inherits Rectangle {
         visible: root.held != index;
         line: line;
         toggled(on) => { root.toggled(index, on); }
-        animate y { duration: root.held < 0 || Theme.reduce-motion ? 0ms : 140ms; easing: ease-out; }
+        picked(option) => { root.picked(index, option); }
+        animate y { duration: root.held < 0 ? 0ms : 140ms * Theme.pace; easing: ease-out; }
     }
     if root.held >= 0: Rectangle {
         x: -7px;

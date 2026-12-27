@@ -80,6 +80,8 @@ pub struct Awake {
     open: Cell<bool>,
     refresh: Timer,
     listeners: RefCell<Vec<Listener>>,
+    /// The sign on the island is enough. Otherwise the island also shows for how long.
+    signed: Cell<bool>,
     on_end: RefCell<Option<EndCallback>>,
 }
 
@@ -151,6 +153,7 @@ impl Awake {
             open: Cell::new(false),
             refresh: Timer::default(),
             listeners: RefCell::default(),
+            signed: Cell::new(true),
             on_end: RefCell::default(),
         });
         let page = panel.global::<Page>();
@@ -373,6 +376,24 @@ impl Awake {
         self.lid.as_ref().is_some_and(|lid| lid.state() == State::Refused)
     }
 
+    /// When the user wants it to end, if that is known.
+    pub fn end(&self) -> Option<SystemTime> {
+        self.session.get().and_then(|session| session.end)
+    }
+
+    pub fn set_signed(self: &Rc<Self>, signed: bool) {
+        if self.signed.replace(signed) != signed {
+            self.show();
+        }
+    }
+
+    /// Takes back the permission to stay awake with the lid closed.
+    pub fn forget_lid(&self) {
+        if let Some(lid) = &self.lid {
+            lid.forget();
+        }
+    }
+
     /// Whether this computer can stay awake with the lid closed.
     pub fn has_lid(&self) -> bool {
         self.lid.is_some()
@@ -481,7 +502,7 @@ impl Awake {
             (choices.lid_closed, choices.on_island)
         };
         if let Some(rest) = self.rest.upgrade() {
-            rest.set_awake(on && on_island);
+            rest.set_awake(on && on_island && self.signed.get());
         }
         let wanted = on && lid_closed;
         let lid_sleeps = match &self.lid {
@@ -667,7 +688,7 @@ impl Session {
 
 /// The minute of the day in "18:30", "18.30" or "1830". The hour alone is not enough, because the
 /// user may still be typing.
-fn parse_time(text: &str) -> Option<i64> {
+pub fn parse_time(text: &str) -> Option<i64> {
     let text = text.trim();
     if !text.is_ascii() {
         return None;

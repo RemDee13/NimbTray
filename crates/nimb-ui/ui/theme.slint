@@ -9,7 +9,9 @@ export global Theme {
     in property <ThemeKind> kind: ThemeKind.night-glass;
     // 0 lets the system glass show through, 1 paints an opaque panel.
     in property <float> fill-opacity: 1;
-    in property <bool> reduce-motion;
+    // What every movement takes of its usual time. 0 means that nothing moves.
+    in property <float> pace: 1;
+    out property <bool> reduce-motion: pace <= 0;
 
     out property <bool> dark: kind == ThemeKind.night-glass || kind == ThemeKind.ink;
     out property <color> base:
@@ -34,8 +36,11 @@ export global Theme {
     // What is on or chosen, and what is written on it.
     out property <color> light: dark ? #f4f5f7 : #17181b;
     out property <color> on-light: dark ? #0b0c0e : #ffffff;
-    // The only colour. Used for what is running right now or runs out too early.
-    out property <color> accent: dark ? #ff9447 : #b54800;
+    // The only colour. Used for what is running right now or runs out too early. The island is
+    // black in every theme.
+    in property <color> accent-on-dark: #ff9447;
+    in property <color> accent-on-light: #b54800;
+    out property <color> accent: dark ? accent-on-dark : accent-on-light;
     // Light caught by the edge of the glass.
     out property <color> rim: fill-opacity == 1 ? transparent : dark ? #ffffff2b : #ffffffb0;
 

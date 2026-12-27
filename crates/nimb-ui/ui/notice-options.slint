@@ -21,6 +21,24 @@ export global NoticeOptions {
     in property <bool> battery-low: true;
     in property <bool> battery-full;
     in property <bool> battery: true;
+    // An answer that took longer, in minutes.
+    in property <int> ai-after: 1;
+    // Percent.
+    in property <int> low: 20;
+    in property <int> full: 80;
+    // Quiet while an application is in full screen, and between two times of the day.
+    in property <bool> sees-full-screen;
+    in property <bool> quiet-full-screen: true;
+    in property <bool> quiet-hours;
+    in property <string> quiet-from: "23:00";
+    in property <string> quiet-to: "08:00";
+    callback pick-ai-after(int);
+    callback pick-low(int);
+    callback pick-full(int);
+    callback set-quiet-full-screen(bool);
+    callback set-quiet-hours(bool);
+    callback type-quiet-from(string) -> bool;
+    callback type-quiet-to(string) -> bool;
     // Off, and back to the size before.
     callback turn(bool);
     callback pick-size(int);

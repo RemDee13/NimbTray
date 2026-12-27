@@ -2,16 +2,17 @@
 
 use std::rc::Rc;
 
+use nimb_core::settings::Settings as Stored;
 use nimb_shell::{AtLogin, Event};
-use nimb_ui::{Options, Settings, Theme};
+use nimb_ui::{Options, Settings};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
 use crate::{
-    choices::{self, edit, theme_kind},
+    choices::{self, edit},
     computer_options,
     controller::Controller,
     modules::report,
-    tray, work_options,
+    program_options, tray, work_options,
 };
 
 /// Matches the size in settings.slint.
@@ -21,11 +22,11 @@ const DONATE: &str = "https://buymeacoffee.com/remdee13";
 pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     let window = nimb_shell::create_standard_window(SIZE, Settings::new)?;
     window.set_title_bar(nimb_shell::TITLE_BAR as f32);
-    window.global::<Theme>().set_reduce_motion(nimb_shell::reduce_motion());
     choices::connect(controller, &window);
     choices::connect_panel(controller, &window);
     work_options::connect(controller, &window);
     computer_options::connect(controller, &window);
+    program_options::connect(controller, &window);
 
     let options = window.global::<Options>();
     nimb_ui::connect_search(&options);
@@ -110,14 +111,16 @@ pub fn show_state(controller: &Controller, window: &Settings) {
     choices::show_state(controller, window);
     work_options::show_state(controller, window);
     computer_options::show_state(controller, window);
+    program_options::show_state(window);
 }
 
 /// Shows the current choices.
-pub fn show(window: &Settings, settings: &nimb_core::settings::Settings) {
-    window.global::<Theme>().set_kind(theme_kind(settings.theme));
+pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
+    controller.paint(&window.global());
     show_login(window);
     choices::show(window, settings);
     choices::show_panel(window, settings);
     work_options::show(window, settings);
     computer_options::show(window, settings);
+    program_options::show(window, settings);
 }

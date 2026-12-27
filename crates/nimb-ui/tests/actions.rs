@@ -127,7 +127,7 @@ fn follow(panel: &Panel) -> Log {
 fn presses_do_what_the_page_shows() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let panel = Panel::new().unwrap();
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     let title = |text: &str| SharedString::from(text);
     let clips = panel.global::<Clips>();
     clips.set_enabled(true);
@@ -291,7 +291,7 @@ fn presses_do_what_the_page_shows() {
 fn readings_lead_to_their_page() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let panel = Panel::new().unwrap();
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     let readouts = panel.global::<Readouts>();
     readouts.set_battery("82%".into());
     readouts.set_processor("14%".into());

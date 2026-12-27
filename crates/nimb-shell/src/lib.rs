@@ -16,9 +16,10 @@ use std::{path::PathBuf, rc::Rc};
 use nimb_core::{layout::Rect, shortcut::Shortcut};
 
 pub use imp::{
-    FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
-    set_opacity, watch_quiet,
+    FADES_WINDOWS, QuietWatch, is_covered, is_quiet, play_sound, prepare_banner, set_drops,
+    set_in_front, set_opacity, set_over_full_screen, watch_quiet,
 };
+pub use imp::{FOLLOWS_APPEARANCE, SEES_FULL_SCREEN, is_dark, set_above_panels, set_zoom};
 pub use imp::{
     SEES_PRESSES, TAKES_KEYS, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
     create_standard_window, file_icon, install, keys_allowed, on_display_change, on_event,
@@ -51,6 +52,8 @@ pub enum Event {
     Hover(bool),
     /// The window started or stopped receiving keys.
     Keyboard(bool),
+    /// The system has changed between light and dark, see [`is_dark`].
+    Appearance,
     /// The user pressed somewhere else. Comes only while [`watch_presses`] is on.
     PressedOutside,
     /// Something is being dragged over the window, or no longer is.

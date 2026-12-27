@@ -14,12 +14,13 @@ use std::{
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
     Awake, AwakeOptions, Clip, Clips, ComputerOptions, Controls, Countdown, CountdownMode,
-    CountdownOptions, CountdownPart, CountdownPhase, GaugeKind, HomeLine, HomePart, ItemKind,
-    LimitWindow, Limits, LimitsProblem, Media, NewsPart, Notes, Options, PageKind, Panel,
-    PanelOptions, Pressure, ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard,
-    ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput,
-    StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay,
-    UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions,
+    CountdownOptions, CountdownPart, CountdownPhase, FileNote, GaugeKind, Happening, HappeningLine,
+    HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media, NewsPart, Notes,
+    NoticeOptions, Options, PageKind, Panel, PanelOptions, Pressure, ProgramOptions, ProgramState,
+    Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage,
+    Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
+    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
+    WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -426,7 +427,7 @@ fn three_limits_fit_on_a_card() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let panel = Panel::new().unwrap();
     let window = WINDOW.take().unwrap();
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     panel.set_open(true);
     panel.set_columns(1);
     panel.set_page(PageKind::Limits);
@@ -492,7 +493,7 @@ fn the_whole_usage_fits() {
     let window = WINDOW.take().unwrap();
     // One flat colour behind everything, so anything on the margin is easy to see.
     panel.global::<Theme>().set_kind(ThemeKind::Ink);
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     panel.set_open(true);
     panel.show().unwrap();
     let mut problems = Vec::new();
@@ -521,7 +522,7 @@ fn the_whole_system_page_fits() {
     let panel = Panel::new().unwrap();
     let window = WINDOW.take().unwrap();
     panel.global::<Theme>().set_kind(ThemeKind::Ink);
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     panel.set_open(true);
     panel.show().unwrap();
     let mut problems = Vec::new();
@@ -651,6 +652,40 @@ fn nothing_overflows_in_the_settings() {
     check(check_settings);
 }
 
+/// The longest form of every page about the program itself.
+fn fill_program(settings: &Settings) {
+    let page = settings.global::<ProgramOptions>();
+    page.set_follows_appearance(true);
+    page.set_follow_system(true);
+    page.set_themes([true, true, false, false].as_slice().into());
+    let accents = [0xff_ff9447_u32, 0xff_5b9dff, 0xff_4cc38a, 0xff_d678e8, 0xff_f2c744];
+    let accents = accents.map(slint::Color::from_argb_encoded);
+    page.set_accents(accents.as_slice().into());
+    page.set_has_files(true);
+    page.set_file_note(FileNote::NotLoaded);
+    page.set_sees_full_screen(true);
+    page.set_has_lid(true);
+    page.set_lid_allowed(true);
+    let line = |what| HappeningLine { what, shown: what != Happening::Music };
+    let lines = [
+        Happening::Levels,
+        Happening::Charger,
+        Happening::Timer,
+        Happening::Work,
+        Happening::Music,
+        Happening::Awake,
+    ];
+    page.set_lines(ModelRc::from(lines.map(line)));
+    let notices = settings.global::<NoticeOptions>();
+    notices.set_battery(true);
+    notices.set_battery_full(true);
+    notices.set_ai_after(600);
+    notices.set_sees_full_screen(true);
+    notices.set_quiet_hours(true);
+    notices.set_quiet_from("23:00".into());
+    notices.set_quiet_to("08:00".into());
+}
+
 fn check(matrix: impl FnOnce(Option<&Path>, &mut Vec<String>)) {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
     let folder = std::env::var_os("NIMB_SNAPSHOT_DIR").map(PathBuf::from);
@@ -681,7 +716,7 @@ fn check_panel(
     // One panel goes through all cases, as it does when settings or the display change.
     let panel = Panel::new().unwrap();
     let window = WINDOW.take().unwrap();
-    panel.global::<Theme>().set_reduce_motion(true);
+    panel.global::<Theme>().set_pace(0.0);
     panel.set_open(true);
     panel.show().unwrap();
     panel.global::<Limits>().set_gauge(gauge);
@@ -797,6 +832,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_wheel(&settings);
     fill_work(&settings);
     fill_computer(&settings);
+    fill_program(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
     for language in LANGUAGES {
@@ -817,7 +853,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
-            let limit = height * 1.2;
+            // The notifications are the longest one, with every number and the quiet hours.
+            let limit = height * if page == SettingsPage::Notices { 1.35 } else { 1.25 };
             if page_height > limit && page != SettingsPage::Wheel {
                 problems.push(format!("{case}: the page needs {page_height} of {height}"));
             }

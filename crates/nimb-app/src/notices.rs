@@ -10,23 +10,28 @@ mod queue;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
-use nimb_controls::battery::{self as power, PowerMonitor};
+use nimb_controls::{
+    alarm::Alarm,
+    battery::{self as power, PowerMonitor},
+};
 use nimb_core::{
     layout::Rect,
+    look::{Look, Motion as Speed},
     notice::{Animation, Frame, Motion, NECK, Notices as Choices, Size, Spot, Stage},
     settings::Settings,
     theme::Theme as ThemeChoice,
 };
+use nimb_limits::usage::local_offset;
 use nimb_shell::{BackdropKind, Drops, QuietWatch};
 use nimb_ui::{Banner, NoticeButton, NoticeContent, NoticeEvents, Panel, ServiceKind, Theme};
 use slint::{ComponentHandle, Image, ModelRc, PlatformError, Timer, TimerMode};
 
 pub use nimb_ui::NoticeSource as Source;
 
-use crate::{choices::theme_kind, modules::report};
+use crate::{awake::minute_of_day, controller::paint, modules::report};
 use queue::{Added, Queue};
 
 /// The banner goes soon after the pointer has left it.
@@ -43,9 +48,6 @@ const QUIET_PAUSE: Duration = Duration::from_millis(600);
 const PULLED_AWAY: f64 = 24.0;
 /// How far a hand would have to move for the whole way back.
 const PULL_LENGTH: f64 = 140.0;
-/// How much of the theme colour is in the glass. Enough to read the words over a white page.
-const CLEAR_DARK: f32 = 0.42;
-const CLEAR_LIGHT: f32 = 0.4;
 /// A banner has room for this many buttons.
 const BUTTONS: usize = 2;
 
@@ -203,6 +205,7 @@ pub struct Notices {
     shift: f64,
     choices: RefCell<Choices>,
     theme: Cell<ThemeChoice>,
+    look: Cell<Look>,
     queue: RefCell<Queue>,
     banner: RefCell<Option<Banner>>,
     state: Cell<State>,
@@ -218,6 +221,8 @@ pub struct Notices {
     scroll_end: Timer,
     release: Timer,
     quiet: RefCell<Option<QuietWatch>>,
+    /// Rings at the end of the quiet hours while something waits for it.
+    morning: RefCell<Option<Alarm>>,
     battery: Cell<battery::Watch>,
     power: RefCell<Option<PowerMonitor>>,
 }
@@ -230,6 +235,7 @@ impl Notices {
             shift,
             choices: RefCell::default(),
             theme: Cell::default(),
+            look: Cell::default(),
             queue: RefCell::default(),
             banner: RefCell::default(),
             state: Cell::new(State::Away),
@@ -244,36 +250,51 @@ impl Notices {
             scroll_end: Timer::default(),
             release: Timer::default(),
             quiet: RefCell::default(),
+            morning: RefCell::default(),
             battery: Cell::default(),
             power: RefCell::default(),
         });
         let check = this.later(|this| this.check_battery());
         panel.global::<NoticeEvents>().on_power_changed(check);
+        panel.global::<NoticeEvents>().on_quiet_over(this.later(|this| this.come_back()));
         this
     }
 
     /// Without `events`, only what is shown by hand appears.
-    pub fn apply(self: &Rc<Self>, settings: &Settings, events: bool) {
-        self.choices.replace(settings.notices.clone());
-        self.theme.set(settings.theme);
+    pub fn apply(self: &Rc<Self>, settings: &Settings, theme: ThemeChoice, events: bool) {
+        let before = self.choices.replace(settings.notices.clone());
+        self.theme.set(theme);
+        self.look.set(settings.look);
         let wanted = |source: Source| source.wanted_by(&settings.notices);
         if !wanted(Source::App) {
             self.queue.borrow_mut().clear();
             self.quiet.take();
+            self.morning.take();
             if self.state.get() != State::Away {
                 self.leave();
             }
         } else if self.queue.borrow_mut().keep_only(wanted) {
             self.finish();
+        } else {
+            // It may have waited for the end of something that does not count any more.
+            self.come_back();
         }
         let battery = events && (wanted(Source::BatteryLow) || wanted(Source::BatteryFull));
-        if battery != self.power.borrow().is_some() {
+        let levels = |choices: &Choices| (choices.low_battery, choices.full_battery);
+        // With another level it starts anew, or it would tell about a moment that is long over.
+        let same = levels(&before) == levels(&settings.notices);
+        if battery != self.power.borrow().is_some() || !same {
             self.power.replace(if battery { self.follow_battery() } else { None });
         }
     }
 
     pub fn wants(&self, source: Source) -> bool {
         source.wanted_by(&self.choices.borrow())
+    }
+
+    /// The user still looks at the tool after an answer that took less.
+    pub fn worth_telling(&self) -> Duration {
+        Duration::from_secs(u64::from(self.choices.borrow().ai_after) * 60)
     }
 
     pub fn show(self: &Rc<Self>, notice: Notice) {
@@ -344,6 +365,7 @@ impl Notices {
     fn animation(&self) -> Animation {
         match self.choices.borrow().animation {
             Animation::None => Animation::None,
+            _ if self.look.get().motion == Speed::None => Animation::None,
             // Nothing moves then, and appearing slowly is easier on the eyes than a flash.
             _ if nimb_shell::reduce_motion() => Animation::Fade,
             chosen => chosen,
@@ -353,23 +375,53 @@ impl Notices {
     /// Shows the next one that waits, if it is a good moment.
     fn go_on(self: &Rc<Self>) {
         self.quiet.take();
+        self.morning.take();
         if !self.queue.borrow().is_waiting() {
             return;
         }
-        if self.queue.borrow_mut().go_on(nimb_shell::is_quiet()) {
+        let quiet = self.is_quiet();
+        if self.queue.borrow_mut().go_on(quiet) {
             self.appear();
         } else {
-            let again = self.later(|this| {
-                if this.state.get() == State::Away {
-                    this.go_on();
-                }
-            });
-            let again = Rc::new(again);
+            self.wait_for_morning();
+            let again = Rc::new(self.later(|this| this.come_back()));
             self.quiet.replace(Some(nimb_shell::watch_quiet(move || {
                 let again = again.clone();
                 Timer::single_shot(QUIET_PAUSE, move || again());
             })));
         }
+    }
+
+    /// It may be a good moment now.
+    fn come_back(self: &Rc<Self>) {
+        if self.state.get() == State::Away {
+            self.go_on();
+        }
+    }
+
+    /// Only what was asked for by hand may come now.
+    fn is_quiet(&self) -> bool {
+        let full_screen = self.choices.borrow().quiet_full_screen;
+        self.quiet_for().is_some() || nimb_shell::is_quiet(full_screen)
+    }
+
+    /// What is left of the quiet hours in minutes.
+    fn quiet_for(&self) -> Option<u16> {
+        let now = minute_of_day(SystemTime::now(), local_offset);
+        self.choices.borrow().quiet_for(now.try_into().ok()?)
+    }
+
+    fn wait_for_morning(&self) {
+        let Some(minutes) = self.quiet_for() else { return };
+        let panel = self.panel.clone();
+        let end = SystemTime::now() + Duration::from_secs(u64::from(minutes) * 60);
+        let alarm = Alarm::new(end, move || {
+            // Fails only when the event loop has ended.
+            let _ = panel.upgrade_in_event_loop(|panel| {
+                panel.global::<NoticeEvents>().invoke_quiet_over();
+            });
+        });
+        self.morning.replace(report("wait for the end of the quiet hours", alarm));
     }
 
     fn appear(self: &Rc<Self>) {
@@ -496,22 +548,18 @@ impl Notices {
         let spot = stage.spot(place, size, banner.get_needed_width().into());
         banner.set_full_width(spot.rect.width as f32);
         banner.set_full_height(spot.rect.height as f32);
-        let (theme, look) = (self.theme.get(), banner.global::<Theme>());
-        look.set_kind(theme_kind(theme));
-        look.set_fill_opacity(self.glass().unwrap_or(1.0));
-        look.set_reduce_motion(nimb_shell::reduce_motion());
+        paint(&banner.global(), self.theme.get(), &self.look.get());
+        banner.global::<Theme>().set_fill_opacity(self.glass().unwrap_or(1.0));
         self.place.set(Some((stage, spot)));
         true
     }
 
     /// How opaque the banner is over the glass of the system, if it has any.
     fn glass(&self) -> Option<f32> {
-        let theme = self.theme.get();
-        let panel = theme.glass_fill()?;
+        let (theme, transparency) = (self.theme.get(), self.look.get().transparency);
         match nimb_shell::backdrop_kind() {
-            // Clearer than the panel. There are only a few words, and they are large.
-            BackdropKind::Glass => Some(if theme.is_dark() { CLEAR_DARK } else { CLEAR_LIGHT }),
-            BackdropKind::Blur => Some(panel),
+            BackdropKind::Glass => theme.banner_fill(transparency),
+            BackdropKind::Blur => theme.glass_fill(transparency),
             BackdropKind::None => None,
         }
     }
@@ -555,7 +603,8 @@ impl Notices {
         let start = banner.get_clock();
         let goal = start.floor() + 1.0;
         self.run.set(Some(Run { motion, start, goal }));
-        banner.set_length(motion.duration().as_millis().try_into().unwrap_or(0));
+        let pace = if self.look.get().motion == Speed::Fast { 2 } else { 1 };
+        banner.set_length((motion.duration() / pace).as_millis().try_into().unwrap_or(0));
         banner.set_goal(goal);
     }
 
@@ -615,7 +664,7 @@ impl Notices {
         }
         let crowded = {
             let queue = self.queue.borrow();
-            queue.is_waiting() && queue.has_next(nimb_shell::is_quiet())
+            queue.is_waiting() && queue.has_next(self.is_quiet())
         };
         let Some(stay) = queue::stay(self.choices.borrow().stay, crowded) else {
             self.stay.stop();
@@ -627,7 +676,8 @@ impl Notices {
 
     /// This one is over. The next one takes its place without the banner going away.
     fn finish(self: &Rc<Self>) {
-        let next = self.queue.borrow_mut().go_on(nimb_shell::is_quiet());
+        let quiet = self.is_quiet();
+        let next = self.queue.borrow_mut().go_on(quiet);
         match self.state.get() {
             State::Away => {}
             _ if next => self.change(),
@@ -639,7 +689,7 @@ impl Notices {
         // It belongs to the words that go now.
         self.stay.stop();
         if let Some(frame) = self.frame.get() {
-            let animation = match self.choices.borrow().animation {
+            let animation = match self.animation() {
                 Animation::None => Animation::None,
                 _ => Animation::Fade,
             };
@@ -751,7 +801,7 @@ impl Notices {
     fn follow_battery(self: &Rc<Self>) -> Option<PowerMonitor> {
         let status = power::status().ok().filter(|status| status.battery.is_some())?;
         let mut watch = battery::Watch::default();
-        watch.step(&status);
+        self.step(&mut watch, &status);
         self.battery.set(watch);
         let panel = self.panel.clone();
         let monitor = PowerMonitor::new(move |_| {
@@ -763,10 +813,15 @@ impl Notices {
         report("follow the battery", monitor)
     }
 
+    fn step(&self, watch: &mut battery::Watch, status: &power::Status) -> Option<battery::Event> {
+        let choices = self.choices.borrow();
+        watch.step(status, choices.low_battery, choices.full_battery)
+    }
+
     fn check_battery(self: &Rc<Self>) {
         let Ok(status) = power::status() else { return };
         let mut watch = self.battery.get();
-        let event = watch.step(&status);
+        let event = self.step(&mut watch, &status);
         self.battery.set(watch);
         match event {
             Some(battery::Event::Low { charge, left }) => self.show(Notice {
@@ -774,9 +829,9 @@ impl Notices {
                 minutes: left.and_then(|left| u32::try_from(left.as_secs() / 60).ok()),
                 ..Notice::new(Source::BatteryLow)
             }),
-            Some(battery::Event::Full) => {
+            Some(battery::Event::Full { charge }) => {
                 self.withdraw(Source::BatteryLow);
-                self.show(Notice { share: Some(1.0), ..Notice::new(Source::BatteryFull) });
+                self.show(Notice { share: Some(charge), ..Notice::new(Source::BatteryFull) });
             }
             Some(battery::Event::Connected) => self.withdraw(Source::BatteryLow),
             None => {}
@@ -852,7 +907,7 @@ mod tests {
         let mut settings = Settings::default();
         settings.notices.sound = false;
         change(&mut settings.notices);
-        notices.apply(&settings, false);
+        notices.apply(&settings, settings.theme, false);
         (notices, panel)
     }
 
@@ -1120,7 +1175,7 @@ mod tests {
         wait(MOVES);
         let mut settings = Settings::default();
         settings.notices.size = Size::Off;
-        notices.apply(&settings, false);
+        notices.apply(&settings, settings.theme, false);
         notices.preview();
         assert_eq!(state(&notices), State::Leaving, "it may finish its way");
         wait(MOVES);

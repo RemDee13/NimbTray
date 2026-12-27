@@ -1,8 +1,9 @@
 //! What the resting island shows beside the camera or in the capsule.
 //!
 //! While something is going on, its sign is on the left and one short value on the right: what is
-//! left of the timer, how long an AI tool has been working or how many tokens it has written, or
-//! that music plays.
+//! left of the timer, how long an AI tool has been working or how many tokens it has written, that
+//! music plays, or how full the battery is when the charger comes. The user decides what is more
+//! important than what.
 //! Otherwise each side shows what the user has chosen. Only what is shown costs something: a
 //! running clock one look a second, the time one alarm a minute, the battery and the AI tools
 //! nothing but their events, the load and the network one sample every two seconds or as often as
@@ -16,12 +17,12 @@ use std::{
 
 use nimb_controls::{
     alarm::Alarm,
-    battery::{self, ChargeState, PowerMonitor},
+    battery::{self, ChargeState, PowerMonitor, PowerSource},
 };
 use nimb_core::{
     layout::ShellStyle,
     notice::Size,
-    settings::{Island as Choices, Settings, Side, Spot, Work},
+    settings::{Happening, Island as Choices, Order, Settings, Side, Spot, Work},
 };
 use nimb_limits::{Activity, Finished, Service, Status, Task, usage::local_offset};
 use nimb_system::{Sampler, Snapshot};
@@ -31,7 +32,7 @@ use nimb_ui::{
 use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 
 use crate::{
-    awake::minute_of_day,
+    awake::{has_battery, minute_of_day},
     countdown::{Countdown, State},
     limits::{self, Limits},
     modules::report,
@@ -52,6 +53,8 @@ const LATE: Duration = Duration::from_millis(50);
 const PAUSE: Duration = Duration::from_secs(4);
 /// Long enough to press a key again, short enough not to be in the way.
 const LEVEL: Duration = Duration::from_millis(1600);
+/// Somebody has just plugged it in and wants to know whether it charges.
+const CHARGER: Duration = Duration::from_secs(4);
 /// Share of the charge.
 const LOW_BATTERY: f32 = 0.2;
 /// More signs would push the value away from the camera.
@@ -67,8 +70,12 @@ const EMPTY: Choices = Choices {
     music: false,
     levels: false,
     hide_system_levels: false,
+    charger: false,
+    order: Order::USUAL,
     left: Side::Nothing,
     right: Side::Nothing,
+    hide_idle: false,
+    hide_full_screen: false,
     spot: Spot::Centre,
 };
 
@@ -80,6 +87,10 @@ pub struct Island {
     /// The style has room for values.
     visible: Cell<bool>,
     choices: Cell<Choices>,
+    /// Keeping awake is shown like everything else, not only as a small sign.
+    shows_awake: Cell<bool>,
+    /// While the computer is kept awake, with the end if there is one.
+    awake: Cell<Option<Option<SystemTime>>>,
     services: RefCell<Vec<Service>>,
     /// Those of them that the island and the notifications tell about.
     shown: RefCell<Vec<Service>>,
@@ -91,6 +102,10 @@ pub struct Island {
     level_shown: RefCell<Option<Box<dyn Fn()>>>,
     signs: Rc<VecModel<Slot>>,
     events: Rc<VecModel<IslandEvent>>,
+    /// The kinds of what goes on.
+    running: RefCell<Vec<Happening>>,
+    /// The pointer is over the island.
+    near: Cell<bool>,
     /// The details are in sight.
     detailed: Cell<bool>,
     /// The panel is open and has the levels itself.
@@ -101,6 +116,11 @@ pub struct Island {
     clock: RefCell<Option<Alarm>>,
     power: RefCell<Option<PowerMonitor>>,
     charge: Cell<Option<battery::Battery>>,
+    /// Whether the power came from the wall at the last look.
+    mains: Cell<Option<bool>>,
+    /// The charger has just come.
+    plugged: Cell<bool>,
+    charger: Timer,
     sampler: RefCell<Option<Sampler>>,
     snapshot: RefCell<Snapshot>,
     sample: Timer,
@@ -125,6 +145,8 @@ impl Island {
             countdown: countdown.clone(),
             visible: Cell::new(false),
             choices: Cell::new(EMPTY),
+            shows_awake: Cell::new(false),
+            awake: Cell::new(None),
             services: RefCell::default(),
             shown: RefCell::default(),
             activity: RefCell::default(),
@@ -134,6 +156,8 @@ impl Island {
             level_shown: RefCell::default(),
             signs: Rc::default(),
             events: Rc::default(),
+            running: RefCell::default(),
+            near: Cell::new(false),
             detailed: Cell::new(false),
             open: Cell::new(false),
             level: Timer::default(),
@@ -141,6 +165,9 @@ impl Island {
             clock: RefCell::default(),
             power: RefCell::default(),
             charge: Cell::new(None),
+            mains: Cell::new(None),
+            plugged: Cell::new(false),
+            charger: Timer::default(),
             sampler: RefCell::default(),
             snapshot: RefCell::default(),
             sample: Timer::default(),
@@ -178,6 +205,12 @@ impl Island {
         self.visible.set(settings.style == ShellStyle::Island);
         let choices = if self.visible.get() { settings.island } else { EMPTY };
         self.choices.set(choices);
+        // As the last one it only has a sign, and that is always there.
+        self.shows_awake.set(
+            self.visible.get()
+                && settings.awake.on_island
+                && !choices.order.is_last(Happening::Awake),
+        );
         self.every.set(settings.system.refresh);
         // Notifications about the work of the tools come in every style.
         let notices = &settings.notices;
@@ -199,8 +232,10 @@ impl Island {
             self.activity.replace(activity);
             self.services.replace(services);
         }
-        let battery = [choices.left, choices.right].contains(&Side::Battery);
+        let battery = [choices.left, choices.right].contains(&Side::Battery)
+            || (choices.charger && has_battery());
         if battery != self.power.borrow().is_some() {
+            self.mains.set(None);
             let outdated = self.outdated();
             let monitor = battery.then(|| PowerMonitor::new(move |_| outdated()));
             self.power.replace(monitor.and_then(|monitor| report("follow the battery", monitor)));
@@ -243,11 +278,35 @@ impl Island {
         self.refresh();
     }
 
-    pub fn set_open(&self, open: bool) {
-        self.open.set(open);
+    pub fn set_open(self: &Rc<Self>, open: bool) {
+        let before = self.open.replace(open);
         if open {
             self.hide_level();
         }
+        if before != open && self.choices.get().hide_idle {
+            self.refresh();
+        }
+    }
+
+    /// The pointer has come to the island or left it.
+    pub fn set_near(self: &Rc<Self>, near: bool) {
+        if self.near.replace(near) != near && self.choices.get().hide_idle {
+            self.refresh();
+        }
+    }
+
+    /// `None` while the computer may sleep, and otherwise the end if there is one.
+    pub fn set_awake(self: &Rc<Self>, awake: Option<Option<SystemTime>>) {
+        if self.awake.replace(awake) != awake && self.shows_awake.get() {
+            self.refresh();
+        }
+    }
+
+    /// Whether a level would be seen, and nothing more important is there.
+    pub fn has_room_for_level(&self) -> bool {
+        let choices = self.choices.get();
+        let first = |other: &Happening| choices.order.puts_first(*other, Happening::Levels);
+        choices.levels && !self.running.borrow().iter().any(first)
     }
 
     /// Shows a level that has just been changed, until nobody has touched it for a moment.
@@ -259,7 +318,7 @@ impl Island {
             LevelKind::Brightness => page.set_brightness(share),
             LevelKind::None => return,
         }
-        if self.choices.get().levels && !self.open.get() {
+        if self.has_room_for_level() && !self.open.get() {
             page.set_level(kind);
             self.later(&self.level, Some(LEVEL), |this| this.hide_level());
             if let Some(listener) = &*self.level_shown.borrow() {
@@ -302,19 +361,19 @@ impl Island {
         {
             finished(&answers);
         }
+        self.look_at_power();
         self.show_events();
         let until_quiet = self.activity.borrow().as_ref().and_then(Activity::until_quiet);
         self.later(&self.quiet, until_quiet.map(|left| left + LATE), Self::refresh);
 
         let choices = self.choices.get();
         let idle = self.signs.row_count() == 0;
-        let shown = if idle { [choices.left, choices.right] } else { [Side::Nothing; 2] };
+        // What nobody can see does not have to be measured either.
+        let seen = !choices.hide_idle || self.near.get() || self.open.get();
+        let shown = if idle && seen { [choices.left, choices.right] } else { [Side::Nothing; 2] };
         let now = SystemTime::now();
         self.follow_clock(shown.contains(&Side::Time), now);
         self.follow_load(shown);
-        if shown.contains(&Side::Battery) {
-            self.charge.set(battery::status().ok().and_then(|status| status.battery));
-        }
         let page = rest.global::<Page>();
         page.set_left(self.value(shown[0], now));
         page.set_right(self.value(shown[1], now));
@@ -327,34 +386,90 @@ impl Island {
         tasks
     }
 
+    fn look_at_power(self: &Rc<Self>) {
+        if self.power.borrow().is_none() {
+            return;
+        }
+        let Ok(status) = battery::status() else { return };
+        self.charge.set(status.battery);
+        let mains = status.source == PowerSource::Mains;
+        let came = self.mains.replace(Some(mains)) == Some(false) && mains;
+        if came && self.choices.get().charger && status.battery.is_some() {
+            self.plugged.set(true);
+            self.later(&self.charger, Some(CHARGER), |this| {
+                this.plugged.set(false);
+                this.refresh();
+            });
+        } else if !mains {
+            self.plugged.set(false);
+        }
+    }
+
     /// What is going on, and again when its clock shows something else.
     fn show_events(self: &Rc<Self>) {
         let now = SystemTime::now();
-        let work = self.choices.get().work;
-        let tasks = if work == Work::Nothing { Vec::new() } else { self.tasks() };
-        let tasks = tasks.iter().take(TASKS);
+        let Choices { work, order, .. } = self.choices.get();
         // Each with the moment when its clock shows something else.
-        let (events, looks): (Vec<_>, Vec<_>) = self
-            .visible
-            .get()
-            .then_some(self.countdown.choices())
-            .filter(|choices| choices.on_island)
-            .and_then(|_| countdown_event(self.countdown.state(), now))
-            .into_iter()
-            .chain(tasks.map(|task| (task_event(task, now), Some(next_look(now, task.started)))))
-            .chain(self.music_event().map(|event| (event, None)))
-            .unzip();
+        let (mut events, mut looks, mut running) = (Vec::new(), Vec::new(), Vec::new());
+        for what in order.iter() {
+            let before = events.len();
+            for (event, look) in self.events_of(what, now) {
+                events.push(event);
+                looks.push(look);
+            }
+            if events.len() > before {
+                running.push(what);
+            }
+        }
+        self.running.replace(running);
+        if !self.has_room_for_level() {
+            self.hide_level();
+        }
         let signs = signs(&events, work);
         // Below the island each event has its clock, in the island only the first one.
-        let seen = if self.detailed.get() {
-            looks.len()
-        } else {
-            signs.first().is_some_and(|slot| slot.seconds >= 0).into()
-        };
+        let ticks = |slot: &Slot| slot.seconds >= 0 || slot.kind == SlotKind::Awake;
+        let seen =
+            if self.detailed.get() { looks.len() } else { signs.first().is_some_and(ticks).into() };
         let next = looks.into_iter().take(seen).flatten().min();
         update(&self.signs, signs);
         update(&self.events, events);
         self.later(&self.second, next, Self::show_events);
+    }
+
+    fn events_of(
+        self: &Rc<Self>,
+        what: Happening,
+        now: SystemTime,
+    ) -> Vec<(IslandEvent, Option<Duration>)> {
+        match what {
+            // They have a look of their own, see `show_level`.
+            Happening::Levels => Vec::new(),
+            Happening::Charger => {
+                let charge = self.charge.get().filter(|_| self.plugged.get());
+                let charge = charge.and_then(|battery| battery.charge);
+                let event = |charge| IslandEvent {
+                    slot: Slot { on: true, ..slot(SlotKind::Charger, charge) },
+                    ..IslandEvent::default()
+                };
+                charge.map(|charge| (event(charge), None)).into_iter().collect()
+            }
+            Happening::Timer => {
+                let shown = self.visible.get() && self.countdown.choices().on_island;
+                let event = shown.then(|| countdown_event(self.countdown.state(), now)).flatten();
+                event.into_iter().collect()
+            }
+            Happening::Work if self.choices.get().work == Work::Nothing => Vec::new(),
+            Happening::Work => {
+                let tasks = self.tasks();
+                let event = |task| (task_event(task, now), Some(next_look(now, task.started)));
+                tasks.iter().take(TASKS).map(event).collect()
+            }
+            Happening::Music => self.music_event().map(|event| (event, None)).into_iter().collect(),
+            Happening::Awake => {
+                let awake = self.awake.get().filter(|_| self.shows_awake.get());
+                awake.map(|end| awake_event(end, now)).into_iter().collect()
+            }
+        }
     }
 
     fn music_event(self: &Rc<Self>) -> Option<IslandEvent> {
@@ -494,6 +609,18 @@ fn countdown_event(state: State, now: SystemTime) -> Option<(IslandEvent, Option
         ..slot(SlotKind::Timer, -1.0)
     };
     Some((IslandEvent { slot, ..IslandEvent::default() }, look))
+}
+
+/// For how many minutes the computer stays awake, or below 0 without an end.
+fn awake_event(end: Option<SystemTime>, now: SystemTime) -> (IslandEvent, Option<Duration>) {
+    let left = end.map(|end| end.duration_since(now).unwrap_or_default());
+    let minutes = left.map_or(-1.0, |left| left.as_secs_f64().div_euclid(60.0) as f32 + 1.0);
+    let look = left.map(|left| {
+        let past = Duration::from_nanos((left.as_nanos() % MINUTE.as_nanos()) as u64);
+        past + LATE
+    });
+    let slot = Slot { on: true, ..slot(SlotKind::Awake, minutes) };
+    (IslandEvent { slot, ..IslandEvent::default() }, look)
 }
 
 fn task_event(task: &Task, now: SystemTime) -> IslandEvent {
@@ -661,6 +788,21 @@ mod tests {
         let events = [paused, event(Service::Claude, MINUTE, None)];
         let kinds: Vec<_> = signs(&events, Work::Time).iter().map(|sign| sign.kind).collect();
         assert_eq!(kinds, [SlotKind::Timer, SlotKind::Task]);
+    }
+
+    #[test]
+    fn the_time_to_stay_awake_is_shown_in_minutes() {
+        let look = |seconds: u64| {
+            let end = now() + Duration::from_millis(seconds * 1000 + 300);
+            let (event, at) = awake_event(Some(end), now());
+            assert_eq!(event.slot.seconds, -1, "seconds would be drawn again and again");
+            (event.slot.amount, at.unwrap())
+        };
+        assert_eq!(look(3600), (61.0, Duration::from_millis(300) + LATE));
+        assert_eq!(look(3599), (60.0, Duration::from_millis(59_300) + LATE));
+        assert_eq!(look(20), (1.0, Duration::from_millis(20_300) + LATE));
+        let (event, at) = awake_event(None, now());
+        assert_eq!((event.slot.kind, event.slot.amount, at), (SlotKind::Awake, -1.0, None));
     }
 
     #[test]

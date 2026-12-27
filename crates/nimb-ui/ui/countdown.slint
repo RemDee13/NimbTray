@@ -244,7 +244,7 @@ component Ruler inherits FocusScope {
     horizontal-stretch: 1;
     focus-on-click: false;
     animate shown {
-        duration: touch.pressed || root.scrolled || Theme.reduce-motion ? 0ms : 200ms;
+        duration: touch.pressed || root.scrolled ? 0ms : 200ms * Theme.pace;
         easing: cubic-bezier(0.22, 1, 0.36, 1);
     }
     init => { root.chosen = root.length; }

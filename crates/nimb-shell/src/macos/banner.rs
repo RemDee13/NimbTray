@@ -57,8 +57,13 @@ pub fn play_sound() {
 
 /// Lets a window appear over applications in full screen as well.
 pub fn prepare_banner(window: &slint::Window) {
+    set_over_full_screen(window, true);
+}
+
+/// Whether a window appears over applications in full screen as well. The system does the rest.
+pub fn set_over_full_screen(window: &slint::Window, over: bool) {
     if let Some(host) = window::find(window) {
-        host.add_behavior(NSWindowCollectionBehavior::FullScreenAuxiliary);
+        host.set_behavior(NSWindowCollectionBehavior::FullScreenAuxiliary, over);
     }
 }
 
@@ -66,6 +71,13 @@ pub fn prepare_banner(window: &slint::Window) {
 pub fn set_in_front(window: &slint::Window, front: bool) {
     if let Some(host) = window::find(window) {
         host.set_in_front(front);
+    }
+}
+
+/// Keeps an ordinary window in front of the panels, for as long as it needs to be seen with them.
+pub fn set_above_panels(window: &slint::Window, above: bool) {
+    if let Some(host) = window::find(window) {
+        host.set_above_panels(above);
     }
 }
 
@@ -81,17 +93,32 @@ pub fn set_opacity(window: &slint::Window, opacity: f64) {
     }
 }
 
-/// Whether a banner would disturb, or nobody could see it: an application is in full screen, the
-/// display is mirrored, asleep or locked. None of this needs a permission. A Focus and a shared
-/// screen are not visible without one.
-pub fn is_quiet() -> bool {
-    let Some(mtm) = MainThreadMarker::new() else { return false };
-    let options = NSApplication::sharedApplication(mtm).currentSystemPresentationOptions();
+fn presentation() -> NSApplicationPresentationOptions {
+    MainThreadMarker::new().map_or(NSApplicationPresentationOptions::empty(), |mtm| {
+        NSApplication::sharedApplication(mtm).currentSystemPresentationOptions()
+    })
+}
+
+/// Whether [`is_covered`] ever says yes.
+pub const SEES_FULL_SCREEN: bool = true;
+
+/// Whether an application takes the whole display without the full screen of the system, as games
+/// do. Otherwise the system hides our windows by itself, see [`set_over_full_screen`].
+pub fn is_covered(_window: &slint::Window) -> bool {
+    let options = presentation();
+    options.contains(NSApplicationPresentationOptions::HideMenuBar)
+        && !options.contains(NSApplicationPresentationOptions::FullScreen)
+}
+
+/// Whether a banner would disturb, or nobody could see it: the display is mirrored, asleep or
+/// locked, or an application is in full screen, if that counts. None of this needs a permission. A
+/// Focus and a shared screen are not visible without one.
+pub fn is_quiet(full_screen: bool) -> bool {
     let display = CGMainDisplayID();
-    options.intersects(
-        NSApplicationPresentationOptions::FullScreen
-            | NSApplicationPresentationOptions::HideMenuBar,
-    ) || CGDisplayIsInMirrorSet(display)
+    let whole = NSApplicationPresentationOptions::FullScreen
+        | NSApplicationPresentationOptions::HideMenuBar;
+    (full_screen && presentation().intersects(whole))
+        || CGDisplayIsInMirrorSet(display)
         || CGDisplayIsAsleep(display)
         || NSWorkspace::sharedWorkspace()
             .frontmostApplication()
@@ -104,7 +131,8 @@ type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
 /// Watches while it lives.
 pub struct QuietWatch(Vec<(Retained<NSNotificationCenter>, Observer)>);
 
-/// Calls back whenever [`is_quiet`] may have changed. Events only, nothing is asked regularly.
+/// Calls back whenever [`is_quiet`] or [`is_covered`] may have changed. Events only, nothing is
+/// asked regularly.
 pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
     let block = RcBlock::new(move |_: NonNull<NSNotification>| callback());
     let workspace = NSWorkspace::sharedWorkspace().notificationCenter();

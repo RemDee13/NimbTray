@@ -105,7 +105,7 @@ export component OutputRow inherits Rectangle {
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: root.on ? Theme.light : scope.hovered ? Theme.trough : transparent;
-    animate background { duration: 120ms; }
+    animate background { duration: 120ms * Theme.pace; }
     accessible-role: list-item;
     accessible-label: root.output.name;
     accessible-checkable: true;
