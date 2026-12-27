@@ -26,6 +26,7 @@ The app shows these lines under "About" and once after an update. The Russian te
 ### Fixed
 
 - Emoji in the radial menu open on every Mac, also where the keys of macOS for them were changed
+- A browser is no longer shown as music while nothing plays and a page only keeps the sound open
 
 ## 0.1.1
 

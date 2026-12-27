@@ -15,6 +15,7 @@ use objc2_core_audio::{
     kAudioProcessPropertyDevices, kAudioProcessPropertyIsRunning,
     kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyPID,
 };
+use objc2_core_foundation::{CFArray, CFBundle, CFDictionary, CFRetained, CFString, CFType, CFURL};
 
 use super::{Listener, SYSTEM, global, objects, read, read_string};
 use crate::{Callback, Result, audio::Source};
@@ -48,7 +49,7 @@ struct State {
 
 struct Process {
     object: AudioObjectID,
-    /// Nothing for services of the system, which also have no listeners.
+    /// Nothing for browsers and services of the system, which also have no listeners.
     source: Option<Source>,
     _listeners: Vec<Listener>,
 }
@@ -180,6 +181,11 @@ fn source(process: AudioObjectID) -> Option<Source> {
         return None;
     }
     let app = application(&executable(pid)?)?;
+    // A browser names every song and video to the system. The rest is a page that keeps the sound
+    // open and is often silent, and nobody can tell that apart without a permission.
+    if opens_web_pages(&app) {
+        return None;
+    }
     let id = read_string(process, global(kAudioProcessPropertyBundleID)).unwrap_or_default();
     Some(Source { app, id })
 }
@@ -204,6 +210,33 @@ fn application(executable: &Path) -> Option<PathBuf> {
     bundles.last().map(Path::to_owned)
 }
 
+/// The application says that it opens addresses of the internet.
+fn opens_web_pages(app: &Path) -> bool {
+    let schemes = || {
+        let info = CFBundle::info_dictionary_for_url(CFURL::from_directory_path(app).as_deref())?;
+        // SAFETY: the keys of this file are strings.
+        let info = unsafe { info.cast_unchecked::<CFString, CFType>() };
+        let kinds = info.get(&CFString::from_static_str("CFBundleURLTypes"))?;
+        let name = CFString::from_static_str("CFBundleURLSchemes");
+        let kinds = list(&kinds)?.into_iter().filter_map(|kind| {
+            // SAFETY: as above.
+            let kind = unsafe { kind.downcast_ref::<CFDictionary>()?.cast_unchecked() };
+            list(&*CFDictionary::<CFString, CFType>::get(kind, &name)?)
+        });
+        Some(kinds.flatten().collect::<Vec<_>>())
+    };
+    let is_web = |scheme: &CFType| {
+        scheme.downcast_ref::<CFString>().is_some_and(|scheme| scheme.to_string() == "https")
+    };
+    schemes().is_some_and(|schemes| schemes.iter().any(|scheme| is_web(scheme)))
+}
+
+fn list(value: &CFType) -> Option<Vec<CFRetained<CFType>>> {
+    // SAFETY: a list of a settings file holds objects.
+    let values = unsafe { value.downcast_ref::<CFArray>()?.cast_unchecked::<CFType>() };
+    Some(values.to_vec())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,5 +256,18 @@ mod tests {
         assert_eq!(app("/usr/bin/afplay"), None);
         let service = "/System/Library/CoreServices/Siri.app/Contents/MacOS/Siri";
         assert_eq!(app(service), None);
+    }
+
+    #[test]
+    fn a_browser_is_known_by_the_addresses_it_opens() {
+        let safari =
+            ["/Applications/Safari.app", "/System/Cryptexes/App/System/Applications/Safari.app"];
+        let safari = safari.map(Path::new).into_iter().find(|app| app.exists());
+        assert!(safari.is_none_or(opens_web_pages));
+        for other in
+            ["/System/Applications/Music.app", "/System/Applications/Messages.app", "/none.app"]
+        {
+            assert!(!opens_web_pages(Path::new(other)), "{other}");
+        }
     }
 }

@@ -123,7 +123,7 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 ## Music and island
 
 - Now: track, cover, playback buttons. Later: queue and lyrics. Lyrics need a network source and a decision.
-- On macOS an application that plays sound without telling the system what it is, such as a messenger or a game, appears with its icon and name once the sound has lasted for 1.5 s. It has no buttons, because it listens to none. A track that plays comes first, then such an application, then a paused track.
+- On macOS an application that plays sound without telling the system what it is, such as a messenger or a game, appears with its icon and name once the sound has lasted for 1.5 s. It has no buttons, because it listens to none. A browser never appears like that: it names its songs and videos, and a page that only keeps the sound open is often silent. A track that plays comes first, then such an application, then a paused track.
 - **What is going on** has the island for itself: a small sign on the left and one short value on the right. The user decides about the order. At first it is this one, after volume and brightness:
   1. The charger, for 4 s after it was plugged in: the charge.
   2. A countdown with the time left.

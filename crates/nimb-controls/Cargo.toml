@@ -18,7 +18,7 @@ block2 = "0.6"
 dispatch2 = { version = "0.3", default-features = false, features = ["std", "block2"] }
 libc = "0.2"
 objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "block2", "dispatch2", "objc2"] }
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber", "CFString", "CFURL"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFBundle", "CFDictionary", "CFNumber", "CFString", "CFURL"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "libc", "CGDirectDisplay", "CGDisplayConfiguration", "CGError"] }
 objc2-io-kit = { version = "0.3", default-features = false, features = ["std", "libc", "ps", "pwr_mgt"] }
 
