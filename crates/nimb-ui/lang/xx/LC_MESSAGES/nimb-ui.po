@@ -996,8 +996,8 @@ msgstr "buttons: {} lore"
 msgid "Until {}, {} left"
 msgstr "Until {}, {} left lorem"
 
-msgid "Stopped: battery below {}%"
-msgstr "Stopped: battery below {}% lorem ipsu"
+msgid "Paused: battery below {}%"
+msgstr "Paused: battery below {}% lorem ipsu"
 
 msgid "Shown in one line"
 msgstr "Shown in one line lorem"
@@ -1477,3 +1477,9 @@ msgstr "Hide in full screen apps lorem ips"
 
 msgid "Two commands without a password"
 msgstr "Two commands without a password lorem ipsum"
+
+msgid "Paused"
+msgstr "Paused lor"
+
+msgid "Keep awake is paused"
+msgstr "Keep awake is paused lorem i"

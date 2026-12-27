@@ -1148,7 +1148,7 @@ impl Controller {
     }
 
     pub fn keep_awake(&self, on: bool) {
-        if on != self.modules.awake.is_on() {
+        if on != self.modules.awake.is_wanted() {
             self.modules.awake.toggle();
         }
     }

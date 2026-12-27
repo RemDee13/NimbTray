@@ -1000,8 +1000,8 @@ msgstr "кнопок: {}"
 msgid "Until {}, {} left"
 msgstr "До {}, осталось {}"
 
-msgid "Stopped: battery below {}%"
-msgstr "Остановлено: заряд ниже {}%"
+msgid "Paused: battery below {}%"
+msgstr "Пауза: заряд ниже {}%"
 
 msgid "Shown in one line"
 msgstr "Показываются одной строкой"
@@ -1481,3 +1481,9 @@ msgstr "Прятать в полноэкранных программах"
 
 msgid "Two commands without a password"
 msgstr "Две команды без пароля"
+
+msgid "Paused"
+msgstr "На паузе"
+
+msgid "Keep awake is paused"
+msgstr "«Не засыпать» на паузе"

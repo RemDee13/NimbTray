@@ -458,7 +458,7 @@ pub fn show_state(controller: &Controller, window: &impl Choices) {
     options.set_history_length(controller.history_length().try_into().unwrap_or(i32::MAX));
     options.set_island_movable(controller.rest().get_movable());
     let awake = &controller.modules().awake;
-    window.awake_options().set_on(awake.is_on());
+    window.awake_options().set_on(awake.is_wanted());
     window.awake_options().set_lid_blocked(awake.is_lid_blocked());
 }
 

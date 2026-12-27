@@ -34,8 +34,9 @@ export global Awake {
     // Shown by the system above the field for the password.
     out property <string> lid-question: @tr("Keeps this computer awake with the lid closed.");
     out property <string> lid-farewell: @tr("Takes back the permission to stay awake with the lid closed.");
-    // The battery level that stopped it, or 0.
+    // The battery level that pauses it, or 0. It goes on by itself when there is power.
     in property <int> low;
+    out property <bool> wanted: root.on || root.low > 0;
     callback pick(int);
     // For as long as the user has chosen in the settings.
     callback start();
@@ -216,7 +217,7 @@ component Note inherits Rectangle {
     height: text.preferred-height;
     text := Text {
         width: parent.width;
-        text: Awake.low > 0 ? @tr("Battery below {}%", Awake.low)
+        text: Awake.low > 0 ? @tr("Paused: battery below {}%", Awake.low)
             : !root.blocked && Awake.choice < 0 && Awake.on ? Awake.why : @tr("Sleeps with the lid closed");
         color: root.blocked ? Theme.accent : Theme.muted;
         font-size: 12px;
@@ -284,7 +285,7 @@ export component AwakeRow inherits VerticalLayout {
             alignment: center;
             Switch {
                 label: @tr("Keep awake");
-                checked: root.on;
+                checked: Awake.wanted;
                 toggled(on) => {
                     if (on) {
                         Awake.start();

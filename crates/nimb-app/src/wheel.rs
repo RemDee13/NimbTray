@@ -109,7 +109,7 @@ impl Wheel {
         let theme = controller.theme();
         controller.dress(&wheel.global());
         wheel.set_fades_itself(!nimb_shell::FADES_WINDOWS);
-        wheel.set_awake(controller.modules().awake.is_on());
+        wheel.set_awake(controller.modules().awake.is_wanted());
         let line = |text: &&String| SharedString::from(text.replace('\n', " "));
         wheel.set_phrases(ModelRc::from(&*phrases.iter().map(line).collect::<Vec<_>>()));
         connect(controller, &wheel);

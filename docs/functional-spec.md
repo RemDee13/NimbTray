@@ -41,10 +41,10 @@ Works on macOS. The Windows code is type-checked only.
 - "Until…" starts with the first full or half hour after the running end, or after an hour. Two controls replace the choices: how long, and until what time (24-hour clock). They show the same end, so changing one changes the other. A press moves it to the next multiple of 5 minutes. Holding the button goes on, and after about 1.5 seconds in steps of 30. The end is at most a day away. Turning the row off brings the choices back.
 - The row shows the time left, refreshed once a minute and only while the panel is open. The resting island has a small cup while it is on. On a display with a camera cutout the island then reaches beyond the camera on both sides, and the cup is on the right.
 - Option: the display may turn off while the computer keeps running. Off by default.
-- Option: stop on a low battery, below 10%, 20%, 30% or a typed number, or never. 20% by default. It counts only without mains power. The row then says why it is off, and it cannot be turned on again until there is power or another level.
+- Option: stop on a low battery, below 10%, 20%, 30% or a typed number, or never. 20% by default. It counts only without mains power. That is a pause: the switch stays on, the row says why, and it goes on by itself with the same end when there is power again or another level is chosen. The switch ends the pause for good. What is started meanwhile waits too.
 - The end is a moment of the wall clock. If the computer slept past it, it is over when the computer wakes up.
 - It goes on until it is turned off or its time is over, also after an update, a crash, "Quit" or a restart of the computer: the next launch continues it with the same end. While the app does not run, nothing holds the computer awake.
-- If the battery is too low at such a launch, it does not go on, and a notification says so.
+- If the battery is too low at such a launch, it waits for power, and a notification says so.
 - The row on Home and the cup on the island can be taken away. The function stays, in the menu, on the radial menu and with its keys.
 - The switch starts what is chosen under "Turn on for": 30 minutes, 1 hour, 2 hours, no end (at first) or a typed number of minutes.
 
@@ -56,7 +56,7 @@ Works on macOS. The Windows code is type-checked only.
 - The row says which of them it is. The first application is named.
 - Off is off: the switch ends it although the reason is still there. The reason counts again when it has ended and come back.
 - A session of the user and a reason add up. It is on until both are over. A session is written down and goes on after a restart, a reason is looked at anew.
-- A low battery stops both. A reason goes on by itself when there is power again.
+- A low battery pauses both. They go on by themselves when there is power again.
 - The end of a reason tells nothing. The user did not start it.
 
 **With the lid closed** (macOS): no request of a program is stronger than the lid, only the system-wide setting `pmset -a disablesleep 1` is.

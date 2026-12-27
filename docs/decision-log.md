@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-27: A low battery pauses "Keep awake"
+
+- **What happened:** the battery fell below 20 % while it was on without an end. It stopped, which was right, and stayed off after that, also with power. Whoever had turned it on found it off.
+- **Decision:** a low battery is a pause. The switch stays on, the row says why nothing holds the computer awake, and it goes on by itself when there is power or another level is chosen, also after a restart. Turning the switch off ends the pause.
+- **Costs nothing:** the system tells about the battery, no timer runs for it.
+
 ## 2026-12-27: The panel comes out while its look is changed
 
 - **Decision:** the transparency of the glass and the size of the panel are sliders. While one is held, the real panel comes out and changes with the hand, and two seconds after the hand has let go it leaves again. A number can still be typed beside each slider.
@@ -104,7 +110,7 @@ Newest first.
 ## 2026-12-27: Keep awake survives a restart of the app
 
 - **What happened:** "until turned off" was on, the app was replaced by a new version, and two hours later the display went dark. The new version had started with it off, and nothing said so.
-- **Decision:** the running session is written to a small file of its own and goes on at the next launch, with the same end. Turning it off, its end, a low battery and switching the function off remove the file.
+- **Decision:** the running session is written to a small file of its own and goes on at the next launch, with the same end. Turning it off, its end and switching the function off remove the file.
 - **Replaces** the rule that it is off after every launch. That rule was meant to save the battery, and the battery has its own limit.
 - **Not in the settings:** it is a state and not a choice, and it changes without the user.
 

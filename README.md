@@ -62,7 +62,7 @@ The pictures show the real interface with sample data. The background is drawn, 
 | **Volume and brightness** | Sliders in the panel, and a choice of the sound output. On macOS the island can take the place of the system's own display |
 | **System** | Battery, processor, memory, disk, network and temperatures, sampled only while the panel is open |
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
-| **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Stops on a low battery |
+| **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Pauses on a low battery until there is power |
 | **Notifications** | A small drop of glass for AI answers, AI limits, the timer, keep awake and the battery, with quiet hours |
 | **Clipboard history** | Text, links, images and files, with search and pins |
 | **File shelf** | Files, links and text at hand. Drag and drop is still being tested |
@@ -191,7 +191,7 @@ It is designed to: a small capsule takes the place of the notch. So far it has b
 
 ### Can it keep a MacBook awake with the lid closed?
 
-Yes. Turn on Keep awake and allow the closed lid once. macOS asks for your password that one time, because the switch belongs to the system. It works on battery too, and a low battery ends it.
+Yes. Turn on Keep awake and allow the closed lid once. macOS asks for your password that one time, because the switch belongs to the system. It works on battery too, and a low battery pauses it until there is power.
 
 ### Does it collect data?
 

@@ -75,8 +75,9 @@ pub struct Awake {
     /// Dropping it lets the computer sleep again.
     hold: RefCell<Option<KeepAwake>>,
     power: RefCell<Option<PowerMonitor>>,
-    /// The battery level that stopped it, or 0.
+    /// The battery level that pauses it, or 0. What was started goes on when there is power again.
     low: Cell<u32>,
+    measure: Cell<Measure>,
     open: Cell<bool>,
     refresh: Timer,
     listeners: RefCell<Vec<Listener>>,
@@ -85,8 +86,11 @@ pub struct Awake {
     on_end: RefCell<Option<EndCallback>>,
 }
 
-/// Gets the battery level that ended it, or 0 when the time was over.
+/// Gets the battery level that paused it, or 0 when the time was over.
 type EndCallback = Box<dyn Fn(u32)>;
+
+/// Gives the level back if the battery is below it, otherwise 0.
+type Measure = fn(u32) -> u32;
 
 /// What keeps the computer awake without a press.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -150,6 +154,7 @@ impl Awake {
             hold: RefCell::default(),
             power: RefCell::default(),
             low: Cell::new(0),
+            measure: Cell::new(low_level),
             open: Cell::new(false),
             refresh: Timer::default(),
             listeners: RefCell::default(),
@@ -243,7 +248,8 @@ impl Awake {
             if self.hold.borrow().is_some() {
                 self.fit(true);
             }
-            self.show();
+            // Another battery level can pause it or let it go on.
+            self.check();
         }
         if !self.started.replace(true) {
             self.go_on();
@@ -328,10 +334,10 @@ impl Awake {
 
     /// Starts a session.
     fn run(self: &Rc<Self>, session: Session) {
-        self.low.set(low_level(self.choices.borrow().stop_below));
+        self.low.set(self.measure.get()(self.choices.borrow().stop_below));
         let alarm = session.end.map(|end| Alarm::new(end, self.outdated())).transpose();
         let alarm = report("keep the computer awake", alarm);
-        let starts = alarm.is_some() && self.low.get() == 0;
+        let starts = alarm.is_some();
         self.session.set(starts.then_some(session));
         self.alarm.replace(alarm.flatten().filter(|_| starts));
         self.fit(true);
@@ -369,6 +375,11 @@ impl Awake {
 
     pub fn is_on(&self) -> bool {
         self.hold.borrow().is_some()
+    }
+
+    /// Also while it waits for power.
+    pub fn is_wanted(&self) -> bool {
+        self.is_on() || self.low.get() > 0
     }
 
     /// Nobody can use the permission to stay awake with the lid closed yet.
@@ -420,7 +431,7 @@ impl Awake {
     }
 
     pub fn toggle(self: &Rc<Self>) {
-        if self.is_on() {
+        if self.is_wanted() {
             self.stop();
         } else {
             self.start();
@@ -444,18 +455,18 @@ impl Awake {
         self.show();
     }
 
-    /// Stops when the time is over or the battery is low, and starts when there is a reason.
+    /// Stops when the time is over, pauses while the battery is low, and starts when there is a
+    /// reason.
     fn check(self: &Rc<Self>) {
         let was_on = self.is_on();
         let over = self.session.get().is_some_and(|session| session.is_over(SystemTime::now()));
-        // A stop by the battery stays visible until the battery is fine again.
-        let watched =
-            self.session.get().is_some() || !self.reasons.borrow().is_empty() || self.low.get() > 0;
-        self.low.set(if watched { low_level(self.choices.borrow().stop_below) } else { 0 });
-        if over || self.low.get() > 0 {
+        if over {
             self.session.set(None);
             self.alarm.take();
         }
+        let wanted = self.session.get().is_some() || !self.reasons.borrow().is_empty();
+        let stop_below = self.choices.borrow().stop_below;
+        self.low.set(if wanted { self.measure.get()(stop_below) } else { 0 });
         self.fit(false);
         self.show();
         let ended = was_on && !self.is_on() && (over || self.low.get() > 0);
@@ -480,11 +491,11 @@ impl Awake {
             let hold = report("keep the computer awake", KeepAwake::new(scope));
             self.hold.replace(hold);
         }
-        if !self.is_on() {
+        if !self.is_wanted() {
             self.session.set(None);
             self.alarm.take();
         }
-        // Also while the battery is too low for a reason, because it may be charged soon.
+        // Also while the battery is too low, because it may be charged soon.
         let watch = wanted && stop_below > 0;
         if watch != self.power.borrow().is_some() {
             let outdated = self.outdated();
@@ -497,6 +508,8 @@ impl Awake {
         let now = SystemTime::now();
         let (session, on) = (self.session.get(), self.is_on());
         self.kept.write(session.map(|session| session.written()));
+        // The page shows what is on. While it waits for power, that is nothing.
+        let session = session.filter(|_| on);
         let (lid_closed, on_island) = {
             let choices = self.choices.borrow();
             (choices.lid_closed, choices.on_island)
@@ -1047,6 +1060,55 @@ mod tests {
         drop(awake);
         let awake = start();
         assert!(!awake.is_on() && !folder.join(FILE).exists(), "it was turned off");
+        drop(awake);
+
+        // The battery runs low: a pause, also over a restart, until there is power.
+        let (low, fine): (Measure, Measure) = (|_| 20, |_| 0);
+        let paused = Rc::new(Cell::new(0));
+        let start = |measure| {
+            let awake = Awake::new(&panel, &rest, Some(folder.clone()), None);
+            awake.measure.set(measure);
+            let paused = paused.clone();
+            awake.on_end(move |low| paused.set(paused.get() + low));
+            awake.apply(&Choices::default());
+            awake
+        };
+        let state = |awake: &Awake| (awake.is_on(), awake.is_wanted(), rest.get_awake());
+        let awake = start(fine);
+        awake.one_more_hour();
+        let hour = written(&awake);
+        awake.measure.set(low);
+        awake.check();
+        awake.check();
+        assert_eq!((state(&awake), paused.get()), ((false, true, false), 20), "told once");
+        assert_eq!((page.get_low(), page.get_choice(), page.get_left()), (20, -1, -1));
+        assert!(awake.power.borrow().is_some(), "it waits for power");
+        drop(awake);
+        let awake = start(low);
+        assert_eq!((state(&awake), paused.get()), ((false, true, false), 40));
+        awake.measure.set(fine);
+        awake.check();
+        assert_eq!((state(&awake), page.get_low()), ((true, true, true), 0), "there is power");
+        assert!(hour.is_some() && written(&awake) == hour, "with the same end");
+
+        awake.measure.set(low);
+        awake.check();
+        awake.toggle();
+        awake.measure.set(fine);
+        awake.check();
+        assert_eq!(state(&awake), (false, false, false), "off is off, also in a pause");
+        assert!(!folder.join(FILE).exists());
+
+        // What is started meanwhile waits too, and its time can be over before there is power.
+        awake.measure.set(low);
+        awake.start();
+        assert_eq!(state(&awake), (false, true, false));
+        awake.run(Session { choice: 1, length: 60, end: Some(SystemTime::now()) });
+        paused.set(0);
+        awake.check();
+        assert_eq!((state(&awake), page.get_low()), ((false, false, false), 0));
+        assert_eq!(paused.get(), 0, "it was off already");
+        drop(awake);
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

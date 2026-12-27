@@ -13,6 +13,7 @@ The app shows these lines under "About" and once after an update. The Russian te
 - Keep awake and the timer go on after an update or a restart, until you turn them off or their time is over
 - Shortcuts for the panel, keep awake, the timer, the clipboard, a new note and the microphone
 - Choose what is on the home page and in which order, how fast the panel opens, on which display and when it closes
+- Keep awake pauses on a low battery and goes on when there is power again
 - Keep awake can turn itself on: while AI works, with a second display or while chosen apps are open
 - Clipboard: apps whose copies are never kept, how many entries stay, and a press that pastes at once
 - Timer: quick buttons with your own minutes, and a pomodoro that waits for you before the next part

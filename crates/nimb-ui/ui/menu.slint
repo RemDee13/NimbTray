@@ -235,9 +235,9 @@ component Home inherits VerticalLayout {
         state: Awake.choice >= 0 && Awake.left >= 0 ? @tr("Until {}, {} left", Awake.until, Services.span(Awake.left))
             : Awake.choice >= 0 ? @tr("Until you turn it off")
             : Awake.on ? Awake.why
-            : Awake.low > 0 ? @tr("Stopped: battery below {}%", Awake.low) : root.off;
+            : Awake.low > 0 ? @tr("Paused: battery below {}%", Awake.low) : root.off;
         opened => { root.opened(SettingsPage.awake); }
-        Switch { label: @tr("Keep awake"); checked: Awake.on; toggled(on) => { AwakeOptions.turn(on); } }
+        Switch { label: @tr("Keep awake"); checked: Awake.wanted; toggled(on) => { AwakeOptions.turn(on); } }
     }
     MenuRow {
         icon: Icons.bell;
