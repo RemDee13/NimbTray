@@ -1,8 +1,8 @@
 name: Downloads
 
 # Counts how often the installers of all releases were downloaded, for the number in the README.
-# The total of GitHub cannot be used: it also counts every look for an update. The number goes into
-# the branch `badges`, which holds nothing else.
+# The total of GitHub cannot be used: it also counts every look for an update. The picture with the
+# number goes into the branch `badges`, which holds nothing else.
 on:
   schedule:
     - cron: "23 4 * * *"
@@ -27,15 +27,26 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      FILE: repos/${{ github.repository }}/contents/downloads.json
+      FILE: repos/${{ github.repository }}/contents/downloads.svg
     steps:
       - name: Count the installers and save the number
         run: |
           count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
             --jq '.[] | select(.draft | not) | .assets[] | select(.name | test("[.](dmg|exe)$")) | .download_count' \
             | awk '{ sum += $1 } END { print sum + 0 }')
-          new=$(jq -cn --arg count "$count" \
-            '{schemaVersion: 1, label: "downloads", message: $count, color: "ff9447", labelColor: "1b1d21"}')
+          right=$((${#count} * 7 + 12)) width=$((69 + ${#count} * 7 + 12))
+          new=$(cat <<SVG
+          <svg xmlns="http://www.w3.org/2000/svg" width="$width" height="20" role="img" aria-label="downloads: $count">
+            <title>downloads: $count</title>
+            <clipPath id="r"><rect width="$width" height="20" rx="3"/></clipPath>
+            <g clip-path="url(#r)"><path fill="#1b1d21" d="M0 0h69v20H0z"/><path fill="#ff9447" d="M69 0h${right}v20H69z"/></g>
+            <g font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+              <text x="34.5" y="14" fill="#fff">downloads</text>
+              <text x="$((69 + right / 2))" y="14" fill="#1b1d21">$count</text>
+            </g>
+          </svg>
+          SVG
+          )
           old=$(gh api "$FILE?ref=badges")
           if [ "$new" = "$(jq -r .content <<< "$old" | base64 --decode)" ]; then
             echo "Still $count"
