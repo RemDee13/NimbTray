@@ -15,6 +15,7 @@ Newest first.
 - **What happened:** "Keep awake" stood last in the order, and that was how the island knew not to take the place of time and battery for it. A new kind of event was added behind it, and the values were gone.
 - **Decision:** the place in the order no longer matters for that. It is only the cup beside the values. The time that is left is shown only where it has an end and stands before something else that goes on.
 - **New kinds of events** go into a stored order behind their usual neighbour, not to the end.
+- **Found on the way:** without a camera the island stayed empty after the start until something else was drawn, because values that come after the first picture did not ask for a new one. Now they do.
 
 ## 2026-12-27: What is new comes in three blocks
 

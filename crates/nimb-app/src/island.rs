@@ -380,8 +380,15 @@ impl Island {
         self.follow_clock(shown.contains(&Side::Time), now);
         self.follow_load(shown);
         let page = rest.global::<Page>();
-        page.set_left(self.value(shown[0], now));
-        page.set_right(self.value(shown[1], now));
+        let values = [self.value(shown[0], now), self.value(shown[1], now)];
+        if values != [page.get_left(), page.get_right()] {
+            let [left, right] = values;
+            page.set_left(left);
+            page.set_right(right);
+            // While there was nothing to show, the last picture did not look at them, so they
+            // alone do not ask for a new one.
+            rest.window().request_redraw();
+        }
     }
 
     /// What the tools that the user wants to see are working on.
