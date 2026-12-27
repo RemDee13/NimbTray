@@ -22,6 +22,8 @@ mod news;
 mod notes;
 mod notices;
 mod options;
+mod picker;
+mod picker_options;
 mod program_options;
 mod readings;
 mod settings_window;

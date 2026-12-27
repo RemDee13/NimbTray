@@ -147,6 +147,7 @@ fn key_action(of: ShortcutOf) -> Option<KeyAction> {
     Some(match of {
         ShortcutOf::Panel => KeyAction::Panel,
         ShortcutOf::Wheel => KeyAction::Wheel,
+        ShortcutOf::Picker => KeyAction::Picker,
         ShortcutOf::Awake => KeyAction::Awake,
         ShortcutOf::Timer => KeyAction::Timer,
         ShortcutOf::Clipboard => KeyAction::Clipboard,

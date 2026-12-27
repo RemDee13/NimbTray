@@ -43,7 +43,7 @@ impl Default for Wheel {
 /// What one drop of the wheel does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Item {
-    /// The window of the system with all emoji.
+    /// The window with all emoji.
     Emoji,
     /// The list of [`Wheel::phrases`].
     Phrases,
@@ -133,9 +133,22 @@ fn known_items<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Item>, 
 
 /// A square window with the pointer in its middle, or as near to that as the display allows.
 /// `bar` is the height of the menu bar.
-pub fn around((x, y): (f64, f64), side: f64, (width, height): (f64, f64), bar: f64) -> Rect {
-    let along = |middle: f64, from: f64, to: f64| (middle - side / 2.0).min(to - side).max(from);
-    Rect { x: along(x, 0.0, width), y: along(y, bar, height), width: side, height: side }
+pub fn around(pointer: (f64, f64), side: f64, display: (f64, f64), bar: f64) -> Rect {
+    centred(pointer, (side, side), display, bar)
+}
+
+/// The same for a window of any shape.
+pub fn centred(
+    (x, y): (f64, f64),
+    (width, height): (f64, f64),
+    display: (f64, f64),
+    bar: f64,
+) -> Rect {
+    let along = |middle: f64, length: f64, from: f64, to: f64| {
+        (middle - length / 2.0).min(to - length).max(from)
+    };
+    let (x, y) = (along(x, width, 0.0, display.0), along(y, height, bar, display.1));
+    Rect { x, y, width, height }
 }
 
 /// One finger, in parts of the trackpad.

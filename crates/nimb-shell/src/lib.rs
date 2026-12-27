@@ -24,8 +24,8 @@ pub use imp::{
     SEES_PRESSES, TAKES_KEYS, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
     create_standard_window, file_icon, install, keys_allowed, on_display_change, on_event,
     on_terminate, open_file, open_permission, place, pointer_inside, preferred_language,
-    reduce_motion, request_keys, run_as_administrator, set_backdrop, start_drag, take_keyboard,
-    target_display, thumbnail, watch_presses,
+    reduce_motion, request_keys, return_keyboard, run_as_administrator, set_backdrop, start_drag,
+    take_keyboard, target_display, thumbnail, watch_presses,
 };
 
 pub use imp::{
@@ -37,6 +37,8 @@ pub use imp::{
     choose_file, choose_program, move_bubble, place_on, pointer, press_keys, pressed_icon,
     save_file, set_bubbles, type_text,
 };
+
+pub use imp::{DRAWS_EMOJI, EmojiFont};
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 

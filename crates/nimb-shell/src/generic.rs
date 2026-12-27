@@ -336,6 +336,25 @@ pub fn press_keys(shortcut: &Shortcut) -> bool {
     }
 }
 
+/// The renderer has no coloured letters, so the window of the system with all emoji is used.
+pub const DRAWS_EMOJI: bool = false;
+
+pub struct EmojiFont;
+
+impl EmojiFont {
+    pub fn open() -> Option<Self> {
+        None
+    }
+
+    pub fn knows(&self, _emoji: &str) -> bool {
+        false
+    }
+
+    pub fn draw(&self, _emoji: &str, _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+        None
+    }
+}
+
 /// Only a trackpad driver knows about four fingers here.
 pub const FEELS_FINGERS: bool = false;
 
@@ -420,6 +439,9 @@ pub fn move_bubble(_window: &slint::Window, _index: usize, _rect: Rect, _radius:
 pub fn take_keyboard(window: &slint::Window) {
     window.with_winit_window(Window::focus_window);
 }
+
+/// The window has to close instead.
+pub fn return_keyboard(_window: &slint::Window) {}
 
 /// Takes the keyboard, because losing it is the only sign of a press outside.
 pub fn watch_presses(window: &slint::Window, watch: bool) {

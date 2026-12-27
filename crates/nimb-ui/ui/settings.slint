@@ -16,6 +16,7 @@ import { FileNote, ProgramOptions, ProgramSwitch } from "program-options.slint";
 import { CarefulRow, Choices, Group, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
+import { PickerOptions, PickerSettings } from "picker-options.slint";
 import { Updates, UpdateState } from "updates.slint";
 
 // A small desktop with the panel below its top edge.
@@ -426,6 +427,7 @@ component ShortcutsPage inherits Sheet {
     Group {
         ShortcutRow { first: true; icon: Icons.panel; title: @tr("Panel"); of: ShortcutOf.panel; }
         if WheelOptions.available: ShortcutRow { icon: Icons.wheel; title: @tr("Radial menu"); of: ShortcutOf.wheel; }
+        if PickerOptions.available: ShortcutRow { icon: Icons.smile; title: @tr("Emoji"); of: ShortcutOf.picker; }
         if !AwakeOptions.unavailable: ShortcutRow { icon: Icons.cup; title: @tr("Keep awake: on and off"); of: ShortcutOf.awake; }
         ShortcutRow { icon: Icons.clock; title: @tr("Timer: start and pause"); of: ShortcutOf.timer; }
         if !Options.clipboard-unavailable: ShortcutRow { icon: Icons.clipboard; title: @tr("Clipboard"); of: ShortcutOf.clipboard; }
@@ -708,6 +710,10 @@ export component Settings inherits Window {
             words: @tr("Quick texts") + " " + @tr("Tap with four fingers") + " " + @tr("Emoji") + " " + @tr("Buttons") + " " + @tr("Keyboard shortcut"),
         },
         {
+            page: SettingsPage.picker, icon: Icons.smile, name: @tr("Emoji"), hidden: !PickerOptions.available,
+            words: @tr("Skin tone") + " " + @tr("Close after a choice") + " " + @tr("Recent") + " " + @tr("Keyboard shortcut"),
+        },
+        {
             page: SettingsPage.clipboard, icon: Icons.clipboard, name: @tr("Clipboard"), off: !Options.clipboard,
             words: @tr("Clipboard history") + " " + @tr("Forget entries after") + " " + @tr("Privacy") + " " + @tr("Clear the history"),
         },
@@ -830,6 +836,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.music: MusicSettings { }
                         if root.page == SettingsPage.system: SystemSettings { }
                         if root.page == SettingsPage.wheel: WheelSettings { }
+                        if root.page == SettingsPage.picker: PickerSettings { }
                         if root.page == SettingsPage.clipboard: ClipboardSettings { }
                         if root.page == SettingsPage.shelf: ShelfSettings { }
                         if root.page == SettingsPage.notes: NotesSettings { }

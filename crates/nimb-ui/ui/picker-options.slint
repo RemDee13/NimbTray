@@ -1,0 +1,60 @@
+// The page about the window for emoji.
+
+import { Theme } from "theme.slint";
+import { PressScope, Switch, TextButton } from "controls.slint";
+import { Group, Row, Sheet, Title } from "rows.slint";
+import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+
+export global PickerOptions {
+    // Other systems show their own window.
+    in property <bool> available;
+    in property <bool> close-after: true;
+    // A hand in every skin tone, and the one that is used now.
+    in property <[image]> tones;
+    in property <int> tone;
+    in property <bool> has-recent;
+    callback set-close-after(bool);
+    callback pick-tone(int);
+    callback forget-recent();
+}
+
+export component PickerSettings inherits Sheet {
+    Title { text: @tr("Emoji"); }
+    Group {
+        if Shortcuts.available: ShortcutRow { first: true; title: @tr("Keyboard shortcut"); of: ShortcutOf.picker; }
+        Row {
+            first: !Shortcuts.available;
+            title: @tr("Close after a choice");
+            Switch {
+                label: @tr("Close after a choice");
+                checked: PickerOptions.close-after;
+                toggled(on) => { PickerOptions.set-close-after(on); }
+            }
+        }
+        Row {
+            title: @tr("Skin tone");
+            HorizontalLayout {
+                spacing: 2px;
+                for tone[index] in PickerOptions.tones: Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 9px;
+                    border-width: PickerOptions.tone == index || scope.has-focus ? 2px : 0px;
+                    border-color: scope.has-focus ? Theme.accent : Theme.light;
+                    background: scope.hovered ? Theme.trough : transparent;
+                    accessible-role: radio-button;
+                    accessible-label: @tr("Skin tone") + " " + (index + 1);
+                    accessible-checkable: true;
+                    accessible-checked: PickerOptions.tone == index;
+                    accessible-action-default => { PickerOptions.pick-tone(index); }
+                    Image { width: 22px; height: 22px; source: tone; }
+                    scope := PressScope { pressed => { PickerOptions.pick-tone(index); } }
+                }
+            }
+        }
+        if PickerOptions.has-recent: Row {
+            title: @tr("Recent");
+            TextButton { small: true; label: @tr("Clear"); clicked => { PickerOptions.forget-recent(); } }
+        }
+    }
+}

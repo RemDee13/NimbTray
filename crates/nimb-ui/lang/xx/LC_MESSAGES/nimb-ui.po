@@ -1483,3 +1483,42 @@ msgstr "Paused lor"
 
 msgid "Keep awake is paused"
 msgstr "Keep awake is paused lorem i"
+
+msgid "Find"
+msgstr "Find lor"
+
+msgid "Recent"
+msgstr "Recent lor"
+
+msgid "Smileys"
+msgstr "Smileys lor"
+
+msgid "People"
+msgstr "People lor"
+
+msgid "Nature"
+msgstr "Nature lor"
+
+msgid "Food"
+msgstr "Food lor"
+
+msgid "Places"
+msgstr "Places lor"
+
+msgid "Activities"
+msgstr "Activities lor"
+
+msgid "Things"
+msgstr "Things lor"
+
+msgid "Signs"
+msgstr "Signs lor"
+
+msgid "Flags"
+msgstr "Flags lor"
+
+msgid "Skin tone"
+msgstr "Skin tone lor"
+
+msgid "Close after a choice"
+msgstr "Close after a choice lorem i"

@@ -76,6 +76,18 @@ pub fn file_icon(path: &Path, side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>
 }
 
 fn draw(image: &CGImage, width: usize, height: usize) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    canvas(width, height, |context| {
+        let area = CGRect::new(CGPoint::ZERO, CGSize::new(width as f64, height as f64));
+        CGContext::draw_image(Some(context), area, Some(image));
+    })
+}
+
+/// A new transparent picture, premultiplied, and what `paint` puts on it.
+pub(super) fn canvas(
+    width: usize,
+    height: usize,
+    paint: impl FnOnce(&CGContext),
+) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     let mut buffer = SharedPixelBuffer::new(width.try_into().ok()?, height.try_into().ok()?);
     // SAFETY: the constant is set by the system before any code runs.
     let space = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB }))?;
@@ -93,8 +105,7 @@ fn draw(image: &CGImage, width: usize, height: usize) -> Option<SharedPixelBuffe
             CGImageAlphaInfo::PremultipliedLast.0,
         )
     }?;
-    let area = CGRect::new(CGPoint::ZERO, CGSize::new(width as f64, height as f64));
-    CGContext::draw_image(Some(&context), area, Some(image));
+    paint(&context);
     drop(context);
     Some(buffer)
 }

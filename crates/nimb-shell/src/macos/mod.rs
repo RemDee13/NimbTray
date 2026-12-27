@@ -6,6 +6,7 @@ mod bubbles;
 mod chooser;
 mod drag;
 mod drops;
+mod emoji;
 mod event_loop;
 mod follow;
 mod hotkey;
@@ -43,6 +44,7 @@ pub use banner::{
     set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen, watch_quiet,
 };
 pub use chooser::{CHOOSES_FILES, choose_file, choose_program, save_file};
+pub use emoji::{DRAWS_EMOJI, EmojiFont};
 pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
@@ -135,6 +137,13 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
 pub fn take_keyboard(window: &slint::Window) {
     if let Some(host) = window::find(window) {
         host.take_keyboard();
+    }
+}
+
+/// Gives the keyboard back to the application in front. The window stays where it is.
+pub fn return_keyboard(window: &slint::Window) {
+    if let Some(host) = window::find(window) {
+        host.return_keyboard();
     }
 }
 

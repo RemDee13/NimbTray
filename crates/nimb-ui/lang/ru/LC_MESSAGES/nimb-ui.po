@@ -1487,3 +1487,42 @@ msgstr "На паузе"
 
 msgid "Keep awake is paused"
 msgstr "«Не засыпать» на паузе"
+
+msgid "Find"
+msgstr "Найти"
+
+msgid "Recent"
+msgstr "Недавние"
+
+msgid "Smileys"
+msgstr "Смайлики"
+
+msgid "People"
+msgstr "Люди"
+
+msgid "Nature"
+msgstr "Природа"
+
+msgid "Food"
+msgstr "Еда"
+
+msgid "Places"
+msgstr "Места"
+
+msgid "Activities"
+msgstr "Занятия"
+
+msgid "Things"
+msgstr "Предметы"
+
+msgid "Signs"
+msgstr "Знаки"
+
+msgid "Flags"
+msgstr "Флаги"
+
+msgid "Skin tone"
+msgstr "Оттенок кожи"
+
+msgid "Close after a choice"
+msgstr "Закрывать после вставки"

@@ -1,0 +1,344 @@
+// The window that puts emoji, moving pictures, photos and stickers into the application in front.
+// It grows out of the middle of the wheel, in the same place.
+
+import { Theme } from "theme.slint";
+import { IconButton, Icons, Line, PressScope, TextButton } from "controls.slint";
+import { PickerIcons } from "picker-icons.slint";
+import { Heading, Sign, Tile, TileList } from "tiles.slint";
+
+export enum PickerTab { emoji }
+
+export enum PickerState { list, nothing }
+
+component Tab inherits Rectangle {
+    in property <string> text;
+    in property <bool> chosen;
+    callback clicked();
+    height: 30px;
+    border-radius: 9px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.chosen ? Theme.light : scope.hovered ? Theme.trough : transparent;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.chosen;
+    accessible-action-default => { root.clicked(); }
+    Text {
+        width: parent.width - 8px;
+        text: root.text;
+        color: root.chosen ? Theme.on-light : Theme.muted;
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
+export component SearchField inherits Rectangle {
+    in-out property <string> text <=> field.text;
+    callback edited();
+    callback accepted();
+    callback key(KeyEvent) -> EventResult;
+    public function start() { field.focus(); }
+    height: 34px;
+    border-radius: 10px;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    Sign { x: 10px; commands: PickerIcons.lens; tone: Theme.muted; width: 15px; height: 15px; }
+    if field.text == "": Text {
+        x: 34px;
+        width: parent.width - 44px;
+        text: @tr("Find");
+        color: Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    field := Line {
+        x: 34px;
+        width: root.width - 70px;
+        height: 100%;
+        accessible-role: text-input;
+        accessible-label: @tr("Find");
+        edited => { root.edited(); }
+        accepted => { root.accepted(); }
+        key-pressed(event) => { root.key(event) }
+    }
+    if field.text != "": IconButton {
+        x: root.width - self.width - 4px;
+        small: true;
+        icon: Icons.cross;
+        tone: Theme.muted;
+        label: @tr("Clear");
+        clicked => {
+            field.text = "";
+            root.edited();
+            field.focus();
+        }
+    }
+}
+
+// A sign, a line and possibly one step in the place of the list.
+component Message inherits VerticalLayout {
+    in property <string> sign;
+    in property <string> text;
+    alignment: center;
+    spacing: 12px;
+    padding-left: 30px;
+    padding-right: 30px;
+    HorizontalLayout {
+        alignment: center;
+        Sign { commands: root.sign; tone: Theme.muted; width: 30px; height: 30px; }
+    }
+    Text {
+        text: root.text;
+        color: Theme.text;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+export component Picker inherits Window {
+    in property <bool> open;
+    // Otherwise the whole window fades, glass included.
+    in property <bool> fades-itself;
+    in property <[PickerTab]> tabs;
+    in-out property <PickerTab> tab;
+    in property <PickerState> state;
+    // Without the permission a press copies.
+    in property <bool> allowed: true;
+    in property <bool> copied;
+    in-out property <string> query <=> search.text;
+
+    in property <[Tile]> tiles;
+    in property <[Heading]> headings;
+    in property <length> content-height;
+    in property <int> hot: -1;
+    out property <length> top: list.top;
+    out property <length> visible-height: list.visible-height;
+    // Known before the window has a size.
+    out property <length> wide: 344px;
+    out property <length> high: 390px;
+    // The group of emoji that the list shows.
+    in property <int> group;
+
+    // The emoji that waits for a skin tone, or -1, and where it is.
+    in-out property <int> toned: -1;
+    in property <length> toned-x;
+    in property <length> toned-y;
+    in property <[image]> tones;
+
+    callback moved(length, length, length, length, length);
+    callback seen-changed(float);
+    callback dismissed();
+    callback allow();
+    callback pick-tab(PickerTab);
+    callback searched();
+    callback scrolled();
+    callback go-to-group(int);
+    callback picked(int);
+    callback held(int);
+    callback pointed(int);
+    callback picked-tone(int);
+    // From the arrows: columns to the right and rows down.
+    callback step(int, int);
+    // Something from another thread is there.
+    callback arrived();
+
+    public function start() { search.start(); }
+    public function scroll-to(to: length) { list.go(to); }
+    public function reveal(from: length, to: length) { list.reveal(from, to); }
+
+    private property <[string]> names: [@tr("Recent"), @tr("Smileys"), @tr("People"), @tr("Nature"), @tr("Food"), @tr("Places"), @tr("Activities"), @tr("Things"), @tr("Signs"), @tr("Flags")];
+    private property <float> grown: root.open ? 1 : 0;
+    private property <float> seen: root.open ? 1 : 0;
+    private property <float> own: root.fades-itself ? root.seen : 1;
+    private property <float> full: clamp((root.grown - 0.5) / 0.5, 0, 1) * root.own;
+    animate grown { duration: 220ms * Theme.pace; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate seen { duration: 130ms * Theme.pace; }
+    changed seen => { root.seen-changed(root.seen); }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: root.wide;
+    height: root.high;
+
+    glass := Rectangle {
+        // The middle of the wheel.
+        private property <length> small: 116px;
+        private property <length> reach: self.width + self.height * 3 + self.border-radius;
+        width: self.small + (root.width - self.small) * root.grown;
+        height: self.small + (root.height - self.small) * root.grown;
+        border-radius: self.small / 2 + (22px - self.small / 2) * root.grown;
+        background: Theme.fill;
+        border-width: 1px;
+        border-color: Theme.rim;
+        opacity: root.own;
+        init => { root.moved(self.x, self.y, self.width, self.height, self.border-radius); }
+        changed reach => { root.moved(self.x, self.y, self.width, self.height, self.border-radius); }
+    }
+
+    VerticalLayout {
+        opacity: root.full;
+        if !root.allowed: VerticalLayout {
+            padding: 10px;
+            padding-bottom: 0px;
+            Rectangle {
+                height: 42px;
+                border-radius: 10px;
+                background: Theme.trough;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 6px;
+                    spacing: 10px;
+                    Text {
+                        text: root.copied ? @tr("Copied") : @tr("Type into other apps");
+                        color: Theme.text;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        min-width: 0;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        TextButton { prominent: true; label: @tr("Allow"); clicked => { root.allow(); } }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            padding: 10px;
+            padding-bottom: 0px;
+            search := SearchField {
+                edited => { root.searched(); }
+                accepted => { root.picked(max(0, root.hot)); }
+                key(event) => {
+                    if (event.text == Key.Escape) {
+                        if (root.toned >= 0) {
+                            root.toned = -1;
+                        } else if (self.text != "") {
+                            self.text = "";
+                            root.searched();
+                        } else {
+                            root.dismissed();
+                        }
+                        return accept;
+                    }
+                    if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                        root.step(0, event.text == Key.DownArrow ? 1 : -1);
+                        return accept;
+                    }
+                    // The other two belong to the text as long as nothing was chosen.
+                    if (root.hot >= 0 && (event.text == Key.RightArrow || event.text == Key.LeftArrow)) {
+                        root.step(event.text == Key.RightArrow ? 1 : -1, 0);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+        }
+        if root.tab == PickerTab.emoji && root.query == "": HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 8px;
+            padding-bottom: 2px;
+            alignment: space-between;
+            for name[index] in root.names: Rectangle {
+                private property <bool> chosen: root.group == index;
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+                border-width: scope.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                background: self.chosen || scope.hovered ? Theme.trough : transparent;
+                accessible-role: button;
+                accessible-label: name;
+                accessible-action-default => { root.go-to-group(index); }
+                Sign {
+                    commands: parent.chosen ? PickerIcons.solid[index] : PickerIcons.lines[index];
+                    tone: parent.chosen ? Theme.text : Theme.muted;
+                    width: 17px;
+                    height: 17px;
+                }
+                scope := PressScope { pressed => { root.go-to-group(index); } }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            list := TileList {
+                x: 10px;
+                y: 4px;
+                width: parent.width - 20px;
+                height: parent.height - 4px;
+                visible: root.state == PickerState.list;
+                tiles: root.tiles;
+                headings: root.headings;
+                names: root.names;
+                content-height: root.content-height;
+                inset: root.tab == PickerTab.emoji ? 7px : 0px;
+                hot: root.hot;
+                scrolled => {
+                    root.toned = -1;
+                    root.scrolled();
+                }
+                picked(index) => {
+                    if (root.toned >= 0) {
+                        root.toned = -1;
+                    } else {
+                        root.picked(index);
+                    }
+                }
+                held(index) => { root.held(index); }
+                pointed(index) => { root.pointed(index); }
+            }
+            if root.state == PickerState.nothing: Message { sign: PickerIcons.lens; text: @tr("Nothing found"); }
+            if root.toned >= 0: Rectangle {
+                x: clamp(root.toned-x + list.x - self.width / 2, 8px, parent.width - self.width - 8px);
+                y: max(2px, root.toned-y - list.top - self.height + 2px);
+                width: root.tones.length * 40px + 10px;
+                height: 50px;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: Theme.hairline;
+                background: Theme.dark ? #2b2f37 : #ffffff;
+                drop-shadow-blur: 18px;
+                drop-shadow-offset-y: 6px;
+                drop-shadow-color: #00000066;
+                for tone[index] in root.tones: Rectangle {
+                    x: 5px + index * 40px;
+                    y: 5px;
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 10px;
+                    background: touch.has-hover ? Theme.hairline : transparent;
+                    accessible-role: button;
+                    accessible-label: @tr("Skin tone") + " " + (index + 1);
+                    accessible-action-default => { root.picked-tone(index); }
+                    Image { width: 26px; height: 26px; source: tone; }
+                    touch := TouchArea { clicked => { root.picked-tone(index); } }
+                }
+            }
+        }
+        if root.tabs.length > 1: Rectangle {
+            height: 47px;
+            Rectangle { y: 0; height: 1px; background: Theme.hairline; }
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 4px;
+                for tab in root.tabs: Tab {
+                    text: @tr("Emoji");
+                    chosen: root.tab == tab;
+                    clicked => { root.pick-tab(tab); }
+                }
+            }
+        }
+    }
+}

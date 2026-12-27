@@ -38,6 +38,7 @@ use crate::{
     news,
     notices::{Notice, Notices, Source},
     options::{Options, Popup},
+    picker::Picker,
     program_options, settings_window, tray,
     updates::Updates,
     wheel::{KEYBOARD_DELAY, Wheel},
@@ -75,6 +76,7 @@ pub struct Controller {
     /// What the modules know is about to be shown in the other windows.
     live: Cell<bool>,
     wheel: Wheel,
+    picker: Picker,
     keys: HotKeys,
     updates: Updates,
     data_dir: Option<PathBuf>,
@@ -143,6 +145,7 @@ impl Controller {
         let panel = Panel::new()?;
         let rest = Rest::new()?;
         let (folder, board) = (options.content_dir.clone(), options.board.clone());
+        let picker = Picker::new(folder.clone().filter(|_| !options.demo), board.clone());
         let update_folder = options.data_dir.clone().filter(|_| !options.demo);
         let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
@@ -159,6 +162,7 @@ impl Controller {
             menu: Menu::default(),
             live: Cell::new(false),
             wheel: Wheel::default(),
+            picker,
             keys: HotKeys::default(),
             updates,
             data_dir: options.data_dir.clone(),
@@ -243,6 +247,7 @@ impl Controller {
                 self.menu.press(self, Some((screen, icon)));
             }
             (Popup::Wheel, _) => self.wheel.open(self, false),
+            (Popup::Emoji, _) => self.picker.toggle(self),
             (Popup::Menu, None) => {}
         }
     }
@@ -263,7 +268,7 @@ impl Controller {
         &self.modules
     }
 
-    /// The menu and the wheel appear for a picture, not for the user.
+    /// The menu, the wheel and the emoji appear for a picture, not for the user.
     pub fn shows_samples(&self) -> bool {
         self.popup.is_some()
     }
@@ -274,6 +279,14 @@ impl Controller {
 
     pub fn wheel(&self) -> &Wheel {
         &self.wheel
+    }
+
+    pub fn picker(&self) -> &Picker {
+        &self.picker
+    }
+
+    pub fn speaks_russian(&self) -> bool {
+        speaks_russian(self.settings.borrow().language)
     }
 
     fn connect(self: &Rc<Self>) {
@@ -655,6 +668,7 @@ impl Controller {
         match action {
             KeyAction::Panel => self.toggle_by_keys(),
             KeyAction::Wheel => self.wheel.toggle(self, true),
+            KeyAction::Picker => self.picker.toggle(self),
             KeyAction::Awake => self.switch_awake(),
             KeyAction::Timer => self.switch_timer(),
             KeyAction::Clipboard => self.search_clipboard(),
@@ -1114,6 +1128,7 @@ impl Controller {
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show_access(window);
         }
+        self.picker.show_access();
         self.menu.refresh(self);
     }
 
@@ -1248,6 +1263,7 @@ impl Controller {
         let disturbs = self.open.get()
             || self.menu.is_open()
             || self.wheel.is_open()
+            || self.picker.is_open()
             || self.settings_window.borrow().is_some()
             // They would be on again, and the user may be in a call.
             || self.modules.is_microphone_off()
@@ -1264,6 +1280,7 @@ impl Controller {
         self.tray.take();
         self.menu.hide();
         self.wheel.hide();
+        self.picker.hide();
         // Hiding a window that is already hidden is harmless.
         let _ = self.settings_window.take().map(|window| window.hide());
         let _ = self.panel.hide();

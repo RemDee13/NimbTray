@@ -3,7 +3,7 @@
 use std::{
     cell::{Cell, RefCell},
     path::Path,
-    rc::Rc,
+    rc::{Rc, Weak},
     time::Duration,
 };
 
@@ -20,6 +20,7 @@ use slint::{ComponentHandle, Image, ModelRc, PlatformError, SharedString, Timer,
 use crate::{
     controller::{Controller, later},
     modules::report,
+    picker::Place,
 };
 
 /// Pixels of the icon of a file.
@@ -28,7 +29,7 @@ const ICON_SIDE: u32 = 72;
 const HIDE_DELAY: Duration = Duration::from_millis(150);
 /// The application in front needs a moment to get the keyboard back.
 pub const KEYBOARD_DELAY: Duration = Duration::from_millis(60);
-/// Opens the window of the system with all emoji.
+/// Opens the window of the system with all emoji, where the own one cannot draw them.
 const EMOJI: &str = if cfg!(windows) { "cmd+." } else { "ctrl+cmd+Space" };
 
 #[derive(Default)]
@@ -37,6 +38,8 @@ pub struct Wheel {
     /// What the drops and the rows of the open window stand for.
     items: RefCell<Vec<Item>>,
     phrases: RefCell<Vec<String>>,
+    /// The middle of the open window.
+    middle: Cell<Option<Place>>,
     enabled: Cell<bool>,
     wants_fingers: Cell<bool>,
     fingers: RefCell<Option<FingerWatch>>,
@@ -120,6 +123,7 @@ impl Wheel {
         wheel.set_items(ModelRc::from(&*shown));
         let side = f64::from(wheel.get_side());
         let mut place = around((x, y), side, (screen.width, screen.height), screen.top_inset);
+        self.middle.set(Some((screen, place.x + side / 2.0, place.y + side / 2.0)));
         if sample {
             // Beside the screen, where it is in nobody's way. One point of it has to be visible.
             place.x = screen.width - 1.0;
@@ -165,15 +169,7 @@ impl Wheel {
                 After::Type(text) => Box::new(move || nimb_shell::type_text(&text)),
                 After::Press(keys) => Box::new(move || nimb_shell::press_keys(&keys)),
             };
-            let weak = weak.clone();
-            Timer::single_shot(KEYBOARD_DELAY, move || {
-                // It needs the permission, and this is the moment when the user knows why.
-                if !run()
-                    && let Some(controller) = weak.upgrade()
-                {
-                    controller.allow_keys();
-                }
-            });
+            type_soon(&weak, run);
         });
     }
 
@@ -187,6 +183,14 @@ impl Wheel {
             Item::Phrases => {
                 if let Some(wheel) = &*self.window.borrow() {
                     wheel.set_listing(true);
+                }
+                return;
+            }
+            Item::Emoji if nimb_shell::DRAWS_EMOJI => {
+                self.close(controller, After::Nothing);
+                // It grows out of the middle while the drops go.
+                if let Some(place) = self.middle.get() {
+                    controller.picker().open(controller, place);
                 }
                 return;
             }
@@ -220,6 +224,21 @@ impl Wheel {
             self.close(controller, After::Type(text.clone()));
         }
     }
+}
+
+/// `run` needs the keyboard to be back in the application in front.
+pub fn type_soon(controller: &Weak<Controller>, run: impl FnOnce() -> bool + 'static) {
+    let weak = controller.clone();
+    Timer::single_shot(KEYBOARD_DELAY, move || {
+        let Some(controller) = weak.upgrade() else { return };
+        // A sample must not write into what the user is doing.
+        if controller.shows_samples() {
+            println!("a sample presses no keys");
+        } else if !run() {
+            // It needs the permission, and this is the moment when the user knows why.
+            controller.allow_keys();
+        }
+    });
 }
 
 /// There is a way to open it on this system.

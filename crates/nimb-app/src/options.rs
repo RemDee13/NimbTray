@@ -10,7 +10,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|sound] [--notice SOURCE] [--show menu|wheel] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|sound] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -19,6 +19,7 @@ pub const UPDATE: &str = "--update";
 pub enum Popup {
     Menu,
     Wheel,
+    Emoji,
 }
 
 #[derive(Default)]
@@ -81,8 +82,11 @@ impl Options {
                     options.show = Some(match value()?.as_str() {
                         "menu" => Popup::Menu,
                         "wheel" => Popup::Wheel,
+                        "emoji" => Popup::Emoji,
                         other => {
-                            return Err(format!("unknown value `{other}`, expected menu or wheel"));
+                            return Err(format!(
+                                "unknown value `{other}`, expected menu, wheel or emoji"
+                            ));
                         }
                     });
                 }

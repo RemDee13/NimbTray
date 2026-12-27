@@ -1,14 +1,17 @@
 //! Platform-independent logic. This crate makes no OS calls.
 
+pub mod emoji;
 pub mod files;
 pub mod layout;
 pub mod link;
 pub mod look;
 pub mod notice;
 pub mod panel;
+pub mod picker;
 pub mod settings;
 pub mod shortcut;
 pub mod support;
 pub mod theme;
+pub mod tiles;
 pub mod version;
 pub mod wheel;
