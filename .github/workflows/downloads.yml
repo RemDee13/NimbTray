@@ -1,0 +1,46 @@
+name: Downloads
+
+# Counts how often the installers of all releases were downloaded, for the number in the README.
+# The total of GitHub cannot be used: it also counts every look for an update. The number goes into
+# the branch `badges`, which holds nothing else.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  count:
+    name: Count
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FILE: repos/${{ github.repository }}/contents/downloads.json
+    steps:
+      - name: Count the installers and save the number
+        run: |
+          count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.draft | not) | .assets[] | select(.name | test("[.](dmg|exe)$")) | .download_count' \
+            | awk '{ sum += $1 } END { print sum + 0 }')
+          new=$(jq -cn --arg count "$count" \
+            '{schemaVersion: 1, label: "downloads", message: $count, color: "ff9447", labelColor: "1b1d21"}')
+          old=$(gh api "$FILE?ref=badges")
+          if [ "$new" = "$(jq -r .content <<< "$old" | base64 --decode)" ]; then
+            echo "Still $count"
+            exit
+          fi
+          gh api --method PUT "$FILE" --silent -f branch=badges -f message="$count downloads" \
+            -f sha="$(jq -r .sha <<< "$old")" -f content="$(printf '%s' "$new" | base64 --wrap=0)"
+          echo "Now $count"

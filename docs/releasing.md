@@ -77,6 +77,10 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
 10. **npm:** publishes itself with the [npm](../.github/workflows/npm.yml) workflow, see below for the first time.
 11. **Homebrew:** publishes itself with the [Homebrew](../.github/workflows/homebrew.yml) workflow. If it failed, start it again by hand on `main`, as long as the version there is still the released one. By hand without it: `cargo xtask cask` with the published disk image in `dist/`, then put `dist/nimbtray.rb` into the folder `Casks` of the tap.
 
+### The number of downloads
+
+The [Downloads](../.github/workflows/downloads.yml) workflow counts the disk images and the installers of all releases once a day and writes the number into the branch `badges`, where the badge of the README takes it. GitHub's own total would also count `update.toml`, which every running copy asks for once a day. The number holds downloads, not people: Homebrew and our own checks are in it, npm and updates are not.
+
 ### npm for the first time
 
 npm lets a package trust a workflow only after the package exists. So the first version is published by hand, from the archives of the release unpacked into `dist/`:

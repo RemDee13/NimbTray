@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="https://img.shields.io/github/v/release/RemDee13/NimbTray?color=ff9447&labelColor=1b1d21" alt="Newest release"></a>
+  <a href="https://github.com/RemDee13/NimbTray/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FRemDee13%2FNimbTray%2Fbadges%2Fdownloads.json" alt="Downloads of the installers"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-1b1d21?logo=apple&logoColor=white" alt="macOS 14 or newer">
   <img src="https://img.shields.io/badge/Windows-beta-1b1d21" alt="Windows beta">
   <img src="https://img.shields.io/badge/Rust-no_Electron-1b1d21?logo=rust&logoColor=white" alt="Written in Rust, no Electron">
