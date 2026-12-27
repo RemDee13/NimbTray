@@ -372,17 +372,13 @@ impl Worker {
                     opened = true;
                     self.bring_back(window);
                 }
-                Contents::Banners(banners) if banners.is_empty() => {
-                    if late {
-                        self.bring_back(window);
-                    } else if !locked {
-                        self.send_away(window);
-                        undecided = true;
-                    }
-                }
                 Contents::Banners(banners) => {
-                    if !locked {
+                    // It may stand beside the displays since before the lock.
+                    if locked || (late && banners.is_empty()) {
+                        self.bring_back(window);
+                    } else {
                         self.send_away(window);
+                        undecided |= banners.is_empty();
                     }
                     now.extend(banners);
                 }

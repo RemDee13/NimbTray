@@ -60,6 +60,7 @@
 - [x] Notifications: banner, settings, battery and keep awake
 - [x] Notifications: connect AI and the timer
 - [x] Notifications of all applications on macOS: caught, shown, opened, kept in a list below the island, with settings for all and for each one
+- [x] Notifications of all applications, live on macOS 27.2: a press on a banner and on a line of the list opens the place it came from, one that stays until it is answered stays in the island too, a widget on the desktop keeps its place
 - [ ] Notifications of all applications: a real call with its buttons, a locked screen, two displays, macOS 27.3
 - [ ] Notifications of all applications on Windows and Linux
 - [ ] Notifications: wait for a real AI limit at 90% and for its reset

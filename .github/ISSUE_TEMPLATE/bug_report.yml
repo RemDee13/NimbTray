@@ -48,7 +48,7 @@ body:
     attributes:
       label: NimbTray build
       description: Name of the downloaded file, or the commit if you built it yourself.
-      placeholder: NimbTray-0.1.1-windows-x64.zip
+      placeholder: NimbTray-0.1.2-windows-x64.zip
     validations:
       required: true
   - type: dropdown
