@@ -14,7 +14,7 @@
    - A long quick text (4000 characters) holds the interface for about 0.6 s while it is typed.
    - A number above the limit keeps the digits that fit: 25 becomes 2 where 12 is the most.
    - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
-2. **Version 0.1.1** after that. Before the release: the live checks below, the README and its pictures.
+2. **Version 0.1.2** with the notifications of all applications. Before the release: the live checks below, the README and its pictures.
 3. **Rustyard:** the application is prepared.
 4. **Windows:** the installer from the test build, tried by the external tester.
 
@@ -145,6 +145,8 @@
 - [x] README: install steps for the first release, new pictures
 - [x] Packages: attest the release files with `actions/attest-build-provenance`, so that anybody can check where they were built
 - [x] First release: 0.1.0 on 2026-12-26, with a signed list for the updater
+- [x] Version 0.1.1 on 2026-12-27, the first one that the updater, npm and Homebrew got by themselves
+- [ ] Measure 0.1.1 installed from its disk image, and update the numbers in the README
 - [x] npm: four packages, later versions are published by GitHub. Installed from npm on macOS, not on Windows
 - [x] Homebrew: our own tap, checked with `brew audit` and `brew fetch`. Later versions are published by GitHub
 - [ ] After the first release: an entry in [Rustyard](https://github.com/rustyardorg/rustyard/blob/main/CONTRIBUTING.md), the registry of Rust apps. It needs a published release with files for each system
