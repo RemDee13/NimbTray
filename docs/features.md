@@ -24,7 +24,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
 | Start with the system | ✅ SMAppService | ✅ Run key, not tried by a person | ✅ autostart folder, not tried | none, but macOS may show a message and has a switch of its own |
 | Keep awake | ✅ IOKit power assertion | ✅ not tried | ✅ | none |
-| Keep awake with the lid closed | ⚠️ `pmset disablesleep`, a real lid still to be tried | Later, through the lid action of the power plan | Later, through a logind inhibitor | an administrator once |
+| Keep awake with the lid closed | ✅ `pmset disablesleep`, tried with a real lid | Later, through the lid action of the power plan | Later, through a logind inhibitor | an administrator once |
 | [AI usage](ai-limits.md#usage) of Claude Code and Codex: amounts, current work, models, projects, activity | ✅ | ✅ not tried | ✅ not tried | none |
 | [AI plan limits](ai-limits.md): Claude, ChatGPT, Gemini | ⚠️ needs each service's own tool, signed in | ⚠️ same, not tried | ⚠️ same, not tried | none expected |
 

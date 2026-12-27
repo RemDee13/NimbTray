@@ -52,7 +52,8 @@
 - [x] Keep awake: switch, durations, a chosen end, time left, mark on the island, battery stop, settings
 - [x] Keep awake: the mark is beside the camera cutout, not under it
 - [x] Keep awake: the lid on macOS, with the permission, a crash, a new version and the end of the time
-- [ ] Keep awake: close a real lid for some minutes and look for "Clamshell Sleep" in `pmset -g log`
+- [x] Keep awake: a real lid, on battery, closed for 14 s on 2026-12-27. No sleep, no "Clamshell Sleep" in `pmset -g log`. Without the setting the same computer slept after 5 s
+- [ ] Keep awake: the lid closed for an hour or longer, then the same look into the log
 - [ ] Keep awake: the lid on Windows and on Linux
 - [x] Readings: page with processor, memory, disk, network and temperatures
 - [ ] Readings: try the temperatures on other Macs than an M2
