@@ -18,6 +18,7 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 | Idle wakeups, panel closed, 15 s | 0 | met |
 | Cold start to the first window | about 0.4 s | **not met**, repeat on an idle computer |
 | Version 0.1.0 installed from its disk image, panel closed, never opened | 20 MB for the app, 5 MB for the music helper. About 0.05% of one core from 15 s after the start on, under load of other programs | met |
+| Version 0.1.2 from its disk image beside version 0.1.1, panel closed, never opened, notifications of other applications off, 2026-12-28 | 18 MB for the app, as 0.1.1, and 4 MB for the music helper. Both used 0.07 s of processor time in 30 s, about 0.2% of one core, on a busy computer | the same as 0.1.1 |
 | Program size | 13.8 MB with the clipboard database and the updater, plus 0.2 MB for the helper | met |
 | Download for Apple silicon | 6.8 MB as a disk image, 7.6 MB as a zip | met |
 
