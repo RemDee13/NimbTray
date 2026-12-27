@@ -428,8 +428,8 @@ impl Controller {
             }
         }));
         self.panel.global::<Controls>().on_microphone_changed(on(|this| {
-            if this.modules.microphone_changed() {
-                this.tell_microphone(&Microphones::On);
+            if let Some(now) = this.modules.microphone_changed() {
+                this.tell_microphone(&now);
             }
         }));
         nimb_shell::on_display_change(on(|this| {

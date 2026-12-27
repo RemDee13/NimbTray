@@ -604,7 +604,8 @@ export component Rest inherits Window {
             x: parent.width - self.width - 12px;
             width: self.preferred-width;
             spacing: 5px;
-            if root.awake && root.island: VerticalLayout {
+            // Once is enough.
+            if root.awake && root.island && !(root.active && Island.signs[0].kind == SlotKind.awake): VerticalLayout {
                 alignment: center;
                 AwakeMark { width: 14px; height: 14px; }
             }

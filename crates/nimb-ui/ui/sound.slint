@@ -34,6 +34,8 @@ export global Controls {
     out property <bool> has-sound: root.has-volume || root.has-outputs || root.shows-microphone;
     // The user has turned all of them off.
     in property <bool> microphone-off;
+    // The others are off, but a program listens to one that has no switch.
+    in property <bool> microphone-heard;
     callback toggle-microphone();
     callback mute(bool);
     callback volume-edited(float);
@@ -81,8 +83,8 @@ export component Volume inherits HorizontalLayout {
     if Controls.has-outputs: SquareButton { icon: Icons.headphones; label: @tr("Sound output"); clicked => { root.choose-output(); } }
     if Controls.shows-microphone: SquareButton {
         icon: Controls.microphone-off ? Icons.microphone-off : Icons.microphone;
-        tone: Controls.microphone-off ? Theme.accent : Theme.text;
-        label: Controls.microphone-off ? @tr("Turn the microphone on") : @tr("Turn the microphone off");
+        tone: Controls.microphone-off || Controls.microphone-heard ? Theme.accent : Theme.text;
+        label: Controls.microphone-off || Controls.microphone-heard ? @tr("Turn the microphone on") : @tr("Turn the microphone off");
         clicked => { Controls.toggle-microphone(); }
     }
 }

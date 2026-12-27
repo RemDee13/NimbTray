@@ -130,7 +130,7 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
   3. A question that Claude Code, Codex or Antigravity works on. The value is the time since it was asked or the tokens written so far, whichever the user picks. Of several questions the oldest is shown.
   4. Notifications that nobody has seen yet: the icon of the application with the newest one, and how many there are.
   5. Music that plays: the cover and moving bars.
-  6. Keep awake. As the last one it has only its cup, higher up also the time that is left.
+  6. Keep awake. It is a state that may last for days, so it never takes the place of the chosen values: a cup stands beside them. When it has an end and the user has moved it above something else that goes on, the time that is left is shown.
 - **Volume and brightness** take the place of everything below them for 1.6 s when somebody changes them with the keyboard or in the system: a sign and the number on the left, and on the right the level, drawn in the way that is chosen for the AI limits. The island grows for it and shrinks again. The light sensor alone does not cause this. The settings can switch it off.
 - **Instead of the display of the system:** on macOS NimbTray can take the keys for the volume and the brightness, so that only the island shows the level. This needs the Accessibility permission and has a switch, which is on. Without the permission, a silent notification with the button "Allow" asks for it 2 s after the start, and once more after the first change of a level. It also names the notifications of other applications while they wait for the same permission. Once it is answered or closed by hand, it does not come back. The permission works within a second, without a restart. Steps are the same sixteen, and Option and Shift together make them four times smaller. In full screen, where the island is not visible, and for an output without a volume of its own, the keys stay with the system.
 - When two things go on, the sign of the second stands beside the first. More signs would not fit.
@@ -328,7 +328,8 @@ Works on macOS. Windows does not have it yet.
 | Microphone | Turns all microphones off, or on again |
 
 - Keep awake, the timer and the microphone answer with a short notification without a sound, because nothing else on the screen would show what happened.
-- **Microphone** (macOS): all of them, because an application can use another one than the system does. While they are off, the island has a sign, a new microphone goes off too, and if another application turns one on, the sign goes and a notification says so. One without a switch and without a volume is named in the notification. Quitting NimbTray turns them on again.
+- **Microphone** (macOS): all of them, because an application can use another one than the system does. While they are off, the island has a sign, a new microphone goes off too, and if another application turns one on, the sign goes and a notification says so. Quitting NimbTray turns them on again.
+- **An iPhone nearby** is a microphone of the Mac as well, and it has no switch. It hears only while a program has chosen it, so it does not keep the others from being off. If the system itself uses it, the microphone of the Mac takes its place until everything is on again. If a program listens to it all the same, the sign goes, the button is an orange microphone without a line through it, and a notification names it.
 - A shortcut needs Control, Option or Command, or has to be a function key. If another application holds the keys, the row says so.
 
 ## Start with the system (0.1)

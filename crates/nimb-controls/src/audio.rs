@@ -118,7 +118,8 @@ pub enum Microphones {
     /// At least one of them hears something.
     On,
     Off,
-    /// All others are off, but this one has no switch.
+    /// All others are off, but this one has no switch, and a program listens to it. Also where
+    /// there is no other one.
     OnlyLeft(String),
     /// There is none.
     Missing,

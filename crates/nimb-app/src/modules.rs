@@ -23,7 +23,7 @@ use nimb_controls::{
 };
 use nimb_core::{
     layout::ShellStyle,
-    settings::{self, Happening, Music, Settings},
+    settings::{self, Music, Settings},
 };
 use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
@@ -407,7 +407,6 @@ impl Modules {
         self.clips.apply(enabled.clipboard, &settings.clipboard);
         self.shelf.apply(enabled.shelf, &settings.shelf);
         self.notes.apply(enabled.notes, &settings.notes);
-        self.awake.set_signed(settings.island.order.is_last(Happening::Awake));
         self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);
@@ -892,6 +891,7 @@ impl Modules {
         if let Some(panel) = self.panel.upgrade() {
             let controls = panel.global::<Controls>();
             controls.set_microphone_off(now == Some(&Microphones::Off));
+            controls.set_microphone_heard(matches!(now, Some(Microphones::OnlyLeft(_))));
         }
         // Without it nothing is watched, and a new microphone stays on. Where one has no switch, the
         // others still have to come back.
@@ -899,17 +899,23 @@ impl Modules {
         self.microphone.replace(off.then_some(microphone));
     }
 
-    /// Something has changed while they were off. Returns true if one of them hears again.
-    pub fn microphone_changed(&self) -> bool {
-        let Some(microphone) = self.microphone.take() else { return false };
+    /// Something has changed while they were off. Returns what the user has to know about it: one
+    /// of them hears again.
+    pub fn microphone_changed(&self) -> Option<Microphones> {
+        let microphone = self.microphone.take()?;
         let mut now = report("look at the microphone", microphone.state());
-        let on = now == Some(Microphones::On);
-        if on {
+        if now == Some(Microphones::On) {
             // One is on, so nobody expects the others to be off.
             now = report("switch the microphone", microphone.turn(true));
         }
+        let controls = |panel: &Panel| panel.global::<Controls>().get_microphone_heard();
+        let known = self.panel.upgrade().is_some_and(|panel| controls(&panel));
         self.show_microphone(microphone, now.as_ref());
-        on
+        now.filter(|now| match now {
+            Microphones::On => true,
+            Microphones::OnlyLeft(_) => !known,
+            Microphones::Off | Microphones::Missing => false,
+        })
     }
 
     /// Whoever ends the application would not find out why nobody hears them.

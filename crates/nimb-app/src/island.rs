@@ -209,12 +209,7 @@ impl Island {
         self.visible.set(settings.style == ShellStyle::Island);
         let choices = if self.visible.get() { settings.island } else { EMPTY };
         self.choices.set(choices);
-        // As the last one it only has a sign, and that is always there.
-        self.shows_awake.set(
-            self.visible.get()
-                && settings.awake.on_island
-                && !choices.order.is_last(Happening::Awake),
-        );
+        self.shows_awake.set(self.visible.get() && settings.awake.on_island);
         self.every.set(settings.system.refresh);
         // Notifications about the work of the tools come in every style.
         let notices = &settings.notices;
@@ -427,7 +422,8 @@ impl Island {
                 events.push(event);
                 looks.push(look);
             }
-            if events.len() > before {
+            // A state and not news, so the levels do not wait for it.
+            if events.len() > before && what != Happening::Awake {
                 running.push(what);
             }
         }
@@ -438,9 +434,12 @@ impl Island {
         let signs = signs(&events, work);
         // Below the island each event has its clock, in the island only the first one.
         let ticks = |slot: &Slot| slot.seconds >= 0 || slot.kind == SlotKind::Awake;
-        let seen =
-            if self.detailed.get() { looks.len() } else { signs.first().is_some_and(ticks).into() };
-        let next = looks.into_iter().take(seen).flatten().min();
+        let next = if self.detailed.get() {
+            looks.into_iter().flatten().min()
+        } else {
+            let first = lead(&events).filter(|_| signs.first().is_some_and(ticks));
+            first.and_then(|first| looks[first])
+        };
         update(&self.signs, signs);
         update(&self.events, events);
         self.later(&self.second, next, Self::show_events);
@@ -651,13 +650,27 @@ fn task_event(task: &Task, now: SystemTime) -> IslandEvent {
     IslandEvent { slot, title: (&*task.project).into(), note: Default::default() }
 }
 
+fn is_awake(event: &IslandEvent) -> bool {
+    event.slot.kind == SlotKind::Awake
+}
+
+/// Which one has the island. Keep awake is a state that may last for days: the values stay, with
+/// a cup beside them. Only the time that is left goes before something less important.
+fn lead(events: &[IslandEvent]) -> Option<usize> {
+    let other = events.iter().position(|event| !is_awake(event))?;
+    let ends = events[..other].iter().position(|event| event.slot.amount >= 0.0);
+    Some(ends.unwrap_or(other))
+}
+
 /// The first of what is going on, and the sign of something else beside it.
 fn signs(events: &[IslandEvent], work: Work) -> Vec<Slot> {
     let mut signs: Vec<Slot> = Vec::with_capacity(SIGNS);
-    for event in events {
+    let lead = lead(events);
+    for (index, event) in events.iter().enumerate() {
         let known =
             |sign: &Slot| (sign.kind, sign.service) == (event.slot.kind, event.slot.service);
-        if signs.len() < SIGNS && !signs.iter().any(known) {
+        let placed = Some(index) == lead || !is_awake(event);
+        if placed && signs.len() < SIGNS && !signs.iter().any(known) {
             signs.push(event.slot.clone());
         }
     }
@@ -821,6 +834,25 @@ mod tests {
         assert_eq!(look(20), (1.0, Duration::from_millis(20_300) + LATE));
         let (event, at) = awake_event(None, now());
         assert_eq!((event.slot.kind, event.slot.amount, at), (SlotKind::Awake, -1.0, None));
+    }
+
+    #[test]
+    fn keeping_awake_leaves_the_values_where_they_are() {
+        let awake = |minutes: Option<u32>| {
+            awake_event(minutes.map(|minutes| now() + minutes * MINUTE), now()).0
+        };
+        let task = || event(Service::Claude, MINUTE, None);
+        let kinds = |events: &[IslandEvent]| -> Vec<_> {
+            assert_eq!(lead(events).is_some(), !signs(events, Work::Time).is_empty());
+            signs(events, Work::Time).iter().map(|sign| sign.kind).collect()
+        };
+        assert_eq!(kinds(&[awake(None)]), [], "the time and the battery stay");
+        assert_eq!(kinds(&[awake(Some(60))]), []);
+        assert_eq!(kinds(&[awake(None), task()]), [SlotKind::Task]);
+        assert_eq!(lead(&[awake(None), task()]), Some(1), "the clock of the task goes on");
+        assert_eq!(kinds(&[task(), awake(Some(60))]), [SlotKind::Task]);
+        // Somebody has moved it up, and there is a time to tell.
+        assert_eq!(kinds(&[awake(Some(60)), task()]), [SlotKind::Awake, SlotKind::Task]);
     }
 
     #[test]

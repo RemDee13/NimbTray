@@ -81,8 +81,6 @@ pub struct Awake {
     open: Cell<bool>,
     refresh: Timer,
     listeners: RefCell<Vec<Listener>>,
-    /// The sign on the island is enough. Otherwise the island also shows for how long.
-    signed: Cell<bool>,
     on_end: RefCell<Option<EndCallback>>,
 }
 
@@ -158,7 +156,6 @@ impl Awake {
             open: Cell::new(false),
             refresh: Timer::default(),
             listeners: RefCell::default(),
-            signed: Cell::new(true),
             on_end: RefCell::default(),
         });
         let page = panel.global::<Page>();
@@ -392,12 +389,6 @@ impl Awake {
         self.session.get().and_then(|session| session.end)
     }
 
-    pub fn set_signed(self: &Rc<Self>, signed: bool) {
-        if self.signed.replace(signed) != signed {
-            self.show();
-        }
-    }
-
     /// Takes back the permission to stay awake with the lid closed.
     pub fn forget_lid(&self) {
         if let Some(lid) = &self.lid {
@@ -515,7 +506,7 @@ impl Awake {
             (choices.lid_closed, choices.on_island)
         };
         if let Some(rest) = self.rest.upgrade() {
-            rest.set_awake(on && on_island && self.signed.get());
+            rest.set_awake(on && on_island);
         }
         let wanted = on && lid_closed;
         let lid_sleeps = match &self.lid {

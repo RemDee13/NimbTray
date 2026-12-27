@@ -194,10 +194,6 @@ impl Order {
         self.iter().find(|happening| [one, other].contains(happening)) == Some(one)
     }
 
-    pub fn is_last(&self, one: Happening) -> bool {
-        self.0.last() == Some(&one)
-    }
-
     /// The ones in between move up or down.
     pub fn move_line(&mut self, from: usize, to: usize) {
         if from.max(to) < self.0.len() {
@@ -220,17 +216,23 @@ impl Default for Order {
 impl From<Vec<Happening>> for Order {
     /// Also when the file repeats one or comes from a version that had fewer.
     fn from(wanted: Vec<Happening>) -> Self {
-        let mut order = Self::default();
-        let mut place = 0;
+        let mut order = Vec::with_capacity(Self::USUAL.0.len());
         for one in wanted {
-            if let Some(from) = order.0.iter().position(|known| *known == one)
-                && from >= place
-            {
-                order.move_line(from, place);
-                place += 1;
+            if !order.contains(&one) {
+                order.push(one);
             }
         }
-        order
+        // One that the file does not know follows the same one as at first. At the end it would
+        // be behind things that are less important.
+        let mut before = None;
+        for one in Self::USUAL.iter() {
+            if !order.contains(&one) {
+                let place = order.iter().position(|known| Some(*known) == before);
+                order.insert(place.map_or(0, |place| place + 1), one);
+            }
+            before = Some(one);
+        }
+        order.try_into().map_or(Self::USUAL, Self)
     }
 }
 
@@ -1202,9 +1204,12 @@ mod tests {
 
         let mut order = Order::from(vec![Work, Work, Timer, Work]);
         let list = |order: Order| Vec::from(order);
-        assert_eq!(list(order), [Work, Timer, Levels, Charger, Messages, Music, Awake]);
-        assert!(order.puts_first(Timer, Levels) && !order.puts_first(Awake, Music));
-        assert!(order.is_last(Awake));
+        assert_eq!(list(order), [Levels, Charger, Work, Messages, Music, Awake, Timer]);
+        assert!(order.puts_first(Work, Timer) && !order.puts_first(Awake, Music));
+        // As version 0.1.1 has written it, before there were notifications.
+        let older = vec![Levels, Charger, Timer, Work, Music, Awake];
+        assert_eq!(list(older.into()), list(Order::USUAL));
+        order = vec![Work, Timer, Levels, Charger, Messages, Music, Awake].into();
         order.move_line(6, 1);
         assert_eq!(list(order), [Work, Awake, Timer, Levels, Charger, Messages, Music]);
         order.move_line(1, 3);

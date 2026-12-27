@@ -2,6 +2,20 @@
 
 Newest first.
 
+## 2026-12-28: A microphone without a switch counts only while somebody listens to it
+
+- **What happened:** an iPhone nearby is a microphone of the Mac, and it has neither a switch nor a volume. The rule "all of them are off" could never be met, so the microphone of the Mac was silent while the button said that it was on, and the next press turned it on again.
+- **Decision:** such a microphone counts as off while no program records with it. As soon as one does, the sign goes, the button turns orange and a notification names it.
+- **If the system itself has chosen it,** the microphone of the Mac takes its place while everything is off, and gives it back afterwards. A choice that the user makes in between stays.
+- **Where nothing can be silenced** the app never says "off".
+- **Not checked:** a call that really uses the microphone of an iPhone.
+
+## 2026-12-28: Keeping awake without an end leaves the values where they are
+
+- **What happened:** "Keep awake" stood last in the order, and that was how the island knew not to take the place of time and battery for it. A new kind of event was added behind it, and the values were gone.
+- **Decision:** the place in the order no longer matters for that. It is only the cup beside the values. The time that is left is shown only where it has an end and stands before something else that goes on.
+- **New kinds of events** go into a stored order behind their usual neighbour, not to the end.
+
 ## 2026-12-27: What is new comes in three blocks
 
 - **Decision:** every version shows what was added, then what was removed, then what was fixed, with a green plus, a red minus and a yellow wrench. A block without lines is left out.

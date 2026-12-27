@@ -1,16 +1,25 @@
 //! All microphones at once, because an application can use another one than the system does.
 //! Nothing is watched while they are on.
+//!
+//! An iPhone nearby is in the list as well, and nobody can silence it. It hears only while a
+//! program has chosen it, so it counts only then.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::{
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    thread,
+    time::Duration,
+};
 
 use dispatch2::{DispatchQueue, DispatchQueueAttr, DispatchRetained};
 use nimb_core::support::Support;
 use objc2_core_audio::{
     AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertySelector,
-    kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioDevicePropertyIsHidden,
-    kAudioDevicePropertyMute, kAudioDevicePropertyTransportType, kAudioDevicePropertyVolumeScalar,
-    kAudioDeviceTransportTypeAggregate, kAudioDeviceTransportTypeVirtual,
-    kAudioHardwarePropertyDevices, kAudioObjectPropertyName, kAudioObjectPropertyScopeInput,
+    kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioDevicePropertyDeviceIsRunningSomewhere,
+    kAudioDevicePropertyIsHidden, kAudioDevicePropertyMute, kAudioDevicePropertyTransportType,
+    kAudioDevicePropertyVolumeScalar, kAudioDeviceTransportTypeAggregate,
+    kAudioDeviceTransportTypeBuiltIn, kAudioDeviceTransportTypeVirtual,
+    kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices,
+    kAudioObjectPropertyName, kAudioObjectPropertyScopeInput,
 };
 
 use super::{Listener, SYSTEM, address, global, objects, read, read_string, settable, write};
@@ -18,6 +27,11 @@ use crate::{Callback, Result, audio::Microphones};
 
 /// For a microphone without a switch that somebody else has turned down to nothing.
 const USUAL_VOLUME: f32 = 0.75;
+
+/// Programs need a moment to follow the system to another microphone. How often to look, and
+/// how long to wait in between.
+const LOOKS: u32 = 10;
+const PAUSE: Duration = Duration::from_millis(40);
 
 pub(in crate::audio) fn support() -> Support {
     Support::Full
@@ -35,6 +49,8 @@ struct Inner {
 struct State {
     /// What was turned off here, with the volume from before where there is no switch.
     silenced: Vec<(AudioObjectID, Option<f32>)>,
+    /// The system used one without a switch, and now it uses the other one.
+    moved: Option<(AudioObjectID, AudioObjectID)>,
     /// Follow them, and wait for new ones.
     listeners: Vec<Listener>,
 }
@@ -112,12 +128,14 @@ impl Backend {
     pub(in crate::audio) fn turn(&self, on: bool) -> Result<Microphones> {
         let devices = microphones()?;
         // Before the change, so nobody reports what is done here.
-        let (silenced, listeners) = {
+        let (silenced, moved, listeners) = {
             let mut state = self.0.state();
-            (std::mem::take(&mut state.silenced), std::mem::take(&mut state.listeners))
+            let State { silenced, moved, listeners } = &mut *state;
+            (std::mem::take(silenced), moved.take(), std::mem::take(listeners))
         };
         drop(listeners);
         if on {
+            let moved = moved.filter(|(from, _)| devices.contains(from));
             for device in devices {
                 let before = silenced.iter().find(|(known, _)| *known == device);
                 let Some(control) = Control::of(device).filter(|control| !control.is_live(device))
@@ -126,12 +144,42 @@ impl Backend {
                 };
                 control.restore(device, before.and_then(|(_, volume)| *volume))?;
             }
+            // Unless the user has picked something else since then.
+            if let Some((from, to)) = moved
+                && default_input() == Ok(to)
+            {
+                set_default_input(from)?;
+            }
         } else {
+            // Silence matters more than where the system listens.
+            let moved = moved.or(leave_stubborn(&devices).unwrap_or_default());
+            self.0.state().moved = moved;
             self.0.silence(devices)?;
             self.0.follow()?;
         }
         state()
     }
+}
+
+/// Whoever records with the microphone of the system goes with it to one that can be silenced.
+fn leave_stubborn(devices: &[AudioObjectID]) -> Result<Option<(AudioObjectID, AudioObjectID)>> {
+    let from = default_input()?;
+    if !devices.contains(&from) || Control::of(from).is_some() {
+        return Ok(None);
+    }
+    let own = |device: &&AudioObjectID| {
+        transport(**device).is_ok_and(|kind| kind == kAudioDeviceTransportTypeBuiltIn)
+    };
+    let tame = || devices.iter().filter(|device| Control::of(**device).is_some());
+    let Some(to) = tame().find(own).or_else(|| tame().next()) else { return Ok(None) };
+    set_default_input(*to)?;
+    for _ in 0..LOOKS {
+        if !is_used(from) {
+            break;
+        }
+        thread::sleep(PAUSE);
+    }
+    Ok(Some((from, *to)))
 }
 
 impl Inner {
@@ -157,9 +205,9 @@ impl Inner {
             Self::devices_changed,
         )?];
         for device in microphones()? {
-            if let Some(control) = Control::of(device) {
-                listeners.push(self.listen(device, control.address(), Self::level_changed)?);
-            }
+            let used = global(kAudioDevicePropertyDeviceIsRunningSomewhere);
+            let address = Control::of(device).map_or(used, Control::address);
+            listeners.push(self.listen(device, address, Self::level_changed)?);
         }
         let before = std::mem::replace(&mut self.state().listeners, listeners);
         drop(before);
@@ -196,7 +244,8 @@ impl Inner {
         self.tell();
     }
 
-    /// Another application may have turned one on again, and then it is on.
+    /// Another application may have turned one on again, and then it is on. Or it has begun to
+    /// use one that has no switch.
     fn level_changed(self: &Arc<Self>) {
         if self.state().listeners.is_empty() {
             return;
@@ -212,45 +261,113 @@ impl Inner {
     }
 }
 
-fn state() -> Result<Microphones> {
-    let devices = microphones()?;
-    if devices.is_empty() {
-        return Ok(Microphones::Missing);
+/// What one microphone does now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ear {
+    Silent,
+    Live,
+    /// It has no switch, and no program uses it.
+    Idle(AudioObjectID),
+    /// It has no switch, and a program listens.
+    Heard(AudioObjectID),
+}
+
+fn ear(device: AudioObjectID) -> Ear {
+    match Control::of(device) {
+        Some(control) if control.is_live(device) => Ear::Live,
+        Some(_) => Ear::Silent,
+        None if is_used(device) => Ear::Heard(device),
+        None => Ear::Idle(device),
     }
-    let live = devices
-        .into_iter()
-        .filter(|device| Control::of(*device).is_none_or(|control| control.is_live(*device)));
-    let live: Vec<_> = live.collect();
-    let Some(stubborn) = live.iter().find(|device| Control::of(**device).is_none()) else {
-        return Ok(if live.is_empty() { Microphones::Off } else { Microphones::On });
+}
+
+fn judge(ears: &[Ear], name: impl Fn(AudioObjectID) -> String) -> Microphones {
+    if ears.is_empty() {
+        return Microphones::Missing;
+    }
+    if ears.contains(&Ear::Live) {
+        return Microphones::On;
+    }
+    let heard = ears.iter().find_map(|ear| match ear {
+        Ear::Heard(device) => Some(*device),
+        _ => None,
+    });
+    // Where nothing can be silenced, nobody may believe that it was.
+    let idle = || match ears {
+        [Ear::Idle(device), ..] if !ears.contains(&Ear::Silent) => Some(*device),
+        _ => None,
     };
-    if live.iter().any(|device| Control::of(*device).is_some()) {
-        return Ok(Microphones::On);
-    }
-    let name = read_string(*stubborn, global(kAudioObjectPropertyName)).unwrap_or_default();
-    Ok(Microphones::OnlyLeft(name))
+    heard.or_else(idle).map_or(Microphones::Off, |device| Microphones::OnlyLeft(name(device)))
+}
+
+fn state() -> Result<Microphones> {
+    let ears: Vec<_> = microphones()?.into_iter().map(ear).collect();
+    Ok(judge(&ears, |device| {
+        read_string(device, global(kAudioObjectPropertyName)).unwrap_or_default()
+    }))
+}
+
+/// Whether any program records with it.
+fn is_used(device: AudioObjectID) -> bool {
+    // SAFETY: the property holds a UInt32.
+    unsafe { read::<u32>(device, global(kAudioDevicePropertyDeviceIsRunningSomewhere)) }
+        .is_ok_and(|used| used != 0)
+}
+
+fn default_input() -> Result<AudioObjectID> {
+    // SAFETY: the default device property holds an AudioObjectID.
+    unsafe { read(SYSTEM, global(kAudioHardwarePropertyDefaultInputDevice)) }
+}
+
+fn set_default_input(device: AudioObjectID) -> Result<()> {
+    // SAFETY: the default device property holds an AudioObjectID.
+    unsafe { write(SYSTEM, global(kAudioHardwarePropertyDefaultInputDevice), &device) }
+}
+
+fn transport(device: AudioObjectID) -> Result<u32> {
+    // SAFETY: the property holds a UInt32.
+    unsafe { read(device, global(kAudioDevicePropertyTransportType)) }
 }
 
 /// Without what other programs only pretend to be.
 fn microphones() -> Result<Vec<AudioObjectID>> {
     let mut devices = objects(global(kAudioHardwarePropertyDevices))?;
     devices.retain(|device| {
-        // SAFETY: the three properties hold a UInt32.
-        let (allowed, hidden, transport) = unsafe {
+        // SAFETY: both properties hold a UInt32.
+        let (allowed, hidden) = unsafe {
             (
                 read::<u32>(*device, input(kAudioDevicePropertyDeviceCanBeDefaultDevice)),
                 read::<u32>(*device, global(kAudioDevicePropertyIsHidden)),
-                read::<u32>(*device, global(kAudioDevicePropertyTransportType)),
             )
         };
         let pretended = [kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate];
         allowed.is_ok_and(|value| value != 0)
             && hidden.unwrap_or(0) == 0
-            && !transport.is_ok_and(|kind| pretended.contains(&kind))
+            && !transport(*device).is_ok_and(|kind| pretended.contains(&kind))
     });
     Ok(devices)
 }
 
 fn input(selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
     address(selector, kAudioObjectPropertyScopeInput)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_phone_nearby_counts_only_while_somebody_listens_to_it() {
+        use Ear::{Heard, Idle, Live, Silent};
+
+        let judge = |ears: &[Ear]| judge(ears, |device| format!("phone {device}"));
+        let phone = || Microphones::OnlyLeft("phone 7".into());
+        assert_eq!(judge(&[]), Microphones::Missing);
+        assert_eq!(judge(&[Idle(7), Live]), Microphones::On);
+        assert_eq!(judge(&[Idle(7), Silent]), Microphones::Off);
+        assert_eq!(judge(&[Silent, Heard(7)]), phone());
+        assert_eq!(judge(&[Heard(7), Live, Silent]), Microphones::On);
+        assert_eq!(judge(&[Silent, Silent]), Microphones::Off);
+        assert_eq!(judge(&[Idle(7)]), phone(), "nothing was silenced");
+    }
 }

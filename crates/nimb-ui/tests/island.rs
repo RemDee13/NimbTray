@@ -151,6 +151,7 @@ fn cases() -> Vec<(&'static str, Case)> {
         ("music", Case::going_on(&[music()])),
         ("timer", Case::going_on(&[slot(SlotKind::Timer, 24 * 60 + 58, -1.0)])),
         ("messages", Case::going_on(&[slot(SlotKind::Message, -1, 128.0)])),
+        ("awake-music", Case::going_on(&[slot(SlotKind::Awake, -1, 42.0), music()])),
     ]
 }
 
