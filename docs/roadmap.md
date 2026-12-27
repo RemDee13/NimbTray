@@ -16,7 +16,7 @@ CI will build all three systems, so Linux does not rot while it waits.
 
 ## Later ideas
 
-Alerts for readings, more AI services, keep awake with conditions, screenshot annotation, text recognition, screen recording, more languages, plugin interface, Apple notarization. Per module, see the [functional specification](functional-spec.md).
+More AI services, screenshot annotation, text recognition on Windows, screen recording, calendar events on Windows and Linux, plugin interface, Apple notarization. Per module, see the [functional specification](functional-spec.md).
 
 ## If M0 misses the budgets
 

@@ -14,8 +14,9 @@
    - A long quick text (4000 characters) holds the interface for about 0.6 s while it is typed.
    - A number above the limit keeps the digits that fit: 25 becomes 2 where 12 is the most.
    - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
-2. **After version 0.1.2** (released on 2026-12-28): search for GIFs and pictures with real keys, inserting them into Messages, Telegram and a browser, and the live checks below.
-   - Calculator: built, see [functional-spec.md](functional-spec.md#calculator-and-converter). Left: a button for it on the radial menu, and a trial on Windows.
+2. **After version 0.2.0:** the live checks below that need a person: the calendar with real accounts, text from the screen, two displays, a real external disk. Also from 0.1.2: search for GIFs and pictures with real keys, and inserting them into Messages, Telegram and a browser.
+   - Calculator: a button for it on the radial menu, and a trial on Windows.
+   - World time: zones on Windows.
 3. **Rustyard:** the application is prepared.
 4. **Windows:** the installer from the test build, tried by the external tester.
 
@@ -105,8 +106,8 @@
 - [x] Menu with rows and pages, settings window with one page per function and a search
 - [ ] The new menu and settings window tried by a person
 - [x] Readings beside the icon in the menu bar of macOS, with a page in the settings
-- [ ] Readings in the menu bar: a whole day by a person, unplugging, a crowded bar beside the camera, a second display, a light bar
-- [ ] Readings in the menu bar: see them find their place on a real bar, and measure the load beside the installed version
+- [ ] Readings in the menu bar: a whole day by a person, unplugging, a second display, a light bar
+- [x] Readings in the menu bar: found their place on a real bar in both looks, gave way when a second copy took the room, and rested behind an application in full screen. The load is in [performance](performance.md)
 - [ ] Readings in the menu bar: the next event and the time in another city
 - [ ] Readings in the notification area of Windows
 - [ ] Menu of the icon: on a second display, and with a menu bar that hides itself
@@ -139,6 +140,11 @@
 - [ ] Quick buttons: turn the display off by a person, and change the level of the microphone
 - [ ] Quick buttons: change the light of the keys, the dark look and Night Shift, lock the screen and take each kind of picture, by a person
 - [ ] Quick buttons: "Do Not Disturb" after giving it keys in macOS
+- [x] Text of a picture in the clipboard history and on the shelf
+- [ ] Text from screen: built, to be tried by a person
+- [ ] Text of pictures on Windows, with the reader of the system
+- [x] Disks: names, room, taking one out. Tried on 2026-12-28 with a disk image: a free one goes, a busy one says so
+- [ ] Disks: a real external one, one of the network, and disks on Windows
 - [x] Tabs of the panel: order and switches
 - [ ] Focus modes: switch one while the notification is on
 - [ ] Shortcuts: try them on Windows

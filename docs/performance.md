@@ -19,6 +19,9 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 | Cold start to the first window | about 0.4 s | **not met**, repeat on an idle computer |
 | Version 0.1.0 installed from its disk image, panel closed, never opened | 20 MB for the app, 5 MB for the music helper. About 0.05% of one core from 15 s after the start on, under load of other programs | met |
 | Version 0.1.2 from its disk image beside version 0.1.1, panel closed, never opened, notifications of other applications off, 2026-12-28 | 18 MB for the app, as 0.1.1, and 4 MB for the music helper. Both used 0.07 s of processor time in 30 s, about 0.2% of one core, on a busy computer | the same as 0.1.1 |
+| Version 0.2.0 before its release beside version 0.1.2, both just started, panel closed, 2026-12-28 | 17 MB for the app and 15 MB for 0.1.2. 0.03 s and 0.02 s of processor time in 30 s, about 0.1% of one core | met |
+| Readings in the menu bar, every 2 s, the first 9 s after the start | 35 ms of processor time in 5 s with three of them, 43 ms with six, under 1% of one core. 5 ms while an application fills the screen, because nothing is measured or drawn then | met |
+| Text of a picture in another process | 0.3 s of processor time and 0.7 s to wait. After an update of macOS the first time takes a minute and a half, because the system prepares its model | met |
 | Program size | 13.8 MB with the clipboard database and the updater, plus 0.2 MB for the helper | met |
 | Download for Apple silicon | 6.8 MB as a disk image, 7.6 MB as a zip | met |
 
@@ -193,6 +196,8 @@ Any new entry needs a line here and a note in the [decision log](decision-log.md
 "While these apps are open" and a microphone that is off need no timer. The system tells about applications that open or close and about changes of the sound devices, and the app listens only while there is a list or while the microphone is off.
 
 The text of a picture is read by a second process of about 75 MB that lives for a second. The first time it takes a minute or two, because macOS prepares its models with one core at work. This happens once, and only after somebody has pressed the button.
+
+"Text from screen" looks every 50 ms whether the picture has come, only while the user has the cross of the system, for a minute at most.
 
 The [update check](updates.md#check) needs no timer. It runs when the panel opens and the last check was more than 24 hours ago by the wall clock.
 

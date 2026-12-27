@@ -2,6 +2,34 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.2.0
+
+### Added
+
+- Quick buttons on Home in one row: microphone, sound output, timer, keep awake, screen off, light of the keys, dark appearance, Night Shift, lock, screenshot, programs, files, quick texts, emoji and music
+- Their order, number and captions are yours, the right mouse button opens the details, and the radial menu has the new ones too
+- Calendar: the events of your macOS calendars, iCloud, Google and Exchange, created, changed and deleted in the panel. One typed line is enough: "Call tomorrow at 15:00 for an hour"
+- Holidays of 245 countries and territories, days of your own, and a reminder with a button that joins the call
+- Calculator: type "100 thousand baht in dollars", "15% of 4200 + 380" or "6 feet 2 inches in cm" and see the answer at once. It knows 166 currencies and 13 kinds of units
+- World time: a map of time zones, two clocks to plan a call, and a search by city, country, phone code or whole number. On macOS for now
+- Readings beside the icon in the menu bar of macOS: processor, memory, temperature, battery, network, disk, AI limits, timer and keep awake, in any order and number. Off at first
+- Text from screen: draw a rectangle over any picture, video or window on a Mac, and its text is on the clipboard. By a shortcut, a quick button or the radial menu
+- The same for pictures in the clipboard history and on the shelf
+- An island on every display: on all of them, where the pointer is, on the main one or on those that you pick
+- Music under the island: cover, previous, pause, next and a line for the place in the track that can be dragged. The buttons beside the pause can also skip seconds
+- Shelf: paste files, pictures, links and text with ⌘V or Ctrl+V, type a link, give it a name, show only links, files or texts
+- Every disk with its name: how much room is left, open it, take it out, hide it. The warning about a full disk names it
+- Twelve more languages, picked from a list: German, Spanish, French, Italian, Polish, Portuguese, Turkish, Ukrainian, Thai, Chinese, Japanese and Korean
+- The arrow keys switch the tabs of the panel, and the tabs can be put in your own order
+- Accent colour: any colour from a circle, with a sample on dark and on light
+- Notifications when the microphone goes off or on, and when a Focus mode does. The second is off at first
+
+### Fixed
+
+- The time and the battery stay in the island while "Keep awake" is on
+- The microphone button switches the microphone of the Mac off and on reliably with an iPhone nearby, and says so when a microphone cannot be silenced
+- The island is no longer empty after the start on a display without a camera
+
 ## 0.1.2
 
 ### Added

@@ -2649,7 +2649,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-app"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "nimb-calendar",
  "nimb-clipboard",
@@ -2667,7 +2667,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-calendar"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "block2 0.6.2",
  "nimb-core",
@@ -2679,7 +2679,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-clipboard"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
@@ -2694,7 +2694,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-controls"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
@@ -2711,7 +2711,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-core"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "serde",
  "toml",
@@ -2719,7 +2719,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-limits"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "dispatch2",
  "libc",
@@ -2731,7 +2731,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-media"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "base64",
  "nimb-core",
@@ -2742,7 +2742,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-pictures"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2750,7 +2750,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-shell"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "block2 0.6.2",
  "bytemuck",
@@ -2771,7 +2771,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-system"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "libc",
  "nimb-core",
@@ -2780,7 +2780,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-ui"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "nimb-core",
  "slint",
@@ -2789,7 +2789,7 @@ dependencies = [
 
 [[package]]
 name = "nimb-update"
-version = "0.1.2"
+version = "0.2.0"
 dependencies = [
  "libc",
  "minisign-verify",
@@ -5792,7 +5792,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.1.2"
+version = "0.2.0"
 
 [[package]]
 name = "yazi"

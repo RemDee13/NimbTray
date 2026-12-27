@@ -97,6 +97,8 @@ jobs:
           hdiutil detach -quiet "$RUNNER_TEMP/image"
           program="$RUNNER_TEMP/applications/NimbTray.app/Contents/MacOS/nimbtray"
           codesign --verify --deep --strict "$RUNNER_TEMP/applications/NimbTray.app"
+          # Without this right macOS refuses the calendars and asks nobody.
+          codesign --display --entitlements - --xml "$RUNNER_TEMP/applications/NimbTray.app" | grep -q personal-information.calendars
           for processor in arm64 x86_64; do lipo "$program" -verify_arch "$processor"; done
           "$program" --open --data-dir "$RUNNER_TEMP/nimbtray" &
           sleep 15

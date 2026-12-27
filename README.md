@@ -48,6 +48,14 @@
     <td width="50%"><img src="assets/readme/notes.png" alt="Notes page with a list of notes and an open note"><br><b>Notes.</b> Plain text files with autosave.</td>
   </tr>
   <tr>
+    <td width="50%"><img src="assets/readme/calendar.png" alt="Calendar page: a month with marks on the days, the events of one day, and a field for a new event in one line"><br><b>Calendar.</b> Events of your macOS calendars, holidays, and a new event from one typed line.</td>
+    <td width="50%"><img src="assets/readme/calculator.png" alt="Calculator page: 100 thousand baht in dollars with the answer in large digits, and favourite currencies below"><br><b>Calculator.</b> Sums, units and currencies, typed as you would say them.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/world.png" alt="World time page: a dotted map with two places, and a clock for each with its working hours"><br><b>World time.</b> Two clocks to plan a call, a map of zones and a search by phone code.</td>
+    <td width="50%"><img src="assets/readme/bar.png" alt="The icon in the menu bar with readings beside it: processor, memory, temperature, battery and network, as signs with numbers and in two lines"><br><b>Menu bar.</b> Readings beside the icon on a Mac, as many as you like. Off at first.</td>
+  </tr>
+  <tr>
     <td width="50%"><img src="assets/readme/wheel.png" alt="Radial menu around the pointer with emoji, a new note, keep awake, a timer, quick texts and the panel"><br><b>Radial menu.</b> Four fingers on the trackpad of a Mac, or a shortcut.</td>
     <td width="50%"><img src="assets/readme/settings.png" alt="Settings window, page Appearance: themes, accent colour, panel style, and sliders for the size of the panel and the transparency of the glass"><br><b>Settings.</b> One page for each function, with a search.</td>
   </tr>
@@ -59,18 +67,24 @@ The pictures show the real interface with sample data. The background is drawn, 
 
 | Module | What it does |
 |---|---|
-| **Live island** | What is going on now, in the notch: AI at work, music, a timer, keep awake. At rest the time, the battery or other values of your choice, or nothing at all. The order is yours |
+| **Live island** | What is going on now, in the notch: AI at work, music, a timer, keep awake. At rest the time, the battery or other values of your choice, or nothing at all. The order is yours, and with several displays so is the choice of those that have one |
 | **Radial menu** | Around the pointer: emoji, quick texts, apps, web pages, shortcuts and functions of NimbTray, all of your choice |
+| **Quick buttons** | One row on Home: microphone, sound output, timer, keep awake, screen off, light of the keys, dark appearance, Night Shift, lock, screenshot, and your own programs. Right-click for the details |
 | **AI plan limits** | Claude, ChatGPT and Gemini: percentage left, reset time, and a warning when the plan runs out early |
 | **AI usage** | Claude Code and Codex: amounts at API prices, current work, models, projects and 13 weeks of activity |
-| **Now playing** | Track, cover, play, pause and skip for any player the system knows |
+| **Now playing** | Track, cover, play, pause, skip and a line for the place in the track, for any player the system knows. Also under the notch, on hover |
 | **Volume and brightness** | Sliders in the panel, and a choice of the sound output. On macOS the island can take the place of the system's own display |
 | **System** | Battery, processor, memory, disk, network and temperatures, sampled only while the panel is open |
+| **Menu bar readings** | On macOS beside the icon: processor, memory, temperature, battery, network, disk, AI limits, timer. Off at first |
+| **Calendar** | On macOS the events of all your calendars, to read, create and change. Holidays of 245 countries and territories, days of your own, and a reminder that joins the call |
+| **Calculator and converter** | "100 thousand baht in dollars", "15% of 4200 + 380", "6 feet 2 inches in cm". 166 currencies and 13 kinds of units |
+| **World time** | On macOS: a map of time zones, two clocks, about 5,800 cities and every country calling code |
+| **Text from screen** | On macOS: draw a rectangle over any picture, video or window, and its text is on the clipboard. Read on your computer, never sent |
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
 | **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Pauses on a low battery until there is power |
 | **Notifications** | On macOS those of all apps, in the notch instead of the corner: a small drop of glass when one comes, and a list on hover. Looks, length of the text, sound and quiet hours are yours to choose, also for a single app. AI answers, AI limits, the timer, keep awake and the battery come the same way |
 | **Clipboard history** | Text, links, images and files, with search and pins |
-| **File shelf** | Files, links and text at hand. Drag and drop is still being tested |
+| **File shelf** | Files, links and text at hand, dropped in or pasted with ⌘V or Ctrl+V |
 | **Notes** | Tabs, autosave, plain files |
 | **Shortcuts** | Your own keys for the panel, keep awake, the timer, the clipboard and a new note |
 
@@ -124,7 +138,7 @@ Pick a theme, or two that change with the system, and a colour of your own. Slid
 
 <img src="assets/readme/wide.png" width="100%" alt="Wide style: music, volume, brightness, system readings and AI limits in one sheet across the screen">
 
-The interface speaks English and Russian.
+The interface speaks 14 languages: English, German, Spanish, French, Italian, Polish, Portuguese, Turkish, Ukrainian, Russian, Thai, Chinese, Japanese and Korean. Most translations have not been read by a native speaker yet, and [corrections](https://github.com/RemDee13/NimbTray/issues) are welcome.
 
 ## Install
 
