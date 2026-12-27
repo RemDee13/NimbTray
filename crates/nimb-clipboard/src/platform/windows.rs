@@ -226,6 +226,11 @@ impl Kept {
     }
 }
 
+pub fn count(_board: &Board) -> i64 {
+    // SAFETY: the function has no requirements.
+    i64::from(unsafe { GetClipboardSequenceNumber() })
+}
+
 pub fn keep(_board: &Board) -> Option<Kept> {
     None
 }

@@ -37,6 +37,7 @@ use objc2_app_kit::{
     NSApplicationDidChangeScreenParametersNotification, NSApplicationWillTerminateNotification,
     NSEvent, NSPasteboard, NSPasteboardNameDrag, NSWorkspace,
 };
+use objc2_core_graphics::{CGEventSource, CGEventSourceStateID};
 use objc2_foundation::{
     NSArray, NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName,
     NSString, NSURL,
@@ -228,6 +229,12 @@ pub fn press_state() -> (bool, isize) {
     let name = unsafe { NSPasteboardNameDrag };
     let drags = NSPasteboard::pasteboardWithName(name).changeCount();
     (NSEvent::pressedMouseButtons() & 1 == 1, drags)
+}
+
+/// Whether the user holds the Escape key, in whatever application.
+pub fn escape_pressed() -> bool {
+    const ESCAPE: u16 = 53;
+    CGEventSource::key_state(CGEventSourceStateID::CombinedSessionState, ESCAPE)
 }
 
 /// Shows it in its folder, selected.

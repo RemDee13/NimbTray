@@ -1,7 +1,7 @@
 // The time in other places: a map with the zones, a search, and two clocks that move together.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, Line, PressScope, Thumb } from "controls.slint";
+import { Icon, IconButton, Icons, Line, PressScope, Thumb, Typing } from "controls.slint";
 import { Usage } from "usage.slint";
 
 // What a code means that belongs to no country.
@@ -309,7 +309,7 @@ component Search inherits Rectangle {
                         root.clear();
                         return accept;
                     }
-                    reject
+                    self.text == "" ? Typing.arrow(event) : reject
                 }
             }
         }

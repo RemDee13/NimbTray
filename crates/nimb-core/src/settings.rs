@@ -97,6 +97,8 @@ pub struct Shortcuts {
     pub note: Option<Shortcut>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub microphone: Option<Shortcut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub screen_text: Option<Shortcut>,
 }
 
 /// What keys can do.
@@ -111,10 +113,12 @@ pub enum KeyAction {
     Clipboard,
     Note,
     Microphone,
+    /// The text of a part of the screen.
+    ScreenText,
 }
 
 impl KeyAction {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Panel,
         Self::Wheel,
         Self::Picker,
@@ -123,6 +127,7 @@ impl KeyAction {
         Self::Clipboard,
         Self::Note,
         Self::Microphone,
+        Self::ScreenText,
     ];
 }
 
@@ -923,6 +928,7 @@ impl Settings {
             KeyAction::Clipboard => self.shortcuts.clipboard,
             KeyAction::Note => self.shortcuts.note,
             KeyAction::Microphone => self.shortcuts.microphone,
+            KeyAction::ScreenText => self.shortcuts.screen_text,
         }
     }
 
@@ -936,6 +942,7 @@ impl Settings {
             KeyAction::Clipboard => &mut self.shortcuts.clipboard,
             KeyAction::Note => &mut self.shortcuts.note,
             KeyAction::Microphone => &mut self.shortcuts.microphone,
+            KeyAction::ScreenText => &mut self.shortcuts.screen_text,
         }
     }
 

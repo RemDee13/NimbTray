@@ -1,22 +1,33 @@
 //! Takes the text out of a picture and puts it on the clipboard.
 //!
+//! The picture can be a part of the screen. The user takes it with the cross of the system, which
+//! needs no permission to see the screen. It comes over the clipboard, and what was there before
+//! is brought back at once.
+//!
 //! The system keeps what it needs for reading in the memory of the process, so a process of its
 //! own reads one picture and ends. The picture goes there and nowhere else.
 
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell},
     io::{self, Read, Write},
     path::PathBuf,
     process::{self, Command, Stdio},
     rc::Rc,
     sync::{Arc, Mutex, PoisonError},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
-use nimb_clipboard::{Content, paste};
-use nimb_core::screen_text::{self, Line, ScreenText};
-use nimb_ui::Clips as Page;
+use nimb_clipboard::{
+    Content,
+    paste::{self, Held, Taken},
+};
+use nimb_core::{
+    quick::Shot,
+    screen_text::{self, Line, ScreenText, Wait},
+};
+use nimb_shell::SystemAction;
+use nimb_ui::{Clips as Page, SettingsPage};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::{
@@ -33,6 +44,13 @@ const LONGEST: Duration = Duration::from_secs(5 * 60);
 /// If it takes longer than this, the user is told.
 const SOON: Duration = Duration::from_millis(1500);
 
+/// The cross of the system. The picture goes into the clipboard.
+const CROSS: SystemAction = SystemAction::Picture { shot: Shot::Area, to_file: false };
+/// Whoever presses Escape holds it longer than this.
+const LOOK_EVERY: Duration = Duration::from_millis(50);
+/// The history looks at the clipboard less often than we do.
+const HISTORY_LATER: Duration = Duration::from_secs(2);
+
 pub enum Picture {
     Bytes(Vec<u8>),
     File(PathBuf),
@@ -47,6 +65,19 @@ pub struct Reading {
     started: Cell<u32>,
     answers: Arc<Mutex<Vec<(u32, Answer)>>>,
     slow: Timer,
+    /// Runs only while the user has the cross.
+    looks: Timer,
+    cross: RefCell<Option<Cross>>,
+    /// The history takes pictures again.
+    after: Timer,
+}
+
+struct Cross {
+    begun: Instant,
+    wait: Wait,
+    /// The clipboard before.
+    count: i64,
+    held: Held,
 }
 
 impl Reading {
@@ -69,6 +100,71 @@ impl Reading {
             if let Some(controller) = weak.upgrade() {
                 let waits = Notice { lasting: true, ..Notice::new(Source::PictureText) };
                 controller.notices().show(waits);
+            }
+        });
+    }
+
+    /// Gives the user the cross of the system, and reads what they take with it.
+    pub fn take_from_screen(&self, controller: &Rc<Controller>) {
+        let clips = &controller.modules().clips;
+        self.after.stop();
+        clips.skip_pictures(true);
+        let board = clips.board();
+        let cross = Cross {
+            begun: Instant::now(),
+            wait: Wait::default(),
+            held: paste::hold(board),
+            count: paste::count(board),
+        };
+        if !nimb_shell::press_system_keys(CROSS) {
+            eprintln!("the system has refused the keys for a picture");
+            return self.put_away(controller);
+        }
+        self.cross.replace(Some(cross));
+        let weak = Rc::downgrade(controller);
+        self.looks.start(TimerMode::Repeated, LOOK_EVERY, move || {
+            if let Some(controller) = weak.upgrade() {
+                controller.reading().look(&controller);
+            }
+        });
+    }
+
+    fn look(&self, controller: &Rc<Controller>) {
+        let board = controller.modules().clips.board();
+        let (changed, waits) = {
+            let mut cross = self.cross.borrow_mut();
+            let Some(cross) = cross.as_mut() else { return self.looks.stop() };
+            let (pressed, _) = nimb_shell::press_state();
+            let escape = nimb_shell::escape_pressed();
+            let waits = cross.wait.goes_on(cross.begun.elapsed(), escape, pressed);
+            (paste::count(board) != cross.count, waits)
+        };
+        let taken = if changed { report("take the picture", paste::take(board)) } else { None };
+        // The system empties the clipboard first, so there can be nothing for a moment.
+        if waits && (!changed || taken == Some(Taken::Nothing)) {
+            return;
+        }
+        let cross = self.cross.take();
+        self.put_away(controller);
+        match taken {
+            Some(Taken::Content(Content::Image(picture))) => {
+                if let Some(cross) = cross {
+                    report("bring back what was there before", cross.held.give_back(board));
+                }
+                controller.read(Picture::Bytes(picture));
+            }
+            Some(Taken::Denied) => controller.open_settings(Some(SettingsPage::Permissions)),
+            // A text means that the user has copied something else meanwhile, and it stays.
+            _ => {}
+        }
+    }
+
+    fn put_away(&self, controller: &Rc<Controller>) {
+        self.looks.stop();
+        let weak = Rc::downgrade(controller);
+        self.after.start(TimerMode::SingleShot, HISTORY_LATER, move || {
+            if let Some(controller) = weak.upgrade() {
+                controller.modules().clips.skip_pictures(false);
             }
         });
     }
@@ -96,6 +192,28 @@ impl Reading {
             Notice { share: Some(0.0), ..empty }
         });
     }
+}
+
+/// The user wants the text of a part of the screen. `wait` until nothing of ours is in the way.
+pub fn take_from_screen(controller: &Rc<Controller>, wait: Duration) {
+    if controller.is_sample() {
+        return println!("a sample presses no keys");
+    }
+    if !nimb_shell::keys_allowed() {
+        // Otherwise nothing would happen, and nobody would know why.
+        return controller.open_settings(Some(SettingsPage::Permissions));
+    }
+    if nimb_shell::system_keys(CROSS).is_none() {
+        // The user has turned these keys off, and this is the place to turn them on.
+        nimb_shell::open_system_keys();
+        return;
+    }
+    let weak = Rc::downgrade(controller);
+    Timer::single_shot(wait, move || {
+        if let Some(controller) = weak.upgrade() {
+            controller.reading().take_from_screen(&controller);
+        }
+    });
 }
 
 /// Runs a copy of this program that reads the picture.

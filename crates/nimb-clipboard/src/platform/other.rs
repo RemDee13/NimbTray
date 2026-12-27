@@ -35,6 +35,10 @@ impl Kept {
     }
 }
 
+pub fn count(_board: &Board) -> i64 {
+    0
+}
+
 pub fn keep(_board: &Board) -> Option<Kept> {
     None
 }

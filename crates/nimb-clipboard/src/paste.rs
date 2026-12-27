@@ -49,6 +49,26 @@ impl Lent {
     }
 }
 
+/// What is on the clipboard now, because something else is about to replace it.
+pub struct Held(Option<platform::Kept>);
+
+/// Nothing is kept in the same cases as with [`lend`].
+pub fn hold(board: &Board) -> Held {
+    Held(platform::keep(board))
+}
+
+impl Held {
+    /// Brings it back over whatever is there now. False if nothing was kept.
+    pub fn give_back(self, board: &Board) -> Result<bool> {
+        self.0.map_or(Ok(false), |kept| platform::bring_back(board, kept.replaced(board)))
+    }
+}
+
+/// Another number after every change of the clipboard.
+pub fn count(board: &Board) -> i64 {
+    platform::count(board)
+}
+
 /// Replaces the clipboard with the text alone. Files become one path per line.
 pub fn put_plain(board: &Board, content: &Content) -> Result<()> {
     let text = content.plain_text().ok_or(Error::NoPlainText)?;

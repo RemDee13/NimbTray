@@ -48,7 +48,8 @@ impl Updates {
             panel: panel.as_weak(),
             board,
             origin: Origin::find(),
-            choices: Cell::default(),
+            // Nobody asks the network before the user's choice is known.
+            choices: Cell::new(Choices { check: false, install: false }),
             state: Cell::new(state_of(release.as_ref(), UpdateState::Idle)),
             release: RefCell::new(release),
             prepared: RefCell::default(),

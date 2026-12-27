@@ -9,7 +9,7 @@ import { CountdownIcons } from "countdown.slint";
 import { Icon, Icons, PressScope, Thumb } from "controls.slint";
 import { Sign } from "tiles.slint";
 
-export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, microphone, sound-output, screen-off, keys-light, focus, dark, screenshot, lock, night-shift, folder, open, link, keys }
+export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, microphone, sound-output, screen-off, keys-light, focus, dark, screenshot, screen-text, lock, night-shift, folder, open, link, keys }
 
 export struct WheelItem {
     kind: WheelKind,
@@ -72,6 +72,7 @@ export global WheelWords {
             : item.kind == WheelKind.focus ? @tr("Focus mode")
             : item.kind == WheelKind.dark ? @tr("Dark appearance")
             : item.kind == WheelKind.screenshot ? @tr("Screenshot")
+            : item.kind == WheelKind.screen-text ? @tr("Text from screen")
             : item.kind == WheelKind.lock ? @tr("Lock")
             : item.kind == WheelKind.night-shift ? "Night Shift"
             : item.kind == WheelKind.folder ? @tr("Folder") : ""
@@ -99,6 +100,7 @@ export global WheelWords {
             : kind == WheelKind.focus ? QuickIcons.moon
             : kind == WheelKind.dark ? QuickIcons.contrast
             : kind == WheelKind.screenshot ? QuickIcons.shot
+            : kind == WheelKind.screen-text ? Icons.scan
             : kind == WheelKind.lock ? QuickIcons.lock
             : kind == WheelKind.night-shift ? QuickIcons.warm
             : kind == WheelKind.folder ? Icons.folder

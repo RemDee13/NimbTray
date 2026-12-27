@@ -32,7 +32,11 @@ impl HotKeys {
             return;
         }
         let wanted = |action| {
-            let runs = action != KeyAction::Wheel || settings.modules.wheel;
+            let runs = match action {
+                KeyAction::Wheel => settings.modules.wheel,
+                KeyAction::ScreenText => settings.modules.screen_text && nimb_shell::READS_TEXT,
+                _ => true,
+            };
             settings.keys(action).filter(|_| runs)
         };
         let mut registered = self.registered.borrow_mut();

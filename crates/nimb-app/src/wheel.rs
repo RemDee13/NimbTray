@@ -440,6 +440,7 @@ pub fn kind(item: &Item) -> WheelKind {
         Item::Focus => WheelKind::Focus,
         Item::Dark => WheelKind::Dark,
         Item::Screenshot => WheelKind::Screenshot,
+        Item::ScreenText => WheelKind::ScreenText,
         Item::Lock => WheelKind::Lock,
         Item::NightShift => WheelKind::NightShift,
         Item::Folder(_) => WheelKind::Folder,

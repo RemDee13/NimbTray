@@ -8,7 +8,10 @@ use std::{
     collections::HashMap,
     path::PathBuf,
     rc::Rc,
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, SystemTime},
 };
 
@@ -48,6 +51,8 @@ pub struct Clips {
     /// The number of entries, until something changes.
     counted: Cell<Option<usize>>,
     copied: Timer,
+    /// Pictures that come now belong to nobody's history.
+    foreign: Arc<AtomicBool>,
 }
 
 struct Running {
@@ -69,6 +74,7 @@ impl Clips {
             shown: Cell::new(false),
             counted: Cell::new(None),
             copied: Timer::default(),
+            foreign: Arc::default(),
         });
         let page = panel.global::<Page>();
         let weak = Rc::downgrade(&this);
@@ -141,9 +147,12 @@ impl Clips {
         };
         let watcher = Watcher::start(options, {
             let (store, panel) = (store.clone(), self.panel.clone());
+            let foreign = self.foreign.clone();
             // Storing happens here, on the background thread.
             move |event| {
-                if let Event::Copied { content, source } = event {
+                if let Event::Copied { content, source } = event
+                    && !(foreign.load(Ordering::Relaxed) && content.kind() == Kind::Image)
+                {
                     report("store a copy", lock(&store).add(&content, source.as_ref()));
                 }
                 // Fails only when the event loop has ended.
@@ -252,6 +261,15 @@ impl Clips {
         }
         self.refresh();
         true
+    }
+
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+
+    /// Pictures that arrive now are only there to be read, so the history does not take them.
+    pub fn skip_pictures(&self, skip: bool) {
+        self.foreign.store(skip, Ordering::Relaxed);
     }
 
     /// `None` if the entry is no picture.

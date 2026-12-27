@@ -284,6 +284,16 @@ mod macos {
         let lent = paste::lend(&setup.board, &Content::text("sticker")).unwrap();
         assert!(!lent.give_back(&setup.board).unwrap(), "there was nothing");
         setup.expect_nothing();
+
+        // A picture of the screen comes from the system, and what was there before comes back.
+        write(&setup.pasteboard, &[&[(TEXT, b"before")]]);
+        assert!(setup.next().0 == Content::text("before"));
+        let (held, count) = (paste::hold(&setup.board), paste::count(&setup.board));
+        write(&setup.pasteboard, &[&[(TEXT, b"of the system")]]);
+        assert_ne!(paste::count(&setup.board), count);
+        assert!(held.give_back(&setup.board).unwrap());
+        assert_eq!(string(setup, TEXT).as_deref(), Some("before"));
+        setup.expect_nothing();
     }
 
     fn needs_main_thread(setup: &mut Setup) {

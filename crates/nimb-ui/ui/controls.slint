@@ -252,7 +252,7 @@ export component NumberField inherits Rectangle {
             root.picked(root.typed());
         }
     }
-    width: 52px;
+    width: root.maximum > 9999 ? 62px : 52px;
     height: 28px;
     border-radius: 8px;
     border-width: field.has-focus ? 2px : 0px;

@@ -672,6 +672,7 @@ fn the_tabs_have_an_order_and_home_always_stays() {
         move |index, on| told.set(Some((index, on)))
     });
     nimb_ui::settle(hands.settings.window());
+    hands.scroll(-2000.0);
     let places = hands.press_down(SIZE.0 as i32 - 50, || told.take());
     let switched: Vec<_> = places.iter().map(|(answer, _)| *answer).collect();
     assert_eq!(switched, [(1, false), (2, false)]);
@@ -1033,6 +1034,9 @@ fn the_text_of_pictures_has_its_choices() {
         hands.press((x, y));
         hands.key(Key::DownArrow);
         hands.key(Key::Return);
+        if seen.borrow().iter().any(|what| what.starts_with("language")) {
+            break;
+        }
     }
     let mut seen = seen.take();
     seen.dedup();

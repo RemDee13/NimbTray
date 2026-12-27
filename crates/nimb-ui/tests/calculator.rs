@@ -115,13 +115,13 @@ impl Desk {
         slint::platform::update_timers_and_animations();
         self.panel.window().dispatch_event_with_result(event).unwrap();
         slint::platform::update_timers_and_animations();
-        nimb_ui::settle(self.panel.window());
     }
 
     fn key(&self, text: impl Into<SharedString>) {
         let text = text.into();
         self.send(WindowEvent::KeyPressed { text: text.clone() });
         self.send(WindowEvent::KeyReleased { text });
+        nimb_ui::settle(self.panel.window());
     }
 
     fn click(&self, x: f32, y: f32) {
@@ -130,6 +130,8 @@ impl Desk {
         self.send(WindowEvent::PointerMoved { position });
         self.send(WindowEvent::PointerPressed { position, button });
         self.send(WindowEvent::PointerReleased { position, button });
+        // Not before the end, because it takes the pointer away and that ends a press.
+        nimb_ui::settle(self.panel.window());
     }
 
     /// Nothing is drawn between the page and the right edge of the panel.
@@ -139,11 +141,15 @@ impl Desk {
         rows.map(|row| &row[width - 12..width - 4]).all(|edge| edge.iter().all(|p| *p == edge[0]))
     }
 
-    /// Presses every place of the page until this happens.
+    /// Presses every place of the page until this happens. Below the field, whose cross would
+    /// clear it.
     fn find(&self, wanted: &str) -> bool {
+        self.find_below(112, wanted)
+    }
+
+    fn find_below(&self, top: usize, wanted: &str) -> bool {
         let size = self.panel.window().size().to_logical(self.panel.window().scale_factor());
-        // Below the field, whose cross would clear it.
-        let rows = (112..size.height as usize - 60).step_by(7);
+        let rows = (top..size.height as usize - 60).step_by(7);
         let mut places =
             rows.flat_map(|y| (16..size.width as usize - 16).step_by(9).map(move |x| (x, y)));
         places.any(|(x, y)| {
@@ -212,15 +218,20 @@ fn every_part_of_the_page_can_be_pressed() {
     page.set_history(ModelRc::from([sum("48 × 12"), sum("24 × 24")]));
     nimb_ui::settle(desk.panel.window());
     // The number itself copies, and the empty room beside it does not.
-    desk.click(30.0, 140.0);
-    assert_eq!(desk.take(), ["copy"]);
-    desk.click(400.0, 140.0);
+    let mut rows = (112..200).step_by(6).map(|row| row as f32);
+    let row = rows.find(|row| {
+        desk.click(30.0, *row);
+        desk.take() == ["copy"]
+    });
+    let row = row.expect("the number is below the field");
+    desk.click(400.0, row + 6.0);
     assert_eq!(desk.take(), [""; 0]);
+    // The kinds first, because on the way to the rest the button for more of them is pressed.
     for wanted in [
         "copy",
-        "swap",
         "kind 0",
         "kind 6",
+        "swap",
         "recall 0",
         "recall 1",
         "begin Left",
@@ -260,8 +271,9 @@ fn a_unit_is_chosen_from_the_list() {
     assert_eq!(page.get_choosing(), Side::Right);
     desk.key(Key::Return);
     assert_eq!(desk.take(), ["unit 0"]);
-    assert!(desk.find("unit 2"));
-    assert!(desk.find("unit 4"));
+    // Below the search, whose cross would close the list.
+    assert!(desk.find_below(160, "unit 2"));
+    assert!(desk.find_below(160, "unit 4"));
     page.set_choosing(Side::Right);
     nimb_ui::settle(desk.panel.window());
     desk.key(Key::Escape);

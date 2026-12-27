@@ -53,7 +53,7 @@ use crate::{
     picker::Picker,
     pictures::Pictures,
     program_options, quick,
-    reading::{Picture, Reading},
+    reading::{self, Picture, Reading},
     settings_window,
     signs::Signs,
     tray,
@@ -866,6 +866,11 @@ impl Controller {
             KeyAction::Clipboard => self.search_clipboard(),
             KeyAction::Note => self.write_note(),
             KeyAction::Microphone => self.switch_microphone(),
+            KeyAction::ScreenText => {
+                let wait = if self.is_open() { quick::PANEL_GONE } else { KEYBOARD_DELAY };
+                self.dismiss();
+                reading::take_from_screen(self, wait);
+            }
         }
     }
 
@@ -925,7 +930,11 @@ impl Controller {
         self.write_on(PageKind::Clipboard);
     }
 
-    fn read(self: &Rc<Self>, picture: Picture) {
+    pub fn reading(&self) -> &Reading {
+        &self.reading
+    }
+
+    pub fn read(self: &Rc<Self>, picture: Picture) {
         self.reading.start(self, picture, &self.settings.borrow().screen_text);
     }
 
@@ -1220,7 +1229,7 @@ impl Controller {
         nimb_shell::monitors(self.rest.window())
     }
 
-    fn display(&self) -> Option<Display> {
+    pub fn display(&self) -> Option<Display> {
         self.display_of(&self.rest)
     }
 

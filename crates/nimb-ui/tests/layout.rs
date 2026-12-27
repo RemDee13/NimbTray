@@ -32,7 +32,7 @@ use nimb_ui::{
     WorldSide,
 };
 use slint::{
-    ComponentHandle, Image, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
+    ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
     SharedPixelBuffer,
     platform::{
         Platform, WindowAdapter, WindowEvent,
@@ -153,7 +153,7 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     countdown.set_long_break(180);
 }
 
-const PAGES: [(PageKind, &str); 9] = [
+const PAGES: [(PageKind, &str); 11] = [
     (PageKind::Home, "home"),
     (PageKind::Limits, "limits"),
     (PageKind::System, "system"),
@@ -1196,8 +1196,9 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 problems.push(format!("{case}: needs {needed} of {width}"));
             }
             let list = settings.get_list_min_height();
-            if list > height {
-                problems.push(format!("{case}: the list needs {list} of {height}"));
+            // Of the window on a large display. On a smaller one the list scrolls.
+            if list > 780.0 {
+                problems.push(format!("{case}: the list needs {list} of 780"));
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
@@ -1205,12 +1206,14 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             // The made-up long words take more lines, most of all in the wider font of Windows.
             let limit = match page {
                 SettingsPage::Notices => 2.6,
-                // All sixteen buttons, and most of them are on no computer at once.
+                // All seventeen buttons, and most of them are on no computer at once.
                 SettingsPage::Quick => 1.9,
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
-                // With three displays, and with three disks.
-                SettingsPage::Panel | SettingsPage::System | SettingsPage::Clipboard => 1.45,
+                // With three displays, seven parts of Home and eleven tabs.
+                SettingsPage::Panel => 2.15,
+                // With three disks.
+                SettingsPage::System | SettingsPage::Clipboard => 1.45,
                 // Every reading, and every limit of them.
                 SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.
@@ -1387,6 +1390,7 @@ fn fill_quick(settings: &Settings) {
         WheelKind::Dark,
         WheelKind::ScreenOff,
         WheelKind::Screenshot,
+        WheelKind::ScreenText,
         WheelKind::Lock,
         WheelKind::NightShift,
         WheelKind::Timer,

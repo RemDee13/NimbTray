@@ -17,6 +17,7 @@ import { ColourDot, Icon, IconButton, Icons, Line, NumberField, PressScope, Slid
 import { CalculatorIcons } from "calculator.slint";
 import { CalculatorOptions, CalculatorSettings } from "calculator-options.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
+import { WorkOptions } from "work-options.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
@@ -536,6 +537,7 @@ component ShortcutsPage inherits Sheet {
         if !Options.clipboard-unavailable: ShortcutRow { icon: Icons.clipboard; title: @tr("Clipboard"); of: ShortcutOf.clipboard; }
         ShortcutRow { icon: Icons.page; title: @tr("New note"); of: ShortcutOf.note; }
         if Shortcuts.microphone-available: ShortcutRow { icon: Icons.microphone; title: @tr("Microphone: on and off"); of: ShortcutOf.microphone; }
+        if WorkOptions.reads-available && WorkOptions.reads: ShortcutRow { icon: Icons.scan; title: @tr("Text from screen"); of: ShortcutOf.screen-text; }
     }
 }
 
@@ -677,6 +679,8 @@ component SideGroup inherits VerticalLayout {
     in property <string> query;
     in property <SettingsPage> current;
     callback picked(SettingsPage);
+    // The line of the page that is open now, from the top of the window.
+    callback reached(length);
     private property <bool> any: root.query == "" || Options.find(root.links, root.query) >= 0;
     spacing: 1px;
     if root.title != "" && root.any: Rectangle {
@@ -693,6 +697,12 @@ component SideGroup inherits VerticalLayout {
     }
     for link in root.links: entry := Rectangle {
         private property <bool> shown: !link.hidden && (root.query == "" || Options.matches(link.name + " " + link.words, root.query));
+        private property <bool> here: root.current == link.page;
+        changed here => {
+            if (self.here) {
+                root.reached(self.absolute-position.y);
+            }
+        }
         visible: self.shown;
         height: self.shown ? 25px : 0px;
         if entry.shown: SideItem {
@@ -739,10 +749,12 @@ export component Settings inherits Window {
     in-out property <SettingsPage> page: SettingsPage.appearance;
     // Room for window buttons that sit on top of the content.
     in property <length> title-bar;
+    // As high as the display allows, so that the whole list of the pages is seen.
+    in property <length> tall: 660px;
     out property <length> content-min-width: content.min-width;
     // The page and the list scroll when they need more than the window has.
     out property <length> page-min-height: pages.min-height + root.title-bar / 2;
-    out property <length> list-min-height: side.y + list.min-height;
+    out property <length> list-min-height: side.y + list.min-height + foot.height;
     in-out property <string> query <=> search.text;
     changed page => {
         flick.content-y = 0px;
@@ -782,7 +794,7 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,
-            words: @tr("Keyboard shortcut") + " " + @tr("Panel") + " " + @tr("Radial menu") + " " + @tr("New note") + " " + @tr("Microphone: on and off"),
+            words: @tr("Keyboard shortcut") + " " + @tr("Panel") + " " + @tr("Radial menu") + " " + @tr("New note") + " " + @tr("Microphone: on and off") + " " + @tr("Text from screen"),
         },
         {
             page: SettingsPage.permissions, icon: Icons.check, name: @tr("Permissions"),
@@ -826,7 +838,7 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.clipboard, icon: Icons.clipboard, name: @tr("Clipboard"), off: !Options.clipboard,
-            words: @tr("Clipboard history") + " " + @tr("Forget entries after") + " " + @tr("Privacy") + " " + @tr("Clear the history"),
+            words: @tr("Clipboard history") + " " + @tr("Forget entries after") + " " + @tr("Privacy") + " " + @tr("Clear the history") + " " + @tr("Text in pictures") + " " + @tr("Text from screen"),
         },
         { page: SettingsPage.shelf, icon: Icons.tray, name: @tr("Shelf"), off: !Options.shelf, words: @tr("Files, links and texts to pick up later") + " " + @tr("A press on a link") },
         { page: SettingsPage.notes, icon: Icons.page, name: @tr("Notes"), off: !Options.notes, words: @tr("Short texts, saved as you type") },
@@ -891,7 +903,7 @@ export component Settings inherits Window {
 
     title: @tr("NimbTray settings");
     width: 760px;
-    height: 660px;
+    height: root.tall;
     background: Theme.base;
 
     idle := FocusScope { width: 0; height: 0; focus-on-click: false; focus-on-tab-navigation: false; }
@@ -908,27 +920,47 @@ export component Settings inherits Window {
             side := Flickable {
                 y: search.y + search.height + 2px;
                 width: 100%;
-                height: parent.height - self.y;
+                height: parent.height - self.y - foot.height;
                 interactive: false;
                 content-height: max(list.min-height, self.height);
+                function reveal(line: length) {
+                    // Of the line in the visible part.
+                    let top = line - side.absolute-position.y;
+                    if (top < 0px) {
+                        side.content-y = min(0px, side.content-y - top);
+                    } else if (top + 31px > side.height) {
+                        side.content-y = max(side.height - side.content-height, side.content-y - (top + 31px - side.height));
+                    }
+                }
                 list := VerticalLayout {
                     width: side.width;
                     height: side.content-height;
+                    alignment: start;
                     padding: 10px;
                     padding-top: 0;
-                    SideGroup { title: @tr("Program"); links: root.program; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
-                    SideGroup { title: @tr("Computer"); links: root.computer; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
-                    SideGroup { title: @tr("Work"); links: root.work; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
+                    padding-bottom: 6px;
+                    SideGroup { title: @tr("Program"); links: root.program; query: root.query; current: root.page; reached(line) => { side.reveal(line); } picked(page) => { root.turn-to(page); } }
+                    SideGroup { title: @tr("Computer"); links: root.computer; query: root.query; current: root.page; reached(line) => { side.reveal(line); } picked(page) => { root.turn-to(page); } }
+                    SideGroup { title: @tr("Work"); links: root.work; query: root.query; current: root.page; reached(line) => { side.reveal(line); } picked(page) => { root.turn-to(page); } }
                     if root.query != "" && Options.find(root.program, root.query) < 0 && Options.find(root.computer, root.query) < 0 && Options.find(root.work, root.query) < 0 && Options.find(root.rest, root.query) < 0: Rectangle {
                         height: 60px;
                         Text { text: @tr("Nothing found"); color: Theme.muted; font-size: 13px; }
                     }
-                    Rectangle { vertical-stretch: 1; min-height: 6px; }
-                    SideGroup { links: root.rest; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
                 }
             }
+            // Always there, however many pages there are above.
+            foot := VerticalLayout {
+                y: parent.height - self.height;
+                width: 100%;
+                height: 41px;
+                padding: 10px;
+                padding-top: 6px;
+                SideGroup { links: root.rest; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
+            }
+            if side.content-height > side.height: Rectangle { y: foot.y; x: 10px; width: parent.width - 20px; height: 1px; background: Theme.seam; }
             Thumb {
                 x: parent.width - self.width - 3px;
+                y: side.y + (self.visible-height - self.height) * clamp(-self.content-y / max(1px, self.content-height - self.visible-height), 0, 1);
                 visible-height: side.height;
                 content-height: side.content-height;
                 content-y: side.content-y;

@@ -64,6 +64,7 @@ macOS has no simple per-app volume setting. The module captures an app's audio, 
 | Clipboard history: text, images, files | ⚠️ no change event, needs a slow poll | ✅ clipboard listener | ⚠️ depends on the compositor | possible paste prompt on macOS |
 | Paste as plain text | ✅ | ✅ | ⚠️ copy only on most Wayland desktops | Accessibility on macOS |
 | Text of a picture | ✅ Vision | ❌ not yet, the system has a reader | ❌ | none |
+| Text of a part of the screen | ✅ the cross of the system, then Vision | ❌ not yet | ❌ | Accessibility on macOS, to press the keys of the system |
 | Shelf: drop files in | ✅ | ✅ | ✅ | none |
 | Shelf: drag files out | ✅ native drag source | ✅ native drag source | ⚠️ | none |
 | Notes with autosave | ✅ | ✅ | ✅ | none |

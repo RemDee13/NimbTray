@@ -410,6 +410,10 @@ impl Kept {
     }
 }
 
+pub fn count(board: &Board) -> i64 {
+    open(board).changeCount() as i64
+}
+
 /// `None` also for an empty clipboard.
 pub fn keep(board: &Board) -> Option<Kept> {
     MainThreadMarker::new()?;

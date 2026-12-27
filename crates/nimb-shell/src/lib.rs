@@ -42,8 +42,8 @@ pub use imp::{
 };
 
 pub use imp::{
-    DRAWS_EMOJI, EmojiFont, FocusWatch, READS_PICTURES, SEES_FOCUS, animate, cover, press_state,
-    show_file, throw_away,
+    DRAWS_EMOJI, EmojiFont, FocusWatch, READS_PICTURES, SEES_FOCUS, animate, cover, escape_pressed,
+    press_state, show_file, throw_away,
 };
 pub use imp::{EJECTS, eject};
 pub use imp::{READS_TEXT, read_text};

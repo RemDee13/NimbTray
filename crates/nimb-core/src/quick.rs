@@ -59,13 +59,14 @@ impl Default for QuickButtons {
 
 impl QuickButtons {
     /// The buttons of a new installation, in their order.
-    pub const READY: [Item; 16] = [
+    pub const READY: [Item; 17] = [
         Item::Microphone,
         Item::KeysLight,
         Item::Focus,
         Item::Dark,
         Item::ScreenOff,
         Item::Screenshot,
+        Item::ScreenText,
         Item::Lock,
         Item::NightShift,
         Item::Timer,
@@ -178,6 +179,7 @@ fn write_items<S: Serializer>(items: &Option<Vec<Item>>, serializer: S) -> Resul
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -187,8 +189,8 @@ mod tests {
 
     /// As long as nobody has allowed what needs more than open functions of the system.
     fn few(item: &Item) -> bool {
-        use Item::{Dark, Focus, KeysLight, Lock, NightShift, Screenshot};
-        ![KeysLight, Focus, Dark, Screenshot, Lock, NightShift].contains(item)
+        use Item::{Dark, Focus, KeysLight, Lock, NightShift, ScreenText, Screenshot};
+        ![KeysLight, Focus, Dark, Screenshot, ScreenText, Lock, NightShift].contains(item)
     }
 
     fn items(buttons: &[Button]) -> Vec<Item> {

@@ -118,6 +118,11 @@ pub fn press_state() -> (bool, isize) {
 }
 
 /// Not implemented yet.
+pub fn escape_pressed() -> bool {
+    false
+}
+
+/// Not implemented yet.
 pub fn show_file(_path: &Path) -> bool {
     false
 }

@@ -88,6 +88,8 @@ Newest first.
 - **A process of its own:** Vision keeps 40 to 75 MB in the memory of the process that uses it, also when it has nothing to do. So a copy of the program reads one picture and ends. The picture goes there through a pipe and never into a file.
 - **The first time** macOS prepares its models for this program. That took 88 s on a MacBook Air M2, once, and a new version of the program does not need it again. After that a picture takes about a second. Running on the processor alone did not avoid it. A notification says so while it lasts, and nothing is prepared before somebody uses it.
 - **Lines:** what stands side by side becomes one line, as in a table. With "Join into paragraphs" a gap, another size of the letters or a mark of a list begins a new paragraph, and a word that was divided is put together.
+- **Text from the screen:** the user draws a rectangle with the cross of macOS, which NimbTray starts by pressing the keys of the system for "Copy picture of selected area". So it needs no permission to record the screen, only the one for keys. The picture comes over the clipboard, does not enter the history, and what was there before is brought back before the reading begins.
+- **What the system does not tell:** nobody hears that the user has pressed Escape. So while the cross is there, NimbTray looks at the clipboard, the mouse button and the Escape key every 50 ms. It stops with the picture, with Escape, 3 s after a release without a picture, and after 60 s without a press.
 - **Not on Windows and Linux yet.** Windows has a reader of its own, which needs a tester.
 
 ## 2026-12-28: An island on every display

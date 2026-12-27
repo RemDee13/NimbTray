@@ -9,7 +9,7 @@ use nimb_controls::{
 };
 use nimb_core::{
     panel::HomePart,
-    quick::{QuickButtons, Shot},
+    quick::Shot,
     settings::Settings,
     wheel::{Button, Item},
 };
@@ -25,6 +25,7 @@ use crate::{
     controller::{Controller, later},
     countdown::State,
     modules::report,
+    reading,
     signs::Signs,
     switches::{Computer, needs_permission},
     wheel,
@@ -34,7 +35,7 @@ use crate::{
 const SHOTS: [Shot; 3] = [Shot::Area, Shot::Window, Shot::Screen];
 
 /// The panel must not be in the picture.
-const PANEL_GONE: Duration = Duration::from_millis(450);
+pub const PANEL_GONE: Duration = Duration::from_millis(450);
 /// The system needs a moment before it tells the new state.
 const SWITCHED: Duration = Duration::from_millis(400);
 
@@ -46,6 +47,7 @@ pub fn can_do(item: &Item) -> bool {
         Item::ScreenOff => display::can_turn_off(),
         // Elsewhere the system has its own window, and only for emoji.
         Item::Gifs | Item::Photos | Item::Stickers => nimb_shell::DRAWS_EMOJI,
+        Item::ScreenText => nimb_shell::READS_TEXT,
         _ => function(item).is_none_or(|function| Computer::default().has(function)),
     }
 }
@@ -62,6 +64,7 @@ pub fn works(item: &Item, settings: &Settings) -> bool {
             Item::Shelf => modules.shelf,
             Item::Notes => modules.notes,
             Item::Awake => modules.awake,
+            Item::ScreenText => modules.screen_text,
             Item::PlayPause | Item::PreviousTrack | Item::NextTrack => modules.music,
             // The list of them belongs to the radial menu.
             Item::Phrases => modules.wheel && wheel::AVAILABLE,
@@ -191,7 +194,9 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
     let modules = controller.modules();
     match item {
         // A sample must not change anything on the computer.
-        Item::Microphone | Item::ScreenOff if controller.is_sample() => tell_of_sample(),
+        Item::Microphone | Item::ScreenOff | Item::ScreenText if controller.is_sample() => {
+            tell_of_sample()
+        }
         _ if function(item).is_some() && controller.is_sample() => tell_of_sample(),
         Item::Microphone => {
             controller.switch_microphone();
@@ -200,6 +205,10 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
         Item::ScreenOff => {
             controller.dismiss();
             report("turn the display off", display::turn_off());
+        }
+        Item::ScreenText => {
+            controller.dismiss();
+            reading::take_from_screen(controller, PANEL_GONE);
         }
         Item::SoundOutput => controller.open_page(PageKind::Sound),
         Item::Timer => match modules.countdown.state() {
@@ -445,7 +454,10 @@ pub fn carry_over(settings: &mut Settings) {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
+    use nimb_core::quick::QuickButtons;
+
     use super::*;
 
     #[test]

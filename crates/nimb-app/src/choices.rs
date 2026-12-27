@@ -418,6 +418,7 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     | NoticeSource::AwakeSwitched
                     | NoticeSource::TimerSwitched
                     | NoticeSource::Microphone
+                    | NoticeSource::PictureText
                     | NoticeSource::ProcessorHot
                     | NoticeSource::DiskLow
                     | NoticeSource::MemoryLow => {}
@@ -595,6 +596,7 @@ pub fn show_shortcuts(
             KeyAction::Clipboard => shortcuts.set_clipboard(row),
             KeyAction::Note => shortcuts.set_note(row),
             KeyAction::Microphone => shortcuts.set_microphone(row),
+            KeyAction::ScreenText => shortcuts.set_screen_text(row),
         }
     }
 }
@@ -934,9 +936,9 @@ mod tests {
         }
         assert!(settings.modules.limits && settings.modules.controls && settings.modules.system);
         settings.panel.show(HomePart::Music, false);
-        settings.panel.move_part(5, 0);
+        settings.panel.move_part(6, 0);
         let parts = home_parts(&settings);
         assert_eq!(parts[0], HomeKind::Limits);
-        assert!(parts.len() == 5 && !parts.contains(&HomeKind::Music));
+        assert!(parts.len() == 6 && !parts.contains(&HomeKind::Music));
     }
 }

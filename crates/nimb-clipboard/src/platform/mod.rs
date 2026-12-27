@@ -15,4 +15,6 @@ mod system;
 #[cfg(any(windows, test))]
 mod windows_data;
 
-pub use system::{Kept, Watcher, access, bring_back, keep, request_access, support, take, write};
+pub use system::{
+    Kept, Watcher, access, bring_back, count, keep, request_access, support, take, write,
+};

@@ -81,7 +81,7 @@ export global Calculator {
     callback arrived(bool);
 
     public pure function kind-name(kind: int) -> string {
-        kind == 0 ? @tr("Currency") : kind == 1 ? @tr("Length") : kind == 2 ? @tr("Area") : kind == 3 ? @tr("space" => "Volume")
+        kind == 0 ? @tr("Currency") : kind == 1 ? @tr("Length") : kind == 2 ? @tr("space" => "Area") : kind == 3 ? @tr("space" => "Volume")
             : kind == 4 ? @tr("Weight") : kind == 5 ? @tr("Temperature") : kind == 6 ? @tr("Speed") : kind == 7 ? @tr("Time")
             : kind == 8 ? @tr("Data") : kind == 9 ? @tr("Pressure") : kind == 10 ? @tr("Energy") : kind == 11 ? @tr("Power")
             : kind == 12 ? @tr("Angle") : @tr("Fuel")

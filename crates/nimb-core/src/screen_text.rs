@@ -1,4 +1,7 @@
 //! Text that was read from a picture: from the lines that were found to something to paste.
+//! And how long to wait for a picture that the user takes from the screen.
+
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -176,9 +179,59 @@ pub fn summary(text: &str) -> (&str, usize) {
     (lines.next().unwrap_or_default(), lines.count())
 }
 
+/// Nobody has pressed the mouse for so long that nothing will come.
+const PATIENCE: Duration = Duration::from_secs(60);
+/// The picture of a large display is there a moment after the mouse was released.
+const AFTER_RELEASE: Duration = Duration::from_secs(3);
+
+/// The user has the cross of the system and draws a rectangle, or thinks better of it. The system
+/// tells nobody about the second.
+#[derive(Debug, Default)]
+pub struct Wait {
+    pressed: bool,
+    released: Option<Duration>,
+}
+
+impl Wait {
+    /// Whether a picture can still come. `now` is the time since the beginning.
+    pub fn goes_on(&mut self, now: Duration, escape: bool, pressed: bool) -> bool {
+        if escape {
+            return false;
+        }
+        if pressed {
+            (self.pressed, self.released) = (true, None);
+        } else if self.pressed && self.released.is_none() {
+            self.released = Some(now);
+        }
+        match self.released {
+            Some(released) => now.saturating_sub(released) < AFTER_RELEASE,
+            None => self.pressed || now < PATIENCE,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_picture_can_come_until_the_user_gives_up() {
+        let at = Duration::from_millis;
+        let mut wait = Wait::default();
+        assert!(wait.goes_on(at(100), false, false));
+        assert!(!wait.goes_on(at(200), true, false), "Escape puts the cross away");
+        let mut wait = Wait::default();
+        assert!(wait.goes_on(at(59_900), false, false));
+        assert!(!wait.goes_on(at(60_000), false, false), "nobody draws anything");
+        let mut wait = Wait::default();
+        assert!(wait.goes_on(at(50_000), false, true));
+        assert!(wait.goes_on(at(90_000), false, true), "a slow hand is still drawing");
+        assert!(wait.goes_on(at(90_100), false, false));
+        assert!(wait.goes_on(at(92_900), false, false), "the picture is on its way");
+        assert!(wait.goes_on(at(93_000), false, true), "another rectangle");
+        assert!(wait.goes_on(at(94_000), false, false));
+        assert!(!wait.goes_on(at(97_000), false, false), "a click is no rectangle");
+    }
 
     /// Lines of one size below each other, each with its distance to the one before.
     fn page(lines: &[(f32, &str)]) -> Vec<Line> {

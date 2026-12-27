@@ -134,6 +134,7 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 | Dark appearance (macOS) | Light or dark for all programs | |
 | Night Shift (macOS) | On or off, until the hours of the system change it again | How warm |
 | Screenshot (macOS) | A picture as the keys of the system take it | An area, a window or the whole screen, into the clipboard or a file |
+| Text from screen (macOS) | The cross of the system. The text of the area goes into the clipboard, and a notification shows its first line | |
 | Lock (macOS) | The entry "Lock Screen" of the menu with the apple | |
 | Focus mode (macOS) | "Do Not Disturb" on or off | |
 | Emoji, quick texts, play, back, next | As on the [radial menu](#radial-menu-01) | |
@@ -347,7 +348,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Never keep copies from:** a list of applications. They are chosen in a window of the system, or typed on Linux.
 - **A press on an entry** copies it or pastes it. Pasting sends the keys for it to the application in front, needs the same permission as the quick texts, and only copies until it has it. The entry stays in the clipboard.
 
-- **Text in pictures** (macOS): a switch for the button that copies the text of a picture. **Line breaks** stay, or the lines are joined into paragraphs. **Language of the text** is detected, or one of 29.
+- **Text in pictures** (macOS): a switch for the button that copies the text of a picture. **Line breaks** stay, or the lines are joined into paragraphs. **Language of the text** is detected, or one of 29. **Text from screen** has a shortcut here, none at first, and is on the radial menu and among the quick buttons as well. Escape changes nothing. Without a text the clipboard stays as it was.
 
 ### Shelf
 

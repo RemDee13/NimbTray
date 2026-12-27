@@ -23,9 +23,10 @@ use nimb_controls::{
     brightness::Brightness,
 };
 use nimb_core::{
+    language::Language,
     layout::ShellStyle,
     notice::Size,
-    settings::{self, Language, Music, Settings},
+    settings::{self, Music, Settings},
 };
 use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
@@ -217,7 +218,7 @@ impl Modules {
             usage: Usage::new(panel, folder.clone()),
             clips: Clips::new(panel, folder.clone(), board.clone()),
             shelf: Shelf::new(panel, folder.clone(), board.clone()),
-            world: World::new(panel, board),
+            world: World::new(panel, board.clone()),
             notes: Notes::new(panel, folder.clone()),
             calendar: Calendar::new(panel, folder.clone(), calendars),
             calculator: Sums::new(panel, folder.clone(), board),

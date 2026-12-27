@@ -303,7 +303,8 @@ fn matrix(language: &str) {
             nimb_ui::settle(banner.window());
             let needed = banner.get_needed_width().ceil();
             // The usual words are never cut, not even on a display of 1366 points.
-            if name != "long" && language != "xx" && needed > MOST {
+            // What stands on a picture has any length, as a message has.
+            if !["long", "text"].contains(&name) && language != "xx" && needed > MOST {
                 problems.push(format!("{shape}-{name}-{language}: needs {needed}"));
             }
             let width = needed.clamp(if minimal { 96.0 } else { 310.0 }, MOST);

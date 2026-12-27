@@ -290,6 +290,8 @@ pub enum Item {
     /// The dark look of the system.
     Dark,
     Screenshot,
+    /// The text of a part of the screen, on the clipboard.
+    ScreenText,
     Lock,
     /// Warmer colours in the evening.
     NightShift,
@@ -305,7 +307,7 @@ pub enum Item {
 
 impl Item {
     /// Everything that needs no further choice.
-    pub const PLAIN: [Self; 27] = [
+    pub const PLAIN: [Self; 28] = [
         Self::Emoji,
         Self::Gifs,
         Self::Photos,
@@ -331,6 +333,7 @@ impl Item {
         Self::Focus,
         Self::Dark,
         Self::Screenshot,
+        Self::ScreenText,
         Self::Lock,
         Self::NightShift,
     ];
@@ -375,6 +378,7 @@ impl Item {
             Self::Focus => "focus",
             Self::Dark => "dark",
             Self::Screenshot => "screenshot",
+            Self::ScreenText => "screen-text",
             Self::Lock => "lock",
             Self::NightShift => "night-shift",
             Self::Folder(_) => "folder",

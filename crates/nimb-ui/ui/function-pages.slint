@@ -476,6 +476,7 @@ export component ClipboardSettings inherits Sheet {
     if WorkOptions.reads-available: Section { text: @tr("Text in pictures"); }
     if WorkOptions.reads-available: Group {
         SwitchRow { first: true; title: @tr("Copy the text of a picture"); checked: WorkOptions.reads; toggled(on) => { WorkOptions.set-reads(on); } }
+        if WorkOptions.reads && Shortcuts.available: ShortcutRow { title: @tr("Text from screen"); of: ShortcutOf.screen-text; }
         if WorkOptions.reads: Row {
             title: @tr("Line breaks");
             Choices {

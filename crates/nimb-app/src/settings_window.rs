@@ -17,12 +17,20 @@ use crate::{
     world_options,
 };
 
-/// Matches the size in settings.slint.
-const SIZE: (f64, f64) = (760.0, 660.0);
+/// The width is that of settings.slint.
+const WIDTH: f64 = 760.0;
+/// The upper one shows every page of the list. Below it, the list scrolls.
+const HEIGHTS: (f64, f64) = (560.0, 780.0);
+/// Left for the dock or the taskbar, and for some air.
+const AROUND: f64 = 120.0;
 const DONATE: &str = "https://buymeacoffee.com/remdee13";
 
 pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
-    let window = nimb_shell::create_standard_window(SIZE, Settings::new)?;
+    let height = controller.display().map_or(HEIGHTS.0, |display| {
+        (display.height - display.top_inset - AROUND).clamp(HEIGHTS.0, HEIGHTS.1)
+    });
+    let window = nimb_shell::create_standard_window((WIDTH, height), Settings::new)?;
+    window.set_tall(height as f32);
     window.set_title_bar(nimb_shell::TITLE_BAR as f32);
     choices::connect(controller, &window);
     choices::connect_panel(controller, &window);

@@ -63,4 +63,6 @@ Readings in the menu bar: all of them on, both looks, a light and a dark bar. Op
 
 Radial menu: four fingers in a browser, in a messenger, over a full-screen application and near every edge of the display. Three fingers, five fingers, a swipe and Launchpad's pinch must not open it. Emoji and a quick text go into the field that had the cursor before.
 
+Text from screen: by a shortcut, from the radial menu and by the quick button. A line of a web page, a paragraph, a picture without a text. Before each one copy a word, and paste after Escape and after the picture without a text: the word is still there. The clipboard history has the text and no picture. Without Accessibility the page "Permissions" opens.
+
 Quick buttons and Focus modes: turn the microphone off and on in a call, change its level, turn the display off, change the light of the keys, the dark look and Night Shift, lock the screen, take a picture of an area, of a window and of the screen, each into the clipboard and into a file, and do it once more after changing those keys in macOS. Without Accessibility the last ones must open the page "Permissions". Look at each button on every theme. With the notification for Focus modes on, switch "Do not disturb" on and off, let a schedule do it and do it on the iPhone. The plate of macOS comes as well, that is expected.
