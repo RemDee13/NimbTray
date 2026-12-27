@@ -12,9 +12,10 @@ use std::{
 
 use nimb_ui::{
     Awake, AwakeOptions, BarMenu, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
-    CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, NoticeOptions, Options,
-    ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts, SlotKind, SoundOutput,
-    StyleKind, Theme, ThemeKind, UpdateState, Updates, Wheel, WheelItem, WheelKind, WheelOptions,
+    CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, MessageOptions, NoticeOptions,
+    Options, ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts, SlotKind,
+    SoundOutput, StyleKind, Theme, ThemeKind, UpdateState, Updates, Wheel, WheelItem, WheelKind,
+    WheelOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, SharedString,
@@ -85,7 +86,11 @@ fn fill_menu(menu: &BarMenu, mood: Mood) {
     rules.set_lid_blocked(mood == Mood::Broken);
     rules.set_stop_below(20);
     let notices = menu.global::<NoticeOptions>();
-    notices.set_size([1, 0, 2][mood as usize]);
+    notices.set_size([1, 3, 0][mood as usize]);
+    notices.set_on(mood != Mood::Off);
+    let messages = menu.global::<MessageOptions>();
+    messages.set_available(true);
+    messages.set_on(mood == Mood::Busy);
     notices.set_battery(true);
     notices.set_timer(true);
     notices.set_ai_finished(true);

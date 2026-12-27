@@ -118,7 +118,7 @@ pub fn show_state(controller: &Controller, window: &Settings) {
 pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     controller.paint(&window.global());
     show_login(window);
-    choices::show(window, settings);
+    choices::show(controller, window, settings);
     choices::show_panel(window, settings);
     work_options::show(window, settings);
     computer_options::show(window, settings);

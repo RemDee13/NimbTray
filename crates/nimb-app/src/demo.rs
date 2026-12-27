@@ -8,8 +8,9 @@ use nimb_limits::{
 };
 use nimb_ui::{
     Awake, Clip, Clips, Controls, Countdown, CountdownPhase, Island, IslandEvent, IslandRow,
-    ItemKind, LimitWindow, Limits, Media, Notes, Panel, Pressure, Readouts, Rest, ServiceBrief,
-    ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System, Usage,
+    ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure, Readouts, Rest,
+    ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System,
+    Usage,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 
@@ -84,6 +85,17 @@ pub fn notice(source: Source) -> Notice {
         Source::TimerSwitched => Notice { share: Some(1.0), minutes: Some(25), ..empty },
         Source::Microphone => Notice { share: Some(0.0), ..empty },
         Source::App => empty,
+        Source::Message => Notice {
+            title: "Anna".into(),
+            text: "The tomatoes are ripe. Shall I bring you some tomorrow?".into(),
+            ..empty
+        },
+        Source::Alert => {
+            let answer =
+                |label: &str| Button { label: label.into(), minutes: 0, run: Rc::new(|| {}) };
+            let buttons = vec![answer("Decline"), answer("Answer")];
+            Notice { title: "Ben".into(), text: "Is calling".into(), buttons, ..empty }
+        }
     }
 }
 
@@ -211,6 +223,13 @@ fn fill_island(panel: &Panel, rest: &Rest) {
         window,
     });
     island.set_rows(ModelRc::from(&*rows.collect::<Vec<_>>()));
+    island.set_strips(panel.global::<Limits>().get_briefs());
+    let line = |notice: Notice, count, age| MessageLine { notice: notice.content(), count, age };
+    island.set_messages(ModelRc::from([
+        line(notice(Source::Message), 2, 1),
+        line(notice(Source::AiFinished), 0, 6),
+        line(notice(Source::LimitReset), 0, 42),
+    ]));
 }
 
 fn fill_usage(panel: &Panel) {

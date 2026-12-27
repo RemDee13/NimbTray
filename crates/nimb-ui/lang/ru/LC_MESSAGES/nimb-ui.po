@@ -700,9 +700,6 @@ msgstr "Закрыть"
 msgid "Full"
 msgstr "Полный"
 
-msgid "Minimal"
-msgstr "Минимальный"
-
 msgid "Under the island"
 msgstr "Под островком"
 
@@ -1045,9 +1042,6 @@ msgstr "Не выбрано, чем открывать"
 msgid "Back"
 msgstr "Назад"
 
-msgid "Look and sound"
-msgstr "Вид и звук"
-
 msgid "Updates"
 msgstr "Обновления"
 
@@ -1060,8 +1054,8 @@ msgstr "Работают в любой программе"
 msgid "Accessibility"
 msgstr "Универсальный доступ"
 
-msgid "Volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "Клавиши громкости и яркости, четыре пальца, эмодзи, частые сообщения"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "Уведомления, клавиши громкости и яркости, четыре пальца, эмодзи, частые сообщения"
 
 msgid "off"
 msgstr "выкл."
@@ -1487,3 +1481,179 @@ msgstr "На паузе"
 
 msgid "Keep awake is paused"
 msgstr "«Не засыпать» на паузе"
+
+msgid "Name and text"
+msgstr "Имя и текст"
+
+msgid "Name only"
+msgstr "Только имя"
+
+msgid "Hide"
+msgstr "Скрыть"
+
+msgid "Like all"
+msgstr "Как у всех"
+
+msgid "Not shown"
+msgstr "Не показывать"
+
+msgid "Only in the list"
+msgstr "Только в списке"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "Показывать в чёлке вместо стандартных"
+
+msgid "Without it the standard ones stay"
+msgstr "Без него останутся стандартные"
+
+msgid "Look"
+msgstr "Вид"
+
+msgid "One line"
+msgstr "Одна строка"
+
+msgid "Only the sign"
+msgstr "Только значок"
+
+msgid "Lines of text"
+msgstr "Строк текста"
+
+msgid "As in macOS"
+msgstr "Как в macOS"
+
+msgid "Own"
+msgstr "Свой"
+
+msgid "No sound"
+msgstr "Без звука"
+
+msgid "Listen"
+msgstr "Послушать"
+
+msgid "Sound of the notifications"
+msgstr "Мелодия"
+
+msgid "Own file"
+msgstr "Свой файл"
+
+msgid "List in the island"
+msgstr "Список в чёлке"
+
+msgid "Until cleared"
+msgstr "Пока не очищу"
+
+msgid "h"
+msgstr "ч"
+
+msgid "Number of new ones in the island"
+msgstr "Число новых на чёлке"
+
+msgid "AI, limits, timer, battery"
+msgstr "ИИ, лимиты, таймер, батарея"
+
+msgid "The others appear with their first notification"
+msgstr "Остальные появятся с первым уведомлением"
+
+msgid "Notifications of NimbTray"
+msgstr "Уведомления NimbTray"
+
+msgid "In the island"
+msgstr "В чёлке"
+
+msgid "No"
+msgstr "Нет"
+
+msgid "Also while the others are quiet"
+msgstr "Проходит в «Не беспокоить»"
+
+msgid "Remove from the list"
+msgstr "Убрать из списка"
+
+msgid "Under the pointer"
+msgstr "При наведении"
+
+msgid "Only when the panel opens on click"
+msgstr "Только если шторка открывается нажатием"
+
+msgid "AI tasks and limits"
+msgstr "Задачи и лимиты ИИ"
+
+msgid "Limits of the AI tools above them"
+msgstr "Полоски лимитов сверху"
+
+msgid "Seen without scrolling"
+msgstr "Сколько видно сразу"
+
+msgid "No new notifications"
+msgstr "Новых уведомлений нет"
+
+msgid "Text"
+msgstr "Текст"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "Бас"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "Дуновение"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "Бутылка"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "Лягушка"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "Фанк"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "Стекло"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "Герой"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "Морзе"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "Пинг"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "Хлопок"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "Мурчание"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "Сосуми"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "Подлодка"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "Динь"
+
+msgid "Keep them"
+msgstr "Хранить"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "Так выглядит уведомление. Длинный текст займёт столько строк, сколько вы выберете, а остальное можно прочитать в той программе, которая его прислала."
+
+msgid "Notifications and volume"
+msgstr "Уведомления и громкость"
+
+msgid "In the notch instead of macOS"
+msgstr "В чёлке вместо macOS"

@@ -132,7 +132,7 @@ component WarnRow inherits Row {
     // Empty where there is nothing to count.
     in property <string> unit;
     callback picked(int);
-    note: root.checked && NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
+    note: root.checked && !NoticeOptions.on ? @tr("Notifications are off") : "";
     if root.checked && root.unit != "": Numbers {
         label: root.title;
         unit: root.unit;

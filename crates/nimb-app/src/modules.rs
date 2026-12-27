@@ -42,6 +42,7 @@ use crate::{
     guard::Guard,
     island::Island,
     limits::Limits,
+    messages::Messages,
     notes::Notes,
     notices::{Action, Button, Notice, Notices, Source},
     readings::Readings,
@@ -138,13 +139,23 @@ pub struct Modules {
     pub guard: Rc<Guard>,
     pub countdown: Rc<Countdown>,
     pub island: Rc<Island>,
+    /// The notifications of other applications.
+    pub messages: Rc<Messages>,
 }
 
 impl Modules {
-    /// `folder` is where the history, the shelf and the notes live.
-    pub fn new(panel: &Panel, rest: &Rest, folder: Option<PathBuf>, board: Board) -> Rc<Self> {
+    /// `folder` is where the history, the shelf and the notes live. Without `catches`, the
+    /// notifications of other applications stay with the system.
+    pub fn new(
+        panel: &Panel,
+        rest: &Rest,
+        folder: Option<PathBuf>,
+        board: Board,
+        catches: bool,
+    ) -> Rc<Self> {
         let limits = Limits::new(panel, board.clone());
         let countdown = Countdown::new(panel, folder.clone());
+        let messages = Messages::new(panel, rest, folder.as_deref(), catches);
         // Copies for tests have folders of their own, but there is only one lid.
         let lid = settings::default_content_folder();
         let this = Rc::new(Self {
@@ -186,6 +197,7 @@ impl Modules {
             idle: Timer::default(),
             guard: Rc::default(),
             countdown,
+            messages,
         });
         this.connect(panel);
         this
@@ -220,7 +232,14 @@ impl Modules {
         panel.global::<LimitsPage>().on_updated(move || {
             if let Some(this) = weak.upgrade() {
                 this.island.limits_changed();
+                this.messages.limits_changed();
                 this.alerts.limits_changed();
+            }
+        });
+        let island = Rc::downgrade(&self.island);
+        self.messages.on_change(move |new| {
+            if let Some(island) = island.upgrade() {
+                island.set_messages(new);
             }
         });
         let media = panel.global::<Media>();
@@ -296,6 +315,7 @@ impl Modules {
     pub fn connect_notices(&self, notices: &Rc<Notices>) {
         self.alerts.connect(notices);
         self.ask_keys.connect(notices);
+        self.messages.connect(notices);
         self.connect_timer(notices);
         let weak = Rc::downgrade(notices);
         self.awake.on_change(move |on| {
@@ -334,6 +354,8 @@ impl Modules {
             }
         });
         let (panel, weak) = (self.panel.clone(), Rc::downgrade(notices));
+        let messages = Rc::downgrade(&self.messages);
+        self.countdown.set_bell(move || messages.upgrade().is_some_and(|this| this.ring()));
         let countdown = Rc::downgrade(&self.countdown);
         self.countdown.on_end(move |part| {
             let (Some(notices), Some(panel)) = (weak.upgrade(), panel.upgrade()) else { return };
@@ -431,6 +453,7 @@ impl Modules {
         let shown = settings.style == ShellStyle::Island && island.levels && enabled.controls;
         self.wants_keys.set(shown && island.hide_system_levels);
         self.hides_in_full_screen.set(island.hide_full_screen);
+        self.messages.apply(settings);
         self.follow_keys();
     }
 
@@ -470,7 +493,9 @@ impl Modules {
             });
             self.keys.replace(keys);
         }
-        if !self.wants_keys.get() || self.keys.borrow().is_some() {
+        self.messages.follow();
+        self.ask_keys.set_reads(self.messages.waits_for_permission());
+        if !self.waits_for_permission() {
             self.ask_keys.withdraw();
         }
     }
@@ -488,9 +513,16 @@ impl Modules {
 
     /// Asks for what is switched on but not permitted yet. Call it once, after `apply`.
     pub fn ask_at_start(&self) {
-        if nimb_shell::TAKES_KEYS && self.wants_keys.get() && self.keys.borrow().is_none() {
+        if nimb_shell::TAKES_KEYS && self.waits_for_permission() {
+            self.ask_keys.set_reads(self.messages.waits_for_permission());
             self.ask_keys.ask();
         }
+    }
+
+    /// The keys and the notifications of other applications need the same one.
+    fn waits_for_permission(&self) -> bool {
+        (self.wants_keys.get() && self.keys.borrow().is_none())
+            || self.messages.waits_for_permission()
     }
 
     /// Does what the system would do. False leaves the key to the system: there is nothing to

@@ -1,5 +1,6 @@
 mod administrator;
 mod apps;
+mod ax;
 mod backdrop;
 mod banner;
 mod bubbles;
@@ -10,10 +11,12 @@ mod event_loop;
 mod follow;
 mod hotkey;
 mod keys;
+mod messages;
 mod picture;
 mod screen;
 mod tap;
 mod touch;
+mod tune;
 mod typing;
 mod view;
 mod window;
@@ -37,7 +40,7 @@ use slint::PlatformError;
 use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
 
 pub use administrator::run_as_administrator;
-pub use apps::{AppWatch, FOLLOWS_APPS, bundle_id, open_among};
+pub use apps::{AppWatch, FOLLOWS_APPS, FrontWatch, bundle_id, front_app, open_among};
 pub use banner::{
     FADES_WINDOWS, QuietWatch, SEES_FULL_SCREEN, is_covered, is_quiet, play_sound, prepare_banner,
     set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen, watch_quiet,
@@ -46,9 +49,11 @@ pub use chooser::{CHOOSES_FILES, choose_file, choose_program, save_file};
 pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
+pub use messages::{CATCHES_MESSAGES, MessageWatch};
 pub use picture::{file_icon, thumbnail};
 pub use screen::{place_on, pointer, pressed_icon};
 pub use touch::{FEELS_FINGERS, FingerWatch};
+pub use tune::{play_tune, tunes};
 pub use typing::{TYPES, press_keys, type_text};
 
 /// Height of the window buttons, which sit on top of the content.

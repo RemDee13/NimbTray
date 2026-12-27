@@ -21,6 +21,8 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | External display brightness | ⚠️ DDC/CI through a private API | ⚠️ DDC/CI, if the monitor supports it | ⚠️ DDC/CI over i2c | i2c access on Linux |
 | Timer and stopwatch | ✅ | ✅ | ✅ | none |
 | Own notifications | ✅ | ✅ not tried | ⚠️ not tried | none |
+| Notifications of all applications in the island | ✅ Accessibility API, reads and moves the banner of the system | Later, `UserNotificationListener` needs a package identity | Later, the notification service of D-Bus | Accessibility on macOS |
+| An own sound for them | ✅ the volume of the alerts through `osascript` | ❌ | ❌ | none |
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
 | Start with the system | ✅ SMAppService | ✅ Run key, not tried by a person | ✅ autostart folder, not tried | none, but macOS may show a message and has a switch of its own |
 | Keep awake | ✅ IOKit power assertion | ✅ not tried | ✅ | none |

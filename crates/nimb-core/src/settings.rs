@@ -12,6 +12,7 @@ use crate::{
     files,
     layout::ShellStyle,
     look::Look,
+    messages::Messages,
     notice::Notices,
     panel::{HomePart, PanelRules},
     shortcut::Shortcut,
@@ -51,6 +52,7 @@ pub struct Settings {
     pub awake: Awake,
     pub timer: TimerSettings,
     pub notices: Notices,
+    pub messages: Messages,
     pub wheel: Wheel,
     pub updates: Updates,
 }
@@ -128,6 +130,8 @@ pub struct Island {
     pub charger: bool,
     /// What comes first when several things are going on.
     pub order: Order,
+    /// What hangs below under the pointer.
+    pub hover: Hover,
     /// The values while nothing is going on.
     pub left: Side,
     pub right: Side,
@@ -136,6 +140,17 @@ pub struct Island {
     /// And while an application is in full screen.
     pub hide_full_screen: bool,
     pub spot: Spot,
+}
+
+/// The details of the island under the pointer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Hover {
+    /// What goes on, and all limits of the AI tools.
+    Work,
+    /// The notifications, with the limits in one line above them.
+    #[default]
+    Messages,
 }
 
 /// What can take the place of the values.
@@ -147,6 +162,8 @@ pub enum Happening {
     Timer,
     /// The questions that AI tools work on.
     Work,
+    /// Notifications that nobody has looked at.
+    Messages,
     Music,
     Awake,
 }
@@ -154,13 +171,13 @@ pub enum Happening {
 /// Every one of them once, the most important one first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "Vec<Happening>", into = "Vec<Happening>")]
-pub struct Order([Happening; 6]);
+pub struct Order([Happening; 7]);
 
 impl Order {
     /// What somebody has just done with their hands is shown at once, and it is over soon.
     pub const USUAL: Self = {
-        use Happening::{Awake, Charger, Levels, Music, Timer, Work};
-        Self([Levels, Charger, Timer, Work, Music, Awake])
+        use Happening::{Awake, Charger, Levels, Messages, Music, Timer, Work};
+        Self([Levels, Charger, Timer, Work, Messages, Music, Awake])
     };
 
     pub fn iter(&self) -> impl Iterator<Item = Happening> {
@@ -275,6 +292,7 @@ impl Default for Island {
             hide_system_levels: true,
             charger: true,
             order: Order::default(),
+            hover: Hover::default(),
             left: Side::Time,
             right: Side::Battery,
             hide_idle: false,
@@ -711,6 +729,7 @@ impl Default for Settings {
             awake: Awake::default(),
             timer: TimerSettings::default(),
             notices: Notices::default(),
+            messages: Messages::default(),
             wheel: Wheel::default(),
             updates: Updates::default(),
         }
@@ -721,6 +740,15 @@ impl Settings {
     /// Without a choice, a panel that was opened by a press stays until the next one.
     pub fn closes_on_leave(&self) -> bool {
         self.panel.close_on_leave.unwrap_or(self.trigger == Trigger::Hover)
+    }
+
+    /// Whether the notifications hang below the island while the pointer is on it. Where the pointer
+    /// opens the panel, there is nothing below the island.
+    pub fn lists_messages(&self) -> bool {
+        self.messages.on
+            && self.style == ShellStyle::Island
+            && self.trigger == Trigger::Click
+            && self.island.hover == Hover::Messages
     }
 
     /// The theme for now. `dark` is the appearance of the system.
@@ -977,6 +1005,7 @@ mod tests {
                 hide_system_levels: false,
                 charger: false,
                 order: vec![Happening::Awake, Happening::Music].into(),
+                hover: Hover::Work,
                 left: Side::Nothing,
                 right: Side::Network,
                 hide_idle: true,
@@ -1079,6 +1108,12 @@ mod tests {
                 quiet_to: crate::notice::Clock::new(7 * 60 + 5).unwrap(),
                 ..Default::default()
             },
+            messages: {
+                let mut messages = Messages { keep: 0, volume: 35, ..Default::default() };
+                messages.change("Mail", |rule| rule.urgent = true);
+                messages.change("Чат, \"личный\"", |rule| rule.tune = Some("Pop".into()));
+                messages
+            },
             updates: Updates { check: false, install: true },
             ..Default::default()
         };
@@ -1155,21 +1190,22 @@ mod tests {
 
     #[test]
     fn what_goes_on_has_an_order_of_its_own() {
-        use Happening::{Awake, Charger, Levels, Music, Timer, Work};
+        use Happening::{Awake, Charger, Levels, Messages, Music, Timer, Work};
 
         let mut order = Order::from(vec![Work, Work, Timer, Work]);
         let list = |order: Order| Vec::from(order);
-        assert_eq!(list(order), [Work, Timer, Levels, Charger, Music, Awake]);
+        assert_eq!(list(order), [Work, Timer, Levels, Charger, Messages, Music, Awake]);
         assert!(order.puts_first(Timer, Levels) && !order.puts_first(Awake, Music));
         assert!(order.is_last(Awake));
-        order.move_line(5, 1);
-        assert_eq!(list(order), [Work, Awake, Timer, Levels, Charger, Music]);
+        order.move_line(6, 1);
+        assert_eq!(list(order), [Work, Awake, Timer, Levels, Charger, Messages, Music]);
         order.move_line(1, 3);
-        assert_eq!(list(order), [Work, Timer, Levels, Awake, Charger, Music]);
-        order.move_line(0, 6);
-        assert_eq!(list(order), [Work, Timer, Levels, Awake, Charger, Music], "no such place");
+        let moved = [Work, Timer, Levels, Awake, Charger, Messages, Music];
+        assert_eq!(list(order), moved);
+        order.move_line(0, 7);
+        assert_eq!(list(order), moved, "no such place");
         assert_eq!(list(Vec::new().into()), list(Order::default()));
-        let all = vec![Awake, Music, Work, Timer, Charger, Levels];
+        let all = vec![Awake, Messages, Music, Work, Timer, Charger, Levels];
         assert_eq!(list(all.clone().into()), all);
     }
 

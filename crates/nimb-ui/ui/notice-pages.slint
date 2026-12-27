@@ -1,0 +1,675 @@
+// The page of the settings about notifications: those of other applications and those of NimbTray.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, NumberField, PressScope, Slider, Switch, TextButton, WordField } from "controls.slint";
+import { AppMessages, MessageOptions, MessagesPart } from "message-options.slint";
+import { NoticeOptions, NoticeSource } from "notice-options.slint";
+import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+
+// The upper part of a small desktop with a notification in it.
+component SizeTile inherits VerticalLayout {
+    in property <string> label;
+    in property <int> size;
+    private property <bool> selected: NoticeOptions.size == root.size;
+    private property <bool> middle: NoticeOptions.place == 1;
+    spacing: 6px;
+    horizontal-stretch: 1;
+    // Equal widths, whatever the labels say.
+    preferred-width: 90px;
+    min-width: 76px;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { NoticeOptions.pick-size(root.size); }
+    Rectangle {
+        height: 66px;
+        border-radius: 13px;
+        border-width: root.selected || scope.has-focus ? 2px : 0px;
+        border-color: root.selected ? Theme.light : Theme.muted;
+        Rectangle {
+            width: parent.width - 8px;
+            height: 58px;
+            border-radius: 9px;
+            clip: true;
+            background: @linear-gradient(200deg, #234a78 0%, #6f97c0 55%, #f0b981 100%);
+            Rectangle { y: 0; height: 5px; background: #0000004d; }
+            // With the list it hangs down and has rows in it.
+            Rectangle {
+                y: root.size == 3 ? -4px : 0px;
+                width: root.size == 3 ? 60px : 24px;
+                height: root.size == 3 ? 36px : 5px;
+                border-radius: root.size == 3 ? 7px : 2.5px;
+                background: #000000;
+                if root.size == 3: Rectangle {
+                    for index in 3: Rectangle {
+                        y: 12px + index * 7px;
+                        height: 3px;
+                        Rectangle { x: 7px; width: 3px; border-radius: 1.5px; background: #f4f5f7; }
+                        Rectangle { x: 14px; width: 36px - index * 6px; border-radius: 1px; background: index == 0 ? #f4f5f7 : #ffffff80; }
+                    }
+                }
+            }
+            if root.size < 3: Rectangle {
+                private property <bool> full: root.size == 0;
+                y: root.middle ? (parent.height - self.height) * 0.5 : 8px;
+                width: self.full ? 54px : root.size == 1 ? 38px : 13px;
+                height: self.full ? 14px : root.size == 1 ? 9px : 13px;
+                border-radius: self.full ? 5.5px : self.height / 2;
+                border-width: 1px;
+                border-color: #ffffff40;
+                background: #0a0b0d80;
+                Rectangle {
+                    x: 4px;
+                    width: root.size == 0 ? 6px : root.size == 1 ? 3px : 5px;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: #f4f5f7;
+                }
+                if root.size < 2: Rectangle {
+                    x: root.size == 0 ? 13px : 10px;
+                    y: root.size == 0 ? 4px : (parent.height - 2px) / 2;
+                    width: root.size == 0 ? 20px : 22px;
+                    height: 2px;
+                    border-radius: 1px;
+                    background: #f4f5f7;
+                }
+                if root.size == 0: Rectangle { x: 13px; y: 8px; width: 14px; height: 1.5px; background: #ffffff80; }
+                if root.size == 0: Rectangle { x: parent.width - 14px; width: 9px; height: 4px; border-radius: 2px; background: #f4f5f7; }
+            }
+        }
+        scope := PressScope { pressed => { NoticeOptions.pick-size(root.size); } }
+    }
+    Text {
+        text: root.label;
+        color: root.selected ? Theme.text : Theme.muted;
+        font-size: 12px;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+component SourceRow inherits SwitchRow {
+    in property <NoticeSource> source;
+    toggled(on) => { NoticeOptions.set-source(root.source, on); }
+}
+
+// Told at a level of the user.
+component LevelRow inherits Row {
+    in property <NoticeSource> source;
+    in property <bool> checked;
+    in property <int> level;
+    in property <string> unit: "%";
+    in property <int> minimum;
+    in property <int> maximum;
+    callback picked(int);
+    if root.checked: NumberField {
+        label: root.title;
+        value: root.level;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        patient: true;
+        picked(level) => { root.picked(level); }
+    }
+    if root.checked: Text { text: root.unit; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+    VerticalLayout {
+        alignment: center;
+        Switch { label: root.title; checked: root.checked; toggled(on) => { NoticeOptions.set-source(root.source, on); } }
+    }
+}
+
+component OwnSources inherits VerticalLayout {
+    Section { text: @tr("Tell about"); }
+    Group {
+        LevelRow {
+            first: true;
+            icon: Icons.rays;
+            title: @tr("AI is done");
+            note: self.checked ? @tr("Only if it worked longer than") : "";
+            source: NoticeSource.ai-finished;
+            checked: NoticeOptions.ai-finished;
+            level: NoticeOptions.ai-after;
+            unit: @tr("min");
+            minimum: 0;
+            maximum: 600;
+            picked(minutes) => { NoticeOptions.pick-ai-after(minutes); }
+        }
+        SourceRow { icon: Icons.gauge; title: @tr("AI limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
+        SourceRow { icon: Icons.refresh; title: @tr("AI limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
+        SourceRow { icon: Icons.clock; title: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
+        SourceRow { icon: Icons.cup; title: @tr("Keep awake is over"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
+        if NoticeOptions.battery: LevelRow {
+            icon: Icons.battery;
+            title: @tr("Battery is low");
+            source: NoticeSource.battery-low;
+            checked: NoticeOptions.battery-low;
+            level: NoticeOptions.low;
+            minimum: 5;
+            maximum: 50;
+            picked(percent) => { NoticeOptions.pick-low(percent); }
+        }
+        if NoticeOptions.battery: LevelRow {
+            icon: Icons.bolt;
+            title: @tr("Battery is full");
+            source: NoticeSource.battery-full;
+            checked: NoticeOptions.battery-full;
+            level: NoticeOptions.full;
+            minimum: 60;
+            maximum: 100;
+            picked(percent) => { NoticeOptions.pick-full(percent); }
+        }
+    }
+}
+
+component Quiet inherits VerticalLayout {
+    Section { text: @tr("Do not disturb"); }
+    Group {
+        if NoticeOptions.sees-full-screen: SwitchRow {
+            first: true;
+            title: @tr("In full screen apps");
+            checked: NoticeOptions.quiet-full-screen;
+            toggled(on) => { NoticeOptions.set-quiet-full-screen(on); }
+        }
+        Row {
+            first: !NoticeOptions.sees-full-screen;
+            title: @tr("At certain hours");
+            if NoticeOptions.quiet-hours: WordField {
+                label: @tr("From");
+                value: NoticeOptions.quiet-from;
+                typed(text) => { NoticeOptions.type-quiet-from(text) }
+            }
+            if NoticeOptions.quiet-hours: Text { text: "–"; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            if NoticeOptions.quiet-hours: WordField {
+                label: @tr("Until");
+                value: NoticeOptions.quiet-to;
+                typed(text) => { NoticeOptions.type-quiet-to(text) }
+            }
+            VerticalLayout {
+                alignment: center;
+                Switch { label: @tr("At certain hours"); checked: NoticeOptions.quiet-hours; toggled(on) => { NoticeOptions.set-quiet-hours(on); } }
+            }
+        }
+    }
+}
+
+// A line that opens a page of its own.
+component LinkRow inherits Rectangle {
+    in property <string> icon;
+    in property <image> picture;
+    in property <string> title;
+    in property <string> note;
+    in property <string> state;
+    // Nothing comes from there.
+    in property <bool> quiet;
+    in property <bool> first;
+    callback opened();
+    accessible-role: button;
+    accessible-label: root.title;
+    accessible-value: root.state;
+    accessible-action-default => { root.opened(); }
+    scope := PressScope { pressed => { root.opened(); } }
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+    Rectangle {
+        x: -7px;
+        width: parent.width + 14px;
+        border-radius: 8px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+    }
+    HorizontalLayout {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 10px;
+        Rectangle { width: 0px; min-height: 30px; }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.picture.width > 0 ? 22px : 16px;
+                height: self.width;
+                opacity: root.quiet ? 0.5 : 1;
+                if root.picture.width > 0: Image { source: root.picture; width: 100%; height: 100%; image-fit: contain; }
+                if root.picture.width == 0: Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text { text: root.title; color: root.quiet ? Theme.muted : Theme.text; font-size: 13px; overflow: elide; min-width: 0; }
+            if root.note != "": Text { text: root.note; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+        }
+        Text {
+            text: root.state;
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+            overflow: elide;
+            min-width: 0;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.next-item; tone: scope.hovered ? Theme.text : Theme.muted; width: 13px; height: 13px; }
+        }
+    }
+}
+
+component TuneTile inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback picked();
+    height: 28px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.selected ? Theme.light : transparent;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+    Text {
+        x: 10px;
+        width: parent.width - 18px;
+        height: 100%;
+        text: root.label;
+        color: root.selected ? Theme.on-light : Theme.text;
+        font-size: 13px;
+        font-weight: 500;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+// The sounds are below the line while it is open. A press picks one and plays it.
+component TuneRow inherits VerticalLayout {
+    in property <bool> first;
+    in property <string> state;
+    in property <string> tune;
+    in property <string> file;
+    // For one application: like all, or none at all.
+    in property <bool> single;
+    in property <bool> tuned: true;
+    callback picked(string);
+    callback followed();
+    callback chosen();
+    private property <bool> open;
+    // The two in front of the sounds.
+    private property <int> before: root.single ? 2 : 0;
+    private property <int> columns: 4;
+    Rectangle {
+        // Below the row, so that its button gets its own presses.
+        scope := PressScope { pressed => { root.open = !root.open; } }
+        Row {
+            first: root.first;
+            title: @tr("Sound of the notifications");
+            if !root.single || (root.tuned && (root.tune != "" || root.file != "")): TextButton {
+                small: true;
+                label: @tr("Listen");
+                clicked => { MessageOptions.play(root.file != "" ? "" : root.tune); }
+            }
+            Text { text: root.state; color: Theme.muted; font-size: 13px; vertical-alignment: center; max-width: 150px; overflow: elide; }
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: root.open ? Icons.less : Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+            }
+        }
+        Rectangle {
+            border-radius: 8px;
+            border-width: scope.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            accessible-role: button;
+            accessible-label: @tr("Sound of the notifications");
+            accessible-value: root.state;
+            accessible-action-default => { root.open = !root.open; }
+        }
+    }
+    if root.open: VerticalLayout {
+        padding-bottom: 8px;
+        spacing: 6px;
+        Rectangle {
+            height: ceil((MessageOptions.tunes.length + root.before) / root.columns) * 30px - 2px;
+            private property <length> step: (self.width + 4px) / root.columns;
+            if root.single: TuneTile {
+                x: 0;
+                y: 0;
+                width: parent.step - 4px;
+                label: @tr("Like all");
+                selected: !root.tuned;
+                picked => { root.followed(); }
+            }
+            if root.single: TuneTile {
+                x: parent.step;
+                y: 0;
+                width: parent.step - 4px;
+                label: @tr("None");
+                selected: root.tuned && root.tune == "" && root.file == "";
+                picked => { root.picked(""); }
+            }
+            for tune[index] in MessageOptions.tunes: TuneTile {
+                x: mod(index + root.before, root.columns) * parent.step;
+                y: floor((index + root.before) / root.columns) * 30px;
+                width: parent.step - 4px;
+                label: MessageOptions.tune-name(tune);
+                selected: root.tuned && root.file == "" && root.tune == tune;
+                picked => {
+                    root.picked(tune);
+                    MessageOptions.play(tune);
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            TextButton { small: true; label: @tr("Own file"); clicked => { root.chosen(); } }
+        }
+    }
+}
+
+component VolumeRow inherits Row {
+    title: @tr("Volume");
+    Slider {
+        label: root.title;
+        value: MessageOptions.volume;
+        minimum: 1;
+        maximum: 100;
+        usual: 60;
+        moved(value) => { MessageOptions.move-volume(value); }
+        picked => { MessageOptions.keep-volume(); }
+    }
+    NumberField {
+        label: root.title;
+        value: MessageOptions.volume;
+        minimum: 1;
+        maximum: 100;
+        patient: true;
+        picked(value) => {
+            MessageOptions.move-volume(value);
+            MessageOptions.keep-volume();
+        }
+    }
+    Text { text: "%"; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+}
+
+component MainPart inherits Sheet {
+    private property <bool> others: MessageOptions.available && MessageOptions.on;
+    Title {
+        text: @tr("Notifications");
+        switchable: !MessageOptions.available;
+        checked: NoticeOptions.on;
+        toggled(on) => { NoticeOptions.turn(on); }
+    }
+    if MessageOptions.available: Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Show in the island instead of the standard ones");
+            checked: MessageOptions.on;
+            toggled(on) => { MessageOptions.set-on(on); }
+        }
+        if MessageOptions.on && !MessageOptions.allowed: Row {
+            title: @tr("Accessibility");
+            note: @tr("Without it the standard ones stay");
+            warning: true;
+            TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { MessageOptions.allow(); } }
+        }
+    }
+    if !MessageOptions.available: OwnSources { }
+    HorizontalLayout {
+        Section { text: @tr("Look"); horizontal-stretch: 1; }
+        VerticalLayout {
+            alignment: end;
+            padding-bottom: 4px;
+            TextButton { small: true; label: @tr("Preview"); clicked => { NoticeOptions.preview(); } }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        SizeTile { label: @tr("Full"); size: 0; }
+        SizeTile { label: @tr("One line"); size: 1; }
+        SizeTile { label: @tr("Only the sign"); size: 2; }
+        if MessageOptions.available: SizeTile { label: @tr("Only in the list"); size: 3; }
+    }
+    Rectangle { height: 10px; }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Place");
+            Choices {
+                options: [@tr("Under the island"), @tr("Middle of the screen")];
+                current: NoticeOptions.place;
+                picked(index) => { NoticeOptions.pick-place(index); }
+            }
+        }
+        Row {
+            title: @tr("Animation");
+            Choices {
+                options: [@tr("From the island"), @tr("Drop"), @tr("Fade"), @tr("None")];
+                current: NoticeOptions.animation;
+                picked(index) => { NoticeOptions.pick-animation(index); }
+            }
+        }
+        Row {
+            title: @tr("Stays");
+            Numbers {
+                label: @tr("Stays");
+                options: ["3", "5", "10", @tr("Until pressed")];
+                values: [3, 5, 10, 0];
+                unit: @tr("s");
+                value: NoticeOptions.stay;
+                maximum: 600;
+                picked(seconds) => { NoticeOptions.pick-stay(seconds); }
+            }
+        }
+        if !MessageOptions.available: SwitchRow { title: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
+    }
+    if root.others: Section { text: @tr("Text"); }
+    if root.others: Group {
+        Row {
+            first: true;
+            title: @tr("Show");
+            Choices {
+                options: MessageOptions.word-names;
+                current: MessageOptions.words;
+                picked(index) => { MessageOptions.pick-words(index); }
+            }
+        }
+        Row {
+            title: @tr("Lines of text");
+            Numbers {
+                label: @tr("Lines of text");
+                options: ["1", "2", "3"];
+                values: [1, 2, 3];
+                value: MessageOptions.lines;
+                maximum: 8;
+                picked(lines) => { MessageOptions.pick-lines(lines); }
+            }
+        }
+    }
+    if root.others: Section { text: @tr("Sound"); }
+    if root.others: Group {
+        Row {
+            first: true;
+            title: @tr("Sound");
+            Choices {
+                options: [@tr("As in macOS"), @tr("Own"), @tr("No sound")];
+                current: MessageOptions.sound;
+                picked(index) => { MessageOptions.pick-sound(index); }
+            }
+        }
+        if MessageOptions.sound == 1: TuneRow {
+            state: MessageOptions.file != "" ? MessageOptions.file : MessageOptions.tune-name(MessageOptions.tune);
+            tune: MessageOptions.tune;
+            file: MessageOptions.file;
+            picked(tune) => { MessageOptions.pick-tune(tune); }
+            chosen => { MessageOptions.choose-tune(); }
+        }
+        if MessageOptions.sound != 0: VolumeRow { }
+    }
+    if root.others: Section { text: @tr("List in the island"); }
+    if root.others: Group {
+        Row {
+            first: true;
+            title: @tr("Keep them");
+            Numbers {
+                label: @tr("Keep them");
+                options: ["1", "24", @tr("Until cleared")];
+                values: [1, 24, 0];
+                unit: @tr("h");
+                value: MessageOptions.keep;
+                maximum: 720;
+                patient: true;
+                picked(hours) => { MessageOptions.pick-keep(hours); }
+            }
+        }
+        SwitchRow { title: @tr("Number of new ones in the island"); checked: MessageOptions.count; toggled(on) => { MessageOptions.set-count(on); } }
+    }
+    if MessageOptions.available: Section { text: @tr("Programs"); }
+    if MessageOptions.available: Group {
+        LinkRow {
+            first: true;
+            icon: Icons.capsule;
+            title: "NimbTray";
+            note: @tr("AI, limits, timer, battery");
+            state: NoticeOptions.on ? "" : @tr("Off");
+            quiet: !NoticeOptions.on;
+            opened => { MessageOptions.part = MessagesPart.own; }
+        }
+        if root.others: VerticalLayout {
+            for app in MessageOptions.apps: LinkRow {
+                icon: Icons.bell;
+                picture: app.picture;
+                title: app.name;
+                state: MessageOptions.summary(app);
+                quiet: app.show == 2;
+                opened => { MessageOptions.open-app(app.name); }
+            }
+            if MessageOptions.apps.length == 0: Row { title: @tr("The others appear with their first notification"); }
+        }
+    }
+    Quiet { }
+}
+
+// The way back to the page it belongs to, and what it is about.
+component PartTitle inherits VerticalLayout {
+    in property <string> text;
+    in property <image> picture;
+    in property <bool> switchable;
+    in property <bool> checked;
+    callback toggled(bool);
+    HorizontalLayout {
+        alignment: start;
+        Rectangle {
+            height: 26px;
+            min-width: back.min-width;
+            accessible-role: button;
+            accessible-label: @tr("Notifications");
+            accessible-action-default => { MessageOptions.part = MessagesPart.all; }
+            scope := PressScope { pressed => { MessageOptions.part = MessagesPart.all; } }
+            Rectangle {
+                x: -6px;
+                width: parent.width + 12px;
+                border-radius: 8px;
+                border-width: scope.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+            }
+            back := HorizontalLayout {
+                spacing: 3px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon { commands: Icons.previous-item; tone: scope.hovered ? Theme.text : Theme.muted; width: 14px; height: 14px; }
+                }
+                Text { text: @tr("Notifications"); color: scope.hovered ? Theme.text : Theme.muted; font-size: 13px; vertical-alignment: center; }
+            }
+        }
+    }
+    Rectangle { height: 6px; }
+    HorizontalLayout {
+        spacing: 10px;
+        if root.picture.width > 0: VerticalLayout {
+            alignment: start;
+            Image { source: root.picture; width: 26px; height: 26px; image-fit: contain; }
+        }
+        Title {
+            horizontal-stretch: 1;
+            text: root.text;
+            switchable: root.switchable;
+            checked: root.checked;
+            toggled(on) => { root.toggled(on); }
+        }
+    }
+}
+
+component OwnPart inherits Sheet {
+    PartTitle { text: @tr("Notifications of NimbTray"); switchable: true; checked: NoticeOptions.on; toggled(on) => { NoticeOptions.turn(on); } }
+    OwnSources { }
+    Rectangle { height: 12px; }
+    Group {
+        SwitchRow { first: true; title: @tr("Sound"); checked: NoticeOptions.sound; toggled(on) => { NoticeOptions.set-sound(on); } }
+    }
+}
+
+component AppPart inherits Sheet {
+    private property <AppMessages> app: MessageOptions.app;
+    PartTitle { text: root.app.name; picture: root.app.picture; }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Show");
+            Choices {
+                options: [@tr("In the island"), @tr("Only in the list"), @tr("No")];
+                current: root.app.show;
+                picked(index) => { MessageOptions.pick-app-show(index); }
+            }
+        }
+        if root.app.show < 2: Row {
+            title: @tr("Text");
+            Choices {
+                options: [@tr("Like all"), MessageOptions.word-names[0], MessageOptions.word-names[1], MessageOptions.word-names[2]];
+                current: root.app.words + 1;
+                picked(index) => { MessageOptions.pick-app-words(index - 1); }
+            }
+        }
+        if root.app.show == 0: Row {
+            title: @tr("Stays");
+            Numbers {
+                label: @tr("Stays");
+                options: [@tr("Like all"), @tr("Until pressed")];
+                values: [-1, 0];
+                unit: @tr("s");
+                value: root.app.stay;
+                maximum: 600;
+                picked(seconds) => { MessageOptions.pick-app-stay(seconds); }
+            }
+        }
+        if root.app.show < 2 && MessageOptions.sound != 0: TuneRow {
+            single: true;
+            state: MessageOptions.app-tune(root.app);
+            tuned: root.app.tuned;
+            tune: root.app.tune;
+            file: root.app.file;
+            picked(tune) => { MessageOptions.pick-app-tune(tune); }
+            followed => { MessageOptions.follow-app-tune(); }
+            chosen => { MessageOptions.choose-app-tune(); }
+        }
+        if root.app.show == 0: SwitchRow {
+            title: @tr("Also while the others are quiet");
+            checked: root.app.urgent;
+            toggled(on) => { MessageOptions.set-app-urgent(on); }
+        }
+    }
+    Rectangle { height: 12px; }
+    HorizontalLayout {
+        alignment: start;
+        TextButton { small: true; label: @tr("Remove from the list"); clicked => { MessageOptions.forget-app(); } }
+    }
+}
+
+export component NoticeSettings inherits VerticalLayout {
+    // Another page is in its place.
+    callback turned(MessagesPart);
+    private property <MessagesPart> part: MessageOptions.part;
+    changed part => { root.turned(root.part); }
+    if root.part == MessagesPart.all: MainPart { }
+    if root.part == MessagesPart.own: OwnPart { }
+    if root.part == MessagesPart.app: AppPart { }
+}

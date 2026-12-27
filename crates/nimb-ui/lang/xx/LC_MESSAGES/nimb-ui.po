@@ -696,9 +696,6 @@ msgstr "Close lor"
 msgid "Full"
 msgstr "Full lor"
 
-msgid "Minimal"
-msgstr "Minimal lor"
-
 msgid "Under the island"
 msgstr "Under the island lorem i"
 
@@ -1041,9 +1038,6 @@ msgstr "Nothing opens it lorem"
 msgid "Back"
 msgstr "Back lo"
 
-msgid "Look and sound"
-msgstr "Look and sound lorem"
-
 msgid "Updates"
 msgstr "Updates lor"
 
@@ -1056,8 +1050,8 @@ msgstr "Work in every application lorem ips"
 msgid "Accessibility"
 msgstr "Accessibility lorem"
 
-msgid "Volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "Volume and brightness keys, four fingers, emoji, quick texts lorem ipsum dolor sit"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
+msgstr "Notifications, volume and brightness keys, four fingers, emoji, quick texts lorem ipsum dolor sit amet"
 
 msgid "off"
 msgstr "off lo"
@@ -1483,3 +1477,179 @@ msgstr "Paused lor"
 
 msgid "Keep awake is paused"
 msgstr "Keep awake is paused lorem i"
+
+msgid "Name and text"
+msgstr "Name and text lore"
+
+msgid "Name only"
+msgstr "Name only lor"
+
+msgid "Hide"
+msgstr "Hide lor"
+
+msgid "Like all"
+msgstr "Like all lor"
+
+msgid "Not shown"
+msgstr "Not shown lor"
+
+msgid "Only in the list"
+msgstr "Only in the list lorem"
+
+msgid "Show in the island instead of the standard ones"
+msgstr "Show in the island instead of the standard ones lorem ipsum dolor"
+
+msgid "Without it the standard ones stay"
+msgstr "Without it the standard ones stay lorem ipsum"
+
+msgid "Look"
+msgstr "Look lor"
+
+msgid "One line"
+msgstr "One line lor"
+
+msgid "Only the sign"
+msgstr "Only the sign lore"
+
+msgid "Lines of text"
+msgstr "Lines of text lore"
+
+msgid "As in macOS"
+msgstr "As in macOS lor"
+
+msgid "Own"
+msgstr "Own lor"
+
+msgid "No sound"
+msgstr "No sound lor"
+
+msgid "Listen"
+msgstr "Listen lor"
+
+msgid "Sound of the notifications"
+msgstr "Sound of the notifications lorem ips"
+
+msgid "Own file"
+msgstr "Own file lor"
+
+msgid "List in the island"
+msgstr "List in the island lorem"
+
+msgid "Until cleared"
+msgstr "Until cleared lore"
+
+msgid "h"
+msgstr "h lor"
+
+msgid "Number of new ones in the island"
+msgstr "Number of new ones in the island lorem ipsum"
+
+msgid "AI, limits, timer, battery"
+msgstr "AI, limits, timer, battery lorem ips"
+
+msgid "The others appear with their first notification"
+msgstr "The others appear with their first notification lorem ipsum dolor"
+
+msgid "Notifications of NimbTray"
+msgstr "Notifications of NimbTray lorem ips"
+
+msgid "In the island"
+msgstr "In the island lore"
+
+msgid "No"
+msgstr "No lor"
+
+msgid "Also while the others are quiet"
+msgstr "Also while the others are quiet lorem ipsum"
+
+msgid "Remove from the list"
+msgstr "Remove from the list lorem i"
+
+msgid "Under the pointer"
+msgstr "Under the pointer lorem"
+
+msgid "Only when the panel opens on click"
+msgstr "Only when the panel opens on click lorem ipsum d"
+
+msgid "AI tasks and limits"
+msgstr "AI tasks and limits lorem i"
+
+msgid "Limits of the AI tools above them"
+msgstr "Limits of the AI tools above them lorem ipsum"
+
+msgid "Seen without scrolling"
+msgstr "Seen without scrolling lorem ip"
+
+msgid "No new notifications"
+msgstr "No new notifications lorem i"
+
+msgid "Text"
+msgstr "Text lor"
+
+msgctxt "sound"
+msgid "Basso"
+msgstr "Basso lorem"
+
+msgctxt "sound"
+msgid "Blow"
+msgstr "Blow lorem"
+
+msgctxt "sound"
+msgid "Bottle"
+msgstr "Bottle lorem"
+
+msgctxt "sound"
+msgid "Frog"
+msgstr "Frog lorem"
+
+msgctxt "sound"
+msgid "Funk"
+msgstr "Funk lorem"
+
+msgctxt "sound"
+msgid "Glass"
+msgstr "Glass lorem"
+
+msgctxt "sound"
+msgid "Hero"
+msgstr "Hero lorem"
+
+msgctxt "sound"
+msgid "Morse"
+msgstr "Morse lorem"
+
+msgctxt "sound"
+msgid "Ping"
+msgstr "Ping lorem"
+
+msgctxt "sound"
+msgid "Pop"
+msgstr "Pop lorem"
+
+msgctxt "sound"
+msgid "Purr"
+msgstr "Purr lorem"
+
+msgctxt "sound"
+msgid "Sosumi"
+msgstr "Sosumi lorem"
+
+msgctxt "sound"
+msgid "Submarine"
+msgstr "Submarine lorem"
+
+msgctxt "sound"
+msgid "Tink"
+msgstr "Tink lorem"
+
+msgid "Keep them"
+msgstr "Keep them lor"
+
+msgid "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it."
+msgstr "This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it. lorem ipsum dolor sit amet consectetur adipiscing elit"
+
+msgid "Notifications and volume"
+msgstr "Notifications and volume lorem ips"
+
+msgid "In the notch instead of macOS"
+msgstr "In the notch instead of macOS lorem ipsum"

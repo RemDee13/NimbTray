@@ -75,6 +75,16 @@ A window appears only after AppKit reports that launch has finished. Earlier tha
 
 Other systems use Slint's winit backend for now. That code is type-checked for Windows but has not been run.
 
+## Notifications of other applications
+
+Only on macOS. `nimb_shell::MessageWatch` has a thread of its own that listens to the program that shows them, through the Accessibility API:
+
+1. A window with a banner appears. It is moved beside the displays at once, and its texts are read.
+2. The message goes to the interface thread. `nimb-app/src/messages.rs` looks at the rules of the application, keeps it in the list below the island and hands it to the banner.
+3. A press is sent back as a press on the original. If that one has left already, it is found in the list of the system, which opens beside the displays for this moment.
+
+The window that the user opens with a press on the clock is recognised by its contents and stays where it is. When NimbTray ends, a window that stands beside the displays goes back. The system also puts it back by itself with the next notification.
+
 ## Opening without polling
 
 - Island: the visible window receives normal pointer-enter events.

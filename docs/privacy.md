@@ -12,7 +12,9 @@ These are design rules for every module.
 - If Codex gives no answer, limits are taken from the end of its latest local session file. That file also contains conversation text, which is skipped, never shown, stored or logged.
 - AI usage is counted from the logs that Claude Code and Codex keep on this computer. They hold conversations. NimbTray takes only times, models, token counts and the name of the project folder, and never shows, stores or logs the text. The sums are in `ai-usage.bin`, which only the current user can read. Nothing is sent anywhere. The part has a switch, and switching it or the whole module off deletes the file.
 - To know that an AI tool works and for how long, NimbTray lets the system report changes in the conversation folders of Claude Code, Codex and Antigravity. From the new lines of the Claude Code and Codex logs it takes the same as for the usage, and whether a question was asked, answered or stopped. This stays in memory only. Files of Antigravity are not opened.
-- Notifications show what a module knows already: the name of a service or a project folder, a percentage, a time, the name of a timer. They are kept in memory until they have been shown, and nothing is stored or logged. They need no permission, because NimbTray draws them itself. Notifications of other applications are not read.
+- Notifications show what a module knows already: the name of a service or a project folder, a percentage, a time, the name of a timer. They are kept in memory until they have been shown, and nothing is stored or logged. They need no permission, because NimbTray draws them itself.
+- On macOS NimbTray also shows the notifications of other applications, with the Accessibility permission and only while that switch is on. It reads what the banner of the system shows: the application, the title, the text and the buttons. This stays in memory, at most 50 conversations and for as long as the user has chosen, and is never written to a file, logged or sent. Only the names and places of the applications that have sent something are in the settings file, because each can have its own rules.
+- What arrives while the screen is locked is not shown before it is unlocked.
 - Clipboard history is off until enabled. It is stored locally in a file only the current user can read. It is not encrypted, and the settings page says so.
 - Entries marked as concealed or transient by password managers are never stored. Apps can be excluded in the settings file. An app is recognised by being in front at the moment of copying.
 - Clipboard history has limits by count, size and age, plus a "clear all" button. Pinned entries stay until they are deleted.
@@ -36,7 +38,7 @@ These are design rules for every module.
 | Permission | Used by |
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on |
-| Accessibility | Hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu. Later window layouts and paste as plain text |
+| Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu. Later window layouts and paste as plain text |
 | Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |
 | System Audio Recording | Per-app volume. Audio is processed in memory and never saved |

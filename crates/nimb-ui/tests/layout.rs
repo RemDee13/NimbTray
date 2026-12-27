@@ -13,14 +13,14 @@ use std::{
 
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
-    Awake, AwakeOptions, Clip, Clips, ComputerOptions, Controls, Countdown, CountdownMode,
-    CountdownOptions, CountdownPart, CountdownPhase, FileNote, GaugeKind, Happening, HappeningLine,
-    HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media, NewsPart, Notes,
-    NoticeOptions, Options, PageKind, Panel, PanelOptions, Pressure, ProgramOptions, ProgramState,
-    Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage,
-    Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
-    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
-    WheelOptions, WorkOptions,
+    AppMessages, Awake, AwakeOptions, Clip, Clips, ComputerOptions, Controls, Countdown,
+    CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, FileNote, GaugeKind, Happening,
+    HappeningLine, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media,
+    MessageOptions, MessagesPart, NewsPart, Notes, NoticeOptions, Options, PageKind, Panel,
+    PanelOptions, Pressure, ProgramOptions, ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief,
+    ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts,
+    SoundOutput, StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar,
+    UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -672,6 +672,7 @@ fn fill_program(settings: &Settings) {
         Happening::Charger,
         Happening::Timer,
         Happening::Work,
+        Happening::Messages,
         Happening::Music,
         Happening::Awake,
     ];
@@ -684,6 +685,60 @@ fn fill_program(settings: &Settings) {
     notices.set_quiet_hours(true);
     notices.set_quiet_from("23:00".into());
     notices.set_quiet_to("08:00".into());
+    fill_messages(settings);
+}
+
+/// With a sound of its own, and with every kind of application.
+fn fill_messages(settings: &Settings) {
+    let page = settings.global::<MessageOptions>();
+    page.set_available(true);
+    page.set_allowed(false);
+    page.set_sound(1);
+    let tunes = [
+        "Basso",
+        "Blow",
+        "Bottle",
+        "Frog",
+        "Funk",
+        "Glass",
+        "Hero",
+        "Morse",
+        "Ping",
+        "Pop",
+        "Purr",
+        "Sosumi",
+        "Submarine",
+        "Tink",
+    ];
+    page.set_tunes(ModelRc::from(tunes.map(Into::into)));
+    page.set_tune("Submarine".into());
+    let app = AppMessages {
+        name: "Chat".into(),
+        picture: slint::Image::from_rgba8(icon([111, 182, 255])),
+        words: -1,
+        stay: -1,
+        ..AppMessages::default()
+    };
+    let long = AppMessages {
+        name: "An application with a very long name, version 2026".into(),
+        picture: slint::Image::default(),
+        words: 0,
+        stay: 120,
+        tuned: true,
+        file: "A sound from a file with a long name".into(),
+        ..app.clone()
+    };
+    let list = AppMessages { name: "Mail".into(), show: 1, ..app.clone() };
+    let nothing = AppMessages { name: "Shop".into(), show: 2, ..app.clone() };
+    page.set_apps(ModelRc::from([long.clone(), app, list, nothing]));
+    page.set_app(long);
+}
+
+fn icon(colour: [u8; 3]) -> slint::SharedPixelBuffer<slint::Rgba8Pixel> {
+    let mut icon = slint::SharedPixelBuffer::new(64, 64);
+    let [r, g, b] = colour;
+    icon.make_mut_slice().fill(slint::Rgba8Pixel { r, g, b, a: 255 });
+    icon
 }
 
 fn check(matrix: impl FnOnce(Option<&Path>, &mut Vec<String>)) {
@@ -837,8 +892,15 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     let (width, height) = (760.0, 660.0);
     for language in LANGUAGES {
         slint::select_bundled_translation(language).unwrap();
-        for (name, page) in SETTINGS_PAGES {
+        let parts = [("notices-own", MessagesPart::Own), ("notices-app", MessagesPart::App)];
+        let parts = parts.map(|(name, part)| (name, SettingsPage::Notices, part));
+        let pages = SETTINGS_PAGES.map(|(name, page)| (name, page, MessagesPart::All));
+        for (name, page, part) in pages.into_iter().chain(parts) {
             settings.set_page(page);
+            // The page before goes first, and it begins with everything.
+            nimb_ui::settle(settings.window());
+            slint::platform::update_timers_and_animations();
+            settings.global::<MessageOptions>().set_part(part);
             resize(&window, width, height);
             nimb_ui::settle(settings.window());
             draw(&window);
@@ -853,10 +915,15 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
-            // The notifications are the longest one, with every number and the quiet hours. The
-            // made-up long words take more lines, most of all in the wider font of Windows.
-            let long = page == SettingsPage::Notices || language == "xx";
-            let limit = height * if long { 1.35 } else { 1.25 };
+            // The notifications are the longest one, with every application and the quiet hours.
+            // The made-up long words take more lines, most of all in the wider font of Windows.
+            let limit = match page {
+                SettingsPage::Notices => 2.6,
+                SettingsPage::Capsule => 1.8,
+                _ if language == "xx" => 1.35,
+                _ => 1.25,
+            };
+            let limit = height * limit;
             if page_height > limit && page != SettingsPage::Wheel {
                 problems.push(format!("{case}: the page needs {page_height} of {height}"));
             }
@@ -864,6 +931,14 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             for (kind, theme) in THEMES {
                 settings.global::<Theme>().set_kind(kind);
                 save(&window, &folder.join(format!("{case}-{theme}.bmp")));
+            }
+            // The rest of a long page.
+            for step in 1..(page_height / (height - 60.0)).ceil() as usize {
+                let position = slint::LogicalPosition::new(width - 100.0, height / 2.0);
+                let (delta_x, delta_y) = (0.0, 60.0 - height);
+                let wheel = WindowEvent::PointerScrolled { position, delta_x, delta_y };
+                settings.window().dispatch_event_with_result(wheel).unwrap();
+                save(&window, &folder.join(format!("{case}-{}-{step}.bmp", THEMES[3].1)));
             }
         }
     }

@@ -21,6 +21,8 @@ const GROWS_ASIDE: f64 = 7.0;
 const GROWS_DOWN: f64 = 5.0;
 /// Enough for the name of a service, a scale, the percentage and the time until the reset.
 const DETAILS_WIDTH: f64 = 380.0;
+/// The same with notifications, which are longer than names and numbers.
+const LIST_WIDTH: f64 = 420.0;
 /// A dragged island jumps to the middle and to the upper edge from this far.
 const MAGNET: f64 = 14.0;
 
@@ -104,6 +106,14 @@ impl Placement {
         let details = self.detailed.width.max(self.grown.width);
         self.detailed = centred(display.width, 0.0, details, self.detailed.height);
         self.mouth = self.grown.width.min(self.open.width);
+        self
+    }
+
+    /// Makes the details wide enough for a list of notifications.
+    pub fn with_list(mut self, display: Display) -> Self {
+        let available = (display.width - 2.0 * SIDE_MARGIN).max(0.0);
+        let width = LIST_WIDTH.min(available).max(self.detailed.width);
+        self.detailed = centred(display.width, 0.0, width, self.detailed.height);
         self
     }
 
@@ -379,6 +389,9 @@ mod tests {
         let detailed = p.with_details(60.0).detailed;
         assert_eq!((detailed.y, detailed.height), (0.0, p.closed.height + 60.0));
         assert!(detailed.width >= p.grown.width);
+        let list = p.with_list(displays()[2]).with_details(60.0).detailed;
+        assert!(list.width > detailed.width && list.height == detailed.height);
+        assert!((list.x + list.width / 2.0 - displays()[2].width / 2.0).abs() < 0.001);
     }
 
     #[test]

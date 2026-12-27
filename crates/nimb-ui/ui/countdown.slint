@@ -691,11 +691,11 @@ export component CountdownSettings inherits Sheet {
         }
         SwitchRow {
             title: @tr("Notification");
-            note: NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
+            note: !NoticeOptions.on ? @tr("Notifications are off") : "";
             checked: NoticeOptions.timer;
             toggled(on) => { NoticeOptions.set-source(NoticeSource.timer, on); }
         }
-        if NoticeOptions.timer && NoticeOptions.size != 2: SwitchRow {
+        if NoticeOptions.timer && NoticeOptions.on: SwitchRow {
             title: @tr("Stays until it is pressed");
             checked: CountdownOptions.holds;
             toggled(on) => { CountdownOptions.set-holds(on); }

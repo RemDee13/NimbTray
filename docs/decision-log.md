@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2026-12-27: The notifications of all applications come out of the island
+
+- **Decision:** on macOS NimbTray shows what other applications tell, in the place and the look of its own notifications, and keeps a list below the island. The system keeps its own list. A choice brings back what hung there before.
+- **How:** macOS has no public way to receive the notifications of others. With the Accessibility permission, which NimbTray has already for the volume keys, a program may read the window that shows them and move it beside the display. The notification ends there by itself, a press on it opens the right place, and the list of the system stays complete. Nothing is read from the database of the system, and that would need access to the whole disk.
+- **Not chosen:** switching the banners off in the system settings of every application. Then nothing could be read, and the user would have to do it for each of them.
+- **The sound** can only be silenced through the volume of all alerts. So the sound of the system stays until the user chooses another one, and the volume from before is kept in a file and comes back even after a crash.
+- **What can end this:** from macOS 27.3 on, the user can restrict which programs may be read through Accessibility. What that means for the program that shows notifications was not tried, because 27.3 is not out yet. If the window changes its structure, nothing is caught and the system shows its banners as always.
+
 ## 2026-12-27: A low battery pauses "Keep awake"
 
 - **What happened:** the battery fell below 20 % while it was on without an end. It stopped, which was right, and stayed off after that, also with power. Whoever had turned it on found it off.

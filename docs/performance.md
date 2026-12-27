@@ -109,6 +109,9 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island, after music has stopped | one single-shot timer of 4 s | players stop for a moment between two tracks |
 | Island, after the charger was plugged in | one single-shot timer of 4 s | the charge has to leave again |
 | Panel that shows its look while a slider moves | one single-shot timer of 2 s after the hand has let go | it was opened only to be looked at |
+| Notifications of other applications, macOS only: after the first change of the window that shows them | one single-shot timer of 40 ms on a thread of its own, 250 ms for a window without anything in it | one notification brings dozens of changes, and an empty window has to go back |
+| The same, when the program that shows them has ended | 1 s, doubled up to 60 s, only until it runs again | the system starts it again by itself, and nobody tells when |
+| List below the island | one single-shot timer for the oldest one, and 1 min while the list is seen | they leave after the chosen time, and their ages are shown |
 | Notification that waits for the end of the quiet hours | one single-shot timer on the wall clock, only while something waits | it has to come then, also after the computer slept |
 | Full screen, Windows only, while the island hides there or a notification waits | 10 s | Windows sends no event for it |
 | Island, volume or brightness after a key | one single-shot timer of 1.6 s | the level has to leave again |
@@ -136,6 +139,8 @@ After an answer of an AI tool that took place with the panel closed, the tool of
 While the panel is open on Home or on the page of the timer, and the timer, a pomodoro or the stopwatch runs, its digits are refreshed once a second, just after each full second. On other pages and in a closed panel this refresh stops.
 
 While "Keep awake" holds the lid on macOS, a second process of our own program waits on a pipe until the app ends. It has no timer, used 0.01 s of processor time to start and takes 2.6 MB. After a crash it sleeps once for 30 s before it takes the setting back.
+
+The notifications of other applications have a thread of their own, because the program that shows them answers slowly and would hold the interface. It sleeps until that program says that its window has changed. An own sound for them starts `osascript` for about 0.3 s when it is chosen and once more when NimbTray ends, never for a single notification.
 
 The open menu under the icon counts as an open panel for the digits of the timer, the minutes of "Keep awake" and the AI limits, which are looked at every 30 seconds. It has no timer of its own: the modules say that something has changed, and the menu copies it once per turn of the event loop. A closed menu copies nothing.
 

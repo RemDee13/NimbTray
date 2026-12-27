@@ -21,7 +21,7 @@ use nimb_core::{
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, PointerWatch, QuietWatch};
 use nimb_ui::{
-    Awake, Clips, Controls, Countdown, Home, Limits, Live, Notes as NotesPage,
+    Awake, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage,
     Options as SettingsOptions, PageKind, Panel, Rest, Settings as SettingsWindow, SettingsPage,
     Shelf, SlotKind, Theme, Tray, Typing,
 };
@@ -34,6 +34,7 @@ use crate::{
     countdown::State,
     demo,
     hotkeys::HotKeys,
+    messages,
     modules::{self, COPIED_DELAY, MenuView, Modules},
     news,
     notices::{Notice, Notices, Source},
@@ -146,7 +147,8 @@ impl Controller {
         let update_folder = options.data_dir.clone().filter(|_| !options.demo);
         let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
-            modules: Modules::new(&panel, &rest, folder, board),
+            // Only one program can take what the system shows.
+            modules: Modules::new(&panel, &rest, folder, board, !options.allow_multiple),
             notices: Notices::new(&panel, options.shift, {
                 let weak = weak.clone();
                 move || weak.upgrade()?.stage()
@@ -197,6 +199,18 @@ impl Controller {
         let open = move || with(&weak, |this| this.open_page(PageKind::System));
         this.modules.guard.connect(&this.notices, Rc::new(open));
         let weak = Rc::downgrade(&this);
+        this.modules.messages.on_page(move |page| with(&weak, |this| this.open_page(page)));
+        let weak = Rc::downgrade(&this);
+        this.modules.messages.on_app(move |app, program| {
+            let (app, program) = (app.to_owned(), program.map(Path::to_owned));
+            // Later, because the new settings go to the same place that tells this.
+            later(&weak, move |this| {
+                this.edit_settings(|settings| {
+                    settings.messages.change(&app, |rule| rule.program = program);
+                });
+            });
+        });
+        let weak = Rc::downgrade(&this);
         this.modules.ask_keys.on_allowed(move || with(&weak, |this| this.keys_allowed()));
         let weak = Rc::downgrade(&this);
         this.updates.connect(move || with(&weak, Self::follow_updates));
@@ -243,6 +257,10 @@ impl Controller {
                 self.menu.press(self, Some((screen, icon)));
             }
             (Popup::Wheel, _) => self.wheel.open(self, false),
+            (Popup::Details, _) => {
+                self.grown.set(true);
+                self.show_details();
+            }
             (Popup::Menu, None) => {}
         }
     }
@@ -412,9 +430,11 @@ impl Controller {
         }));
     }
 
-    /// Stores what is still being typed. Call it when the application ends.
+    /// Stores what is still being typed, and from now on the system shows its notifications
+    /// itself. Call it when the application ends.
     pub fn save(&self) {
         self.modules.save();
+        self.modules.messages.leave();
     }
 
     /// Call it when the user ends the application, and no new version follows.
@@ -426,7 +446,10 @@ impl Controller {
     /// Where notifications come from: the island as it is now.
     fn stage(&self) -> Option<Stage> {
         let display = nimb_shell::target_display(self.rest.window())?;
-        let closed = self.placement(0.0)?.closed;
+        let placement = self.placement(0.0)?;
+        // What hangs down now is in the way of a banner.
+        let hangs = self.rest.get_detailed() && self.rest.get_details_height() > 0.0;
+        let closed = if hangs { placement.detailed } else { placement.closed };
         Some(Stage { display, closed: Rect { x: closed.x - self.shift, ..closed } })
     }
 
@@ -591,9 +614,11 @@ impl Controller {
         }
         if !self.demo {
             self.modules.island.set_detailed(true);
+            self.modules.messages.set_detailed(true);
         }
         self.rest.set_detailed(true);
         self.fit_rest();
+        self.notices.refresh();
     }
 
     /// Whether a press on an entry of the history also pastes it. Without the permission it can
@@ -614,8 +639,13 @@ impl Controller {
 
     fn hide_details(&self) {
         self.details.stop();
+        if !self.rest.get_detailed() {
+            return;
+        }
         self.rest.set_detailed(false);
         self.modules.island.set_detailed(false);
+        self.modules.messages.set_detailed(false);
+        self.notices.refresh();
     }
 
     fn set_dragging(&self, dragging: bool) {
@@ -821,6 +851,9 @@ impl Controller {
         self.panel.set_open(open);
         if !self.demo {
             self.modules.set_open(open);
+            if open {
+                self.modules.messages.see_all();
+            }
             // The permission may have been given in the system settings.
             self.wheel.follow_fingers(self);
         }
@@ -879,8 +912,11 @@ impl Controller {
             (settings.style, settings.island.spot, settings.look.zoom())
         };
         let mut placement = place_zoomed(style, display, content_height, zoom)
-            .with_room(self.rest.get_room().into(), display)
-            .with_details(self.rest.get_details_height().into());
+            .with_room(self.rest.get_room().into(), display);
+        if self.rest.global::<Island>().get_listing() {
+            placement = placement.with_list(display);
+        }
+        placement = placement.with_details(self.rest.get_details_height().into());
         if style == ShellStyle::Island {
             placement = placement.at(spot, display);
         }
@@ -917,6 +953,7 @@ impl Controller {
         self.rest.set_camera(display.cutout.map_or(0.0, |cutout| cutout.width) as f32);
         let mut placement = self.placement(0.0)?;
         self.rest.set_rest_height(placement.closed.height as f32);
+        self.rest.set_details_width(placement.detailed.width as f32);
         let tucked = self.is_tucked(display);
         self.rest.set_tucked(tucked);
         if tucked {
@@ -1158,15 +1195,16 @@ impl Controller {
         self.panel.global::<Awake>().invoke_pick(choice);
     }
 
-    /// Off, or on in the size they had before.
+    /// Those of NimbTray off, or on in the size they had before.
     pub fn turn_notices(self: &Rc<Self>, on: bool) {
-        let before = self.settings.borrow().notices.size;
-        if on == (before != Size::Off) {
-            return;
-        }
+        self.edit_settings(|settings| turn_notices(settings, on));
+    }
+
+    /// Those of the other applications as well.
+    pub fn turn_all_notices(self: &Rc<Self>, on: bool) {
         self.edit_settings(|settings| {
-            let size = if on { settings.notices.last_size } else { Size::Off };
-            settings.notices.resize(size);
+            turn_notices(settings, on);
+            settings.messages.on = on;
         });
     }
 
@@ -1527,6 +1565,9 @@ impl Controller {
         if !self.open.get() && self.begins_at_home() {
             self.panel.set_page(PageKind::Home);
         }
+        if self.demo {
+            self.rest.global::<Island>().set_listing(messages::are_listed(&settings));
+        }
         self.apply_theme();
         self.place_rest();
         if self.open.get() {
@@ -1558,6 +1599,13 @@ impl Controller {
             dark: theme.is_dark(),
         });
         nimb_shell::set_backdrop(self.panel.window(), backdrop);
+    }
+}
+
+fn turn_notices(settings: &mut Settings, on: bool) {
+    let notices = &mut settings.notices;
+    if on != (notices.size != Size::Off) {
+        notices.resize(if on { notices.last_size } else { Size::Off });
     }
 }
 

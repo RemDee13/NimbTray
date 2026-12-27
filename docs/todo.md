@@ -59,6 +59,9 @@
 - [ ] Readings: try the temperatures on other Macs than an M2
 - [x] Notifications: banner, settings, battery and keep awake
 - [x] Notifications: connect AI and the timer
+- [x] Notifications of all applications on macOS: caught, shown, opened, kept in a list below the island, with settings for all and for each one
+- [ ] Notifications of all applications: a real call with its buttons, a locked screen, two displays, macOS 27.3
+- [ ] Notifications of all applications on Windows and Linux
 - [ ] Notifications: wait for a real AI limit at 90% and for its reset
 - [ ] Notifications: try them with an application in full screen, a mirrored display and a locked screen
 - [ ] Notifications: Do not disturb on Windows, through `NotificationMode`

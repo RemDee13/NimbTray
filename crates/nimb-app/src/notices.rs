@@ -20,19 +20,24 @@ use nimb_controls::{
 use nimb_core::{
     layout::Rect,
     look::{Look, Motion as Speed},
+    messages::{Messages, Sound},
     notice::{Animation, Frame, Motion, NECK, Notices as Choices, Size, Spot, Stage},
     settings::Settings,
     theme::Theme as ThemeChoice,
 };
 use nimb_limits::usage::local_offset;
 use nimb_shell::{BackdropKind, Drops, QuietWatch};
-use nimb_ui::{Banner, NoticeButton, NoticeContent, NoticeEvents, Panel, ServiceKind, Theme};
+use nimb_ui::{
+    Banner, NoticeButton, NoticeContent, NoticeEvents, NoticeWords, Panel, ServiceKind, Theme,
+};
 use slint::{ComponentHandle, Image, ModelRc, PlatformError, Timer, TimerMode};
 
 pub use nimb_ui::NoticeSource as Source;
 
 use crate::{awake::minute_of_day, controller::paint, modules::report};
 use queue::{Added, Queue};
+
+pub use queue::Quiet;
 
 /// The banner goes soon after the pointer has left it.
 const AFTER_POINTER: Duration = Duration::from_secs(2);
@@ -63,6 +68,9 @@ pub struct Button {
 /// Everything but the source can be left out: `Notice { text, ..Notice::new(source) }`.
 pub struct Notice {
     pub source: Source,
+    /// Of one source there is one notice at a time, unless they are about different things, such
+    /// as two conversations.
+    pub key: String,
     /// Which service an AI notice is about.
     pub service: ServiceKind,
     /// Empty for the usual words of the source, which are translated.
@@ -83,12 +91,25 @@ pub struct Notice {
     /// It still goes on, such as a timer that rings. The banner stays until it is answered or
     /// withdrawn, whatever the user has chosen, and others wait for it.
     pub lasting: bool,
+    /// Seconds, if not as long as the others. 0 means until it is pressed.
+    pub stay: Option<u32>,
+    /// Comes also when the others have to wait.
+    pub urgent: bool,
+}
+
+/// What the list below the island has to know.
+pub enum Told<'a> {
+    /// `seen` if a banner says the same.
+    Came { notice: &'a Notice, seen: bool },
+    /// It is not true any more.
+    Gone(Source),
 }
 
 impl Notice {
     pub fn new(source: Source) -> Self {
         Self {
             source,
+            key: String::new(),
             service: ServiceKind::default(),
             title: String::new(),
             text: String::new(),
@@ -99,10 +120,23 @@ impl Notice {
             dismissed: None,
             buttons: Vec::new(),
             lasting: false,
+            stay: None,
+            urgent: false,
         }
     }
 
-    fn content(&self) -> NoticeContent {
+    fn is_about(&self, other: &Self) -> bool {
+        self.source == other.source && self.key == other.key
+    }
+
+    /// The list is no place for it: it was asked for by hand, or it waits for an answer.
+    fn needs_banner(&self) -> bool {
+        self.lasting
+            || !self.buttons.is_empty()
+            || !(self.source.tells_news() || self.source == Source::Message)
+    }
+
+    pub fn content(&self) -> NoticeContent {
         let button = |button: &Button| NoticeButton {
             label: (&button.label).into(),
             minutes: button.minutes.try_into().unwrap_or(i32::MAX),
@@ -130,6 +164,8 @@ trait Rules {
     fn answers_keys(self) -> bool;
     /// Something runs out. Sending other banners away does not send this one away.
     fn needs_attention(self) -> bool;
+    /// NimbTray tells about something that has happened.
+    fn tells_news(self) -> bool;
     fn wanted_by(self, choices: &Choices) -> bool;
 }
 
@@ -139,7 +175,9 @@ impl Rules for Source {
     }
 
     fn has_sound(self) -> bool {
-        !self.answers_keys() && !matches!(self, Self::Timer | Self::Keys)
+        // The sound of the others belongs to the moment when they come, also without a banner.
+        !self.answers_keys()
+            && !matches!(self, Self::Timer | Self::Keys | Self::Message | Self::Alert)
     }
 
     fn answers_keys(self) -> bool {
@@ -154,12 +192,20 @@ impl Rules for Source {
                 | Self::ProcessorHot
                 | Self::DiskLow
                 | Self::MemoryLow
+                | Self::Alert
         )
     }
 
+    fn tells_news(self) -> bool {
+        !self.answers_keys()
+            && !matches!(self, Self::Keys | Self::App | Self::Message | Self::Alert)
+    }
+
     fn wanted_by(self, choices: &Choices) -> bool {
-        choices.size != Size::Off
-            && match self {
+        // An example is shown by hand, and the others have choices of their own.
+        matches!(self, Self::App | Self::Message | Self::Alert)
+            || choices.size != Size::Off
+                && match self {
                 Self::AiFinished => choices.ai_finished,
                 Self::LimitAlmostUsed => choices.limit_almost_used,
                 Self::LimitReset => choices.limit_reset,
@@ -169,6 +215,8 @@ impl Rules for Source {
                 Self::BatteryFull => choices.battery_full,
                 Self::Keys
                 | Self::App
+                | Self::Message
+                | Self::Alert
                 // These have their switches beside the readings.
                 | Self::ProcessorHot
                 | Self::DiskLow
@@ -190,6 +238,18 @@ enum State {
     Leaving,
 }
 
+type Listener = Box<dyn Fn(Told)>;
+
+/// What is heard with a banner of NimbTray.
+#[derive(Default)]
+enum Chime {
+    #[default]
+    System,
+    /// The name of a sound or the path of a file, and how loud it is.
+    Own(String, f32),
+    None,
+}
+
 /// A movement, and the part of the clock that belongs to it.
 #[derive(Clone, Copy)]
 struct Run {
@@ -204,6 +264,16 @@ pub struct Notices {
     stage: Box<dyn Fn() -> Option<Stage>>,
     shift: f64,
     choices: RefCell<Choices>,
+    chime: RefCell<Chime>,
+    /// The most lines of text, for what comes from others.
+    lines: Cell<u32>,
+    /// Those of other applications come here as well.
+    all: Cell<bool>,
+    /// The list below the island can be seen.
+    listed: Cell<bool>,
+    /// The list is out now, in the place of a banner.
+    hanging: Cell<bool>,
+    listener: RefCell<Option<Listener>>,
     theme: Cell<ThemeChoice>,
     look: Cell<Look>,
     queue: RefCell<Queue>,
@@ -234,6 +304,12 @@ impl Notices {
             stage: Box::new(stage),
             shift,
             choices: RefCell::default(),
+            chime: RefCell::default(),
+            lines: Cell::new(1),
+            all: Cell::default(),
+            listed: Cell::default(),
+            hanging: Cell::default(),
+            listener: RefCell::default(),
             theme: Cell::default(),
             look: Cell::default(),
             queue: RefCell::default(),
@@ -265,15 +341,12 @@ impl Notices {
         let before = self.choices.replace(settings.notices.clone());
         self.theme.set(theme);
         self.look.set(settings.look);
+        self.follow_messages(settings);
         let wanted = |source: Source| source.wanted_by(&settings.notices);
-        if !wanted(Source::App) {
-            self.queue.borrow_mut().clear();
-            self.quiet.take();
-            self.morning.take();
-            if self.state.get() != State::Away {
-                self.leave();
-            }
-        } else if self.queue.borrow_mut().keep_only(wanted) {
+        // One that rings stays until it is silenced.
+        let rings = |notice: &Notice| notice.lasting && settings.notices.size != Size::Off;
+        let stays = |notice: &Notice| rings(notice) || wanted(notice.source);
+        if self.queue.borrow_mut().keep_only(stays) {
             self.finish();
         } else {
             // It may have waited for the end of something that does not count any more.
@@ -285,6 +358,56 @@ impl Notices {
         let same = levels(&before) == levels(&settings.notices);
         if battery != self.power.borrow().is_some() || !same {
             self.power.replace(if battery { self.follow_battery() } else { None });
+        }
+    }
+
+    fn follow_messages(&self, settings: &Settings) {
+        let Messages { on, sound, tune, volume, lines, .. } = &settings.messages;
+        let all = *on && nimb_shell::CATCHES_MESSAGES;
+        self.all.set(all);
+        self.lines.set(if all { *lines } else { 1 });
+        self.chime.replace(match sound {
+            Sound::System => Chime::System,
+            _ if !all => Chime::System,
+            Sound::Own => Chime::Own(tune.clone(), *volume as f32 / 100.0),
+            Sound::Silent => Chime::None,
+        });
+    }
+
+    /// Calls back with everything that belongs into a list of what has happened.
+    pub fn on_told(&self, listener: impl Fn(Told) + 'static) {
+        self.listener.replace(Some(Box::new(listener)));
+    }
+
+    fn tell(&self, told: Told) {
+        if let Some(listener) = &*self.listener.borrow() {
+            listener(told);
+        }
+    }
+
+    /// Whether there is a list below the island for what comes without a banner.
+    pub fn set_listed(&self, listed: bool) {
+        self.listed.set(listed);
+    }
+
+    /// The list below the island comes out or goes. It has the place of the banners, and
+    /// everything that could be in one.
+    pub fn set_hanging(self: &Rc<Self>, hanging: bool) {
+        let hanging = hanging && self.listed.get();
+        if self.hanging.replace(hanging) != hanging
+            && hanging
+            && self.queue.borrow_mut().keep_only(Notice::needs_banner)
+        {
+            self.finish();
+        }
+    }
+
+    /// How a banner looks now.
+    fn shape(&self) -> Size {
+        match self.choices.borrow().shape() {
+            // Otherwise nobody would ever see them.
+            Size::List if !self.listed.get() => Size::Full,
+            shape => shape,
         }
     }
 
@@ -301,7 +424,17 @@ impl Notices {
         if !notice.source.wanted_by(&self.choices.borrow()) {
             return;
         }
-        let added = if notice.source.answers_keys() {
+        let listed = (self.hanging.get() || self.shape() == Size::List) && !notice.needs_banner();
+        if notice.source.tells_news() {
+            self.tell(Told::Came { notice: &notice, seen: !listed });
+        }
+        if listed {
+            return;
+        }
+        let calls = notice.source == Source::Alert
+            && !self.queue.borrow().has(&notice)
+            && queue::may_come(&notice, self.quiet());
+        let added = if notice.source.answers_keys() || calls {
             self.queue.borrow_mut().interrupt(notice)
         } else {
             self.queue.borrow_mut().add(notice)
@@ -317,7 +450,19 @@ impl Notices {
 
     /// Takes back what is not true any more.
     pub fn withdraw(self: &Rc<Self>, source: Source) {
-        if self.queue.borrow_mut().withdraw(source) {
+        self.withdraw_all(|notice| notice.source == source);
+        if source.tells_news() {
+            self.tell(Told::Gone(source));
+        }
+    }
+
+    /// Only the one with this key.
+    pub fn withdraw_one(self: &Rc<Self>, source: Source, key: &str) {
+        self.withdraw_all(|notice| notice.source == source && notice.key == key);
+    }
+
+    fn withdraw_all(self: &Rc<Self>, wrong: impl Fn(&Notice) -> bool) {
+        if self.queue.borrow_mut().keep_only(|notice| !wrong(notice)) {
             self.finish();
         }
     }
@@ -332,7 +477,8 @@ impl Notices {
     /// Shows an example at once, from the beginning.
     pub fn preview(self: &Rc<Self>) {
         // Without notifications the last one is on its way out, and nothing follows.
-        if Source::App.wanted_by(&self.choices.borrow()) {
+        let on = self.all.get() || self.choices.borrow().size != Size::Off;
+        if on && self.shape() != Size::List {
             self.put_away();
             self.queue.borrow_mut().force(Notice::new(Source::App));
             self.appear();
@@ -379,7 +525,7 @@ impl Notices {
         if !self.queue.borrow().is_waiting() {
             return;
         }
-        let quiet = self.is_quiet();
+        let quiet = self.quiet();
         if self.queue.borrow_mut().go_on(quiet) {
             self.appear();
         } else {
@@ -399,10 +545,16 @@ impl Notices {
         }
     }
 
-    /// Only what was asked for by hand may come now.
-    fn is_quiet(&self) -> bool {
+    /// Who may come now.
+    pub fn quiet(&self) -> Quiet {
         let full_screen = self.choices.borrow().quiet_full_screen;
-        self.quiet_for().is_some() || nimb_shell::is_quiet(full_screen)
+        if self.quiet_for().is_some() || nimb_shell::is_quiet(false) {
+            Quiet::Always
+        } else if full_screen && nimb_shell::is_quiet(true) {
+            Quiet::FullScreen
+        } else {
+            Quiet::No
+        }
     }
 
     /// What is left of the quiet hours in minutes.
@@ -467,7 +619,13 @@ impl Notices {
         Timer::single_shot(FIRST_PICTURE, begin);
         let loud = self.queue.borrow().shown().is_some_and(|notice| notice.source.has_sound());
         if self.choices.borrow().sound && loud {
-            nimb_shell::play_sound();
+            match &*self.chime.borrow() {
+                Chime::System => nimb_shell::play_sound(),
+                Chime::Own(tune, volume) => {
+                    nimb_shell::play_tune(tune, *volume);
+                }
+                Chime::None => {}
+            }
         }
     }
 
@@ -533,20 +691,43 @@ impl Notices {
         else {
             return false;
         };
-        let (place, size) = {
-            let choices = self.choices.borrow();
-            (choices.place, choices.size)
+        let place = self.choices.borrow().place;
+        let size = match self.shape() {
+            // A sign has no room for an answer, and an answer has to be possible.
+            Size::Sign | Size::List if notice.lasting || !notice.buttons.is_empty() => Size::Full,
+            _ if notice.source == Source::Alert => Size::Full,
+            Size::List => Size::Full,
+            shape => shape,
         };
         if self.window.get().is_none() {
             // Tells it how large a pixel is. Words that are measured before that are too narrow.
             let shifted = Rect { x: stage.closed.x + self.shift, ..stage.closed };
             nimb_shell::place(banner.window(), shifted);
         }
-        banner.set_minimal(size == Size::Minimal);
-        banner.set_notice(notice.content());
+        banner.set_look(match size {
+            Size::Minimal => 1,
+            Size::Sign => 2,
+            Size::Full | Size::List | Size::Off => 0,
+        });
+        let mut content = notice.content();
+        let most = match notice.source {
+            Source::Message | Source::Alert => self.lines.get(),
+            Source::App if self.all.get() => {
+                content.text = banner.global::<NoticeWords>().get_example();
+                self.lines.get()
+            }
+            _ => 1,
+        };
+        banner.set_notice(content);
         nimb_ui::settle(banner.window());
-        let spot = stage.spot(place, size, banner.get_needed_width().into());
+        let mut spot = stage.spot(place, size, banner.get_needed_width().into(), 1);
         banner.set_full_width(spot.rect.width as f32);
+        if most > 1 {
+            // The width decides how many lines there are.
+            nimb_ui::settle(banner.window());
+            let needed = banner.get_needed_lines().try_into().unwrap_or(1);
+            spot = stage.spot(place, size, spot.rect.width, most.min(needed));
+        }
         banner.set_full_height(spot.rect.height as f32);
         paint(&banner.global(), self.theme.get(), &self.look.get());
         banner.global::<Theme>().set_fill_opacity(self.glass().unwrap_or(1.0));
@@ -658,26 +839,36 @@ impl Notices {
 
     /// Lets the banner stay as long as the user has chosen, or for `at_most`.
     fn wait(self: &Rc<Self>, at_most: Option<Duration>) {
-        if self.queue.borrow().shown().is_some_and(|notice| notice.lasting) {
-            self.stay.stop();
-            return;
-        }
-        let crowded = {
+        let stay = {
             let queue = self.queue.borrow();
-            queue.is_waiting() && queue.has_next(self.is_quiet())
+            let shown = queue.shown().filter(|notice| !notice.lasting);
+            shown.and_then(|notice| {
+                let crowded = queue.is_waiting() && queue.has_next(self.quiet());
+                let seconds = notice.stay.unwrap_or(self.choices.borrow().stay);
+                queue::stay(notice.source, seconds, crowded)
+            })
         };
-        let Some(stay) = queue::stay(self.choices.borrow().stay, crowded) else {
+        let Some(stay) = stay else {
             self.stay.stop();
             return;
         };
         let stay = at_most.map_or(stay, |most| stay.min(most));
-        self.stay.start(TimerMode::SingleShot, stay, self.later(|this| this.finish()));
+        let over = self.later(|this| {
+            let quiet = this.quiet();
+            let next = this.queue.borrow_mut().take_turns(quiet);
+            this.follow(next);
+        });
+        self.stay.start(TimerMode::SingleShot, stay, over);
     }
 
     /// This one is over. The next one takes its place without the banner going away.
     fn finish(self: &Rc<Self>) {
-        let quiet = self.is_quiet();
+        let quiet = self.quiet();
         let next = self.queue.borrow_mut().go_on(quiet);
+        self.follow(next);
+    }
+
+    fn follow(self: &Rc<Self>, next: bool) {
         match self.state.get() {
             State::Away => {}
             _ if next => self.change(),
@@ -1190,6 +1381,7 @@ mod tests {
         wait(MOVES);
         let mut settings = Settings::default();
         settings.notices.size = Size::Off;
+        settings.messages.on = false;
         notices.apply(&settings, settings.theme, false);
         notices.preview();
         assert_eq!(state(&notices), State::Leaving, "it may finish its way");
@@ -1199,6 +1391,119 @@ mod tests {
         assert_eq!(state(&notices), State::Away);
         wait(21_000);
         assert!(notices.banner.borrow().is_none(), "nothing keeps the window");
+    }
+
+    fn written(key: &str, text: &str) -> Notice {
+        let (title, text) = (key.to_owned(), text.to_owned());
+        Notice { key: key.into(), title, text, ..Notice::new(Source::Message) }
+    }
+
+    fn height(notices: &Notices) -> f64 {
+        notices.place.get().unwrap().1.rect.height
+    }
+
+    #[test]
+    fn those_of_other_applications_have_a_switch_of_their_own() {
+        let (notices, _panel) = notices(|choices| choices.resize(Size::Off));
+        notices.show(Notice::new(Source::AiFinished));
+        assert_eq!(state(&notices), State::Away);
+        notices.show(written("Anna", "Hello"));
+        wait(MOVES);
+        assert_eq!((state(&notices), height(&notices)), (State::Resting, 50.0));
+        // Longer words of the same conversation need more room.
+        notices.show(written("Anna", &"The tomatoes are ripe. ".repeat(12)));
+        wait(MOVES);
+        let lines = if nimb_shell::CATCHES_MESSAGES { 65.0 } else { 50.0 };
+        assert_eq!((state(&notices), height(&notices)), (State::Resting, lines));
+        notices.show(written("Ben", "Hi"));
+        notices.withdraw_one(Source::Message, "Anna");
+        wait(MOVES);
+        assert_eq!(notices.banner.borrow().as_ref().unwrap().get_notice().title, "Ben");
+        notices.withdraw(Source::Message);
+        wait(MOVES);
+        assert_eq!(state(&notices), State::Away);
+    }
+
+    #[test]
+    fn a_call_comes_at_once_and_stays_until_it_is_answered() {
+        let (notices, _panel) = notices(|choices| choices.resize(Size::Sign));
+        notices.show(written("Anna", "Hello"));
+        wait(MOVES);
+        assert_eq!(height(&notices), 38.0);
+        let answered = Rc::new(Cell::new(false));
+        let (answers, run) = (answered.clone(), answered.clone());
+        let button =
+            Button { label: "Answer".into(), minutes: 0, run: Rc::new(move || run.set(true)) };
+        notices.show(Notice {
+            key: "1".into(),
+            title: "Ben".into(),
+            buttons: vec![button],
+            stay: Some(0),
+            ..Notice::new(Source::Alert)
+        });
+        wait(MOVES);
+        assert_eq!((shown(&notices), height(&notices)), (Some(Source::Alert), 50.0));
+        wait(120_000);
+        assert_eq!(shown(&notices), Some(Source::Alert));
+        // Somebody writes in the meantime, and the call comes back.
+        notices.show(written("Anna", "Are you there?"));
+        wait(20_000 + MOVES);
+        assert_eq!(shown(&notices), Some(Source::Message));
+        wait(3000 + MOVES);
+        assert_eq!(shown(&notices), Some(Source::Alert));
+        // It was answered on the telephone.
+        notices.withdraw_one(Source::Alert, "1");
+        wait(MOVES);
+        assert_eq!((state(&notices), answers.get()), (State::Away, false));
+    }
+
+    #[test]
+    fn what_is_in_the_list_has_no_banner() {
+        let (notices, _panel) = notices(|choices| choices.resize(Size::List));
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let list = told.clone();
+        notices.on_told(move |what| {
+            list.borrow_mut().push(match what {
+                Told::Came { notice, seen } => (notice.source, seen),
+                Told::Gone(source) => (source, true),
+            });
+        });
+        // Nobody would ever see it, so it comes out.
+        notices.show(Notice::new(Source::AiFinished));
+        assert_eq!(state(&notices), State::Arriving);
+        wait(5000 + 2 * MOVES);
+        notices.set_listed(true);
+        notices.show(Notice::new(Source::LimitReset));
+        notices.show(written("Anna", "Hello"));
+        assert_eq!(state(&notices), State::Away);
+        // It rings, and this is where it is silenced.
+        notices.show(Notice { lasting: true, ..Notice::new(Source::Timer) });
+        assert_eq!(state(&notices), State::Arriving);
+        notices.withdraw(Source::Timer);
+        wait(MOVES);
+        let all = [
+            (Source::AiFinished, true),
+            (Source::LimitReset, false),
+            (Source::Timer, true),
+            (Source::Timer, true),
+        ];
+        assert_eq!(*told.borrow(), all, "the others are told by those who have caught them");
+    }
+
+    #[test]
+    fn the_open_list_takes_the_place_of_the_banner() {
+        let (notices, _panel) = notices(|_| {});
+        notices.set_listed(true);
+        notices.show(written("Anna", "Hello"));
+        wait(MOVES);
+        notices.set_hanging(true);
+        wait(MOVES);
+        assert_eq!(state(&notices), State::Away);
+        notices.show(written("Anna", "Are you there?"));
+        assert_eq!(state(&notices), State::Away);
+        notices.set_hanging(false);
+        notices.show(written("Anna", "Hello?"));
+        assert_eq!(state(&notices), State::Arriving);
     }
 
     #[test]

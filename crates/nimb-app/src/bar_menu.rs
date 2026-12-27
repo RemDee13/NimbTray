@@ -139,7 +139,7 @@ impl Menu {
 fn fill(controller: &Controller, menu: &BarMenu) {
     let settings = controller.settings();
     controller.dress(&menu.global());
-    choices::show(menu, &settings);
+    choices::show(controller, menu, &settings);
     choices::show_state(controller, menu);
     choices::show_shortcuts(menu, &settings, |action| controller.is_taken(action));
     controller.updates().show(&menu.global());

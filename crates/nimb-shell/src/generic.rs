@@ -24,7 +24,8 @@ use slint::{
 };
 
 use crate::{
-    Backdrop, BackdropKind, DragItem, Drops, Event, KeyPress, Permission, Recorded, Screen,
+    Backdrop, BackdropKind, Caught, DragItem, Drops, Event, KeyPress, Message, Permission,
+    Recorded, Screen,
 };
 
 #[cfg(windows)]
@@ -74,6 +75,15 @@ pub fn create_standard_window<T>(
 /// Not implemented yet: the interface shows its own symbol instead of a picture.
 pub fn thumbnail(_encoded: &[u8], _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     None
+}
+
+/// The alert of the system is the only sound here.
+pub fn tunes() -> Vec<String> {
+    Vec::new()
+}
+
+pub fn play_tune(_tune: &str, _volume: f32) -> bool {
+    false
 }
 
 /// Not implemented yet: the interface shows its own symbol instead of an icon.
@@ -188,6 +198,18 @@ pub fn open_among(_ids: &[String]) -> Vec<String> {
 pub struct AppWatch;
 
 impl AppWatch {
+    pub fn new(_on_change: impl Fn() + 'static) -> Self {
+        Self
+    }
+}
+
+pub fn front_app() -> Option<PathBuf> {
+    None
+}
+
+pub struct FrontWatch;
+
+impl FrontWatch {
     pub fn new(_on_change: impl Fn() + 'static) -> Self {
         Self
     }
@@ -337,6 +359,22 @@ pub fn press_keys(shortcut: &Shortcut) -> bool {
 }
 
 /// Only a trackpad driver knows about four fingers here.
+pub const CATCHES_MESSAGES: bool = false;
+
+pub struct MessageWatch;
+
+impl MessageWatch {
+    pub fn new(_on_caught: Box<dyn Fn(Caught) + Send>) -> Option<Self> {
+        None
+    }
+
+    pub fn open(&self, _message: &Message) {}
+
+    pub fn act(&self, _message: &Message, _button: &str) {}
+
+    pub fn dismiss(&self, _message: &Message) {}
+}
+
 pub const FEELS_FINGERS: bool = false;
 
 pub struct FingerWatch;

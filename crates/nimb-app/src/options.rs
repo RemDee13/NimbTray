@@ -19,6 +19,8 @@ pub const UPDATE: &str = "--update";
 pub enum Popup {
     Menu,
     Wheel,
+    /// What hangs below the island.
+    Details,
 }
 
 #[derive(Default)]
@@ -36,7 +38,8 @@ pub struct Options {
     pub page: PageKind,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
-    /// Open the menu of the icon or the wheel after launch, beside the screen.
+    /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
+    /// screen.
     pub show: Option<Popup>,
     /// Fill the panel with sample data.
     pub demo: bool,
@@ -81,8 +84,11 @@ impl Options {
                     options.show = Some(match value()?.as_str() {
                         "menu" => Popup::Menu,
                         "wheel" => Popup::Wheel,
+                        "details" => Popup::Details,
                         other => {
-                            return Err(format!("unknown value `{other}`, expected menu or wheel"));
+                            return Err(format!(
+                                "unknown value `{other}`, expected menu, wheel or details"
+                            ));
                         }
                     });
                 }

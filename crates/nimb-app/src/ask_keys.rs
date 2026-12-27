@@ -1,5 +1,6 @@
-//! Asks for the permission to take the keys for the volume and the brightness: at the start, and
-//! once more when the user sees two displays for one level. Notices the answer by itself.
+//! Asks for the permission to take the keys for the volume and the brightness and to show the
+//! notifications of other applications: at the start, and once more when the user sees two
+//! displays for one level. Notices the answer by itself.
 
 use std::{
     cell::{Cell, RefCell},
@@ -30,6 +31,8 @@ pub struct AskKeys {
     folder: Option<PathBuf>,
     notices: RefCell<Weak<Notices>>,
     allowed: RefCell<Option<Box<dyn Fn()>>>,
+    /// It is also for reading notifications, and the question has to say so.
+    reads: Cell<bool>,
     /// Once more is enough for as long as the program runs.
     reminded: Cell<bool>,
     pause: Timer,
@@ -43,6 +46,7 @@ impl AskKeys {
             folder,
             notices: RefCell::default(),
             allowed: RefCell::default(),
+            reads: Cell::default(),
             reminded: Cell::default(),
             pause: Timer::default(),
             looks: Cell::default(),
@@ -57,6 +61,10 @@ impl AskKeys {
     /// Calls back when the user has given the permission after `allow`.
     pub fn on_allowed(&self, listener: impl Fn() + 'static) {
         self.allowed.replace(Some(Box::new(listener)));
+    }
+
+    pub fn set_reads(&self, reads: bool) {
+        self.reads.set(reads);
     }
 
     /// The system shows a level as well, so the question makes sense by itself.
@@ -133,6 +141,7 @@ impl AskKeys {
             action: Some(allow.clone()),
             dismissed: Some(answer(|_| {})),
             buttons: vec![Button { label: String::new(), minutes: 0, run: allow }],
+            share: self.reads.get().then_some(1.0),
             ..Notice::new(Source::Keys)
         }
     }

@@ -222,7 +222,7 @@ export component LimitsSettings inherits Sheet {
         SwitchRow {
             first: true;
             title: @tr("AI limit almost used");
-            note: NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
+            note: !NoticeOptions.on ? @tr("Notifications are off") : "";
             checked: NoticeOptions.limit-almost-used;
             toggled(on) => { NoticeOptions.set-source(NoticeSource.limit-almost-used, on); }
         }
