@@ -87,6 +87,24 @@ The work of the system's window server, which draws the glass, is not included. 
 
 Nothing comes while no finger is on the trackpad. The menu of the icon and the radial menu have a window only while they are open.
 
+### World time
+
+2026-12-28, the same computer, with other programs being compiled. Optimised builds. Two copies side by side for 70 s, one with this page open and one with the notes.
+
+| Metric | World time | Notes |
+|---|---|---|
+| CPU in 70 s, page open | 0.32 s | 0.24 s |
+| Memory, page open | 25 MB | 24 MB |
+
+| Metric | Result |
+|---|---|
+| Program | 1.07 MB more than the build without the page |
+| Program, compressed | 0.41 MB more |
+| Tables of places, codes and land in it | 270 KB, 119 KB compressed |
+
+- The tables are read when the page is opened for the first time. The map is drawn once for its size and colours.
+- With the page closed nothing of it runs.
+
 ### Emoji, GIFs, pictures and stickers
 
 2026-12-27, the same computer. Optimised builds, a copy of the last release beside the new one, 38 s with everything closed.
@@ -140,6 +158,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Panel that shows its look while a slider moves | one single-shot timer of 2 s after the hand has let go | it was opened only to be looked at |
 | Notifications of other applications, macOS only: after the first change of the window that shows them | one single-shot timer of 40 ms on a thread of its own, 250 ms for a window without anything in it | one notification brings dozens of changes, and an empty window has to go back |
 | The same, when the program that shows them has ended | 1 s, doubled up to 60 s, only until it runs again | the system starts it again by itself, and nobody tells when |
+| World time, only while its page is in front | one single-shot timer at the next full minute, on the wall clock. None while a typed time is shown | the digits change |
 | List below the island | one single-shot timer for the oldest one, and 1 min while the list is seen | they leave after the chosen time, and their ages are shown |
 | Notification that waits for the end of the quiet hours | one single-shot timer on the wall clock, only while something waits | it has to come then, also after the computer slept |
 | Full screen, Windows only, while the island hides there or a notification waits | 10 s | Windows sends no event for it |

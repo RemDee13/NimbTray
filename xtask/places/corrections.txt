@@ -1,0 +1,1013 @@
+// Russian names that the rules of cities.py get wrong: country|name|right name, or - for a place to
+// leave out, mostly a part of another city. A fourth field has the English names by which it is
+// better known. The first name is the one that is shown.
+AE|Fujairah|Фуджейра
+AE|Jebel Ali|Джебель-Али
+AL|Vlorë|Влёра
+AO|Caála|Каала
+AO|Cuíto|Куито
+AO|Dundo|Дундо
+AO|Uíge|Уиже
+AR|José C. Paz|Хосе-Клементе-Пас
+AR|Rawson|Роусон
+AU|Central Coast|Сентрал-Кост
+AU|Logan City|Логан
+AU|Sunshine Coast|Саншайн-Кост
+AU|Toowoomba|Тувумба
+AZ|Sumgayit|Сумгаит
+BD|Bhairab Bazar|Бхайраб-Базар
+BD|Comilla|Комилла
+BD|Gulshan|-
+BD|Jessore|Джессор
+BD|Kaliakair|Калиакаир
+BD|Kasipur|-
+BD|Khulna|Кхулна
+BD|Maijdi|Майджди
+BD|Motijheel|-
+BD|Nagar Naluakot|-
+BD|Natore|Натор
+BD|Pabna|Пабна
+BD|Par Naogaon|Наогаон|Naogaon
+BD|Satkhira|Саткхира
+BD|Sherpur|Шерпур
+BD|Sripur|Шрипур
+BE|Gent|Гент
+BH|Ar Rifa'|Эр-Рифа
+BH|Madinat Hamad|Мадинат-Хамад
+BO|El Alto|Эль-Альто
+BR|Barra da Tijuca|-
+BR|Cachoeirinha|Кашуэйринья
+BR|Caieiras|Каэйрас
+BR|Embu das Artes|Эмбу-дас-Артис
+BR|Feira de Santana|Фейра-ди-Сантана
+BR|Itaquaquecetuba|Итакуакесетуба
+BR|Jardim Presidente Dutra|-
+BR|Mogi das Cruzes|Можи-дас-Крузис
+BR|Parintins|Паринтинс
+BR|Plano Piloto|-
+BR|Riacho Fundo II|-
+BR|Ribeirão das Neves|Рибейран-дас-Невис
+BR|Sapucaia do Sul|Сапукая-ду-Сул
+BR|Taquara|-
+BR|Tucuruí|Тукуруи
+BY|Mahiliou|Могилёв
+CA|Etobicoke|Этобико
+CA|Gloucester|-
+CA|Greater Sudbury|Садбери
+CA|Guelph|Гуэлф
+CA|Hamilton|Гамильтон
+CA|Kelowna|Келоуна
+CA|Langley|Лэнгли
+CA|Le Plateau-Mont-Royal|-
+CA|Longueuil|Лонгёй
+CA|Mercier-Hochelaga-Maisonneuve|-
+CA|Milton|Милтон
+CA|Nepean|-
+CA|Ottawa South|-
+CA|Riviere-des-Prairies-Pointe-aux-Trembles|-
+CA|Rosemont-La Petite-Patrie|-
+CA|Saguenay|Сагеней
+CA|Saint-Louis-de-Terrebonne|-
+CA|St. Catharines|Сент-Катаринс
+CA|Surrey|Суррей
+CA|Terrebonne|Терребон
+CA|Vaughan|Вон
+CA|Ville-Marie|-
+CA|Villeray-Saint-Michel-Parc-Extension|-
+CA|Waterloo|Уотерлу
+CA|Whitby|Уитби
+CA|Windsor|Уинсор
+CD|Bandundu Province|Бандунду|Bandundu
+CD|Gandajika|Гандаджика
+CD|Kalemie|Калемие
+CD|Lisala|Лисала
+CD|Tshilenge|Чиленге
+CG|Nkayi|Нкайи
+CI|Anyama|Аньяма
+CI|Dabou|Дабу
+CM|Kumba|Кумба
+CN|Aqsu|Аксу
+CN|Banan|Банань
+CN|Bao'an Centre|-
+CN|Bayan Nur|Баян-Нур
+CN|Chengguan Qu|-
+CN|E'zhou|Эчжоу|Ezhou
+CN|Encheng|Эньпин|Enping
+CN|Ezhou|-
+CN|Gangu Chengguanzhen|Ганьгу|Gangu
+CN|Ghulja|Инин/Кульджа|Yining/Ghulja/Kulja
+CN|Gujangbagh|Хотан|Hotan
+CN|Hohhot|Хух-Хото
+CN|Hulunbuir|Хулун-Буир
+CN|Jinan|Цзинань
+CN|Lhoka|Шаньнань/Лхока|Shannan/Lhoka
+CN|Linxia Chengguanzhen|Линься|Linxia
+CN|Longling County|-
+CN|Lüliang|Люйлян
+CN|Mianzhu, Deyang, Sichuan|Мяньчжу|Mianzhu
+CN|Nanjing|Нанкин|Nanjing/Nanking
+CN|Nossa Senhora de Fátima|-
+CN|Pingwu County|-
+CN|Puyang Chengguanzhen|-
+CN|Santo António|-
+CN|Shache|Яркенд/Шачэ|Yarkant/Shache
+CN|Shangri-La|Шангри-Ла
+CN|Tongchuanshi|-
+CN|Wanxian|-
+CN|Wenshan City|Вэньшань|Wenshan
+CN|Xiamen|Сямынь
+CN|Xilin Hot|-
+CN|Xilinhot|Шилин-Хото
+CN|Yunjinghong|Цзинхун|Jinghong
+CN|Zhu Cheng City|Чжучэн|Zhucheng
+CN|Zhucheng|-
+CO|Buenaventura|Буэнавентура
+CO|Chía|Чиа
+CO|Piedecuesta|Пьедекуэста
+CO|Soacha|Соача
+CZ|Liberec|Либерец
+CZ|Pilsen|Пльзень
+DE|Bergisch Gladbach|Бергиш-Гладбах
+DE|Bottrop|Ботроп
+DE|Duisburg|Дуйсбург
+DE|Freiburg|Фрайбург
+DE|Hannover|Ганновер
+DE|Heidelberg|Гейдельберг
+DE|Hildesheim|Хильдесхайм
+DE|Mannheim|Мангейм
+DE|Moers|Мёрс
+DE|Nuremberg|Нюрнберг
+DE|Offenbach|Оффенбах
+DK|Aalborg|Ольборг
+DZ|Bab Ezzouar|Баб-эз-Зуар
+DZ|Bordj el Kiffan|Бордж-эль-Киффан
+DZ|Chlef|Эш-Шелифф
+DZ|El Achir|Эль-Ашир
+DZ|Khenchela|Хеншела
+DZ|Rouiba|Руиба
+EC|Eloy Alfaro|Дуран|Durán/Eloy Alfaro
+EG|6th of October City|6 Октября/Мединат-Ситта-Уктубар
+EG|Abu Tij|Абу-Тиг
+EG|Al 'Ashir min Ramadan|10 Рамадана|10th of Ramadan City
+EG|Al Fayyum|Эль-Файюм
+EG|Al Hawamidiyah|Эль-Хавамдия
+EG|Al Khusus|Эль-Хусус
+EG|Al Matariyah|Эль-Матария
+EG|Al-'Ubur|Эль-Убур
+EG|Bush|Буш
+EG|Damietta|Думьят
+EG|Halwan|Хелуан|Helwan
+EG|Maghaghah|Магага
+EG|New Cairo|Новый Каир
+EG|Rosetta|Рашид
+EG|Shubra al Khaymah|Шубра-эль-Хейма
+EG|Zagazig|Эз-Заказик
+ES|A Coruña|Ла-Корунья
+ES|Barakaldo|Баракальдо
+ES|Chamartín|-
+ES|Ciudad Lineal|-
+ES|Córdoba|Кордова
+ES|Donostia/San Sebastián|Сан-Себастьян|San Sebastián/Donostia
+ES|Dos Hermanas|Дос-Эрманас
+ES|Gasteiz/Vitoria|Витория|Vitoria/Gasteiz
+ES|Lleida|Льейда
+ES|Ourense|Оренсе
+ET|Awasa|Авасса
+ET|Bishoftu|Бишофту
+ET|Debre Tabor|Дэбрэ-Табор
+ET|Dessie|Дэссе
+ET|Dire Dawa|Дыре-Дауа
+ET|Nek'emte|Нэкэмтэ
+ET|Shashamane|Шашэмэнэ
+ET|Warder|Вардер
+FI|Vantaa|Вантаа
+FR|Angers|Анже
+FR|Argenteuil|Аржантёй
+FR|Besançon|Безансон
+FR|Boulogne-Billancourt|Булонь-Бийанкур
+FR|Cergy-Pontoise|Сержи-Понтуаз
+FR|Le Havre|Гавр
+FR|Lille|Лилль
+FR|Limoges|Лимож
+FR|Marne La Vallée|Марн-ла-Валле
+FR|Metz|Мец
+FR|Montreuil|Монтрёй
+FR|Mulhouse|Мюлуз
+FR|Rouen|Руан
+FR|Villeurbanne|Виллёрбан
+GB|Archway|-
+GB|Basildon|Базилдон
+GB|Blackburn|Блэкберн
+GB|Blackpool|Блэкпул
+GB|Bradford|Брадфорд
+GB|City of Westminster|Вестминстер
+GB|Dagenham|Дагенем
+GB|Enfield Town|Энфилд
+GB|Harrow|Харроу
+GB|High Wycombe|Хай-Уиком
+GB|Kingston upon Hull|Халл
+GB|Leeds|Лидс
+GB|Mansfield|Мансфилд
+GB|Middlesbrough|Мидлсбро
+GB|Northampton|Нортгемптон
+GB|Norwich|Норидж
+GB|Oldham|Олдем
+GB|Saint Peters|-
+GB|Southampton|Саутгемптон
+GB|Swansea|Суонси
+GB|Swindon|Суиндон
+GB|Wakefield|Уэйкфилд
+GB|Walsall|Уолсолл
+GB|Warrington|Уоррингтон
+GB|Watford|Уотфорд
+GB|West Bromwich|Уэст-Бромидж
+GB|Wigan|Уиган
+GB|Wolverhampton|Вулвергемптон
+GB|Worthing|Уэртинг
+GH|Twifu Praso|Твифу-Прасо
+GN|Camayenne|Камайен
+GN|Dixinn|-
+GN|Kamsar|Камсар
+GN|Labé|Лабе
+GN|Manéah|Манеа
+GR|Kallithéa|Калитея
+GR|Peristéri|Перистери
+GR|Pátra|Патры
+HK|Aberdeen|Абердин
+HK|Kowloon City|Коулун-Сити
+HK|Kwai Chung|Куайчхун
+HK|Ma On Shan|Маоншань
+HK|San Tung Chung Hang|-
+HK|Sha Tin|Шатхинь
+HK|Sham Shui Po|-
+HK|Tai Po|Тайпоу
+HK|Tin Shui Wai|Тхинсёйвай
+HK|Tseung Kwan O|Чёнкуаньоу
+HK|Tsing Yi Town|Цинъи
+HK|Tsuen Wan|Чхюньвань
+HK|Tuen Mun|Тхюньмунь
+HK|Tung Chung|Тунчхун
+HK|Victoria|Виктория
+HK|Wong Tai Sin|-
+HK|Yuen Long|Юньлон
+HK|Yuen Long Kau Hui|-
+HK|Yuen Long San Hui|-
+HR|Rijeka|Риека
+HT|Arcahaie|Аркаэ
+HT|Carrefour|Карфур
+HT|Cité Soleil|Сите-Солей
+HT|Croix-des-Bouquets|Круа-де-Буке
+HT|Delmas|Дельма
+HT|Dessalines|Дессалин
+HT|Pétionville|Петьонвиль
+HT|Tigwav|Пти-Гоав|Petit-Goâve/Tigwav
+HU|Győr|Дьёр
+HU|Nyíregyháza|Ньиредьхаза
+HU|Pécs|Печ
+HU|Székesfehérvár|Секешфехервар
+ID|Arjawinangun|Арджавинангун
+ID|Astanajapura|Астанаджапура
+ID|Banjar|Банджар
+ID|Banjaran|Банджаран
+ID|Banjarbaru|Банджарбару
+ID|Batu|Бату
+ID|Baturaja|Батураджа
+ID|Bima|Бима
+ID|Ciamis|Чиамис
+ID|Ciampea|Чиампеа
+ID|Cianjur|Чианджур
+ID|Cibinong|Чибинонг
+ID|Cikampek|Чикампек
+ID|Cikarang|Чикаранг
+ID|Cikupa|Чикупа
+ID|Cilacap|Чилачап
+ID|Cileungsi|Чилеунгси
+ID|Cileunyi|Чилеуньи
+ID|Cimahi|Чимахи
+ID|Ciputat|Чипутат
+ID|Citeureup|Читеуреуп
+ID|Curug|Чуруг
+ID|Denpasar|Денпасар
+ID|Jambi City|Джамби|Jambi
+ID|Lembang|Лембанг
+ID|Loa Janan|Лоа-Джанан
+ID|Palu|Палу
+ID|Percut|Перчут
+ID|Sidoarjo|Сидоарджо
+ID|South Tangerang|Южный Тангеранг
+ID|Yogyakarta|Джокьякарта
+IL|Bet Shemesh|Бейт-Шемеш
+IL|Netanya|Нетания
+IL|Rishon LeTsiyyon|Ришон-ле-Цион
+IN|Ahilyanagar|Ахмеднагар|Ahilyanagar/Ahmednagar
+IN|Aizawl|Айзаул
+IN|Balasore|Баласор
+IN|Banda|Банда
+IN|Bareilly|Барейли
+IN|Belagavi|Белагави/Белгаум|Belagavi/Belgaum
+IN|Bhadreswar|Бхадрешвар
+IN|Bhalswa Jahangirpur|-
+IN|Bhavnagar|Бхавнагар
+IN|Bhiwadi|Бхивади
+IN|Bilaspur|Биласпур
+IN|Chanda|Чандрапур|Chandrapur
+IN|Chanduasi|Чандауси|Chandausi
+IN|Chilakalurupet|Чилакалурипет
+IN|Chirmiri|Чирмири
+IN|Chittoor|Читтур
+IN|Coimbatore|Коямпуттур
+IN|Dam Dam|Дам-Дам
+IN|Deesa|Диса
+IN|Dharashiv|Дхарашив/Османабад|Dharashiv/Osmanabad
+IN|Dinapore|Данапур|Danapur
+IN|Dinapur Nizamat|-
+IN|Erode|Эрод
+IN|Gajuwaka|-
+IN|Gorakhpur|Горакхпур
+IN|Greater Noida|Большая Нойда
+IN|Gurugram|Гуруграм/Гургаон|Gurugram/Gurgaon
+IN|Hanjishart|-
+IN|Hosapete|Хоспет|Hosapete/Hospet
+IN|Hubballi|Хубли|Hubballi/Hubli
+IN|Ichalkaranji|Ичалкаранджи
+IN|Indore|Индаур
+IN|Kalaburagi|Калабураги/Гулбарга|Kalaburagi/Gulbarga
+IN|Kallakurichi|Каллакуричи
+IN|Khurja|Кхурджа
+IN|Kirari Sulemannagar|-
+IN|Kishanganj|Кишангандж
+IN|Kochi|Кочи/Кочин|Kochi/Cochin
+IN|Kurichchi|-
+IN|Kurnool|Карнул
+IN|Lal Bahadur Nagar|-
+IN|Loni|Лони
+IN|Malkajgiri|-
+IN|Medinipur|Миднапур|Medinipur/Midnapore
+IN|Muktsar|Муктсар
+IN|Murwara|Катни
+IN|Mysuru|Майсур|Mysuru/Mysore
+IN|Nangloi Jat|-
+IN|Narmadapuram|Нармадапурам/Хошангабад|Narmadapuram/Hoshangabad
+IN|Nellore|Неллуру
+IN|Nimach|Нимач
+IN|Nowrangapur|Набарангпур|Nabarangpur
+IN|Ooty|Утакаманд
+IN|Orai|Орай
+IN|Pandit Deen Dayal Upadhyaya Nagar|Мугалсарай|Mughalsarai
+IN|Panipat|Панипат
+IN|Pithampur|Питхампур
+IN|Prayagraj|Праяградж/Аллахабад|Prayagraj/Allahabad
+IN|Puducherry|Пондичерри|Puducherry/Pondicherry
+IN|Quthbullapur|-
+IN|Rajamahendravaram|Раджамандри|Rajamahendravaram/Rajahmundry
+IN|Rajapalayam|Раджапалаям
+IN|Raniganj|Ранигандж
+IN|Raurkela Industrial Township|-
+IN|Roorkee|Рурки
+IN|Saugor|Сагар|Sagar
+IN|Sehore|Сехор
+IN|Shivamogga|Шивамогга/Шимога|Shivamogga/Shimoga
+IN|Sopara|Сопара
+IN|Sri Ganganagar|Шри-Ганганагар
+IN|Sultan Pur Majra|-
+IN|Thanesar|Тханесар
+IN|Thoothukudi|Тутукуди/Тутикорин|Thoothukudi/Tuticorin
+IN|Thrissur|Триссур
+IN|Ujjain|Удджайн
+IN|Uppal Kalan|-
+IN|Vejalpur|-
+IN|Vijayapura|Виджаяпура/Биджапур|Vijayapura/Bijapur
+IN|Visakhapatnam|Вишакхапатнам
+IN|Yelahanka|-
+IQ|Abu Gharaq|Абу-Гарак
+IQ|Abu al-Kahsib|Абу-эль-Хасиб
+IQ|Al 'Amarah|Эль-Амара|Amarah
+IQ|Al Diwaniyah|Эд-Дивания|Diwaniyah
+IQ|Al Faw|Эль-Фао
+IQ|Al Hillah|Эль-Хилла
+IQ|Al Madinah|Эль-Мадина
+IQ|Al Mahmudiyah|Эль-Махмудия
+IQ|Al Miqdadiyah|Эль-Микдадия
+IQ|Al-Musayab|Эль-Мусайиб
+IQ|An Nu'maniyah|Эн-Нумания
+IQ|As Samawah|Эс-Самава|Samawah
+IQ|Ash Sharqat|Эш-Шаркат
+IQ|Dihok|Дахук
+IQ|Qal'at Sukkar|Калъат-Суккар
+IQ|Sadr City|Мадинат-эс-Садр
+IQ|Zaxo|Захо|Zakho
+IR|Ardabil|Ардебиль
+IR|Bandar Abbas|Бендер-Аббас
+IR|Baneh|Бане
+IR|Eslamshahr|Эсламшехр
+IR|Karaj|Кередж
+IR|Kazerun|Казерун
+IR|Khorramabad|Хорремабад
+IR|Maragheh|Мераге
+IR|Mohammad Shahr|Мохаммедшехр
+IR|Neyshabur|Нишапур
+IR|Orumiyeh|Урмия
+IR|Qods|Кодс
+IR|Rafsanjan|Рафсанджан
+IR|Sanandaj|Сенендедж
+IR|Saveh|Саве
+IR|Shahr-e Sadra|-
+IR|Shahrak-e Pardisan|-
+IR|Shahre Jadide Andisheh|Андише
+IR|Shahrud|Шахруд
+IR|Shushtar|Шуштер
+IR|Torbat-e Heydariyeh|Торбете-Хейдерие
+IR|Torbat-e Jam|Торбете-Джам
+IT|Acilia-Castel Fusano-Ostia Antica|-
+IT|Brescia|Брешиа
+IT|Cagliari|Кальяри
+IT|Genoa|Генуя
+IT|Padua|Падуя
+IT|Siracusa|Сиракуза
+IT|Trieste|Триест
+JO|Khuraybat as Suq|Хурейбат-эс-Сук
+JP|Chuo|-
+JP|Ebetsu|Эбецу
+JP|Ebina|Эбина
+JP|Fukui|Фукуи
+JP|Iida|Иида
+JP|Iizuka|Иидзука
+JP|Koganei|Коганеи
+JP|Kukichuo|Куки|Kuki
+JP|Minato|-
+JP|Minoh|Мино
+JP|Misato, Saitama|Мисато|Misato
+JP|Niigata|Ниигата
+JP|Niihama|Ниихама
+JP|Niiza|Ниидза
+JP|Nishi-Tokyo|Ниси-Токио
+JP|Oita|Оита
+JP|Ome|Омэ
+JP|Youkaichi|Ёкаити
+KE|Juja|Джуджа
+KE|Khwisero|Хвисеро
+KE|Mwala|Мвала
+KE|Naivasha|Найваша
+KE|Ongata Rongai|Онгата-Ронгаи
+KE|Thika|Тика
+KG|Manas|Манас/Джалал-Абад|Manas/Jalal-Abad
+KP|Ch'ongdan-up|Чхондан|Chongdan
+KP|Chaeryong-ni|Чэрён|Chaeryong
+KP|Changam-ch'on|-
+KP|Chongjin|Чхонджин
+KP|Hyesan|Хесан
+KP|Kangnyong|Каннён
+KP|Kangson|Кансон
+KP|Namp'o|Нампхо
+KP|P'yongsong|Пхёнсон
+KP|Paech'on-up|Пэчхон|Paechon
+KP|Paek'ak|-
+KP|Sinch'on-up|Синчхон|Sinchon
+KP|Sunch'on|Сунчхон
+KP|Tokch'on|Токчхон
+KP|Ullyul|Ыннюль
+KR|Anyang|Анян
+KR|Cheonan|Чхонан
+KR|Cheongju|Чхонджу
+KR|Chungju|Чхунджу
+KR|Daejeon|Тэджон
+KR|Donghae|Тонхэ
+KR|Geoje|Кодже
+KR|Gijang|Кичжан
+KR|Gimpo|Кимпхо
+KR|Goyang|Коян
+KR|Gwangmyeong|Кванмён
+KR|Icheon|Ичхон
+KR|Jeongeup|Чонып
+KR|Mokpo|Мокпхо
+KR|Paju|Пхаджу
+KR|Pohang|Пхохан
+KR|Pyeongtaek|Пхёнтхэк
+KR|Seongnam|Соннам
+KR|Uijeongbu|Ыйджонбу
+KR|Yeosu|Йосу
+KW|Sabah as Salim|Сабах-эс-Салем
+KZ|Ekibastuz|Экибастуз
+KZ|Petropavl|Петропавловск
+KZ|Taldykorgan|Талдыкорган
+LB|Nabatîyé et Tahta|Набатия|Nabatieh
+LT|Klaipėda|Клайпеда
+LY|Al Ajaylat|Эль-Аджелат
+LY|Al Jumayl|Эль-Джумайль
+MA|Ait Melloul|Айт-Меллуль
+MA|Al Fqih Ben Çalah|Фких-Бен-Салах
+MA|Berrechid|Беррешид
+MA|Bouskoura|Бускура
+MA|Dar Bouazza|Дар-Буазза
+MA|El Kelaa des Srarhna|Эль-Келаа-де-Срагна
+MA|Salé Al Jadida|Сала-эль-Джадида
+MD|Bender|Бендеры
+MG|Antsiranana|Анциранана
+MM|Bago|Баго/Пегу|Bago/Pegu
+MM|Dawei|Давей/Тавой|Dawei/Tavoy
+MM|Keng Tung|Кенгтунг
+MM|Lashio|Лашо
+MM|Mawlamyine|Моламьяйн
+MM|Mingala Tangnyunt|-
+MM|Monywa|Моунъюа
+MM|Mu-se|Мусе
+MM|Myeik|Мьей
+MM|Myingyan|Мьинджан
+MM|Pyay|Пьи
+MM|Pyin Oo Lwin|Пьин-У-Львин
+MM|Set Ka Lay|-
+MM|Sittwe|Ситуэ
+MM|Yenangyaung|Енанджаун
+MO|Macau|Макао
+MU|Beau Bassin-Rose Hill|Бо-Бассен-Роз-Хилл
+MX|Acapulco de Juárez|Акапулько|Acapulco
+MX|Azcapotzalco|-
+MX|Buenavista|Буэнависта
+MX|Celaya|Селая
+MX|Ciudad Nezahualcoyotl|Несауалькойотль|Nezahualcóyotl
+MX|Comitán|Комитан
+MX|Delegación Cuajimalpa de Morelos|-
+MX|Gustavo Adolfo Madero|-
+MX|Heroica Guaymas|Гуаймас|Guaymas
+MX|Heroica Matamoros|Матаморос|Matamoros
+MX|Hidalgo del Parral|Идальго-дель-Парраль
+MX|Iztacalco|-
+MX|Miguel Hidalgo|-
+MX|Naucalpan de Juárez|Наукальпан|Naucalpan
+MX|San Francisco Coacalco|Коакалько|Coacalco
+MX|Tapachula de Córdova y Ordóñez|Тапачула|Tapachula
+MX|Texcoco de Mora|Тескоко|Texcoco
+MX|Tuxtepec|Тустепек
+MX|Zumpango|Сумпанго
+MY|Batu Caves|Бату-Кейвс
+MY|Batu Pahat|Бату-Пахат
+MY|Bayan Lepas|Баян-Лепас
+MY|Bukit Bintang|-
+MY|Bukit Jalil|-
+MY|Bukit Rahman Putra|-
+MY|Ijok|Иджок
+MY|Iskandar Puteri|Искандар-Путери
+MY|Kajang|Каджанг
+MY|Kota Damansara|-
+MY|Kota Kuala Muda|-
+MY|Kuala Krai|Куала-Край
+MY|Kuala Kubu Baharu|Куала-Кубу-Бару
+MY|Kuala Terengganu|Куала-Тренгану
+MY|Masai|Масай
+MY|Pasir Mas|Пасир-Мас
+MY|Pasir Puteh|Пасир-Путе
+MY|Paya Terubong|-
+MY|Selayang Baru Utara|-
+MY|Seri Kembangan|Сери-Кембанган
+MY|Seri Manjung|Сери-Манджунг
+MY|Setia Alam|-
+MY|Sungai Buloh|Сунгай-Булох
+MY|Sungai Petani|Сунгай-Петани
+MY|Tasek Glugor|Тасек-Глугор
+MY|Wangsa Maju|-
+MZ|Gurúè|Гуруэ
+MZ|Nacala|Накала
+MZ|Xai-Xai|Шаи-Шаи
+NE|Tahoua|Тахуа
+NG|Ajegunle|-
+NG|Akowonjo|-
+NG|Birnin Kebbi|Бирнин-Кебби
+NG|Chakwama|-
+NG|Esuk Oron|-
+NG|Gwagwalada|Гвагвалада
+NG|Ijero-Ekiti|Иджеро-Экити
+NG|Ikere-Ekiti|Икере-Экити
+NG|Ikot Ekpene|Икот-Экпене
+NG|Irewe|-
+NG|Ise-Ekiti|Исе-Экити
+NG|Maiduguri|Майдугури
+NG|Mushin|-
+NG|Nnewi|Нневи
+NG|Ogbia|-
+NG|Okigwe|Окигве
+NG|Zaria|Зария
+NL|'s-Hertogenbosch|Хертогенбос
+NL|Almere Stad|Алмере
+NL|Haarlem|Харлем
+NL|Hoofddorp|Хофддорп
+NL|Leeuwarden|Леуварден
+NL|Nijmegen|Неймеген
+NL|Zaanstad|Занстад
+NP|Madhyapur Thimi|Мадхьяпур-Тхими
+NP|Nepalgunj|Непалгандж
+NZ|Hamilton|Гамильтон
+NZ|Lower Hutt|Лоуэр-Хатт
+OM|Rustaq|Рустак
+OM|Saham|Сахам
+OM|Seeb|Эс-Сиб
+PE|Santa Anita - Los Ficus|Санта-Анита|Santa Anita
+PH|Bagong Silang|-
+PH|Bagong Silangan|-
+PH|Commonwealth|-
+PH|Concepcion|Консепсьон
+PH|Las Piñas|Лас-Пиньяс
+PH|Magugpo Poblacion|Тагум|Tagum
+PH|Mandaluyong|Мандалуйонг
+PH|Manolo Fortich|Маноло-Фортич
+PH|NIA Valencia|Валенсия|Valencia
+PH|Naga|Нага
+PH|Pandi|Панди
+PH|Paranaque|Параньяке|Parañaque
+PH|Poblacion|-
+PH|Pulong Santa Cruz|-
+PH|Quezon|Кесон
+PH|Quezon City|Кесон-Сити
+PH|San Jose|Сан-Хосе
+PH|San Juan|Сан-Хуан
+PH|San Mateo|Сан-Матео
+PH|Santa Cruz|Санта-Крус
+PH|Santiago|Сантьяго
+PH|Valenzuela|Валенсуэла
+PK|Ahmadpur East|Ахмадпур-Шаркия
+PK|Arif Wala|-
+PK|Bahawalpur|Бахавалпур
+PK|Burewala|Буревала
+PK|Chak Jhumra|Чак-Джхумра
+PK|Chishtian|Чиштиан
+PK|Chunian|Чуниан
+PK|Dajal|Даджал
+PK|Faisalabad|Фейсалабад
+PK|Garhi Khairo|Гархи-Хайро
+PK|Haveli Lakha|Хавели-Лакха
+PK|Jalalpur Pirwala|Джалалпур-Пирвала
+PK|Kabal|Кабал
+PK|Khairpur Mir's|Хайрпур|Khairpur
+PK|Kharian|Кхариан
+PK|Kot Radha Kishan|Кот-Радха-Кишан
+PK|Kuchlagh|Кучлак
+PK|Larkana|Ларкана
+PK|Layyah|Лаях
+PK|Manjhand|Манджханд
+PK|Model Town|-
+PK|Pano Aqil|Пано-Акил
+PK|Phool Nagar|Пхул-Нагар
+PK|Pindi Bhattian|Пинди-Бхаттиан
+PK|Qadirpur Ran|Кадирпур-Ран
+PK|Raja Jang|Раджа-Джанг
+PK|Sangla Hill|Сангла-Хилл
+PK|Shujaabad|Шуджаабад
+PK|Sinjhoro|Синджхоро
+PK|Tando Bago|Тандо-Баго
+PL|Bemowo|-
+PL|Białołeka|-
+PL|Białystok|Белосток
+PL|Bielany|-
+PL|Bydgoszcz|Быдгощ
+PL|Bytom|Бытом
+PL|Chorzów|Хожув
+PL|Gdynia|Гдыня
+PL|Lublin|Люблин
+PL|Mokotów|-
+PL|Praga Południe|-
+PL|Ruda Śląska|Руда-Слёнска
+PL|Rybnik|Рыбник
+PL|Rzeszów|Жешув
+PL|Szczecin|Щецин
+PL|Targówek|-
+PL|Tarnów|Тарнув
+PL|Tychy|Тыхы
+PL|Ursynów|-
+PL|Wałbrzych|Валбжих
+PL|Wola|-
+PL|Zielona Góra|Зелёна-Гура
+PL|Łódź|Лодзь
+PY|Capiatá|Капиата
+RO|Bacău|Бакэу
+RO|Brăila|Брэила
+RO|Buzău|Бузэу
+RO|Constanţa|Констанца
+RO|Galaţi|Галац
+RO|Iaşi|Яссы
+RO|Oradea|Орадя
+RO|Târgu Mureş|Тыргу-Муреш
+RS|Novi Beograd|Нови-Београд
+RU|Bratsk|Братск
+RU|Cherëmushki|-
+RU|Engels|Энгельс
+RU|Grozny|Грозный
+RU|Khasavyurt|Хасавюрт
+RU|Novo-Peredelkino|-
+RU|Port-Vladimir|-
+RU|Smolensk|Смоленск
+RU|Staryy Oskol|Старый Оскол
+RU|Zheleznodorozhnyy|-
+RW|Musanze|Мусанзе/Рухенгери|Musanze/Ruhengeri
+SA|Az Zulfi|Эз-Зульфи
+SA|Bishah|Биша
+SA|Hafar Al-Batin|Хафар-эль-Батин
+SA|Sabt Alalayah|Сабт-эль-Алайя
+SA|Sultanah|Султана
+SA|Unaizah|Унайза
+SD|Khartoum North|Хартум-Бахри
+SE|Jönköping|Йёнчёпинг
+SG|Ang Mo Kio|Ангмокио
+SG|Bedok|Бедок
+SG|Bukit Panjang|Букит-Панджанг
+SG|Choa Chu Kang|Чоачуканг
+SG|Jurong|Джуронг
+SG|Jurong West|Джуронг-Вест
+SG|Pasir Ris|Пасир-Рис
+SG|Queenstown|Куинстаун
+SG|Sembawang|Сембаванг
+SG|Sengkang|Сенгканг
+SG|Ulu Bedok|-
+SG|Woodlands|Вудлендс
+SG|Yishun|Ишун
+SL|Koidu|Койду/Сефаду|Koidu/Sefadu
+SN|Rufisque|Рюфиск
+SY|Latakia|Латакия
+TH|Ban Khlong Prawet|-
+TH|Ban Samae Dam|-
+TH|Bang Bon|-
+TH|Bang Kapi|-
+TH|Bang Khae|-
+TH|Bang Khun Thian|-
+TH|Bang Sue|-
+TH|Bangkok Noi|-
+TH|Bueng Kum|-
+TH|Chom Thong|-
+TH|Din Daeng|-
+TH|Kabin Buri|Кабинбури
+TH|Khlong Luang|Кхлонглуанг
+TH|Khlong Sam Wa|-
+TH|Khlong Toei|-
+TH|Khon Kaen|Кхонкэн
+TH|Lak Si|-
+TH|Lat Krabang|-
+TH|Lat Phrao|-
+TH|Mueang Nonthaburi|Нонтхабури
+TH|Nakhon Pathom|Накхонпатхом
+TH|Nakhon Ratchasima|Накхонратчасима
+TH|Nakhon Si Thammarat|Накхонситхаммарат
+TH|Nong Chok|-
+TH|Nong Khaem|-
+TH|Pak Kret|Паккрет
+TH|Phasi Charoen|-
+TH|Phra Pradaeng|Пхрапрадэнг
+TH|Sai Mai|-
+TH|Si Maha Phot|Симахапхот
+TH|Si Racha|Сирача
+TH|Suan Luang|-
+TH|Taling Chan|-
+TH|Thon Buri|-
+TH|Thung Khru|-
+TH|Udon Thani|Удонтхани
+TH|Wang Thonglang|-
+TM|Daşoguz|Дашогуз
+TM|Mary|Мары
+TM|Türkmenabat|Туркменабад
+TN|El Mourouj|Эль-Мурудж
+TN|Sakiet ed Daier|Сакиет-эд-Даер
+TN|Sakiet ez Zit|Сакиет-эз-Зит
+TN|Sidi Husayn|Сиди-Хусейн
+TN|Sukrah|Сукра|La Soukra/Sukrah
+TR|Adapazarı|Адапазары
+TR|Afyonkarahisar|Афьонкарахисар
+TR|Alanya|Аланья
+TR|Amasya|Амасья
+TR|Antakya|Антакья
+TR|Arnavutköy|Арнавуткёй
+TR|Ataşehir|Аташехир
+TR|Aydın|Айдын
+TR|Ağrı|Агры
+TR|Bahçelievler|Бахчелиэвлер
+TR|Başakşehir|Башакшехир
+TR|Beykoz|Бейкоз
+TR|Bingöl|Бингёль
+TR|Bursa|Бурса
+TR|Büyükçekmece|Бююкчекмедже
+TR|Diyarbakır|Диярбакыр
+TR|Düzce|Дюздже
+TR|Esenyurt|Эсеньюрт
+TR|Fatih|Фатих
+TR|Gölbaşı|Гёльбашы
+TR|Iğdır|Ыгдыр
+TR|Karabük|Карабюк
+TR|Karşıyaka|Каршияка
+TR|Konya|Конья
+TR|Kütahya|Кютахья
+TR|Küçükçekmece|Кючюкчекмедже
+TR|Kırıkkale|Кырыккале
+TR|Malatya|Малатья
+TR|Merkezefendi|Меркезэфенди
+TR|Osmaniye|Османие
+TR|Salihli|Салихли
+TR|Siverek|Сиверек
+TR|Sultanbeyli|Султанбейли
+TR|Sultangazi|Султангази
+TR|Viranşehir|Вираншехир
+TR|Zeytinburnu|Зейтинбурну
+TR|Ümraniye|Умрание
+TR|Şişli|Шишли
+TW|Chang-hua|-
+TW|Changhua|Чжанхуа
+TW|Chiayi City|Цзяи|Chiayi
+TW|Keelung|Цзилун/Килунг
+TW|New Taipei City|Новый Тайбэй
+TW|Taichung|Тайчжун
+TW|Taitung|Тайдун
+TZ|Geita|Гейта
+TZ|Makumbako|Макумбако
+TZ|Mpanda|Мпанда
+UA|Bila Tserkva|Белая Церковь
+UA|Cheremushky|-
+UA|Chernivtsi|Черновцы
+UA|Kerch|Керчь
+UA|Kryvyy Rih|Кривой Рог
+UA|Luhansk|Луганск
+UA|Zaporizhzhya|Запорожье
+UG|Bunamwaya|Бунамвая
+UG|Kajansi|Каджанси
+UG|Kyengera|Кьенгера
+US|Albany|Олбани
+US|Alexandria|Александрия
+US|Amherst|Амхерст
+US|Anaheim|Анахайм
+US|Ann Arbor|Анн-Арбор
+US|Antioch|Антиок
+US|Arlington|Арлингтон
+US|Athens|Атенс
+US|Aurora|Орора
+US|Bakersfield|Бейкерсфилд
+US|Bellevue|Белвью
+US|Berkeley|Беркли
+US|Birmingham|Бирмингем
+US|Broken Arrow|Брокен-Арроу
+US|Brooklyn|Бруклин
+US|Cary|Кэри
+US|Chesapeake|Чесапик
+US|Clearwater|Клируотер
+US|Clovis|Кловис
+US|Columbia|Колумбия
+US|Cypress|Сайпресс
+US|Davie|Дейви
+US|Des Moines|Де-Мойн
+US|Downey|Дауни
+US|East Chattanooga|-
+US|East Hampton|-
+US|Everett|Эверетт
+US|Fairfield|Фэрфилд
+US|Fayetteville|Фейетвилл
+US|Fort Wayne|Форт-Уэйн
+US|Fort Worth|Форт-Уэрт
+US|Glendale|Глендейл
+US|Greeley|Грили
+US|Hampton|Хэмптон
+US|Hialeah|Хайалиа
+US|Hollywood|Голливуд
+US|Huntington Beach|Хантингтон-Бич
+US|Huntsville|Хантсвилл
+US|Irvine|Ирвайн
+US|Jacksonville|Джексонвилл
+US|Jersey City|Джерси-Сити
+US|Joliet|Джолиет
+US|Klein|Клейн
+US|Lansing|Лансинг
+US|Lexington-Fayette|-
+US|Louisville|Луисвилл
+US|Lowell|Лоуэлл
+US|Lubbock|Лаббок
+US|Manhattan|Манхэттен
+US|McKinney|Мак-Кинни
+US|Meads|-
+US|Milwaukee|Милуоки
+US|Mobile|Мобил
+US|Murfreesboro|Мерфрисборо
+US|Murrieta|Мурриета
+US|Newark|Ньюарк
+US|North Peoria|-
+US|North Stamford|-
+US|Norwalk|Норуолк
+US|Oceanside|Оушенсайд
+US|Orange|Ориндж
+US|Overland Park|Оверленд-Парк
+US|Paradise|Парадайс
+US|Paterson|Патерсон
+US|Peoria|Пеория
+US|Plano|Плейно
+US|Queens|Куинс
+US|Raleigh|Роли
+US|Roanoke|Роанок
+US|Roseville|Розвилл
+US|Saint Paul|Сент-Пол
+US|Salem|Сейлем
+US|Sandy Springs|Санди-Спрингс
+US|Scottsdale|Скотсдейл
+US|Shreveport|Шривпорт
+US|Simi Valley|Сими-Валли
+US|Sioux Falls|Су-Фолс
+US|South Fulton|Саут-Фултон
+US|Spring Valley|Спринг-Валли
+US|Springfield|Спрингфилд
+US|Surprise|Сепрайз
+US|Syracuse|Сиракьюс
+US|Tampa|Тампа
+US|Tempe Junction|-
+US|The Bronx|Бронкс
+US|Thousand Oaks|Таузанд-Окс
+US|Tri-Cities|-
+US|Vallejo|Вальехо
+US|Visalia|Вайсейлия
+US|Waco|Уэйко
+US|Warren|Уоррен
+US|Waterbury|Уотербери
+US|West Covina|Уэст-Ковина
+US|West Jordan|Уэст-Джордан
+US|Westminster|Уэстминстер
+US|Wichita|Уичито
+US|Wichita Falls|Уичито-Фолс
+US|Wilmington|Уилмингтон
+US|Winston-Salem|Уинстон-Сейлем
+US|Worcester|Вустер
+UZ|Andijon|Андижан
+UZ|Jizzax|Джизак
+UZ|Olmaliq|Алмалык
+UZ|Qo'qon|Коканд
+UZ|Samarkand|Самарканд
+UZ|Tirmiz|Термез
+UZ|Urganch|Ургенч
+VE|Ciudad Guayana|Сьюдад-Гуаяна
+VE|La Concepción|Ла-Консепсьон
+VE|Santa Teresa del Tuy|Санта-Тереса-дель-Туй
+VN|Ba Dinh|-
+VN|Ba Ria|Бариа
+VN|Ba Vì|-
+VN|Bac Ninh|Бакнинь
+VN|Bac Tu Liem|-
+VN|Ben Cat|Бенкат
+VN|Ben Tre|Бенче
+VN|Binh Thuy|-
+VN|Biên Hòa|Бьенхоа
+VN|Buon Ma Thuot|Буонметхуот
+VN|Can Tho|Кантхо
+VN|Cao Lãnh|Каолань
+VN|Cau Giay|-
+VN|Di An|Зиан
+VN|Dong Da|-
+VN|Dong Hoi|Донгхой
+VN|Gia Lâm|-
+VN|Go Vap|-
+VN|Hai Ba Trung|-
+VN|Hai Chau|-
+VN|Hai Duong|Хайзыонг
+VN|Hoa Cuong|-
+VN|Hoa Lu|Ниньбинь
+VN|Hoan Kiem|-
+VN|Hoàng Mai|-
+VN|Hue|Хюэ
+VN|Kien An|-
+VN|La Gi|Лаги
+VN|Long Bien|-
+VN|Long Xuyên|Лонгсюен
+VN|My Tho|Митхо
+VN|Nam Dinh|Намдинь
+VN|Ninh Hòa|Ниньхоа
+VN|Phan Rang-Tháp Chàm|Фанранг-Тхаптям
+VN|Phu My|Фуми
+VN|Rach Gia|Ратьзя
+VN|Sa Dec|Шадек
+VN|Son La|Шонла
+VN|Son Tay|Шонтэй
+VN|Sóc Trăng|Шокчанг
+VN|Tam Ky|Тамки
+VN|Tay Ho|-
+VN|Thanh Khê|-
+VN|Thanh Xuân|-
+VN|Thot Not|-
+VN|Thu Duc|Тхудык
+VN|Thuan An|Тхуанан
+VN|Thái Nguyên|Тхайнгуен
+VN|Trà Vinh|Чавинь
+VN|Tuong Mai|-
+VN|Tuyên Quang|Туенкуанг
+VN|Tân An|Танан
+VN|Tây Ninh|Тэйнинь
+VN|Viet Tri|Вьетчи
+VN|Vinh|Винь
+VN|Vinh Long|Виньлонг
+VN|Vinh Yen|Виньйен
+VN|Yên Vinh|-
+VN|Ô Môn|-
+YE|Al Hudaydah|Ходейда|Al Hudaydah/Hodeidah
+ZA|Etwatwa|Этватва
+ZA|Evaton|Эватон
+ZA|Germiston|Джермистон
+ZA|Kariega|Карига/Эйтенхахе|Kariega/Uitenhage
+ZA|Ladysmith|Ледисмит
+ZA|Motherwell|-
+ZA|Mthatha|Мтата/Умтата
+ZA|Newcastle|Ньюкасл
+ZA|Orkney|Оркни
+ZA|Paarl|Парл
+ZA|Pinetown|Пайнтаун
+ZA|Rustenburg|Рюстенбург
+ZA|Vanderbijlpark|Вандербейлпарк
+ZA|Vereeniging|Ференигинг
+ZA|eMbalenhle|Эмбаленхле
+ZM|Kafue|Кафуэ
+ZM|Mufulira|Муфулира

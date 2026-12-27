@@ -8,8 +8,9 @@ import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.
 import { HomePart } from "panel-options.slint";
 import { Brightness, Controls, SoundPage, Volume } from "sound.slint";
 import { Readouts, System, SystemPage } from "system.slint";
+import { World, WorldIcons, WorldPage } from "world.slint";
 
-export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, sound }
+export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, world, sound }
 
 // What the user wants to see on the home page. No line leaves a gap when it has nothing to show.
 export global Home {
@@ -224,7 +225,7 @@ component Tabs inherits Rectangle {
     in-out property <PageKind> page;
     private property <length> between: 4px;
     private property <int> count: 1 + (Limits.enabled ? 1 : 0) + (System.enabled ? 1 : 0) + (Countdown.enabled ? 1 : 0)
-        + (Clips.enabled ? 1 : 0) + (Shelf.enabled ? 1 : 0) + (Notes.enabled ? 1 : 0);
+        + (Clips.enabled ? 1 : 0) + (Shelf.enabled ? 1 : 0) + (Notes.enabled ? 1 : 0) + (World.enabled ? 1 : 0);
     // Equal, and in the middle where there is more room than they need.
     private property <length> wide: min(84px, (self.width - 2 * Theme.gap + root.between) / root.count - root.between);
     height: 36px + 14px;
@@ -239,15 +240,17 @@ component Tabs inherits Rectangle {
         if Clips.enabled: Tab { width: root.wide; icon: Icons.clipboard; label: @tr("Clipboard"); selected: root.page == PageKind.clipboard; picked => { root.page = PageKind.clipboard; } }
         if Shelf.enabled: Tab { width: root.wide; icon: Icons.tray; label: @tr("Shelf"); selected: root.page == PageKind.shelf; picked => { root.page = PageKind.shelf; } }
         if Notes.enabled: Tab { width: root.wide; icon: Icons.page; label: @tr("Notes"); selected: root.page == PageKind.notes; picked => { root.page = PageKind.notes; } }
+        if World.enabled: Tab { width: root.wide; icon: WorldIcons.globe; label: @tr("World time"); selected: root.page == PageKind.world; picked => { root.page = PageKind.world; } }
     }
 }
 
-// Everything except the home page. As high as that one, so the tabs below stay where they are.
+// Everything except the home page. As high as that one, so the tabs below stay where they are. Only
+// the map of the world needs more.
 component StoredPage inherits Rectangle {
     in-out property <PageKind> page;
     in property <bool> compact;
     in property <length> room;
-    height: max(264px, root.room);
+    height: max(root.page != PageKind.world ? 264px : self.width < 480px ? 480px : self.width < 960px ? 376px : 330px, root.room);
     min-width: 0;
     if root.page == PageKind.limits: LimitsPage { width: 100%; height: 100%; }
     if root.page == PageKind.system: SystemPage { width: 100%; height: 100%; }
@@ -255,6 +258,7 @@ component StoredPage inherits Rectangle {
     if root.page == PageKind.clipboard: ClipboardPage { width: 100%; height: 100%; }
     if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
     if root.page == PageKind.notes: NotesPage { width: 100%; height: 100%; compact: root.compact; }
+    if root.page == PageKind.world: WorldPage { width: 100%; height: 100%; }
     if root.page == PageKind.sound: SoundPage { width: 100%; height: 100%; back => { root.page = PageKind.home; } }
 }
 
@@ -286,7 +290,7 @@ export component Panel inherits Window {
     // Visible part of the panel while it grows. The host fits the glass to it.
     out property <length> shape-width: shape.width;
     out property <length> shape-height: shape.height;
-    private property <bool> tabs: Limits.enabled || System.enabled || Countdown.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
+    private property <bool> tabs: Limits.enabled || System.enabled || Countdown.enabled || Clips.enabled || Shelf.enabled || Notes.enabled || World.enabled;
     private property <bool> home: root.page == PageKind.home;
     // Between the margins, the last time that the home page was seen.
     private property <length> home-room;

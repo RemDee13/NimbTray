@@ -29,7 +29,7 @@ export struct NewsPart {
 export enum SettingsPage {
     general, appearance, panel, capsule, notices, shortcuts, permissions,
     awake, sound, music, system,
-    limits, timer, wheel, picker, clipboard, shelf, notes,
+    limits, timer, wheel, picker, clipboard, shelf, notes, world,
     about
 }
 
@@ -78,6 +78,7 @@ export global Options {
     in property <bool> clipboard;
     in property <bool> shelf: true;
     in property <bool> notes: true;
+    in property <bool> world: true;
     in property <bool> music-unavailable;
     in property <bool> clipboard-unavailable;
     in property <bool> clipboard-allowed: true;
@@ -129,6 +130,7 @@ export global Options {
     callback set-clipboard(bool);
     callback set-shelf(bool);
     callback set-notes(bool);
+    callback set-world(bool);
     callback pick-keep-for(int);
     callback clear-history();
     // Opens the system settings on the right page.

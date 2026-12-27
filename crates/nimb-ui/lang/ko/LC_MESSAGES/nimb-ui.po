@@ -1966,3 +1966,105 @@ msgstr "자동 감지"
 msgid "{0}, {n} more line"
 msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0} 외 {n}줄"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "도시는 geonames.org(CC BY 4.0), 지도는 Natural Earth에서 가져왔습니다."
+
+msgid "Sun"
+msgstr "일"
+
+msgid "Mon"
+msgstr "월"
+
+msgid "Tue"
+msgstr "화"
+
+msgid "Wed"
+msgstr "수"
+
+msgid "Thu"
+msgstr "목"
+
+msgid "Fri"
+msgstr "금"
+
+msgid "Sat"
+msgstr "토"
+
+msgid "Free number"
+msgstr "무료 번호"
+
+msgid "Shared cost number"
+msgstr "요금 분담 번호"
+
+msgid "Paid number"
+msgstr "유료 번호"
+
+msgid "Personal number"
+msgstr "개인 번호"
+
+msgid "Satellite phone"
+msgstr "위성 전화"
+
+msgid "Antarctica"
+msgstr "남극"
+
+msgid "International network"
+msgstr "국제 네트워크"
+
+msgid "Own place"
+msgstr "내 장소"
+
+msgid "City, country or +code"
+msgstr "도시, 국가 또는 +번호"
+
+msgid "you are here"
+msgstr "현재 위치"
+
+msgid "{}, you are here"
+msgstr "{}, 현재 위치"
+
+msgid "Back to my place"
+msgstr "내 장소로 돌아가기"
+
+msgid "Remove from favourites"
+msgstr "즐겨찾기에서 제거"
+
+msgid "Add to favourites"
+msgstr "즐겨찾기에 추가"
+
+msgid "Date"
+msgstr "날짜"
+
+msgid "Copy both times"
+msgstr "두 시간 모두 복사"
+
+msgid "World time"
+msgstr "세계 시간"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "시간대, 국가 번호, 통화 시간"
+
+msgid "Of the computer"
+msgstr "컴퓨터와 동일"
+
+msgid "Another one"
+msgstr "다른 장소"
+
+msgid "Choose a place"
+msgstr "장소 선택"
+
+msgid "Working hours"
+msgstr "근무 시간"
+
+msgid "Working hours from"
+msgstr "근무 시간 시작"
+
+msgid "Working hours until"
+msgstr "근무 시간 끝"
+
+msgid "Favourites"
+msgstr "즐겨찾기"
+
+msgid "Add a place"
+msgstr "장소 추가"

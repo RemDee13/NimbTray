@@ -57,4 +57,6 @@ Package downloaded with a browser: first launch through Open Anyway, then music 
 
 Menu of the icon: at the edge of the display, on a second display, with a menu bar that hides itself, a press on another icon while it is open. Every row opens its page and the gear there opens the same page of the settings. A change in the menu is in the settings window at once, and the other way round. A typed number and a typed time count, also when the menu closes without Return.
 
+World time: pointing at the map names the zone, and a press puts its city at the right. A typed time and a typed date move both clocks, dragging the strip as well. A phone number with spaces finds its country. The copied line arrives in a messenger. After a change of the computer's own time zone the left clock follows at the next opening.
+
 Radial menu: four fingers in a browser, in a messenger, over a full-screen application and near every edge of the display. Three fingers, five fingers, a swipe and Launchpad's pinch must not open it. Emoji and a quick text go into the field that had the cursor before.

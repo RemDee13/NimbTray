@@ -10,7 +10,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|sound] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|world|sound] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -134,9 +134,10 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "clipboard" => Ok(PageKind::Clipboard),
         "shelf" => Ok(PageKind::Shelf),
         "notes" => Ok(PageKind::Notes),
+        "world" => Ok(PageKind::World),
         "sound" => Ok(PageKind::Sound),
         other => Err(format!(
-            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes or sound"
+            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes, world or sound"
         )),
     }
 }

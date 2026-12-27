@@ -194,7 +194,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes. At the bottom "About".
+- **Program:** General, Appearance, Panel, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, World time. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -294,6 +294,11 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 - **Size of the text:** 13 or 17 points. **Begin with** the last note or the list.
 - **All notes in one file** writes the names and texts into one text file at a place that the user chooses. **Folder of the notes** opens it.
+
+### World time
+
+- **Own place:** the one of the computer, or a chosen city. **Working hours:** four ready ranges or two typed numbers, also over midnight.
+- **Favourites:** any number of places, found by city, country or phone code.
 
 ## Radial menu (0.1)
 
@@ -450,6 +455,20 @@ The pointer rests on the island, and the notifications of the last hours hang be
 - **All, links, files, texts:** a choice above the items, only when the shelf holds different things.
 - Notes in tabs with autosave. The name is kept too when another note or page is opened.
 - Later: remove tracking parameters from copied links, text abbreviations that expand.
+
+## World time
+
+Works on macOS. On Windows the page is hidden, because the system has no time zone database in the usual form.
+
+- **Two clocks.** The own place is at the left, the other one at the right, with the difference between them. Either time and either date can be typed, and the other clock follows. It says so when it is already tomorrow there. Summer time is right for later dates too, because the rule of the zone is used and not the present difference.
+- **What can be typed:** `15:00`, `15.30`, `1530`, `9`, `3pm`. A date as `28.12`, `28.12.2026` or `2026-12-28`. A date without a year is the next one.
+- **The day of each place** is a strip of 24 hours with the working hours light. Dragging the mark moves both clocks in half hours. A small clock goes back to the present time.
+- **The map** is drawn as dots. The zone under the pointer lights up and says its cities, its difference from UTC, its time and the difference from the own place. A press puts the nearest city of that zone at the right. Zones with the same time at that moment light up together.
+- **The search** takes a city, a country, a phone code or a whole number, with spaces, brackets, dashes, `+` or `00`. It knows the capitals, the main cities of every time zone and all cities with 100,000 people or more, in English and Russian. Some smaller ones have only the English name. A country with several zones shows each of them with its cities. Return takes the first line. A press on the name of a card aims the search at that card.
+- **A phone number tells where it was issued,** not where somebody is now, so the page names only the country of the code. Free, paid, satellite and other numbers without a country are named as such.
+- **Copy** writes both times for a message: `15:00 Bangkok, 08:00 Lisbon, Mon Dec 28`. If the dates differ, each time has its own.
+- **Another own place** can be looked at for a while. A press on the house goes back. A typed time stays for ten minutes after the page was closed.
+- The minute changes only while the page is in front.
 
 ## Windows, capture, search (0.4)
 

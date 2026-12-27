@@ -47,6 +47,7 @@ Known renderer limits: the software renderer has no backdrop blur, so any blur m
 |---|---|---|
 | Slint | GPL-3.0 option | Publish the source of every released build. Credit Slint in `THIRD-PARTY.md` |
 | MediaRemote adapter (macOS) | BSD-3-Clause | Ship its copyright notice in `THIRD-PARTY.md` |
+| GeoNames, the cities of the world time page | CC BY 4.0 | Name it with a link in `THIRD-PARTY.md` and on the "About" page of the settings, and say that we changed the data |
 | All other crates | MIT, BSD, Zlib, Unicode and similar | Ship their texts. Every package contains `THIRD-PARTY.md` and `LICENSE` |
 | Microsoft C runtime (Windows) | Microsoft's own | Nothing. It is part of the compiler, a system library as defined in section 1 of the GPL |
 

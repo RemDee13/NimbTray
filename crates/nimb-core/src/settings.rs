@@ -60,6 +60,7 @@ pub struct Settings {
     pub messages: Messages,
     pub wheel: Wheel,
     pub picker: Picker,
+    pub world: World,
     pub updates: Updates,
 }
 
@@ -332,6 +333,8 @@ pub struct Modules {
     pub wheel: bool,
     /// Copies the text of a picture.
     pub screen_text: bool,
+    /// The time in other places.
+    pub world: bool,
 }
 
 impl Default for Modules {
@@ -348,6 +351,7 @@ impl Default for Modules {
             timer: true,
             wheel: true,
             screen_text: true,
+            world: true,
         }
     }
 }
@@ -600,6 +604,50 @@ pub struct Notes {
     pub open_list: bool,
 }
 
+/// The time in other places. A place is written as the code of its country and its English name,
+/// such as "PT Lisbon".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct World {
+    /// Where the user is. Empty means the zone of the computer.
+    pub home: String,
+    /// The place that was compared last.
+    pub other: String,
+    pub favourites: Vec<String>,
+    /// Working hours: from the beginning of this hour to the beginning of the other one.
+    pub work_from: u32,
+    pub work_to: u32,
+}
+
+impl Default for World {
+    fn default() -> Self {
+        Self {
+            home: String::new(),
+            other: String::new(),
+            favourites: Vec::new(),
+            work_from: 9,
+            work_to: 19,
+        }
+    }
+}
+
+impl World {
+    /// Whether somebody is at work during this hour. Work at night goes over midnight.
+    pub fn works_at(&self, hour: u32) -> bool {
+        let (from, to) = (self.work_from, self.work_to);
+        if from <= to { (from..to).contains(&hour) } else { hour >= from || hour < to }
+    }
+
+    /// Puts a place among the favourites, or takes it out.
+    pub fn toggle_favourite(&mut self, place: &str) {
+        let before = self.favourites.len();
+        self.favourites.retain(|other| other != place);
+        if self.favourites.len() == before {
+            self.favourites.push(place.to_owned());
+        }
+    }
+}
+
 /// Rules for keeping the computer awake. Whether it is on now is kept outside of the settings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -788,6 +836,7 @@ impl Default for Settings {
             messages: Messages::default(),
             wheel: Wheel::default(),
             picker: Picker::default(),
+            world: World::default(),
             updates: Updates::default(),
         }
     }
@@ -1051,6 +1100,27 @@ mod tests {
     }
 
     #[test]
+    fn working_hours_may_go_over_midnight() {
+        let hours = |work_from, work_to| {
+            let world = World { work_from, work_to, ..Default::default() };
+            (0..24).filter(|hour| world.works_at(*hour)).collect::<Vec<_>>()
+        };
+        assert_eq!(hours(9, 12), [9, 10, 11]);
+        assert_eq!(hours(22, 2), [0, 1, 22, 23]);
+        assert_eq!(hours(0, 24).len(), 24);
+        assert!(hours(9, 9).is_empty());
+    }
+
+    #[test]
+    fn a_favourite_place_goes_in_and_out() {
+        let mut world = World::default();
+        world.toggle_favourite("PT Lisbon");
+        world.toggle_favourite("JP Tokyo");
+        world.toggle_favourite("PT Lisbon");
+        assert_eq!(world.favourites, ["JP Tokyo"]);
+    }
+
+    #[test]
     fn saved_settings_come_back() {
         let folder = folder("round-trip");
         let settings = Settings {
@@ -1087,6 +1157,7 @@ mod tests {
                 clipboard: true,
                 timer: false,
                 wheel: false,
+                world: false,
                 ..Default::default()
             },
             sound: Sound {
@@ -1194,6 +1265,13 @@ mod tests {
                 messages.change("Mail", |rule| rule.urgent = true);
                 messages.change("Чат, \"личный\"", |rule| rule.tune = Some("Pop".into()));
                 messages
+            },
+            world: World {
+                home: "TH Phuket".into(),
+                other: "PT Lisbon".into(),
+                favourites: vec!["JP Tokyo".into(), "BR São Paulo".into()],
+                work_from: 22,
+                work_to: 6,
             },
             updates: Updates { check: false, install: true },
             ..Default::default()

@@ -1966,3 +1966,105 @@ msgstr "ตรวจหา"
 msgid "{0}, {n} more line"
 msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0} และอีก {n} บรรทัด"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "เมืองจาก geonames.org ภายใต้ CC BY 4.0 แผนที่จาก Natural Earth"
+
+msgid "Sun"
+msgstr "อา."
+
+msgid "Mon"
+msgstr "จ."
+
+msgid "Tue"
+msgstr "อ."
+
+msgid "Wed"
+msgstr "พ."
+
+msgid "Thu"
+msgstr "พฤ."
+
+msgid "Fri"
+msgstr "ศ."
+
+msgid "Sat"
+msgstr "ส."
+
+msgid "Free number"
+msgstr "หมายเลขโทรฟรี"
+
+msgid "Shared cost number"
+msgstr "หมายเลขแบ่งค่าโทร"
+
+msgid "Paid number"
+msgstr "หมายเลขเสียเงิน"
+
+msgid "Personal number"
+msgstr "หมายเลขส่วนตัว"
+
+msgid "Satellite phone"
+msgstr "โทรศัพท์ดาวเทียม"
+
+msgid "Antarctica"
+msgstr "แอนตาร์กติกา"
+
+msgid "International network"
+msgstr "เครือข่ายระหว่างประเทศ"
+
+msgid "Own place"
+msgstr "ที่ของฉัน"
+
+msgid "City, country or +code"
+msgstr "เมือง ประเทศ หรือ +รหัส"
+
+msgid "you are here"
+msgstr "คุณอยู่ที่นี่"
+
+msgid "{}, you are here"
+msgstr "{} คุณอยู่ที่นี่"
+
+msgid "Back to my place"
+msgstr "กลับไปที่ของฉัน"
+
+msgid "Remove from favourites"
+msgstr "เอาออกจากรายการโปรด"
+
+msgid "Add to favourites"
+msgstr "เพิ่มในรายการโปรด"
+
+msgid "Date"
+msgstr "วันที่"
+
+msgid "Copy both times"
+msgstr "คัดลอกทั้งสองเวลา"
+
+msgid "World time"
+msgstr "เวลาโลก"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "เขตเวลา รหัสโทรศัพท์ และเวลาสำหรับการโทร"
+
+msgid "Of the computer"
+msgstr "ตามคอมพิวเตอร์"
+
+msgid "Another one"
+msgstr "ที่อื่น"
+
+msgid "Choose a place"
+msgstr "เลือกสถานที่"
+
+msgid "Working hours"
+msgstr "เวลาทำงาน"
+
+msgid "Working hours from"
+msgstr "เวลาทำงานตั้งแต่"
+
+msgid "Working hours until"
+msgstr "เวลาทำงานถึง"
+
+msgid "Favourites"
+msgstr "รายการโปรด"
+
+msgid "Add a place"
+msgstr "เพิ่มสถานที่"

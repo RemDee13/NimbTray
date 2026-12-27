@@ -218,6 +218,10 @@ impl Controller {
         this.connect();
         this.modules.connect_notices(&this.notices);
         let weak = Rc::downgrade(&this);
+        this.modules.world.on_edit(move |change| {
+            with(&weak, |this| this.edit_settings(|settings| change(&mut settings.world)));
+        });
+        let weak = Rc::downgrade(&this);
         this.notices.on_coming(move || with(&weak, Self::go_to_notices));
         let weak = Rc::downgrade(&this);
         let open = move || with(&weak, |this| this.open_page(PageKind::System));
@@ -1484,6 +1488,7 @@ impl Controller {
             SettingsPage::Clipboard => PageKind::Clipboard,
             SettingsPage::Shelf => PageKind::Shelf,
             SettingsPage::Notes => PageKind::Notes,
+            SettingsPage::World => PageKind::World,
             SettingsPage::Sound => PageKind::Sound,
             _ => PageKind::Home,
         });
@@ -1920,7 +1925,7 @@ fn fill_opacity(theme: ThemeChoice, look: &Look) -> f32 {
     }
 }
 
-fn speaks_russian(language: Language) -> bool {
+pub fn speaks_russian(language: Language) -> bool {
     spoken(language) == Language::Russian
 }
 

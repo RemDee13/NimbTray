@@ -1966,3 +1966,105 @@ msgstr "Show it lor"
 msgid "{0}, {n} more line"
 msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0}, {n} more lines lorem ipsum"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "Cities from geonames.org under CC BY 4.0, map from Natural Earth. lorem ipsum dolor sit"
+
+msgid "Sun"
+msgstr "Sun lor"
+
+msgid "Mon"
+msgstr "Mon lor"
+
+msgid "Tue"
+msgstr "Tue lor"
+
+msgid "Wed"
+msgstr "Wed lor"
+
+msgid "Thu"
+msgstr "Thu lor"
+
+msgid "Fri"
+msgstr "Fri lor"
+
+msgid "Sat"
+msgstr "Sat lor"
+
+msgid "Free number"
+msgstr "Free number lor"
+
+msgid "Shared cost number"
+msgstr "Shared cost number lorem"
+
+msgid "Paid number"
+msgstr "Paid number lor"
+
+msgid "Personal number"
+msgstr "Personal number lorem"
+
+msgid "Satellite phone"
+msgstr "Satellite phone lorem"
+
+msgid "Antarctica"
+msgstr "Antarctica lor"
+
+msgid "International network"
+msgstr "International network lorem i"
+
+msgid "Own place"
+msgstr "Own place lor"
+
+msgid "City, country or +code"
+msgstr "City, country or +code lorem ip"
+
+msgid "you are here"
+msgstr "you are here lore"
+
+msgid "{}, you are here"
+msgstr "{}, you are here lorem"
+
+msgid "Back to my place"
+msgstr "Back to my place lorem"
+
+msgid "Remove from favourites"
+msgstr "Remove from favourites lorem ip"
+
+msgid "Add to favourites"
+msgstr "Add to favourites lorem"
+
+msgid "Date"
+msgstr "Date lor"
+
+msgid "Copy both times"
+msgstr "Copy both times lorem"
+
+msgid "World time"
+msgstr "World time lor"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "Time zones, phone codes and times for calls lorem ipsum dolo"
+
+msgid "Of the computer"
+msgstr "Of the computer lorem"
+
+msgid "Another one"
+msgstr "Another one lor"
+
+msgid "Choose a place"
+msgstr "Choose a place lorem"
+
+msgid "Working hours"
+msgstr "Working hours lore"
+
+msgid "Working hours from"
+msgstr "Working hours from lorem"
+
+msgid "Working hours until"
+msgstr "Working hours until lorem i"
+
+msgid "Favourites"
+msgstr "Favourites lor"
+
+msgid "Add a place"
+msgstr "Add a place lor"

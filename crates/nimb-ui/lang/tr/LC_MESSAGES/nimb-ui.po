@@ -1969,3 +1969,105 @@ msgid "{0}, {n} more line"
 msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0}, {n} satır daha"
 msgstr[1] "{0}, {n} satır daha"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "Şehirler geonames.org’dan (CC BY 4.0), harita Natural Earth’ten."
+
+msgid "Sun"
+msgstr "Paz"
+
+msgid "Mon"
+msgstr "Pzt"
+
+msgid "Tue"
+msgstr "Sal"
+
+msgid "Wed"
+msgstr "Çar"
+
+msgid "Thu"
+msgstr "Per"
+
+msgid "Fri"
+msgstr "Cum"
+
+msgid "Sat"
+msgstr "Cmt"
+
+msgid "Free number"
+msgstr "Ücretsiz numara"
+
+msgid "Shared cost number"
+msgstr "Paylaşımlı ücretli numara"
+
+msgid "Paid number"
+msgstr "Ücretli numara"
+
+msgid "Personal number"
+msgstr "Kişisel numara"
+
+msgid "Satellite phone"
+msgstr "Uydu telefonu"
+
+msgid "Antarctica"
+msgstr "Antarktika"
+
+msgid "International network"
+msgstr "Uluslararası ağ"
+
+msgid "Own place"
+msgstr "Kendi yerim"
+
+msgid "City, country or +code"
+msgstr "Şehir, ülke veya +kod"
+
+msgid "you are here"
+msgstr "buradasınız"
+
+msgid "{}, you are here"
+msgstr "{}, buradasınız"
+
+msgid "Back to my place"
+msgstr "Kendi yerime dön"
+
+msgid "Remove from favourites"
+msgstr "Favorilerden kaldır"
+
+msgid "Add to favourites"
+msgstr "Favorilere ekle"
+
+msgid "Date"
+msgstr "Tarih"
+
+msgid "Copy both times"
+msgstr "İki saati de kopyala"
+
+msgid "World time"
+msgstr "Dünya saati"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "Saat dilimleri, telefon kodları ve görüşme saatleri"
+
+msgid "Of the computer"
+msgstr "Bilgisayardaki"
+
+msgid "Another one"
+msgstr "Başka"
+
+msgid "Choose a place"
+msgstr "Yer seç"
+
+msgid "Working hours"
+msgstr "Çalışma saatleri"
+
+msgid "Working hours from"
+msgstr "Çalışma saatleri başlangıcı"
+
+msgid "Working hours until"
+msgstr "Çalışma saatleri bitişi"
+
+msgid "Favourites"
+msgstr "Favoriler"
+
+msgid "Add a place"
+msgstr "Yer ekle"

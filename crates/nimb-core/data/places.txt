@@ -1,0 +1,1051 @@
+#AF|93|Afghanistan|Афганистан
+Kabul|Кабул|Asia/Kabul|34.5|69.2|2
+Kandahar|Кандагар||31.6|65.7
+Herat|Герат||34.3|62.2
+#AL|355|Albania|Албания
+Tirana|Тирана|Europe/Tirane|41.3|19.8
+#DZ|213|Algeria|Алжир
+Algiers|Алжир|Africa/Algiers|36.8|3.1|2
+Oran|Оран||35.7|-0.6
+Tamanrasset|Таманрассет||22.8|5.5|0
+~|||27|0
+#AS|1 684|American Samoa|Американское Самоа
+Pago Pago|Паго-Паго|Pacific/Pago_Pago|-14.3|-170.7|0
+#AD|376|Andorra|Андорра
+Andorra la Vella|Андорра-ла-Велья|Europe/Andorra|42.5|1.5|0
+#AO|244|Angola|Ангола
+Luanda|Луанда|Africa/Luanda|-8.8|13.2|2
+Lubango|Лубанго||-14.9|13.5
+Luena|Луэна||-11.8|19.9|0
+#AI|1 264|Anguilla|Ангилья
+The Valley|Валли|America/Anguilla|18.2|-63.1|0
+#AG|1 268|Antigua and Barbuda|Антигуа и Барбуда
+St. John's|Сент-Джонс|America/Antigua|17.1|-61.8|0
+#AR|54|Argentina|Аргентина
+Buenos Aires|Буэнос-Айрес|America/Argentina/Buenos_Aires|-34.6|-58.4|3
+Córdoba|Кордова|America/Argentina/Cordoba|-31.4|-64.2
+Rosario|Росарио||-32.9|-60.7
+Mendoza|Мендоса|America/Argentina/Mendoza|-32.9|-68.8
+Salta|Сальта|America/Argentina/Salta|-24.8|-65.4
+Bariloche|Барилоче||-41.1|-71.3
+Rio Gallegos|Рио-Гальегос|America/Argentina/Rio_Gallegos|-51.6|-69.2|0
+Ushuaia|Ушуая|America/Argentina/Ushuaia|-54.8|-68.3
+~|||-46|-68
+#AM|374|Armenia|Армения
+Yerevan|Ереван|Asia/Yerevan|40.2|44.5|2
+#AW|297|Aruba|Аруба
+Oranjestad|Ораньестад|America/Aruba|12.5|-70|0
+#AU|61|Australia|Австралия
+Canberra|Канберра|Australia/Sydney|-35.3|149.1|1
+Sydney|Сидней||-33.9|151.2|3
+Newcastle|Ньюкасл||-32.9|151.8|0
+Melbourne|Мельбурн|Australia/Melbourne|-37.8|145|3
+Hobart|Хобарт|Australia/Hobart|-42.9|147.3
+Brisbane|Брисбен|Australia/Brisbane|-27.5|153|2
+Gold Coast|Голд-Кост||-28|153.4
+Cairns|Кэрнс||-16.9|145.8
+Townsville|Таунсвилл||-19.3|146.8|0
+Adelaide|Аделаида|Australia/Adelaide|-34.9|138.6|2
+Broken Hill|Брокен-Хилл|Australia/Broken_Hill|-32|141.5|0
+Darwin|Дарвин|Australia/Darwin|-12.5|130.8
+Alice Springs|Алис-Спрингс||-23.7|133.9|0
+Perth|Перт|Australia/Perth|-32|115.9|2
+Broome|Брум||-18|122.2|0
+Eucla|Юкла|Australia/Eucla|-31.7|128.9|0
+Lord Howe Island|Лорд-Хау|Australia/Lord_Howe|-31.6|159.1|0
+~Australia/Perth|||-26|123
+~Australia/Perth|||-30|126
+~Australia/Perth|||-16|127.5
+~Australia/Darwin|||-18|131
+~Australia/Darwin|||-18|136
+~Australia/Adelaide|||-28|133
+~Australia/Adelaide|||-28|138.5
+~Australia/Adelaide|||-31.5|132.5
+~Australia/Brisbane|||-23|141.5
+~Australia/Brisbane|||-27|143.5
+~Australia/Brisbane|||-13|143
+~Australia/Sydney|||-31|145.5
+#AT|43|Austria|Австрия
+Vienna|Вена|Europe/Vienna|48.2|16.4|2
+Salzburg|Зальцбург||47.8|13
+Innsbruck|Инсбрук||47.3|11.4
+Graz|Грац||47.1|15.4
+#AZ|994|Azerbaijan|Азербайджан
+Baku|Баку|Asia/Baku|40.4|49.9|2
+Ganja|Гянджа||40.7|46.4
+#BS|1 242|Bahamas|Багамские Острова/Багамы
+Nassau|Нассау|America/Nassau|25.1|-77.3
+#BH|973|Bahrain|Бахрейн
+Manama|Манама|Asia/Bahrain|26.2|50.6
+#BD|880|Bangladesh|Бангладеш
+Dhaka|Дакка|Asia/Dhaka|23.8|90.4|3
+Chittagong/Chattogram|Читтагонг||22.3|91.8
+#BB|1 246|Barbados|Барбадос
+Bridgetown|Бриджтаун|America/Barbados|13.1|-59.6
+#BY|375|Belarus|Беларусь/Белоруссия
+Minsk|Минск|Europe/Minsk|53.9|27.6|2
+Gomel|Гомель||52.4|31
+Brest|Брест||52.1|23.7
+Vitebsk|Витебск||55.2|30.2
+Grodno|Гродно||53.7|23.8
+#BE|32|Belgium|Бельгия
+Brussels|Брюссель|Europe/Brussels|50.8|4.4|2
+Antwerp|Антверпен||51.2|4.4
+#BZ|501|Belize|Белиз
+Belmopan|Бельмопан|America/Belize|17.3|-88.8|0
+Belize City|Белиз||17.5|-88.2
+#BJ|229|Benin|Бенин
+Porto-Novo|Порто-Ново|Africa/Porto-Novo|6.5|2.6
+Cotonou|Котону||6.4|2.4
+#BM|1 441|Bermuda|Бермудские Острова/Бермуды
+Hamilton|Гамильтон|Atlantic/Bermuda|32.3|-64.8
+#BT|975|Bhutan|Бутан
+Thimphu|Тхимпху|Asia/Thimphu|27.5|89.6
+#BO|591|Bolivia|Боливия
+La Paz|Ла-Пас|America/La_Paz|-16.5|-68.1|2
+Sucre|Сукре||-19|-65.3
+Santa Cruz|Санта-Крус||-17.8|-63.2
+#BA|387|Bosnia and Herzegovina|Босния и Герцеговина
+Sarajevo|Сараево|Europe/Sarajevo|43.9|18.4
+#BW|267|Botswana|Ботсвана
+Gaborone|Габороне|Africa/Gaborone|-24.7|25.9
+Maun|Маун||-20|23.4|0
+#BR|55|Brazil|Бразилия
+Brasília|Бразилиа|America/Sao_Paulo|-15.8|-47.9|2
+São Paulo|Сан-Паулу||-23.6|-46.6|3
+Rio de Janeiro|Рио-де-Жанейро||-22.9|-43.2|3
+Belo Horizonte|Белу-Оризонти||-19.9|-43.9
+Curitiba|Куритиба||-25.4|-49.3
+Porto Alegre|Порту-Алегри||-30|-51.2
+Florianópolis|Флорианополис||-27.6|-48.5
+Salvador|Салвадор|America/Bahia|-13|-38.5|2
+Recife|Ресифи|America/Recife|-8.1|-34.9
+Fortaleza|Форталеза|America/Fortaleza|-3.7|-38.5
+Belém|Белен|America/Belem|-1.5|-48.5
+Palmas|Палмас|America/Araguaina|-10.2|-48.3|0
+Manaus|Манаус|America/Manaus|-3.1|-60|2
+Cuiabá|Куяба|America/Cuiaba|-15.6|-56.1
+Campo Grande|Кампу-Гранди|America/Campo_Grande|-20.5|-54.6
+Porto Velho|Порту-Велью|America/Porto_Velho|-8.8|-63.9
+Boa Vista|Боа-Виста|America/Boa_Vista|2.8|-60.7|0
+Rio Branco|Риу-Бранку|America/Rio_Branco|-10|-67.8
+Fernando de Noronha|Фернанду-ди-Норонья|America/Noronha|-3.9|-32.4|0
+~America/Belem|||-6|-52
+~America/Belem|||-4|-55
+~America/Belem|||0|-52
+~America/Cuiaba|||-12|-55
+~America/Manaus|||-5|-65
+~America/Manaus|||0|-65
+~America/Rio_Branco|||-7|-72
+#IO|246|British Indian Ocean Territory|Британская территория в Индийском океане
+Diego Garcia|Диего-Гарсия|Indian/Chagos|-7.3|72.4|0
+#VG|1 284|British Virgin Islands|Британские Виргинские острова
+Road Town|Род-Таун|America/Tortola|18.4|-64.6|0
+#BN|673|Brunei|Бруней
+Bandar Seri Begawan|Бандар-Сери-Бегаван|Asia/Brunei|4.9|114.9
+#BG|359|Bulgaria|Болгария
+Sofia|София|Europe/Sofia|42.7|23.3|2
+Varna|Варна||43.2|27.9
+Plovdiv|Пловдив||42.1|24.7
+#BF|226|Burkina Faso|Буркина-Фасо
+Ouagadougou|Уагадугу|Africa/Ouagadougou|12.4|-1.5
+#BI|257|Burundi|Бурунди
+Gitega|Гитега|Africa/Bujumbura|-3.4|29.9|0
+Bujumbura|Бужумбура||-3.4|29.4
+#KH|855|Cambodia|Камбоджа
+Phnom Penh|Пномпень|Asia/Phnom_Penh|11.6|104.9|2
+Siem Reap|Сиемреап||13.4|103.9
+#CM|237|Cameroon|Камерун
+Yaoundé|Яунде|Africa/Douala|3.9|11.5
+Douala|Дуала||4|9.8
+Garoua|Гаруа||9.3|13.4|0
+#CA|1|Canada|Канада
+Ottawa|Оттава|America/Toronto|45.4|-75.7|2
+Toronto|Торонто||43.7|-79.4|3
+Montreal|Монреаль||45.5|-73.6|2
+Quebec City|Квебек||46.8|-71.2
+Vancouver|Ванкувер|America/Vancouver|49.3|-123.1|2
+Victoria|Виктория||48.4|-123.4
+Calgary|Калгари|America/Edmonton|51|-114.1|2
+Edmonton|Эдмонтон||53.5|-113.5
+Winnipeg|Виннипег|America/Winnipeg|49.9|-97.1|2
+Regina|Реджайна|America/Regina|50.4|-104.6
+Saskatoon|Саскатун||52.1|-106.7|0
+Halifax|Галифакс|America/Halifax|44.6|-63.6
+Moncton|Монктон|America/Moncton|46.1|-64.8|0
+St. John's|Сент-Джонс|America/St_Johns|47.6|-52.7
+Whitehorse|Уайтхорс|America/Whitehorse|60.7|-135.1|0
+Yellowknife|Йеллоунайф|America/Edmonton|62.5|-114.4|0
+Iqaluit|Икалуит|America/Iqaluit|63.7|-68.5|0
+Rankin Inlet|Ранкин-Инлет|America/Rankin_Inlet|62.8|-92.1|0
+Resolute|Резольют|America/Resolute|74.7|-94.8|0
+Cambridge Bay|Кеймбридж-Бей|America/Cambridge_Bay|69.1|-105.1|0
+Inuvik|Инувик|America/Inuvik|68.3|-133.7|0
+~America/Toronto|||50|-85
+~America/Toronto|||54|-83
+~America/Toronto|||52|-72
+~America/Toronto|||58|-73
+~America/Winnipeg|||56|-97
+~America/Regina|||57|-105
+~America/Edmonton|||57|-115
+~America/Edmonton|||61|-120
+~America/Edmonton|||65|-122
+~America/Vancouver|||54|-125
+~America/Vancouver|||58|-128
+~America/Whitehorse|||65|-138
+~America/Goose_Bay|||53.3|-60.4
+~America/Iqaluit|||67|-70
+~America/Iqaluit|||72|-80
+~America/Iqaluit|||80|-80
+~America/Rankin_Inlet|||66|-97
+~America/Cambridge_Bay|||71|-113
+~America/Inuvik|||72|-122
+#CV|238|Cape Verde/Cabo Verde|Кабо-Верде
+Praia|Прая|Atlantic/Cape_Verde|14.9|-23.5
+#BQ|599|Caribbean Netherlands/Bonaire|Бонэйр, Синт-Эстатиус и Саба
+Kralendijk|Кралендейк|America/Kralendijk|12.2|-68.3|0
+#KY|1 345|Cayman Islands|Каймановы острова/Острова Кайман
+George Town|Джорджтаун|America/Cayman|19.3|-81.4|0
+#CF|236|Central African Republic/CAR|Центральноафриканская Республика/ЦАР
+Bangui|Банги|Africa/Bangui|4.4|18.6
+#TD|235|Chad|Чад
+N'Djamena|Нджамена|Africa/Ndjamena|12.1|15
+Faya|Файя||17.9|19.1|0
+#CL|56|Chile|Чили
+Santiago|Сантьяго|America/Santiago|-33.4|-70.7|2
+Valparaíso|Вальпараисо||-33|-71.6
+Antofagasta|Антофагаста||-23.7|-70.4
+Puerto Montt|Пуэрто-Монт||-41.5|-72.9|0
+Punta Arenas|Пунта-Аренас|America/Punta_Arenas|-53.2|-70.9|0
+Easter Island|Остров Пасхи|Pacific/Easter|-27.1|-109.4|0
+#CN|86|China|Китай/КНР
+Beijing/Peking|Пекин|Asia/Shanghai|39.9|116.4|3
+Shanghai|Шанхай||31.2|121.5|3
+Guangzhou/Canton|Гуанчжоу||23.1|113.3|2
+Shenzhen|Шэньчжэнь||22.5|114.1|2
+Chengdu|Чэнду||30.7|104.1|2
+Chongqing|Чунцин||29.6|106.5|2
+Wuhan|Ухань||30.6|114.3
+Xi'an|Сиань||34.3|108.9
+Hangzhou|Ханчжоу||30.3|120.2
+Harbin|Харбин||45.8|126.5
+Kunming|Куньмин||25|102.7
+Sanya|Санья||18.3|109.5
+Lhasa|Лхаса||29.7|91.1|0
+Urumqi|Урумчи||43.8|87.6
+Kashgar|Кашгар||39.5|76|0
+Yiwu|Иу||29.3|120.1|0
+~|||37|95
+~|||41.5|105
+~|||32.5|82
+~|||49|119
+~|||40.5|82
+~|||47.5|87
+#CX|61 8 9164|Christmas Island|Остров Рождества
+Flying Fish Cove|Флайинг-Фиш-Коув|Indian/Christmas|-10.4|105.7|0
+#CC|61 8 9162|Cocos Islands/Keeling Islands|Кокосовые острова
+West Island|Уэст-Айленд|Indian/Cocos|-12.2|96.8|0
+#CO|57|Colombia|Колумбия
+Bogotá|Богота|America/Bogota|4.7|-74.1|2
+Medellín|Медельин||6.2|-75.6
+Cartagena|Картахена||10.4|-75.5
+Cali|Кали||3.4|-76.5
+#KM|269|Comoros|Коморы/Коморские Острова
+Moroni|Морони|Indian/Comoro|-11.7|43.3|0
+#CG|242|Congo/Republic of the Congo|Конго/Республика Конго
+Brazzaville|Браззавиль|Africa/Brazzaville|-4.3|15.3
+#CD|243|DR Congo/Democratic Republic of the Congo|ДР Конго/Демократическая Республика Конго
+Kinshasa|Киншаса|Africa/Kinshasa|-4.3|15.3|2
+Lubumbashi|Лубумбаши|Africa/Lubumbashi|-11.7|27.5
+Kisangani|Кисангани||0.5|25.2|0
+~Africa/Kinshasa|||1|20
+#CK|682|Cook Islands|Острова Кука
+Avarua|Аваруа|Pacific/Rarotonga|-21.2|-159.8|0
+#CR|506|Costa Rica|Коста-Рика
+San José|Сан-Хосе|America/Costa_Rica|9.9|-84.1
+#CI|225|Côte d'Ivoire/Ivory Coast|Кот-д'Ивуар
+Yamoussoukro|Ямусукро|Africa/Abidjan|6.8|-5.3|0
+Abidjan|Абиджан||5.3|-4|2
+#HR|385|Croatia|Хорватия
+Zagreb|Загреб|Europe/Zagreb|45.8|16
+Split|Сплит||43.5|16.4
+Dubrovnik|Дубровник||42.7|18.1
+#CU|53|Cuba|Куба
+Havana|Гавана|America/Havana|23.1|-82.4|2
+#CW|599 9|Curaçao|Кюрасао
+Willemstad|Виллемстад|America/Curacao|12.1|-68.9|0
+#CY|357|Cyprus|Кипр
+Nicosia|Никосия|Asia/Nicosia|35.2|33.4
+Limassol|Лимасол||34.7|33
+Paphos|Пафос||34.8|32.4
+Larnaca|Ларнака||34.9|33.6
+Famagusta|Фамагуста|Asia/Famagusta|35.1|33.9|0
+#CZ|420|Czechia/Czech Republic|Чехия
+Prague|Прага|Europe/Prague|50.1|14.4|2
+Brno|Брно||49.2|16.6
+Karlovy Vary|Карловы Вары||50.2|12.9|0
+#DK|45|Denmark|Дания
+Copenhagen|Копенгаген|Europe/Copenhagen|55.7|12.6|2
+Aarhus|Орхус||56.2|10.2
+#DJ|253|Djibouti|Джибути
+Djibouti|Джибути|Africa/Djibouti|11.6|43.1
+#DM|1 767|Dominica|Доминика
+Roseau|Розо|America/Dominica|15.3|-61.4|0
+#DO|1 809|Dominican Republic|Доминиканская Республика/Доминикана
+Santo Domingo|Санто-Доминго|America/Santo_Domingo|18.5|-69.9
+Punta Cana|Пунта-Кана||18.6|-68.4
+#EC|593|Ecuador|Эквадор
+Quito|Кито|America/Guayaquil|-0.2|-78.5
+Guayaquil|Гуаякиль||-2.2|-79.9
+Galápagos|Галапагосские острова/Галапагосы|Pacific/Galapagos|-0.9|-89.6|0
+#EG|20|Egypt|Египет
+Cairo|Каир|Africa/Cairo|30|31.2|3
+Alexandria|Александрия||31.2|29.9
+Hurghada|Хургада||27.3|33.8
+Sharm El Sheikh|Шарм-эль-Шейх||27.9|34.3
+Aswan|Асуан||24.1|32.9|0
+~|||26|27
+#SV|503|El Salvador|Сальвадор
+San Salvador|Сан-Сальвадор|America/El_Salvador|13.7|-89.2
+#GQ|240|Equatorial Guinea|Экваториальная Гвинея
+Malabo|Малабо|Africa/Malabo|3.8|8.8|0
+#ER|291|Eritrea|Эритрея
+Asmara|Асмэра|Africa/Asmara|15.3|38.9
+#EE|372|Estonia|Эстония
+Tallinn|Таллин/Таллинн|Europe/Tallinn|59.4|24.8
+Tartu|Тарту||58.4|26.7|0
+#SZ|268|Eswatini/Swaziland|Эсватини/Свазиленд
+Mbabane|Мбабане|Africa/Mbabane|-26.3|31.1|0
+#ET|251|Ethiopia|Эфиопия
+Addis Ababa|Аддис-Абеба|Africa/Addis_Ababa|9|38.7|2
+~|||6|44
+#FK|500|Falkland Islands|Фолклендские острова
+Stanley|Стэнли|Atlantic/Stanley|-51.7|-57.9|0
+#FO|298|Faroe Islands|Фарерские острова/Фареры
+Tórshavn|Торсхавн|Atlantic/Faroe|62|-6.8|0
+#FJ|679|Fiji|Фиджи
+Suva|Сува|Pacific/Fiji|-18.1|178.4
+#FI|358|Finland|Финляндия
+Helsinki|Хельсинки|Europe/Helsinki|60.2|24.9|2
+Tampere|Тампере||61.5|23.8
+Turku|Турку||60.5|22.3
+Rovaniemi|Рованиеми||66.5|25.7|0
+#AX|358 18|Åland Islands|Аландские острова
+Mariehamn|Мариехамн|Europe/Mariehamn|60.1|19.9|0
+#FR|33|France|Франция
+Paris|Париж|Europe/Paris|48.9|2.4|3
+Marseille|Марсель||43.3|5.4
+Lyon|Лион||45.8|4.8
+Nice|Ницца||43.7|7.3
+Toulouse|Тулуза||43.6|1.4
+Bordeaux|Бордо||44.8|-0.6
+Strasbourg|Страсбург||48.6|7.8
+#GF|594|French Guiana|Французская Гвиана
+Cayenne|Кайенна|America/Cayenne|4.9|-52.3|0
+#PF|689|French Polynesia/Tahiti|Французская Полинезия/Таити
+Papeete|Папеэте|Pacific/Tahiti|-17.5|-149.6|0
+Marquesas Islands|Маркизские острова|Pacific/Marquesas|-9|-139.5|0
+Gambier Islands|Острова Гамбье|Pacific/Gambier|-23.1|-135|0
+#GA|241|Gabon|Габон
+Libreville|Либревиль|Africa/Libreville|0.4|9.5
+#GM|220|Gambia|Гамбия
+Banjul|Банжул|Africa/Banjul|13.5|-16.6|0
+#GE|995|Georgia|Грузия
+Tbilisi|Тбилиси|Asia/Tbilisi|41.7|44.8|2
+Batumi|Батуми||41.6|41.6
+Kutaisi|Кутаиси||42.3|42.7|0
+#DE|49|Germany|Германия
+Berlin|Берлин|Europe/Berlin|52.5|13.4|3
+Hamburg|Гамбург||53.6|10
+Munich|Мюнхен||48.1|11.6|2
+Frankfurt|Франкфурт||50.1|8.7|2
+Cologne|Кёльн||50.9|7
+Düsseldorf|Дюссельдорф||51.2|6.8
+Stuttgart|Штутгарт||48.8|9.2
+Leipzig|Лейпциг||51.3|12.4
+#GH|233|Ghana|Гана
+Accra|Аккра|Africa/Accra|5.6|-0.2
+Kumasi|Кумаси||6.7|-1.6
+#GI|350|Gibraltar|Гибралтар
+Gibraltar|Гибралтар|Europe/Gibraltar|36.1|-5.4|0
+#GR|30|Greece|Греция
+Athens|Афины|Europe/Athens|38|23.7|2
+Thessaloniki|Салоники||40.6|22.9
+Heraklion|Ираклион||35.3|25.1
+#GL|299|Greenland|Гренландия
+Nuuk|Нуук|America/Nuuk|64.2|-51.7
+Ittoqqortoormiit|Иллоккортоормиут|America/Scoresbysund|70.5|-22|0
+Pituffik/Thule|Питуффик/Туле|America/Thule|76.5|-68.7|0
+Danmarkshavn|Данмарксхавн|America/Danmarkshavn|76.8|-18.7|0
+~America/Nuuk|||72|-45
+~America/Nuuk|||78|-50
+~America/Nuuk|||70|-32
+~America/Nuuk|||81|-45
+~America/Danmarkshavn|||80|-23
+#GD|1 473|Grenada|Гренада
+St. George's|Сент-Джорджес|America/Grenada|12.1|-61.7|0
+#GP|590|Guadeloupe|Гваделупа
+Basse-Terre|Бас-Тер|America/Guadeloupe|16|-61.7|0
+#GU|1 671|Guam|Гуам
+Hagåtña|Хагатна|Pacific/Guam|13.5|144.7|0
+#GT|502|Guatemala|Гватемала
+Guatemala City|Гватемала|America/Guatemala|14.6|-90.5
+#GG|44 1481|Guernsey|Гернси
+St. Peter Port|Сент-Питер-Порт|Europe/Guernsey|49.5|-2.5|0
+#GN|224|Guinea|Гвинея
+Conakry|Конакри|Africa/Conakry|9.6|-13.6
+#GW|245|Guinea-Bissau|Гвинея-Бисау
+Bissau|Бисау|Africa/Bissau|11.9|-15.6
+#GY|592|Guyana|Гайана
+Georgetown|Джорджтаун|America/Guyana|6.8|-58.2
+#HT|509|Haiti|Гаити
+Port-au-Prince|Порт-о-Пренс|America/Port-au-Prince|18.5|-72.3
+#HN|504|Honduras|Гондурас
+Tegucigalpa|Тегусигальпа|America/Tegucigalpa|14.1|-87.2
+#HK|852|Hong Kong|Гонконг
+Hong Kong|Гонконг|Asia/Hong_Kong|22.3|114.2|3
+#HU|36|Hungary|Венгрия
+Budapest|Будапешт|Europe/Budapest|47.5|19|2
+Debrecen|Дебрецен||47.5|21.6|0
+#IS|354|Iceland|Исландия
+Reykjavik|Рейкьявик|Atlantic/Reykjavik|64.1|-21.9
+#IN|91|India|Индия
+New Delhi/Delhi|Нью-Дели/Дели|Asia/Kolkata|28.6|77.2|3
+Mumbai/Bombay|Мумбаи/Бомбей||19.1|72.9|3
+Bengaluru/Bangalore|Бангалор||13|77.6|2
+Kolkata/Calcutta|Калькутта||22.6|88.4|2
+Chennai/Madras|Ченнаи||13.1|80.3|2
+Hyderabad|Хайдарабад||17.4|78.5
+Pune|Пуна||18.5|73.9
+Ahmedabad|Ахмадабад||23|72.6
+Jaipur|Джайпур||26.9|75.8
+Goa|Гоа||15.5|73.8
+Guwahati|Гувахати||26.1|91.7|0
+Srinagar|Сринагар||34.1|74.8|0
+#ID|62|Indonesia|Индонезия
+Jakarta|Джакарта|Asia/Jakarta|-6.2|106.8|3
+Surabaya|Сурабая||-7.3|112.7
+Bandung|Бандунг||-6.9|107.6
+Medan|Медан||3.6|98.7
+Denpasar/Bali|Денпасар/Бали|Asia/Makassar|-8.7|115.2|2
+Makassar|Макасар||-5.1|119.4
+Balikpapan|Баликпапан||-1.3|116.8|0
+Pontianak|Понтианак|Asia/Pontianak|0|109.3|0
+Jayapura|Джаяпура|Asia/Jayapura|-2.5|140.7|0
+~Asia/Jayapura|||-3|129.5
+~Asia/Jayapura|||-3|134
+~Asia/Jayapura|||-6|139
+~Asia/Makassar|||-9|122
+#IR|98|Iran|Иран
+Tehran|Тегеран|Asia/Tehran|35.7|51.4|3
+Isfahan|Исфахан||32.7|51.7
+Shiraz|Шираз||29.6|52.5
+Mashhad|Мешхед||36.3|59.6
+Tabriz|Тебриз||38.1|46.3
+Zahedan|Захедан||29.5|60.9|0
+#IQ|964|Iraq|Ирак
+Baghdad|Багдад|Asia/Baghdad|33.3|44.4|2
+Basra|Басра||30.5|47.8
+Erbil|Эрбиль||36.2|44
+#IE|353|Ireland|Ирландия
+Dublin|Дублин|Europe/Dublin|53.3|-6.3|2
+Cork|Корк||51.9|-8.5
+#IM|44 1624|Isle of Man|Остров Мэн
+Douglas|Дуглас|Europe/Isle_of_Man|54.2|-4.5|0
+#IL|972|Israel|Израиль
+Jerusalem|Иерусалим|Asia/Jerusalem|31.8|35.2|2
+Tel Aviv|Тель-Авив||32.1|34.8|2
+Haifa|Хайфа||32.8|35
+Eilat|Эйлат||29.6|34.9|0
+#IT|39|Italy|Италия
+Rome|Рим|Europe/Rome|41.9|12.5|3
+Milan|Милан||45.5|9.2|2
+Naples|Неаполь||40.9|14.3
+Turin|Турин||45.1|7.7
+Venice|Венеция||45.4|12.3
+Florence|Флоренция||43.8|11.3
+Palermo|Палермо||38.1|13.4
+#JM|1 876|Jamaica|Ямайка
+Kingston|Кингстон|America/Jamaica|18|-76.8
+#JP|81|Japan|Япония
+Tokyo|Токио|Asia/Tokyo|35.7|139.7|3
+Osaka|Осака||34.7|135.5|2
+Kyoto|Киото||35|135.8
+Nagoya|Нагоя||35.2|136.9
+Fukuoka|Фукуока||33.6|130.4
+Sapporo|Саппоро||43.1|141.4
+Hiroshima|Хиросима||34.4|132.5
+Naha|Наха||26.2|127.7|0
+#JE|44 1534|Jersey|Джерси
+St. Helier|Сент-Хелиер|Europe/Jersey|49.2|-2.1|0
+#JO|962|Jordan|Иордания
+Amman|Амман|Asia/Amman|32|35.9
+Aqaba|Акаба||29.5|35|0
+#KZ|7 7|Kazakhstan|Казахстан
+Astana/Nur-Sultan|Астана/Нур-Султан|Asia/Almaty|51.2|71.4|2
+Almaty/Alma-Ata|Алматы/Алма-Ата||43.2|76.9|2
+Shymkent|Шымкент/Чимкент||42.3|69.6
+Karaganda|Караганда||49.8|73.1
+Oskemen/Ust-Kamenogorsk|Усть-Каменогорск||49.9|82.6
+Kostanay|Костанай|Asia/Qostanay|53.2|63.6
+Kyzylorda|Кызылорда|Asia/Qyzylorda|44.8|65.5|0
+Aktobe|Актобе|Asia/Aqtobe|50.3|57.2
+Aktau|Актау|Asia/Aqtau|43.7|51.2
+Atyrau|Атырау|Asia/Atyrau|47.1|51.9
+Uralsk/Oral|Уральск|Asia/Oral|51.2|51.4|0
+~Asia/Almaty|||47|80
+~Asia/Almaty|||47.5|67
+#KE|254|Kenya|Кения
+Nairobi|Найроби|Africa/Nairobi|-1.3|36.8|2
+Mombasa|Момбаса||-4|39.7
+~|||3|38
+#KI|686|Kiribati|Кирибати
+Tarawa|Тарава|Pacific/Tarawa|1.4|173|0
+Kiritimati|Киритимати|Pacific/Kiritimati|1.9|-157.4|0
+Kanton|Кантон|Pacific/Kanton|-2.8|-171.7|0
+#XK|383|Kosovo|Косово
+Pristina|Приштина|Europe/Belgrade|42.7|21.2
+#KW|965|Kuwait|Кувейт
+Kuwait City|Эль-Кувейт|Asia/Kuwait|29.4|48
+#KG|996|Kyrgyzstan|Киргизия/Кыргызстан
+Bishkek|Бишкек|Asia/Bishkek|42.9|74.6
+Osh|Ош||40.5|72.8
+#LA|856|Laos|Лаос
+Vientiane|Вьентьян|Asia/Vientiane|18|102.6
+Luang Prabang|Луангпхабанг||19.9|102.1|0
+#LV|371|Latvia|Латвия
+Riga|Рига|Europe/Riga|56.9|24.1
+#LB|961|Lebanon|Ливан
+Beirut|Бейрут|Asia/Beirut|33.9|35.5
+#LS|266|Lesotho|Лесото
+Maseru|Масеру|Africa/Maseru|-29.3|27.5|0
+#LR|231|Liberia|Либерия
+Monrovia|Монровия|Africa/Monrovia|6.3|-10.8
+#LY|218|Libya|Ливия
+Tripoli|Триполи|Africa/Tripoli|32.9|13.2
+Benghazi|Бенгази||32.1|20.1
+Sabha|Сабха||27|14.4|0
+~|||26|22
+#LI|423|Liechtenstein|Лихтенштейн
+Vaduz|Вадуц|Europe/Vaduz|47.1|9.5|0
+#LT|370|Lithuania|Литва
+Vilnius|Вильнюс|Europe/Vilnius|54.7|25.3
+Kaunas|Каунас||54.9|23.9
+#LU|352|Luxembourg|Люксембург
+Luxembourg|Люксембург|Europe/Luxembourg|49.6|6.1
+#MO|853|Macao/Macau|Макао
+Macao/Macau|Макао|Asia/Macau|22.2|113.5
+#MG|261|Madagascar|Мадагаскар
+Antananarivo|Антананариву|Indian/Antananarivo|-18.9|47.5
+#MW|265|Malawi|Малави
+Lilongwe|Лилонгве|Africa/Blantyre|-14|33.8
+Blantyre|Блантайр||-15.8|35|0
+#MY|60|Malaysia|Малайзия
+Kuala Lumpur|Куала-Лумпур|Asia/Kuala_Lumpur|3.1|101.7|2
+Penang/George Town|Пинанг/Джорджтаун||5.4|100.3
+Johor Bahru|Джохор-Бару||1.5|103.7
+Kota Kinabalu|Кота-Кинабалу|Asia/Kuching|6|116.1
+Kuching|Кучинг||1.6|110.3
+#MV|960|Maldives|Мальдивы
+Malé|Мале|Indian/Maldives|4.2|73.5
+#ML|223|Mali|Мали
+Bamako|Бамако|Africa/Bamako|12.6|-8
+Timbuktu|Томбукту||16.8|-3|0
+~|||21|-2
+#MT|356|Malta|Мальта
+Valletta|Валлетта|Europe/Malta|35.9|14.5
+#MH|692|Marshall Islands|Маршалловы Острова
+Majuro|Маджуро|Pacific/Majuro|7.1|171.4|0
+#MQ|596|Martinique|Мартиника
+Fort-de-France|Фор-де-Франс|America/Martinique|14.6|-61.1|0
+#MR|222|Mauritania|Мавритания
+Nouakchott|Нуакшот|Africa/Nouakchott|18.1|-16
+~|||20|-10
+~|||24|-8
+#MU|230|Mauritius|Маврикий
+Port Louis|Порт-Луи|Indian/Mauritius|-20.2|57.5
+#YT|262 269|Mayotte|Майотта
+Mamoudzou|Мамудзу|Indian/Mayotte|-12.8|45.2|0
+#MX|52|Mexico|Мексика
+Mexico City|Мехико|America/Mexico_City|19.4|-99.1|3
+Guadalajara|Гвадалахара||20.7|-103.3
+Monterrey|Монтеррей|America/Monterrey|25.7|-100.3
+Mérida|Мерида|America/Merida|21|-89.6
+Cancún|Канкун|America/Cancun|21.2|-86.8
+Chihuahua|Чиуауа|America/Chihuahua|28.6|-106.1
+Ciudad Juárez|Сьюдад-Хуарес|America/Ciudad_Juarez|31.7|-106.5
+Mazatlán|Масатлан|America/Mazatlan|23.2|-106.4
+La Paz|Ла-Пас||24.1|-110.3|0
+Hermosillo|Эрмосильо|America/Hermosillo|29.1|-111
+Tijuana|Тихуана|America/Tijuana|32.5|-117
+~America/Tijuana|||29.5|-114.5
+#FM|691|Micronesia|Микронезия
+Palikir/Pohnpei|Паликир/Понпеи|Pacific/Pohnpei|6.9|158.2|0
+Weno/Chuuk|Вено/Чуук|Pacific/Chuuk|7.4|151.8|0
+#MD|373|Moldova|Молдавия/Молдова
+Chișinău/Kishinev|Кишинёв|Europe/Chisinau|47|28.9
+#MC|377|Monaco|Монако
+Monaco|Монако|Europe/Monaco|43.7|7.4
+#MN|976|Mongolia|Монголия
+Ulaanbaatar/Ulan Bator|Улан-Батор|Asia/Ulaanbaatar|47.9|106.9
+Khovd|Ховд|Asia/Hovd|48|91.6|0
+~Asia/Ulaanbaatar|||45.5|100
+~Asia/Ulaanbaatar|||44|107
+~Asia/Ulaanbaatar|||48|114
+#ME|382|Montenegro|Черногория
+Podgorica|Подгорица|Europe/Podgorica|42.4|19.3
+Budva|Будва||42.3|18.8|0
+#MS|1 664|Montserrat|Монтсеррат
+Brades|Брейдс|America/Montserrat|16.8|-62.2|0
+#MA|212|Morocco|Марокко
+Rabat|Рабат|Africa/Casablanca|34|-6.8
+Casablanca|Касабланка||33.6|-7.6|2
+Marrakesh|Марракеш||31.6|-8
+Agadir|Агадир||30.4|-9.6
+#MZ|258|Mozambique|Мозамбик
+Maputo|Мапуту|Africa/Maputo|-26|32.6
+Beira|Бейра||-19.8|34.8|0
+Nampula|Нампула||-15.1|39.3|0
+#MM|95|Myanmar/Burma|Мьянма/Бирма
+Naypyidaw|Нейпьидо|Asia/Yangon|19.8|96.1|0
+Yangon/Rangoon|Янгон||16.9|96.2|2
+Mandalay|Мандалай||22|96.1
+#NA|264|Namibia|Намибия
+Windhoek|Виндхук|Africa/Windhoek|-22.6|17.1
+#NR|674|Nauru|Науру
+Yaren|Ярен|Pacific/Nauru|-0.5|166.9|0
+#NP|977|Nepal|Непал
+Kathmandu|Катманду|Asia/Kathmandu|27.7|85.3|2
+Pokhara|Покхара||28.2|84|0
+#NL|31|Netherlands/Holland|Нидерланды/Голландия
+Amsterdam|Амстердам|Europe/Amsterdam|52.4|4.9|2
+Rotterdam|Роттердам||51.9|4.5
+The Hague|Гаага||52.1|4.3
+#NC|687|New Caledonia|Новая Каледония
+Nouméa|Нумеа|Pacific/Noumea|-22.3|166.4|0
+#NZ|64|New Zealand|Новая Зеландия
+Wellington|Веллингтон|Pacific/Auckland|-41.3|174.8
+Auckland|Окленд||-36.8|174.8|2
+Christchurch|Крайстчерч||-43.5|172.6
+Queenstown|Куинстаун||-45|168.7
+Chatham Islands|Острова Чатем|Pacific/Chatham|-44|-176.5|0
+#NI|505|Nicaragua|Никарагуа
+Managua|Манагуа|America/Managua|12.1|-86.3
+#NE|227|Niger|Нигер
+Niamey|Ниамей|Africa/Niamey|13.5|2.1
+Agadez|Агадес||17|8|0
+~|||20|12
+#NG|234|Nigeria|Нигерия
+Abuja|Абуджа|Africa/Lagos|9.1|7.4
+Lagos|Лагос||6.5|3.4|3
+Kano|Кано||12|8.5
+#NU|683|Niue|Ниуэ
+Alofi|Алофи|Pacific/Niue|-19.1|-169.9|0
+#NF|672 3|Norfolk Island|Остров Норфолк
+Kingston|Кингстон|Pacific/Norfolk|-29.1|168|0
+#KP|850|North Korea|Северная Корея/КНДР
+Pyongyang|Пхеньян|Asia/Pyongyang|39|125.8
+#MK|389|North Macedonia/Macedonia|Северная Македония/Македония
+Skopje|Скопье|Europe/Skopje|42|21.4
+#MP|1 670|Northern Mariana Islands|Северные Марианские острова
+Saipan|Сайпан|Pacific/Saipan|15.2|145.7|0
+#NO|47|Norway|Норвегия
+Oslo|Осло|Europe/Oslo|59.9|10.8|2
+Bergen|Берген||60.4|5.3
+Trondheim|Тронхейм||63.4|10.4
+Tromsø|Тромсё||69.6|19
+#OM|968|Oman|Оман
+Muscat|Маскат|Asia/Muscat|23.6|58.4
+Salalah|Салала||17|54.1|0
+#PK|92|Pakistan|Пакистан
+Islamabad|Исламабад|Asia/Karachi|33.7|73|2
+Karachi|Карачи||24.9|67|3
+Lahore|Лахор||31.5|74.3|2
+Quetta|Кветта||30.2|67|0
+#PW|680|Palau|Палау
+Ngerulmud|Нгерулмуд|Pacific/Palau|7.5|134.6|0
+#PS|970|Palestine|Палестина
+Ramallah|Рамалла|Asia/Hebron|31.9|35.2|0
+Gaza|Газа|Asia/Gaza|31.5|34.5
+#PA|507|Panama|Панама
+Panama City|Панама|America/Panama|9|-79.5
+#PG|675|Papua New Guinea|Папуа — Новая Гвинея/Папуа-Новая Гвинея
+Port Moresby|Порт-Морсби|Pacific/Port_Moresby|-9.5|147.2
+Arawa|Арава|Pacific/Bougainville|-6.2|155.6|0
+~Pacific/Port_Moresby|||-5.5|143.5
+#PY|595|Paraguay|Парагвай
+Asunción|Асунсьон|America/Asuncion|-25.3|-57.6
+#PE|51|Peru|Перу
+Lima|Лима|America/Lima|-12|-77|2
+Cusco|Куско||-13.5|-72
+Iquitos|Икитос||-3.7|-73.2|0
+#PH|63|Philippines|Филиппины
+Manila|Манила|Asia/Manila|14.6|121|3
+Cebu|Себу||10.3|123.9
+Davao|Давао||7.1|125.6
+#PN|64|Pitcairn Islands|Острова Питкэрн
+Adamstown|Адамстаун|Pacific/Pitcairn|-25.1|-130.1|0
+#PL|48|Poland|Польша
+Warsaw|Варшава|Europe/Warsaw|52.2|21|2
+Kraków|Краков||50.1|19.9
+Wrocław|Вроцлав||51.1|17
+Gdańsk|Гданьск||54.4|18.6
+Poznań|Познань||52.4|16.9
+#PT|351|Portugal|Португалия
+Lisbon|Лиссабон|Europe/Lisbon|38.7|-9.1|2
+Porto|Порту||41.1|-8.6
+Faro|Фару||37|-7.9|0
+Funchal/Madeira|Фуншал/Мадейра|Atlantic/Madeira|32.7|-16.9
+Ponta Delgada/Azores|Понта-Делгада/Азорские острова|Atlantic/Azores|37.7|-25.7
+#PR|1 787|Puerto Rico|Пуэрто-Рико
+San Juan|Сан-Хуан|America/Puerto_Rico|18.5|-66.1
+#QA|974|Qatar|Катар
+Doha|Доха|Asia/Qatar|25.3|51.5|2
+#RE|262|Réunion|Реюньон
+Saint-Denis|Сен-Дени|Indian/Reunion|-20.9|55.5|0
+#RO|40|Romania|Румыния
+Bucharest|Бухарест|Europe/Bucharest|44.4|26.1|2
+Cluj-Napoca|Клуж-Напока||46.8|23.6
+#RU|7|Russia/Russian Federation|Россия/РФ/Российская Федерация
+Moscow|Москва/МСК|Europe/Moscow|55.8|37.6|3
+Saint Petersburg|Санкт-Петербург/Петербург/СПб/Питер||59.9|30.3|2
+Nizhny Novgorod|Нижний Новгород||56.3|44
+Kazan|Казань||55.8|49.1
+Rostov-on-Don|Ростов-на-Дону||47.2|39.7
+Krasnodar|Краснодар||45|39
+Sochi|Сочи||43.6|39.7
+Voronezh|Воронеж||51.7|39.2
+Murmansk|Мурманск||69|33.1
+Arkhangelsk|Архангельск||64.5|40.5
+Makhachkala|Махачкала||43|47.5
+Volgograd|Волгоград|Europe/Volgograd|48.7|44.5
+Kirov|Киров|Europe/Kirov|58.6|49.7|0
+Kaliningrad|Калининград|Europe/Kaliningrad|54.7|20.5
+Samara|Самара|Europe/Samara|53.2|50.2|2
+Izhevsk|Ижевск||56.9|53.2
+Saratov|Саратов|Europe/Saratov|51.5|46
+Ulyanovsk|Ульяновск|Europe/Ulyanovsk|54.3|48.4
+Astrakhan|Астрахань|Europe/Astrakhan|46.3|48
+Yekaterinburg|Екатеринбург/ЕКБ|Asia/Yekaterinburg|56.8|60.6|2
+Perm|Пермь||58|56.3
+Ufa|Уфа||54.7|56
+Chelyabinsk|Челябинск||55.2|61.4
+Tyumen|Тюмень||57.2|65.5
+Orenburg|Оренбург||51.8|55.1
+Surgut|Сургут||61.3|73.4
+Salekhard|Салехард||66.5|66.6|0
+Omsk|Омск|Asia/Omsk|55|73.4
+Novosibirsk|Новосибирск|Asia/Novosibirsk|55|82.9|2
+Barnaul|Барнаул|Asia/Barnaul|53.3|83.8
+Tomsk|Томск|Asia/Tomsk|56.5|85
+Novokuznetsk|Новокузнецк|Asia/Novokuznetsk|53.8|87.1
+Krasnoyarsk|Красноярск|Asia/Krasnoyarsk|56|92.9
+Norilsk|Норильск||69.3|88.2|0
+Irkutsk|Иркутск|Asia/Irkutsk|52.3|104.3
+Ulan-Ude|Улан-Удэ||51.8|107.6
+Chita|Чита|Asia/Chita|52|113.5
+Yakutsk|Якутск|Asia/Yakutsk|62|129.7|2
+Blagoveshchensk|Благовещенск||50.3|127.5
+Vladivostok|Владивосток|Asia/Vladivostok|43.1|131.9|2
+Khabarovsk|Хабаровск||48.5|135.1
+Magadan|Магадан|Asia/Magadan|59.6|150.8
+Yuzhno-Sakhalinsk|Южно-Сахалинск|Asia/Sakhalin|47|142.7
+Srednekolymsk|Среднеколымск|Asia/Srednekolymsk|67.5|153.7|0
+Petropavlovsk-Kamchatsky|Петропавловск-Камчатский|Asia/Kamchatka|53|158.7
+Anadyr|Анадырь|Asia/Anadyr|64.7|177.5|0
+~Europe/Moscow|||66|52
+~Europe/Moscow|||61.7|50.8
+~Europe/Moscow|||67.5|60
+~Europe/Moscow|||72|54
+~Europe/Moscow|||76|64
+~Europe/Moscow|||45|42
+~Europe/Moscow|||63|35
+~Asia/Yekaterinburg|||70|70
+~Asia/Yekaterinburg|||66|77
+~Asia/Yekaterinburg|||61|66
+~Asia/Tomsk|||59|80
+~Asia/Krasnoyarsk|||61|91
+~Asia/Krasnoyarsk|||65|95
+~Asia/Krasnoyarsk|||74|95
+~Asia/Krasnoyarsk|||72|102
+~Asia/Krasnoyarsk|||63|100
+~Asia/Krasnoyarsk|||79|100
+~Asia/Irkutsk|||57|105
+~Asia/Irkutsk|||60|108
+~Asia/Yakutsk|||66|113
+~Asia/Yakutsk|||72|114
+~Asia/Yakutsk|||72|127
+~Asia/Yakutsk|||66|124
+~Asia/Yakutsk|||59|122
+~Asia/Yakutsk|||57|127
+~Asia/Khandyga|||62.7|135.6
+~Asia/Vladivostok|||56|136
+~Asia/Vladivostok|||53|139
+~Asia/Vladivostok|||69|135
+~Asia/Vladivostok|||71|140
+~Asia/Ust-Nera|||64.6|143.2
+~Asia/Vladivostok|||59|143
+~Asia/Magadan|||63|154
+~Asia/Srednekolymsk|||69|159
+~Asia/Kamchatka|||57|160
+~Asia/Kamchatka|||61|167
+~Asia/Anadyr|||67|169
+~Asia/Anadyr|||67|-173
+#RW|250|Rwanda|Руанда
+Kigali|Кигали|Africa/Kigali|-1.9|30.1
+#BL|590|Saint Barthélemy|Сен-Бартелеми
+Gustavia|Густавия|America/St_Barthelemy|17.9|-62.9|0
+#SH|290|Saint Helena/Ascension|Остров Святой Елены/Вознесения
+Jamestown|Джеймстаун|Atlantic/St_Helena|-15.9|-5.7|0
+#KN|1 869|Saint Kitts and Nevis|Сент-Китс и Невис
+Basseterre|Бастер|America/St_Kitts|17.3|-62.7|0
+#LC|1 758|Saint Lucia|Сент-Люсия
+Castries|Кастри|America/St_Lucia|14|-61|0
+#MF|590|Saint Martin|Сен-Мартен
+Marigot|Мариго|America/Marigot|18.1|-63.1|0
+#PM|508|Saint Pierre and Miquelon|Сен-Пьер и Микелон
+Saint-Pierre|Сен-Пьер|America/Miquelon|46.8|-56.2|0
+#VC|1 784|Saint Vincent and the Grenadines|Сент-Винсент и Гренадины
+Kingstown|Кингстаун|America/St_Vincent|13.2|-61.2|0
+#WS|685|Samoa|Самоа
+Apia|Апиа|Pacific/Apia|-13.8|-171.8|0
+#SM|378|San Marino|Сан-Марино
+San Marino|Сан-Марино|Europe/San_Marino|43.9|12.4|0
+#ST|239|São Tomé and Príncipe|Сан-Томе и Принсипи
+São Tomé|Сан-Томе|Africa/Sao_Tome|0.3|6.7|0
+#SA|966|Saudi Arabia|Саудовская Аравия
+Riyadh|Эр-Рияд|Asia/Riyadh|24.7|46.7|3
+Jeddah|Джидда||21.5|39.2|2
+Mecca|Мекка||21.4|39.8
+Medina|Медина||24.5|39.6
+Dammam|Даммам||26.4|50.1
+~|||20|49
+~|||29|41
+#SN|221|Senegal|Сенегал
+Dakar|Дакар|Africa/Dakar|14.7|-17.5
+#RS|381|Serbia|Сербия
+Belgrade|Белград|Europe/Belgrade|44.8|20.5|2
+Novi Sad|Нови-Сад||45.3|19.8
+#SC|248|Seychelles|Сейшельские Острова/Сейшелы
+Victoria|Виктория|Indian/Mahe|-4.6|55.5|0
+#SL|232|Sierra Leone|Сьерра-Леоне
+Freetown|Фритаун|Africa/Freetown|8.5|-13.2
+#SG|65|Singapore|Сингапур
+Singapore|Сингапур|Asia/Singapore|1.3|103.8|3
+#SX|1 721|Sint Maarten|Синт-Мартен
+Philipsburg|Филипсбург|America/Lower_Princes|18|-63|0
+#SK|421|Slovakia|Словакия
+Bratislava|Братислава|Europe/Bratislava|48.1|17.1
+Košice|Кошице||48.7|21.3|0
+#SI|386|Slovenia|Словения
+Ljubljana|Любляна|Europe/Ljubljana|46.1|14.5
+#SB|677|Solomon Islands|Соломоновы Острова
+Honiara|Хониара|Pacific/Guadalcanal|-9.4|160|0
+#SO|252|Somalia|Сомали
+Mogadishu|Могадишо|Africa/Mogadishu|2|45.3
+Hargeisa|Харгейса||9.6|44.1|0
+~|||8|49
+#ZA|27|South Africa|Южно-Африканская Республика/ЮАР/Южная Африка
+Pretoria|Претория|Africa/Johannesburg|-25.7|28.2
+Johannesburg|Йоханнесбург||-26.2|28|3
+Cape Town|Кейптаун||-33.9|18.4|2
+Durban|Дурбан||-29.9|31
+Port Elizabeth/Gqeberha|Порт-Элизабет||-34|25.6|0
+Upington|Апингтон||-28.4|21.3|0
+#KR|82|South Korea/Korea|Южная Корея/Корея/Республика Корея
+Seoul|Сеул|Asia/Seoul|37.6|127|3
+Busan/Pusan|Пусан||35.2|129.1
+Jeju|Чеджу||33.5|126.5|0
+#SS|211|South Sudan|Южный Судан
+Juba|Джуба|Africa/Juba|4.9|31.6
+~|||8|29
+#ES|34|Spain|Испания
+Madrid|Мадрид|Europe/Madrid|40.4|-3.7|3
+Barcelona|Барселона||41.4|2.2|2
+Valencia|Валенсия||39.5|-0.4
+Seville|Севилья||37.4|-6
+Málaga|Малага||36.7|-4.4
+Alicante|Аликанте||38.3|-0.5
+Bilbao|Бильбао||43.3|-2.9
+Palma|Пальма/Мальорка||39.6|2.7
+Las Palmas|Лас-Пальмас/Гран-Канария|Atlantic/Canary|28.1|-15.4
+Tenerife|Тенерифе/Санта-Крус-де-Тенерифе||28.5|-16.3
+Ceuta|Сеута|Africa/Ceuta|35.9|-5.3|0
+#LK|94|Sri Lanka|Шри-Ланка
+Colombo|Коломбо|Asia/Colombo|6.9|79.9|2
+Kandy|Канди||7.3|80.6|0
+#SD|249|Sudan|Судан
+Khartoum|Хартум|Africa/Khartoum|15.6|32.5|2
+Port Sudan|Порт-Судан||19.6|37.2|0
+~|||13|25
+~|||19|29
+#SR|597|Suriname|Суринам
+Paramaribo|Парамарибо|America/Paramaribo|5.9|-55.2
+#SJ|47 79|Svalbard and Jan Mayen/Spitsbergen|Шпицберген и Ян-Майен
+Longyearbyen|Лонгйир|Arctic/Longyearbyen|78.2|15.6|0
+#SE|46|Sweden|Швеция
+Stockholm|Стокгольм|Europe/Stockholm|59.3|18.1|2
+Gothenburg|Гётеборг||57.7|12
+Malmö|Мальмё||55.6|13
+Umeå|Умео||63.8|20.3|0
+Kiruna|Кируна||67.9|20.2|0
+#CH|41|Switzerland|Швейцария
+Bern|Берн|Europe/Zurich|46.9|7.4
+Zurich|Цюрих||47.4|8.5|2
+Geneva|Женева||46.2|6.1|2
+Basel|Базель||47.6|7.6
+#SY|963|Syria|Сирия
+Damascus|Дамаск|Asia/Damascus|33.5|36.3
+Aleppo|Алеппо||36.2|37.2
+#TW|886|Taiwan|Тайвань
+Taipei|Тайбэй|Asia/Taipei|25|121.5|2
+Kaohsiung|Гаосюн||22.6|120.3
+#TJ|992|Tajikistan|Таджикистан
+Dushanbe|Душанбе|Asia/Dushanbe|38.6|68.8
+Khujand|Худжанд||40.3|69.6|0
+#TZ|255|Tanzania|Танзания
+Dodoma|Додома|Africa/Dar_es_Salaam|-6.2|35.7|0
+Dar es Salaam|Дар-эс-Салам||-6.8|39.3|2
+Zanzibar|Занзибар||-6.2|39.2
+#TH|66|Thailand|Таиланд/Тайланд
+Bangkok|Бангкок|Asia/Bangkok|13.7|100.5|3
+Phuket|Пхукет||7.9|98.4|2
+Pattaya|Паттайя||12.9|100.9
+Chiang Mai|Чиангмай||18.8|99
+Koh Samui|Самуи/Ко Самуи||9.5|100
+Phangan|Панган/Ко Панган||9.7|100|0
+Krabi|Краби||8.1|98.9
+Hua Hin|Хуахин||12.6|99.9|0
+#TL|670|Timor-Leste/East Timor|Восточный Тимор
+Dili|Дили|Asia/Dili|-8.6|125.6
+#TG|228|Togo|Того
+Lomé|Ломе|Africa/Lome|6.1|1.2
+#TK|690|Tokelau|Токелау
+Fakaofo|Факаофо|Pacific/Fakaofo|-9.4|-171.2|0
+#TO|676|Tonga|Тонга
+Nukuʻalofa|Нукуалофа|Pacific/Tongatapu|-21.1|-175.2|0
+#TT|1 868|Trinidad and Tobago|Тринидад и Тобаго
+Port of Spain|Порт-оф-Спейн|America/Port_of_Spain|10.7|-61.5
+#TN|216|Tunisia|Тунис
+Tunis|Тунис|Africa/Tunis|36.8|10.2
+Djerba|Джерба||33.8|10.9|0
+#TR|90|Turkey/Türkiye|Турция
+Ankara|Анкара|Europe/Istanbul|39.9|32.9|2
+Istanbul|Стамбул||41|29|3
+Izmir|Измир||38.4|27.1
+Antalya|Анталья||36.9|30.7|2
+Trabzon|Трабзон||41|39.7
+Van|Ван||38.5|43.4|0
+#TM|993|Turkmenistan|Туркменистан/Туркмения
+Ashgabat|Ашхабад|Asia/Ashgabat|38|58.4
+#TC|1 649|Turks and Caicos Islands|Теркс и Кайкос
+Cockburn Town|Коберн-Таун|America/Grand_Turk|21.5|-71.1|0
+#TV|688|Tuvalu|Тувалу
+Funafuti|Фунафути|Pacific/Funafuti|-8.5|179.2|0
+#UG|256|Uganda|Уганда
+Kampala|Кампала|Africa/Kampala|0.3|32.6
+#UA|380|Ukraine|Украина
+Kyiv/Kiev|Киев|Europe/Kyiv|50.5|30.5|2
+Kharkiv/Kharkov|Харьков||50|36.2
+Odesa/Odessa|Одесса||46.5|30.7
+Dnipro|Днепр||48.5|35
+Lviv/Lvov|Львов||49.8|24
+~Europe/Simferopol|||45.2|34.3
+#AE|971|United Arab Emirates/UAE/Emirates|Объединённые Арабские Эмираты/ОАЭ/Эмираты
+Abu Dhabi|Абу-Даби|Asia/Dubai|24.5|54.4|2
+Dubai|Дубай||25.2|55.3|3
+Sharjah|Шарджа||25.3|55.4
+#GB|44|United Kingdom/UK/Great Britain/England|Великобритания/Англия/Британия
+London|Лондон|Europe/London|51.5|-0.1|3
+Manchester|Манчестер||53.5|-2.2
+Birmingham|Бирмингем||52.5|-1.9
+Liverpool|Ливерпуль||53.4|-3
+Edinburgh|Эдинбург||56|-3.2
+Glasgow|Глазго||55.9|-4.3
+Belfast|Белфаст||54.6|-5.9
+#US|1|United States/USA/America|США/Америка/Соединённые Штаты
+Washington|Вашингтон|America/New_York|38.9|-77|2
+New York|Нью-Йорк||40.7|-74|3
+Boston|Бостон||42.4|-71.1|2
+Miami|Майами||25.8|-80.2|2
+Atlanta|Атланта||33.7|-84.4
+Philadelphia|Филадельфия||40|-75.2
+Orlando|Орландо||28.5|-81.4
+Charlotte|Шарлотт||35.2|-80.8
+Pittsburgh|Питтсбург||40.4|-80|0
+Detroit|Детройт|America/Detroit|42.3|-83
+Indianapolis|Индианаполис|America/Indiana/Indianapolis|39.8|-86.2|0
+Chicago|Чикаго|America/Chicago|41.9|-87.6|3
+Houston|Хьюстон||29.8|-95.4|2
+Dallas|Даллас||32.8|-96.8|2
+Austin|Остин||30.3|-97.7
+New Orleans|Новый Орлеан||30|-90.1
+Minneapolis|Миннеаполис||45|-93.3
+Nashville|Нашвилл||36.2|-86.8
+Kansas City|Канзас-Сити||39.1|-94.6|0
+Denver|Денвер|America/Denver|39.7|-105|2
+Salt Lake City|Солт-Лейк-Сити||40.8|-111.9
+Albuquerque|Альбукерке||35.1|-106.7|0
+Boise|Бойсе|America/Boise|43.6|-116.2|0
+Phoenix|Финикс|America/Phoenix|33.4|-112.1|2
+Los Angeles|Лос-Анджелес|America/Los_Angeles|34.1|-118.2|3
+San Francisco|Сан-Франциско||37.8|-122.4|3
+San Diego|Сан-Диего||32.7|-117.2
+Las Vegas|Лас-Вегас||36.2|-115.1
+Seattle|Сиэтл||47.6|-122.3|2
+Portland|Портленд||45.5|-122.7
+Anchorage|Анкоридж|America/Anchorage|61.2|-149.9|2
+Juneau|Джуно|America/Juneau|58.3|-134.4|0
+Honolulu|Гонолулу/Гавайи|Pacific/Honolulu|21.3|-157.9|2
+~America/New_York|||37|-83
+~America/New_York|||45|-69
+~America/Chicago|||47.5|-100
+~America/Chicago|||42|-99.5
+~America/Chicago|||35|-101
+~America/Chicago|||32|-102
+~America/Denver|||46.8|-108
+~America/Denver|||43|-106
+~America/Los_Angeles|||41|-117
+~America/Los_Angeles|||47|-119
+~America/Anchorage|||66|-145
+~America/Anchorage|||66|-160
+~America/Anchorage|||61|-161
+~America/Anchorage|||57|-157
+#VI|1 340|US Virgin Islands|Американские Виргинские острова/Виргинские острова США
+Charlotte Amalie|Шарлотта-Амалия|America/St_Thomas|18.3|-64.9|0
+#UY|598|Uruguay|Уругвай
+Montevideo|Монтевидео|America/Montevideo|-34.9|-56.2|2
+#UZ|998|Uzbekistan|Узбекистан
+Tashkent|Ташкент|Asia/Tashkent|41.3|69.3|2
+Samarkand|Самарканд|Asia/Samarkand|39.7|67
+Bukhara|Бухара||39.8|64.4
+Nukus|Нукус||42.5|59.6|0
+#VU|678|Vanuatu|Вануату
+Port Vila|Порт-Вила|Pacific/Efate|-17.7|168.3|0
+#VA|39 06 698|Vatican City|Ватикан
+Vatican City|Ватикан|Europe/Vatican|41.9|12.5|0
+#VE|58|Venezuela|Венесуэла
+Caracas|Каракас|America/Caracas|10.5|-66.9|2
+Ciudad Bolívar|Сьюдад-Боливар||8.1|-63.5|0
+#VN|84|Vietnam|Вьетнам
+Hanoi|Ханой|Asia/Ho_Chi_Minh|21|105.8|2
+Ho Chi Minh City/Saigon|Хошимин/Сайгон||10.8|106.7|2
+Da Nang|Дананг||16.1|108.2
+Nha Trang|Нячанг||12.2|109.2
+Phu Quoc|Фукуок||10.2|104|0
+#WF|681|Wallis and Futuna|Уоллис и Футуна
+Mata Utu|Мата-Уту|Pacific/Wallis|-13.3|-176.2|0
+#EH|212 5289|Western Sahara|Западная Сахара
+Laayoune/El Aaiún|Эль-Аюн|Africa/El_Aaiun|27.2|-13.2|0
+~|||23.7|-15
+#YE|967|Yemen|Йемен
+Sanaa|Сана|Asia/Aden|15.4|44.2
+Aden|Аден||12.8|45
+~|||16|50
+#ZM|260|Zambia|Замбия
+Lusaka|Лусака|Africa/Lusaka|-15.4|28.3
+~|||-12|31
+~|||-14|24
+#ZW|263|Zimbabwe|Зимбабве
+Harare|Хараре|Africa/Harare|-17.8|31
+Victoria Falls|Виктория-Фолс||-17.9|25.8|0

@@ -20,17 +20,17 @@ One process and one UI thread. Module crates may own background threads that sle
 ```text
 crates/
   nimb-app/        binary: startup, wiring, settings window, single instance
-  nimb-core/       settings, themes, layout rules, private files; no OS calls
+  nimb-core/       settings, themes, layout rules, private files, time zones and phone codes; no OS calls
   nimb-shell/      windows: placement, glass, pointer and keyboard, event loop
   nimb-ui/         .slint files, translations, layout matrix test
   nimb-media/      now playing and playback commands
   nimb-controls/   volume, outputs, brightness, battery, keep awake, the lid
-  nimb-system/     processor, memory, disk, network, temperatures
+  nimb-system/     processor, memory, disk, network, temperatures, files of the time zones
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-pictures/   search for GIFs and pictures, through the curl of the system
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
   nimb-update/     signed updates: check, download, replacing the app, way back
-xtask/             developer tasks: measuring idle cost, packages, installers, signing a release, licence list
+xtask/             developer tasks: measuring idle cost, packages, installers, signing a release, licence list, the tables of cities and land
 ```
 
 `nimb-core` never depends on an OS crate. `nimb-ui` never calls the OS directly. `unsafe` code lives in `nimb-shell` and the module crates, and every block has a `SAFETY` comment.

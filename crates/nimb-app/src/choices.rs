@@ -157,6 +157,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     options.on_set_clipboard(change(|settings, on| settings.modules.clipboard = on));
     options.on_set_shelf(change(|settings, on| settings.modules.shelf = on));
     options.on_set_notes(change(|settings, on| settings.modules.notes = on));
+    options.on_set_world(change(|settings, on| settings.modules.world = on));
     options.on_set_timer(change(|settings, on| settings.modules.timer = on));
     awake_options.on_set_on_home(change(|settings, on| settings.panel.show(HomePart::Awake, on)));
     awake_options.on_set_on_island(change(|settings, on| settings.awake.on_island = on));
@@ -524,6 +525,7 @@ pub fn show(controller: &Controller, window: &impl Choices, settings: &Stored) {
     options.set_clipboard(settings.modules.clipboard);
     options.set_shelf(settings.modules.shelf);
     options.set_notes(settings.modules.notes);
+    options.set_world(settings.modules.world);
     options.set_keep_for(number(settings.clipboard.keep_days));
     let awake = window.awake_options();
     awake.set_on_home(settings.panel.shows(HomePart::Awake));

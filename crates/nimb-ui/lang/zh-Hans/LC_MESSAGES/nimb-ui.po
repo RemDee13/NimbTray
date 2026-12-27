@@ -1966,3 +1966,105 @@ msgstr "自动检测"
 msgid "{0}, {n} more line"
 msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0}，还有 {n} 行"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "城市数据来自 geonames.org（CC BY 4.0），地图来自 Natural Earth。"
+
+msgid "Sun"
+msgstr "周日"
+
+msgid "Mon"
+msgstr "周一"
+
+msgid "Tue"
+msgstr "周二"
+
+msgid "Wed"
+msgstr "周三"
+
+msgid "Thu"
+msgstr "周四"
+
+msgid "Fri"
+msgstr "周五"
+
+msgid "Sat"
+msgstr "周六"
+
+msgid "Free number"
+msgstr "免费号码"
+
+msgid "Shared cost number"
+msgstr "分摊费用号码"
+
+msgid "Paid number"
+msgstr "付费号码"
+
+msgid "Personal number"
+msgstr "个人号码"
+
+msgid "Satellite phone"
+msgstr "卫星电话"
+
+msgid "Antarctica"
+msgstr "南极洲"
+
+msgid "International network"
+msgstr "国际网络"
+
+msgid "Own place"
+msgstr "我的地点"
+
+msgid "City, country or +code"
+msgstr "城市、国家或 +区号"
+
+msgid "you are here"
+msgstr "你在这里"
+
+msgid "{}, you are here"
+msgstr "{}，你在这里"
+
+msgid "Back to my place"
+msgstr "回到我的地点"
+
+msgid "Remove from favourites"
+msgstr "从收藏中移除"
+
+msgid "Add to favourites"
+msgstr "添加到收藏"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Copy both times"
+msgstr "拷贝两个时间"
+
+msgid "World time"
+msgstr "世界时间"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "时区、电话区号和通话时间"
+
+msgid "Of the computer"
+msgstr "跟随电脑"
+
+msgid "Another one"
+msgstr "其他"
+
+msgid "Choose a place"
+msgstr "选择地点"
+
+msgid "Working hours"
+msgstr "工作时间"
+
+msgid "Working hours from"
+msgstr "工作时间从"
+
+msgid "Working hours until"
+msgstr "工作时间到"
+
+msgid "Favourites"
+msgstr "收藏"
+
+msgid "Add a place"
+msgstr "添加地点"

@@ -1972,3 +1972,105 @@ msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0}, ещё {n} строка"
 msgstr[1] "{0}, ещё {n} строки"
 msgstr[2] "{0}, ещё {n} строк"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "Города с сайта geonames.org по лицензии CC BY 4.0, карта Natural Earth."
+
+msgid "Sun"
+msgstr "вс"
+
+msgid "Mon"
+msgstr "пн"
+
+msgid "Tue"
+msgstr "вт"
+
+msgid "Wed"
+msgstr "ср"
+
+msgid "Thu"
+msgstr "чт"
+
+msgid "Fri"
+msgstr "пт"
+
+msgid "Sat"
+msgstr "сб"
+
+msgid "Free number"
+msgstr "Бесплатный номер"
+
+msgid "Shared cost number"
+msgstr "Номер с общей оплатой"
+
+msgid "Paid number"
+msgstr "Платный номер"
+
+msgid "Personal number"
+msgstr "Личный номер"
+
+msgid "Satellite phone"
+msgstr "Спутниковый телефон"
+
+msgid "Antarctica"
+msgstr "Антарктида"
+
+msgid "International network"
+msgstr "Международная сеть"
+
+msgid "Own place"
+msgstr "Своё место"
+
+msgid "City, country or +code"
+msgstr "Город, страна или +код"
+
+msgid "you are here"
+msgstr "вы здесь"
+
+msgid "{}, you are here"
+msgstr "{}, вы здесь"
+
+msgid "Back to my place"
+msgstr "Вернуть своё место"
+
+msgid "Remove from favourites"
+msgstr "Убрать из избранного"
+
+msgid "Add to favourites"
+msgstr "Добавить в избранное"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Copy both times"
+msgstr "Скопировать оба времени"
+
+msgid "World time"
+msgstr "Мировое время"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "Часовые пояса, телефонные коды и время для созвонов"
+
+msgid "Of the computer"
+msgstr "По компьютеру"
+
+msgid "Another one"
+msgstr "Другое"
+
+msgid "Choose a place"
+msgstr "Выбрать место"
+
+msgid "Working hours"
+msgstr "Рабочие часы"
+
+msgid "Working hours from"
+msgstr "Рабочие часы с"
+
+msgid "Working hours until"
+msgstr "Рабочие часы до"
+
+msgid "Favourites"
+msgstr "Избранное"
+
+msgid "Add a place"
+msgstr "Добавить место"

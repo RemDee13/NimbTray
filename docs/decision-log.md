@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2026-12-28: World time reads the time zone files of the system
+
+- **Decision:** the zones come from `/usr/share/zoneinfo`, read by our own small reader in `nimb-core`. It uses the rule at the end of each file, so summer time is right for dates after the last entry. No library was added, and an update of the system also updates the zones.
+- **Windows has no such files.** The page is hidden there until there is a decision between the ICU of Windows, which has the same names, and a database inside the program, which grows with it and gets old.
+- **Places are two tables.** `places.txt` is written by hand: 244 countries and 673 main cities, which stand for their zones and are named on the map. `cities.txt` is generated from [GeoNames](https://www.geonames.org) (CC BY 4.0) and adds every other city with 100,000 people or more. Positions and zones of the first table were compared with GeoNames too: none is off by more than 0.35°.
+- **Russian names of the second table are chosen by rules,** because GeoNames does not say which language a name belongs to. The rules follow the usual transcriptions, and `xtask/places/corrections.txt` has what they got wrong. Where no name can be trusted, the English one is shown.
+- **To make the tables again,** unpack `cities15000.zip` of GeoNames and `ne_110m_land.zip` of Natural Earth, then run `python3 -I xtask/places/cities.py <folder>` and `python3 -I xtask/places/land.py <folder>`. Both need only Python 3.9 or later.
+- **The map is drawn from the outlines of [Natural Earth](https://www.naturalearthdata.com)** (public domain) as dots. The zone of a dot is that of the nearest known place, not a real border. Smaller cities of GeoNames that this would put into another time add points without a name, so most cities lie right, but in empty land near a border a dot can still show the neighbour's time. Real borders would need a data set of several megabytes.
+- **Phone codes are a table too,** compared on 2026-12-28 with the public lists of country calling codes and of the North American area codes on Wikipedia, and with its pages about the numbers of Canada, the United Kingdom, France, Morocco and Åland. The codes of the countries also agree with those of GeoNames. Less certain are the Vatican (`+39 06 698`), Svalbard (`+47 79`) and which of the islands a `+590` number belongs to, so all of them are shown there.
+
 ## 2026-12-28: Text of pictures, read by the system
 
 - **Decision:** a button on a picture in the clipboard history and on the shelf copies its text. The reading is done by Vision, which is a part of macOS, through `objc2-vision` (Zlib, Apache-2.0 or MIT, the same project as the other bindings).

@@ -1,0 +1,649 @@
+// The time in other places: a map with the zones, a search, and two clocks that move together.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, Line, PressScope, Thumb } from "controls.slint";
+import { Usage } from "usage.slint";
+
+// What a code means that belongs to no country.
+export enum CodeKind { country, free, shared, paid, personal, satellite, network, antarctica }
+
+export struct WorldSide {
+    name: string,
+    country: string,
+    // Its phone code, or nothing if the place is not in the list.
+    code: string,
+    time: string,
+    // Of the day.
+    minute: int,
+    day: int,
+    month: int,
+    // 0 is Sunday.
+    weekday: int,
+    // Where it is on the map, from 0 to 1.
+    placed: bool,
+    x: float,
+    y: float,
+}
+
+// A line of the search.
+export struct WorldHit {
+    kind: CodeKind,
+    code: string,
+    name: string,
+    more: string,
+    time: string,
+}
+
+export struct WorldFavourite {
+    name: string,
+    time: string,
+    chosen: bool,
+}
+
+export global World {
+    in property <bool> enabled;
+    in property <WorldSide> own;
+    in property <WorldSide> other;
+    // The own place is the one of the settings, so the user is there.
+    in property <bool> at-home: true;
+    // The clocks show the present time.
+    in property <bool> at-now: true;
+    // How far the other clock is ahead, such as "+7" or "−5:30". Empty if both show the same.
+    in property <string> ahead;
+    in property <bool> favourite;
+    in property <[WorldFavourite]> favourites;
+    in property <int> work-from: 9;
+    in property <int> work-to: 19;
+    in property <bool> copied;
+
+    // The land as dots, and those of the zone under the pointer.
+    in property <image> dots;
+    in property <image> lit;
+    in property <bool> lights;
+    // "+9" for UTC+9, and the middle of its band from 0 to 1.
+    in property <string> lit-offset;
+    in property <float> lit-middle;
+    in property <string> lit-cities;
+    in property <string> lit-time;
+    in property <string> lit-ahead;
+
+    in-out property <string> query;
+    in property <[WorldHit]> hits;
+    // Which of the two clocks the search is for.
+    in-out property <bool> for-own;
+    // Every change puts the cursor into the search.
+    in-out property <int> asked;
+
+    // The map has this size now.
+    callback sized(length, length);
+    // The pointer is there, from 0 to 1.
+    callback pointed(float, float);
+    callback pointed-away();
+    callback pressed(float, float);
+    callback search(string);
+    callback choose(int);
+    callback choose-favourite(int);
+    callback toggle-favourite();
+    // False if it makes no sense.
+    callback typed-time(bool, string) -> bool;
+    callback typed-date(bool, string) -> bool;
+    // The mark of a strip was moved to this minute of its day.
+    callback moved(bool, int);
+    callback go-home();
+    callback go-now();
+    callback copy(string);
+
+    public pure function works-at(hour: int) -> bool {
+        root.work-from <= root.work-to ? hour >= root.work-from && hour < root.work-to : hour >= root.work-from || hour < root.work-to
+    }
+    public pure function weekday(day: int) -> string {
+        day == 0 ? @tr("Sun") : day == 1 ? @tr("Mon") : day == 2 ? @tr("Tue") : day == 3 ? @tr("Wed")
+            : day == 4 ? @tr("Thu") : day == 5 ? @tr("Fri") : @tr("Sat")
+    }
+    public pure function date(side: WorldSide) -> string {
+        root.weekday(side.weekday) + ", " + Usage.date(side.month, side.day)
+    }
+    // Both clocks in one line, for a message about a call.
+    public pure function line() -> string {
+        root.own.day == root.other.day
+            ? root.own.time + " " + root.own.name + ", " + root.other.time + " " + root.other.name + ", " + root.weekday(root.own.weekday) + " " + Usage.date(root.own.month, root.own.day)
+            : root.own.time + " " + root.own.name + " (" + root.weekday(root.own.weekday) + " " + Usage.date(root.own.month, root.own.day) + "), "
+                + root.other.time + " " + root.other.name + " (" + root.weekday(root.other.weekday) + " " + Usage.date(root.other.month, root.other.day) + ")"
+    }
+    public pure function service(kind: CodeKind) -> string {
+        kind == CodeKind.free ? @tr("Free number") : kind == CodeKind.shared ? @tr("Shared cost number")
+            : kind == CodeKind.paid ? @tr("Paid number") : kind == CodeKind.personal ? @tr("Personal number")
+            : kind == CodeKind.satellite ? @tr("Satellite phone") : kind == CodeKind.antarctica ? @tr("Antarctica")
+            : @tr("International network")
+    }
+    public function ask(own: bool) {
+        root.for-own = own;
+        root.asked += 1;
+    }
+}
+
+export global WorldIcons {
+    out property <string> globe: "M12 3 A9 9 0 1 1 12 21 A9 9 0 1 1 12 3 Z M12 4.6 C10.4 4.6 9 7.8 9 12 C9 16.2 10.4 19.4 12 19.4 C13.6 19.4 15 16.2 15 12 C15 7.8 13.6 4.6 12 4.6 Z M8.2 5.7 A7.4 7.4 0 0 0 4.7 11.2 H7.4 C7.4 9.1 7.7 7.2 8.2 5.7 Z M15.8 5.7 C16.3 7.2 16.6 9.1 16.6 11.2 H19.3 A7.4 7.4 0 0 0 15.8 5.7 Z M4.7 12.8 A7.4 7.4 0 0 0 8.2 18.3 C7.7 16.8 7.4 14.9 7.4 12.8 Z M16.6 12.8 C16.6 14.9 16.3 16.8 15.8 18.3 A7.4 7.4 0 0 0 19.3 12.8 Z";
+    out property <string> favourite: "M12 3.2 L14.7 8.9 L21 9.7 L16.4 14 L17.6 20.2 L12 17.1 L6.4 20.2 L7.6 14 L3 9.7 L9.3 8.9 Z";
+    out property <string> not-favourite: "M12 3.2 L14.7 8.9 L21 9.7 L16.4 14 L17.6 20.2 L12 17.1 L6.4 20.2 L7.6 14 L3 9.7 L9.3 8.9 Z M12 6.7 L10.3 10.2 L6.4 10.7 L9.2 13.4 L8.5 17.2 L12 15.3 L15.5 17.2 L14.8 13.4 L17.6 10.7 L13.7 10.2 Z";
+}
+
+component Pin inherits Rectangle {
+    in property <WorldSide> side;
+    in property <color> tone;
+    visible: root.side.placed;
+    in property <length> room-x;
+    in property <length> room-y;
+    x: root.room-x * root.side.x - self.width / 2;
+    y: root.room-y * root.side.y - self.height / 2;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background: root.tone.with-alpha(0.28);
+    Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: root.tone; }
+}
+
+// What the zone under the pointer is.
+component Tip inherits Rectangle {
+    in property <length> room;
+    // The pointer.
+    in property <length> at-x;
+    in property <length> at-y;
+    x: clamp(root.at-x - self.width / 2, 0px, max(0px, root.room - self.width));
+    // Above the pointer, or below it where there is no room.
+    y: root.at-y > self.height + 14px ? root.at-y - self.height - 14px : root.at-y + 20px;
+    width: min(root.room, words.preferred-width);
+    height: words.preferred-height;
+    border-radius: 9px;
+    background: Theme.light;
+    words := VerticalLayout {
+        width: root.width;
+        padding: 7px;
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 1px;
+        Text { text: World.lit-cities; color: Theme.on-light; font-size: 12px; font-weight: 600; overflow: elide; }
+        Text {
+            text: "UTC" + World.lit-offset + ", " + World.lit-time + (World.lit-ahead == "" ? "" : ", " + @tr("{} h", World.lit-ahead));
+            color: Theme.on-light.with-alpha(0.72);
+            font-size: 11px;
+            overflow: elide;
+        }
+    }
+}
+
+component Map inherits Rectangle {
+    // The pointer, for the words beside it. They are not in here, because the search is above the map
+    // and they have to be above the search.
+    in-out property <length> at-x;
+    in-out property <length> at-y;
+    private property <length> tell: self.width * 10000 + self.height;
+    changed tell => { World.sized(self.width, self.height); }
+    init => { World.sized(self.width, self.height); }
+    if World.lights: Rectangle {
+        // An hour is a 24th of the map.
+        x: parent.width * World.lit-middle - self.width / 2;
+        width: parent.width / 24;
+        background: Theme.text.with-alpha(0.07);
+    }
+    Image { width: 100%; height: 100%; source: World.dots; colorize: Theme.text.with-alpha(0.34); }
+    if World.lights: Image { width: 100%; height: 100%; source: World.lit; colorize: Theme.text; }
+    Pin { side: World.other; tone: Theme.text; room-x: root.width; room-y: root.height; }
+    Pin { side: World.own; tone: Theme.accent; room-x: root.width; room-y: root.height; }
+    touch := TouchArea {
+        private property <length> place: self.mouse-x * 10000 + self.mouse-y;
+        mouse-cursor: World.lights ? pointer : default;
+        changed place => {
+            root.at-x = self.mouse-x;
+            root.at-y = self.mouse-y;
+            if (self.has-hover) {
+                World.pointed(self.mouse-x / root.width, self.mouse-y / root.height);
+            }
+        }
+        changed has-hover => {
+            if (self.has-hover) {
+                World.pointed(self.mouse-x / root.width, self.mouse-y / root.height);
+            } else {
+                World.pointed-away();
+            }
+        }
+        clicked => { World.pressed(self.mouse-x / root.width, self.mouse-y / root.height); }
+    }
+}
+
+component HitRow inherits Rectangle {
+    in property <WorldHit> hit;
+    callback picked();
+    private property <bool> real: root.hit.kind == CodeKind.country;
+    private property <string> name: root.real ? root.hit.name : World.service(root.hit.kind);
+    height: 38px;
+    border-radius: 10px;
+    background: scope.hovered ? Theme.trough : transparent;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    accessible-role: list-item;
+    accessible-label: root.name + " " + root.hit.more;
+    accessible-action-default => { scope.pressed(); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        Text { width: 72px; text: root.hit.code; color: Theme.muted; font-size: 13px; vertical-alignment: center; overflow: elide; }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 7px;
+            Text { text: root.name; color: Theme.text; font-size: 13px; font-weight: 600; vertical-alignment: center; overflow: elide; min-width: 60px; }
+            Text { text: root.hit.more; color: Theme.muted; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+        }
+        Text { text: root.hit.time; color: Theme.text; font-size: 13px; font-weight: 600; vertical-alignment: center; }
+    }
+    scope := PressScope { enabled: root.real; pressed => { root.picked(); } }
+}
+
+component Hits inherits Rectangle {
+    clip: true;
+    flick := Flickable {
+        width: 100%;
+        height: 100%;
+        content-height: max(self.height, rows.preferred-height);
+        rows := VerticalLayout {
+            width: flick.width;
+            alignment: start;
+            for hit[index] in World.hits: HitRow { hit: hit; picked => { World.choose(index); } }
+        }
+    }
+    if World.hits.length == 0: Text { text: @tr("Nothing found"); color: Theme.muted; font-size: 13px; }
+    Thumb {
+        x: root.width - self.width;
+        visible-height: flick.height;
+        content-height: flick.content-height;
+        content-y: flick.content-y;
+    }
+}
+
+component Search inherits Rectangle {
+    // Read by the function below, so it is not a binding of its own.
+    private property <int> asked: World.asked;
+    changed asked => { field.focus(); }
+    height: 34px;
+    border-radius: 10px;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.dark ? Theme.base.mix(Theme.light, 0.86) : Theme.base.mix(Theme.light, 0.92);
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 5px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.lens; tone: Theme.muted; width: 15px; height: 15px; }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            if field.text == "": Text {
+                x: 0;
+                width: 100%;
+                text: World.for-own ? @tr("Own place") : @tr("City, country or +code");
+                color: Theme.muted;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            field := Line {
+                x: 0;
+                width: 100%;
+                height: 100%;
+                text <=> World.query;
+                accessible-role: text-input;
+                accessible-label: World.for-own ? @tr("Own place") : @tr("City, country or +code");
+                edited => { World.search(self.text); }
+                accepted => {
+                    if (World.hits.length > 0 && self.text != "") {
+                        World.choose(0);
+                        self.clear-focus();
+                    }
+                }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape && self.text != "") {
+                        root.clear();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+        }
+        if field.text != "": VerticalLayout {
+            alignment: center;
+            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Clear the search"); clicked => { root.clear(); } }
+        }
+    }
+    function clear() {
+        World.query = "";
+        World.for-own = false;
+        World.search("");
+    }
+}
+
+component MapPart inherits Rectangle {
+    private property <bool> searching: World.query != "";
+    // The world may be a bit flatter or higher than it is, but not much.
+    private property <length> map-width: min(self.width, self.height / 0.29);
+    private property <length> map-height: min(self.height, self.width * 0.42);
+    private property <length> map-x: (self.width - root.map-width) / 2;
+    private property <length> map-y: (self.height - root.map-height) / 2;
+    private property <length> at-x;
+    private property <length> at-y;
+    min-width: 0;
+    if !root.searching: Map {
+        x: root.map-x;
+        y: root.map-y;
+        width: root.map-width;
+        height: root.map-height;
+        at-x <=> root.at-x;
+        at-y <=> root.at-y;
+    }
+    if root.searching: Hits { x: 0; y: 40px; width: 100%; height: parent.height - 40px; }
+    Search { x: 0; y: 0; width: root.searching ? parent.width : min(parent.width, 232px); }
+    if World.lights && !root.searching: Tip { room: root.width; at-x: root.map-x + root.at-x; at-y: root.map-y + root.at-y; }
+}
+
+component FavouriteChip inherits Rectangle {
+    in property <WorldFavourite> place;
+    callback picked();
+    height: 26px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.place.chosen || scope.hovered ? Theme.trough : Theme.surface;
+    accessible-role: button;
+    accessible-label: root.place.name + " " + root.place.time;
+    accessible-action-default => { root.picked(); }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+        Text { text: root.place.name; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        Text { text: root.place.time; color: Theme.text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+component Favourites inherits Rectangle {
+    height: 26px;
+    min-width: 0;
+    clip: true;
+    Flickable {
+        width: 100%;
+        height: 100%;
+        content-width: max(self.width, chips.preferred-width);
+        chips := HorizontalLayout {
+            alignment: start;
+            spacing: 6px;
+            for place[index] in World.favourites: FavouriteChip { place: place; picked => { World.choose-favourite(index); } }
+        }
+    }
+}
+
+// A time or a date that is also a field. What makes no sense is gone with the cursor.
+component TypedWord inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <length> size;
+    in property <int> weight: 400;
+    in property <color> tone: Theme.text;
+    in property <bool> right;
+    callback typed(string) -> bool;
+    function take() {
+        if (field.text != root.value && field.text != "") {
+            root.typed(field.text);
+        }
+        field.text = root.value;
+    }
+    width: measure.preferred-width + 16px;
+    border-radius: 8px;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: field.has-focus || touch.has-hover ? Theme.trough : transparent;
+    clip: true;
+    changed value => {
+        if (!field.has-focus) {
+            field.text = root.value;
+        }
+    }
+    // The field itself does not know how wide its text is before it is typed.
+    measure := Text { visible: false; text: root.value; font-size: root.size; font-weight: root.weight; }
+    touch := TouchArea { mouse-cursor: text; clicked => { field.focus(); } }
+    field := Line {
+        x: 8px;
+        width: root.width - 14px;
+        height: 100%;
+        text: "";
+        color: root.tone;
+        font-size: root.size;
+        font-weight: root.weight;
+        horizontal-alignment: root.right ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        init => { self.text = root.value; }
+        accepted => { self.clear-focus(); }
+        changed has-focus => {
+            if (self.has-focus) {
+                self.select-all();
+            } else {
+                root.take();
+            }
+        }
+    }
+}
+
+// The day of a place, an hour a cell. The working hours are lighter.
+component Strip inherits Rectangle {
+    in property <string> label;
+    in property <int> minute;
+    callback moved(int);
+    private property <length> cell: (self.width + 2px) / 24;
+    height: 22px;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.minute;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1439;
+    accessible-value-step: 30;
+    accessible-action-increment => { root.moved(min(1410, root.minute + 30)); }
+    accessible-action-decrement => { root.moved(max(0, root.minute - 30)); }
+    for hour in 24: Rectangle {
+        x: hour * root.cell;
+        width: root.cell - 2px;
+        height: 12px;
+        border-radius: 2px;
+        background: World.works-at(hour) ? Theme.text.with-alpha(0.5) : Theme.trough;
+    }
+    Rectangle {
+        x: min(root.minute / 60 * root.cell, root.width - self.width);
+        width: root.cell - 2px;
+        height: 20px;
+        border-radius: 3px;
+        background: Theme.accent;
+    }
+    TouchArea {
+        // The hand takes the middle of the mark, and the clock goes in half hours.
+        function follow() {
+            root.moved(clamp(round((self.mouse-x / root.cell - 0.5) * 2), 0, 47) * 30);
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                self.follow();
+            }
+        }
+        moved => { self.follow(); }
+    }
+}
+
+component Card inherits Rectangle {
+    in property <bool> own;
+    private property <WorldSide> side: root.own ? World.own : World.other;
+    private property <bool> here: root.own && World.at-home;
+    height: 104px;
+    min-width: 0;
+    preferred-width: 0;
+    horizontal-stretch: 1;
+    border-radius: Theme.inner-radius;
+    background: Theme.surface;
+    VerticalLayout {
+        padding: 12px;
+        padding-top: 7px;
+        padding-bottom: 9px;
+        HorizontalLayout {
+            height: 26px;
+            place := Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0;
+                border-radius: 6px;
+                border-width: scope.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                accessible-role: button;
+                accessible-label: root.side.name;
+                accessible-action-default => { World.ask(root.own); }
+                // By hand, because each of the two gets what the other one leaves.
+                name := Text {
+                    x: 0;
+                    width: min(self.preferred-width, place.width);
+                    height: 100%;
+                    text: root.side.name;
+                    color: Theme.text;
+                    font-size: 13px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: name.width + 7px;
+                    width: max(0px, place.width - self.x);
+                    height: 100%;
+                    text: root.here ? (root.side.country == "" ? @tr("you are here") : @tr("{}, you are here", root.side.country))
+                        : root.side.country + (root.side.code == "" ? "" : ", " + root.side.code);
+                    color: Theme.muted;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                scope := PressScope { pressed => { World.ask(root.own); } }
+            }
+            if root.own && !World.at-home: VerticalLayout {
+                alignment: center;
+                IconButton { small: true; icon: Icons.home; tone: Theme.muted; label: @tr("Back to my place"); clicked => { World.go-home(); } }
+            }
+            if !root.own: VerticalLayout {
+                alignment: center;
+                IconButton {
+                    small: true;
+                    icon: World.favourite ? WorldIcons.favourite : WorldIcons.not-favourite;
+                    tone: World.favourite ? Theme.text : Theme.muted;
+                    label: World.favourite ? @tr("Remove from favourites") : @tr("Add to favourites");
+                    clicked => { World.toggle-favourite(); }
+                }
+            }
+        }
+        HorizontalLayout {
+            height: 40px;
+            Rectangle {
+                width: time.width - 8px;
+                time := TypedWord {
+                    x: -8px;
+                    height: 38px;
+                    label: @tr("Time") + ", " + root.side.name;
+                    value: root.side.time;
+                    size: 30px;
+                    weight: 600;
+                    typed(text) => { World.typed-time(root.own, text) }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Rectangle {
+                width: date.width - 8px;
+                date := TypedWord {
+                    // The field has 2 more for its cursor.
+                    x: -2px;
+                    y: parent.height - self.height - 4px;
+                    height: 26px;
+                    label: @tr("Date") + ", " + root.side.name;
+                    value: World.date(root.side);
+                    size: 13px;
+                    // It is already tomorrow there, or still yesterday.
+                    tone: World.own.day == World.other.day ? Theme.muted : Theme.text;
+                    right: true;
+                    typed(text) => { World.typed-date(root.own, text) }
+                }
+            }
+        }
+        Strip { label: @tr("Time") + ", " + root.side.name; minute: root.side.minute; moved(minute) => { World.moved(root.own, minute); } }
+    }
+}
+
+component Between inherits Rectangle {
+    in property <bool> stacked;
+    min-width: 0;
+    ahead := Text {
+        x: root.stacked ? 12px : (root.width - self.width) / 2;
+        y: root.stacked ? (root.height - self.height) / 2 : root.height / 2 - 30px;
+        text: @tr("{} h", World.ahead == "" ? "0" : World.ahead);
+        color: Theme.text;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    HorizontalLayout {
+        x: root.stacked ? root.width - self.width - 6px : (root.width - self.width) / 2;
+        y: root.stacked ? (root.height - self.height) / 2 : root.height / 2 - 4px;
+        width: self.preferred-width;
+        height: 28px;
+        if !World.at-now: IconButton { small: true; icon: Icons.clock; tone: Theme.muted; label: @tr("Now"); clicked => { World.go-now(); } }
+        IconButton {
+            small: true;
+            icon: World.copied ? Icons.check : Icons.copy;
+            tone: World.copied ? Theme.text : Theme.muted;
+            label: @tr("Copy both times");
+            clicked => { World.copy(World.line()); }
+        }
+    }
+}
+
+component Clocks inherits Rectangle {
+    in property <bool> stacked;
+    // A part behind an `if` does not count for the height, so it is written down: a card, or two
+    // of them with the difference between.
+    height: root.stacked ? 240px : 104px;
+    min-width: 0;
+    if !root.stacked: HorizontalLayout {
+        Card { own: true; }
+        Between { width: 72px; }
+        Card { }
+    }
+    if root.stacked: VerticalLayout {
+        Card { own: true; }
+        Between { stacked: true; height: 32px; }
+        Card { }
+    }
+}
+
+export component WorldPage inherits Rectangle {
+    private property <bool> wide: self.width >= 960px;
+    private property <bool> narrow: self.width < 480px;
+    if !root.wide: VerticalLayout {
+        spacing: 12px;
+        MapPart { vertical-stretch: 1; }
+        if World.favourites.length > 0: Favourites { }
+        Clocks { stacked: root.narrow; }
+    }
+    if root.wide: HorizontalLayout {
+        spacing: 28px;
+        MapPart { horizontal-stretch: 1; }
+        VerticalLayout {
+            width: 340px;
+            spacing: 10px;
+            alignment: center;
+            if World.favourites.length > 0: Favourites { }
+            Clocks { stacked: true; }
+        }
+    }
+}

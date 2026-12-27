@@ -1969,3 +1969,105 @@ msgid "{0}, {n} more line"
 msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0}, {n} weitere Zeile"
 msgstr[1] "{0}, {n} weitere Zeilen"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "Städte von geonames.org unter CC BY 4.0, Karte von Natural Earth."
+
+msgid "Sun"
+msgstr "So"
+
+msgid "Mon"
+msgstr "Mo"
+
+msgid "Tue"
+msgstr "Di"
+
+msgid "Wed"
+msgstr "Mi"
+
+msgid "Thu"
+msgstr "Do"
+
+msgid "Fri"
+msgstr "Fr"
+
+msgid "Sat"
+msgstr "Sa"
+
+msgid "Free number"
+msgstr "Kostenlose Nummer"
+
+msgid "Shared cost number"
+msgstr "Nummer mit geteilten Kosten"
+
+msgid "Paid number"
+msgstr "Kostenpflichtige Nummer"
+
+msgid "Personal number"
+msgstr "Persönliche Nummer"
+
+msgid "Satellite phone"
+msgstr "Satellitentelefon"
+
+msgid "Antarctica"
+msgstr "Antarktis"
+
+msgid "International network"
+msgstr "Internationales Netz"
+
+msgid "Own place"
+msgstr "Eigener Ort"
+
+msgid "City, country or +code"
+msgstr "Stadt, Land oder +Code"
+
+msgid "you are here"
+msgstr "du bist hier"
+
+msgid "{}, you are here"
+msgstr "{}, du bist hier"
+
+msgid "Back to my place"
+msgstr "Zurück zu meinem Ort"
+
+msgid "Remove from favourites"
+msgstr "Aus Favoriten entfernen"
+
+msgid "Add to favourites"
+msgstr "Zu Favoriten hinzufügen"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Copy both times"
+msgstr "Beide Zeiten kopieren"
+
+msgid "World time"
+msgstr "Weltzeit"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "Zeitzonen, Vorwahlen und Zeiten für Anrufe"
+
+msgid "Of the computer"
+msgstr "Wie der Computer"
+
+msgid "Another one"
+msgstr "Anderer"
+
+msgid "Choose a place"
+msgstr "Ort wählen"
+
+msgid "Working hours"
+msgstr "Arbeitszeit"
+
+msgid "Working hours from"
+msgstr "Arbeitszeit von"
+
+msgid "Working hours until"
+msgstr "Arbeitszeit bis"
+
+msgid "Favourites"
+msgstr "Favoriten"
+
+msgid "Add a place"
+msgstr "Ort hinzufügen"

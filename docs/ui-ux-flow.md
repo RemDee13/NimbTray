@@ -26,12 +26,13 @@ The panel does not open over full-screen apps unless allowed in settings.
 | Clipboard | Search, pinned, recent |
 | Shelf | Files, links and text dropped in |
 | Notes | Tabs, autosave |
+| World time | Map of the zones, search by city, country or phone code, two clocks, favourites |
 | Search | Apps, calculator, commands |
 | Tools | Window layouts, screenshot |
 
 Settings open in a normal window from the gear in the panel, and from the gear on a page of the [menu under the icon](functional-spec.md#rows-of-the-menu) at the page of the same function. Every function has [one page](functional-spec.md#settings-window).
 
-Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf and Notes. A row of equal buttons at the lower edge switches between them. Every page is as high as Home, so the buttons stay where they are. The other pages are planned.
+Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf, Notes and World time. A row of equal buttons at the lower edge switches between them. Every page is as high as Home, so the buttons stay where they are. Only the map of World time needs more. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
 

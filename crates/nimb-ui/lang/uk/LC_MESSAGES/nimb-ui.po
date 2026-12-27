@@ -1972,3 +1972,105 @@ msgid_plural "{0}, {n} more lines"
 msgstr[0] "{0}, ще {n} рядок"
 msgstr[1] "{0}, ще {n} рядки"
 msgstr[2] "{0}, ще {n} рядків"
+
+msgid "Cities from geonames.org under CC BY 4.0, map from Natural Earth."
+msgstr "Міста з geonames.org за ліцензією CC BY 4.0, карта з Natural Earth."
+
+msgid "Sun"
+msgstr "нд"
+
+msgid "Mon"
+msgstr "пн"
+
+msgid "Tue"
+msgstr "вт"
+
+msgid "Wed"
+msgstr "ср"
+
+msgid "Thu"
+msgstr "чт"
+
+msgid "Fri"
+msgstr "пт"
+
+msgid "Sat"
+msgstr "сб"
+
+msgid "Free number"
+msgstr "Безкоштовний номер"
+
+msgid "Shared cost number"
+msgstr "Номер зі спільною оплатою"
+
+msgid "Paid number"
+msgstr "Платний номер"
+
+msgid "Personal number"
+msgstr "Особистий номер"
+
+msgid "Satellite phone"
+msgstr "Супутниковий телефон"
+
+msgid "Antarctica"
+msgstr "Антарктида"
+
+msgid "International network"
+msgstr "Міжнародна мережа"
+
+msgid "Own place"
+msgstr "Своє місце"
+
+msgid "City, country or +code"
+msgstr "Місто, країна або +код"
+
+msgid "you are here"
+msgstr "ви тут"
+
+msgid "{}, you are here"
+msgstr "{}, ви тут"
+
+msgid "Back to my place"
+msgstr "Повернути своє місце"
+
+msgid "Remove from favourites"
+msgstr "Прибрати з вибраного"
+
+msgid "Add to favourites"
+msgstr "Додати до вибраного"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Copy both times"
+msgstr "Скопіювати обидва часи"
+
+msgid "World time"
+msgstr "Світовий час"
+
+msgid "Time zones, phone codes and times for calls"
+msgstr "Часові пояси, телефонні коди й час для дзвінків"
+
+msgid "Of the computer"
+msgstr "Як у комп’ютера"
+
+msgid "Another one"
+msgstr "Інше"
+
+msgid "Choose a place"
+msgstr "Вибрати місце"
+
+msgid "Working hours"
+msgstr "Робочі години"
+
+msgid "Working hours from"
+msgstr "Робочі години з"
+
+msgid "Working hours until"
+msgstr "Робочі години до"
+
+msgid "Favourites"
+msgstr "Вибране"
+
+msgid "Add a place"
+msgstr "Додати місце"

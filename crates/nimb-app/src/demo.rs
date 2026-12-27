@@ -10,7 +10,7 @@ use nimb_ui::{
     Awake, Clip, Clips, Controls, Countdown, CountdownPhase, DiskLine, Island, IslandEvent,
     IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure, Readouts,
     Rest, ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput,
-    System, Usage,
+    System, Usage, World,
 };
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 
@@ -447,6 +447,9 @@ fn fill_pages(panel: &Panel) {
         },
         item(ItemKind::Text, "Meet at the north entrance"),
     ]));
+
+    // The time in other places is no secret, so this page shows the real one.
+    panel.global::<World>().set_enabled(true);
 
     let notes = panel.global::<Notes>();
     notes.set_enabled(true);

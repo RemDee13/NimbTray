@@ -20,3 +20,4 @@ pub mod theme;
 pub mod tiles;
 pub mod version;
 pub mod wheel;
+pub mod world;

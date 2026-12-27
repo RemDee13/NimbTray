@@ -14,9 +14,10 @@ use std::{
 use nimb_core::{
     language::Language,
     layout::{Display, Placement, ShellStyle, place},
+    world::map::Map,
 };
 use nimb_ui::{
-    AppMessages, Awake, AwakeOptions, Clip, Clips, ComputerOptions, Controls, Countdown,
+    AppMessages, Awake, AwakeOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, DiskChoice, DiskKind, DiskLine,
     DiskState, DisplayLine, FileNote, GaugeKind, Happening, HappeningLine, HomeLine, HomePart,
     ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart, NewsBlock,
@@ -24,10 +25,12 @@ use nimb_ui::{
     ProgramOptions, ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind,
     Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind,
     System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart,
-    UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions,
+    UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions, World, WorldFavourite, WorldHit,
+    WorldOptions, WorldSide,
 };
 use slint::{
-    ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
+    ComponentHandle, Image, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
+    SharedPixelBuffer,
     platform::{
         Platform, WindowAdapter, WindowEvent,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -148,7 +151,7 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     countdown.set_long_break(180);
 }
 
-const PAGES: [(PageKind, &str); 8] = [
+const PAGES: [(PageKind, &str); 9] = [
     (PageKind::Home, "home"),
     (PageKind::Limits, "limits"),
     (PageKind::System, "system"),
@@ -156,6 +159,7 @@ const PAGES: [(PageKind, &str); 8] = [
     (PageKind::Clipboard, "clipboard"),
     (PageKind::Shelf, "shelf"),
     (PageKind::Notes, "notes"),
+    (PageKind::World, "world"),
     (PageKind::Sound, "sound"),
 ];
 
@@ -427,6 +431,97 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
     notes.set_current(if full { 1 } else { -1 });
     notes.set_name(title("Ideas for the trip"));
     notes.set_text(title("Lake, then the old town.\n\nBook the train before Friday. "));
+    fill_world(panel, content, language);
+}
+
+/// Full: the map with a zone under the pointer, or in Russian a search with every kind of line.
+/// Sparse: a place that is not in the list, and nothing else.
+fn fill_world(panel: &Panel, content: Content, language: &str) {
+    let world = panel.global::<World>();
+    let full = content == Content::Full;
+    let name = |text: &str| if language == "xx" { text.repeat(3).into() } else { text.into() };
+    world.set_enabled(content != Content::Empty);
+    let side = |city: &str, country: &str, code: &str, time: &str, day, (x, y): (f32, f32)| {
+        let placed = x > 0.0;
+        let (hour, minute) = time.split_once(':').unwrap();
+        let minute = hour.parse::<i32>().unwrap() * 60 + minute.parse::<i32>().unwrap();
+        WorldSide {
+            name: name(city),
+            country: name(country),
+            code: code.into(),
+            time: time.into(),
+            minute,
+            day,
+            month: 12,
+            weekday: day % 7,
+            placed,
+            x,
+            y,
+        }
+    };
+    let (bangkok, chatham) = (Map::share(100.5, 13.7), Map::share(-176.5, -44.0));
+    world.set_own(if full {
+        side("Бангкок", "Таиланд", "+66", "23:59", 28, bangkok)
+    } else {
+        side("Tucuman", "", "", "00:00", 28, (-1.0, -1.0))
+    });
+    world.set_other(side("Острова Чатем", "Новая Зеландия", "+64", "05:44", 29, chatham));
+    world.set_at_home(!full);
+    world.set_at_now(!full);
+    world.set_ahead(if full { "+5:45".into() } else { "".into() });
+    let favourite =
+        |city: &str, chosen| WorldFavourite { name: name(city), time: "12:34".into(), chosen };
+    let cities = ["Лиссабон", "Нью-Йорк", "Токио", "São Paulo", "Петропавловск-Камчатский"];
+    let favourites = cities.map(|city| favourite(city, city == "Токио"));
+    world.set_favourites(if full { ModelRc::from(favourites) } else { ModelRc::default() });
+    let hit = |kind, code: &str, name: &str, more: &str| WorldHit {
+        kind,
+        code: code.into(),
+        name: name.into(),
+        more: more.into(),
+        time: if kind == CodeKind::Country { "12:34".into() } else { "".into() },
+    };
+    let hits = [
+        hit(CodeKind::Country, "+351", "Португалия", "Лиссабон, Порту, Фуншал"),
+        hit(CodeKind::Country, "+44 1481", "Объединённые Арабские Эмираты", "Абу-Даби, Дубай"),
+        hit(CodeKind::Shared, "", "", ""),
+        hit(CodeKind::Satellite, "", "", ""),
+        hit(CodeKind::Country, "+1", "Портленд", "США"),
+        hit(CodeKind::Country, "+509", "Порт-о-Пренс", "Гаити"),
+    ];
+    world.set_hits(if full { ModelRc::from(hits) } else { ModelRc::default() });
+    // Something was found, nothing was found, or the map is there.
+    let searching = if full { language.is_empty() } else { language == "ru" };
+    world.set_query(if searching { "порт".into() } else { "".into() });
+    world.set_lights(full);
+    world.set_lit_offset("+9".into());
+    world.set_lit_middle(0.875);
+    world.set_lit_cities(name("Токио, Сеул, Якутск"));
+    world.set_lit_time("3:40".into());
+    world.set_lit_ahead("+2".into());
+    // The real map takes too long for every size, and only a picture shows it.
+    let real = std::env::var_os("NIMB_SNAPSHOT_DIR").is_some();
+    let weak = panel.as_weak();
+    world.on_sized(move |width, height| {
+        let Some(panel) = weak.upgrade().filter(|_| real && width > 1.0 && height > 1.0) else {
+            return;
+        };
+        let map = Map::new(width, height, (width / 150.0).clamp(3.2, 6.5));
+        let picture = |radius, wanted: &dyn Fn(&str) -> bool| {
+            let mask = map.draw(SCALE, radius, wanted);
+            let size = (mask.width as u32, mask.height as u32);
+            let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(size.0, size.1);
+            for (pixel, point) in pixels.make_mut_slice().iter_mut().zip(&mask.points) {
+                *pixel = Rgba8Pixel::new(*point, *point, *point, *point);
+            }
+            Image::from_rgba8_premultiplied(pixels)
+        };
+        let radius = 1.4 * map.step / 4.05;
+        let world = panel.global::<World>();
+        world.set_dots(picture(radius, &|_| true));
+        let same = ["Asia/Tokyo", "Asia/Seoul", "Asia/Yakutsk", "Asia/Chita", "Asia/Jayapura"];
+        world.set_lit(picture(radius * 1.15, &|zone| same.contains(&zone)));
+    });
 }
 
 // The interface platform belongs to a thread, and every test has its own, so these run in parallel.
@@ -1036,6 +1131,14 @@ fn fill_work(settings: &Settings) {
     settings
         .global::<Options>()
         .set_codex_program("/Applications/A folder with a long name/bin/codex".into());
+    let world = settings.global::<WorldOptions>();
+    world.set_home("Петропавловск-Камчатский, Россия".into());
+    world.set_follows_system(false);
+    let places =
+        ["Lisbon, Portugal", "Bandar Seri Begawan, a country with a very long name indeed"];
+    world.set_favourites(ModelRc::from(places.map(Into::into)));
+    world.set_work_from(22);
+    world.set_work_to(6);
     let timer = settings.global::<CountdownOptions>();
     timer.set_quick(ModelRc::from([5, 10, 15, 100, 120, 180]));
     timer.set_quick_full(true);

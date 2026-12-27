@@ -55,6 +55,9 @@
 - [x] Keep awake: a real lid, on battery, closed for 14 s on 2026-12-27. No sleep, no "Clamshell Sleep" in `pmset -g log`. Without the setting the same computer slept after 5 s
 - [ ] Keep awake: the lid closed for an hour or longer, then the same look into the log
 - [ ] Keep awake: the lid on Windows and on Linux
+- [ ] World time: zones on Windows, from its own library or from a database in the program
+- [ ] World time: real borders of the zones, if the nearest city turns out to be wrong too often
+- [ ] World time: Russian names of the smaller cities, read by a second person
 - [x] Readings: page with processor, memory, disk, network and temperatures
 - [x] Readings: every disk with its name, open, take out, hide, and warnings that name the disk
 - [ ] Readings: a plugged in disk and one in the network, live. Letters of disks on Windows

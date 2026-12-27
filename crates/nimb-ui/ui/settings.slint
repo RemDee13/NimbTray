@@ -21,6 +21,8 @@ import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { PickerOptions, PickerSettings } from "picker-options.slint";
 import { Updates, UpdateState } from "updates.slint";
+import { WorldIcons } from "world.slint";
+import { WorldOptions, WorldSettings } from "world-options.slint";
 
 // A small desktop with the panel below its top edge.
 component Scene inherits Rectangle {
@@ -616,6 +618,7 @@ component AboutPage inherits Sheet {
         spacing: 4px;
         Text { text: @tr("Free software under the GNU GPL, version 3 or later."); color: Theme.muted; font-size: 12px; wrap: word-wrap; }
         Text { text: @tr("Interface built with Slint."); color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+        Text { text: @tr("Cities from geonames.org under CC BY 4.0, map from Natural Earth."); color: Theme.muted; font-size: 12px; wrap: word-wrap; }
     }
 }
 
@@ -624,7 +627,7 @@ component SideItem inherits Rectangle {
     in property <bool> selected;
     callback picked();
     private property <color> tone: root.selected ? Theme.on-light : Theme.text;
-    height: 26px;
+    height: 25px;
     border-radius: 8px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
@@ -664,7 +667,7 @@ component SideGroup inherits VerticalLayout {
     private property <bool> any: root.query == "" || Options.find(root.links, root.query) >= 0;
     spacing: 1px;
     if root.title != "" && root.any: Rectangle {
-        height: 30px;
+        height: 28px;
         Text {
             x: 9px;
             y: parent.height - self.height - 5px;
@@ -678,7 +681,7 @@ component SideGroup inherits VerticalLayout {
     for link in root.links: entry := Rectangle {
         private property <bool> shown: !link.hidden && (root.query == "" || Options.matches(link.name + " " + link.words, root.query));
         visible: self.shown;
-        height: self.shown ? 26px : 0px;
+        height: self.shown ? 25px : 0px;
         if entry.shown: SideItem {
             link: link;
             selected: root.current == link.page;
@@ -805,6 +808,10 @@ export component Settings inherits Window {
         },
         { page: SettingsPage.shelf, icon: Icons.tray, name: @tr("Shelf"), off: !Options.shelf, words: @tr("Files, links and texts to pick up later") + " " + @tr("A press on a link") },
         { page: SettingsPage.notes, icon: Icons.page, name: @tr("Notes"), off: !Options.notes, words: @tr("Short texts, saved as you type") },
+        {
+            page: SettingsPage.world, icon: WorldIcons.globe, name: @tr("World time"), off: !Options.world, hidden: !WorldOptions.available,
+            words: @tr("Time zones, phone codes and times for calls") + " " + @tr("Own place") + " " + @tr("Working hours") + " " + @tr("Favourites"),
+        },
     ];
     private property <[PageLink]> rest: [
         { page: SettingsPage.about, icon: Icons.info, name: @tr("About"), words: @tr("Buy me a coffee") + " " + @tr("Version {}", Options.version) },
@@ -937,6 +944,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.clipboard: ClipboardSettings { }
                         if root.page == SettingsPage.shelf: ShelfSettings { }
                         if root.page == SettingsPage.notes: NotesSettings { }
+                        if root.page == SettingsPage.world: WorldSettings { }
                         if root.page == SettingsPage.about: AboutPage { }
                     }
                 }

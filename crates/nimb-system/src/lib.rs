@@ -7,6 +7,7 @@
 mod disks;
 mod history;
 mod rates;
+pub mod zones;
 
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]

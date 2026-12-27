@@ -1,0 +1,160 @@
+// What the user can choose about the time in other places. Only in the settings window.
+
+import { Theme } from "theme.slint";
+import { Line, NumberField, PressScope, TextButton } from "controls.slint";
+import { Options, SettingsPage } from "options.slint";
+import { Choices, Group, ListLine, Row, Section, Sheet, Title } from "rows.slint";
+
+export global WorldOptions {
+    // The system has the time zone database.
+    in property <bool> available: true;
+    // The own place, and whether it is the one of the computer.
+    in property <string> home;
+    in property <bool> follows-system: true;
+    in property <[string]> favourites;
+    in property <int> work-from: 9;
+    in property <int> work-to: 19;
+    // What fits the text in one of the two fields.
+    in property <[string]> found;
+    callback search(string);
+    // The own place or one more favourite.
+    callback choose(bool, int);
+    callback follow-system();
+    callback remove(int);
+    callback pick-hours(int, int);
+}
+
+// A field, and under it the places that fit.
+component PlaceSearch inherits VerticalLayout {
+    in property <string> title;
+    in property <bool> first;
+    callback picked(int);
+    function pick(index: int) {
+        root.picked(index);
+        field.text = "";
+        WorldOptions.search("");
+    }
+    Row {
+        first: root.first;
+        title: root.title;
+        Rectangle {
+            width: 200px;
+            height: 28px;
+            border-radius: 8px;
+            border-width: field.has-focus ? 2px : 0px;
+            border-color: Theme.accent;
+            background: Theme.trough;
+            clip: true;
+            if field.text == "": Text {
+                x: 9px;
+                width: parent.width - 18px;
+                text: @tr("City, country or +code");
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            field := Line {
+                x: 9px;
+                width: parent.width - 18px;
+                height: 100%;
+                accessible-role: text-input;
+                accessible-label: root.title;
+                edited => { WorldOptions.search(self.text); }
+                accepted => {
+                    if (self.text != "" && WorldOptions.found.length > 0) {
+                        root.pick(0);
+                    }
+                }
+            }
+        }
+    }
+    // The other field of the page has none of these.
+    for place[index] in field.text == "" ? [] : WorldOptions.found: Rectangle {
+        height: 30px;
+        border-radius: 8px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: scope.hovered ? Theme.trough : transparent;
+        accessible-role: button;
+        accessible-label: place;
+        accessible-action-default => { root.pick(index); }
+        Text { x: 9px; width: parent.width - 18px; text: place; color: Theme.text; font-size: 13px; overflow: elide; }
+        scope := PressScope { pressed => { root.pick(index); } }
+    }
+}
+
+export component WorldSettings inherits Sheet {
+    // The user is about to choose a place, but has not yet.
+    private property <bool> choosing: !WorldOptions.follows-system;
+    private property <[int]> begins: [8, 9, 9, 10];
+    private property <[int]> ends: [17, 18, 19, 19];
+    pure function is(index: int) -> bool { WorldOptions.work-from == root.begins[index] && WorldOptions.work-to == root.ends[index] }
+    private property <int> hours: root.is(0) ? 0 : root.is(1) ? 1 : root.is(2) ? 2 : root.is(3) ? 3 : -1;
+    Title {
+        text: @tr("World time");
+        note: @tr("Time zones, phone codes and times for calls");
+        switchable: true;
+        checked: Options.world;
+        toggled(on) => { Options.set-world(on); }
+    }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Own place");
+            note: WorldOptions.home;
+            Choices {
+                options: [@tr("Of the computer"), @tr("Another one")];
+                current: root.choosing ? 1 : 0;
+                picked(index) => {
+                    root.choosing = index == 1;
+                    if (index == 0) {
+                        WorldOptions.follow-system();
+                    }
+                }
+            }
+        }
+        if root.choosing: PlaceSearch { title: @tr("Choose a place"); picked(index) => { WorldOptions.choose(true, index); } }
+        Row {
+            title: @tr("Working hours");
+            HorizontalLayout {
+                spacing: 7px;
+                Choices {
+                    options: ["8–17", "9–18", "9–19", "10–19"];
+                    current: root.hours;
+                    picked(index) => { WorldOptions.pick-hours(root.begins[index], root.ends[index]); }
+                }
+                NumberField {
+                    width: 40px;
+                    height: 29px;
+                    label: @tr("Working hours from");
+                    value: WorldOptions.work-from;
+                    minimum: 0;
+                    maximum: 23;
+                    patient: true;
+                    picked(hour) => { WorldOptions.pick-hours(hour, WorldOptions.work-to); }
+                }
+                Text { text: "–"; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+                NumberField {
+                    width: 40px;
+                    height: 29px;
+                    label: @tr("Working hours until");
+                    value: WorldOptions.work-to;
+                    minimum: 0;
+                    maximum: 24;
+                    patient: true;
+                    picked(hour) => { WorldOptions.pick-hours(WorldOptions.work-from, hour); }
+                }
+            }
+        }
+        if Options.world: Row {
+            title: @tr("Page in the panel");
+            TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(SettingsPage.world); } }
+        }
+    }
+    Section { text: @tr("Favourites"); }
+    Group {
+        for place[index] in WorldOptions.favourites: ListLine { inset: 0px; name: place; remove => { WorldOptions.remove(index); } }
+        PlaceSearch { first: WorldOptions.favourites.length == 0; title: @tr("Add a place"); picked(index) => { WorldOptions.choose(false, index); } }
+    }
+}

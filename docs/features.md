@@ -57,6 +57,13 @@ macOS has no simple per-app volume setting. The module captures an app's audio, 
 | Shelf: drag files out | ✅ native drag source | ✅ native drag source | ⚠️ | none |
 | Notes with autosave | ✅ | ✅ | ✅ | none |
 
+## World time
+
+| Feature | macOS | Windows | Linux (0.5) | Permission |
+|---|---|---|---|---|
+| Time in two places, map of the zones, search | ✅ | ❌ needs time zone data of its own, see the [decision](decision-log.md#2026-12-28-world-time-reads-the-time-zone-files-of-the-system) | ✅ same files as on macOS, not run | none |
+| Country of a phone number | ✅ | ❌ with the page | ✅ not run | none |
+
 ## Windows, capture, search (0.4)
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |

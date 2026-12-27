@@ -103,6 +103,8 @@ The interface is made with [Slint](https://slint.dev), copyright SixtyFPS GmbH, 
 | [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), the music helper | BSD-3-Clause | macOS |
 | [Phosphor Icons](https://phosphoricons.com) 2.1, the icons to choose from | MIT | macOS, Windows |
 | [Emoji 18.0](https://www.unicode.org/reports/tr51/) and their names from [CLDR](https://cldr.unicode.org), copyright Unicode, Inc. | Unicode-3.0 | macOS, Windows |
+| Cities with their positions and time zones from [GeoNames](https://www.geonames.org), shortened, partly with names of our own | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | macOS, Windows |
+| Outlines of the land from [Natural Earth](https://www.naturalearthdata.com), simplified | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) | macOS, Windows |
 | Microsoft C runtime, linked by the compiler | System library as defined in section 1 of the GPL | Windows |
 
 ## Crates

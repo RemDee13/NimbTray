@@ -38,6 +38,7 @@ use crate::{
     ask_keys::AskKeys,
     awake::Awake,
     clips::Clips,
+    controller::speaks_russian,
     countdown::{Countdown, Part, State},
     guard::Guard,
     island::Island,
@@ -48,6 +49,7 @@ use crate::{
     readings::Readings,
     shelf::Shelf,
     usage::Usage,
+    world::World,
 };
 
 /// Processor use needs two samples, so the second one comes soon after opening.
@@ -134,6 +136,7 @@ pub struct Modules {
     pub clips: Rc<Clips>,
     pub shelf: Rc<Shelf>,
     pub notes: Rc<Notes>,
+    pub world: Rc<World>,
     pub awake: Rc<Awake>,
     /// Only while the microphones are off.
     microphone: RefCell<Option<Microphone>>,
@@ -196,7 +199,8 @@ impl Modules {
             limits,
             usage: Usage::new(panel, folder.clone()),
             clips: Clips::new(panel, folder.clone(), board.clone()),
-            shelf: Shelf::new(panel, folder.clone(), board),
+            shelf: Shelf::new(panel, folder.clone(), board.clone()),
+            world: World::new(panel, board),
             notes: Notes::new(panel, folder.clone()),
             awake: Awake::new(panel, rest, folder, lid),
             microphone: RefCell::default(),
@@ -411,6 +415,7 @@ impl Modules {
         self.shelf.set_reads(reads);
         self.shelf.apply(enabled.shelf, &settings.shelf);
         self.notes.apply(enabled.notes, &settings.notes);
+        self.world.apply(enabled.world, &settings.world, speaks_russian(settings.language));
         self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);
@@ -422,6 +427,7 @@ impl Modules {
             PageKind::Clipboard => !enabled.clipboard,
             PageKind::Shelf => !enabled.shelf,
             PageKind::Notes => !enabled.notes,
+            PageKind::World => !enabled.world,
             PageKind::Sound => !enabled.controls,
         };
         if gone {
@@ -698,6 +704,7 @@ impl Modules {
         self.show_clips();
         self.shelf.set_shown(visible && page == PageKind::Shelf);
         self.notes.set_shown(visible && page == PageKind::Notes);
+        self.world.set_shown(visible && page == PageKind::World);
         if self.readings.set_shown(visible && page == PageKind::System) {
             // Starts again, so the second sample comes as soon as after opening.
             self.refresh.stop();
