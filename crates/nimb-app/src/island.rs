@@ -5,7 +5,8 @@
 //! that music plays.
 //! Otherwise each side shows what the user has chosen. Only what is shown costs something: a
 //! running clock one look a second, the time one alarm a minute, the battery and the AI tools
-//! nothing but their events, the load and the network one sample every two seconds.
+//! nothing but their events, the load and the network one sample every two seconds or as often as
+//! the user wants it.
 
 use std::{
     cell::{Cell, RefCell},
@@ -43,7 +44,6 @@ type OnWork = Box<dyn Fn(bool)>;
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(60 * 60);
-const SAMPLE_EVERY: Duration = Duration::from_secs(2);
 /// The memory alone changes slowly.
 const MEMORY_EVERY: Duration = Duration::from_secs(10);
 /// Makes sure that the moment has passed when a timer ends.
@@ -104,6 +104,8 @@ pub struct Island {
     sampler: RefCell<Option<Sampler>>,
     snapshot: RefCell<Snapshot>,
     sample: Timer,
+    /// Seconds between two samples.
+    every: Cell<u32>,
     quiet: Timer,
     second: Timer,
     pause: Timer,
@@ -142,6 +144,7 @@ impl Island {
             sampler: RefCell::default(),
             snapshot: RefCell::default(),
             sample: Timer::default(),
+            every: Cell::default(),
             quiet: Timer::default(),
             second: Timer::default(),
             pause: Timer::default(),
@@ -175,6 +178,7 @@ impl Island {
         self.visible.set(settings.style == ShellStyle::Island);
         let choices = if self.visible.get() { settings.island } else { EMPTY };
         self.choices.set(choices);
+        self.every.set(settings.system.refresh);
         // Notifications about the work of the tools come in every style.
         let notices = &settings.notices;
         let told = notices.size != Size::Off && (notices.ai_finished || notices.limit_almost_used);
@@ -402,7 +406,7 @@ impl Island {
     fn follow_load(self: &Rc<Self>, shown: [Side; 2]) {
         let shows = |side| shown.contains(&side);
         let every = if shows(Side::Network) || shows(Side::Processor) {
-            SAMPLE_EVERY
+            Duration::from_secs(self.every.get().max(1).into())
         } else if shows(Side::Memory) {
             MEMORY_EVERY
         } else {

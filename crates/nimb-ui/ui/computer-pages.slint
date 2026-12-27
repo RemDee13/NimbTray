@@ -1,0 +1,221 @@
+// Pages of the settings window about the sound, the music and the readings of the computer.
+
+import { ComputerOptions, ComputerSwitch } from "computer-options.slint";
+import { Icons, Switch, TextButton } from "controls.slint";
+import { NoticeOptions } from "notice-options.slint";
+import { Options, SettingsPage } from "options.slint";
+import { AppList, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { ShortcutOf, ShortcutRow, Shortcuts } from "shortcut.slint";
+
+component PartRow inherits SwitchRow {
+    in property <ComputerSwitch> part;
+    toggled(on) => { ComputerOptions.set(root.part, on); }
+}
+
+// The system shows its own window with the level, unless we may take the keys.
+export component LevelRows inherits VerticalLayout {
+    in property <bool> tight;
+    private property <bool> blocked: Options.hide-system-levels && !Options.keys-allowed;
+    SwitchRow {
+        first: true;
+        tight: root.tight;
+        title: @tr("Show on the capsule");
+        checked: Options.island-levels;
+        toggled(on) => { Options.set-island-levels(on); }
+    }
+    if Options.keys-available && Options.island-levels: Row {
+        tight: root.tight;
+        title: @tr("Hide the display of the system");
+        if !root.blocked: Switch {
+            label: @tr("Hide the display of the system");
+            checked: Options.hide-system-levels;
+            toggled(on) => { Options.set-hide-system-levels(on); }
+        }
+        if root.blocked: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-keys(); } }
+    }
+}
+
+export component SoundSettings inherits Sheet {
+    Title {
+        text: @tr("Sound and brightness");
+        note: @tr("Volume and screen levels, battery charge");
+        switchable: true;
+        checked: Options.controls;
+        toggled(on) => { Options.set-controls(on); }
+    }
+    Section { text: @tr("Volume and brightness keys"); }
+    Group {
+        LevelRows { }
+        // Without the keys the step is that of the system.
+        if Options.keys-available && Options.island-levels && Options.hide-system-levels && Options.keys-allowed: Row {
+            title: @tr("Step of the volume");
+            Numbers {
+                label: @tr("Step of the volume");
+                options: [@tr("Usual"), @tr("Fine")];
+                values: [0, 2];
+                unit: "%";
+                value: ComputerOptions.step;
+                maximum: 25;
+                picked(percent) => { ComputerOptions.pick-step(percent); }
+            }
+        }
+    }
+    Section { text: @tr("In the panel"); }
+    Group {
+        PartRow { first: true; icon: Icons.speaker; title: @tr("Volume"); part: ComputerSwitch.volume; checked: ComputerOptions.volume; }
+        if ComputerOptions.microphone-available: PartRow { icon: Icons.microphone; title: @tr("Microphone"); part: ComputerSwitch.microphone; checked: ComputerOptions.microphone; }
+        PartRow { icon: Icons.sun; title: @tr("Brightness"); part: ComputerSwitch.brightness; checked: ComputerOptions.brightness; }
+        PartRow { icon: Icons.headphones; title: @tr("Choice of the sound output"); part: ComputerSwitch.outputs; checked: ComputerOptions.outputs; }
+    }
+    if Shortcuts.available && Shortcuts.microphone-available: Section { text: @tr("Shortcuts"); }
+    if Shortcuts.available && Shortcuts.microphone-available: Group {
+        ShortcutRow { first: true; title: @tr("Microphone: on and off"); of: ShortcutOf.microphone; }
+    }
+}
+
+export component MusicSettings inherits Sheet {
+    Title {
+        text: @tr("Music");
+        note: Options.music-unavailable ? @tr("Not available on this system") : @tr("Current track and playback buttons");
+        switchable: true;
+        checked: Options.music;
+        toggled(on) => { Options.set-music(on); }
+    }
+    Section { text: @tr("Show"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Show on the capsule");
+            checked: Options.island-music;
+            toggled(on) => { Options.set-island-music(on); }
+        }
+        PartRow { title: @tr("Cover"); part: ComputerSwitch.cover; checked: ComputerOptions.cover; }
+        PartRow { title: @tr("Progress of the track"); part: ComputerSwitch.progress; checked: ComputerOptions.progress; }
+        Row {
+            title: @tr("Hide after a pause of");
+            Numbers {
+                label: @tr("Hide after a pause of");
+                options: ["1", "5", @tr("Never")];
+                values: [1, 5, 0];
+                unit: @tr("min");
+                value: ComputerOptions.hide-after;
+                maximum: 180;
+                picked(minutes) => { ComputerOptions.pick-hide-after(minutes); }
+            }
+        }
+    }
+    Section { text: @tr("Never show music from"); }
+    Group {
+        if ComputerOptions.player != "": Row {
+            first: true;
+            title: ComputerOptions.player;
+            TextButton { small: true; label: @tr("Never show"); clicked => { ComputerOptions.hide-player(); } }
+        }
+        AppList {
+            first: ComputerOptions.player == "";
+            apps: ComputerOptions.hidden;
+            chooses: ComputerOptions.chooses-apps;
+            choose => { ComputerOptions.choose-app(); }
+            typed(name) => { ComputerOptions.type-app(name); }
+            removed(index) => { ComputerOptions.remove-app(index); }
+        }
+    }
+}
+
+// Tells when a number is passed.
+component WarnRow inherits Row {
+    in property <ComputerSwitch> part;
+    in property <bool> checked;
+    in property <int> value;
+    in property <int> minimum;
+    in property <int> maximum;
+    // Empty where there is nothing to count.
+    in property <string> unit;
+    callback picked(int);
+    note: root.checked && NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
+    if root.checked && root.unit != "": Numbers {
+        label: root.title;
+        unit: root.unit;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        // It is told at once if the number is passed already.
+        patient: true;
+        picked(number) => { root.picked(number); }
+    }
+    VerticalLayout {
+        alignment: center;
+        Switch { label: root.title; checked: root.checked; toggled(on) => { ComputerOptions.set(root.part, on); } }
+    }
+}
+
+export component SystemSettings inherits Sheet {
+    Title {
+        text: @tr("System");
+        note: @tr("Processor, memory, disk, network, temperatures");
+        switchable: true;
+        checked: Options.system;
+        toggled(on) => { Options.set-system(on); }
+    }
+    Section { text: @tr("Show"); }
+    Group {
+        PartRow { first: true; icon: Icons.chip; title: @tr("Processor"); part: ComputerSwitch.processor; checked: ComputerOptions.processor; }
+        PartRow { icon: Icons.stick; title: @tr("Memory"); part: ComputerSwitch.memory; checked: ComputerOptions.memory; }
+        PartRow { icon: Icons.disk; title: @tr("Disk"); part: ComputerSwitch.disk; checked: ComputerOptions.disk; }
+        PartRow { icon: Icons.down; title: @tr("Network"); part: ComputerSwitch.network; checked: ComputerOptions.network; }
+        if ComputerOptions.temperatures-available: PartRow { icon: Icons.heat; title: @tr("Temperatures"); part: ComputerSwitch.temperatures; checked: ComputerOptions.temperatures; }
+        if ComputerOptions.temperatures-available: Row {
+            title: @tr("Degrees");
+            Choices {
+                options: ["°C", "°F"];
+                current: ComputerOptions.fahrenheit ? 1 : 0;
+                picked(index) => { ComputerOptions.set-fahrenheit(index == 1); }
+            }
+        }
+        Row {
+            title: @tr("Read every");
+            Numbers {
+                label: @tr("Read every");
+                options: ["1", "2", "5"];
+                values: [1, 2, 5];
+                unit: @tr("s");
+                value: ComputerOptions.refresh;
+                maximum: 10;
+                picked(seconds) => { ComputerOptions.pick-refresh(seconds); }
+            }
+        }
+        if Options.system: Row {
+            title: @tr("Page in the panel");
+            TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(SettingsPage.system); } }
+        }
+    }
+    if Options.system: Section { text: @tr("Warn"); }
+    if Options.system: Group {
+        WarnRow {
+            first: true;
+            title: @tr("Less room on the disk than");
+            part: ComputerSwitch.warn-disk;
+            checked: ComputerOptions.warn-disk;
+            value: ComputerOptions.low-disk;
+            minimum: 1;
+            maximum: 999;
+            unit: @tr("GB");
+            picked(gigabytes) => { ComputerOptions.pick-low-disk(gigabytes); }
+        }
+        if ComputerOptions.temperatures-available: WarnRow {
+            title: @tr("Processor hotter than");
+            part: ComputerSwitch.warn-hot;
+            checked: ComputerOptions.warn-hot;
+            value: ComputerOptions.hot;
+            minimum: ComputerOptions.fahrenheit ? 120 : 50;
+            maximum: ComputerOptions.fahrenheit ? 250 : 120;
+            unit: ComputerOptions.fahrenheit ? "°F" : "°C";
+            picked(degrees) => { ComputerOptions.pick-hot(degrees); }
+        }
+        WarnRow {
+            title: @tr("Memory is running out");
+            part: ComputerSwitch.warn-memory;
+            checked: ComputerOptions.warn-memory;
+        }
+    }
+}

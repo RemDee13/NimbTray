@@ -19,6 +19,9 @@ The app shows these lines under "About" and once after an update. The Russian te
 - Shelf: how long things stay, and a question before everything is cleared
 - Notes: larger text, and all notes saved in one file
 - AI limits: how often they are read, and how little has to be left for a warning
+- Sound: a button that turns the microphone off, your own step for the volume keys, and only the parts you want
+- Music: hidden after a pause, without the cover or the progress, and never from the apps you choose
+- System: only the readings you want, °C or °F, and warnings about a full disk, heat and memory
 - A new icon: only the halo
 - Type your own number wherever there were only ready ones
 - A name, a number or a path that was just typed is kept when you go to another page

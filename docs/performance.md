@@ -100,7 +100,10 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island, music bars | 240 ms, only while music plays and nothing with a higher place hides them | they move. Reduced motion stops them |
 | Per-app volume on macOS | audio callbacks while in use | the audio passes through the app |
 | Island, time | one single-shot timer at the next full minute, on the wall clock | the digits change |
-| Island, network or processor | 2 s | the system reports no change of a load |
+| Island, network or processor | 2 s, or 1 to 10 s if the user wants | the system reports no change of a load |
+| Warning about a full disk, on at first | 10 min | the system has no event for it |
+| Warning about heat or memory, off at first | 30 s, together with the disk | the same |
+| Music, the line on the home page | one single-shot timer after the music has stopped, 5 min at first | nobody needs a player that has nothing to play |
 | Island, memory without the other two | 10 s | the same, but it changes slowly |
 | Island, after the last sign of work of an AI tool | one single-shot timer: 2 min for Antigravity, 30 min for the others | a tool that was closed in the middle writes no end |
 | Island, after music has stopped | one single-shot timer of 4 s | players stop for a moment between two tracks |

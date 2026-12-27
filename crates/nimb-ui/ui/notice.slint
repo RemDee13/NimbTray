@@ -9,6 +9,7 @@ import { Icon, Icons, PressScope, TextButton } from "controls.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title as PageTitle } from "rows.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
+import { System } from "system.slint";
 
 export struct NoticeButton {
     label: string,
@@ -25,7 +26,7 @@ export struct NoticeContent {
     text: string,
     // From 0 to 1, or below 0 when there is none.
     share: float,
-    // How long it took or how long is left, or below 0.
+    // How long it took or how long is left, or below 0. For a disk, the gigabytes that are left.
     minutes: int,
     // Instead of the sign.
     picture: image,
@@ -54,6 +55,9 @@ global Words {
             : notice.source == NoticeSource.awake-switched ? @tr("Keep awake is off")
             : notice.source == NoticeSource.timer-switched && notice.share > 0 ? @tr("Timer is running")
             : notice.source == NoticeSource.timer-switched ? @tr("Timer is paused")
+            : notice.source == NoticeSource.processor-hot ? @tr("Processor is hot")
+            : notice.source == NoticeSource.disk-low ? @tr("Disk is almost full")
+            : notice.source == NoticeSource.memory-low ? @tr("Memory is running out")
             : notice.source == NoticeSource.microphone && notice.text != "" ? @tr("This microphone cannot be turned off")
             : notice.source == NoticeSource.microphone && notice.share > 0 ? @tr("Microphone is on")
             : notice.source == NoticeSource.microphone && notice.share == 0 ? @tr("Microphone is off")
@@ -67,17 +71,19 @@ global Words {
             // The battery level that does not let it start.
             : notice.source == NoticeSource.awake-switched && notice.share == 0 && notice.minutes > 0 ? @tr("Battery below {}%", notice.minutes)
             : notice.source == NoticeSource.awake-switched && notice.share > 0 && notice.minutes < 0 ? @tr("Until you turn it off")
+            : notice.source == NoticeSource.disk-low ? @tr("{} free", System.size(notice.minutes))
             : notice.source == NoticeSource.keys ? @tr("Hide the macOS display")
             : notice.source == NoticeSource.app && notice.title == "" ? @tr("This is how they look") : ""
     }
     public pure function value(notice: NoticeContent) -> string {
-        notice.source == NoticeSource.keep-awake-ended || notice.source == NoticeSource.microphone ? ""
+        notice.source == NoticeSource.keep-awake-ended || notice.source == NoticeSource.microphone || notice.source == NoticeSource.disk-low ? ""
             : notice.source == NoticeSource.awake-switched && notice.share == 0 ? ""
             : notice.share >= 0 && notice.source != NoticeSource.timer-switched && notice.source != NoticeSource.awake-switched ? round(notice.share * 100) + "%"
             : notice.minutes >= 0 ? Services.span(notice.minutes) : ""
     }
     public pure function urgent(notice: NoticeContent) -> bool {
         notice.source == NoticeSource.limit-almost-used || notice.source == NoticeSource.battery-low
+            || notice.source == NoticeSource.processor-hot || notice.source == NoticeSource.disk-low || notice.source == NoticeSource.memory-low
     }
 }
 
@@ -141,6 +147,9 @@ component Sign inherits Rectangle {
         commands: root.source == NoticeSource.timer || root.source == NoticeSource.timer-switched ? Icons.clock
             : root.source == NoticeSource.microphone && root.notice.share > 0 ? Icons.microphone
             : root.source == NoticeSource.microphone ? Icons.microphone-off
+            : root.source == NoticeSource.processor-hot ? Icons.heat
+            : root.source == NoticeSource.disk-low ? Icons.disk
+            : root.source == NoticeSource.memory-low ? Icons.stick
             : root.source == NoticeSource.keys ? Icons.speaker
             : root.source == NoticeSource.app ? Icons.bell
             : root.notice.service == ServiceKind.claude ? Icons.rays

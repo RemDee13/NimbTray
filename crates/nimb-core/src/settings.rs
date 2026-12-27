@@ -37,6 +37,9 @@ pub struct Settings {
     pub shortcuts: Shortcuts,
     pub island: Island,
     pub modules: Modules,
+    pub sound: Sound,
+    pub music: Music,
+    pub system: System,
     pub limits: Limits,
     pub clipboard: Clipboard,
     pub shelf: Shelf,
@@ -226,6 +229,101 @@ impl Default for Modules {
             awake: true,
             timer: true,
             wheel: true,
+        }
+    }
+}
+
+/// The levels in the panel, and what the volume keys do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Sound {
+    /// Percent for one press of a key. 0 means the sixteenth that the system uses.
+    pub step: u32,
+    pub volume: bool,
+    pub microphone: bool,
+    pub brightness: bool,
+    /// The button for another device.
+    pub outputs: bool,
+}
+
+impl Default for Sound {
+    fn default() -> Self {
+        Self { step: 0, volume: true, microphone: true, brightness: true, outputs: true }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Music {
+    pub cover: bool,
+    /// How far the track is.
+    pub progress: bool,
+    /// The line leaves the panel when nothing has played for so many minutes. 0 means never.
+    pub hide_after: u32,
+    /// Players that are never shown: bundle identifiers on macOS, names of executable files on
+    /// Windows.
+    pub hidden_apps: Vec<String>,
+}
+
+impl Default for Music {
+    fn default() -> Self {
+        Self { cover: true, progress: true, hide_after: 5, hidden_apps: Vec::new() }
+    }
+}
+
+/// What is read from the computer, and what is worth a notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct System {
+    pub processor: bool,
+    pub memory: bool,
+    pub disk: bool,
+    pub network: bool,
+    pub temperatures: bool,
+    pub fahrenheit: bool,
+    /// Seconds between two readings.
+    pub refresh: u32,
+    pub warn_hot: bool,
+    /// Degrees in the chosen unit, so a number that was typed stays the same.
+    pub hot: u32,
+    pub warn_disk: bool,
+    /// Gigabytes that are left.
+    pub low_disk: u32,
+    pub warn_memory: bool,
+}
+
+impl System {
+    pub fn hot_celsius(&self) -> f32 {
+        if self.fahrenheit { (self.hot as f32 - 32.0) / 1.8 } else { self.hot as f32 }
+    }
+
+    /// The limit stays where it is and gets another name.
+    pub fn set_fahrenheit(&mut self, fahrenheit: bool) {
+        if self.fahrenheit != fahrenheit {
+            let hot = self.hot as f32;
+            let hot = if fahrenheit { hot.mul_add(1.8, 32.0) } else { (hot - 32.0) / 1.8 };
+            self.hot = hot.round() as u32;
+            self.fahrenheit = fahrenheit;
+        }
+    }
+}
+
+impl Default for System {
+    fn default() -> Self {
+        Self {
+            processor: true,
+            memory: true,
+            disk: true,
+            network: true,
+            temperatures: true,
+            fahrenheit: false,
+            refresh: 2,
+            warn_hot: false,
+            // Processors slow themselves down at about 100.
+            hot: 95,
+            warn_disk: true,
+            low_disk: 25,
+            warn_memory: false,
         }
     }
 }
@@ -506,6 +604,9 @@ impl Default for Settings {
             shortcuts: Shortcuts::default(),
             island: Island::default(),
             modules: Modules::default(),
+            sound: Sound::default(),
+            music: Music::default(),
+            system: System::default(),
             limits: Limits::default(),
             clipboard: Clipboard::default(),
             shelf: Shelf::default(),
@@ -699,6 +800,28 @@ mod tests {
                 wheel: false,
                 ..Default::default()
             },
+            sound: Sound {
+                step: 3,
+                volume: false,
+                microphone: false,
+                brightness: false,
+                outputs: false,
+            },
+            music: Music {
+                cover: false,
+                progress: false,
+                hide_after: 0,
+                hidden_apps: vec!["com.example.player".into()],
+            },
+            system: System {
+                processor: false,
+                fahrenheit: true,
+                refresh: 5,
+                warn_hot: true,
+                hot: 200,
+                low_disk: 100,
+                ..Default::default()
+            },
             limits: Limits {
                 gemini: false,
                 gauge: Gauge::Rings,
@@ -813,6 +936,19 @@ mod tests {
         settings.set_keys(KeyAction::Note, None);
         assert_eq!(settings.keys(KeyAction::Note), None);
         assert_eq!(settings.keys(KeyAction::Wheel), keys("ctrl+1"));
+    }
+
+    #[test]
+    fn a_heat_limit_keeps_its_place_in_another_unit() {
+        let mut system = System::default();
+        system.set_fahrenheit(true);
+        assert_eq!(system.hot, 203);
+        assert!((system.hot_celsius() - 95.0).abs() < 0.01);
+        system.hot = 200;
+        system.set_fahrenheit(true);
+        assert_eq!(system.hot, 200, "nothing has changed");
+        system.set_fahrenheit(false);
+        assert_eq!((system.hot, system.hot_celsius()), (93, 93.0));
     }
 
     #[test]

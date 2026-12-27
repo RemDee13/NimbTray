@@ -34,7 +34,8 @@ export global System {
     // Bytes per second, or -1 before the second sample.
     in property <float> download: -1;
     in property <float> upload: -1;
-    // Degrees Celsius, or 0.
+    in property <bool> fahrenheit;
+    // Degrees in that unit, or 0.
     in property <int> processor-heat;
     in property <int> graphics-heat;
     in property <bool> processor-hot;
@@ -208,7 +209,7 @@ component Heat inherits HorizontalLayout {
     horizontal-stretch: 1;
     alignment: start;
     Reading {
-        value: root.degrees + " °C";
+        value: root.degrees + (System.fahrenheit ? " °F" : " °C");
         label: root.label;
         small: true;
         tone: root.hot ? Theme.accent : Theme.text;
@@ -242,6 +243,16 @@ component Column inherits VerticalLayout {
 }
 
 export component SystemPage inherits Rectangle {
+    private property <bool> empty: Readouts.processor == "" && System.memory-total == 0 && System.disk-total == 0 && !System.network
+        && System.processor-heat == 0 && System.graphics-heat == 0;
+    if root.empty: Text {
+        width: 100%;
+        text: @tr("No readings to show");
+        color: Theme.muted;
+        font-size: 13px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
     private property <int> columns: self.width >= 840px ? 3 : self.width >= 500px ? 2 : 1;
     flick := Flickable {
         x: 0;

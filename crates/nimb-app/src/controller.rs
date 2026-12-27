@@ -165,6 +165,9 @@ impl Controller {
         this.connect();
         this.modules.connect_notices(&this.notices);
         let weak = Rc::downgrade(&this);
+        let open = move || with(&weak, |this| this.open_page(PageKind::System));
+        this.modules.guard.connect(&this.notices, Rc::new(open));
+        let weak = Rc::downgrade(&this);
         this.modules.ask_keys.on_allowed(move || with(&weak, |this| this.keys_allowed()));
         let weak = Rc::downgrade(&this);
         this.updates.connect(move || with(&weak, Self::follow_updates));
@@ -348,6 +351,14 @@ impl Controller {
                 });
             }
         });
+        self.panel.global::<Controls>().on_toggle_microphone(on(|this| {
+            let now = this.modules.toggle_microphone();
+            // The button itself shows on and off.
+            if let Some(now) = now.filter(|now| !matches!(now, Microphones::On | Microphones::Off))
+            {
+                this.tell_microphone(&now);
+            }
+        }));
         self.panel.global::<Controls>().on_microphone_changed(on(|this| {
             if this.modules.microphone_changed() {
                 this.tell_microphone(&Microphones::On);

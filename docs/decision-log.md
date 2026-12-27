@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-27: Warnings of the computer cost one look in ten minutes
+
+- **Decision:** a full disk is told by default, heat and memory only on request. All three share one timer: every 10 minutes for the disk alone, every 30 seconds with one of the others.
+- **Reason:** a disk fills up slowly, and one question to the system in ten minutes cannot be measured. Heat and memory change fast, and a look every half a minute is only worth it to somebody who asked for it.
+- **Not a nuisance:** heat and memory have to be there twice in a row, and heat is told again only after the processor was 10 °C cooler. The disk is told at the limit and once more at a fifth of it.
+
 ## 2026-12-27: A press on an entry can paste it
 
 - **Decision:** the entry is copied, the panel leaves, and then the keys for pasting go to the application in front. Copying stays the first choice.

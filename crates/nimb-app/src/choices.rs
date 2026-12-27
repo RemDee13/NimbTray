@@ -368,7 +368,10 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     | NoticeSource::App
                     | NoticeSource::AwakeSwitched
                     | NoticeSource::TimerSwitched
-                    | NoticeSource::Microphone => {}
+                    | NoticeSource::Microphone
+                    | NoticeSource::ProcessorHot
+                    | NoticeSource::DiskLow
+                    | NoticeSource::MemoryLow => {}
                 }
             });
         }

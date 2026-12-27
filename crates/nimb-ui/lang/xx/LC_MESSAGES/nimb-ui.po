@@ -1306,3 +1306,72 @@ msgstr "Choose a note lore"
 
 msgid "Storage"
 msgstr "Storage lor"
+
+msgid "Step of the volume"
+msgstr "Step of the volume lorem"
+
+msgid "Fine"
+msgstr "Fine lor"
+
+msgid "In the panel"
+msgstr "In the panel lore"
+
+msgid "Microphone"
+msgstr "Microphone lor"
+
+msgid "Choice of the sound output"
+msgstr "Choice of the sound output lorem ips"
+
+msgid "Cover"
+msgstr "Cover lor"
+
+msgid "Progress of the track"
+msgstr "Progress of the track lorem i"
+
+msgid "Hide after a pause of"
+msgstr "Hide after a pause of lorem i"
+
+msgid "Never show music from"
+msgstr "Never show music from lorem i"
+
+msgid "Never show"
+msgstr "Never show lor"
+
+msgid "Temperatures"
+msgstr "Temperatures lore"
+
+msgid "Degrees"
+msgstr "Degrees lor"
+
+msgid "Read every"
+msgstr "Read every lor"
+
+msgid "Warn"
+msgstr "Warn lor"
+
+msgid "Less room on the disk than"
+msgstr "Less room on the disk than lorem ips"
+
+msgid "GB"
+msgstr "GB lor"
+
+msgid "Processor hotter than"
+msgstr "Processor hotter than lorem i"
+
+msgid "Memory is running out"
+msgstr "Memory is running out lorem i"
+
+msgid "Processor is hot"
+msgstr "Processor is hot lorem"
+
+msgid "Disk is almost full"
+msgstr "Disk is almost full lorem i"
+
+msgid "Turn the microphone on"
+msgstr "Turn the microphone on lorem ip"
+
+msgid "Turn the microphone off"
+msgstr "Turn the microphone off lorem ip"
+
+msgid "No readings to show"
+msgstr "No readings to show lorem i"

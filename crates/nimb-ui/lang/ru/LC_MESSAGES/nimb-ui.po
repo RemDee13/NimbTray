@@ -1310,3 +1310,72 @@ msgstr "Выберите заметку"
 
 msgid "Storage"
 msgstr "Хранение"
+
+msgid "Step of the volume"
+msgstr "Шаг громкости"
+
+msgid "Fine"
+msgstr "Мелкий"
+
+msgid "In the panel"
+msgstr "В шторке"
+
+msgid "Microphone"
+msgstr "Микрофон"
+
+msgid "Choice of the sound output"
+msgstr "Выбор устройства звука"
+
+msgid "Cover"
+msgstr "Обложка"
+
+msgid "Progress of the track"
+msgstr "Полоса перемотки"
+
+msgid "Hide after a pause of"
+msgstr "Прятать, если на паузе дольше"
+
+msgid "Never show music from"
+msgstr "Никогда не показывать музыку из"
+
+msgid "Never show"
+msgstr "Не показывать"
+
+msgid "Temperatures"
+msgstr "Температура"
+
+msgid "Degrees"
+msgstr "Градусы"
+
+msgid "Read every"
+msgstr "Обновлять каждые"
+
+msgid "Warn"
+msgstr "Предупреждать"
+
+msgid "Less room on the disk than"
+msgstr "На диске меньше"
+
+msgid "GB"
+msgstr "ГБ"
+
+msgid "Processor hotter than"
+msgstr "Процессор горячее"
+
+msgid "Memory is running out"
+msgstr "Память почти кончилась"
+
+msgid "Processor is hot"
+msgstr "Процессор перегрелся"
+
+msgid "Disk is almost full"
+msgstr "Диск почти заполнен"
+
+msgid "Turn the microphone on"
+msgstr "Включить микрофон"
+
+msgid "Turn the microphone off"
+msgstr "Выключить микрофон"
+
+msgid "No readings to show"
+msgstr "Нечего показывать"

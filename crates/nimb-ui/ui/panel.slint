@@ -16,6 +16,10 @@ export global Media {
     in property <string> title;
     in property <string> artist;
     in property <image> artwork;
+    in property <bool> shows-cover: true;
+    in property <bool> shows-progress: true;
+    // Nothing has played for a while.
+    in-out property <bool> hidden;
     in property <bool> playing;
     // An application that only plays sound listens to nobody.
     in property <bool> controllable: true;
@@ -38,8 +42,8 @@ export global Home {
 
     pure function filled(part: HomePart) -> bool {
         part == HomePart.readings ? Readouts.battery != "" || Readouts.processor != "" || Readouts.memory != ""
-            : part == HomePart.music ? Media.enabled
-            : part == HomePart.levels ? Controls.volume-available || Controls.brightness-available || Controls.outputs.length > 1
+            : part == HomePart.music ? Media.enabled && !Media.hidden
+            : part == HomePart.levels ? Controls.has-sound || Controls.has-brightness
             : part == HomePart.awake ? Awake.enabled
             : part == HomePart.timer ? Countdown.enabled : Limits.enabled && Limits.briefs.length > 0
     }
@@ -75,7 +79,7 @@ export global Home {
 component NowPlaying inherits HorizontalLayout {
     in property <bool> compact;
     spacing: root.compact ? 12px : Theme.gap;
-    Rectangle {
+    if Media.shows-cover: Rectangle {
         width: root.compact ? 44px : 64px;
         height: 64px;
         border-radius: 8px;
@@ -108,7 +112,7 @@ component NowPlaying inherits HorizontalLayout {
             font-size: 13px;
             overflow: elide;
         }
-        if Media.available && Media.duration != "": HorizontalLayout {
+        if Media.available && Media.shows-progress && Media.duration != "": HorizontalLayout {
             padding-top: 6px;
             spacing: 8px;
             Text { text: Media.elapsed; color: Theme.muted; font-size: 11px; vertical-alignment: center; }
@@ -195,7 +199,6 @@ component HomeLines inherits VerticalLayout {
     in property <bool> compact;
     in property <bool> named;
     callback turned(PageKind);
-    private property <bool> volume: Controls.volume-available || Controls.outputs.length > 1;
     if root.shown && root.part == HomePart.readings && root.compact: ReadingsColumn { picked => { root.turned(PageKind.system); } }
     if root.shown && root.part == HomePart.readings && !root.compact: HorizontalLayout {
         alignment: start;
@@ -204,13 +207,13 @@ component HomeLines inherits VerticalLayout {
     if root.shown && root.part == HomePart.music: NowPlaying { compact: root.compact; }
     if root.shown && root.part == HomePart.levels && !root.stacked: HorizontalLayout {
         spacing: 8px;
-        if root.volume: Volume { choose-output => { root.turned(PageKind.sound); } }
-        if Controls.brightness-available: Brightness { }
+        if Controls.has-sound: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.has-brightness: Brightness { }
     }
     if root.shown && root.part == HomePart.levels && root.stacked: VerticalLayout {
         spacing: 8px;
-        if root.volume: Volume { choose-output => { root.turned(PageKind.sound); } }
-        if Controls.brightness-available: Brightness { }
+        if Controls.has-sound: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.has-brightness: Brightness { }
     }
     if root.shown && root.part == HomePart.awake: AwakeRow { stacked: root.stacked; }
     if root.shown && root.part == HomePart.timer: CountdownRow { stacked: root.compact; named: root.named; }
@@ -238,8 +241,8 @@ component HomeColumn inherits HorizontalLayout {
         spacing: 8px;
         preferred-width: 240px;
         horizontal-stretch: 1;
-        if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.turned(PageKind.sound); } }
-        if Controls.brightness-available: Brightness { }
+        if Controls.has-sound: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.has-brightness: Brightness { }
     }
 }
 

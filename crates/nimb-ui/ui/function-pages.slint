@@ -5,7 +5,7 @@ import { Icon, IconButton, Icons, Line, PressScope, Switch, TextButton } from "c
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Options, SettingsPage } from "options.slint";
-import { CarefulRow, Choices, Group, ListLine, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { AppList, CarefulRow, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { ShortcutOf, ShortcutRow, Shortcuts } from "shortcut.slint";
 import { ProgramState, WorkOptions } from "work-options.slint";
 
@@ -268,74 +268,10 @@ export component LimitsSettings inherits Sheet {
     }
 }
 
-// The system shows its own window with the level, unless we may take the keys.
-export component LevelRows inherits VerticalLayout {
-    in property <bool> tight;
-    private property <bool> blocked: Options.hide-system-levels && !Options.keys-allowed;
-    SwitchRow {
-        first: true;
-        tight: root.tight;
-        title: @tr("Show on the capsule");
-        checked: Options.island-levels;
-        toggled(on) => { Options.set-island-levels(on); }
-    }
-    if Options.keys-available && Options.island-levels: Row {
-        tight: root.tight;
-        title: @tr("Hide the display of the system");
-        if !root.blocked: Switch {
-            label: @tr("Hide the display of the system");
-            checked: Options.hide-system-levels;
-            toggled(on) => { Options.set-hide-system-levels(on); }
-        }
-        if root.blocked: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-keys(); } }
-    }
-}
-
-export component SoundSettings inherits Sheet {
-    Title {
-        text: @tr("Sound and brightness");
-        note: @tr("Volume and screen levels, battery charge");
-        switchable: true;
-        checked: Options.controls;
-        toggled(on) => { Options.set-controls(on); }
-    }
-    Section { text: @tr("Volume and brightness keys"); }
-    Group { LevelRows { } }
-}
-
-export component MusicSettings inherits Sheet {
-    Title {
-        text: @tr("Music");
-        note: Options.music-unavailable ? @tr("Not available on this system") : @tr("Current track and playback buttons");
-        switchable: true;
-        checked: Options.music;
-        toggled(on) => { Options.set-music(on); }
-    }
-    Group {
-        SwitchRow {
-            first: true;
-            title: @tr("Show on the capsule");
-            checked: Options.island-music;
-            toggled(on) => { Options.set-island-music(on); }
-        }
-    }
-}
-
 component OpenRow inherits Row {
     in property <SettingsPage> page;
     title: @tr("Page in the panel");
     TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(root.page); } }
-}
-
-export component SystemSettings inherits Sheet {
-    Title {
-        text: @tr("System");
-        note: @tr("Processor, memory, disk, network, temperatures");
-        switchable: true;
-        checked: Options.system;
-        toggled(on) => { Options.set-system(on); }
-    }
-    if Options.system: Group { OpenRow { first: true; page: SettingsPage.system; } }
 }
 
 export component ShelfSettings inherits Sheet {
@@ -503,29 +439,13 @@ export component ClipboardSettings inherits Sheet {
     }
     Section { text: @tr("Never keep copies from"); }
     Group {
-        for app[index] in WorkOptions.excluded: ListLine { inset: 0px; name: app; remove => { WorkOptions.remove-app(index); } }
-        Row {
-            first: WorkOptions.excluded.length == 0;
-            title: @tr("Add an app");
-            if WorkOptions.chooses-apps: TextButton { small: true; label: @tr("Choose"); clicked => { WorkOptions.choose-app(); } }
-            if !WorkOptions.chooses-apps: Rectangle {
-                width: 180px;
-                height: 28px;
-                border-radius: 8px;
-                background: Theme.trough;
-                clip: true;
-                Line {
-                    x: 9px;
-                    width: parent.width - 18px;
-                    height: 100%;
-                    accessible-role: text-input;
-                    accessible-label: @tr("Add an app");
-                    accepted => {
-                        WorkOptions.type-app(self.text);
-                        self.text = "";
-                    }
-                }
-            }
+        AppList {
+            first: true;
+            apps: WorkOptions.excluded;
+            chooses: WorkOptions.chooses-apps;
+            choose => { WorkOptions.choose-app(); }
+            typed(name) => { WorkOptions.type-app(name); }
+            removed(index) => { WorkOptions.remove-app(index); }
         }
         Row { icon: Icons.check; title: @tr("Copies marked as private, such as passwords, are never kept"); }
         Row { icon: Icons.file; title: @tr("Stored only on this computer, not encrypted"); }

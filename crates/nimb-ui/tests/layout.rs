@@ -13,13 +13,13 @@ use std::{
 
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
-    Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownOptions,
-    CountdownPart, CountdownPhase, GaugeKind, HomeLine, HomePart, ItemKind, LimitWindow, Limits,
-    LimitsProblem, Media, NewsPart, Notes, Options, PageKind, Panel, PanelOptions, Pressure,
-    ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings,
-    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme,
-    ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem,
-    WheelKind, WheelOptions, WorkOptions,
+    Awake, AwakeOptions, Clip, Clips, ComputerOptions, Controls, Countdown, CountdownMode,
+    CountdownOptions, CountdownPart, CountdownPhase, GaugeKind, HomeLine, HomePart, ItemKind,
+    LimitWindow, Limits, LimitsProblem, Media, NewsPart, Notes, Options, PageKind, Panel,
+    PanelOptions, Pressure, ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard,
+    ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput,
+    StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay,
+    UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -97,6 +97,8 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     let count = if full { 9 } else { 0 };
     controls.set_outputs(ModelRc::from(&*(0..count).map(output).collect::<Vec<_>>()));
     controls.set_output("1".into());
+    controls.set_shows_microphone(content != Content::Empty);
+    controls.set_microphone_off(!full);
 
     let readouts = panel.global::<Readouts>();
     let show = |visible: bool, text: &str| if visible { text.into() } else { "".into() };
@@ -794,6 +796,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     page.set_lines(ModelRc::from(parts.map(line)));
     fill_wheel(&settings);
     fill_work(&settings);
+    fill_computer(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
     for language in LANGUAGES {
@@ -846,6 +849,26 @@ fn fill_work(settings: &Settings) {
     let timer = settings.global::<CountdownOptions>();
     timer.set_quick(ModelRc::from([5, 10, 15, 100, 120, 180]));
     timer.set_quick_full(true);
+}
+
+fn fill_computer(settings: &Settings) {
+    let options = settings.global::<Options>();
+    options.set_keys_available(true);
+    let page = settings.global::<ComputerOptions>();
+    page.set_microphone_available(true);
+    page.set_step(25);
+    page.set_hide_after(180);
+    page.set_chooses_apps(true);
+    page.set_player("Music".into());
+    let apps = ["Browser", "A video player with a long name, version 2026"];
+    page.set_hidden(ModelRc::from(apps.map(Into::into)));
+    page.set_temperatures_available(true);
+    page.set_fahrenheit(true);
+    page.set_refresh(10);
+    page.set_warn_hot(true);
+    page.set_hot(203);
+    page.set_low_disk(999);
+    page.set_warn_memory(true);
 }
 
 fn fill_wheel(settings: &Settings) {

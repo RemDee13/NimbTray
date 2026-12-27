@@ -6,7 +6,7 @@ use crate::{CpuUse, NetworkRate};
 
 /// Counters further apart than this are not compared, and the sample counts as a first one.
 /// An average over a sleep or over the time a page was hidden says nothing about now.
-pub const MAX_INTERVAL: Duration = Duration::from_secs(10);
+pub const MAX_INTERVAL: Duration = Duration::from_secs(15);
 
 /// Time one core has spent in each state since boot, in any unit.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

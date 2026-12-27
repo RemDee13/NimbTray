@@ -1,0 +1,56 @@
+// What the user can choose about the sound, the music and the readings of the computer. Only in
+// the settings window.
+
+export enum ComputerSwitch {
+    volume, microphone, brightness, outputs,
+    cover, progress,
+    processor, memory, disk, network, temperatures,
+    warn-hot, warn-disk, warn-memory
+}
+
+export global ComputerOptions {
+    callback set(ComputerSwitch, bool);
+
+    // Percent for a press of a volume key. 0 is the step of the system.
+    in property <int> step;
+    in property <bool> volume: true;
+    in property <bool> microphone: true;
+    in property <bool> microphone-available;
+    in property <bool> brightness: true;
+    in property <bool> outputs: true;
+    callback pick-step(int);
+
+    in property <bool> cover: true;
+    in property <bool> progress: true;
+    // Minutes without music until the line goes. 0 means never.
+    in property <int> hide-after: 5;
+    // Players that are never shown, and the one that can be added with one press.
+    in property <[string]> hidden;
+    in property <string> player;
+    in property <bool> chooses-apps;
+    callback pick-hide-after(int);
+    callback choose-app();
+    callback type-app(string);
+    callback hide-player();
+    callback remove-app(int);
+
+    in property <bool> processor: true;
+    in property <bool> memory: true;
+    in property <bool> disk: true;
+    in property <bool> network: true;
+    in property <bool> temperatures: true;
+    in property <bool> temperatures-available;
+    in property <bool> fahrenheit;
+    // Seconds between two readings.
+    in property <int> refresh: 2;
+    in property <bool> warn-hot;
+    // Degrees in the chosen unit, and gigabytes.
+    in property <int> hot: 95;
+    in property <bool> warn-disk: true;
+    in property <int> low-disk: 25;
+    in property <bool> warn-memory;
+    callback set-fahrenheit(bool);
+    callback pick-refresh(int);
+    callback pick-hot(int);
+    callback pick-low-disk(int);
+}

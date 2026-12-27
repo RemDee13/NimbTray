@@ -73,6 +73,9 @@
 - [x] Notes: large text, the list first, all notes in one file
 - [x] Timer: quick lengths of one's own, parts that wait, a notification that leaves
 - [x] AI limits: how often they are read, and when to warn
+- [x] Sound: step of the keys, parts of the panel, a button for the microphone
+- [x] Music: cover, progress, hide after a pause, players that are never shown
+- [x] System: chosen readings, °F, how often, warnings about disk, heat and memory
 - [ ] The windows for choosing and saving a file on Windows
 - [x] Timer, pomodoro, stopwatch: page and row, scale of minutes, typed numbers, pause, one more minute, sounds, settings
 - [ ] Timer: close the lid past the end and listen after waking up

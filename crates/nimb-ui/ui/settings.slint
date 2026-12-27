@@ -5,9 +5,10 @@ import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { CountdownOptions, CountdownSettings } from "countdown.slint";
 import { NoticeSettings } from "notice.slint";
 import { NoticeOptions } from "notice-options.slint";
+import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
 import { CapsuleEvents, IslandPreview, SlotChoices } from "capsule.slint";
 import { Heading, Icon, IconButton, Icons, Line, PressScope, Switch, TextButton, Thumb } from "controls.slint";
-import { ClipboardSettings, LimitsSettings, MusicSettings, NotesSettings, ShelfSettings, SoundSettings, SystemSettings } from "function-pages.slint";
+import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { PanelSettings } from "panel-options.slint";
 import { Choices, Group, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
@@ -503,15 +504,15 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.sound, icon: Icons.speaker, name: @tr("Sound and brightness"), off: !Options.controls,
-            words: @tr("Volume") + " " + @tr("Hide the display of the system") + " " + @tr("Show on the capsule"),
+            words: @tr("Volume") + " " + @tr("Microphone") + " " + @tr("Hide the display of the system") + " " + @tr("Step of the volume") + " " + @tr("Choice of the sound output") + " " + @tr("Show on the capsule"),
         },
         {
             page: SettingsPage.music, icon: Icons.note, name: @tr("Music"), off: !Options.music,
-            words: @tr("Show on the capsule"),
+            words: @tr("Show on the capsule") + " " + @tr("Cover") + " " + @tr("Progress of the track") + " " + @tr("Hide after a pause of") + " " + @tr("Never show music from"),
         },
         {
             page: SettingsPage.system, icon: Icons.chip, name: @tr("System"), off: !Options.system,
-            words: @tr("Processor, memory, disk, network, temperatures"),
+            words: @tr("Processor, memory, disk, network, temperatures") + " " + @tr("Degrees") + " " + @tr("Read every") + " " + @tr("Less room on the disk than") + " " + @tr("Memory is running out"),
         },
     ];
     private property <[PageLink]> work: [

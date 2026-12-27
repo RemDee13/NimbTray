@@ -8,8 +8,9 @@ use std::{
 };
 
 use nimb_ui::{
-    AwakeOptions, CountdownOptions, HomeLine, HomePart, NoticeOptions, Options, PanelOptions,
-    Settings, SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
+    AwakeOptions, ComputerOptions, ComputerSwitch, CountdownOptions, HomeLine, HomePart,
+    NoticeOptions, Options, PanelOptions, Settings, SettingsPage, ShortcutOf, Shortcuts, Theme,
+    WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, PlatformError, SharedString, VecModel,
@@ -316,6 +317,49 @@ fn a_battery_level_can_be_typed() {
     });
     nimb_ui::settle(hands.settings.window());
     check_field(&hands, &picked, 99, false);
+}
+
+#[test]
+fn the_room_on_the_disk_can_be_typed() {
+    let hands = Hands::new(SettingsPage::System);
+    let picked = Rc::new(Cell::new(25));
+    hands.settings.global::<ComputerOptions>().on_pick_low_disk({
+        let (picked, settings) = (picked.clone(), hands.settings.as_weak());
+        move |gigabytes| {
+            picked.set(gigabytes);
+            settings.unwrap().global::<ComputerOptions>().set_low_disk(gigabytes);
+        }
+    });
+    check_field(&hands, &picked, 999, true);
+}
+
+#[test]
+fn every_reading_has_its_switch() {
+    let hands = Hands::new(SettingsPage::System);
+    let page = hands.settings.global::<ComputerOptions>();
+    page.set_temperatures_available(true);
+    let pressed: Rc<RefCell<Vec<ComputerSwitch>>> = Rc::default();
+    page.on_set({
+        let pressed = pressed.clone();
+        move |switch, _| pressed.borrow_mut().push(switch)
+    });
+    nimb_ui::settle(hands.settings.window());
+    for y in (60..SIZE.1 as i32).step_by(8) {
+        hands.press((SIZE.0 as i32 - 60, y));
+    }
+    let mut pressed = pressed.take();
+    pressed.dedup();
+    let all = [
+        ComputerSwitch::Processor,
+        ComputerSwitch::Memory,
+        ComputerSwitch::Disk,
+        ComputerSwitch::Network,
+        ComputerSwitch::Temperatures,
+        ComputerSwitch::WarnDisk,
+        ComputerSwitch::WarnHot,
+        ComputerSwitch::WarnMemory,
+    ];
+    assert_eq!(pressed, all);
 }
 
 #[test]

@@ -153,7 +153,7 @@ fn exclude(controller: &Weak<Controller>, id: String) {
 
 /// In the form that the clipboard reports: a bundle identifier on macOS, the name of the
 /// executable file on Windows.
-fn app_id(path: &Path) -> Option<String> {
+pub fn app_id(path: &Path) -> Option<String> {
     if cfg!(target_os = "macos") {
         nimb_shell::bundle_id(path)
     } else {

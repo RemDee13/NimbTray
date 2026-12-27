@@ -23,7 +23,7 @@ use nimb_controls::{
 };
 use nimb_core::{
     layout::ShellStyle,
-    settings::{self, Settings},
+    settings::{self, Music, Settings},
 };
 use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
@@ -39,6 +39,7 @@ use crate::{
     awake::Awake,
     clips::Clips,
     countdown::{Countdown, Part, State},
+    guard::Guard,
     island::Island,
     limits::Limits,
     notes::Notes,
@@ -51,8 +52,6 @@ use crate::{
 /// Processor use needs two samples, so the second one comes soon after opening.
 const FIRST_LOOK: Duration = Duration::from_millis(400);
 const REFRESH: Duration = Duration::from_secs(1);
-/// Readings change slowly enough to be taken on every second refresh.
-const SAMPLE_EVERY: u32 = 2;
 /// Artwork is shown at 64 points, on displays with up to 2 pixels per point.
 const ARTWORK_SIDE: u32 = 128;
 /// The sound of a message or an alert is shorter than this and is not worth a place.
@@ -129,6 +128,12 @@ pub struct Modules {
     pub awake: Rc<Awake>,
     /// Only while the microphones are off.
     microphone: RefCell<Option<Microphone>>,
+    /// Percent for a press of a volume key, or 0 for the usual sixteenth.
+    step: Cell<u32>,
+    rules: RefCell<Music>,
+    /// Nothing has played for so long that the line is not worth its place.
+    idle: Timer,
+    pub guard: Rc<Guard>,
     pub countdown: Rc<Countdown>,
     pub island: Rc<Island>,
 }
@@ -173,6 +178,10 @@ impl Modules {
             notes: Notes::new(panel, folder.clone()),
             awake: Awake::new(panel, rest, folder, lid),
             microphone: RefCell::default(),
+            step: Cell::default(),
+            rules: RefCell::default(),
+            idle: Timer::default(),
+            guard: Rc::default(),
             countdown,
         });
         this.connect(panel);
@@ -404,12 +413,37 @@ impl Modules {
                 self.stop_controls(&panel);
             }
         }
-        self.readings.apply(enabled.system);
+        self.show_choices(&panel, settings);
+        self.readings.apply(enabled.system, settings.system);
+        self.guard.apply(enabled.system, settings.system);
         self.follow_clock();
         let island = &settings.island;
         let shown = settings.style == ShellStyle::Island && island.levels && enabled.controls;
         self.wants_keys.set(shown && island.hide_system_levels);
         self.follow_keys();
+    }
+
+    /// What the user wants to see of the sound and the music.
+    fn show_choices(self: &Rc<Self>, panel: &Panel, settings: &Settings) {
+        let (sound, controls) = (&settings.sound, panel.global::<Controls>());
+        self.step.set(sound.step);
+        controls.set_shows_volume(sound.volume);
+        controls.set_shows_brightness(sound.brightness);
+        controls.set_shows_outputs(sound.outputs);
+        controls.set_shows_microphone(
+            sound.microphone
+                && settings.modules.controls
+                && audio::microphone_support().is_available(),
+        );
+        panel.global::<Media>().set_shows_progress(settings.music.progress);
+        panel.global::<Media>().set_shows_cover(settings.music.cover);
+        if *self.rules.borrow() != settings.music {
+            self.rules.replace(settings.music.clone());
+            self.follow_sound();
+        }
+        if settings.modules.music {
+            self.show_playback();
+        }
     }
 
     /// Call it again when the permission may have been given.
@@ -470,7 +504,7 @@ impl Modules {
         let brightness = self.brightness.borrow();
         let brightness = brightness.as_ref()?;
         let level =
-            next_step(brightness.level().ok()?, press.key == LevelKey::BrightnessUp, press.fine);
+            next_step(brightness.level().ok()?, press.key == LevelKey::BrightnessUp, press.fine, 0);
         brightness.set_level(level).ok()?;
         Some((LevelKind::Brightness, level))
     }
@@ -485,7 +519,8 @@ impl Modules {
             audio.set_muted(muted).ok()?;
             return Some((LevelKind::Volume, if muted { 0.0 } else { volume }));
         }
-        let volume = next_step(volume, press.key == LevelKey::VolumeUp, press.fine);
+        let up = press.key == LevelKey::VolumeUp;
+        let volume = next_step(volume, up, press.fine, self.step.get());
         audio.set_volume(volume).ok()?;
         if level.muted == Some(true) {
             audio.set_muted(false).ok()?;
@@ -599,7 +634,21 @@ impl Modules {
     fn source(&self) -> Option<SoundSource> {
         let playback = lock(&self.playback);
         let known = playback.track.as_ref().map(|track| track.source_app.as_str());
-        lock(&self.playing).iter().rfind(|source| !belongs(&source.id, known)).cloned()
+        let is_unknown =
+            |source: &&SoundSource| !belongs(&source.id, known) && !self.is_hidden(&source.id);
+        lock(&self.playing).iter().rfind(is_unknown).cloned()
+    }
+
+    /// The user does not want to see this player.
+    fn is_hidden(&self, id: &str) -> bool {
+        self.rules.borrow().hidden_apps.iter().any(|app| hides(app, id))
+    }
+
+    /// The application that is shown as the player, by its identifier.
+    pub fn player(&self) -> Option<String> {
+        let playback = self.playback();
+        let sound = self.source().filter(|_| !playback.plays()).map(|source| source.id);
+        sound.or(playback.track.map(|track| track.source_app)).filter(|id| !id.is_empty())
     }
 
     fn plays(&self, app: &Path) -> bool {
@@ -634,22 +683,24 @@ impl Modules {
 
     /// A track that plays comes first, then an application that only plays sound, then a track
     /// that was paused. The island shows the same.
-    fn show_playback(&self) {
+    fn show_playback(self: &Rc<Self>) {
         let (Some(panel), Some(rest)) = (self.panel.upgrade(), self.rest.upgrade()) else { return };
         let media = panel.global::<Media>();
-        let playback = lock(&self.playback);
+        let playback = self.playback();
         let sound = self.sound.borrow();
         let sound = sound.as_ref().filter(|_| !playback.plays());
+        let cover = self.rules.borrow().cover;
         media.set_available(sound.is_some() || playback.track.is_some());
         media.set_controllable(sound.is_none());
         if let Some(sound) = sound {
-            media.set_artwork(sound.icon.clone());
+            media.set_artwork(if cover { sound.icon.clone() } else { Image::default() });
             media.set_title((&sound.name).into());
             media.set_artist("".into());
             media.set_playing(true);
             media.set_duration("".into());
         } else {
-            let artwork = playback.artwork.clone().map(Image::from_rgba8_premultiplied);
+            let artwork = playback.artwork.clone().filter(|_| cover);
+            let artwork = artwork.map(Image::from_rgba8_premultiplied);
             media.set_artwork(artwork.unwrap_or_default());
             media.set_playing(false);
         }
@@ -661,10 +712,36 @@ impl Modules {
             media.set_playing(track.playing);
             show_position(&panel, track);
         }
+        self.follow_silence(&media);
         let island = rest.global::<IslandPage>();
         island.set_artwork(media.get_artwork());
         island.set_playing(media.get_playing());
         island.invoke_outdated();
+        tell(&panel);
+    }
+
+    /// Without the players that the user has hidden.
+    fn playback(&self) -> Playback {
+        let playback = lock(&self.playback);
+        let track = playback.track.clone().filter(|track| !self.is_hidden(&track.source_app));
+        let artwork = playback.artwork.clone().filter(|_| track.is_some());
+        Playback { track, artwork }
+    }
+
+    /// Takes the line away when nothing has played for a while, and brings it back with the music.
+    fn follow_silence(self: &Rc<Self>, media: &Media) {
+        let after = Duration::from_secs(u64::from(self.rules.borrow().hide_after) * 60);
+        if media.get_playing() || after.is_zero() {
+            self.idle.stop();
+            media.set_hidden(false);
+        } else if !media.get_hidden() && !(self.idle.running() && self.idle.interval() == after) {
+            let panel = self.panel.clone();
+            self.idle.start(TimerMode::SingleShot, after, move || {
+                if let Some(panel) = panel.upgrade() {
+                    panel.global::<Media>().set_hidden(true);
+                }
+            });
+        }
     }
 
     fn start_controls(&self, panel: &Panel) {
@@ -745,6 +822,10 @@ impl Modules {
     fn show_microphone(&self, microphone: Microphone, now: Option<&Microphones>) {
         if let Some(rest) = self.rest.upgrade() {
             rest.set_microphone_off(now == Some(&Microphones::Off));
+        }
+        if let Some(panel) = self.panel.upgrade() {
+            let controls = panel.global::<Controls>();
+            controls.set_microphone_off(now == Some(&Microphones::Off));
         }
         // Without it nothing is watched, and a new microphone stays on. Where one has no switch, the
         // others still have to come back.
@@ -865,15 +946,14 @@ impl Modules {
 
     fn tick(&self) {
         let Some(panel) = self.panel.upgrade() else { return };
-        let playback = lock(&self.playback);
+        let playback = self.playback();
         let hidden = self.sound.borrow().is_some() && !playback.plays();
         if let Some(track) = playback.track.as_ref().filter(|_| !hidden) {
             show_position(&panel, track);
         }
-        drop(playback);
         let ticks = self.ticks.get();
         self.ticks.set(ticks.wrapping_add(1));
-        if ticks.is_multiple_of(SAMPLE_EVERY) {
+        if ticks.is_multiple_of(self.readings.every()) {
             self.readings.tick();
         }
     }
@@ -901,6 +981,13 @@ fn belongs(process: &str, player: Option<&str>) -> bool {
         let rest = process.strip_prefix(player);
         rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
     })
+}
+
+/// Whether a player is the one that the user has chosen. Windows names it in its own way, which
+/// contains the name of the file in most cases.
+fn hides(app: &str, id: &str) -> bool {
+    let (app, id) = (app.to_lowercase(), id.to_lowercase());
+    belongs(&id, Some(&app)) || app.strip_suffix(".exe").is_some_and(|name| id.contains(name))
 }
 
 fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -964,9 +1051,11 @@ fn loudness(level: Level) -> f32 {
     if level.muted == Some(true) { 0.0 } else { level.volume.unwrap_or_default() }
 }
 
-/// The next line on a scale of sixteen, or of four times as many.
-fn next_step(level: f32, up: bool, fine: bool) -> f32 {
-    let lines = if fine { 64.0 } else { 16.0 };
+/// The next line on a scale of sixteen, or of the user's own step in percent. A fine one is a
+/// quarter of it.
+fn next_step(level: f32, up: bool, fine: bool, percent: u32) -> f32 {
+    let lines = if percent == 0 { 16.0 } else { 100.0 / percent as f32 };
+    let lines = if fine { lines * 4.0 } else { lines };
     // A level that is almost on a line counts as being on it.
     let line =
         if up { (level * lines + 0.1).floor() + 1.0 } else { (level * lines - 0.1).ceil() - 1.0 };
@@ -1034,14 +1123,20 @@ mod tests {
     #[test]
     fn keys_go_from_line_to_line() {
         let near = |level: f32, wanted: f32| assert!((level - wanted).abs() < 1e-4, "{level}");
-        near(next_step(0.5, true, false), 0.5625);
-        near(next_step(0.5, false, false), 0.4375);
-        near(next_step(0.499_9, true, false), 0.5625);
-        near(next_step(0.3, true, false), 0.3125);
-        near(next_step(0.3, false, false), 0.25);
-        near(next_step(0.5, true, true), 0.515_625);
-        near(next_step(1.0, true, false), 1.0);
-        near(next_step(0.02, false, false), 0.0);
+        near(next_step(0.5, true, false, 0), 0.5625);
+        near(next_step(0.5, false, false, 0), 0.4375);
+        near(next_step(0.499_9, true, false, 0), 0.5625);
+        near(next_step(0.3, true, false, 0), 0.3125);
+        near(next_step(0.3, false, false, 0), 0.25);
+        near(next_step(0.5, true, true, 0), 0.515_625);
+        near(next_step(1.0, true, false, 0), 1.0);
+        near(next_step(0.02, false, false, 0), 0.0);
+        // A step of the user's own.
+        near(next_step(0.5, true, false, 2), 0.52);
+        near(next_step(0.52, false, false, 2), 0.5);
+        near(next_step(0.505, true, false, 10), 0.6);
+        near(next_step(0.99, true, false, 7), 1.0);
+        near(next_step(0.5, true, true, 2), 0.505);
     }
 
     #[test]

@@ -111,6 +111,9 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
             "keys",
             NoticeContent { buttons: ModelRc::from([more(0)]), ..content(NoticeSource::Keys) },
         ),
+        ("hot", NoticeContent { text: "203 °F".into(), ..content(NoticeSource::ProcessorHot) }),
+        ("disk", NoticeContent { minutes: 999, ..content(NoticeSource::DiskLow) }),
+        ("memory", NoticeContent { share: 1.0, ..content(NoticeSource::MemoryLow) }),
         ("preview", content(NoticeSource::App)),
     ]
 }

@@ -118,6 +118,19 @@ impl Sampler {
         Self { backend: Backend::new(), rates: Rates::new(Backend::TICK_BITS) }
     }
 
+    /// One reading by itself. The rates of the samples do not notice it.
+    pub fn memory(&self) -> Option<MemoryUse> {
+        self.backend.memory()
+    }
+
+    pub fn disk(&self) -> Option<DiskUse> {
+        self.backend.disk()
+    }
+
+    pub fn temperatures(&self) -> Temperatures {
+        self.backend.temperatures()
+    }
+
     /// Only the processor and the memory. The next [`Sampler::sample`] has no network rate,
     /// because nobody counted in between.
     pub fn sample_load(&mut self) -> Snapshot {

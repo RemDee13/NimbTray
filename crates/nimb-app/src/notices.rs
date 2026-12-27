@@ -145,7 +145,14 @@ impl Rules for Source {
     }
 
     fn needs_attention(self) -> bool {
-        matches!(self, Self::LimitAlmostUsed | Self::BatteryLow)
+        matches!(
+            self,
+            Self::LimitAlmostUsed
+                | Self::BatteryLow
+                | Self::ProcessorHot
+                | Self::DiskLow
+                | Self::MemoryLow
+        )
     }
 
     fn wanted_by(self, choices: &Choices) -> bool {
@@ -160,6 +167,10 @@ impl Rules for Source {
                 Self::BatteryFull => choices.battery_full,
                 Self::Keys
                 | Self::App
+                // These have their switches beside the readings.
+                | Self::ProcessorHot
+                | Self::DiskLow
+                | Self::MemoryLow
                 | Self::AwakeSwitched
                 | Self::TimerSwitched
                 | Self::Microphone => true,

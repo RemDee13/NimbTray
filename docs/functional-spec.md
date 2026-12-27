@@ -88,13 +88,14 @@ They have a page of their own. The row at the top of the panel shows battery, pr
 | Battery | Level, charging, time left. Later: health, cycles, temperature, power draw | Level works on macOS |
 | Computer | Time since start | Planned |
 
-- Sampling runs only while the numbers are visible, every 2 s. Disk, network, cores and temperatures are read only while the page is in front.
+- Sampling runs only while the numbers are visible, every 2 s or as often as the user wants. Disk, network, cores and temperatures are read only while the page is in front.
 - The graphs cover up to four minutes. They are kept in memory and start empty each time the panel opens.
 - The network graph shows what is sent above the middle and what is received below it, on one scale. It fills up from 20 KB/s, so silence looks like silence.
 - A reading the computer cannot give is hidden, not shown as zero.
 - Free disk space is what programs can use right now, the same number as in `df`. Finder shows more, because it counts files that macOS may delete. Sizes of disks use the units of the system's own file manager.
-- Orange means that something runs out: the highest memory pressure, a disk with less than 10% and less than 25 GB free, a temperature from 95 °C. The reasons are in the [decision log](decision-log.md).
-- Later: apps using the most processor time or memory, and alerts for load, heat, disk space and battery. Alerts need background work, so each is off by default and needs a line in [performance.md](performance.md).
+- Orange means that something runs out: the highest memory pressure, a disk with less than 10% and less than 25 GB free, a temperature from 95 °C. Who chooses other numbers for the warnings moves the colour too. The reasons are in the [decision log](decision-log.md).
+- **Warnings:** a notification when the disk has less room than the chosen number, when the processor is hotter than the chosen one, and when the memory runs out. A press on it opens the page. Only the one for the disk is on at first, because a look every 10 minutes is enough for it. What is true already at the start is not told: it is no news.
+- Later: apps using the most processor time or memory.
 
 ## Internet speed test (0.2)
 
@@ -110,7 +111,8 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 ## Sound (0.1 and 0.2)
 
 - Now: master volume, mute and the output device. Beside the volume on Home a button with headphones opens the list of devices, with the volume above it. The button is there only when the computer has more than one output. Works on macOS. The Windows code is type-checked only.
-- 0.2: volume per app, mute the microphone everywhere.
+- Next to it a button turns all microphones off and on again, like its [shortcut](#shortcuts-01).
+- 0.2: volume per app.
 - Later: output per app, preferred devices, volume above 100%.
 
 ## Displays
@@ -193,6 +195,23 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Page:** the last one or always Home.
 - **Close when the pointer leaves.** On with hover and off with click until the user decides. Where it is off, a press outside, Escape or the island closes the panel.
 - **Home page, in this order:** readings, music, volume and brightness, keep awake, timer and AI limits. They are dragged or moved with the arrow keys, and each has a switch. Switching on a line whose function is off turns the function on too.
+
+### Sound and brightness
+
+- **Keys:** the levels on the capsule and the display of the system. **Step of the volume:** the sixteenth of the system, 2% or a typed one up to 25%. It is there only while NimbTray takes the keys.
+- **In the panel:** volume, microphone, brightness and the choice of the output, each with a switch. A part that this computer does not have is not drawn, whatever the switch says.
+
+### Music
+
+- **Cover** and **progress of the track** in the panel, the music on the capsule.
+- **Hide after a pause of** 1, 5 or a typed number of minutes, or never. 5 at first. The line on the home page goes and comes back with the next track.
+- **Never show music from:** a list of applications like the one of the clipboard. The one that plays right now stands above it with a button, so nobody has to look for it.
+
+### System
+
+- What the page shows: processor, memory, disk, network, temperatures. What is off is not read either.
+- **Degrees** in °C or °F. A limit that was set moves along. **Read every** 1, 2, 5 or a typed number of seconds up to 10. It is also how often the capsule looks at the load and the network.
+- **Warn:** see [readings](#readings-02-first-part-works-now).
 
 ### AI limits
 
