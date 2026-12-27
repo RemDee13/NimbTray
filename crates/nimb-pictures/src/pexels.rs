@@ -15,6 +15,8 @@ struct Photo {
     height: u32,
     #[serde(default)]
     alt: Option<String>,
+    #[serde(default)]
+    photographer: String,
     src: Sizes,
 }
 
@@ -40,6 +42,7 @@ pub(crate) fn read(body: &[u8]) -> serde_json::Result<Vec<Found>> {
     let answer: Answer = serde_json::from_slice(body)?;
     let found = |photo: Photo| Found {
         title: photo.alt.unwrap_or_default(),
+        author: photo.photographer,
         size: (photo.width, photo.height),
         still: photo.src.medium,
         moving: None,

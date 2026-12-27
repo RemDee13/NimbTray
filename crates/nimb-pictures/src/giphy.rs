@@ -14,7 +14,20 @@ struct Gif {
     #[serde(default)]
     title: String,
     #[serde(default)]
+    username: String,
+    #[serde(default)]
+    user: Option<User>,
+    /// The site that it comes from.
+    #[serde(default)]
+    source_tld: String,
+    #[serde(default)]
     images: Images,
+}
+
+#[derive(Deserialize)]
+struct User {
+    #[serde(default)]
+    display_name: String,
 }
 
 #[derive(Default, Deserialize)]
@@ -57,6 +70,8 @@ pub(crate) fn read(body: &[u8]) -> serde_json::Result<Vec<Found>> {
 }
 
 fn found(gif: Gif) -> Option<Found> {
+    let names = [gif.user.map(|user| user.display_name).unwrap_or_default(), gif.username];
+    let author = names.into_iter().find(|name| !name.is_empty()).unwrap_or(gif.source_tld);
     let Images { fixed_width: small, fixed_width_still: still, downsized_medium, original } =
         gif.images;
     let full = [downsized_medium, original].into_iter().find(|one| !one.url.is_empty())?;
@@ -64,6 +79,7 @@ fn found(gif: Gif) -> Option<Found> {
     let moving = Some(small.url).filter(|url| !url.is_empty());
     Some(Found {
         title: gif.title,
+        author,
         size,
         still: still.url,
         moving,

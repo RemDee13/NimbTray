@@ -300,6 +300,7 @@ impl Tab for Web {
         window.set_set(self.stickers.into());
         self.turn += 1;
         self.found.clear();
+        window.set_author("".into());
         (self.skip, self.more, self.asking) = (0, false, false);
         window.set_getting(false);
         if !self.is_on() {
@@ -371,8 +372,10 @@ impl Tab for Web {
         None
     }
 
-    /// Only the picture under the pointer moves.
-    fn point(&mut self, _: &Window, index: Option<usize>) {
+    /// Only the picture under the pointer moves. Below the list there is who made it.
+    fn point(&mut self, window: &Window, index: Option<usize>) {
+        let author = index.and_then(|index| self.found.get(index)).map(|one| one.author.as_str());
+        window.set_author(author.unwrap_or_default().into());
         if self.moving.as_ref().map(|moving| moving.index) == index {
             return;
         }

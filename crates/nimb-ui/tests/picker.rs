@@ -500,6 +500,10 @@ fn every_state_has_a_picture() {
                     hands.go_to(tab, state);
                     save(&format!("{name}-{state_name}"));
                 }
+                picker
+                    .set_author("Somebody with a really long name who takes many pictures".into());
+                save(&format!("{name}-author"));
+                picker.set_author("".into());
                 picker.set_getting_picture(face(120, 160, 90));
                 picker.set_getting_share(0.4);
                 picker.set_getting(true);

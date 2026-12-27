@@ -75,6 +75,8 @@ pub struct Query {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
     pub title: String,
+    /// Who made it. Both services ask for the name to be shown.
+    pub author: String,
     /// Pixels of the pictures for the list.
     pub size: (u32, u32),
     /// A small picture that does not move.
@@ -266,7 +268,8 @@ mod tests {
     fn giphy_answer(_path: &str, base: &str) -> (u16, Vec<u8>) {
         let one = |name: &str, base: &str| {
             format!(
-                r#"{{"id":"{name}","title":"{name} GIF","images":{{
+                r#"{{"id":"{name}","title":"{name} GIF","username":"ann",
+                "source_tld":"cats.example","user":{{"display_name":"Ann B."}},"images":{{
                 "fixed_width":{{"url":"{base}/{name}/200w.gif","width":"200","height":"150"}},
                 "fixed_width_still":{{"url":"{base}/{name}/200w_s.gif","width":"200","height":"150"}},
                 "downsized_medium":{{"url":"{base}/{name}/medium.gif","width":"480","height":"360","size":"1200"}},
@@ -294,6 +297,7 @@ mod tests {
         let found = network.search(Service::Giphy, " abc123\n", &query).unwrap();
         assert_eq!(found.len(), 1, "only addresses of the service: {found:?}");
         assert_eq!((found[0].title.as_str(), found[0].size), ("cat GIF", (200, 150)));
+        assert_eq!(found[0].author, "Ann B.");
         assert!(found[0].still.ends_with("/cat/200w_s.gif"));
         assert!(found[0].moving.as_ref().unwrap().ends_with("/cat/200w.gif"));
         assert!(found[0].full.ends_with("/cat/medium.gif"));
@@ -329,6 +333,7 @@ mod tests {
             Query { text: "озеро".into(), skip: 24, russian: true, ..Query::default() };
         let found = network.search(Service::Pexels, "key7", &query).unwrap();
         assert_eq!((found[0].title.as_str(), found[0].size), ("A lake", (6000, 4000)));
+        assert_eq!(found[0].author, "Ann");
         assert!(found[0].still.ends_with("/m.jpeg") && found[0].full.ends_with("/l2.jpeg"));
         assert_eq!(found[0].moving, None);
         network.search(Service::Pexels, "key7", &Query::default()).unwrap();

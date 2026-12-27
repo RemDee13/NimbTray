@@ -50,6 +50,8 @@ export component Picker inherits Window {
     in property <int> set;
     // Whom the search asks.
     in property <string> service;
+    // Who made the picture under the pointer.
+    in property <string> author;
     // The chosen picture is on its way, and how much of it is there, or -1.
     in property <bool> getting;
     in property <image> getting-picture;
@@ -405,11 +407,21 @@ export component Picker inherits Window {
             }
         }
         if root.web && root.searches: HorizontalLayout {
+            padding-left: 12px;
             padding-right: 12px;
             padding-top: 3px;
             padding-bottom: 5px;
-            alignment: end;
+            spacing: 12px;
+            Text {
+                text: root.author;
+                color: Theme.muted;
+                font-size: 10px;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
             Rectangle {
+                horizontal-stretch: 0;
                 accessible-role: button;
                 accessible-label: home.text;
                 accessible-action-default => { root.open-home(); }

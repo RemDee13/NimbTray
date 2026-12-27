@@ -103,7 +103,8 @@
 - [x] Radial menu: dragging, folders, music, own names, icons and colours
 - [x] Window for emoji with GIFs, pictures and own stickers
 - [ ] Emoji, GIFs, pictures and stickers: insert them in Telegram, Messages, a browser and an editor
-- [ ] GIFs and pictures: search with real keys of Giphy and Pexels, and read their terms once more before the release
+- [ ] GIFs and pictures: search with real keys of Giphy and Pexels
+- [ ] GIFs: the terms of Giphy also ask for its logo beside the words
 - [ ] Stickers: drag them out of the applications of Apple into a set
 - [ ] Emoji, GIFs, pictures and stickers on Windows
 - [ ] README: folders, GIFs and stickers in the row and the picture of the radial menu, with the release that has them
