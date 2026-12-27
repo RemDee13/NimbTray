@@ -158,6 +158,11 @@ impl Backend {
         self.sensors().map(Sensors::read).unwrap_or_default()
     }
 
+    /// Half the work of both.
+    pub fn cpu_temperature(&self) -> Option<f32> {
+        self.sensors()?.cpu()
+    }
+
     pub fn support(&self, group: Group) -> Support {
         let found = match group {
             Group::Cpu | Group::Memory | Group::Disk | Group::Network => return Support::Full,

@@ -1,6 +1,6 @@
-// The icon in the menu bar of macOS or in the notification area of Windows, for a hidden panel and
-// for people who look for an application there. Windows draws the menu, and on macOS it is
-// menu.slint.
+// The icon in the notification area of Windows, for a hidden panel and for people who look for an
+// application there. The system draws the menu. The menu bar of macOS has readings beside the icon,
+// so the shell draws all of that, and the menu is menu.slint.
 
 import { Palette } from "std-widgets.slint";
 
@@ -10,7 +10,6 @@ export component Tray inherits SystemTrayIcon {
     in property <image> for-light-bar;
     in property <bool> awake-available;
     in-out property <bool> awake;
-    callback pressed();
     callback open-panel();
     callback toggle-awake();
     callback open-settings();
@@ -21,16 +20,9 @@ export component Tray inherits SystemTrayIcon {
 
     icon: Palette.color-scheme == ColorScheme.light ? root.for-light-bar : root.for-dark-bar;
     tooltip: "NimbTray";
-    // With a menu of the system, macOS would never report this.
-    clicked => {
-        if (Platform.os == OperatingSystemType.macos) {
-            root.pressed();
-        } else {
-            root.open-panel();
-        }
-    }
+    clicked => { root.open-panel(); }
 
-    if Platform.os != OperatingSystemType.macos: Menu {
+    Menu {
         MenuItem {
             title: @tr("Open NimbTray");
             activated => { root.open-panel(); }

@@ -206,10 +206,15 @@ impl Sensors {
     }
 
     pub fn read(&self) -> Temperatures {
-        let highest = |keys: &[Key]| {
-            keys.iter().filter_map(|&key| self.controller.temperature(key)).reduce(f32::max)
-        };
-        Temperatures { cpu: highest(&self.cpu), gpu: highest(&self.gpu) }
+        Temperatures { cpu: self.cpu(), gpu: self.highest(&self.gpu) }
+    }
+
+    pub fn cpu(&self) -> Option<f32> {
+        self.highest(&self.cpu)
+    }
+
+    fn highest(&self, keys: &[Key]) -> Option<f32> {
+        keys.iter().filter_map(|&key| self.controller.temperature(key)).reduce(f32::max)
     }
 }
 

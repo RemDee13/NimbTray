@@ -3,6 +3,7 @@ mod apps;
 mod ax;
 mod backdrop;
 mod banner;
+mod bar;
 mod bubbles;
 mod chooser;
 mod drag;
@@ -47,9 +48,11 @@ use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
 pub use administrator::run_as_administrator;
 pub use apps::{AppWatch, FOLLOWS_APPS, FrontWatch, bundle_id, front_app, open_among};
 pub use banner::{
-    FADES_WINDOWS, QuietWatch, SEES_FULL_SCREEN, is_covered, is_quiet, play_sound, prepare_banner,
-    set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen, watch_quiet,
+    FADES_WINDOWS, QuietWatch, SEES_FULL_SCREEN, is_covered, is_quiet, is_unseen, play_sound,
+    prepare_banner, set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen,
+    watch_quiet,
 };
+pub use bar::{BarItem, HOLDS_READINGS};
 pub use chooser::{CHOOSES_FILES, choose_file, choose_pictures, choose_program, save_file};
 pub use eject::{EJECTS, eject};
 pub use emoji::{DRAWS_EMOJI, EmojiFont};
@@ -60,7 +63,7 @@ pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use messages::{CATCHES_MESSAGES, MessageWatch, mend_messages};
 pub use picture::{READS_PICTURES, animate, cover, file_icon, thumbnail};
 pub use reading::{READS_TEXT, read_text};
-pub use screen::{place_on, pointer, pressed_icon};
+pub use screen::{place_on, pointer};
 pub use system_keys::{LOCKS, lock_screen, open_system_keys, press_system_keys, system_keys};
 pub use touch::{FEELS_FINGERS, FingerWatch};
 pub use tune::{play_tune, tunes};

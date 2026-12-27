@@ -8,7 +8,7 @@ use nimb_ui::{Options, Settings};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
 use crate::{
-    calculator_options, calendar_options,
+    bar_options, calculator_options, calendar_options,
     choices::{self, edit},
     computer_options,
     controller::Controller,
@@ -26,6 +26,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     window.set_title_bar(nimb_shell::TITLE_BAR as f32);
     choices::connect(controller, &window);
     choices::connect_panel(controller, &window);
+    bar_options::connect(controller, &window);
     picker_options::connect(controller, &window);
     sign_options::connect(controller, &window);
     controller.signs().tidy(&controller.settings().wheel);
@@ -133,6 +134,7 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     choices::show(controller, window, settings);
     choices::show_panel(window, settings);
     choices::show_displays(window, settings, &controller.monitors());
+    bar_options::show(window, settings);
     picker_options::show(window, settings);
     work_options::show(window, settings);
     world_options::show(controller, window, settings);

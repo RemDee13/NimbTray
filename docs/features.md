@@ -19,6 +19,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Stickers of the user in sets | ✅ | ❌ not done yet | ❌ not done yet | the same |
 | Stickers that macOS keeps | ❌ no public API | ❌ | ❌ | |
 | Icon with a menu in the bar | ✅ | ✅ | ⚠️ needs one more library | none |
+| Readings beside that icon | ✅ status item of AppKit, time left from IOKit | ❌ not done yet, the notification area has only small icons | ❌ not done yet | none |
 | Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire | none |
 | Only the island shows the volume and the brightness | ✅ event tap | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
 | Built-in display brightness | ⚠️ private DisplayServices | ⚠️ WMI, laptops only | ✅ logind | none |

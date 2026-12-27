@@ -40,6 +40,7 @@ use crate::{
     alerts::Alerts,
     ask_keys::AskKeys,
     awake::Awake,
+    bar::Bar,
     calculator::Sums,
     calendar::Calendar,
     clips::Clips,
@@ -158,6 +159,8 @@ pub struct Modules {
     focus: Rc<Focus>,
     pub countdown: Rc<Countdown>,
     pub island: Rc<Island>,
+    /// The readings beside the icon in the menu bar.
+    pub bar: Rc<Bar>,
     /// The notifications of other applications.
     pub messages: Rc<Messages>,
 }
@@ -179,9 +182,11 @@ impl Modules {
         let messages = Messages::new(panel, rest, folder.as_deref(), catches);
         // Copies for tests have folders of their own, but there is only one lid.
         let lid = settings::default_content_folder();
+        let awake = Awake::new(panel, rest, folder.clone(), lid);
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
+            bar: Bar::new(panel, limits.clone(), countdown.clone(), awake.clone()),
             island: Island::new(panel, rest, limits.clone(), countdown.clone()),
             music: Cell::default(),
             controls: Cell::default(),
@@ -216,7 +221,7 @@ impl Modules {
             notes: Notes::new(panel, folder.clone()),
             calendar: Calendar::new(panel, folder.clone(), calendars),
             calculator: Sums::new(panel, folder.clone(), board),
-            awake: Awake::new(panel, rest, folder, lid),
+            awake,
             microphone: RefCell::default(),
             step: Cell::default(),
             rules: RefCell::default(),
@@ -235,6 +240,12 @@ impl Modules {
         self.island.on_finished(move |answers| {
             if let Some(alerts) = alerts.upgrade() {
                 alerts.finished(answers);
+            }
+        });
+        let bar = Rc::downgrade(&self.bar);
+        self.island.on_answers(move |services| {
+            if let Some(bar) = bar.upgrade() {
+                bar.answered(services);
             }
         });
         let awake = Rc::downgrade(&self.awake);
@@ -261,6 +272,7 @@ impl Modules {
                 this.island.limits_changed();
                 this.messages.limits_changed();
                 this.alerts.limits_changed();
+                this.bar.look();
             }
         });
         let island = Rc::downgrade(&self.island);
@@ -496,6 +508,7 @@ impl Modules {
         self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);
+        self.bar.apply(settings);
         let gone = match panel.get_page() {
             PageKind::Home => false,
             PageKind::Limits => !enabled.limits,

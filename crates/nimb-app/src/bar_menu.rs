@@ -30,8 +30,8 @@ const WIDTH: f64 = 340.0;
 const GAP: f64 = 6.0;
 /// Slightly longer than the closing animation in menu.slint.
 const HIDE_DELAY: Duration = Duration::from_millis(140);
-/// A press on the icon closes the menu, and is reported as a press when the button comes up.
-const SAME_PRESS: Duration = Duration::from_millis(500);
+/// A press on the icon closes what is open, and is reported as a press when the button comes up.
+pub const SAME_PRESS: Duration = Duration::from_millis(500);
 
 #[derive(Default)]
 pub struct Menu {

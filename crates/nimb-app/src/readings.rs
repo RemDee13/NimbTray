@@ -286,7 +286,7 @@ pub fn room(disk: DiskUse) -> f32 {
 }
 
 /// Zero would hide it.
-fn degrees(heat: f32, fahrenheit: bool) -> i32 {
+pub fn degrees(heat: f32, fahrenheit: bool) -> i32 {
     let heat = if fahrenheit { heat.mul_add(1.8, 32.0) } else { heat };
     (heat.round() as i32).max(1)
 }

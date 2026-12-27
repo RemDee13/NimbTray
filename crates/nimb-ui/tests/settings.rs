@@ -8,10 +8,10 @@ use std::{
 };
 
 use nimb_ui::{
-    AwakeOptions, ComputerOptions, ComputerSwitch, CountdownOptions, DiskChoice, DisplayLine,
-    Happening, HappeningLine, HomeLine, HomePart, NoticeOptions, NoticeSource, Options, OrderLine,
-    PanelOptions, ProgramOptions, QuickOptions, Settings, SettingsPage, ShortcutOf, Shortcuts,
-    Theme, WheelOptions, WorkOptions,
+    AwakeOptions, BarOptions, BarReading, ComputerOptions, ComputerSwitch, CountdownOptions,
+    DiskChoice, DisplayLine, Happening, HappeningLine, HomeLine, HomePart, NoticeOptions,
+    NoticeSource, Options, OrderLine, PanelOptions, ProgramOptions, QuickOptions, Settings,
+    SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, SharedString,
@@ -675,6 +675,80 @@ fn the_tabs_have_an_order_and_home_always_stays() {
     let places = hands.press_down(SIZE.0 as i32 - 50, || told.take());
     let switched: Vec<_> = places.iter().map(|(answer, _)| *answer).collect();
     assert_eq!(switched, [(1, false), (2, false)]);
+}
+
+#[test]
+fn the_readings_of_the_menu_bar_are_moved_switched_and_chosen() {
+    let hands = Hands::new(SettingsPage::Bar);
+    let settings = &hands.settings;
+    let page = settings.global::<BarOptions>();
+    let readings = [BarReading::Processor, BarReading::Battery, BarReading::Limits];
+    let faces: Vec<_> =
+        readings.iter().map(|reading| page.invoke_face(*reading, true, 0)).collect();
+    let options: Vec<_> = faces.iter().map(|face| face.options.row_count()).collect();
+    assert_eq!(options, [0, 2, 3]);
+    page.set_readings(ModelRc::from(readings));
+    page.set_faces(ModelRc::from(&*faces));
+    let done = Rc::new(RefCell::new(Vec::new()));
+    let note = |what: &'static str| {
+        let done = done.clone();
+        move |reading, number: i32| done.borrow_mut().push((what, reading, number))
+    };
+    let (switched, picked) = (note("switch"), note("pick"));
+    page.on_show_line(move |reading, on| switched(reading, on.into()));
+    page.on_pick_option(picked);
+    let moved = Rc::new(Cell::new(None));
+    page.on_move_line({
+        let moved = moved.clone();
+        move |from, to| moved.set(Some((from, to)))
+    });
+    nimb_ui::settle(settings.window());
+
+    // Every line has a switch at its right end, also behind a choice.
+    let places = hands.press_down(SIZE.0 as i32 - 50, || {
+        let (what, reading, on) = done.borrow_mut().pop()?;
+        assert_eq!((what, on), ("switch", 0));
+        Some(reading)
+    });
+    assert_eq!(places.iter().map(|(reading, _)| *reading).collect::<Vec<_>>(), readings);
+    // The choices are to the left of it, each with all of its options.
+    let choices = |line: usize| {
+        let mut picked = Vec::new();
+        for x in (SIDE + 120..SIZE.0 as i32 - 80).step_by(6) {
+            hands.press((x, places[line].1));
+            let mut done = done.borrow_mut();
+            let options = done.drain(..).filter(|(what, ..)| *what == "pick");
+            picked.extend(options.map(|(_, reading, option)| (reading, option)));
+        }
+        picked.dedup();
+        picked
+    };
+    assert_eq!(choices(0), []);
+    assert_eq!(choices(1), [(BarReading::Battery, 0), (BarReading::Battery, 1)]);
+    assert_eq!(choices(2), [0, 1, 2].map(|option| (BarReading::Limits, option)));
+
+    let name = |line: usize| (SIDE + 90, places[line].1);
+    hands.drag(name(2), (SIDE + 90, places[0].1 - 30));
+    assert_eq!(moved.take(), Some((2, 0)));
+}
+
+#[test]
+fn only_readings_that_are_shown_have_a_limit() {
+    let hands = Hands::new(SettingsPage::Bar);
+    let page = hands.settings.global::<BarOptions>();
+    let picked = Rc::new(Cell::new(0));
+    page.on_pick_battery_low({
+        let (picked, settings) = (picked.clone(), hands.settings.as_weak());
+        move |minutes| {
+            picked.set(minutes);
+            settings.unwrap().global::<BarOptions>().set_battery_low(minutes);
+        }
+    });
+    let without = hands.settings.get_page_min_height();
+    page.set_battery(true);
+    nimb_ui::settle(hands.settings.window());
+    assert!(hands.settings.get_page_min_height() > without + 60.0);
+    check_field(&hands, &picked, 600, true);
 }
 
 #[test]

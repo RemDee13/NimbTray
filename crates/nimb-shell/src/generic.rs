@@ -8,6 +8,7 @@ use std::{
 };
 
 use nimb_core::{
+    bar::Part,
     layout::{Display, Rect},
     panel::Monitor,
     screen_text::Line,
@@ -28,8 +29,8 @@ use slint::{
 };
 
 use crate::{
-    Backdrop, BackdropKind, Caught, DragItem, Drops, Event, KeyPress, Message, Permission,
-    Recorded, Screen, SystemAction,
+    Backdrop, BackdropKind, BarPress, Caught, DragItem, Drops, Event, KeyPress, Message,
+    Permission, Recorded, Screen, SystemAction,
 };
 
 #[cfg(windows)]
@@ -361,9 +362,20 @@ pub fn pointer(window: &slint::Window) -> Option<(Screen, f64, f64)> {
     })?
 }
 
-/// The menu of the icon belongs to the system here.
-pub fn pressed_icon() -> Option<(Screen, Rect)> {
-    None
+/// The icon and its menu belong to the interface here, and there is no room beside it.
+pub const HOLDS_READINGS: bool = false;
+
+pub struct BarItem;
+
+impl BarItem {
+    pub fn new(
+        _icons: [SharedPixelBuffer<Rgba8Pixel>; 2],
+        _on_press: impl Fn(BarPress) + 'static,
+    ) -> Option<Self> {
+        None
+    }
+
+    pub fn show(&self, _parts: Vec<Part>) {}
 }
 
 /// The window has a size of its own here.
@@ -783,6 +795,11 @@ pub fn is_quiet(full_screen: bool) -> bool {
         let _ = full_screen;
         false
     }
+}
+
+/// Only the readings in a menu bar ask for this, see [`HOLDS_READINGS`].
+pub fn is_unseen() -> bool {
+    false
 }
 
 /// Watches while it lives.

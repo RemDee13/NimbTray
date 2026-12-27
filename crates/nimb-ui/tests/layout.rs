@@ -17,16 +17,16 @@ use nimb_core::{
     world::map::Map,
 };
 use nimb_ui::{
-    AppMessages, Awake, AwakeOptions, Calculator, CalculatorOptions, Calendar, CalendarAccess,
-    CalendarDay, CalendarLine, CalendarOptions, CalendarSource, Clip, Clips, CodeKind,
-    ComputerOptions, Controls, Countdown, CountdownMode, CountdownOptions, CountdownPart,
-    CountdownPhase, CountryLine, CurrencyLine, DiskChoice, DiskKind, DiskLine, DiskState,
-    DisplayLine, Exchange, FileNote, GaugeKind, Happening, HappeningLine, HomeLine, HomePart,
-    ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart, NewsBlock,
-    NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind, Pages,
-    Panel, PanelOptions, PastSum, Pressure, ProgramOptions, ProgramState, QuickOptions, Readouts,
-    SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf,
-    ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
+    AppMessages, Awake, AwakeOptions, BarOptions, BarReading, Calculator, CalculatorOptions,
+    Calendar, CalendarAccess, CalendarDay, CalendarLine, CalendarOptions, CalendarSource, Clip,
+    Clips, CodeKind, ComputerOptions, Controls, Countdown, CountdownMode, CountdownOptions,
+    CountdownPart, CountdownPhase, CountryLine, CurrencyLine, DiskChoice, DiskKind, DiskLine,
+    DiskState, DisplayLine, Exchange, FileNote, GaugeKind, Happening, HappeningLine, HomeLine,
+    HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart,
+    NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind,
+    Pages, Panel, PanelOptions, PastSum, Pressure, ProgramOptions, ProgramState, QuickOptions,
+    Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage,
+    Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
     UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
     WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit, WorldOptions,
     WorldSide,
@@ -1177,6 +1177,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     let others = others.filter(|language| !LANGUAGES.contains(language));
     for language in LANGUAGES.into_iter().chain(others) {
         slint::select_bundled_translation(language).unwrap();
+        fill_bar(&settings);
         let parts = [("notices-own", MessagesPart::Own), ("notices-app", MessagesPart::App)];
         let parts = parts.map(|(name, part)| (name, SettingsPage::Notices, part));
         let pages = SETTINGS_PAGES.map(|(name, page)| (name, page, MessagesPart::All));
@@ -1210,6 +1211,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Capsule => 1.8,
                 // With three displays, and with three disks.
                 SettingsPage::Panel | SettingsPage::System | SettingsPage::Clipboard => 1.45,
+                // Every reading, and every limit of them.
+                SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.
                 SettingsPage::About => 1.6,
                 _ if language == "xx" => 1.35,
@@ -1314,6 +1317,39 @@ fn fill_calendar_options(settings: &Settings) {
         year: 2026,
         yearly: false,
     }]));
+}
+
+/// Everything is on. The names are texts of the language that was chosen before.
+fn fill_bar(settings: &Settings) {
+    let page = settings.global::<BarOptions>();
+    page.set_available(true);
+    page.set_on(true);
+    let readings = [
+        BarReading::Processor,
+        BarReading::Memory,
+        BarReading::Temperature,
+        BarReading::Battery,
+        BarReading::Network,
+        BarReading::Disk,
+        BarReading::Limits,
+        BarReading::Timer,
+        BarReading::Awake,
+    ];
+    page.set_readings(ModelRc::from(readings));
+    page.set_faces(ModelRc::from(
+        readings.map(|reading| page.invoke_face(reading, reading != BarReading::Disk, 0)),
+    ));
+    page.set_look(1);
+    page.set_refresh(60);
+    page.set_busy_for(600);
+    page.set_battery_low(600);
+    page.set_processor(true);
+    page.set_temperature(true);
+    page.set_battery(true);
+    page.set_disk(true);
+    page.set_limits(true);
+    page.set_disks(ModelRc::from(["Macintosh HD", "A backup with a long name"].map(Into::into)));
+    page.set_disk_index(1);
 }
 
 fn fill_computer(settings: &Settings) {

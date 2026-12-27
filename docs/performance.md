@@ -178,6 +178,9 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Text of a picture, while it is being read | one single-shot timer of 1.5 s | if it takes longer, the user is told |
 | Page of the readings, after a disk could not be taken out | one single-shot timer of 4 s | the same |
 | Calendar, the reminder | one single-shot timer on the wall clock for the next event, none while there is none | it has to come in time, also after the computer slept |
+| Island on the display with the pointer | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
+| Readings in the menu bar, macOS only | one single-shot timer, every 2 s or 1 to 60 s, only while a measured reading is on. For a running clock beside the icon, its next change | the numbers have to be current. Off after the installation, and it stops while the display sleeps or is locked |
+| Readings in the menu bar, after their width, their place or the application in front has changed | one single-shot timer of 300 ms | macOS hides an item without room and sends nothing about it |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
 | Window for emoji, after a picture was inserted | one single-shot timer of 1.5 s | the clipboard gets back what it held |

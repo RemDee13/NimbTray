@@ -28,6 +28,8 @@ pub use imp::{
     take_keyboard, target_display, thumbnail, watch_presses,
 };
 
+pub use imp::{BarItem, HOLDS_READINGS, is_unseen};
+
 pub use imp::{
     AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, FrontWatch, PointerWatch, aim, bundle_id, front_app,
     monitors, open_among, pin, pointer_monitor,
@@ -36,7 +38,7 @@ pub use imp::{
 pub use imp::{
     CATCHES_MESSAGES, CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS,
     KeyRecorder, TYPES, choose_file, choose_pictures, choose_program, move_bubble, place_on,
-    play_tune, pointer, press_keys, pressed_icon, save_file, set_bubbles, tunes, type_text,
+    play_tune, pointer, press_keys, save_file, set_bubbles, tunes, type_text,
 };
 
 pub use imp::{
@@ -214,6 +216,18 @@ pub struct Screen {
     /// The upper left corner, in the units of the system.
     origin: (f64, f64),
     scale: f64,
+}
+
+/// Our place in the menu bar was pressed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BarPress {
+    /// `None` for the icon.
+    pub reading: Option<nimb_core::bar::Reading>,
+    /// With the button that opens a menu everywhere.
+    pub menu: bool,
+    pub screen: Screen,
+    /// What was pressed, on that display.
+    pub place: nimb_core::layout::Rect,
 }
 
 /// Does something whenever the user presses these keys, in every application, while it lives.

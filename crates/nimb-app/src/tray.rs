@@ -1,6 +1,6 @@
 //! The icon in the menu bar of macOS or in the notification area of Windows: a halo.
 
-use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
+use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 /// Linux has one as well, but it needs a library of its own.
 pub const AVAILABLE: bool = cfg!(any(target_os = "macos", windows));
@@ -34,20 +34,21 @@ fn ellipse(x: f32, y: f32, (width, height): (f32, f32)) -> f32 {
     share * (share - 1.0) / (x / width).hypot(y / height).max(f32::EPSILON)
 }
 
-/// White for a dark bar, black for a light one.
-pub fn icon(white: bool) -> Image {
+/// White for a dark bar, black for a light one. The colours are multiplied by their strength.
+pub fn icon(white: bool) -> SharedPixelBuffer<Rgba8Pixel> {
     let side = (SIZE * SCALE) as u32;
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
-    let tone = if white { 255 } else { 0 };
     for (index, pixel) in buffer.make_mut_slice().iter_mut().enumerate() {
         let index = index as u32;
         let (x, y) = (index % side, index / side);
         let (x, y) = ((x as f32 + 0.5) / SCALE, (y as f32 + 0.5) / SCALE);
         let distance = halo(x, y);
         let cover = (0.5 - distance * SCALE).clamp(0.0, 1.0);
-        *pixel = Rgba8Pixel::new(tone, tone, tone, (cover * STRENGTH).round() as u8);
+        let strength = (cover * STRENGTH).round() as u8;
+        let tone = if white { strength } else { 0 };
+        *pixel = Rgba8Pixel::new(tone, tone, tone, strength);
     }
-    Image::from_rgba8(buffer)
+    buffer
 }
 
 #[cfg(test)]
@@ -56,7 +57,7 @@ mod tests {
 
     #[test]
     fn the_halo_is_whole_and_empty_inside() {
-        let icon = icon(true).to_rgba8().expect("the icon is made of pixels");
+        let icon = icon(true);
         assert_eq!((icon.width(), icon.height()), (36, 36));
         if let Some(path) = std::env::var_os("NIMB_ICON") {
             let alpha: Vec<_> = icon.as_slice().iter().map(|pixel| pixel.a).collect();

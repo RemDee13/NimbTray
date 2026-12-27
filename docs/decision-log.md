@@ -2,6 +2,17 @@
 
 Newest first.
 
+## 2026-12-28: Readings beside the icon in the menu bar
+
+- **Decision:** one status item with the icon and all readings in one picture that we draw ourselves. Every reading as an item of its own would be put into an order by macOS, could leave the bar without the others and would cost a window of the system each.
+- **The icon stays:** macOS hides the whole item when it is too wide for the room beside the camera, and says nothing about how much room there is. So after a change of the width we look whether the item can be seen, and take readings away from the end until it can.
+- **One timer:** it waits for the next measurement or for the next change of a clock, whatever comes first. Every 2 seconds, not every second: a load over one second jumps, and half of the wakeups are saved. The battery, the timer, "Keep awake" and the limits come with their events.
+- **Nothing is measured** for a reading that is off, and nothing at all while the display sleeps or is locked. The picture is drawn again only when a text or a colour has changed.
+- **Orange after 10 seconds** for the processor and the temperature, because every start of a program is a short peak. For the battery it is the time that is left, not the percent.
+- **Limits of AI plans** are asked for when the reading is switched on, after an answer of the tool and after a limit has started over, at most every 15 minutes. An older number stays until then: without work it does not change.
+- **Slint's own icon** stays for Windows. It has no place for text, and a menu bar item of Slint cannot tell where it was pressed.
+- **Windows:** left out. The notification area shows only small square icons.
+
 ## 2026-12-28: The calculator is our own, and its rates come once a day
 
 - **Decision:** the reading of what was typed, the tables of units and the names of the currencies are our own code in `nimb-core`, without a new dependency.

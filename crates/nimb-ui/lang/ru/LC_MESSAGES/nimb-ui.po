@@ -2634,3 +2634,77 @@ msgstr "Сб"
 msgctxt "column"
 msgid "Sun"
 msgstr "Вс"
+
+msgid "KB"
+msgstr "КБ"
+
+msgid "MB"
+msgstr "МБ"
+
+msgid "TB"
+msgstr "ТБ"
+
+msgid "Time left"
+msgstr "Сколько осталось"
+
+msgid "Percent"
+msgstr "Процент"
+
+msgid "Used"
+msgstr "Занято"
+
+msgid "Menu bar"
+msgstr "Строка меню"
+
+msgid "Sign and number"
+msgstr "Знак и число"
+
+msgid "Two lines"
+msgstr "В две строки"
+
+msgid "Orange"
+msgstr "Оранжевым"
+
+msgid "Processor above"
+msgstr "Процессор выше"
+
+msgid "For longer than"
+msgstr "Дольше чем"
+
+msgid "Battery lasts for less than"
+msgstr "Батареи хватит меньше чем на"
+
+msgid "AI limit has less left than"
+msgstr "Лимита ИИ осталось меньше"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "ЦП"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "ПАМ"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "ТЕМП"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "ЗАРЯД"
+
+msgctxt "short"
+msgid "NET"
+msgstr "СЕТЬ"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "ДИСК"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "ТАЙМЕР"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "НЕ СПИТ"

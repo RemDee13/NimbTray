@@ -4,6 +4,7 @@ import { CalendarAccess, CalendarIcons } from "calendar.slint";
 import { CalendarOptions, CalendarSettings } from "calendar-options.slint";
 import { Theme, ThemeKind } from "theme.slint";
 import { AwakeOptions, AwakeSettings } from "awake.slint";
+import { BarOptions, BarSettings } from "bar-options.slint";
 import { CountdownOptions, CountdownSettings } from "countdown.slint";
 import { MessageOptions, MessagesPart } from "message-options.slint";
 import { News } from "news.slint";
@@ -772,6 +773,10 @@ export component Settings inherits Window {
             words: @tr("Island") + " " + @tr("Hide while nothing goes on") + " " + @tr("Hide in full screen apps") + " " + @tr("Under the pointer") + " " + @tr("Notifications") + " " + @tr("Charger connected") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
         },
         {
+            page: SettingsPage.bar, icon: Icons.bar, name: @tr("Menu bar"), off: !BarOptions.on, hidden: !BarOptions.available,
+            words: @tr("Processor") + " " + @tr("Memory") + " " + @tr("Temperature") + " " + @tr("Battery") + " " + @tr("Time left") + " " + @tr("Network") + " " + @tr("Disk") + " " + @tr("AI limits") + " " + @tr("Timer") + " " + @tr("Keep awake") + " " + @tr("Look") + " " + @tr("Read every"),
+        },
+        {
             page: SettingsPage.notices, icon: Icons.bell, name: @tr("Notifications"), off: !NoticeOptions.on && !(MessageOptions.available && MessageOptions.on),
             words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Show in the island instead of the standard ones") + " " + @tr("Lines of text") + " " + @tr("List in the island") + " " + @tr("Programs") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done") + " " + @tr("Do not disturb") + " " + @tr("In full screen apps") + " " + @tr("At certain hours"),
         },
@@ -945,6 +950,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.panel: PanelSettings { }
                         if root.page == SettingsPage.quick: QuickSettings { }
                         if root.page == SettingsPage.capsule: CapsulePage { }
+                        if root.page == SettingsPage.bar: BarSettings { }
                         if root.page == SettingsPage.shortcuts: ShortcutsPage { }
                         if root.page == SettingsPage.permissions: PermissionsPage { }
                         if root.page == SettingsPage.awake: AwakeSettings { }

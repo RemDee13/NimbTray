@@ -185,6 +185,30 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 - On macOS a press opens our own menu under the icon, in the look of the panel. Escape, a press outside or a second press on the icon closes it. Tab and Return work.
 - On by default, with a switch under "General". Linux: later, because it needs one more library.
 
+### Readings beside the icon
+
+macOS only. All of them are off after the installation, and any number of them can be on together.
+
+| Reading | What it says | Orange |
+|---|---|---|
+| Processor | The load of all cores | Above 90% for longer than 10 seconds |
+| Memory | How much of it is used | The highest memory pressure |
+| Temperature | The processor, in the degrees of the page "System" | Hotter than the limit of that page for longer than 10 seconds |
+| Battery | The time left, or the percent. While it charges, the time until it is full | Less than 20 minutes left |
+| Network | What comes in and what goes out, in two small lines | Never |
+| Disk | Free or used space | Less room than the limit of the page "System" |
+| AI limits | What is left of the tightest limit of one plan: Claude, ChatGPT or Gemini | Less left than the limit of the page "AI limits" |
+| Timer | The time of the timer, the pomodoro or the stopwatch, only while there is one | When the time is up |
+| Keep awake | The time left, or only its sign without an end. Only while it is on | Never |
+
+- **Look:** a sign and a number, or two small lines, a short name above the number. The digits have one width, so nothing moves when a number changes.
+- **Colour:** white or black like everything else in the menu bar, orange only when it is time to look.
+- **Too little room,** for example beside a camera: readings leave from the end, one by one. The icon always stays. They come back when there is room again.
+- **The time left on battery** comes from macOS. In the first minutes after unplugging macOS does not know it, and then the percent is shown. When the battery is full, only the percent is shown.
+- **A press** on a reading opens its page of the panel, and the next one closes it. Battery and "Keep awake" are on Home. A press on the icon and the right button anywhere open the menu.
+- **Every 2 seconds** the numbers are measured, or every 1 to 60 seconds. Only what is switched on is measured, and nothing while the display sleeps or is locked.
+- Later: the next event of the calendar and the time in another city.
+
 ### Rows of the menu
 
 A press on a row opens its page. The control at its end acts at once and opens nothing. A line under the name says how things are, in orange while something runs or runs out.
@@ -246,6 +270,13 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **With the pointer on it:** the notifications or what goes on, each with a small picture. For the list, whether the AI limits are above it and how many rows are visible.
 - **What goes on, the most important first:** seven lines that are dragged or moved with the arrow keys, each with a switch, and time or tokens for the AI tasks.
 - The place, and **hide in full screen apps,** which is on at first.
+
+### Menu bar
+
+- macOS only, see [readings beside the icon](#readings-beside-the-icon). One switch for all of them. Without a choice, the first press shows processor, memory and battery.
+- **The readings, from left to right:** dragged or moved with the arrow keys, each with a switch. Battery, disk and AI limits also have what they say. A reading that this computer cannot give is not there. Switching on one whose function is off turns the function on too, and the icon.
+- **Look** and **read every** 1, 2, 5 or a typed number of seconds up to 60.
+- **Orange:** the limits of the readings that are on, all with a typed number. Those for the temperature, the disk and the AI limits are the same as on their own pages.
 
 ### Notifications
 

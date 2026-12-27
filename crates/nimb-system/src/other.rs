@@ -65,6 +65,10 @@ impl Backend {
         Temperatures::default()
     }
 
+    pub fn cpu_temperature(&self) -> Option<f32> {
+        None
+    }
+
     pub fn support(&self, _group: Group) -> Support {
         Support::Unavailable("System readings are not implemented on this system yet".into())
     }

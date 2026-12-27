@@ -129,6 +129,10 @@ impl Backend {
         Temperatures::default()
     }
 
+    pub fn cpu_temperature(&self) -> Option<f32> {
+        None
+    }
+
     pub fn support(&self, group: Group) -> Support {
         match group {
             Group::Cpu | Group::Memory | Group::Disk | Group::Network => Support::Full,

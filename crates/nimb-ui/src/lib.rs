@@ -20,6 +20,7 @@ pub const SETTINGS_PAGES: [(&str, SettingsPage); 20] = [
     ("panel", SettingsPage::Panel),
     ("quick", SettingsPage::Quick),
     ("capsule", SettingsPage::Capsule),
+    ("bar", SettingsPage::Bar),
     ("notices", SettingsPage::Notices),
     ("shortcuts", SettingsPage::Shortcuts),
     ("permissions", SettingsPage::Permissions),

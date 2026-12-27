@@ -71,7 +71,7 @@ On macOS we host Slint ourselves, see the [decision](decision-log.md). The app h
 - **Banner:** one notification. Created with the first one and dropped 20 seconds after the last. It is behind the island, so that it can come out from there.
 - **Settings:** an ordinary window that takes focus, created on demand and dropped when closed.
 
-The icon in the menu bar is no window. Slint hands it and its menu to the system.
+The icon in the menu bar of macOS and the readings beside it are one status item. The shell draws them into one picture and tells which part was pressed. On Windows, Slint hands the icon and its menu to the system.
 
 A window appears only after AppKit reports that launch has finished. Earlier than that, AppKit makes the app active and takes focus from the user.
 

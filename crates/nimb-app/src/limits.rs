@@ -12,7 +12,7 @@ use std::{
 };
 
 use nimb_clipboard::{Board, Content, paste};
-use nimb_core::settings::Limits as Choices;
+use nimb_core::{bar::Plan, settings::Limits as Choices};
 use nimb_limits::{
     Ask, Forecast, Limits as Reader, Options, Problem, Reading, Service, Source, Status, Window,
 };
@@ -25,7 +25,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode};
 use crate::modules::{report, tell};
 
 /// A program of up to 200 MB is not started more often than this while the panel is closed.
-const AFTER_WORK: Duration = Duration::from_secs(15 * 60);
+pub const AFTER_WORK: Duration = Duration::from_secs(15 * 60);
 /// The pointer often crosses the top edge by accident, and that must not start any program.
 const FIRST_LOOK: Duration = Duration::from_millis(500);
 /// Ages and times are shown in minutes.
@@ -207,6 +207,14 @@ fn start(panel: &Panel, options: Options) -> Reader {
     })
 }
 
+pub fn service(plan: Plan) -> Service {
+    match plan {
+        Plan::Claude => Service::Claude,
+        Plan::ChatGpt => Service::ChatGpt,
+        Plan::Gemini => Service::Gemini,
+    }
+}
+
 /// The services that the user wants to see.
 pub fn services(choices: &Choices) -> Vec<Service> {
     let wanted = |service: &Service| match service {
@@ -371,10 +379,13 @@ pub fn recent(status: &Status, now: SystemTime) -> Option<&Reading> {
 }
 
 /// The limit that will stop the user first is the one with the least left.
-pub fn brief(status: &Status, now: SystemTime) -> Option<ServiceBrief> {
-    let reading = recent(status, now)?;
+pub fn tightest(reading: &Reading, now: SystemTime) -> Option<&Window> {
     let current = reading.windows.iter().filter(|window| window.is_current(reading.read_at, now));
-    let tightest = current.max_by(|a, b| a.used_percent.total_cmp(&b.used_percent))?;
+    current.max_by(|a, b| a.used_percent.total_cmp(&b.used_percent))
+}
+
+pub fn brief(status: &Status, now: SystemTime) -> Option<ServiceBrief> {
+    let tightest = tightest(recent(status, now)?, now)?;
     let runs_out = |pace: nimb_limits::Pace| pace.forecast != Forecast::LastsUntilReset;
     Some(ServiceBrief {
         kind: kind(status.service),

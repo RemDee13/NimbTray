@@ -167,12 +167,21 @@ pub fn wanted(disks: &mut Disks, choices: &Choices) -> Vec<Disk> {
 /// The limit of the user counts for the disk of the system. A stick of 32 GB would always be
 /// below it, so any other disk is low when a tenth is left, or earlier if it is a large one.
 pub fn is_low(disk: &Disk, limit: u32) -> bool {
-    disk.room.is_some_and(|use_| use_.total > 0 && room(use_) < limit_of(disk, limit))
+    disk.room.is_some_and(|space| is_short(space, is_system(disk), limit))
+}
+
+/// The same for somebody who only knows how full it is.
+pub fn is_short(space: DiskUse, system: bool, limit: u32) -> bool {
+    space.total > 0 && room(space) < limit_for(space.total, system, limit)
 }
 
 pub fn limit_of(disk: &Disk, limit: u32) -> f32 {
-    let total = disk.room.map_or(0.0, |DiskUse { total, .. }| total as f64 / DISK_GIGABYTE);
-    if is_system(disk) { limit as f32 } else { (limit as f32).min(total as f32 / 10.0) }
+    limit_for(disk.room.map_or(0, |space| space.total), is_system(disk), limit)
+}
+
+fn limit_for(total: u64, system: bool, limit: u32) -> f32 {
+    let tenth = (total as f64 / DISK_GIGABYTE / 10.0) as f32;
+    if system { limit as f32 } else { (limit as f32).min(tenth) }
 }
 
 /// It is the only one that is always there and has no name in the notifications.

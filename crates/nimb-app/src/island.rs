@@ -20,6 +20,7 @@ use nimb_controls::{
     battery::{self, ChargeState, PowerMonitor, PowerSource},
 };
 use nimb_core::{
+    bar,
     layout::ShellStyle,
     notice::Size,
     settings::{Happening, Hover, Island as Choices, Order, Settings, Side, Spot, Work},
@@ -41,6 +42,8 @@ use crate::{
 type OnFinished = Box<dyn Fn(&[Finished])>;
 /// Told whether one of the tools works on a question.
 type OnWork = Box<dyn Fn(bool)>;
+/// Told whose numbers have changed.
+type OnAnswers = Box<dyn Fn(&[Service])>;
 
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
@@ -102,6 +105,7 @@ pub struct Island {
     /// One of the tools works on a question.
     working: Cell<bool>,
     on_work: RefCell<Option<OnWork>>,
+    on_answers: RefCell<Option<OnAnswers>>,
     level_shown: RefCell<Option<Box<dyn Fn()>>>,
     signs: Rc<VecModel<Slot>>,
     events: Rc<VecModel<IslandEvent>>,
@@ -157,6 +161,7 @@ impl Island {
             finished: RefCell::default(),
             working: Cell::new(false),
             on_work: RefCell::default(),
+            on_answers: RefCell::default(),
             level_shown: RefCell::default(),
             signs: Rc::default(),
             events: Rc::default(),
@@ -224,6 +229,11 @@ impl Island {
         if settings.awake.while_ai_works {
             services.extend(CODERS.into_iter().filter(|coder| !shown.contains(coder)));
         }
+        // The limit in the menu bar is asked for only after some work.
+        if nimb_shell::HOLDS_READINGS && settings.bar_readings().contains(&bar::Reading::Limits) {
+            let service = limits::service(settings.bar.plan);
+            services.extend((!services.contains(&service)).then_some(service));
+        }
         self.shown.replace(shown);
         if *self.services.borrow() != services {
             let activity = !services.is_empty();
@@ -245,6 +255,11 @@ impl Island {
     /// Tells whether one of the tools works on a question, whenever that changes.
     pub fn on_work(&self, listener: impl Fn(bool) + 'static) {
         self.on_work.replace(Some(Box::new(listener)));
+    }
+
+    /// Calls back with every tool that has answered a question, also one that is not shown here.
+    pub fn on_answers(&self, listener: impl Fn(&[Service]) + 'static) {
+        self.on_answers.replace(Some(Box::new(listener)));
     }
 
     /// Calls back with the questions that were answered.
@@ -358,6 +373,11 @@ impl Island {
         }
         let answers = self.activity.borrow().as_ref().map(|activity| {
             let mut answers = activity.take_finished();
+            if let Some(listener) =
+                self.on_answers.borrow().as_ref().filter(|_| !answers.is_empty())
+            {
+                listener(&answers.iter().map(|answer| answer.task.service).collect::<Vec<_>>());
+            }
             answers.retain(|answer| self.shown.borrow().contains(&answer.task.service));
             answers
         });

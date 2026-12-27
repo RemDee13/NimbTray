@@ -114,12 +114,16 @@ pub fn is_covered(_window: &slint::Window) -> bool {
 /// locked, or an application is in full screen, if that counts. None of this needs a permission. A
 /// Focus and a shared screen are not visible without one.
 pub fn is_quiet(full_screen: bool) -> bool {
-    let display = CGMainDisplayID();
     let whole = NSApplicationPresentationOptions::FullScreen
         | NSApplicationPresentationOptions::HideMenuBar;
     (full_screen && presentation().intersects(whole))
-        || CGDisplayIsInMirrorSet(display)
-        || CGDisplayIsAsleep(display)
+        || CGDisplayIsInMirrorSet(CGMainDisplayID())
+        || is_unseen()
+}
+
+/// Whether nobody can see the menu bar: the display is asleep or locked.
+pub fn is_unseen() -> bool {
+    CGDisplayIsAsleep(CGMainDisplayID())
         || NSWorkspace::sharedWorkspace()
             .frontmostApplication()
             .and_then(|app| app.bundleIdentifier())

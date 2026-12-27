@@ -1,0 +1,239 @@
+// What stands beside the icon in the menu bar, and the page of the settings about it.
+
+import { ComputerOptions } from "computer-options.slint";
+import { Icons } from "controls.slint";
+import { OrderLine, OrderList } from "order.slint";
+import { Choices, Dropdown, Group, Numbers, Row, Section, Sheet, Title } from "rows.slint";
+import { WorkOptions } from "work-options.slint";
+
+export enum BarReading { processor, memory, temperature, battery, network, disk, limits, timer, awake }
+
+// The system draws the menu bar itself, so the words and the signs are only taken from here.
+export global BarWords {
+    out property <string> point: "" + 0.5 == "0,5" ? "," : ".";
+    out property <string> kilobytes: @tr("KB");
+    out property <string> megabytes: @tr("MB");
+    out property <string> gigabytes: @tr("GB");
+    out property <string> terabytes: @tr("TB");
+    out property <string> minutes: @tr("min");
+    out property <string> seconds: @tr("s");
+    // Asks for another look at the battery. It may come from any thread.
+    callback outdated();
+
+    // Above a small number, so it has to be short.
+    public pure function name(reading: BarReading) -> string {
+        reading == BarReading.processor ? @tr("short" => "CPU")
+            : reading == BarReading.memory ? @tr("short" => "MEM")
+            : reading == BarReading.temperature ? @tr("short" => "TEMP")
+            : reading == BarReading.battery ? @tr("short" => "POWER")
+            : reading == BarReading.network ? @tr("short" => "NET")
+            : reading == BarReading.disk ? @tr("short" => "DISK")
+            : reading == BarReading.timer ? @tr("short" => "TIMER")
+            : reading == BarReading.awake ? @tr("short" => "AWAKE") : ""
+    }
+    public pure function sign(reading: BarReading) -> string {
+        reading == BarReading.processor ? Icons.chip
+            : reading == BarReading.memory ? Icons.stick
+            : reading == BarReading.temperature ? Icons.heat
+            : reading == BarReading.battery ? Icons.battery
+            : reading == BarReading.network ? Icons.down
+            : reading == BarReading.disk ? Icons.disk
+            : reading == BarReading.limits ? Icons.gauge
+            : reading == BarReading.timer ? Icons.clock : Icons.cup
+    }
+}
+
+export global BarOptions {
+    // Whether the bar of this system has room beside an icon.
+    in property <bool> available;
+    in property <bool> on;
+    // In the order of the user. The faces belong to the same places.
+    in property <[BarReading]> readings;
+    in property <[OrderLine]> faces;
+    // 0 is a sign with a number, 1 is two small lines.
+    in property <int> look;
+    // Seconds.
+    in property <int> refresh: 2;
+    // Percent, seconds and minutes.
+    in property <int> busy: 90;
+    in property <int> busy-for: 10;
+    in property <int> battery-low: 20;
+    // Those with a limit that are shown now.
+    in property <bool> processor;
+    in property <bool> temperature;
+    in property <bool> battery;
+    in property <bool> disk;
+    in property <bool> limits;
+    // The first one is the disk of the system.
+    in property <[string]> disks;
+    in property <int> disk-index;
+
+    callback set-on(bool);
+    callback move-line(int, int);
+    callback show-line(BarReading, bool);
+    callback pick-option(BarReading, int);
+    callback pick-disk(int);
+    callback pick-look(int);
+    callback pick-refresh(int);
+    callback pick-busy(int);
+    callback pick-busy-for(int);
+    callback pick-battery-low(int);
+
+    pure function name(reading: BarReading) -> string {
+        reading == BarReading.processor ? @tr("Processor")
+            : reading == BarReading.memory ? @tr("Memory")
+            : reading == BarReading.temperature ? @tr("Temperature")
+            : reading == BarReading.battery ? @tr("Battery")
+            : reading == BarReading.network ? @tr("Network")
+            : reading == BarReading.disk ? @tr("Disk")
+            : reading == BarReading.limits ? @tr("AI limits")
+            : reading == BarReading.timer ? @tr("Timer") : @tr("Keep awake")
+    }
+    // In the order of the choices in the settings.
+    pure function options(reading: BarReading) -> [string] {
+        reading == BarReading.battery ? [@tr("Time left"), @tr("Percent")]
+            : reading == BarReading.disk ? [@tr("Free"), @tr("Used")]
+            : reading == BarReading.limits ? ["Claude", "ChatGPT", "Gemini"] : []
+    }
+    public pure function face(reading: BarReading, shown: bool, option: int) -> OrderLine {
+        {
+            icon: BarWords.sign(reading), title: root.name(reading), checked: shown,
+            options: root.options(reading), current: option, switchable: true,
+        }
+    }
+}
+
+component LimitRow inherits Row {
+    in property <[string]> options;
+    in property <[int]> values;
+    in property <string> unit;
+    in property <int> value;
+    in property <int> minimum: 1;
+    in property <int> maximum;
+    callback picked(int);
+    Numbers {
+        label: root.title;
+        options: root.options;
+        values: root.values;
+        unit: root.unit;
+        unit-width: 26px;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        // On the way to 90 there is a 9, and everything would be orange for a moment.
+        patient: true;
+        picked(number) => { root.picked(number); }
+    }
+}
+
+export component BarSettings inherits Sheet {
+    Title {
+        text: @tr("Menu bar");
+        switchable: true;
+        checked: BarOptions.on;
+        toggled(on) => { BarOptions.set-on(on); }
+    }
+    Group {
+        OrderList {
+            lines: BarOptions.faces;
+            moved(from, to) => { BarOptions.move-line(from, to); }
+            toggled(index, on) => { BarOptions.show-line(BarOptions.readings[index], on); }
+            picked(index, option) => { BarOptions.pick-option(BarOptions.readings[index], option); }
+        }
+    }
+    Rectangle { height: 12px; }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Look");
+            Choices {
+                options: [@tr("Sign and number"), @tr("Two lines")];
+                current: BarOptions.look;
+                picked(index) => { BarOptions.pick-look(index); }
+            }
+        }
+        Row {
+            title: @tr("Read every");
+            Numbers {
+                label: @tr("Read every");
+                options: ["1", "2", "5"];
+                values: [1, 2, 5];
+                unit: @tr("s");
+                value: BarOptions.refresh;
+                maximum: 60;
+                patient: true;
+                picked(seconds) => { BarOptions.pick-refresh(seconds); }
+            }
+        }
+        if BarOptions.disk && BarOptions.disks.length > 1: Row {
+            title: @tr("Disk");
+            Dropdown {
+                label: @tr("Disk");
+                options: BarOptions.disks;
+                current: BarOptions.disk-index;
+                picked(index) => { BarOptions.pick-disk(index); }
+            }
+        }
+    }
+    private property <bool> limited: BarOptions.processor || BarOptions.temperature || BarOptions.battery || BarOptions.disk || BarOptions.limits;
+    if root.limited: Section { text: @tr("Orange"); }
+    if root.limited: Group {
+        if BarOptions.processor: LimitRow {
+            first: true;
+            title: @tr("Processor above");
+            options: ["80", "90", "95"];
+            values: [80, 90, 95];
+            unit: "%";
+            value: BarOptions.busy;
+            maximum: 99;
+            picked(percent) => { BarOptions.pick-busy(percent); }
+        }
+        if BarOptions.processor: LimitRow {
+            title: @tr("For longer than");
+            options: ["5", "10", "30"];
+            values: [5, 10, 30];
+            unit: @tr("s");
+            value: BarOptions.busy-for;
+            minimum: 0;
+            maximum: 600;
+            picked(seconds) => { BarOptions.pick-busy-for(seconds); }
+        }
+        if BarOptions.temperature: LimitRow {
+            first: !BarOptions.processor;
+            title: @tr("Processor hotter than");
+            unit: ComputerOptions.fahrenheit ? "°F" : "°C";
+            value: ComputerOptions.hot;
+            minimum: ComputerOptions.fahrenheit ? 120 : 50;
+            maximum: ComputerOptions.fahrenheit ? 250 : 120;
+            picked(degrees) => { ComputerOptions.pick-hot(degrees); }
+        }
+        if BarOptions.battery: LimitRow {
+            first: !BarOptions.processor && !BarOptions.temperature;
+            title: @tr("Battery lasts for less than");
+            options: ["10", "20", "30"];
+            values: [10, 20, 30];
+            unit: @tr("min");
+            value: BarOptions.battery-low;
+            maximum: 600;
+            picked(minutes) => { BarOptions.pick-battery-low(minutes); }
+        }
+        if BarOptions.disk: LimitRow {
+            first: !BarOptions.processor && !BarOptions.temperature && !BarOptions.battery;
+            title: @tr("Less room on the disk than");
+            unit: @tr("GB");
+            value: ComputerOptions.low-disk;
+            maximum: 999;
+            picked(gigabytes) => { ComputerOptions.pick-low-disk(gigabytes); }
+        }
+        if BarOptions.limits: LimitRow {
+            first: !BarOptions.processor && !BarOptions.temperature && !BarOptions.battery && !BarOptions.disk;
+            title: @tr("AI limit has less left than");
+            options: ["10", "20", "30"];
+            values: [10, 20, 30];
+            unit: "%";
+            value: WorkOptions.warn-below;
+            maximum: 90;
+            picked(percent) => { WorkOptions.pick-warn-below(percent); }
+        }
+    }
+}

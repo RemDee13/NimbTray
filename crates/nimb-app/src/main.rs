@@ -4,7 +4,9 @@
 mod alerts;
 mod ask_keys;
 mod awake;
+mod bar;
 mod bar_menu;
+mod bar_options;
 mod calculator;
 mod calculator_options;
 mod calendar;

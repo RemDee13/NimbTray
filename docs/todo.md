@@ -104,6 +104,11 @@
 - [x] Own menu under the icon in the menu bar of macOS
 - [x] Menu with rows and pages, settings window with one page per function and a search
 - [ ] The new menu and settings window tried by a person
+- [x] Readings beside the icon in the menu bar of macOS, with a page in the settings
+- [ ] Readings in the menu bar: a whole day by a person, unplugging, a crowded bar beside the camera, a second display, a light bar
+- [ ] Readings in the menu bar: see them find their place on a real bar, and measure the load beside the installed version
+- [ ] Readings in the menu bar: the next event and the time in another city
+- [ ] Readings in the notification area of Windows
 - [ ] Menu of the icon: on a second display, and with a menu bar that hides itself
 - [x] Radial menu: glass, emoji, quick texts, applications, web pages, shortcuts, settings
 - [ ] Radial menu: four fingers, emoji and typing by a person, in several applications and over full screen

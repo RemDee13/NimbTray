@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
     rc::{Rc, Weak},
     sync::Arc,
-    time::{Duration, SystemTime},
+    time::{Duration, Instant, SystemTime},
 };
 
 use nimb_calendar::{
@@ -25,7 +25,9 @@ use nimb_core::{
     theme::Theme as ThemeChoice,
     version::Version,
 };
-use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, HotKey, PointerWatch, QuietWatch};
+use nimb_shell::{
+    Backdrop, BackdropKind, BarPress, DragItem, Event, HotKey, PointerWatch, QuietWatch,
+};
 use nimb_ui::{
     Awake, Calculator, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live,
     Notes as NotesPage, NoticeWords, Options as SettingsOptions, PageKind, Pages, Panel,
@@ -33,10 +35,11 @@ use nimb_ui::{
     Theme, Tray, Typing,
 };
 use nimb_update::handover;
-use slint::{Color, ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
+use slint::{Color, ComponentHandle, Image, Model, ModelRc, PlatformError, Timer, TimerMode};
 
 use crate::{
-    bar_menu::Menu,
+    bar,
+    bar_menu::{Menu, SAME_PRESS},
     calendar,
     choices::{self, gauge_kind, theme_kind},
     countdown::State,
@@ -115,6 +118,8 @@ pub struct Controller {
     over_panel: Cell<bool>,
     /// Opened by a press, so it stays until the next one.
     held: Cell<bool>,
+    /// When a press somewhere else has closed it, and what it showed.
+    pressed_away: Cell<Option<(Instant, PageKind)>>,
     /// Keys go to the panel, so it stays open without the pointer.
     typing: Cell<bool>,
     /// The keys for pasting, while they belong to the shelf.
@@ -212,6 +217,7 @@ impl Controller {
             over_rest: Cell::new(false),
             over_panel: Cell::new(false),
             held: Cell::new(false),
+            pressed_away: Cell::default(),
             typing: Cell::new(false),
             paste_keys: RefCell::default(),
             dragging: Cell::new(false),
@@ -627,6 +633,10 @@ impl Controller {
                     later(&Rc::downgrade(self), |this| {
                         // The press was on the slider that shows the panel.
                         if !this.previews.get() {
+                            if this.open.get() {
+                                let page = this.panel.get_page();
+                                this.pressed_away.set(Some((Instant::now(), page)));
+                            }
                             this.dismiss();
                         }
                     });
@@ -1556,6 +1566,32 @@ impl Controller {
         });
     }
 
+    /// A press on a reading in the menu bar. The next one on the same reading closes the panel.
+    fn toggle_page(self: &Rc<Self>, page: PageKind) {
+        // The press itself has closed it already, because it was outside.
+        let closed = self.pressed_away.take();
+        let closed = closed.is_some_and(|(at, shown)| at.elapsed() < SAME_PRESS && shown == page);
+        let shown = self.held.get() && self.open.get() && self.panel.get_page() == page;
+        if closed || shown {
+            self.dismiss();
+        } else {
+            self.open_page(page);
+        }
+    }
+
+    /// Something in the menu bar was pressed.
+    fn press_bar(self: &Rc<Self>, press: BarPress) {
+        let page = press.reading.filter(|_| !press.menu).map(bar::page);
+        match page {
+            // Without its page, the panel shows what it has.
+            Some(PageKind::System) if !self.settings.borrow().modules.system => {
+                self.toggle_page(PageKind::Home);
+            }
+            Some(page) => self.toggle_page(page),
+            None => self.menu.press(self, Some((press.screen, press.place))),
+        }
+    }
+
     /// Opens the panel where this function is.
     pub fn show_function(self: &Rc<Self>, function: SettingsPage) {
         self.open_page(match function {
@@ -1656,6 +1692,7 @@ impl Controller {
     /// Nothing of this version stays on the screen while the new one starts.
     pub fn hide(&self) {
         self.tray.take();
+        self.modules.bar.hide();
         self.menu.hide();
         self.wheel.hide();
         self.picker.hide();
@@ -1669,6 +1706,15 @@ impl Controller {
     fn fit_tray(self: &Rc<Self>) {
         let settings = self.settings.borrow();
         let wanted = tray::AVAILABLE && settings.tray && !self.demo;
+        if nimb_shell::HOLDS_READINGS {
+            // Nothing is borrowed then, because the readings come at once.
+            drop(settings);
+            let weak = Rc::downgrade(self);
+            self.modules.bar.set_icon(wanted, move |press| {
+                later(&weak, move |this| this.press_bar(press));
+            });
+            return;
+        }
         let mut slot = self.tray.borrow_mut();
         if !wanted {
             slot.take();
@@ -1683,8 +1729,8 @@ impl Controller {
 
     fn create_tray(self: &Rc<Self>) -> Result<Tray, PlatformError> {
         let tray = Tray::new()?;
-        tray.set_for_dark_bar(tray::icon(true));
-        tray.set_for_light_bar(tray::icon(false));
+        tray.set_for_dark_bar(Image::from_rgba8_premultiplied(tray::icon(true)));
+        tray.set_for_light_bar(Image::from_rgba8_premultiplied(tray::icon(false)));
         let weak = Rc::downgrade(self);
         let on = |action: fn(&Rc<Self>)| {
             let weak = weak.clone();
@@ -1695,14 +1741,6 @@ impl Controller {
             }
         };
         tray.on_open_panel(on(Self::keep_open));
-        tray.on_pressed({
-            let weak = weak.clone();
-            move || {
-                // The place is known only while the press is handled.
-                let icon = nimb_shell::pressed_icon();
-                later(&weak, move |this| this.menu.press(this, icon));
-            }
-        });
         tray.on_toggle_awake(on(|this| this.modules.awake.toggle()));
         tray.on_open_settings(on(|this| this.open_settings(None)));
         tray.on_update(on(Self::update_from_menu));

@@ -165,6 +165,37 @@ impl Sampler {
         }
     }
 
+    /// Only these groups, for somebody who measures all day. A rate needs its group in the sample
+    /// before as well.
+    pub fn sample_only(&mut self, wanted: &[Group]) -> Snapshot {
+        let wants = |group| wanted.contains(&group);
+        let (cpu, network) = if wants(Group::Cpu) || wants(Group::Network) {
+            let reading = Reading {
+                at: self.backend.now(),
+                cpu: wants(Group::Cpu).then(|| self.backend.cpu()).flatten(),
+                links: wants(Group::Network).then(|| self.backend.links()).flatten(),
+            };
+            self.rates.update(reading)
+        } else {
+            (None, None)
+        };
+        let temperatures = match (wants(Group::CpuTemperature), wants(Group::GpuTemperature)) {
+            (false, false) => Temperatures::default(),
+            (true, false) => Temperatures { cpu: self.backend.cpu_temperature(), gpu: None },
+            (cpu, _) => {
+                let both = self.backend.temperatures();
+                Temperatures { cpu: both.cpu.filter(|_| cpu), ..both }
+            }
+        };
+        Snapshot {
+            cpu,
+            memory: wants(Group::Memory).then(|| self.backend.memory()).flatten(),
+            disk: wants(Group::Disk).then(|| self.backend.disk()).flatten(),
+            network,
+            temperatures,
+        }
+    }
+
     /// Whether a group can be read on this machine. The answer does not change over time.
     pub fn support(&self, group: Group) -> Support {
         self.backend.support(group)
@@ -211,6 +242,26 @@ mod tests {
         let brief = sampler.sample_brief();
         assert_eq!(brief.network.is_some(), sampler.support(Group::Network).is_available());
         assert_eq!((brief.disk, brief.temperatures), (None, Temperatures::default()));
+    }
+
+    #[test]
+    fn nothing_is_read_that_nobody_wants() {
+        let mut sampler = Sampler::new();
+        assert_eq!(sampler.sample_only(&[]), Snapshot::default());
+        let wanted = [Group::Cpu, Group::Disk, Group::CpuTemperature];
+        assert_eq!(sampler.sample_only(&wanted).cpu, None, "the first one");
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let some = sampler.sample_only(&wanted);
+        assert_eq!(some.cpu.is_some(), sampler.support(Group::Cpu).is_available());
+        assert_eq!(some.disk.is_some(), sampler.support(Group::Disk).is_available());
+        assert_eq!((some.memory, some.network, some.temperatures.gpu), (None, None, None));
+        // Nobody counted the network in between.
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        assert_eq!(sampler.sample_only(&[Group::Network]).network, None);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let network = sampler.sample_only(&[Group::Network]);
+        assert_eq!(network.network.is_some(), sampler.support(Group::Network).is_available());
+        assert_eq!(network.cpu, None);
     }
 
     #[test]

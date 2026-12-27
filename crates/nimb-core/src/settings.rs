@@ -9,6 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    bar::Bar,
     calc,
     calendar::Calendar,
     files,
@@ -44,6 +45,8 @@ pub struct Settings {
     pub shortcut: Option<Shortcut>,
     /// The icon in the menu bar or in the notification area.
     pub tray: bool,
+    /// The readings beside that icon.
+    pub bar: Bar,
     pub panel: PanelRules,
     pub quick: QuickButtons,
     pub shortcuts: Shortcuts,
@@ -828,6 +831,7 @@ impl Default for Settings {
             trigger: Trigger::default(),
             shortcut: None,
             tray: true,
+            bar: Bar::default(),
             panel: PanelRules::default(),
             quick: QuickButtons::default(),
             shortcuts: Shortcuts::default(),
@@ -1084,6 +1088,7 @@ pub fn default_content_folder() -> Option<PathBuf> {
 mod tests {
     use super::*;
     use crate::{
+        bar::{BarLook, BatteryText, DiskText, Plan, Reading},
         notice::{Animation, Place, Size},
         panel::{FirstPage, OnDisplay},
     };
@@ -1152,6 +1157,20 @@ mod tests {
             trigger: Trigger::Hover,
             shortcut: Some("alt+Space".parse().unwrap()),
             tray: false,
+            bar: Bar {
+                on: true,
+                look: BarLook::Lines,
+                refresh: 7,
+                order: vec![Reading::Awake, Reading::Battery],
+                shown: vec![Reading::Battery, Reading::Limits],
+                battery: BatteryText::Percent,
+                disk: DiskText::Used,
+                disk_name: "Backup".into(),
+                plan: Plan::ChatGpt,
+                busy: 85,
+                busy_for: 3,
+                battery_low: 45,
+            },
             island: Island {
                 work: Work::Tokens,
                 music: false,

@@ -2628,3 +2628,77 @@ msgstr "Sat l"
 msgctxt "column"
 msgid "Sun"
 msgstr "Sun l"
+
+msgid "KB"
+msgstr "KB lor"
+
+msgid "MB"
+msgstr "MB lor"
+
+msgid "TB"
+msgstr "TB lor"
+
+msgid "Time left"
+msgstr "Time left lore"
+
+msgid "Percent"
+msgstr "Percent lor"
+
+msgid "Used"
+msgstr "Used lor"
+
+msgid "Menu bar"
+msgstr "Menu bar lore"
+
+msgid "Sign and number"
+msgstr "Sign and number lorem i"
+
+msgid "Two lines"
+msgstr "Two lines lore"
+
+msgid "Orange"
+msgstr "Orange lor"
+
+msgid "Processor above"
+msgstr "Processor above lorem i"
+
+msgid "For longer than"
+msgstr "For longer than lorem i"
+
+msgid "Battery lasts for less than"
+msgstr "Battery lasts for less than lorem ipsum"
+
+msgid "AI limit has less left than"
+msgstr "AI limit has less left than lorem ipsum"
+
+msgctxt "short"
+msgid "CPU"
+msgstr "CPU L"
+
+msgctxt "short"
+msgid "MEM"
+msgstr "MEM L"
+
+msgctxt "short"
+msgid "TEMP"
+msgstr "TEMP L"
+
+msgctxt "short"
+msgid "POWER"
+msgstr "POWER L"
+
+msgctxt "short"
+msgid "NET"
+msgstr "NET L"
+
+msgctxt "short"
+msgid "DISK"
+msgstr "DISK L"
+
+msgctxt "short"
+msgid "TIMER"
+msgstr "TIMER L"
+
+msgctxt "short"
+msgid "AWAKE"
+msgstr "AWAKE L"

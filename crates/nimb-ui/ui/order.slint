@@ -12,13 +12,15 @@ export struct OrderLine {
     // For example the keys that do the same.
     note: string,
     checked: bool,
-    // More than on and off. Then the line has these instead of a switch.
+    // More than on and off. Then the line has these instead of a switch, or beside it.
     options: [string],
     current: int,
     // The user has added it.
     removable: bool,
     // It is always there, so it has no switch.
     fixed: bool,
+    // The choices come with a switch.
+    switchable: bool,
 }
 
 component OrderFace inherits Rectangle {
@@ -57,10 +59,13 @@ component OrderFace inherits Rectangle {
             alignment: center;
             IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", root.line.title); clicked => { root.removed(); } }
         }
-        VerticalLayout {
+        if root.line.options.length > 0: VerticalLayout {
             alignment: center;
-            if root.line.options.length == 0 && !root.line.fixed: Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
-            if root.line.options.length > 0: Choices { options: root.line.options; current: root.line.current; picked(index) => { root.picked(index); } }
+            Choices { options: root.line.options; current: root.line.current; picked(index) => { root.picked(index); } }
+        }
+        if !root.line.fixed && (root.line.options.length == 0 || root.line.switchable): VerticalLayout {
+            alignment: center;
+            Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
         }
     }
 }
