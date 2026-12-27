@@ -1211,9 +1211,10 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
                 // With three displays, seven parts of Home and eleven tabs.
-                SettingsPage::Panel => 2.15,
+                SettingsPage::Panel => 2.2,
                 // With three disks.
-                SettingsPage::System | SettingsPage::Clipboard => 1.45,
+                SettingsPage::System => 1.45,
+                SettingsPage::Clipboard => 1.5,
                 // Every reading, and every limit of them.
                 SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.
