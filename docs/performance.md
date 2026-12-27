@@ -86,6 +86,23 @@ The work of the system's window server, which draws the glass, is not included. 
 
 Nothing comes while no finger is on the trackpad. The menu of the icon and the radial menu have a window only while they are open.
 
+### Emoji, GIFs, pictures and stickers
+
+2026-12-27, the same computer. Optimised builds, a copy of the last release beside the new one, 38 s with everything closed.
+
+| Metric | Result |
+|---|---|
+| CPU, closed | 0.08 s, the same as the release beside it |
+| Memory, closed | 14 MB, the same as the release beside it |
+| Memory, window for emoji open | 28 MB |
+| Memory, 9 s after it was closed | 17 MB |
+| From the wish to the window | 8 to 11 ms, up to 135 ms while other programs were compiled on all cores |
+| From the wish to the first emoji | 32 ms, up to 380 ms in the same case |
+| Program, compressed | 0.5 MB more, most of it the icons and the names of the emoji |
+
+- The window, its lists, its pictures and its threads exist only while it is open. One thread reads the pictures of the tiles in sight. The tabs for GIFs and pictures have a second one that asks the service, and one more while a GIF moves under the pointer. All of them sleep until they are asked and end with the tab.
+- At most 60 pictures of the internet are kept in memory.
+
 ## Budgets
 
 | Metric | Target | Release blocker |
@@ -134,6 +151,8 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island on the display with the pointer | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
+| Window for emoji, after a picture was inserted | one single-shot timer of 1.5 s | the clipboard gets back what it held |
+| Window for stickers, after a press beside it | 60 ms, only until the button of the mouse is let go | a picture may be dragged from there, and then the window stays |
 | Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).

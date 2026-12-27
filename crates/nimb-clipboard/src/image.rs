@@ -63,6 +63,19 @@ pub fn thumbnail(png: &[u8], max_width: u32, max_height: u32) -> Option<Vec<u8>>
     encode(out_width, out_height, ColorType::Rgba, &pixels)
 }
 
+/// Makes a file of pixels whose colours are multiplied by their opacity, as they are drawn.
+pub fn from_premultiplied(width: u32, height: u32, pixels: &[u8]) -> Option<Vec<u8>> {
+    let mut plain = pixels.to_vec();
+    for pixel in plain.as_chunks_mut::<4>().0 {
+        let alpha = u32::from(pixel[3]);
+        for color in &mut pixel[..3] {
+            let full = (u32::from(*color) * 255 + alpha / 2).checked_div(alpha).unwrap_or(0);
+            *color = full.min(255) as u8;
+        }
+    }
+    encode(width, height, ColorType::Rgba, &plain)
+}
+
 /// Encodes 8-bit samples.
 pub fn encode(width: u32, height: u32, color: ColorType, samples: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::new();
@@ -242,6 +255,13 @@ mod tests {
         assert_eq!(dimensions(&solid_png(7, 3, [1, 2, 3, 255])), Some((7, 3)));
         assert_eq!(dimensions(b"not a png"), None);
         assert_eq!(dimensions(SIGNATURE), None);
+    }
+
+    #[test]
+    fn premultiplied_pixels_get_their_colours_back() {
+        let png = from_premultiplied(2, 1, &[100, 50, 0, 128, 0, 0, 0, 0]).unwrap();
+        assert_eq!(dimensions(&png), Some((2, 1)));
+        assert_eq!(decode(&png).1, [199, 100, 0, 128, 0, 0, 0, 0]);
     }
 
     #[test]

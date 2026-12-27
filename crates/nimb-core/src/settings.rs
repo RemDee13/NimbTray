@@ -15,6 +15,7 @@ use crate::{
     messages::Messages,
     notice::Notices,
     panel::{HomePart, PanelRules},
+    picker::Picker,
     shortcut::Shortcut,
     theme::Theme,
     wheel::Wheel,
@@ -54,6 +55,7 @@ pub struct Settings {
     pub notices: Notices,
     pub messages: Messages,
     pub wheel: Wheel,
+    pub picker: Picker,
     pub updates: Updates,
 }
 
@@ -97,6 +99,8 @@ pub struct Shortcuts {
 pub enum KeyAction {
     Panel,
     Wheel,
+    /// The window for emoji.
+    Picker,
     Awake,
     Timer,
     Clipboard,
@@ -105,9 +109,10 @@ pub enum KeyAction {
 }
 
 impl KeyAction {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Panel,
         Self::Wheel,
+        Self::Picker,
         Self::Awake,
         Self::Timer,
         Self::Clipboard,
@@ -731,6 +736,7 @@ impl Default for Settings {
             notices: Notices::default(),
             messages: Messages::default(),
             wheel: Wheel::default(),
+            picker: Picker::default(),
             updates: Updates::default(),
         }
     }
@@ -793,6 +799,7 @@ impl Settings {
         match action {
             KeyAction::Panel => self.shortcut,
             KeyAction::Wheel => self.wheel.shortcut,
+            KeyAction::Picker => self.picker.shortcut,
             KeyAction::Awake => self.shortcuts.awake,
             KeyAction::Timer => self.shortcuts.timer,
             KeyAction::Clipboard => self.shortcuts.clipboard,
@@ -805,6 +812,7 @@ impl Settings {
         match action {
             KeyAction::Panel => &mut self.shortcut,
             KeyAction::Wheel => &mut self.wheel.shortcut,
+            KeyAction::Picker => &mut self.picker.shortcut,
             KeyAction::Awake => &mut self.shortcuts.awake,
             KeyAction::Timer => &mut self.shortcuts.timer,
             KeyAction::Clipboard => &mut self.shortcuts.clipboard,

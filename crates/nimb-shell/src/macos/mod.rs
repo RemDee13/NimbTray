@@ -7,6 +7,7 @@ mod bubbles;
 mod chooser;
 mod drag;
 mod drops;
+mod emoji;
 mod event_loop;
 mod follow;
 mod hotkey;
@@ -29,7 +30,7 @@ use objc2::{MainThreadMarker, rc::Retained};
 use objc2_app_kit::{
     NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSApplicationActivationPolicy,
     NSApplicationDidChangeScreenParametersNotification, NSApplicationWillTerminateNotification,
-    NSScreen, NSWorkspace,
+    NSEvent, NSPasteboard, NSPasteboardNameDrag, NSScreen, NSWorkspace,
 };
 use objc2_foundation::{
     NSArray, NSFileManager, NSLocale, NSNotification, NSNotificationCenter, NSNotificationName,
@@ -45,12 +46,13 @@ pub use banner::{
     FADES_WINDOWS, QuietWatch, SEES_FULL_SCREEN, is_covered, is_quiet, play_sound, prepare_banner,
     set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen, watch_quiet,
 };
-pub use chooser::{CHOOSES_FILES, choose_file, choose_program, save_file};
+pub use chooser::{CHOOSES_FILES, choose_file, choose_pictures, choose_program, save_file};
+pub use emoji::{DRAWS_EMOJI, EmojiFont};
 pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use messages::{CATCHES_MESSAGES, MessageWatch, mend_messages};
-pub use picture::{file_icon, thumbnail};
+pub use picture::{READS_PICTURES, animate, cover, file_icon, thumbnail};
 pub use screen::{place_on, pointer, pressed_icon};
 pub use touch::{FEELS_FINGERS, FingerWatch};
 pub use tune::{play_tune, tunes};
@@ -143,6 +145,13 @@ pub fn take_keyboard(window: &slint::Window) {
     }
 }
 
+/// Gives the keyboard back to the application in front. The window stays where it is.
+pub fn return_keyboard(window: &slint::Window) {
+    if let Some(host) = window::find(window) {
+        host.return_keyboard();
+    }
+}
+
 /// Reports presses outside the panels as [`Event::PressedOutside`]. Presses only, and only
 /// while it is on, so moving the pointer costs nothing. The system asks for no permission.
 pub fn watch_presses(window: &slint::Window, watch: bool) {
@@ -190,6 +199,28 @@ fn display_name(path: &NSString) -> String {
 /// Opens a file or a folder with its default application.
 pub fn open_file(path: &Path) -> bool {
     NSWorkspace::sharedWorkspace().openURL(&drag::file_url(path))
+}
+
+/// Moves a file or a folder to the trash, from where the user can bring it back.
+pub fn throw_away(path: &Path) -> bool {
+    let files = NSFileManager::defaultManager();
+    files.trashItemAtURL_resultingItemURL_error(&drag::file_url(path), None).is_ok()
+}
+
+/// Whether the main button of the mouse is down, and a number that changes with every drag between
+/// applications.
+pub fn press_state() -> (bool, isize) {
+    // SAFETY: the constant is set by the system before any code runs.
+    let name = unsafe { NSPasteboardNameDrag };
+    let drags = NSPasteboard::pasteboardWithName(name).changeCount();
+    (NSEvent::pressedMouseButtons() & 1 == 1, drags)
+}
+
+/// Shows it in its folder, selected.
+pub fn show_file(path: &Path) -> bool {
+    let urls = NSArray::from_retained_slice(&[drag::file_url(path)]);
+    NSWorkspace::sharedWorkspace().activateFileViewerSelectingURLs(&urls);
+    true
 }
 
 /// Shows the page of System Settings where the user can allow this.

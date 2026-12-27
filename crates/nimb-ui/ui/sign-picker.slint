@@ -1,0 +1,155 @@
+// Chooses what stands on a button of the wheel: an icon, an emoji or a picture of the user.
+
+import { Theme } from "theme.slint";
+import { IconButton, Icons, TextButton } from "controls.slint";
+import { PickerIcons } from "picker-icons.slint";
+import { Message, SearchField, Tab } from "picker-parts.slint";
+import { Tile, TileList } from "tiles.slint";
+
+export enum SignTab { icons, emoji, file }
+
+export global SignOptions {
+    in-out property <SignTab> tab;
+    in-out property <string> query;
+    in property <[Tile]> tiles;
+    in property <length> content-height;
+    in property <bool> nothing;
+    in property <int> hot: -1;
+    // Something else than the sign that the button has by itself.
+    in property <bool> chosen;
+    // The picture of the user, if there is one.
+    in property <image> picture;
+    in property <bool> chooses-files;
+    // How far the list is scrolled.
+    in-out property <length> top;
+    // Whoever fills the list wants it to be scrolled to this place, and counts how often.
+    in property <length> wanted-top;
+    in property <int> wishes;
+    // For the button with this place in the list.
+    callback start(int);
+    callback searched();
+    callback scrolled();
+    callback pick-tab(SignTab);
+    callback picked(int);
+    callback step(int, int);
+    callback choose-file();
+    callback reset();
+    // Something was chosen, or the user wants to leave.
+    in-out property <int> closings;
+    public function closed() { root.closings += 1; }
+    // Something from another thread is there.
+    callback arrived();
+    public function scroll(top: length) {
+        root.top = top;
+        root.scrolled();
+    }
+}
+
+export component SignPicker inherits Rectangle {
+    height: 398px;
+    border-radius: 12px;
+    background: Theme.surface;
+    clip: true;
+    init => { search.start(); }
+
+    private property <int> wishes: SignOptions.wishes;
+    changed wishes => { list.go(SignOptions.wanted-top); }
+
+    VerticalLayout {
+        padding: 10px;
+        HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 11px;
+                background: Theme.trough;
+                HorizontalLayout {
+                    padding: 2px;
+                    spacing: 2px;
+                    for name[index] in SignOptions.chooses-files ? [@tr("Icons"), @tr("Emoji"), @tr("Own file")] : [@tr("Icons"), @tr("Emoji")]: Tab {
+                        private property <SignTab> tab: index == 0 ? SignTab.icons : index == 1 ? SignTab.emoji : SignTab.file;
+                        horizontal-stretch: 1;
+                        text: name;
+                        chosen: SignOptions.tab == self.tab;
+                        clicked => {
+                            SignOptions.pick-tab(self.tab);
+                            search.start();
+                        }
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                IconButton { icon: Icons.cross; tone: Theme.muted; label: @tr("Close"); clicked => { SignOptions.closed(); } }
+            }
+        }
+        Rectangle { height: 8px; }
+        // Always there, because it also hears the keys.
+        search := SearchField {
+            height: SignOptions.tab == SignTab.file ? 0px : 34px;
+            clip: true;
+            text <=> SignOptions.query;
+            edited => { SignOptions.searched(); }
+            accepted => { SignOptions.picked(max(0, SignOptions.hot)); }
+            key(event) => {
+                if (event.text == Key.Escape) {
+                    if (self.text != "") {
+                        self.text = "";
+                        SignOptions.searched();
+                    } else {
+                        SignOptions.closed();
+                    }
+                    return accept;
+                }
+                if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                    SignOptions.step(0, event.text == Key.DownArrow ? 1 : -1);
+                    return accept;
+                }
+                // The other two belong to the text as long as nothing was chosen.
+                if (SignOptions.hot >= 0 && (event.text == Key.RightArrow || event.text == Key.LeftArrow)) {
+                    SignOptions.step(event.text == Key.RightArrow ? 1 : -1, 0);
+                    return accept;
+                }
+                reject
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            list := TileList {
+                x: (parent.width - self.width) / 2;
+                y: 8px;
+                width: 324px;
+                height: parent.height - 8px;
+                visible: SignOptions.tab != SignTab.file && !SignOptions.nothing;
+                tiles: SignOptions.tiles;
+                content-height: SignOptions.content-height;
+                inset: SignOptions.tab == SignTab.icons ? 11px : 7px;
+                hot: SignOptions.hot;
+                scrolled => { SignOptions.scroll(self.top); }
+                picked(index) => { SignOptions.picked(index); }
+            }
+            if SignOptions.tab != SignTab.file && SignOptions.nothing: Message { sign: PickerIcons.lens; text: @tr("Nothing found"); }
+            if SignOptions.tab == SignTab.file: VerticalLayout {
+                alignment: center;
+                spacing: 14px;
+                if SignOptions.picture.width > 0: HorizontalLayout {
+                    alignment: center;
+                    Image { source: SignOptions.picture; width: 64px; height: 64px; image-fit: contain; }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    TextButton {
+                        prominent: true;
+                        label: SignOptions.picture.width > 0 ? @tr("Choose another") : @tr("Choose a picture");
+                        clicked => { SignOptions.choose-file(); }
+                    }
+                }
+            }
+        }
+        if SignOptions.chosen: HorizontalLayout {
+            padding-top: 8px;
+            alignment: center;
+            TextButton { small: true; label: @tr("Usual icon"); clicked => { SignOptions.reset(); } }
+        }
+    }
+}

@@ -78,6 +78,11 @@ fn document() -> Result<String> {
     }
     let adapter = root().join("crates/nimb-media/vendor/mediaremote-adapter/LICENSE");
     texts.add(fs::read_to_string(adapter)?, "mediaremote-adapter");
+    for (folder, user) in [("phosphor", "Phosphor Icons"), ("unicode", "Emoji and their names")] {
+        for text in files(&root().join("xtask/notices").join(folder), |_| true)? {
+            texts.add(text, user);
+        }
+    }
 
     Ok(format!(
         "# Third-party software
@@ -96,6 +101,8 @@ The interface is made with [Slint](https://slint.dev), copyright SixtyFPS GmbH, 
 | [SQLite](https://sqlite.org) {sqlite}, inside `libsqlite3-sys` | [Public domain](https://sqlite.org/copyright.html) | macOS, Windows |
 | Scrolling curve from Android, copyright 2010 The Android Open Source Project, inside `i-slint-core` | Apache-2.0 | macOS, Windows |
 | [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), the music helper | BSD-3-Clause | macOS |
+| [Phosphor Icons](https://phosphoricons.com) 2.1, the icons to choose from | MIT | macOS, Windows |
+| [Emoji 18.0](https://www.unicode.org/reports/tr51/) and their names from [CLDR](https://cldr.unicode.org), copyright Unicode, Inc. | Unicode-3.0 | macOS, Windows |
 | Microsoft C runtime, linked by the compiler | System library as defined in section 1 of the GPL | Windows |
 
 ## Crates

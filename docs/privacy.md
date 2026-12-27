@@ -7,6 +7,8 @@ These are design rules for every module.
   - Update check. **On by default, with a switch in the settings.** At most once a day it downloads one small file from our releases on GitHub. The request contains the address of that file and the name `NimbTray`, and nothing about you or your computer: no version, system, language or identifier. GitHub sees your IP address, as with every download, and publicly counts how often the file was downloaded. Installing an update downloads one more file, whose name contains the system and the processor type. [Details](updates.md#what-goes-out).
   - Internet speed test, only when you press the button. On macOS Apple's built-in tool runs it.
   - AI plan limits, only while that module is on. NimbTray starts the service's own tool, and that tool contacts its service with its own sign-in.
+  - Search for GIFs and pictures. **Off until you turn it on, for each of the two services by itself.** While its tab is open, Giphy or Pexels gets the words that you type there, the language, your key and, as with every download, your IP address. The pictures of the answer come from the same service. NimbTray sends nothing else, and no identifier of its own. Emoji and your own stickers never need the network.
+- The keys of Giphy and Pexels are in two files in the data folder that only the current user can read. They are not encrypted. They are not part of the settings, so a saved settings file does not contain them, and they are never logged.
 - NimbTray never reads passwords, tokens or cookies of AI services. It keeps only plan, percentages and reset times, in memory.
 - The name of the Claude plan comes from `claude auth status`. Its answer also holds the email address and the organisation. They are dropped at once, never shown, stored or logged.
 - If Codex gives no answer, limits are taken from the end of its latest local session file. That file also contains conversation text, which is skipped, never shown, stored or logged.
@@ -31,6 +33,10 @@ These are design rules for every module.
 - With the same permission, and only while the tap with four fingers is on, macOS tells NimbTray where fingers are on the trackpad. It looks only for that tap and keeps nothing.
 - A shortcut reaches NimbTray only as "these keys were pressed". While the settings wait for new keys, only that window sees them.
 - Quick texts are stored in the settings file, which only the current user can read. It is not encrypted, so it is no place for passwords. They are typed only after a press on one of them, and never logged.
+- The emoji and stickers that were used last are kept in the data folder, 16 of each, and one press in the settings forgets them. The own stickers are copies of the pictures in a folder there.
+- A GIF is kept in the data folder for a day after it was inserted, because the other application may still read the file.
+- To insert a picture, NimbTray puts it on the clipboard for a moment and then brings back what was there before. If that is larger than 32 MB or cannot be read, the picture stays on the clipboard. The clipboard history does not record it.
+- A picture that you choose as an icon is copied into the data folder.
 - Permissions are requested when a feature is first used, or at the start if it is on from the beginning, as with the keys for the volume and the brightness. Refusing one disables only that feature.
 
 ## Why macOS may ask
@@ -38,7 +44,7 @@ These are design rules for every module.
 | Permission | Used by |
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on |
-| Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu. Later window layouts and paste as plain text |
+| Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu, inserting emoji, GIFs, pictures and stickers. Later window layouts and paste as plain text |
 | Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |
 | System Audio Recording | Per-app volume. Audio is processed in memory and never saved |

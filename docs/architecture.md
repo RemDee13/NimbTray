@@ -27,6 +27,7 @@ crates/
   nimb-controls/   volume, outputs, brightness, battery, keep awake, the lid
   nimb-system/     processor, memory, disk, network, temperatures
   nimb-clipboard/  clipboard history, shelf and notes storage
+  nimb-pictures/   search for GIFs and pictures, through the curl of the system
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
   nimb-update/     signed updates: check, download, replacing the app, way back
 xtask/             developer tasks: measuring idle cost, packages, installers, signing a release, licence list

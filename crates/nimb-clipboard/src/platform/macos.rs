@@ -40,6 +40,9 @@ use std::{
 const INTERVAL: Duration = Duration::from_secs(1);
 /// Lets the system fire the timer together with others instead of waking up just for it.
 const TOLERANCE: Duration = Duration::from_millis(500);
+/// More than this, or for longer, is not kept while the clipboard is lent.
+const MAX_KEPT_BYTES: usize = 32 * 1024 * 1024;
+const MAX_KEPT_TIME: Duration = Duration::from_millis(100);
 /// Uncompressed images above this size are not converted.
 const MAX_TIFF_BYTES: usize = 256 * 1024 * 1024;
 
@@ -361,6 +364,73 @@ pub fn write(board: &Board, content: &Content) -> Result<()> {
         pasteboard.clearContents();
         if pasteboard.writeObjects(&NSArray::from_retained_slice(&items)) {
             Ok(())
+        } else {
+            Err(Error::Platform("NSPasteboard writeObjects"))
+        }
+    })
+}
+
+/// What another application had put there, with everything that only this application knows.
+pub struct Kept {
+    items: Vec<Retained<NSPasteboardItem>>,
+    /// The number of the change that replaced it.
+    count: isize,
+}
+
+impl Kept {
+    pub fn replaced(self, board: &Board) -> Self {
+        Self { count: open(board).changeCount(), ..self }
+    }
+}
+
+/// `None` also for an empty clipboard.
+pub fn keep(board: &Board) -> Option<Kept> {
+    MainThreadMarker::new()?;
+    // A clipboard of a test belongs to this application.
+    if matches!(board, Board::System) && access() != Access::Allowed {
+        return None;
+    }
+    autoreleasepool(|_| {
+        let pasteboard = open(board);
+        let begin = Instant::now();
+        let mut size = 0;
+        let mut items = Vec::new();
+        for item in pasteboard.pasteboardItems()?.to_vec() {
+            let copy = NSPasteboardItem::new();
+            for name in item.types().to_vec() {
+                // Some applications make the data only now, and that can take long.
+                let Some(data) = item.dataForType(&name) else { continue };
+                size += data.length();
+                if size > MAX_KEPT_BYTES || begin.elapsed() > MAX_KEPT_TIME {
+                    return None;
+                }
+                copy.setData_forType(&data, &name);
+            }
+            items.push(copy);
+        }
+        (!items.is_empty()).then_some(Kept { items, count: pasteboard.changeCount() })
+    })
+}
+
+pub fn bring_back(board: &Board, kept: Kept) -> Result<bool> {
+    MainThreadMarker::new().ok_or(Error::NotMainThread)?;
+    autoreleasepool(|_| {
+        let pasteboard = open(board);
+        if pasteboard.changeCount() != kept.count {
+            return Ok(false);
+        }
+        if let Some(first) = kept.items.first() {
+            // The history has it already, or was not meant to have it.
+            first.setString_forType(
+                &NSString::from_str("1"),
+                &NSString::from_str(privacy::OWN_COPY),
+            );
+        }
+        let items: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> =
+            kept.items.into_iter().map(ProtocolObject::from_retained).collect();
+        pasteboard.clearContents();
+        if pasteboard.writeObjects(&NSArray::from_retained_slice(&items)) {
+            Ok(true)
         } else {
             Err(Error::Platform("NSPasteboard writeObjects"))
         }

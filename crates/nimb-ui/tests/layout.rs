@@ -997,7 +997,12 @@ fn fill_wheel(settings: &Settings) {
     wheel.set_fingers_available(true);
     wheel.set_allowed(false);
     let item = |kind| WheelItem { kind, ..WheelItem::default() };
+    let folder =
+        WheelItem { name: "A folder with a long name, 2026".into(), ..item(WheelKind::Folder) };
+    wheel.set_opened(folder.clone());
+    wheel.set_restorable(true);
     wheel.set_items(ModelRc::from([
+        folder,
         item(WheelKind::Emoji),
         item(WheelKind::Phrases),
         item(WheelKind::Notes),

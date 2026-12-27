@@ -246,10 +246,8 @@ impl Modules {
         let send = |command| {
             let weak = Rc::downgrade(self);
             move || {
-                if let Some(this) = weak.upgrade()
-                    && let Some(service) = &*this.media.borrow()
-                {
-                    report("control playback", service.send(command));
+                if let Some(this) = weak.upgrade() {
+                    this.control_playback(command);
                 }
             }
         };
@@ -554,9 +552,32 @@ impl Modules {
         Some((LevelKind::Brightness, level))
     }
 
-    fn change_volume(&self, press: KeyPress) -> Option<(LevelKind, f32)> {
+    pub fn control_playback(&self, command: Command) {
+        if let Some(service) = &*self.media.borrow() {
+            report("control playback", service.send(command));
+        }
+    }
+
+    /// One step, as the key on the keyboard does it, also while the page for the sound is off.
+    pub fn step_volume(&self, up: bool) {
+        let own = if self.audio.borrow().is_none() {
+            report("control the volume", AudioControl::new(|_| {}))
+        } else {
+            None
+        };
         let audio = self.audio.borrow();
-        let audio = audio.as_ref()?;
+        let key = if up { LevelKey::VolumeUp } else { LevelKey::VolumeDown };
+        let changed = audio.as_ref().or(own.as_ref());
+        if changed.and_then(|audio| self.change(audio, KeyPress { key, fine: false })).is_none() {
+            eprintln!("cannot change the volume");
+        }
+    }
+
+    fn change_volume(&self, press: KeyPress) -> Option<(LevelKind, f32)> {
+        self.change(self.audio.borrow().as_ref()?, press)
+    }
+
+    fn change(&self, audio: &AudioControl, press: KeyPress) -> Option<(LevelKind, f32)> {
         let level = audio.level().ok()?;
         let volume = level.volume?;
         if press.key == LevelKey::Mute {

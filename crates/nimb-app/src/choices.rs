@@ -546,7 +546,7 @@ pub fn show(controller: &Controller, window: &impl Choices, settings: &Stored) {
     countdown.set_quick_full(settings.timer.quick.is_full());
     show_notices(window, settings);
     message_options::show(controller, window, settings);
-    wheel_options::show(window, settings);
+    wheel_options::show(window, settings, controller.signs());
 }
 
 /// `is_taken`: whether another application has the keys.
@@ -562,6 +562,7 @@ pub fn show_shortcuts(
         match action {
             KeyAction::Panel => shortcuts.set_panel(row),
             KeyAction::Wheel => shortcuts.set_wheel(row),
+            KeyAction::Picker => shortcuts.set_picker(row),
             KeyAction::Awake => shortcuts.set_awake(row),
             KeyAction::Timer => shortcuts.set_timer(row),
             KeyAction::Clipboard => shortcuts.set_clipboard(row),

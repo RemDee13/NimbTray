@@ -1,0 +1,480 @@
+// The window that puts emoji, moving pictures, photos and stickers into the application in front.
+// It grows out of the middle of the wheel, in the same place.
+
+import { Theme } from "theme.slint";
+import { IconButton, Icons, PressScope, TextButton } from "controls.slint";
+import { PickerIcons } from "picker-icons.slint";
+import { Chips, KeyField, Message, SearchField, StickerMenu, Tab } from "picker-parts.slint";
+import { Heading, Sign, Tile, TileList } from "tiles.slint";
+
+export enum PickerTab { emoji, gifs, photos, stickers }
+
+export enum PickerState {
+    list, nothing,
+    // There are no stickers yet.
+    empty,
+    // The search is off, or has no key.
+    off, no-key, wrong-key,
+    offline, limit,
+}
+
+export component Picker inherits Window {
+    in property <bool> open;
+    // Otherwise the whole window fades, glass included.
+    in property <bool> fades-itself;
+    in property <[PickerTab]> tabs;
+    in-out property <PickerTab> tab;
+    in property <PickerState> state;
+    // Without the permission a press copies.
+    in property <bool> allowed: true;
+    in property <bool> copied;
+    in-out property <string> query <=> search.text;
+
+    in property <[Tile]> tiles;
+    in property <[Heading]> headings;
+    in property <length> content-height;
+    in property <int> hot: -1;
+    out property <length> top: list.top;
+    out property <length> visible-height: list.visible-height;
+    // Known before the window has a size.
+    out property <length> wide: 344px;
+    out property <length> high: 390px;
+    // For the first set of stickers, and for those that were used last.
+    out property <string> mine: @tr("Mine");
+    out property <string> recent: @tr("Recent");
+    // The group of emoji that the list shows.
+    in property <int> group;
+
+    // The names above the list: the sets of stickers, or the two kinds of moving pictures.
+    in property <[string]> sets;
+    in property <int> set;
+    // Whom the search asks.
+    in property <string> service;
+    // Who made the picture under the pointer.
+    in property <string> author;
+    // The chosen picture is on its way, and how much of it is there, or -1.
+    in property <bool> getting;
+    in property <image> getting-picture;
+    in property <float> getting-share: -1;
+    // Files are held over the window, and this set would get them.
+    in property <bool> dropping;
+    in property <string> dropping-set;
+
+    // The tile that offers more, or -1, and where it is: a skin tone, or what to do with a sticker.
+    in-out property <int> held: -1;
+    in property <length> held-x;
+    in property <length> held-y;
+    in property <[image]> tones;
+    in property <[string]> other-sets;
+
+    callback moved(length, length, length, length, length);
+    callback seen-changed(float);
+    callback dismissed();
+    callback allow();
+    callback pick-tab(PickerTab);
+    callback searched();
+    callback scrolled();
+    callback go-to-group(int);
+    callback picked(int);
+    callback offer(int);
+    callback pointed(int);
+    callback picked-tone(int);
+    // What a sticker offers.
+    callback moved-to-set(int);
+    callback show-file();
+    callback remove();
+    callback go-to-set(int);
+    // Files for the set.
+    callback add();
+    callback turn-on();
+    callback get-key();
+    callback change-key();
+    callback key-typed(string);
+    callback retry();
+    callback open-home();
+    // From the arrows: columns to the right and rows down.
+    callback step(int, int);
+    // Something from another thread is there.
+    callback arrived();
+
+    public function start() {
+        if (root.searches) {
+            search.start();
+        } else if (root.state == PickerState.no-key) {
+            key-field.start();
+        } else {
+            keys.focus();
+        }
+    }
+    public function scroll-to(to: length) { list.go(to); }
+    public function reveal(from: length, to: length) { list.reveal(from, to); }
+
+    private property <bool> web: root.tab == PickerTab.gifs || root.tab == PickerTab.photos;
+    private property <bool> searches: root.tab == PickerTab.emoji
+        || (root.web && root.state != PickerState.off && root.state != PickerState.no-key && root.state != PickerState.wrong-key);
+    private property <[string]> names: [@tr("Recent"), @tr("Smileys"), @tr("People"), @tr("Nature"), @tr("Food"), @tr("Places"), @tr("Activities"), @tr("Things"), @tr("Signs"), @tr("Flags")];
+    private property <float> grown: root.open ? 1 : 0;
+    private property <float> seen: root.open ? 1 : 0;
+    private property <float> own: root.fades-itself ? root.seen : 1;
+    private property <float> full: clamp((root.grown - 0.5) / 0.5, 0, 1) * root.own;
+    animate grown { duration: 220ms * Theme.pace; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    animate seen { duration: 130ms * Theme.pace; }
+    changed seen => { root.seen-changed(root.seen); }
+
+    function handle(event: KeyEvent) -> EventResult {
+        if (event.text == Key.Escape) {
+            if (root.held >= 0) {
+                root.held = -1;
+            } else if (root.query != "" && root.searches) {
+                root.query = "";
+                root.searched();
+            } else {
+                root.dismissed();
+            }
+            return accept;
+        }
+        if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+            root.step(0, event.text == Key.DownArrow ? 1 : -1);
+            return accept;
+        }
+        // The other two belong to the text as long as nothing was chosen.
+        if ((root.hot >= 0 || !root.searches) && (event.text == Key.RightArrow || event.text == Key.LeftArrow)) {
+            root.step(event.text == Key.RightArrow ? 1 : -1, 0);
+            return accept;
+        }
+        reject
+    }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: root.wide;
+    height: root.high;
+
+    glass := Rectangle {
+        // The middle of the wheel.
+        private property <length> small: 116px;
+        private property <length> reach: self.width + self.height * 3 + self.border-radius;
+        width: self.small + (root.width - self.small) * root.grown;
+        height: self.small + (root.height - self.small) * root.grown;
+        border-radius: self.small / 2 + (22px - self.small / 2) * root.grown;
+        background: Theme.fill;
+        border-width: 1px;
+        border-color: Theme.rim;
+        opacity: root.own;
+        init => { root.moved(self.x, self.y, self.width, self.height, self.border-radius); }
+        changed reach => { root.moved(self.x, self.y, self.width, self.height, self.border-radius); }
+    }
+
+    VerticalLayout {
+        opacity: root.full;
+        if !root.allowed: VerticalLayout {
+            padding: 10px;
+            padding-bottom: 0px;
+            Rectangle {
+                height: 42px;
+                border-radius: 10px;
+                background: Theme.trough;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 6px;
+                    spacing: 10px;
+                    Text {
+                        text: root.copied ? @tr("Copied") : @tr("Type into other apps");
+                        color: Theme.text;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        min-width: 0;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        TextButton { prominent: true; label: @tr("Allow"); clicked => { root.allow(); } }
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            padding: 10px;
+            padding-bottom: 0px;
+            // Always there, because it holds the text. A layout skips what is not visible.
+            visible: root.searches;
+            height: root.searches ? 44px : 0px;
+            search := SearchField {
+                edited => { root.searched(); }
+                accepted => { root.picked(max(0, root.hot)); }
+                key(event) => { root.handle(event) }
+            }
+        }
+        if root.tab == PickerTab.emoji && root.query == "": HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 8px;
+            padding-bottom: 2px;
+            alignment: space-between;
+            for name[index] in root.names: Rectangle {
+                private property <bool> chosen: root.group == index;
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+                border-width: scope.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                background: self.chosen || scope.hovered ? Theme.trough : transparent;
+                accessible-role: button;
+                accessible-label: name;
+                accessible-action-default => { root.go-to-group(index); }
+                Sign {
+                    commands: parent.chosen ? PickerIcons.solid[index] : PickerIcons.lines[index];
+                    tone: parent.chosen ? Theme.text : Theme.muted;
+                    width: 17px;
+                    height: 17px;
+                }
+                scope := PressScope { pressed => { root.go-to-group(index); } }
+            }
+        }
+        if (root.tab == PickerTab.stickers && root.sets.length > 0) || (root.tab == PickerTab.gifs && root.searches): HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            padding-top: 8px;
+            padding-bottom: 2px;
+            spacing: 6px;
+            Chips {
+                horizontal-stretch: 1;
+                names: root.tab == PickerTab.gifs ? ["GIF", @tr("Giphy stickers")] : root.sets;
+                chosen: root.set;
+                picked(index) => { root.go-to-set(index); }
+            }
+            if root.tab == PickerTab.stickers: VerticalLayout {
+                alignment: center;
+                IconButton { small: true; icon: Icons.plus; label: @tr("Add"); clicked => { root.add(); } }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            keys := FocusScope {
+                enabled: !root.searches;
+                key-pressed(event) => {
+                    if (event.text == Key.Return && root.hot >= 0) {
+                        root.picked(root.hot);
+                        return accept;
+                    }
+                    root.handle(event)
+                }
+            }
+            list := TileList {
+                x: 10px;
+                y: 4px;
+                width: parent.width - 20px;
+                height: parent.height - 4px;
+                visible: root.state == PickerState.list && !root.getting;
+                framed: root.web;
+                tiles: root.tiles;
+                headings: root.headings;
+                names: root.names;
+                content-height: root.content-height;
+                inset: root.tab == PickerTab.emoji ? 7px : root.tab == PickerTab.stickers ? 9px : 0px;
+                hot: root.hot;
+                scrolled => {
+                    root.held = -1;
+                    root.scrolled();
+                }
+                picked(index) => {
+                    if (root.held >= 0) {
+                        root.held = -1;
+                    } else {
+                        root.picked(index);
+                    }
+                }
+                held(index) => { root.offer(index); }
+                pointed(index) => { root.pointed(index); }
+            }
+            if root.state == PickerState.nothing: Message { sign: PickerIcons.lens; text: @tr("Nothing found"); }
+            if root.state == PickerState.empty: Message {
+                sign: PickerIcons.sticker;
+                text: @tr("No stickers yet");
+                step: @tr("Add");
+                stepped => { root.add(); }
+            }
+            if root.state == PickerState.off: Message {
+                sign: root.tab == PickerTab.gifs ? PickerIcons.gif : PickerIcons.picture;
+                text: root.tab == PickerTab.gifs ? @tr("Search for GIFs") : @tr("Search for pictures");
+                note: @tr("via {}", root.service);
+                step: @tr("Turn on");
+                stepped => { root.turn-on(); }
+            }
+            if root.state == PickerState.no-key: VerticalLayout {
+                alignment: center;
+                spacing: 26px;
+                Message {
+                    sign: PickerIcons.key;
+                    text: @tr("A key from {} is needed", root.service);
+                    step: @tr("Get a key");
+                    stepped => { root.get-key(); }
+                }
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    Rectangle { height: 32px; }
+                }
+            }
+            key-field := KeyField {
+                visible: root.state == PickerState.no-key;
+                x: 24px;
+                y: parent.height / 2 + 52px;
+                width: parent.width - 48px;
+                done(key) => { root.key-typed(key); }
+            }
+            if root.state == PickerState.wrong-key: Message {
+                sign: PickerIcons.key;
+                text: @tr("{} does not accept the key", root.service);
+                step: @tr("Change");
+                stepped => { root.change-key(); }
+            }
+            if root.state == PickerState.offline: Message {
+                sign: PickerIcons.offline;
+                text: @tr("No connection");
+                step: @tr("Try again");
+                stepped => { root.retry(); }
+            }
+            if root.state == PickerState.limit: Message {
+                sign: PickerIcons.hourglass;
+                text: @tr("Limit of {}", root.service);
+                note: @tr("again within an hour");
+                step: @tr("Try again");
+                stepped => { root.retry(); }
+            }
+            if root.getting: Rectangle {
+                private property <length> wide: parent.width - 120px;
+                private property <float> shape: root.getting-picture.width > 0 ? root.getting-picture.height / root.getting-picture.width : 0.7;
+                picture := Rectangle {
+                    width: min(parent.wide, (parent.height - 30px) / parent.shape);
+                    height: self.width * parent.shape;
+                    Image { width: 100%; height: 100%; source: root.getting-picture; image-fit: fill; }
+                    Rectangle {
+                        x: 12px;
+                        y: parent.height - 18px;
+                        width: parent.width - 24px;
+                        height: 5px;
+                        border-radius: 2.5px;
+                        background: #00000073;
+                        Rectangle {
+                            // Without a length the bar moves to and fro.
+                            private property <float> turn: mod(animation-tick() / 1.6s, 1);
+                            x: root.getting-share < 0 ? (parent.width - self.width) * (self.turn < 0.5 ? self.turn * 2 : 2 - self.turn * 2) : 0px;
+                            width: root.getting-share < 0 ? parent.width * 0.3 : max(5px, parent.width * min(1, root.getting-share));
+                            height: 5px;
+                            border-radius: 2.5px;
+                            background: #ffffff;
+                        }
+                    }
+                }
+            }
+            if root.held >= 0 && root.tab == PickerTab.emoji: Rectangle {
+                x: clamp(root.held-x + list.x - self.width / 2, 8px, parent.width - self.width - 8px);
+                y: max(2px, root.held-y - list.top - self.height + 2px);
+                width: root.tones.length * 40px + 10px;
+                height: 50px;
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: Theme.hairline;
+                background: Theme.dark ? #2b2f37 : #ffffff;
+                drop-shadow-blur: 18px;
+                drop-shadow-offset-y: 6px;
+                drop-shadow-color: #00000066;
+                for tone[index] in root.tones: Rectangle {
+                    x: 5px + index * 40px;
+                    y: 5px;
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 10px;
+                    background: touch.has-hover ? Theme.hairline : transparent;
+                    accessible-role: button;
+                    accessible-label: @tr("Skin tone") + " " + (index + 1);
+                    accessible-action-default => { root.picked-tone(index); }
+                    Image { width: 26px; height: 26px; source: tone; }
+                    touch := TouchArea { clicked => { root.picked-tone(index); } }
+                }
+            }
+            if root.held >= 0 && root.tab == PickerTab.stickers: StickerMenu {
+                x: clamp(root.held-x + list.x - self.width / 2, 8px, parent.width - self.width - 8px);
+                y: clamp(root.held-y - list.top + 26px, 2px, max(2px, parent.height - self.height - 2px));
+                sets: root.other-sets;
+                moved(set) => { root.moved-to-set(set); }
+                shown => { root.show-file(); }
+                removed => { root.remove(); }
+            }
+        }
+        if root.web && root.searches: HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 3px;
+            padding-bottom: 5px;
+            spacing: 12px;
+            Text {
+                text: root.author;
+                color: Theme.muted;
+                font-size: 10px;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+            Rectangle {
+                horizontal-stretch: 0;
+                accessible-role: button;
+                accessible-label: home.text;
+                accessible-action-default => { root.open-home(); }
+                home := Text {
+                    // In the words that the service asks for.
+                    text: root.tab == PickerTab.gifs ? "Powered By GIPHY" : @tr("Photos: {}", root.service);
+                    color: home-touch.has-hover ? Theme.text : Theme.muted;
+                    font-size: 10px;
+                    font-weight: 700;
+                }
+                home-touch := TouchArea { clicked => { root.open-home(); } }
+            }
+        }
+        if root.tabs.length > 1: Rectangle {
+            height: 47px;
+            Rectangle { y: 0; height: 1px; background: Theme.hairline; }
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 4px;
+                for tab in root.tabs: Tab {
+                    text: tab == PickerTab.emoji ? @tr("Emoji") : tab == PickerTab.gifs ? "GIF" : tab == PickerTab.photos ? @tr("Pictures") : @tr("Stickers");
+                    chosen: root.tab == tab;
+                    clicked => { root.pick-tab(tab); }
+                }
+            }
+        }
+    }
+    if root.dropping: Rectangle {
+        x: 10px;
+        y: 10px;
+        width: root.width - 20px;
+        height: root.height - 20px - (root.tabs.length > 1 ? 40px : 0px);
+        opacity: root.full;
+        border-radius: 14px;
+        border-width: 2px;
+        border-color: Theme.light;
+        background: Theme.dark ? #1c1f25f2 : #fffffff2;
+        VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            padding: 20px;
+            HorizontalLayout {
+                alignment: center;
+                Sign { commands: PickerIcons.plus; width: 30px; height: 30px; }
+            }
+            Text {
+                text: @tr("To “{}”", root.dropping-set);
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

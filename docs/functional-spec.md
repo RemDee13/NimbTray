@@ -17,7 +17,7 @@ Behaviour, texts and layout here are our own, see the [rule about original work]
 - Each module works with its defaults. The settings of a module are on one page of its own.
 - Every switch leads to its details. A bare on and off is not a finished feature.
 - One way to do each thing, plus an optional shortcut and a place on the [radial menu](#radial-menu-01).
-- No mascots, icon pickers or decorative animation.
+- No mascots or decorative animation. Icons can be chosen only for the buttons of the radial menu.
 
 ## Three levels of control
 
@@ -181,13 +181,13 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **AI limits:** every service as on the page of the panel, what is left or what is used, and a refresh.
 - **Sound and brightness:** volume, mute, the outputs, brightness, the levels on the capsule and the display of the system.
 - **Capsule:** the capsule as it will look, what is on the left and on the right, AI tasks, music, the levels, and how the panel opens.
-- **Radial menu:** the wheel as it will look, quick texts, the tap with four fingers and the shortcut.
+- **Radial menu:** the wheel as it will look, quick texts, the tap with four fingers and the shortcut. Its buttons are arranged in the settings window.
 - **Clipboard:** search, the latest entries, of which a press copies one, and how many days they stay.
 
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Clipboard, Shelf, Notes. At the bottom "About".
+- **Program:** General, Appearance, Panel, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -289,11 +289,29 @@ Works on macOS. The Windows code is type-checked only.
 
 - Drops of glass in a circle around the pointer, with the name of the chosen one in the middle. The direction of the pointer chooses, so it does not have to reach the drop. A press runs it. The middle, a press outside or Escape closes the menu.
 - **Opens** with a tap of four fingers on the trackpad of a Mac, or with a shortcut that the user sets. A second tap closes it. Fingers that move, stay longer than 0.35 s or do not come together within 0.15 s do nothing.
-- **What it can hold,** up to ten things in any order: emoji, quick texts, the panel, AI limits, timer, clipboard, shelf, notes, keep awake, settings, any application or file, any web page and any shortcut. At first: emoji, quick texts, notes, timer, keep awake and the panel. A module that is off is left out.
-- **Emoji** opens the window of the system for them, in the application in front.
+- **What it can hold,** up to ten things in any order: emoji, GIFs, pictures, stickers, quick texts, the panel, AI limits, timer, clipboard, shelf, notes, keep awake, settings, music, any application or file, any web page, any shortcut and folders. At first: emoji, quick texts, notes, timer, keep awake and the panel. A module that is off is left out.
+- **Folders** hold up to ten things as well, but no other folder. A press opens the folder in the place of the menu, and the middle or Escape goes back. A folder that has nothing to show is left out.
+- **Music** is offered as a folder: play and pause, the next and the previous track, louder and quieter. These buttons leave the menu open, so that they can be pressed again.
+- **Name and icon** of every button can be changed: an icon from the list, an emoji, or a picture from a file. "As before" brings back the usual one.
+- **Colour** of every button, folders and the buttons in them included: ten ready ones, a circle with all colours and a slider for the brightness, or a typed value such as `#2f8bff`. The picture above shows it while the hand is still on the way. A colour that another button has is offered again. The sign turns white or black so that it can be seen. A coloured button keeps its colour when the pointer chooses it, and gets an edge of light. Without a choice it looks like the theme.
+- **Order:** in the settings the buttons of the picture are dragged to another place, or into a folder. Outside of the circle a button is removed, and one press brings it back.
+- **Emoji, GIFs, pictures and stickers** open [a window of our own](#emoji-gifs-pictures-and-stickers) in the place of the menu. Where that window does not exist yet, "Emoji" opens the one of the system, and the others are not offered.
 - **Quick texts** turns the menu into a list. A press on a text types it into the application in front. Nothing goes through the clipboard. A line break is typed as Shift and Return, so that a messenger does not send the message.
 - Everything is set on the page "Radial menu" of the settings, which shows the menu as it will look. The quick texts are on its page in the menu of the icon too.
 - The tap, emoji, quick texts and shortcuts need the Accessibility permission on macOS.
+
+## Emoji, GIFs, pictures and stickers
+
+Works on macOS. Windows does not have it yet.
+
+- One window with four tabs. It opens from the radial menu or with a shortcut, with the cursor in the search. What is pressed goes into the application in front, and the window closes. It can also stay open, which is a choice in the settings.
+- **Without the Accessibility permission** a press only copies, and the window shows the button for the permission.
+- **Emoji:** all that the system can draw, in nine groups, and before them those that were used last. The search knows English and Russian words in either language of the interface. A long press on a hand or a person shows the skin tones, and one tone can be set for all of them.
+- **GIFs** come from Giphy, **pictures** from Pexels. Both are off until the user turns them on, and both need a key that the user gets from the service without paying. "Get" opens the page for it. Only the GIF under the pointer moves, and below the list there is who made it. Beside the GIFs there are the stickers of Giphy.
+- **What goes out** is described in [privacy.md](privacy.md).
+- **Stickers** are the user's own pictures in sets. Every set is a folder, so pictures can also be put there by hand. They are added with "Add" or by dragging files, also from other applications. A long press moves a sticker to another set, shows its file or puts it into the trash.
+- **How a picture gets there:** it is copied, the keys for pasting are pressed, and then the clipboard gets back what it held before. A picture that moves is handed over as a file, because only that keeps the movement.
+- **Not possible:** there is no public way to the stickers that macOS itself keeps. They can be dragged into a set.
 
 ## Shortcuts (0.1)
 

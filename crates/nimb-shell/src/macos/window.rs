@@ -393,6 +393,14 @@ impl PanelWindow {
         self.panel.makeKeyWindow();
     }
 
+    /// The system offers no other way than to take the window away for a moment.
+    pub(super) fn return_keyboard(&self) {
+        if self.panel.isKeyWindow() {
+            self.panel.orderOut(None);
+            self.panel.orderFrontRegardless();
+        }
+    }
+
     pub(super) fn watch_presses(self: &Rc<Self>, watch: bool) {
         let mut monitors = self.monitors.borrow_mut();
         if !watch {

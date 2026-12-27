@@ -1,27 +1,43 @@
 //! The settings of the wheel and of the shortcuts.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     path::{Path, PathBuf},
     rc::Rc,
 };
 
 use nimb_core::{
     link,
+    look::{Colour, colour_wheel},
     settings::{KeyAction, Settings as Stored},
-    wheel::{Item, MOST_ITEMS},
+    wheel::{Aim, Button, COLOURS, Item, MOST_ITEMS, Sign, aim},
 };
 use nimb_shell::{KeyRecorder, Recorded};
-use nimb_ui::{ShortcutOf, WheelItem};
-use slint::{Model, ModelRc, SharedString, Timer, VecModel};
+use nimb_ui::{ShortcutOf, WheelAim, WheelItem, WheelKind, WheelOptions};
+use slint::{
+    Color, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, VecModel,
+};
 
 use crate::{
     choices::{Choices, edit},
-    controller::Controller,
+    controller::{Controller, colour},
+    gallery::number,
+    signs::Signs,
     wheel::{AVAILABLE, kind, look},
 };
 
 const APPLICATIONS: &str = "/Applications";
+/// How close to the middle of a folder a button has to be held to go into it.
+const NEAR_FOLDER: f64 = 26.0;
+/// Points of the circle to choose a colour from, and of the small one on the button for it. The
+/// same as in wheel-options.slint.
+const COLOUR_WHEEL: f32 = 136.0;
+const RAINBOW: f32 = 22.0;
+/// Of the folder that begins with the buttons for music.
+const MUSIC: &str = "music-notes";
+
+/// A button that was removed, and where it was.
+type Removed = Rc<Cell<Option<(Option<usize>, usize, Button)>>>;
 
 pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     connect_shortcuts(controller, window);
@@ -45,61 +61,8 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
             }
         }
     });
-    let add = {
-        let weak = weak.clone();
-        move |item: Item| {
-            edit(&weak, |settings| {
-                if settings.wheel.items.len() < MOST_ITEMS {
-                    settings.wheel.items.push(item);
-                }
-            });
-        }
-    };
-    options.on_add({
-        let add = add.clone();
-        move |wanted| {
-            if let Some(item) = Item::PLAIN.into_iter().find(|item| kind(item) == wanted) {
-                add(item);
-            }
-        }
-    });
-    options.on_add_address({
-        let add = add.clone();
-        move |text| match address(&text) {
-            Some(item) => {
-                add(item);
-                true
-            }
-            None => false,
-        }
-    });
-    options.on_choose_file(move || {
-        let add = add.clone();
-        nimb_shell::choose_file(Path::new(APPLICATIONS), move |path| add(Item::Open(path)));
-    });
+    connect_buttons(controller, window);
     let index = |index: i32| usize::try_from(index).unwrap_or(usize::MAX);
-    options.on_move({
-        let weak = weak.clone();
-        move |from, to| {
-            edit(&weak, |settings| {
-                let items = &mut settings.wheel.items;
-                if index(from).max(index(to)) < items.len() {
-                    let item = items.remove(index(from));
-                    items.insert(index(to), item);
-                }
-            });
-        }
-    });
-    options.on_remove({
-        let weak = weak.clone();
-        move |at| {
-            edit(&weak, |settings| {
-                if index(at) < settings.wheel.items.len() {
-                    settings.wheel.items.remove(index(at));
-                }
-            });
-        }
-    });
     options.on_add_phrase({
         let weak = weak.clone();
         move |text| edit(&weak, |settings| settings.wheel.phrases.push(text.into()))
@@ -127,6 +90,219 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     });
 }
 
+/// The folder that a window shows, or the wheel itself.
+fn folder(options: &WheelOptions) -> Option<usize> {
+    usize::try_from(options.get_folder()).ok()
+}
+
+fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
+    let options = window.wheel_options();
+    let removed = Removed::default();
+    let change = {
+        let (weak, window) = (Rc::downgrade(controller), window.as_weak());
+        // The change comes with the folder that the window shows.
+        move |apply: &dyn Fn(&mut nimb_core::wheel::Wheel, Option<usize>)| {
+            if let Some(window) = window.upgrade() {
+                let folder = folder(&window.wheel_options());
+                edit(&weak, |settings| apply(&mut settings.wheel, folder));
+            }
+        }
+    };
+    let add = {
+        let change = change.clone();
+        move |button: Button| {
+            change(&|wheel, folder| {
+                wheel.add(folder, button.clone());
+            });
+        }
+    };
+    options.on_add({
+        let add = add.clone();
+        move |wanted: WheelKind| {
+            if let Some(item) = Item::PLAIN.into_iter().find(|item| kind(item) == wanted) {
+                add(item.into());
+            }
+        }
+    });
+    options.on_add_folder({
+        let add = add.clone();
+        move |name, music| {
+            let inside = if music { Item::MUSIC.map(Button::from).to_vec() } else { Vec::new() };
+            let name = (!name.is_empty()).then(|| name.into());
+            let sign = music.then(|| Sign::Icon(MUSIC.into()));
+            add(Button { name, sign, ..Item::Folder(inside).into() });
+        }
+    });
+    options.on_add_address({
+        let add = add.clone();
+        move |text| match address(&text) {
+            Some(item) => {
+                add(item.into());
+                true
+            }
+            None => false,
+        }
+    });
+    options.on_choose_file(move || {
+        let add = add.clone();
+        nimb_shell::choose_file(Path::new(APPLICATIONS), move |path| add(Item::Open(path).into()));
+    });
+    let index = |index: i32| usize::try_from(index).unwrap_or(usize::MAX);
+    options.on_open_folder({
+        let (weak, window) = (Rc::downgrade(controller), window.as_weak());
+        move |folder| {
+            if let (Some(controller), Some(window)) = (weak.upgrade(), window.upgrade()) {
+                window.wheel_options().set_folder(folder);
+                show_buttons(&window.wheel_options(), &controller.settings(), controller.signs());
+            }
+        }
+    });
+    options.on_aim({
+        let window = window.as_weak();
+        move |from, to, x, y, ring| {
+            let nothing = WheelAim { place: to, folder: -1 };
+            let Some(window) = window.upgrade() else { return nothing };
+            let items = window.wheel_options().get_items();
+            let folders: Vec<_> = items.iter().map(|item| item.kind == WheelKind::Folder).collect();
+            let place = (f64::from(x), f64::from(y));
+            match aim(&folders, index(from), index(to), place, ring.into(), NEAR_FOLDER) {
+                Aim::Place(place) => WheelAim { place: number(place), folder: -1 },
+                Aim::Folder(folder) => WheelAim { place: to, folder: number(folder) },
+            }
+        }
+    });
+    options.on_move({
+        let change = change.clone();
+        move |from, to| change(&|wheel, folder| wheel.move_to(folder, index(from), index(to)))
+    });
+    options.on_move_into({
+        let change = change.clone();
+        move |from, into| {
+            change(&|wheel, _| {
+                wheel.move_into(index(from), index(into));
+            });
+        }
+    });
+    options.on_move_out({
+        let change = change.clone();
+        move |from| {
+            change(&|wheel, folder| {
+                if let Some(folder) = folder {
+                    wheel.move_out(folder, index(from));
+                }
+            });
+        }
+    });
+    options.on_rename({
+        let change = change.clone();
+        move |at, name| {
+            change(&|wheel, folder| {
+                let buttons = wheel.buttons_mut(folder);
+                if let Some(button) = buttons.and_then(|buttons| buttons.get_mut(index(at))) {
+                    button.name = (!name.trim().is_empty()).then(|| name.to_string());
+                }
+            });
+        }
+    });
+    connect_colours(&options, {
+        let change = change.clone();
+        move |at, colour| {
+            change(&|wheel, folder| {
+                let buttons = wheel.buttons_mut(folder);
+                if let Some(button) = buttons.and_then(|buttons| buttons.get_mut(index(at))) {
+                    button.colour = colour;
+                }
+            });
+        }
+    });
+    options.on_want_wheel({
+        let window = window.as_weak();
+        move |wanted| {
+            let Some(window) = window.upgrade() else { return };
+            let scale = window.window().scale_factor();
+            let picture = wanted.then(|| colour_picture(COLOUR_WHEEL * scale));
+            window.wheel_options().set_wheel(picture.unwrap_or_default());
+        }
+    });
+    options.on_remove({
+        let (removed, window) = (removed.clone(), window.as_weak());
+        let change = change.clone();
+        move |at| {
+            let Some(window) = window.upgrade() else { return };
+            window.wheel_options().set_restorable(true);
+            change(&|wheel, folder| {
+                let button = wheel.remove(folder, index(at));
+                removed.set(button.map(|button| (folder, index(at), button)));
+            });
+        }
+    });
+    options.on_restore({
+        let (weak, window) = (Rc::downgrade(controller), window.as_weak());
+        move || {
+            let (Some(window), Some(controller)) = (window.upgrade(), weak.upgrade()) else {
+                return;
+            };
+            window.wheel_options().set_restorable(false);
+            let Some((folder, at, button)) = removed.take() else { return };
+            // The folder may be gone meanwhile, and then the wheel itself takes it.
+            let there = folder.filter(|folder| {
+                controller
+                    .settings()
+                    .wheel
+                    .items
+                    .get(*folder)
+                    .is_some_and(|one| one.item.is_folder())
+            });
+            window.wheel_options().set_folder(there.map_or(-1, number));
+            edit(&weak, |settings| {
+                let wheel = &mut settings.wheel;
+                if wheel.add(there, button.clone()) {
+                    let last = wheel.buttons(there).len() - 1;
+                    wheel.move_to(there, last, at.min(last));
+                }
+            });
+        }
+    });
+}
+
+/// `store` gives the button at this place its colour, or takes it away.
+fn connect_colours(options: &WheelOptions, store: impl Fn(i32, Option<Colour>) + 'static) {
+    options.set_colours(ModelRc::from(COLOURS.map(colour)));
+    // Small, so it is sharp enough on every display.
+    options.set_rainbow(colour_picture(RAINBOW * 2.0));
+    options.on_written(|shown| stored_colour(shown).to_string().into());
+    let store = Rc::new(store);
+    options.on_set_colour({
+        let store = store.clone();
+        move |at, wanted| store(at, Some(stored_colour(wanted)))
+    });
+    options.on_clear_colour({
+        let store = store.clone();
+        move |at| store(at, None)
+    });
+    options.on_type_colour(move |at, text| {
+        let wanted = text.parse().ok();
+        // Without any text it is the usual one again.
+        let known = wanted.is_some() || text.trim().is_empty();
+        if known {
+            store(at, wanted);
+        }
+        known
+    });
+}
+
+fn stored_colour(colour: Color) -> Colour {
+    Colour([colour.red(), colour.green(), colour.blue()])
+}
+
+/// All colours in a circle that is so many pixels wide.
+fn colour_picture(side: f32) -> Image {
+    let side = side.round().max(1.0) as u32;
+    let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
+    pixels.make_mut_bytes().copy_from_slice(&colour_wheel(side as usize));
+    Image::from_rgba8_premultiplied(pixels)
+}
+
 /// A page, also without its beginning, or something that exists on this computer.
 fn address(text: &str) -> Option<Item> {
     let text = text.trim();
@@ -147,6 +323,7 @@ fn key_action(of: ShortcutOf) -> Option<KeyAction> {
     Some(match of {
         ShortcutOf::Panel => KeyAction::Panel,
         ShortcutOf::Wheel => KeyAction::Wheel,
+        ShortcutOf::Picker => KeyAction::Picker,
         ShortcutOf::Awake => KeyAction::Awake,
         ShortcutOf::Timer => KeyAction::Timer,
         ShortcutOf::Clipboard => KeyAction::Clipboard,
@@ -162,16 +339,19 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
     shortcuts.set_microphone_available(nimb_controls::audio::microphone_support().is_available());
     let recorder = Rc::new(RefCell::new(None));
     let store = {
-        let weak = Rc::downgrade(controller);
+        let (weak, window) = (Rc::downgrade(controller), window.as_weak());
         move |of: ShortcutOf, recorded: Recorded| {
             let keys = match recorded {
                 Recorded::Keys(keys) => Some(keys),
                 Recorded::Cleared => None,
                 Recorded::Cancelled => return,
             };
+            let folder = window.upgrade().and_then(|window| folder(&window.wheel_options()));
             edit(&weak, |settings| match of {
-                ShortcutOf::Item if settings.wheel.items.len() < MOST_ITEMS => {
-                    settings.wheel.items.extend(keys.map(Item::Keys));
+                ShortcutOf::Item => {
+                    if let Some(keys) = keys {
+                        settings.wheel.add(folder, Item::Keys(keys).into());
+                    }
                 }
                 _ => {
                     if let Some(action) = key_action(of) {
@@ -219,18 +399,41 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
     });
 }
 
+/// Shows the buttons of the wheel or of the folder that is open.
+fn show_buttons(options: &WheelOptions, settings: &Stored, signs: &Signs) {
+    let wheel = &settings.wheel;
+    let opened = folder(options).and_then(|folder| wheel.items.get(folder));
+    let opened = opened.filter(|button| button.item.is_folder());
+    if opened.is_none() {
+        options.set_folder(-1);
+    }
+    options.set_opened(opened.map(|button| look(button, signs)).unwrap_or_default());
+    let folder = folder(options);
+    let buttons = wheel.buttons(folder);
+    let all = |buttons: &mut dyn Iterator<Item = Button>| {
+        ModelRc::from(&*buttons.map(|button| look(&button, signs)).collect::<Vec<WheelItem>>())
+    };
+    options.set_items(all(&mut buttons.iter().cloned()));
+    let is_there = |item: &Item| buttons.iter().any(|button| button.item == *item);
+    // On the wheel itself the buttons for music are offered together, as a folder.
+    let needs_window = |item: &Item| matches!(item, Item::Gifs | Item::Photos | Item::Stickers);
+    let offered = |item: &Item| {
+        !is_there(item)
+            && (folder.is_some() || !item.is_music())
+            && (nimb_shell::DRAWS_EMOJI || !needs_window(item))
+    };
+    options.set_more(all(&mut Item::PLAIN.into_iter().filter(offered).map(Button::from)));
+    options.set_full(buttons.len() >= MOST_ITEMS);
+    let own: Vec<_> = wheel.own_colours().into_iter().map(colour).collect();
+    options.set_own_colours(ModelRc::from(&*own));
+}
+
 /// Shows the current choices.
-pub fn show(window: &impl Choices, settings: &Stored) {
+pub fn show(window: &impl Choices, settings: &Stored, signs: &Signs) {
     let options = window.wheel_options();
     options.set_enabled(settings.modules.wheel);
     options.set_four_fingers(settings.wheel.four_fingers);
-    let items = &settings.wheel.items;
-    let all = |items: &mut dyn Iterator<Item = &Item>| {
-        ModelRc::from(&*items.map(look).collect::<Vec<WheelItem>>())
-    };
-    options.set_items(all(&mut items.iter()));
-    options.set_more(all(&mut Item::PLAIN.iter().filter(|item| !items.contains(item))));
-    options.set_full(items.len() >= MOST_ITEMS);
+    show_buttons(&options, settings, signs);
     let phrases = options.get_phrases();
     if let Some(model) = phrases.as_any().downcast_ref::<VecModel<SharedString>>() {
         follow(model, &settings.wheel.phrases);
@@ -256,6 +459,15 @@ fn follow(model: &VecModel<SharedString>, wanted: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colour_comes_back_as_it_was() {
+        for wanted in COLOURS {
+            assert_eq!(stored_colour(colour(wanted)), wanted);
+        }
+        let size = colour_picture(COLOUR_WHEEL * 1.5).size();
+        assert_eq!((size.width, size.height), (204, 204));
+    }
 
     #[test]
     fn rows_keep_their_places() {

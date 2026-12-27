@@ -1,0 +1,1932 @@
+#Smileys & Emotion
+😀	10	0	широко улыбается	лицо радость смех счастье улыбка	grinning face	cheerful cheery grin happy laugh nice smile smiling teeth
+😃	6	0	смеется	весело лицо радость рот смех улыбка	grinning face with big eyes	awesome grin happy mouth open smile smiling teeth yay
+😄	6	0	смеется с закрытыми глазами	глаза закрытые лицо радость смех смеяться улыбка	grinning face with smiling eyes	eye grin happy laugh lol mouth open smile
+😁	6	0	светится от счастья	весело глаза зубы лицо ржать смех счастье улыбка ухмылка широкая	beaming face with smiling eyes	eye grin grinning happy nice smile teeth
+😆	6	0	смеется с прищуренными глазами	глаза закрытые лол радость смех смешно угораю улыбка ха-ха хохот	grinning squinting face	closed eyes haha hahaha happy laugh lol mouth open rofl smile smiling
+😅	6	0	нервно смеется	лол нервный облегчение открытый пот рот смех стресс улыбка широкая	grinning face with sweat	cold dejected excited mouth nervous open smile smiling stress stressed
+🤣	30	0	катается со смеху	глаза катаюсь плач пол ржака ржач слезы умора ха-ха хохот	rolling on the floor laughing	crying face funny haha happy hehe hilarious joy laugh lmao lol rofl roflmao tear
+😂	6	0	смеется до слез	глаза лол плач ржака ржач ржунимагу слезы смешно умора ха-ха	face with tears of joy	crying feels funny haha happy hehe hilarious laugh lmao lol rofl roflmao tear
+🙂	10	0	слегка улыбается	легкая лицо радость смайлик улыбка	slightly smiling face	happy smile
+🙃	10	0	вверх тормашками	ногами перевернутый смайлик улыбка	upside-down face	hehe smile
+🫠	140	0	тает	грустная жара жарко лол нежность печальная плавится растаять таю улыбка	melting face	disappear dissolve embarrassed haha heat hot liquid lol melt sarcasm sarcastic
+🫫	180	0	трескается	ломается маска напряжение раскрытие стойкость трансформация трещины	cracking face	breaking crumbling masking resilience reveal tension transformation
+😉	6	0	подмигивает	глаз договорились ироничная легкая окей улыбка флирт хорошо шутка	winking face	flirt heartbreaker sexy slide tease wink winks
+😊	6	0	довольно улыбается	глаза довольный закрытые краснеть легкая радость румянец улыбка щеки	smiling face with smiling eyes	blush eye glad satisfied smile
+😇	10	0	с нимбом	ангел глаза добрый закрытые легкая невинная нимб улыбка	smiling face with halo	angel angelic angels blessed fairy fairytale fantasy happy innocent peaceful smile spirit tale
+🥰	110	0	улыбающееся лицо с сердечками	люблю любовь нежность обожаю радость романтика румянец сердечки улыбка чувства	smiling face with hearts	adore crush heart ily love romance smile you
+😍	6	0	влюбленное лицо	без ума вау влюбленность восторг глаза люблю обожаю сердечки чувства	smiling face with heart-eyes	143 bae eye feels hearts ily kisses love romance romantic smile xoxo
+🤩	50	0	звезды в глазах	вау глаза звезда звездный обалдеть радость супер улыбка широкая	star-struck	excited eyes face grinning smile star starry-eyed wow
+😘	6	0	воздушный поцелуй	губы комплимент любовь подмигивание сердечко скучаю флирт чмок	face blowing a kiss	adorbs bae flirt heart ily love lover miss muah romantic smooch xoxo you
+😗	10	0	целует	люблю любовь нежность поцелуй романтика скучаю флирт чмок	kissing face	143 date dating flirt ily kiss love smooch smooches xoxo you
+☺️	6	0	улыбается	довольный окей радость румянец смайлик счастье улыбка хорошо	smiling face	happy outlined relaxed smile
+😚	6	0	целует с закрытыми глазами	глаза закрытые поцелуй румянец флирт целовать чмок	kissing face with closed eyes	143 bae blush date dating eye flirt ily kisses smooches xoxo
+😙	10	0	счастливый поцелуй	глаза лицо любовь свидание улыбка флирт чмок	kissing face with smiling eyes	143 closed date dating eye flirt ily kiss kisses love night smile
+🥲	130	0	улыбающееся лицо со слезой	боль гордость облегчение признательность радость слеза трогательный улыбка умиление	smiling face with tear	glad grateful happy joy pain proud relieved smile smiley touched
+😋	6	0	вкусно	вкус еда лицо объедение отлично смаковать язык	face savoring food	delicious eat full hungry savor smile smiling tasty um yum yummy
+😛	10	0	показывает язык	вот высунуть забавно смешно улыбка ха шутка	face with tongue	awesome cool nice party stuck-out sweet
+😜	6	0	показывает язык и подмигивает	весело глаз забавно подмигнуть показать розыгрыш улыбка ха-ха шутка	winking face with tongue	crazy epic eye funny joke loopy nutty party stuck-out wacky weirdo wink yolo
+🤪	50	0	сумасшедшее лицо	крейзи показать псих сдвиг сошел сумасшедший ума фазе чокнуться язык	zany face	crazy eye eyes goofy large small
+😝	6	0	морщится и показывает язык	бе гадость жмуриться омг отвращение показать противно ужас фу	squinting face with tongue	closed eye eyes gross horrible omg stuck-out taste whatever yolo
+🤑	10	0	деньги в глазах	баксы богатый выиграть джекпот доллары лотерея мани счастливчик язык	money-mouth face	money mouth paid
+🤗	10	0	обнимает	встречи обнимашки объятия пока привет радость руки румянец увидимся улыбка	smiling face with open hands	hug hugging
+🤭	50	0	прикрывает рот рукой	лишнее ляпнуть посмеиваться проговорился секрет смешок сюрприз тайна упс хи	face with hand over mouth	giggle giggling oops realization secret shock sudden surprise whoops
+🫢	140	0	прикрывает рот рукой с открытыми глазами	изумление испуг недоверие смущение страх удивление шок	face with open eyes and hand over mouth	amazement awe disbelief embarrass gasp omg quiet scared shock surprise
+🫣	140	0	подсматривает	глаз интересно испуг рука румянец стесняюсь страх тайно украдкой	face with peeking eye	captivated embarrass hide hiding peek peep scared shy stare
+🤫	50	0	тс-с-с	говори закрой никому секрет тайна тихо тсс узнает услышать шепот	shushing face	quiet shh shush
+🤔	10	0	думает	думаю знаю интересно мозгами озадачен пораскинуть размышлять сложно трудно хм	thinking face	chin consider hmm ponder pondering wondering
+🫡	140	0	воинское приветствие	да есть окей отдать приказ сделаю точно хорошо честь	saluting face	good luck ma’am ok respect salute sir troops yes
+🤐	10	0	рот на замке	говори могила молния никому секрет скажу тайна	zipper-mouth face	keep mouth quiet secret shut zip zipper
+🤨	50	0	не верит	быть верю может недоверие подозрение правда скептик сомневаюсь хм	face with raised eyebrow	disapproval disbelief distrust emoji hmm mild skeptic skeptical skepticism surprise what
+😐	7	0	все равно	безразличие незаинтересованный равнодушие скептик скучно усталость эмоций	neutral face	awkward blank deadpan expressionless fine jealous meh oh shade straight unamused unhappy unimpressed whatever
+😑	10	0	без эмоций	безразличие надоело незаинтересованный нет ничего совсем спать усталость	expressionless face	awkward dead fine inexpressive jealous meh not oh omg straight uh unhappy unimpressed whatever
+😶	10	0	лицо без рта	молчание немой нет рыба секрет слов тайна тихо тишина тсс	face without mouth	awkward blank expressionless mouthless mute quiet secret silence silent speechless
+🫥	140	0	лицо пунктиром	грусть депрессия интроверт исчезать невидимка печаль пунктир угнетение усталость	dotted line face	depressed disappear hidden hide introvert invisible meh whatever wtv
+😶‍🌫️	131	0	лицо в облаках	витающий голова тумане рассеянный	face in clouds	absentminded fog head
+😏	6	0	ухмыляется	задумал лицо подмигнуть подозрение попался пошутил ухмылка хитрый шутка	smirking face	boss dapper flirt homie kidding leer shade slick sly smirk smug snicker suave suspicious swag
+😒	6	0	скучает	гадость грустно надоело недовольный противно скука скучно тоска фу	unamused face	bored fine jealous jel jelly pissed smh ugh uhh unhappy weird whatever
+🙄	10	0	закатывает глаза	блин закатить закончится когда надоело омг скука скучно тоска	face with rolling eyes	eyeroll shade ugh whatever
+😬	10	0	гримаса	злой злость злюсь зубы кривляться показать рожа	grimacing face	awk awkward dentist grimace grinning smile smiling
+😮‍💨	131	0	выдыхает	вздох выдох облегчение одышка свист шепот	face exhaling	blow blowing exhale exhausted gasp groan relief sigh smiley smoke whisper whistle
+🤥	30	0	лжец	буратино врать врешь лицо ложь обман обманывать пиноккио	lying face	liar lie pinocchio
+🫨	150	0	трясущееся лицо	бум вау головокружение обморок омг паника трясется удивление ужас шок	shaking face	crazy daze earthquake omg panic shock surprise vibrate whoa wow
+🙂‍↔️	151	0	отрицательно качает головой	несогласие нет отрицание	head shaking horizontally	no shake
+🙂‍↕️	151	0	положительно качает головой	да кивок подтверждение согласие	head shaking vertically	nod yes
+😌	6	0	испытывает облегчение	богу довольный обошлось пронесло слава улыбка хорошо	relieved face	calm peace relief zen
+😔	6	0	размышляет	грустный достало жаль задумчивый мысли плохо разочарован скучно устал	pensive face	awful bored dejected died disappointed losing lost sad sucks
+😪	6	0	хочет спать	ночи плакать плач пора сон сплю спокойной устал	sleepy face	crying good night sad sleep sleeping tired
+🤤	30	0	пускает слюни	лицо	drooling face	
+😴	10	0	спит	боковую ночи пора сон спать спокойной уснул устал храп	sleeping face	bed bedtime good goodnight nap night sleep tired whatever yawn zzz
+🫩	160	0	лицо с мешками под глазами	без истощение мешки сил скучно сон спать устал	face with bags under eyes	bored exhausted fatigued late sleepy tired weary
+😷	6	0	в медицинской маске	болеть вирус врач заражение карантин маска медик микроб простуда санитар	face with medical mask	cold dentist dermatologist doctor dr germs medicine sick
+🤒	10	0	с градусником во рту	болеть больной вирус градусник грипп жар плохо простуда температура	face with thermometer	ill sick
+🤕	10	0	с перевязанной головой	бинт болеть больной гипс перевязка повязка пострадал ударился	face with head-bandage	bandage hurt injury ouch
+🤢	30	0	тошнит	блевать болезнь выворачивать вырвет зеленый морская наизнанку отравиться плохо	nauseated face	gross nasty sick vomit
+🤮	50	0	рвота	блевать болезнь вырвало гадость морская отравиться плохо тошнит фу	face vomiting	barf ew gross puke sick spew throw up vomit
+🤧	30	0	чихает	апчхи лицо насморк пчхи	sneezing face	fever flu gesundheit sick sneeze
+🥵	110	0	жар	болеть лихорадка плохо пот солнечный температура удар умираю язык	hot face	dying feverish heat panting red-faced stroke sweating tongue
+🥶	110	0	мерзнет	болею дубак зубы мерзнуть мороз озноб синий снег стучат холодно	cold face	blue blue-faced freezing frostbite icicles subzero teeth
+🥴	110	0	чувствует головокружение	глазах голова кружится мутит окосел плохо плывет пьяный	woozy face	dizzy drunk eyes intoxicated mouth tipsy uneven wavy
+😵	6	0	головокружение	болею глаза голова крестики кружится мертвый плохо смерть умереть устал	face with crossed-out eyes	dead dizzy feels knocked out sick tired
+😵‍💫	131	0	ошеломление	гипноз глаза голова замешательство кружится кучу омг сложно тупик шок	face with spiral eyes	confused dizzy hypnotized omg smiley trouble whoa woah woozy
+🤯	50	0	взрыв мозга	быть голова может не омг шок	exploding head	blown explode mind mindblown no shocked way
+🤠	30	0	в ковбойской шляпе	веселый вестерн ковбой радость техас улыбка шапка шляпа	cowboy hat face	cowgirl
+🥳	110	0	на вечеринке	вечеринка день днюха колпак конфетти отмечать поздравляю праздник рождения	partying face	bday birthday celebrate celebration excited happy hat hooray horn party
+🥸	130	0	маскировка	внешность инкогнито нос очки профессор усы ученый шпион	disguised face	disguise eyebrow glasses incognito moustache mustache nose person spy tache tash
+😎	10	0	лицо в темных очках	защита клево круто очки свет солнечные солнце солнцезащитные улыбка	smiling face with sunglasses	awesome beach bright bro chilling cool rad relaxed shades slay smile style swag win
+🤓	10	0	очкарик	ботан заучка интеллигент радость улыбка умник эврика	nerd face	brainy clever expert geek gifted glasses intelligent smart
+🧐	50	0	с моноклем	дедукция детектив доказательства изучение монокль расследование сомнение ученый	face with monocle	classy fancy rich stuffy wealthy
+😕	10	0	в замешательстве	замешательство недовольный непонятно огорчен плохо расстроен сбит сомнение толку	confused face	befuddled confusing dunno frown hm meh not sad sorry sure
+🫤	140	0	с перекошенным ртом	досадно думаю знаю не непонятно огорчен разочарован скептик уверен	face with diagonal mouth	confused confusion disappointed doubt doubtful frustrated frustration meh skeptical unsure whatever wtv
+😟	10	0	беспокоится	беспокойство лицо расстройство тревога тревожность	worried face	anxious butterflies nerves nervous sad stress stressed surprised worry
+🙁	10	0	немного грустит	грустный досада недовольный огорчен печаль плохо разочарован хмурый	slightly frowning face	frown sad
+☹️	7	0	грустит	грустный досада недовольный несчастный очень печаль плохо расстроен	frowning face	frown sad
+😮	10	0	удивление	вау верю изумление невероятно ого омг ошеломление ужас шок	face with open mouth	believe forgot omg shocked surprised sympathy unbelievable unreal whoa wow you
+😯	10	0	неприятный сюрприз	вау верю ого омг удивление	hushed face	epic omg stunned surprised whoa woah
+😲	6	0	в шоке	вау глаза изумление лоб ого омг ох потрясение удивление шок	astonished face	cost no omg shocked totally way
+😳	6	0	краснеет	извини обидел прости румянец смущение стесняется стыдно хотел	flushed face	amazed awkward crazy dazed dead disbelief embarrassed geez heat hot impressed jeez what wow
+🫪	170	0	лицо перекосило	выпучить глаза паника тревога удивление шок эмоции	distorted face	anxiety bloated panic shocked surprised vulnerable
+🥺	110	0	умоляет	большие глаза грустно почему просить сжалься слезы умолять щенячьи	pleading face	begging big eyes mercy not please pretty puppy sad why
+🥹	140	0	еле сдерживает слезы	благодарность восхищение гордость плакать радость счастья умиление	face holding back tears	admiration aww cry embarrassed feelings grateful gratitude joy please proud resist sad
+😦	10	0	в изумлении	изумление испуг неприятный ого омг страх сюрприз устал	frowning face with open mouth	caught frown guard scared scary surprise what wow
+😧	10	0	страдает	боль забыл испуг неприятный омг страдаю стресс сюрприз удивление	anguished face	forgot scared scary stressed surprise unhappy what wow
+😨	6	0	боится	беспокоится боюсь волнуюсь жуть испуг омг страх	fearful face	afraid anxious blame fear scared worried
+😰	6	0	сильно беспокоится	беспокоюсь волнуюсь грусть замерз плакать плач пот страх холодно	anxious face with sweat	blue cold eek mouth nervous open rushed scared yikes
+😥	6	0	обошлось	беспокоюсь грустно облегчение плач пот пронесло разочарован тревога фух	sad but relieved face	anxious call close complicated disappointed not sweat time whew
+😢	6	0	плачет	грустный жаль обидно печаль плакать плач слеза	crying face	awful cry feels miss sad tear triste unhappy
+😭	6	0	слезы рекой	за навзрыд несчастный плач почему реветь что	loudly crying face	bawling cry sad sob tear tears unhappy
+😱	6	0	в ужасе	испуг крик кричать нет омг страх ужас шок	face screaming in fear	epic fearful munch scared scream screamer shocked surprised woah
+😖	6	0	в растерянности	гадость кринж невкусно непонятно неприятно растерян сбит толку фу	confounded face	annoyed confused cringe distraught feels frustrated mad sad
+😣	6	0	упорство	боль головная достало мигрень настойчивость упорный упрямый хватит	persevering face	concentrate concentration focus headache persevere
+😞	6	0	разочарование	виноват грустно жаль лузер неудача обида обижен печаль разочарован устал	disappointed face	awful blame dejected fail losing sad unhappy
+😓	6	0	в холодном поту	беспокойство боль волнуюсь головная депресняк нервничаю уныние	downcast face with sweat	close cold feels headache nervous sad scared yikes
+😩	6	0	усталость	гадость достало надоело нет плач сил устал фу хватит	weary face	crying fail feels hungry mad nooo sad sleepy tired unhappy
+😫	6	0	сильная усталость	достало надоело очень сильно спать устал фу хватит	tired face	cost feels nap sad sneeze
+🥱	120	0	зевает	боковую ночи поздно скука скучно спать спокойной устал	yawning face	bedtime bored goodnight nap night sleep sleepy tired whatever yawn zzz
+😤	6	0	в ожидании успеха	бешенстве дым зла злость зол пар пыхтеть раздражение	face with steam from nose	anger angry feels fume fuming furious fury mad triumph unhappy won
+😡	6	0	злится	бешенство злой кипит красный ненавижу рак рассержен сердится ярость	enraged face	anger angry feels mad maddening pouting rage red shade unhappy upset
+😠	6	0	сердится	бешенство злиться злость рассержен хмурится	angry face	anger blame feels frustrated mad maddening rage shade unhappy upset
+🤬	50	0	цензура	браниться брань мат материться ругань ругаться	face with symbols on mouth	censor cursing cussing mad pissed swearing
+😈	10	0	улыбающийся чертенок	дьявол зло злорадная рога рожки улыбка черт	smiling face with horns	demon devil evil fairy fairytale fantasy purple shade smile tale
+👿	6	0	злой чертенок	грусть демон дьявол зло расстроен рога рожки хмурится черт	angry face with horns	demon devil evil fairy fairytale fantasy imp mischievous purple shade tale
+💀	6	0	череп	кости мертвый могила монстр смерть умереть	skull	body dead death face fairy fairytale i’m lmao monster tale yolo
+☠️	10	0	череп и кости	конец метка опасно пират смерть умереть флаг	skull and crossbones	bone dead death face monster
+💩	6	0	какашка	вонючка воняет говно кака куча улыбка фу шутка	pile of poo	bs comic doo dung face fml monster poop smelly smh stink stinks stinky turd
+🤡	30	0	клоун	арлекин смех смешно улыбка цирк шут	clown face	
+👹	6	0	чудовище	дракон змей карнавал лицо мифология монстр нечисть страх существо японский	ogre	creature devil face fairy fairytale fantasy mask monster scary tale
+👺	6	0	японский гоблин	злой монстр сказка страшный тэнгу чудище	goblin	angry creature face fairy fairytale fantasy mask mean monster tale
+👻	6	0	привидение	подмигнуть призрак смешной улыбка хэллоуин	ghost	boo creature excited face fairy fairytale fantasy halloween haunting monster scary silly tale
+👽	6	0	инопланетянин	внеземная космос нло пришелец страшный улыбка цивилизация	alien	creature extraterrestrial face fairy fairytale fantasy monster space tale ufo
+👾	6	0	космический монстр	аркада инопланетянин космос нло пиксель пришелец чудовище	alien monster	creature extraterrestrial face fairy fairytale fantasy game gamer games pixelated space tale ufo
+🤖	10	0	робот	лицо монстр страх	robot	face monster
+😺	6	0	улыбающийся кот	домашнее животное милашка питомец полосатый улыбка усы ушастик хорошо	grinning cat	animal face mouth open smile smiling
+😸	6	0	смеющийся кот	глаза закрытые широкой улыбкой закрытыми глазами морда улыбка широкая	grinning cat with smiling eyes	animal eye face grin smile
+😹	6	0	смеющийся до слез кот	веселье смеется морда радость слезы счастья счастье	cat with tears of joy	animal face laugh laughing lol tear
+😻	6	0	влюбленный кот	влюбиться любовь морда сердечки счастье улыбка	smiling cat with heart-eyes	animal eye face heart love smile
+😼	6	0	ухмыляющийся кот	ухмылкой сарказм улыбка ухмылка хитрость хитрый	cat with wry smile	animal face ironic
+😽	6	0	целующий кот	глаза губы целует морда морды поцелуй	kissing cat	animal closed eye eyes face kiss
+🙀	6	0	кот в шоке	волнуется морда морды удивление усталость	weary cat	animal face oh surprised
+😿	6	0	плачущий кот	грустно жаль плачет морда печаль плач слезы	crying cat	animal cry face sad tear
+😾	6	0	злой кот	морда недовольный раздраженный	pouting cat	animal face
+🙈	6	0	ничего не вижу	глаза запрещено зрение нельзя обезьяна	see-no-evil monkey	embarrassed evil face forbidden forgot gesture hide no omg prohibited scared secret smh watch
+🙉	6	0	ничего не слышу	запрещено лапы нельзя обезьяна слух уши	hear-no-evil monkey	animal ears evil face forbidden gesture hear listen no not prohibited secret shh tmi
+🙊	6	0	ничего никому не скажу	закрыт запрещено лапы молчание обезьяна рот	speak-no-evil monkey	animal evil face forbidden gesture no not oops prohibited quiet secret speak stealth
+💌	6	0	любовное письмо	валентинка записка любовь почта тайна	love letter	heart mail romance valentine
+💘	6	0	сердце, пронзенное стрелой	купидон лук любовь стрела	heart with arrow	143 adorbs cupid date emotion ily love romance valentine
+💝	6	0	сердце с лентой	валентин валентинка лента люблю любовь перевязано подарок	heart with ribbon	143 anniversary emotion ily kisses valentine xoxo
+💖	6	0	сверкающее сердце	блеск звездочки любовь радость	sparkling heart	143 emotion excited good ily kisses morning night sparkle xoxo
+💗	6	0	растущее сердце	биение больше влюбленность любовь размер ритм чувства	growing heart	143 emotion excited heartpulse ily kisses muah nervous pulse xoxo
+💓	6	0	пульсирующее сердце	бьется красное пульсирует розовое	beating heart	143 cardio emotion heartbeat ily love pulsating pulse
+💞	6	0	вращающиеся сердца	вращение два круги танец любви	revolving hearts	143 adorbs anniversary emotion heart
+💕	6	0	два сердца	влюблен влюблена влюбленные любовь отношения свидание сердечки чувства	two hearts	143 anniversary date dating emotion heart ily kisses love loving xoxo
+💟	6	0	значок «сердце»	белое квадрат любовь сиреневый фиолетовый чувства эмоция	heart decoration	143 emotion hearth purple white
+❣️	10	0	восклицательный знак в виде сердца	восклицание препинания сердце восклицательного знака	heart exclamation	bang heavy mark punctuation
+💔	6	0	разбитое сердце	разочарование части	broken heart	break crushed emotion heartbroken lonely sad
+❤️‍🔥	131	0	горящее сердце	любовь огонь пламенное пламя страсть	heart on fire	burn love lust sacred
+❤️‍🩹	131	0	заживающее сердце	выздоровление излечение поправка улучшение хорошо	mending heart	healthier improving recovering recuperating well
+❤️	6	0	алое сердце	красное любовь свидание чувства эмоции	red heart	emotion love
+🩷	150	0	розовое сердце	люблю любовь мило нравится	pink heart	143 adorable cute emotion ily like love special sweet
+🧡	50	0	оранжевое сердце	любовь свидание чувства эмоции	orange heart	143
+💛	6	0	желтое сердце	любовь чувство эмоции	yellow heart	143 cardiac emotion ily love
+💚	6	0	зеленое сердце	любовь чувства эмоции	green heart	143 emotion ily love romantic
+💙	6	0	синее сердце	голубое любовь чувства эмоции	blue heart	143 emotion ily love romance
+🩵	150	0	голубое сердце	бирюзовое люблю любовь милый нравится сердечко чувства	light blue heart	143 cute cyan emotion ily like love sky special teal
+💜	6	0	фиолетовое сердце	любовь сиреневое чувства эмоции	purple heart	143 bestest emotion ily love
+🤎	120	0	коричневое сердце	любовь чувства эмоции	brown heart	143
+🖤	30	0	черное сердце	злое	black heart	evil wicked
+🩶	150	0	серое сердце	любовь серебряное	grey heart	143 emotion gray ily love silver slate special
+🤍	120	0	белое сердце	любовь чувства эмоции	white heart	143
+💋	6	0	след от поцелуя	губы любовь помада поцелуй романтика свидание целовать чувства эмоции	kiss mark	dating emotion heart kissing lips romance sexy
+💯	6	0	сто баллов	100 именно сотка сотня процентов пудов точно	hundred points	100 a+ agree clearly definitely faithful fleek full keep perfect point score true truth yup
+💢	6	0	значок «гнев»	злость ярость	anger symbol	angry comic mad upset
+🫯	170	0	драка	агрессия драться заварушка конфликт потасовка разборка склоки спор	fight cloud	argument brawl debate disagreement ruckus wrestle
+💥	6	0	взрыв	бомба бум вспышка искра столкновение	collision	bomb boom collide comic explode
+💫	6	0	кружащаяся звезда	астероид головокружение звездочка звезды метеорит	dizzy	comic shining shooting star stars
+💦	6	0	капли пота	брызги вода капать капельки мокрый пот тренировка	sweat droplets	comic drip droplet drops splashing squirt water wet work workout
+💨	6	0	исчезновение	быстро дым облако облачко пукнуть пыли пыль убежать	dashing away	cloud comic dash fart fast go gone gotta running smoke
+🕳️	7	0	дыра	люк отверстие пропасть черная	hole	
+💬	6	0	облачко с многоточием	диалог идеи многоточие мысли мысль речь сообщение текст	speech balloon	bubble comic dialog message sms talk text typing
+👁️‍🗨️	20	0	значок свидетеля	глаз подсматривать преследование свидетель символ	eye in speech bubble	balloon witness
+🗨️	20	0	пустое облачко	диалог мнение мысль речь слева	left speech bubble	balloon dialog
+🗯️	7	0	гневное облачко	бабл гнев комикс негатив справа ярость	right anger bubble	angry balloon mad
+💭	10	0	облачко с мыслями	идеи изобретения мечты мысли размышления	thought balloon	bubble cartoon cloud comic daydream decisions dream idea invent invention realize think thoughts wonder
+💤	6	0	сон	ночи ночь спать спокойной храп	ZZZ	comic good goodnight night sleep sleeping sleepy tired
+#People & Body
+👋	6	1	машет рукой	взмах привет приветствие прощание рука	waving hand	bye cya g2g greetings gtg hello hey hi later outtie ttfn ttyl wave yo you
+🤚	30	1	поднятая рука	ладонь сторона тыльная	raised back of hand	backhand
+🖐️	7	1	раскрытая ладонь	пальцы рука стоп	hand with fingers splayed	finger raised stop
+✋	6	1	поднятая ладонь	вверх пальцы пять рука стоп	raised hand	five high stop
+🖖	10	1	вулканский салют	жест пальцы приветствие рука спок	vulcan salute	finger hand hands
+🫱	140	1	рука вправо	кисть направо рукопожатие	rightwards hand	handshake hold reach right rightward shake
+🫲	140	1	рука влево	кисть налево рукопожатие	leftwards hand	handshake hold left leftward reach shake
+🫳	140	1	рука ладонью вниз	бросить ладонь отпустить	palm down hand	dismiss drop dropped pick shoo up
+🫴	140	1	рука ладонью вверх	жест ладонь манить подзывать поднимать подойди позвать предложить скажи	palm up hand	beckon catch come hold know lift me offer tell
+🫷	150	1	рука ладонью влево	ждать нет отказ подождать подожди пять стоп толкать	leftwards pushing hand	block five halt high hold leftward pause push refuse slap stop wait
+🫸	150	1	рука ладонью вправо	ждать нет отказ подождать подожди пять стоп толкать	rightwards pushing hand	block five halt high hold pause push refuse rightward slap stop wait
+👌	6	1	жест «все хорошо»	ок окей отлично рука ясно	OK hand	awesome bet dope fleek fosho got gotcha legit okay pinch rad sure sweet three
+🤌	130	1	щепоть	вопрос жест пальцы рега сарказм щепотка	pinched fingers	gesture hand hold huh interrogation patience relax sarcastic ugh what zip
+🤏	120	1	жест «мало»	небольшое количество немного чуть-чуть	pinching hand	amount bit fingers little small sort
+✌️	6	1	жест V	виктория мир пальцы победа рука	victory hand	peace
+🤞	30	1	скрещенные пальцы	везение жест скрестить удача	crossed fingers	cross finger hand luck
+🫰	140	1	жест «деньги»	дорого сердечко щелчок	hand with index finger and thumb crossed	<3 expensive heart love money snap
+🤟	50	1	я-тебя-люблю	жест люблю пальца пальцы рука три	love-you gesture	fingers hand ily love three you
+🤘	10	1	рокерский жест	коза пальцы рок рука фанат	sign of the horns	finger hand rock-on
+🤙	30	1	жест «позвони мне»	набери рука серферский шака	call me hand	hang loose shaka
+👈	6	1	указывающий налево палец	влево жест направление рука тыльная указательный указывать	backhand index pointing left	finger hand point
+👉	6	1	указывающий направо палец	вправо жест направление рука тыльная указательный указывать	backhand index pointing right	finger hand point
+👆	6	1	указывающий вверх палец	выше жест наверх направление рука тыльная указательный указывать	backhand index pointing up	finger hand point
+🖕	10	1	средний палец	жест рука фак	middle finger	hand
+👇	6	1	указывающий вниз палец	жест направление ниже рука тыльная указательный указывать	backhand index pointing down	finger hand point
+☝️	6	1	указательный палец вверх	внимание направление послушайте рука	index pointing up	finger hand point this
+🫵	140	1	указательный палец на себя	жест показать рука ты указывать	index pointing at the viewer	finger hand poke you
+👍	6	1	большой палец вверх	договорились жест лайк нравится одобрение отлично рука супер хорошо	thumbs up	+1 good hand like thumb yes
+👎	6	1	большой палец вниз	бу недоволен недовольна нет плохо порицание рука фу	thumbs down	-1 bad dislike good hand no nope thumb
+🫹	180	1	большой палец влево	нейтральный там туда указывать хват это	leftwards thumb sign	grip left neutral point that this
+🫺	180	1	большой палец вправо	нейтральный там туда указывать хват это	rightwards thumb sign	grip neutral point right that this
+✊	6	1	поднятый кулак	пальцы рука удар	raised fist	clenched hand punch solidarity
+👊	6	1	кулак	бокс боксировать бро кулачок опасность рука удар	oncoming fist	absolutely agree boom bro bruh bump clenched correct hand knuckle pound punch rock ttyl
+🤛	30	1	кулак влево	рука	left-facing fist	leftwards
+🤜	30	1	кулак вправо	рука	right-facing fist	rightwards
+👏	6	1	аплодисменты	движение жест овация рука хлопать	clapping hands	applause approval awesome clap congrats congratulations excited good great hand homie job nice prayed well yay
+🙌	6	1	ура	вверх жест класс отлично победа руки	raising hands	celebration gesture hand hooray praise raised
+🫶	140	1	жест «сердце»	любовь руки	heart hands	<3 love you
+👐	6	1	ладони в стороны	врозь открытые рука руки	open hands	hand hug jazz swerve
+🤲	50	1	ладони лодочкой	вверх вместе горсть дуа желание молитва молиться руки	palms up together	cupped dua hands pray prayer wish
+🤝	30	1	рукопожатие	встреча договорились руки согласие соглашение	handshake	agreement deal hand meeting shake
+🙏	6	1	сложенные руки	молитва пожалуйста просьба прошу спасибо умолять	folded hands	appreciate ask beg blessed bow cmon five gesture hand high please pray thanks thx
+✍️	7	1	пишущая рука	бумага написать писать письмо пишет пишу ручка	writing hand	write
+💅	6	1	маникюр	готово кисть косметика лак ногти пальцы руки скука уход	nail polish	bored care cosmetics done makeup manicure whatever
+🤳	30	1	селфи	снимок телефон	selfie	camera phone
+💪	6	1	бицепс	атлет зал качать качок мышцы сила спорт	flexed biceps	arm beast bench bodybuilder bro curls flex gains gym jacked muscle press ripped strong weightlift
+🦾	120	0	механическая рука	возможности инвалид инвалидность ограниченные протез	mechanical arm	accessibility prosthetic
+🦿	120	0	механическая нога	возможности инвалид инвалидность ограниченные протез	mechanical leg	accessibility prosthetic
+🦵	110	1	нога	бедро голень колено конечность пинать пинок стопа	leg	bent foot kick knee limb
+🦶	110	1	щиколотка	лодыжка нога стопа ступня	foot	ankle feet kick stomp
+👂	6	1	ухо	звук подслушивать слушать слышать тело человек	ear	body ears hear hearing listen listening sound
+🦻	120	1	ухо со слуховым аппаратом	аппарат возможности глухота ограниченные слабослышащий слух слуховой	ear with hearing aid	accessibility hard
+👃	6	1	нос	тело человек	nose	body noses nosey odor smell smells
+🧠	50	0	мозг	интеллект разум ум умная умный	brain	intelligent smart
+🫀	130	0	сердце человека	анатомия кардиология красный орган пульс сердцебиение человеческое	anatomical heart	beat cardiology heartbeat organ pulse real red
+🫁	130	0	легкие	вдох выдох дыхание дышать легкое орган	lungs	breath breathe exhalation inhalation lung organ respiration
+🦷	110	0	зуб	белый дантист зубной зубы стоматолог	tooth	dentist pearly teeth white
+🦴	110	0	кость	костлявый косточка скелет собака	bone	bones dog skeleton wishbone
+👀	6	0	глаза	два наблюдать подглядывать смотреть тело человек	eyes	body eye face googly look looking omg peep see seeing
+👁️	7	0	глаз	зрачок тело человек	eye	body one
+👅	6	0	язык	розовый рот	tongue	body lick slurp
+👄	6	0	рот	алые губы зубы красные накрашенные помада	mouth	beauty body kiss kissing lips lipstick
+🫦	140	0	кусать губы	беспокоиться беспокойство волнение переживания помада укус флирт	biting lip	anxious bite fear flirt flirting kiss lipstick nervous sexy uncomfortable worried worry
+👶	6	1	младенец	дитя карапуз маленький ребенок	baby	babies children goo infant newborn pregnant young
+🧒	50	1	ребенок	гендерно нейтральный дитя малыш	child	bright-eyed grandchild kid young younger
+👦	6	1	мальчик	дитя маленький малыш ребенок сын	boy	bright-eyed child grandson kid son young younger
+👧	6	1	девочка	дитя маленькая малышка ребенок	girl	bright-eyed child daughter granddaughter kid virgo young younger zodiac
+🧑	50	1	взрослый	гендерно нейтральный совершеннолетний	person	adult
+👱	6	1	человек со светлыми волосами	блондин волосы молодой мужское лицо мужчина парень светлые	person: blond hair	blond-haired human
+👨	6	1	мужчина	брат взрослый друг усы человек	man	adult bro
+🧔	50	1	бородатый человек	борода бородач мужчина	person: beard	bearded whiskers
+🧔‍♂️	131	1	бородатый мужчина	борода	man: beard	bearded whiskers
+🧔‍♀️	131	1	бородатая женщина	борода	woman: beard	bearded whiskers
+👨‍🦰	110	1	мужчина: рыжие волосы	брат взрослый друг усы человек	man: red hair	adult bro
+👨‍🦱	110	1	мужчина: кудрявые волосы	брат взрослый друг усы человек	man: curly hair	adult bro
+👨‍🦳	110	1	мужчина: седые волосы	брат взрослый друг усы человек	man: white hair	adult bro
+👨‍🦲	110	1	мужчина: без волос	брат взрослый друг усы человек	man: bald	adult bro
+👩	6	1	женщина	взрослая волосы девушка длинные леди человек	woman	adult lady
+👩‍🦰	110	1	женщина: рыжие волосы	взрослая девушка длинные леди человек	woman: red hair	adult lady
+🧑‍🦰	121	1	взрослый: рыжие волосы	гендерно нейтральный совершеннолетний	person: red hair	adult
+👩‍🦱	110	1	женщина: кудрявые волосы	взрослая девушка длинные леди человек	woman: curly hair	adult lady
+🧑‍🦱	121	1	взрослый: кудрявые волосы	гендерно нейтральный совершеннолетний	person: curly hair	adult
+👩‍🦳	110	1	женщина: седые волосы	взрослая девушка длинные леди человек	woman: white hair	adult lady
+🧑‍🦳	121	1	взрослый: седые волосы	гендерно нейтральный совершеннолетний	person: white hair	adult
+👩‍🦲	110	1	женщина: без волос	взрослая волосы девушка длинные леди человек	woman: bald	adult lady
+🧑‍🦲	121	1	взрослый: без волос	гендерно нейтральный совершеннолетний	person: bald	adult
+👱‍♀️	40	1	блондинка	женщина со светлыми волосами светлые волосы человек	woman: blond hair	blond-haired blonde
+👱‍♂️	40	1	блондин	мужчина со светлыми волосами светлые волосы человек	man: blond hair	blond-haired
+🧓	50	1	пожилой человек	возрасте гендерно нейтральный старый	older person	adult elderly grandparent old wise
+👴	6	1	пожилой мужчина	возраст годы дедушка старик старый человек	old man	adult bald elderly gramps grandfather grandpa wise
+👵	6	1	пожилая женщина	бабушка старая старуха старушка человек	old woman	adult elderly grandma grandmother granny lady wise
+🙍	6	1	нахмурившийся человек	грустит грусть грущу лицо обида печаль расстроен хмурый	person frowning	annoyed disappointed disgruntled disturbed frown frustrated gesture irritated upset
+🙍‍♂️	40	1	нахмурившийся мужчина	расстроен хмурый человек	man frowning	annoyed disappointed disgruntled disturbed frown frustrated gesture irritated upset
+🙍‍♀️	40	1	нахмурившаяся женщина	расстроена хмурая человек	woman frowning	annoyed disappointed disgruntled disturbed frown frustrated gesture irritated upset
+🙎	6	1	обиженный человек	губы зла зол надоело надуть обижен огорчен раздражение разочарование расстроен	person pouting	disappointed downtrodden frown grimace scowl sulk upset whine
+🙎‍♂️	40	1	обиженный мужчина	губы зол надуть обида обижен огорчен разочарован расстроен хмурый	man pouting	disappointed downtrodden frown grimace scowl sulk upset whine
+🙎‍♀️	40	1	обиженная женщина	недовольство обида	woman pouting	disappointed downtrodden frown grimace scowl sulk upset whine
+🙅	6	1	человек против	возражаю жест запрет нельзя нет отказ хватит	person gesturing NO	forbidden gesture hand not prohibit
+🙅‍♂️	40	1	мужчина против	возражение жест запрет нельзя нет отказ хватит	man gesturing NO	forbidden gesture hand not prohibit
+🙅‍♀️	40	1	женщина против	жест запрещено нельзя руки	woman gesturing NO	forbidden gesture hand not prohibit
+🙆	6	1	человек за	вверх домик зарядка окей омг отлично руки хорошо	person gesturing OK	exercise gesture hand omg
+🙆‍♂️	40	1	мужчина за	вверх жест зарядка окей омг отлично руки хорошо	man gesturing OK	exercise gesture hand omg
+🙆‍♀️	40	1	женщина за	жест ок окей отлично руки	woman gesturing OK	exercise gesture hand omg
+💁	6	1	человек тянет руку	выдать жест знаю информацию не себе секрет сплетни так	person tipping hand	fetch flick flip gossip sarcasm sarcastic sassy seriously whatever
+💁‍♂️	40	1	мужчина тянет руку	выдать жест знаю информацию не себе секрет сплетни так	man tipping hand	fetch flick flip gossip sarcasm sarcastic sassy seriously whatever
+💁‍♀️	40	1	женщина тянет руку	информация помощь рука	woman tipping hand	fetch flick flip gossip sarcasm sarcastic sassy seriously whatever
+🙋	6	1	человек с поднятой рукой	вопрос задать знаю ответить поднять руку сказать спросить хочу	person raising hand	gesture here know me pick question raise
+🙋‍♂️	40	1	мужчина с поднятой рукой	вопрос задать знаю ответить поднять руку сказать спросить хочу	man raising hand	gesture here know me pick question raise
+🙋‍♀️	40	1	женщина с поднятой рукой	жест поднятая рука	woman raising hand	gesture here know me pick question raise
+🧏	120	1	глухой человек	жестов немой слышать сурдопереводчик ухо язык	deaf person	accessibility ear gesture hear
+🧏‍♂️	120	1	глухой мужчина	глухота	deaf man	accessibility ear gesture hear
+🧏‍♀️	120	1	глухая женщина	глухота	deaf woman	accessibility ear gesture hear
+🙇	6	1	человек кланяется	виноват жаль извини пожалуйста поклон прости прошу прощения стыд	person bowing	apology ask beg bow favor forgive gesture meditate meditation pity regret sorry
+🙇‍♂️	40	1	мужчина кланяется	извинение поклон просьба прощение	man bowing	apology ask beg bow favor forgive gesture meditate meditation pity regret sorry
+🙇‍♀️	40	1	женщина кланяется	виновата жаль извини пожалуйста поклон прости прошу прощения стыд	woman bowing	apology ask beg bow favor forgive gesture meditate meditation pity regret sorry
+🤦	30	1	человек потерял дар речи	надоело нет омг позор раздражение слов фейспалм хватит	person facepalming	again bewilder disbelief exasperation facepalm no not oh omg shock smh
+🤦‍♂️	40	1	мужчина потерял дар речи	надоело нет омг позор раздражение слов фейспалм хватит	man facepalming	again bewilder disbelief exasperation facepalm no not oh omg shock smh
+🤦‍♀️	40	1	женщина потеряла дар речи	надоело нет омг позор раздражение слов фейспалм хватит	woman facepalming	again bewilder disbelief exasperation facepalm no not oh omg shock smh
+🤷	30	1	человек пожимает плечами	все может равно равнодушие сомнение	person shrugging	doubt dunno guess idk ignorance indifference knows maybe shrug whatever who
+🤷‍♂️	40	1	мужчина пожимает плечами	все может равно равнодушие сомнение	man shrugging	doubt dunno guess idk ignorance indifference knows maybe shrug whatever who
+🤷‍♀️	40	1	женщина пожимает плечами	все может равно равнодушие сомнение	woman shrugging	doubt dunno guess idk ignorance indifference knows maybe shrug whatever who
+🧑‍⚕️	121	1	медицинский работник	врач доктор медбрат медицина медсестра терапевт	health worker	doctor healthcare nurse therapist
+👨‍⚕️	40	1	врач	доктор медбрат мужчина терапевт	man health worker	doctor healthcare nurse therapist
+👩‍⚕️	40	1	женщина-врач	врач доктор докторка докторша женщина медсестра	woman health worker	doctor healthcare nurse therapist
+🧑‍🎓	121	1	учащийся	бакалавр выпускник студент	student	graduate
+👨‍🎓	40	1	студент	бакалавр вуз выпуск выпускник мужчина образование университет учеба	man student	graduate
+👩‍🎓	40	1	студентка	аспирантка выпускница девушка женщина	woman student	graduate
+🧑‍🏫	121	1	педагог	инструктор преподаватель профессор учитель	teacher	instructor lecturer professor
+👨‍🏫	40	1	учитель	инструктор мужчина преподаватель профессор	man teacher	instructor lecturer professor
+👩‍🏫	40	1	учительница	женщина инструктор лектор преподаватель профессор	woman teacher	instructor lecturer professor
+🧑‍⚖️	121	1	судья	весы правосудие фемида	judge	justice law scales
+👨‍⚖️	40	1	мужчина-судья	закон мужчина правосудие справедливый суд судья	man judge	justice law scales
+👩‍⚖️	40	1	женщина-судья	женщина закон правосудие справедливая справедливость суд судья	woman judge	justice law scales
+🧑‍🌾	121	1	фермер	дачник садовник скотовод	farmer	gardener rancher
+👨‍🌾	40	1	мужчина-фермер	вилы дачник мужчина огород садовник сено соломенная урожай шляпа	man farmer	gardener rancher
+👩‍🌾	40	1	женщина-фермер	вилы дачница женщина огород садовница сено соломенная урожай шляпа	woman farmer	gardener rancher
+🧑‍🍳	121	1	повар	шеф шеф-повар	cook	chef
+👨‍🍳	40	1	мужчина-повар	готовить еда мужчина повар шеф	man cook	chef
+👩‍🍳	40	1	повариха	готовить еда женщина кухарка повар шеф	woman cook	chef
+🧑‍🔧	121	1	механик	сантехник специалист электрик	mechanic	electrician plumber tradesperson
+👨‍🔧	40	1	мужчина-механик	механик мужчина сантехник электрик	man mechanic	electrician plumber tradesperson
+👩‍🔧	40	1	женщина-механик	женщина механик сантехник электрик	woman mechanic	electrician plumber tradesperson
+🧑‍🏭	121	1	рабочий	завод промышленность	factory worker	assembly industrial
+👨‍🏭	40	1	мужчина-рабочий	завод мужчина промышленность рабочий	man factory worker	assembly industrial
+👩‍🏭	40	1	работница	женщина завод инженер промышленность рабочий строитель	woman factory worker	assembly industrial
+🧑‍💼	121	1	офисный работник	белый воротничок бизнес менеджер офис	office worker	architect business manager white-collar
+👨‍💼	40	1	офисный работник - мужчина	белый бизнесмен воротничок галстук менеджер	man office worker	architect business manager white-collar
+👩‍💼	40	1	офисная работница	бизнес деловая женщина офис секретарь	woman office worker	architect business manager white-collar
+🧑‍🔬	121	1	ученый	биолог инженер наука физик химик	scientist	biologist chemist engineer mathematician physicist
+👨‍🔬	40	1	мужчина-ученый	биолог инженер мужчина наука ученый химик	man scientist	biologist chemist engineer mathematician physicist
+👩‍🔬	40	1	ученая	биология женщина инженер математик наука химия	woman scientist	biologist chemist engineer mathematician physicist
+🧑‍💻	121	1	инженер	ноутбук программист разработчик технарь	technologist	coder computer developer inventor software
+👨‍💻	40	1	мужчина-инженер	инженер мужчина ноутбук программист разработчик технарь	man technologist	coder computer developer inventor software
+👩‍💻	40	1	женщина-инженер	женщина инженер код компьютер ноутбук программистка разработчица технарь	woman technologist	coder computer developer inventor software
+🧑‍🎤	121	1	певец	актер звезда пение развлечения рок	singer	actor entertainer rock rockstar star
+👨‍🎤	40	1	мужчина-певец	жест звезда исполнитель коза мужчина музыка певец рок сцена	man singer	actor entertainer rock rockstar star
+👩‍🎤	40	1	певица	женщина жест звезда исполнительница коза музыка рок сцена	woman singer	actor entertainer rock rockstar star
+🧑‍🎨	121	1	художник	кисти палитра	artist	palette
+👨‍🎨	40	1	мужчина-художник	кисти краски мужчина палитра художник	man artist	palette
+👩‍🎨	40	1	художница	арт галерея женщина живопись картины краски рисование творчество	woman artist	palette
+🧑‍✈️	121	1	пилот	летчик самолет	pilot	plane
+👨‍✈️	40	1	мужчина-пилот	мужчина пилот самолет	man pilot	plane
+👩‍✈️	40	1	женщина-пилот	женщина пилот самолет	woman pilot	plane
+🧑‍🚀	121	1	космонавт	астронавт ракета	astronaut	rocket space
+👨‍🚀	40	1	мужчина-космонавт	астронавт космонавт космос мужчина	man astronaut	rocket space
+👩‍🚀	40	1	женщина-космонавт	астронавт женщина корабль космонавт пилот скафандр	woman astronaut	rocket space
+🧑‍🚒	121	1	пожарный	пожарная машина	firefighter	fire firetruck
+👨‍🚒	40	1	мужчина-пожарный	мужчина огонь пожарный профессия спасатель тушить	man firefighter	fire firetruck
+👩‍🚒	40	1	женщина-пожарный	женщина огонь пожарная профессия спасательница тушить	woman firefighter	fire firetruck
+👮	6	1	полицейский	блюститель закон коп милиция органы порядка правоохранительные	police officer	apprehend arrest citation cop law over pulled undercover
+👮‍♂️	40	1	мужчина-полицейский	лицо мужчина охрана полицейский полиция человек	man police officer	apprehend arrest citation cop law over pulled undercover
+👮‍♀️	40	1	женщина-полицейский	блюстительница закон коп милиция органы полицейская порядка правоохранительные	woman police officer	apprehend arrest citation cop law over pulled undercover
+🕵️	7	1	детектив	ищейка расследование сыщик шпион	detective	sleuth spy
+🕵️‍♂️	40	1	мужчина-детектив	детектив ищейка мужчина расследование сыщик шпион	man detective	sleuth spy
+🕵️‍♀️	40	1	женщина-детектив	детектив женщина ищейка расследование сыщик шпионка	woman detective	sleuth spy
+💂	6	1	гвардеец	гвардия караул охрана почетный солдат шапка шлем	guard	buckingham helmet london palace
+💂‍♂️	40	1	мужчина-гвардеец	гвардия мужчина охрана почетный караул солдат	man guard	buckingham helmet london palace
+💂‍♀️	40	1	женщина-гвардеец	букингемский гвардеец дворец женщина караул королева лондон почетный стража	woman guard	buckingham helmet london palace
+🥷	130	1	ниндзя	воин диверсант синоби скрытный солдат убийца человек шпион	ninja	assassin fight fighter hidden person secret skills sly soldier stealth war
+👷	6	1	строитель	инженер каска лицо рабочий ремонт ремонтник строить стройка	construction worker	build fix hardhat hat man person rebuild remodel repair work
+👷‍♂️	40	1	мужчина-строитель	инженер каска мужчина рабочий строитель стройка	man construction worker	build fix hardhat hat rebuild remodel repair work
+👷‍♀️	40	1	женщина-строитель	женщина инженер каска мастерская ремонтница служба строитель	woman construction worker	build fix hardhat hat man rebuild remodel repair work
+🫅	140	1	человек с короной	владыка власть князь король монарх правитель престол царь	person with crown	monarch noble regal royal royalty
+🤴	30	1	принц	королевство король корона притча сказка фэнтези	prince	crown fairy fairytale fantasy king royal royalty tale
+👸	6	1	принцесса	королева королевство корона победительница притча сказка тиара фэнтези	princess	crown fairy fairytale fantasy queen royal royalty tale
+👳	6	1	человек в тюрбане	индус повязка ранение головы религия сикх тюрбан чалма	person wearing turban	
+👳‍♂️	40	1	мужчина в тюрбане	тюрбан	man wearing turban	
+👳‍♀️	40	1	женщина в тюрбане	тюрбан	woman wearing turban	
+👲	6	1	мужчина в китайской шапке	китай китайский человек шапка	person with skullcap	cap chinese gua guapi hat mao pi
+🧕	50	1	женщина в платке	платком закрытые волосы мантилья монахиня монашка платок прикрытые тичел хиджаб	woman with headscarf	bandana head hijab kerchief mantilla tichel
+🤵	30	1	жених	мужчина смокинге смокинг человек	person in tuxedo	formal wedding
+🤵‍♂️	130	1	мужчина в смокинге	смокинг	man in tuxedo	formal groom wedding
+🤵‍♀️	130	1	женщина в смокинге	смокинг	woman in tuxedo	formal wedding
+👰	6	1	невеста	свадьба фата	person with veil	wedding
+👰‍♂️	130	1	мужчина в фате	фата	man with veil	wedding
+👰‍♀️	130	1	женщина в фате	невеста фата	woman with veil	bride wedding
+🤰	30	1	беременная женщина	беременность	pregnant woman	
+🫃	140	1	беременный мужчина	беременность вздутие животик переедание	pregnant man	belly bloated full overeat
+🫄	140	1	беременный человек	беременная беременность вздутие животик переедание	pregnant person	belly bloated full overeat stuffed
+🤱	50	1	кормление грудью	вскармливание грудь кормить кормящая лактация мать младенец молоко ребенок	breast-feeding	baby breast feeding mom mother nursing woman
+👩‍🍼	130	1	кормящая женщина	забота кормление малыш мама мать новорожденный няня ребенок	woman feeding baby	feed mom mother nanny newborn nursing
+👨‍🍼	130	1	кормящий мужчина	забота кормление малыш новорожденный няня отец папа ребенок	man feeding baby	dad father feed nanny newborn nursing
+🧑‍🍼	130	1	кормящий человек	забота кормление малыш новорожденный няня ребенок родитель	person feeding baby	feed nanny newborn nursing parent
+👼	6	1	ангелочек	ангел дитя крылья лик младенец нимб фэнтези	baby angel	church face fairy fairytale fantasy tale
+🎅	6	1	Санта-Клаус	дед мороз дедушка клаус новый год рождество санта	Santa Claus	celebration christmas fairy fantasy father holiday merry tale xmas
+🤶	30	1	миссис Клаус	новый год рождество снегурочка	Mrs. Claus	celebration christmas fairy fantasy holiday merry mother santa tale xmas
+🧑‍🎄	130	1	Санта	дед мороз клаус новый год рождество	Mx Claus	celebration christmas fairy fantasy holiday merry santa tale xmas
+🦸	110	1	супергерой	бэтмен героиня герой сильная супервумен супермен суперсила	superhero	good hero superpower
+🦸‍♂️	110	1	мужчина-супергерой	герой супергерой супермен суперсила	man superhero	good hero superpower
+🦸‍♀️	110	1	женщина-супергерой	героиня супервумен супергероиня суперсила	woman superhero	good hero heroine superpower
+🦹	110	1	суперзлодей	вампир дракула зло злодей плохой преступник суперсила	supervillain	bad criminal evil superpower villain
+🦹‍♂️	110	1	мужчина-суперзлодей	зло злодей суперзлодей	man supervillain	bad criminal evil superpower villain
+🦹‍♀️	110	1	женщина-суперзлодей	зло злодей суперзлодей	woman supervillain	bad criminal evil superpower villain
+🧙	50	1	маг	волшебник заклинание колдун магия чародей	mage	fantasy magic play sorcerer sorceress sorcery spell summon witch wizard
+🧙‍♂️	50	1	волшебник	маг чародей	man mage	fantasy magic play sorcerer sorceress sorcery spell summon witch wizard
+🧙‍♀️	50	1	волшебница	ведьма чародейка	woman mage	fantasy magic play sorcerer sorceress sorcery spell summon witch wizard
+🧚	50	1	фея	динь-динь крылышки крылья оберон пак сказка титания фэнтези	fairy	fairytale fantasy myth person pixie tale wings
+🧚‍♂️	50	1	мужчина-фея	крылья мужчина сказка фея фэнтези	man fairy	fairytale fantasy myth oberon person pixie puck tale wings
+🧚‍♀️	50	1	женщина-фея	динь-динь крылья сказка титания фея фэнтези	woman fairy	fairytale fantasy myth person pixie tale titania wings
+🧛	50	1	вампир	граф дракула зубы кровопийца кровь упырь	vampire	blood dracula fangs halloween scary supernatural teeth undead
+🧛‍♂️	50	1	мужчина-вампир	вампир граф дракула зубы кровь мужчина	man vampire	blood fangs halloween scary supernatural teeth undead
+🧛‍♀️	50	1	женщина-вампир	вампирша женщина зубы кровь	woman vampire	blood fangs halloween scary supernatural teeth undead
+🧜	50	1	русалка	ариэль морские существа полурыба русалочка сказка тритон ундина	merperson	creature fairytale folklore ocean sea siren trident
+🧜‍♂️	50	1	тритон	мужчина полурыба русалка	merman	creature fairytale folklore neptune ocean poseidon sea siren trident triton
+🧜‍♀️	50	1	женщина-русалка	женщина полурыба русалка	mermaid	creature fairytale folklore merwoman ocean sea siren trident
+🧝	50	1	эльф	магия сказка уши фэнтези	elf	elves enchantment fantasy folklore magic magical myth
+🧝‍♂️	50	1	мужчина-эльф	магия мужчина сказка уши фэнтези эльф	man elf	elves enchantment fantasy folklore magic magical myth
+🧝‍♀️	50	1	женщина-эльф	магия фэнтези эльф эльфийка	woman elf	elves enchantment fantasy folklore magic magical myth
+🧞	50	0	джинн	лампа потереть сказка	genie	djinn fantasy jinn lamp myth rub wishes
+🧞‍♂️	50	0	мужчина-джинн	джинн лампа мужчина потереть сказка	man genie	djinn fantasy jinn lamp myth rub wishes
+🧞‍♀️	50	0	женщина-джинн	джинн женщина лампа потереть сказка	woman genie	djinn fantasy jinn lamp myth rub wishes
+🧟	50	0	зомби	апокалипсис живой мертвец страх страшилка ужас хэллоуин	zombie	apocalypse dead halloween horror scary undead walking
+🧟‍♂️	50	0	мужчина-зомби	живой метрвец зомби мертвец мужчина	man zombie	apocalypse dead halloween horror scary undead walking
+🧟‍♀️	50	0	женщина-зомби	женщина живой зомби мертвец	woman zombie	apocalypse dead halloween horror scary undead walking
+🧌	140	0	тролль	монстр сказка троллинг чудище чудовище	troll	fairy fantasy monster tale trolling
+🫈	170	0	снежный человек	великан волосатый йети криптид монстр	hairy creature	bigfoot cryptid forest giant sasquatch woodwose yeti
+💆	6	1	человеку массируют лицо	голова массаж головы лица процедура салон спа	person getting massage	face headache relax relaxing salon soothe spa tension therapy treatment
+💆‍♂️	40	1	мужчине массируют лицо	голова массаж головы лица мужчина процедура салон спа	man getting massage	face headache relax relaxing salon soothe spa tension therapy treatment
+💆‍♀️	40	1	женщине массируют лицо	массаж головы лица спа	woman getting massage	face headache relax relaxing salon soothe spa tension therapy treatment
+💇	6	1	человек у парикмахера	волосы косметология красота ножницы обрезать парикмахер прическа салон стрижка укоротить уход	person getting haircut	barber beauty chop cosmetology cut groom hair parlor shears style
+💇‍♂️	40	1	мужчина у парикмахера	барбер барбершоп ножницы парикмахер прическа салон стилист стрижка тримминг	man getting haircut	barber beauty chop cosmetology cut groom hair parlor person shears style
+💇‍♀️	40	1	женщина у парикмахера	ножницы парикмахер прическа салон стрижка	woman getting haircut	barber beauty chop cosmetology cut groom hair parlor person shears style
+🚶	6	1	человек идет	гулять дорога прогулка тротуар ходьба	person walking	amble gait hike man pace pedestrian stride stroll walk
+🚶‍♂️	40	1	мужчина идет	дорога прогулка тротуар ходьба	man walking	amble gait hike pace pedestrian stride stroll walk
+🚶‍♀️	40	1	женщина идет	дорога прогулка тротуар ходьба	woman walking	amble gait hike man pace pedestrian stride stroll walk
+🚶‍➡️	151	1	человек идет: , направленные вправо	гулять дорога прогулка тротуар ходьба	person walking: facing right	amble gait hike man pace pedestrian stride stroll walk
+🚶‍♀️‍➡️	151	1	женщина идет: , направленные вправо	дорога прогулка тротуар ходьба	woman walking: facing right	amble gait hike man pace pedestrian stride stroll walk
+🚶‍♂️‍➡️	151	1	мужчина идет: , направленные вправо	дорога прогулка тротуар ходьба	man walking: facing right	amble gait hike pace pedestrian stride stroll walk
+🧍	120	1	человек стоит	стоя стоять	person standing	stand
+🧍‍♂️	120	1	мужчина стоит	мальчик парень стоя стоять	man standing	stand
+🧍‍♀️	120	1	женщина стоит	девушка стоя стоять	woman standing	stand
+🧎	120	1	человек на коленях	йога колени сидеть	person kneeling	kneel knees
+🧎‍♂️	120	1	мужчина на коленях	колени мальчик парень	man kneeling	kneel knees
+🧎‍♀️	120	1	женщина на коленях	девочка девушка колени	woman kneeling	kneel knees
+🧎‍➡️	151	1	человек на коленях: , направленные вправо	йога колени сидеть	person kneeling: facing right	kneel knees
+🧎‍♀️‍➡️	151	1	женщина на коленях: , направленные вправо	девочка девушка колени	woman kneeling: facing right	kneel knees
+🧎‍♂️‍➡️	151	1	мужчина на коленях: , направленные вправо	колени мальчик парень	man kneeling: facing right	kneel knees
+🧑‍🦯	121	1	человек с белой тростью	инвалид слепой	person with white cane	accessibility blind probing
+🧑‍🦯‍➡️	151	1	человек с белой тростью: , направленные вправо	инвалид слепой	person with white cane: facing right	accessibility blind probing
+👨‍🦯	120	1	мужчина с тростью для ходьбы	инвалид палочка слепой трость человек	man with white cane	accessibility blind probing
+👨‍🦯‍➡️	151	1	мужчина с тростью для ходьбы: , направленные вправо	инвалид палочка слепой трость человек	man with white cane: facing right	accessibility blind probing
+👩‍🦯	120	1	женщина с тростью для ходьбы	инвалид палочка слепая трость человек	woman with white cane	accessibility blind probing
+👩‍🦯‍➡️	151	1	женщина с тростью для ходьбы: , направленные вправо	инвалид палочка слепая трость человек	woman with white cane: facing right	accessibility blind probing
+🧑‍🦼	121	1	человек в кресле-коляске с мотором	инвалид инвалидная коляска	person in motorized wheelchair	accessibility
+🧑‍🦼‍➡️	151	1	человек в кресле-коляске с мотором: , направленные вправо	инвалид инвалидная коляска	person in motorized wheelchair: facing right	accessibility
+👨‍🦼	120	1	мужчина в электрическом кресле-коляске	кресле инвалид инвалидное кресло	man in motorized wheelchair	accessibility
+👨‍🦼‍➡️	151	1	мужчина в электрическом кресле-коляске: , направленные вправо	кресле инвалид инвалидное кресло	man in motorized wheelchair: facing right	accessibility
+👩‍🦼	120	1	женщина в электрическом кресле-коляске	кресле инвалид инвалидное кресло человек	woman in motorized wheelchair	accessibility
+👩‍🦼‍➡️	151	1	женщина в электрическом кресле-коляске: , направленные вправо	кресле инвалид инвалидное кресло человек	woman in motorized wheelchair: facing right	accessibility
+🧑‍🦽	121	1	человек в кресле-коляске с ручным приводом	инвалид инвалидная коляска	person in manual wheelchair	accessibility
+🧑‍🦽‍➡️	151	1	человек в кресле-коляске с ручным приводом: , направленные вправо	инвалид инвалидная коляска	person in manual wheelchair: facing right	accessibility
+👨‍🦽	120	1	мужчина в ручном кресле-коляске	кресле инвалид инвалидное кресло человек	man in manual wheelchair	accessibility
+👨‍🦽‍➡️	151	1	мужчина в ручном кресле-коляске: , направленные вправо	кресле инвалид инвалидное кресло человек	man in manual wheelchair: facing right	accessibility
+👩‍🦽	120	1	женщина в ручном кресле-коляске	кресле инвалид инвалидное кресло	woman in manual wheelchair	accessibility
+👩‍🦽‍➡️	151	1	женщина в ручном кресле-коляске: , направленные вправо	кресле инвалид инвалидное кресло	woman in manual wheelchair: facing right	accessibility
+🏃	6	1	человек бежит	бег марафон спорт трусцой	person running	fast hurry marathon move quick race racing run rush speed
+🏃‍♂️	40	1	мужчина бежит	бег марафон спорт трусцой	man running	fast hurry marathon move quick race racing run rush speed
+🏃‍♀️	40	1	женщина бежит	бег марафон спешу спорт трусцой убегаю	woman running	fast hurry marathon move quick race racing run rush speed
+🏃‍➡️	151	1	человек бежит: , направленные вправо	бег марафон спорт трусцой	person running: facing right	fast hurry marathon move quick race racing run rush speed
+🏃‍♀️‍➡️	151	1	женщина бежит: , направленные вправо	бег марафон спешу спорт трусцой убегаю	woman running: facing right	fast hurry marathon move quick race racing run rush speed
+🏃‍♂️‍➡️	151	1	мужчина бежит: , направленные вправо	бег марафон спорт трусцой	man running: facing right	fast hurry marathon move quick race racing run rush speed
+🧑‍🩰	170	1	артист балета	балерина балет искусство пуанты сцена танец танцор	ballet dancer	
+💃	6	1	танцующая женщина	движения дискотека красное платье красота танцовщица танцы человек	woman dancing	dance dancer elegant festive flair flamenco groove let’s salsa tango
+🕺	30	1	танцующий мужчина	движения красота танец танцы человек	man dancing	dance dancer elegant festive flair flamenco groove let’s salsa tango
+🕴️	7	1	бизнесмен в воздухе	бизнес костюм полет человек	person in suit levitating	business
+👯	6	1	люди с ушами кролика	близкие вечеринка двое двойняшки кордебалет кролик парочка подруги танец уши	people with bunny ears	bestie bff counterpart dancer double ear identical pair party partying soulmate twin twinsies
+👯‍♂️	40	1	мужчины с ушами кролика	вечеринка кордебалет кролик танец танцор уши	men with bunny ears	bestie bff counterpart dancer double ear identical pair party partying people soulmate twin twinsies
+👯‍♀️	40	1	женщины с ушами кролика	вечеринка кордебалет кролик танец уши	women with bunny ears	bestie bff counterpart dancer double ear identical pair party partying people soulmate twin twinsies
+🧖	50	1	человек в бане	баня париться парная паровая паром пропотеть сауна хамам	person in steamy room	day luxurious pamper relax sauna spa steam steambath unwind
+🧖‍♂️	50	1	мужчина в бане	парная сауна	man in steamy room	day luxurious pamper relax sauna spa steam steambath unwind
+🧖‍♀️	50	1	женщина в бане	парная сауна	woman in steamy room	day luxurious pamper relax sauna spa steam steambath unwind
+🧗	50	1	человек взбирается по скале	альпинистка взбираться восхождение гора подъем скала скалолазание	person climbing	climb climber mountain rock scale up
+🧗‍♂️	50	1	мужчина взбирается по скале	скала скалолаз	man climbing	climb climber mountain rock scale up
+🧗‍♀️	50	1	женщина взбирается по скале	скала скалолаз	woman climbing	climb climber mountain rock scale up
+🤺	30	0	фехтовальщик	рапира спорт фехтование человек шпага	person fencing	fencer sword
+🏇	10	1	скачки	бега жокей ипподром конный конь лошади спорт ставки тотализатор	horse racing	jockey racehorse riding sport
+⛷️	7	0	горные лыжи	горнолыжный склон скорость спортсмен человек	skier	ski snow
+🏂	6	1	сноубордист	горы склон снег сноуборд спорт спортсмен	snowboarder	ski snow snowboard sport
+🏌️	7	1	гольфист	гольф игрок клюшка удар	person golfing	ball birdie caddy driving golf green pga putt range tee
+🏌️‍♂️	40	1	мужчина играет в гольф	гольфист игрок клюшка	man golfing	ball birdie caddy driving golf green pga putt range tee
+🏌️‍♀️	40	1	женщина играет в гольф	гольфистка клюшка спорт спортсменка удар	woman golfing	ball birdie caddy driving golf green pga putt range tee
+🏄	6	1	серфинг	вода волны доска спорт	person surfing	beach ocean sport surf surfer swell waves
+🏄‍♂️	40	1	серфингист	вода волны доска серфинг спорт спортсмен	man surfing	beach ocean sport surf surfer swell waves
+🏄‍♀️	40	1	серфингистка	вода волны доска серфинг спорт спортсменка	woman surfing	beach ocean person sport surf surfer swell waves
+🚣	10	1	гребля	весла вода лодка море	person rowing boat	canoe cruise fishing lake oar paddle raft river row rowboat
+🚣‍♂️	40	1	гребец	весла вода гребля лодка	man rowing boat	canoe cruise fishing lake oar paddle raft river row rowboat
+🚣‍♀️	40	1	гребчиха	весла вода гребля лодка	woman rowing boat	canoe cruise fishing lake oar paddle raft river row rowboat
+🏊	6	1	плавание	бассейн вода водный спорт море пловец плыть спортсмен	person swimming	freestyle sport swim swimmer triathlon
+🏊‍♂️	40	1	пловец	мужчина плавание спорт	man swimming	freestyle sport swim swimmer triathlon
+🏊‍♀️	40	1	пловчиха	женщина плавание спорт	woman swimming	freestyle man sport swim swimmer triathlon
+⛹️	7	1	баскетболист	баскетбол ведение игра мяч	person bouncing ball	athletic basketball championship dribble net player throw
+⛹️‍♂️	40	1	мужчина с мячом	баскетбол мяч спорт	man bouncing ball	athletic basketball championship dribble net player throw
+⛹️‍♀️	40	1	женщина с мячом	баскетбол баскетболистка мяч спорт	woman bouncing ball	athletic basketball championship dribble net player throw
+🏋️	7	1	тяжелоатлет	атлет атлетика вес помост тяжелая штанга	person lifting weights	barbell bodybuilder deadlift lifter powerlifting weight weightlifter workout
+🏋️‍♂️	40	1	мужчина со штангой	пауэрлифтинг спорт тяжелая атлетика	man lifting weights	barbell bodybuilder deadlift lifter powerlifting weight weightlifter workout
+🏋️‍♀️	40	1	женщина со штангой	пауэрлифтинг спорт тяжелая атлетика тяжеловеска	woman lifting weights	barbell bodybuilder deadlift lifter powerlifting weight weightlifter workout
+🚴	10	1	велосипедист	велосипед велоспорт кататься педали спорт человек	person biking	bicycle bicyclist bike cycle cyclist riding sport
+🚴‍♂️	40	1	мужчина на велосипеде	велосипед спорт	man biking	bicycle bicyclist bike cycle cyclist riding sport
+🚴‍♀️	40	1	женщина на велосипеде	велосипед велосипедистка кататься педали спорт	woman biking	bicycle bicyclist bike cycle cyclist riding sport
+🚵	10	1	человек на горном велосипеде	байк велик велосипед горный горы педали соревнование спорт	person mountain biking	bicycle bicyclist bike cycle cyclist riding sport
+🚵‍♂️	40	1	мужчина на горном велосипеде	велосипед горный спорт	man mountain biking	bicycle bicyclist bike cycle cyclist riding sport
+🚵‍♀️	40	1	женщина на горном велосипеде	велосипед велосипедистка горный спорт	woman mountain biking	bicycle bicyclist bike cycle cyclist riding sport
+🤸	30	1	акробатический трюк	акробатика активный вверх ногами гимнастика колесо спорт счастливый человек	person cartwheeling	active cartwheel excited flip gymnastics happy somersault
+🤸‍♂️	40	1	акробат	акробатика гимнастика мужчина спорт трюк	man cartwheeling	active cartwheel excited flip gymnastics happy somersault
+🤸‍♀️	40	1	женщина-акробат	акробат акробатика гимнастика женщина спорт трюк	woman cartwheeling	active cartwheel excited flip gymnastics happy somersault
+🤼	30	1	борцы	бороться борьба драка рестлинг ринг спаринг спарринг спорт человек	people wrestling	combat duel grapple ring tournament wrestle
+🤼‍♂️	40	1	мужчины-борцы	борьба мужчина спорт	men wrestling	combat duel grapple ring tournament wrestle
+🤼‍♀️	40	1	женщины-борцы	борцы борчихи борьба женщины спарринг спорт	women wrestling	combat duel grapple ring tournament wrestle
+🤽	30	1	водное поло	вода спорт человек	person playing water polo	sport swimming waterpolo
+🤽‍♂️	40	1	мужчина играет в водное поло	вода мяч спорт	man playing water polo	sport swimming waterpolo
+🤽‍♀️	40	1	женщина играет в водное поло	вода мяч спорт	woman playing water polo	sport swimming waterpolo
+🤾	30	1	гандбол	бросок гандболист мяч спорт спортсмен человек	person playing handball	athletics ball catch chuck hurl lob pitch sport throw toss
+🤾‍♂️	40	1	гандболист	гандбол мужчина спорт	man playing handball	athletics ball catch chuck hurl lob pitch sport throw toss
+🤾‍♀️	40	1	гандболистка	бросок гандбол женщина мяч спорт спортсменка	woman playing handball	athletics ball catch chuck hurl lob pitch sport throw toss
+🤹	30	1	жонглер	жонглирование многозадачность навык равновесие	person juggling	act balance balancing handle juggle manage multitask skill
+🤹‍♂️	40	1	мужчина-жонглер	жонглер многозадачность мужчина	man juggling	act balance balancing handle juggle manage multitask skill
+🤹‍♀️	40	1	женщина-жонглер	женщина жонглер многозадачность	woman juggling	act balance balancing handle juggle manage multitask skill
+🧘	50	1	человек в позе лотоса	йога лотос медитация поза расслабление	person in lotus position	cross legged legs meditation peace relax serenity yoga yogi zen
+🧘‍♂️	50	1	мужчина в позе лотоса	йога медитация расслабление	man in lotus position	cross legged legs meditation peace relax serenity yoga yogi zen
+🧘‍♀️	50	1	женщина в позе лотоса	йога медитация расслабление	woman in lotus position	cross legged legs meditation peace relax serenity yoga yogi zen
+🛀	6	1	человек в ванне	ванна ванная вода	person taking bath	bathtub tub
+🛌	10	1	человек в кровати	гостиница кровать ночь отель сон спит	person in bed	bedtime good goodnight hotel nap night sleep tired zzz
+🧑‍🤝‍🧑	120	2	люди, держащиеся за руки	держаться друзья лучшие пара семья	people holding hands	bae bestie bff couple dating flirt friends hand hold twins
+👭	10	1	две женщины	держаться за руки лучшие подруги пара подружки сестры	women holding hands	bae bestie bff couple dating flirt friends girls hand hold sisters twins
+👫	6	1	мужчина и женщина	держаться за руки друзья пара свидание флирт	woman and man holding hands	bae bestie bff couple dating flirt friends hand hold twins
+👬	10	1	двое мужчин	близнецы братья двойняшки дружба друзья мужчины пара	men holding hands	bae bestie bff boys brothers couple dating flirt friends hand hold twins
+💏	6	1	поцелуй	любовь пара романтика чувства	kiss	anniversary babe bae couple date dating heart love mwah person romance together xoxo
+👩‍❤️‍💋‍👨	20	2	поцелуй: женщина мужчина	любовь пара романтика чувства	kiss: woman, man	anniversary babe bae couple date dating heart love mwah person romance together xoxo
+👨‍❤️‍💋‍👨	20	2	поцелуй: мужчина мужчина	любовь пара романтика чувства	kiss: man, man	anniversary babe bae couple date dating heart love mwah person romance together xoxo
+👩‍❤️‍💋‍👩	20	2	поцелуй: женщина женщина	любовь пара романтика чувства	kiss: woman, woman	anniversary babe bae couple date dating heart love mwah person romance together xoxo
+💑	6	1	влюбленная пара	влюбленные любовь люди свидание сердце чувства	couple with heart	anniversary babe bae dating kiss love person relationship romance together you
+👩‍❤️‍👨	20	2	влюбленная пара: женщина мужчина	влюбленные любовь люди свидание сердце чувства	couple with heart: woman, man	anniversary babe bae dating kiss love person relationship romance together you
+👨‍❤️‍👨	20	2	влюбленная пара: мужчина мужчина	влюбленные любовь люди свидание сердце чувства	couple with heart: man, man	anniversary babe bae dating kiss love person relationship romance together you
+👩‍❤️‍👩	20	2	влюбленная пара: женщина женщина	влюбленные любовь люди свидание сердце чувства	couple with heart: woman, woman	anniversary babe bae dating kiss love person relationship romance together you
+👨‍👩‍👦	20	0	семья: мужчина женщина мальчик	портрет ребенок родители семейный	family: man, woman, boy	child
+👨‍👩‍👧	20	0	семья: мужчина женщина девочка	портрет ребенок родители семейный	family: man, woman, girl	child
+👨‍👩‍👧‍👦	20	0	семья: мужчина женщина девочка мальчик	портрет ребенок родители семейный	family: man, woman, girl, boy	child
+👨‍👩‍👦‍👦	20	0	семья: мужчина женщина мальчик мальчик	портрет ребенок родители семейный	family: man, woman, boy, boy	child
+👨‍👩‍👧‍👧	20	0	семья: мужчина женщина девочка девочка	портрет ребенок родители семейный	family: man, woman, girl, girl	child
+👨‍👨‍👦	20	0	семья: мужчина мужчина мальчик	портрет ребенок родители семейный	family: man, man, boy	child
+👨‍👨‍👧	20	0	семья: мужчина мужчина девочка	портрет ребенок родители семейный	family: man, man, girl	child
+👨‍👨‍👧‍👦	20	0	семья: мужчина мужчина девочка мальчик	портрет ребенок родители семейный	family: man, man, girl, boy	child
+👨‍👨‍👦‍👦	20	0	семья: мужчина мужчина мальчик мальчик	портрет ребенок родители семейный	family: man, man, boy, boy	child
+👨‍👨‍👧‍👧	20	0	семья: мужчина мужчина девочка девочка	портрет ребенок родители семейный	family: man, man, girl, girl	child
+👩‍👩‍👦	20	0	семья: женщина женщина мальчик	портрет ребенок родители семейный	family: woman, woman, boy	child
+👩‍👩‍👧	20	0	семья: женщина женщина девочка	портрет ребенок родители семейный	family: woman, woman, girl	child
+👩‍👩‍👧‍👦	20	0	семья: женщина женщина девочка мальчик	портрет ребенок родители семейный	family: woman, woman, girl, boy	child
+👩‍👩‍👦‍👦	20	0	семья: женщина женщина мальчик мальчик	портрет ребенок родители семейный	family: woman, woman, boy, boy	child
+👩‍👩‍👧‍👧	20	0	семья: женщина женщина девочка девочка	портрет ребенок родители семейный	family: woman, woman, girl, girl	child
+👨‍👦	40	0	семья: мужчина мальчик	портрет ребенок родители семейный	family: man, boy	child
+👨‍👦‍👦	40	0	семья: мужчина мальчик мальчик	портрет ребенок родители семейный	family: man, boy, boy	child
+👨‍👧	40	0	семья: мужчина девочка	портрет ребенок родители семейный	family: man, girl	child
+👨‍👧‍👦	40	0	семья: мужчина девочка мальчик	портрет ребенок родители семейный	family: man, girl, boy	child
+👨‍👧‍👧	40	0	семья: мужчина девочка девочка	портрет ребенок родители семейный	family: man, girl, girl	child
+👩‍👦	40	0	семья: женщина мальчик	портрет ребенок родители семейный	family: woman, boy	child
+👩‍👦‍👦	40	0	семья: женщина мальчик мальчик	портрет ребенок родители семейный	family: woman, boy, boy	child
+👩‍👧	40	0	семья: женщина девочка	портрет ребенок родители семейный	family: woman, girl	child
+👩‍👧‍👦	40	0	семья: женщина девочка мальчик	портрет ребенок родители семейный	family: woman, girl, boy	child
+👩‍👧‍👧	40	0	семья: женщина девочка девочка	портрет ребенок родители семейный	family: woman, girl, girl	child
+🗣️	7	0	говорящая голова	говорить кричать речь силуэт	speaking head	face silhouette speak
+👤	6	0	силуэт человека	бюст лицо таинственный тайна тень человек	bust in silhouette	mysterious shadow
+👥	10	0	два силуэта	бюст головы двое лицо люди силуэт темный тень	busts in silhouette	bff bust everyone friend friends people
+🫂	130	0	обнимающиеся люди	дружба любовь обнимашки объятия пока привет прощай спасибо успокоить	people hugging	comfort embrace farewell friendship goodbye hello hug love thanks
+👪	6	0	семья	портрет ребенок родители семейный	family	child
+🧑‍🧑‍🧒	151	0	семья: двое взрослых и ребенок	одним ребенком	family: adult, adult, child	
+🧑‍🧑‍🧒‍🧒	151	0	семья: двое взрослых и двое детей	двумя детьми	family: adult, adult, child, child	
+🧑‍🧒	151	0	семья: взрослый и ребенок	неполная одним ребенком родитель-одиночка	family: adult, child	
+🧑‍🧒‍🧒	151	0	семья: взрослый и двое детей	неполная двумя детьми родитель-одиночка	family: adult, child, child	
+👣	6	0	следы	нога подошва рельеф след человек	footprints	barefoot clothing footprint omw print walk
+🫆	160	0	отпечаток пальца	безопасность биометрия идентификация криминалистика	fingerprint	clue crime detective forensics identity mystery print safety trace
+#Animals & Nature
+🐵	6	0	морда обезьяны	животное обезьяна обезьянья	monkey face	animal banana
+🐒	6	0	обезьяна	животное	monkey	animal banana
+🦍	30	0	горилла	животное обезьяна	gorilla	animal
+🦧	120	0	орангутан	обезьяна орангутанг примат человекоподобная человекоподобный	orangutan	animal ape monkey
+🐶	6	0	морда собаки	животное пес собака собачья	dog face	adorbs animal pet puppies puppy
+🐕	7	0	собака	животное пес питомец щенок	dog	animal animals dogs pet
+🦮	120	0	собака-поводырь	инвалид поводырь помощь слепой собака	guide dog	accessibility animal blind
+🐕‍🦺	120	0	служебная собака	инвалид поиск поисковая помощь	service dog	accessibility animal assistance
+🐩	6	0	пудель	домашнее животное порода собака	poodle	animal dog fluffy
+🐺	6	0	морда волка	волк волчья животное собака	wolf	animal face
+🦊	30	0	морда лисицы	животное лис лиса лисица лисья	fox	animal face
+🦝	110	0	морда енота	енот животное любопытный полоскун	raccoon	animal curious sly
+🐱	6	0	морда кошки	животное кот кошачья кошка питомец	cat face	animal kitten kitty pet
+🐈	7	0	кошка	животное кот котенок питомец	cat	animal animals cats kitten pet
+🐈‍⬛	130	0	черная кошка	кот мяу несчастье неудача плохая примета черный	black cat	animal feline halloween meow unlucky
+🦁	10	0	морда льва	гороскоп грива животное знак зодиака зодиак лев	lion	alpha animal face leo mane order rawr roar safari strong zodiac
+🐯	6	0	морда тигра	животное зверь тигр тигренок тигриная	tiger face	animal big cat predator
+🐅	10	0	тигр	животное зверь зоопарк кошка хищник	tiger	animal big cat predator zoo
+🐆	10	0	леопард	гепард животное зверь зоопарк кошка хищник	leopard	animal big cat predator zoo
+🐴	6	0	морда лошади	конь лошадиная лошадь	horse face	animal dressage equine farm horses
+🫎	150	0	лось	животное млекопитающее рога рогатый сохатый	moose	alces animal antlers elk mammal
+🫏	150	0	осел	животное ишак млекопитающее мул ослик упрямый	donkey	animal ass burro hinny mammal mule stubborn
+🐎	6	0	лошадь	жеребец животное конь скаковая скакун скачки	horse	animal equestrian farm racehorse racing
+🦄	10	0	голова единорога	единорог животное морда рог сказочное фэнтези	unicorn	face
+🦓	50	0	зебра	зебры полосатая полоски черно-белая	zebra	animal stripe
+🦌	30	0	олень	грация животное зверь рога	deer	animal
+🦬	130	0	бизон	буйвол животное зубр стадо як	bison	animal buffalo herd wisent
+🐮	6	0	морда коровы	животное корова коровья му рога	cow face	animal farm milk moo
+🐂	10	0	бык	гороскоп животное знак зодиак телец	ox	animal animals bull farm taurus zodiac
+🐃	10	0	буйвол	животное зверь зоопарк рога	water buffalo	animal zoo
+🐄	10	0	корова	животное молоко рога ферма	cow	animal animals farm milk moo
+🐷	6	0	морда свиньи	бекон животное поросенок пятачок сало свинина свинья хрюшка	pig face	animal bacon farm pork
+🐖	10	0	свинья	бекон животное ферма хрюшка	pig	animal bacon farm pork sow
+🐗	6	0	кабан	голова дикий животное клыки	boar	animal pig
+🐽	6	0	свиной пятачок	морда поросенок пятак свинья хрю хрюшка	pig nose	animal face farm smell snout
+🐏	10	0	баран	гороскоп животное знак зодиак овен рога	ram	animal aries horns male sheep zodiac zoo
+🐑	6	0	овца	баран жвачное животное парнокопытное рога ферма шерсть ягненок ягнятина	ewe	animal baa farm female fluffy lamb sheep wool
+🐐	10	0	коза	животное знак зодиака зодиак козел козерог	goat	animal capricorn farm milk zodiac
+🐪	10	0	одногорбый верблюд	горб дромадер один пустыня	camel	animal desert dromedary hump one
+🐫	6	0	двугорбый верблюд	бактриан горб жвачное животное один парнокопытное пустыня	two-hump camel	animal bactrian desert hump two
+🦙	110	0	лама	альпака викунья гуанако животное копытное руно шерсть	llama	alpaca animal guanaco vicuña wool
+🦒	50	0	жираф	длинная шея животное пятна пятнистый	giraffe	animal spots
+🐘	6	0	слон	животное хобот	elephant	animal
+🦣	130	0	мамонт	бивень большой вымирание животное мохнатый предок	mammoth	animal extinction large tusk wooly
+🦏	30	0	носорог	животное рог	rhinoceros	animal
+🦛	110	0	гиппопотам	бегемот животное	hippopotamus	animal hippo
+🐭	6	0	морда мыши	грызун мышка мышь	mouse face	animal
+🐁	10	0	мышь	белая грызун крыса мышка мышонок хвост	mouse	animal animals
+🐀	10	0	крыса	грызун	rat	animal
+🐹	6	0	морда хомяка	домашнее животное мордочка мышь хомяк	hamster	animal face pet
+🐰	6	0	морда кролика	домашнее животное зайчик кролик	rabbit face	animal bunny pet
+🐇	10	0	кролик	белый домашнее животное зайчик заяц	rabbit	animal bunny pet
+🐿️	7	0	бурундук	белочка животное орех	chipmunk	animal squirrel
+🦫	130	0	бобр	бобер грызть животное зубы плотина	beaver	animal dam teeth
+🦔	50	0	еж	ежик животное иголка иголки колючий колючки	hedgehog	animal spiny
+🦇	30	0	летучая мышь	вампир животное	bat	animal vampire
+🐻	6	0	морда медведя	бурый животное медведь	bear	animal face grizzly growl honey
+🐻‍❄️	130	0	морда белого медведя	белый медведь животное полярный северный полюс	polar bear	animal arctic white
+🐨	6	0	морда коалы	австралия животное коала медведь эвкалипт	koala	animal australia bear down face marsupial under
+🐼	6	0	морда панды	животное медведь панда	panda	animal bamboo face
+🦥	120	0	ленивец	животное лень медленно медленный спать	sloth	lazy slow
+🦦	120	0	выдра	вода животное играть ловить рыбалка	otter	animal fishing playful
+🦨	120	0	скунс	вонь вонючка вонять животное фу	skunk	animal stink
+🦘	110	0	кенгуру	австралия животное скакать сумка сумчатое сумчатые	kangaroo	animal joey jump marsupial
+🦡	110	0	барсук	животное носуха	badger	animal honey pester
+🐾	6	0	следы животного	животное лапы отпечатки	paw prints	feet paws print
+🦃	10	0	индейка	благодарение благодарения индюк крылья птица	turkey	bird gobble thanksgiving
+🐔	6	0	курица	голова петух птица цыпленок	chicken	animal bird ornithology
+🐓	10	0	петух	гребешок петушок птица	rooster	animal bird ornithology
+🐣	6	0	цыпленок в яйце	вылупился желтый яйцо	hatching chick	animal baby bird egg
+🐤	6	0	цыпленок боком	голова цыпленка клюв маленький	baby chick	animal bird ornithology
+🐥	6	0	цыпленок	крылья курица маленький	front-facing baby chick	animal bird newborn ornithology
+🐦	6	0	птица	голова голубь	bird	animal ornithology
+🐧	6	0	пингвин	антарктика арктика голова животное зоопарк птица	penguin	animal antarctica bird ornithology
+🕊️	7	0	голубь	белый мир полет преданность чистота	dove	bird fly ornithology peace
+🦅	30	0	орел	птица хищник	eagle	animal bird ornithology
+🦆	30	0	утка	птица селезень	duck	animal bird ornithology
+🦢	110	0	лебедь	белый водоплавающее гадкий утенок птица	swan	animal bird cygnet duckling ornithology ugly
+🦉	30	0	сова	мудрость птица филин	owl	animal bird ornithology wise
+🦤	130	0	дронт	большой вымерший додо маврикий птица	dodo	animal bird extinction large ornithology
+🪶	130	0	перо	лёгкий оперение перышко писать полёт птица	feather	bird flight light plumage
+🦩	120	0	фламинго	птица розовый тропики тропическая тропический	flamingo	animal bird flamboyant ornithology tropical
+🦚	110	0	павлин	веер красивый перья птица хвост цветной	peacock	animal bird colorful ornithology ostentatious peahen pretty proud
+🦜	110	0	попугай	ара говорить говорящий пират птица птица-говорун	parrot	animal bird ornithology pirate talk
+🪽	150	0	крыло	авиация ангельский летать мифология полет птица	wing	angelic ascend aviation bird fly flying heavenly mythology soar
+🐦‍⬛	150	0	черная птица	ворон ворона врановый грач каркать клюв черный чёрный	black bird	animal beak caw corvid crow ornithology raven rook
+🪿	150	0	гусь	глупый гогот гоготать гуси дичь птица утка	goose	animal bird duck flock fowl gaggle gander geese honk ornithology silly
+🐦‍🔥	151	0	феникс	возрождение восстать заново огненная птица реинкарнация сказка сказочная	phoenix	ascend ascension emerge fantasy firebird glory immortal rebirth reincarnation reinvent renewal revival revive rise transform
+🐸	6	0	голова лягушки	жаба зеленая лягушка морда	frog	animal face
+🐊	10	0	крокодил	аллигатор зеленый	crocodile	animal zoo
+🐢	6	0	черепаха	зеленая	turtle	animal terrapin tortoise
+🦎	30	0	ящерица	зеленая рептилия	lizard	animal reptile
+🐍	6	0	змея	гадюка змееносец знак зодиак опасность яд	snake	animal bearer ophiuchus serpent zodiac
+🐲	6	0	голова дракона	дракон морда сказка фентези фэнтези	dragon face	animal fairy fairytale tale
+🐉	10	0	дракон	голова зеленый змея морда сказка фентези фэнтези	dragon	animal fairy fairytale knights tale
+🦕	50	0	зауропод	брахиозавр бронтозавр динозавр диплодок	sauropod	brachiosaurus brontosaurus dinosaur diplodocus
+🦖	50	0	Ти-Рекс	динозавр рекс тираннозавр	T-Rex	dinosaur rex tyrannosaurus
+🐳	6	0	кит с фонтанчиком	брызги вода	spouting whale	animal beach face ocean
+🐋	10	0	кит	животное океан	whale	animal beach ocean
+🐬	6	0	дельфин	вода море океан пляж	dolphin	animal beach flipper ocean
+🫍	170	0	косатка	животное касатка кит море морское хищник черно-белый	orca	marine ocean whale
+🦭	130	0	тюлень	животное морской котик лев нерпа океан	seal	animal lion ocean sea
+🐟	6	0	рыба	гороскоп знак зодиака зодиак рыбалка рыбы	fish	animal dinner fishes fishing pisces zodiac
+🐠	6	0	тропическая рыба	тропики экзотическая	tropical fish	animal fishes
+🐡	6	0	рыба-еж	еж иголки рыба	blowfish	animal fish
+🦈	30	0	акула	рыба хищник	shark	animal fish
+🐙	6	0	осьминог	океан спрут щупальца	octopus	animal creature ocean
+🐚	6	0	раковина	моллюск ракушка спираль улитка	spiral shell	animal beach conch sea
+🪸	140	0	коралл	изменение климата море океан природа риф	coral	change climate ocean reef sea
+🪼	150	0	медуза	беспозвоночное морское ожог ой ужалить	jellyfish	animal aquarium burn invertebrate jelly life marine ocean ouch plankton sea sting stinger tentacles
+🦀	10	0	краб	знак зодиак клешни рак	crab	cancer zodiac
+🦞	110	0	омар	животное клешни лангуст лобстер морепродукты рак	lobster	animal bisque claws seafood
+🦐	30	0	креветка	еда маленькая морепродукты ракообразные рачок	shrimp	food shellfish small
+🦑	30	0	кальмар	еда моллюск щупальца	squid	animal food mollusk
+🦪	120	0	устрица	жемчуг жемчужина нырять раковина ракушка устричный	oyster	diving pearl
+🐌	6	0	улитка	медленно ползти раковина	snail	animal escargot garden nature slug
+🦋	30	0	бабочка	красота мотылек насекомое	butterfly	insect pretty
+🫌	180	0	бабочка-монарх	гусеница изменение метаморфозы миграция надежда насекомое трансформация хрупкость	monarch butterfly	caterpillar change fragile hope insect metamorphosis migration transformation
+🐛	6	0	гусеница	жук многоножка насекомое сороконожка	bug	animal garden insect
+🐜	6	0	муравей	насекомое	ant	animal garden insect
+🐝	6	0	пчела	жало желто-черная мед насекомое природа	honeybee	animal bee bumblebee honey insect nature spring
+🪲	130	0	жук	букашка жучок клоп насекомое	beetle	animal bug insect
+🐞	6	0	божья коровка	жук жучок насекомое природа сад	lady beetle	animal garden insect ladybird ladybug nature
+🦗	50	0	сверчок	кузнечик насекомое цикада	cricket	animal bug grasshopper insect orthoptera
+🪳	130	0	таракан	вредитель мерзкий насекомое прусак	cockroach	animal insect pest roach
+🕷️	7	0	паук	насекомое черная вдова	spider	animal insect
+🕸️	7	0	паутина	паук сети сеть	spider web	
+🦂	10	0	скорпион	гороскоп знак зодиака зодиак	scorpion	scorpio scorpius zodiac
+🦟	110	0	комар	вирус кровосос лихорадка малярия москит насекомое укус	mosquito	bite disease fever insect malaria pest virus
+🪰	130	0	муха	вредитель зараза личинка насекомое	fly	animal disease insect maggot pest rotting
+🪱	130	0	червяк	дождевой червь животное земляной круглый паразит	worm	animal annelid earthworm parasite
+🦠	110	0	микроб	амеба бактерия вирус наука	microbe	amoeba bacteria science virus
+💐	6	0	букет	любовь подарок поздравление праздник розы романтика свидание тюльпаны цветы	bouquet	anniversary birthday date flower love plant romance
+🌸	6	0	цветок вишни	мальва сакура цвести	cherry blossom	flower plant spring springtime
+💮	6	0	белый цветок		white flower	
+🪷	140	0	лотос	буддизм индуизм красота медитация спокойствие умиротворение цветок чистота	lotus	beauty buddhism calm flower hinduism peace purity serenity
+🏵️	7	0	розетка	растение розочка цветок	rosette	plant
+🌹	6	0	роза	бутон валентинка красная красота любовь растение цветок элегантность	rose	beauty elegant flower love plant red valentine
+🥀	30	0	увядший цветок	завяла лепесток роза	wilted flower	dying
+🌺	6	0	гибискус	китайская роза цветок	hibiscus	flower plant
+🌻	6	0	подсолнух	солнце цветок	sunflower	flower outdoors plant sun
+🌼	6	0	цветок	растение	blossom	buttercup dandelion flower plant
+🌷	6	0	тюльпан	цвести цветок	tulip	blossom flower growth plant
+🪻	150	0	гиацинт	лаванда львиный зев люпин цветок	hyacinth	bloom bluebonnet flower indigo lavender lilac lupine plant purple shrub snapdragon spring violet
+🌱	6	0	росток	молодое растение молодой новое новый	seedling	plant sapling sprout young
+🪴	130	0	растение в горшке	горшок домашнее доме цветок	potted plant	decor grow house nurturing pot
+🌲	10	0	елка	вечнозеленое дерево ель лес новый год	evergreen tree	christmas forest pine
+🌳	10	0	дерево	зеленое листва растение	deciduous tree	forest green habitat shedding
+🌴	6	0	пальма	дерево тропики	palm tree	beach plant tropical
+🌵	6	0	кактус	зеленое колючки мексика растение текила	cactus	desert drought nature plant
+🌾	6	0	колос	зерно пшеница рис	sheaf of rice	ear grain grains plant
+🌿	6	0	веточка	ветка листья трава	herb	leaf plant
+☘️	10	0	трилистник	ирландия клевер растение	shamrock	irish plant
+🍀	6	0	четырехлистный клевер	удача четыре	four leaf clover	four-leaf irish lucky plant
+🍁	6	0	кленовый лист	клен красный осень	maple leaf	falling
+🍂	6	0	падающие листья	листопад осень	fallen leaf	autumn fall falling
+🍃	6	0	листья на ветру	ветер листопад	leaf fluttering in wind	blow flutter
+🪹	140	0	пустое гнездо	гнездование домой природа птицы пусто	empty nest	branch home nesting
+🪺	140	0	гнездо с яйцами	гнездование кладка яиц природа птицы яйца	nest with eggs	bird branch egg nesting
+🍄	6	0	гриб	мухомор несъедобный поганка ядовитый	mushroom	fungus toadstool
+🪾	160	0	дерево без листвы	листьев засуха зима	leafless tree	bare barren branches dead drought trunk winter wood
+#Food & Drink
+🍇	6	0	виноград	ветвь винограда виноградина сок фрукт	grapes	dionysus fruit grape
+🍈	6	0	дыня	растение фрукт ягода	melon	cantaloupe fruit
+🍉	6	0	арбуз	растение фрукт ягода	watermelon	fruit
+🍊	6	0	мандарин	апельсин клементин фрукт цитрус цитрусовый	tangerine	citrus fruit nectarine orange vitamin
+🍋	10	0	лимон	кислый фрукт цитрус цитрусовый	lemon	citrus fruit sour
+🍋‍🟩	151	0	лайм	зеленый кислота коктейль маргарита мохито сок текила тропический фрукт цитрус цитрусовый	lime	acidity citrus cocktail fruit garnish key margarita mojito refreshing salsa sour tangy tequila tropical zest
+🍌	6	0	банан	фрукт	banana	fruit potassium
+🍍	6	0	ананас	фрукт	pineapple	colada fruit pina tropical
+🥭	110	0	манго	еда сладкий тропики тропический фрукт	mango	food fruit tropical
+🍎	6	0	красное яблоко	зрелое фрукт	red apple	diet food fruit health ripe
+🍏	6	0	зеленое яблоко	фрукт	green apple	fruit
+🍐	10	0	груша	фрукт	pear	fruit
+🍑	6	0	персик	нектарин фрукт	peach	fruit
+🍒	6	0	вишня	вишни дерево плоды фрукт черешни черешня	cherries	berries cherry fruit red
+🍓	6	0	клубника	земляника ягода	strawberry	berry fruit
+🫐	130	0	голубика	голубой черника ягода	blueberries	berries berry bilberry blue blueberry food fruit
+🥝	30	0	киви	еда фрукт	kiwi fruit	food
+🍅	6	0	помидор	овощ томат ягода	tomato	food fruit vegetable
+🫒	130	0	оливка	еда маслина олива	olive	food
+🥥	50	0	кокос	кокосы орех пальма пина колада	coconut	colada palm piña
+🥑	30	0	авокадо	еда фрукт	avocado	food fruit
+🍆	6	0	баклажан	овощ синенькие синенький	eggplant	aubergine vegetable
+🥔	30	0	картофель	еда картошка овощ	potato	food vegetable
+🥕	30	0	морковь	еда морковка овощ	carrot	food vegetable
+🌽	6	0	кукурузный початок	кукуруза	ear of corn	crops farm maize maze
+🌶️	7	0	острый перец	красный растение чили	hot pepper	
+🫑	130	0	болгарский перец	еда овощ растение сладкий	bell pepper	capsicum food vegetable
+🥒	30	0	огурец	еда зелень овощ огурчик соленье	cucumber	food pickle vegetable
+🫝	180	0	маринованный огурец	закуска засолка огурчик рассол соленья ферментация	pickle	brine condiment cucumber ferment gherkin relish trouble
+🥬	110	0	зеленый салат	ботва капуста латук листовой листья	leafy green	bok burgers cabbage choy kale lettuce salad
+🥦	50	0	брокколи	капуста	broccoli	cabbage wild
+🧄	120	0	чеснок	вкус головка готовить еда запах приправа специя чесночный	garlic	flavoring
+🧅	120	0	лук	головка готовить еда луковица луковый плакать репчатый	onion	flavoring
+🥜	30	0	арахис	еда овощ орех	peanuts	food nut peanut vegetable
+🫘	140	0	фасоль	бобовые бобы еда кидни	beans	food kidney legume small
+🌰	6	0	каштан	растение	chestnut	almond plant
+🫚	150	0	корень имбиря	имбирь специя	ginger root	beer health herb natural spice
+🫛	150	0	стручок гороха	бобовые бобы горох овощ эдамамэ	pea pod	beans beanstalk edamame legume soybean vegetable veggie
+🍄‍🟫	151	0	бурый гриб	вегетарианство веги грибок грибочек грибы еда овощ природа	brown mushroom	food fungi fungus nature pizza portobello shiitake shroom spore sprout toppings truffle vegetable vegetarian veggie
+🫜	160	0	корнеплод	корень овощ огород репа свекла	root vegetable	beet food garden radish salad turnip vegetarian
+🍞	6	0	хлеб	батон буханка	bread	carbs food grain loaf restaurant toast wheat
+🥐	30	0	круассан	еда рогалик французский хлеб	croissant	bread breakfast crescent food french roll
+🥖	30	0	багет	батон булка еда французский хлеб	baguette bread	food french
+🫓	130	0	лепешка	еда лаваш наан пита тортилья хлеб	flatbread	arepa bread food gordita lavash naan pita
+🥨	50	0	крендель	брецель бублик закрученный претцель	pretzel	convoluted twisted
+🥯	110	0	бублик	баранка бейгель бейгл выпечка еда завтрак намазать	bagel	bakery bread breakfast schmear
+🥞	30	0	блины	блинчики еда масленица оладьи оладья	pancakes	breakfast crêpe food hotcake pancake
+🧇	120	0	вафля	вафельный вафли десерт еда завтрак	waffle	breakfast indecisive iron
+🧀	10	0	сыр	дырки желтый кусок	cheese wedge	
+🍖	6	0	мясо на косточке	кость рулька	meat on bone	
+🍗	6	0	куриная ножка	еда кость курица нога окорочок птица	poultry leg	bone chicken drumstick hungry turkey
+🥩	50	0	кусок мяса	вырезка красное мясо отбивная стейк	cut of meat	chop lambchop porkchop red steak
+🥓	30	0	бекон	еда мясо	bacon	breakfast food meat
+🍔	6	0	гамбургер	бургер бутерброд сэндвич фастфуд	hamburger	burger eat fast food hungry
+🍟	6	0	картофель фри	картошка фастфуд	french fries	fast food
+🍕	6	0	пицца	кусок пиццы перекус сыр	pizza	cheese food hungry pepperoni slice
+🌭	10	0	хот-дог	тесте горчица перекус сосиска тесто	hot dog	frankfurter hotdog sausage
+🥪	50	0	сэндвич	бутерброд сендвич хлеб	sandwich	bread
+🌮	10	0	тако	кухня мексика мексиканская перекус	taco	mexican
+🌯	10	0	буррито	бурритос кухня мексика мексиканская ролл тортилья	burrito	mexican wrap
+🫔	130	0	тамале	еда завернутый мексиканский памонья тамал	tamale	food mexican pamonha wrapped
+🥙	30	0	шаурма	еда кебаб лаваш перекус пита фалафель шаверма	stuffed flatbread	falafel food gyro kebab
+🧆	120	0	фалафель	бобовый бобы вегетарианский горох гороховый еда нут шарик	falafel	chickpea meatball
+🥚	30	0	яйцо	еда завтрак скорлупа	egg	breakfast food
+🍳	6	0	яичница на сковороде	глазунья жарить желток завтрак сковорода яйцо	cooking	breakfast easy egg fry frying over pan restaurant side sunny up
+🥘	30	0	рагу в сковороде	еда паэлья плов сковорода	shallow pan of food	casserole paella
+🍲	6	0	кастрюля с горячей едой	горячая еда горячее обед первое суп тарелка	pot of food	soup stew
+🫕	130	0	фондю	еда какелон плавленый сыр швейцарский шоколад	fondue	cheese chocolate food melted pot ski
+🥣	50	0	миска с ложкой	глубокая гранола завтрак каша мюсли пиала тарелка хлопья	bowl with spoon	breakfast cereal congee oatmeal porridge
+🥗	30	0	овощной салат	еда овощи овощная нарезка огород урожай	green salad	food
+🍿	10	0	попкорн	кукуруза стакан	popcorn	corn movie pop
+🧈	120	0	масло	готовить еда масленка масляный молокопродукты молочный сливки сливочное	butter	dairy
+🧂	110	0	солонка	вкус еда морская соль приправа соленый	salt	condiment flavor mad salty shaker taste upset
+🥫	50	0	консервы	банка сгущенки жестянка консервированная еда консервная	canned food	can
+🍱	6	0	бэнто	бенто бизнес ланч коробка суши рисом обед	bento box	food
+🍘	6	0	рисовый крекер	рис	rice cracker	food
+🍙	6	0	онигири	рис рисовый шар шарик япония	rice ball	food japanese
+🍚	6	0	рис	вареный гарнир еда миска обед плошка тарелка чашка	cooked rice	food
+🍛	6	0	рис с карри	обед	curry rice	food
+🍜	6	0	лапша	доширак локшина миска обед пар чашка	steaming bowl	chopsticks food noodle pho ramen soup
+🍝	6	0	спагетти	вермишель лапша макаронные изделия макароны паста	spaghetti	food meatballs pasta restaurant
+🍠	6	0	печеный сладкий картофель	батат картошка	roasted sweet potato	food
+🍢	6	0	одэн	закуска на палочке шашлык шашлычок из морепродуктов	oden	food kebab restaurant seafood skewer stick
+🍣	6	0	суши	кухня япония	sushi	food
+🍤	6	0	жареная креветка	креветки темпура	fried shrimp	prawn tempura
+🍥	6	0	камабоко	начинка рыба рыбная котлета сурими юла	fish cake with swirl	food pastry restaurant
+🥮	110	0	лунный пирог	пряник осень фестиваль юэбин	moon cake	autumn festival yuèbǐng
+🍡	6	0	данго	десерт конфета леденец мороженое на палочке сладости сладость японский	dango	dessert japanese skewer stick sweet
+🥟	50	0	вареник	вареники гёдза колдуны пельмени равиоли ушки цзяоцзы	dumpling	empanada gyōza jiaozi pierogi potsticker
+🥠	50	0	печенье с предсказанием	гадание оракул предсказание	fortune cookie	prophecy
+🥡	50	0	коробка для еды на вынос	доставка еда собой едой палочки	takeout box	chopsticks delivery food oyster pail
+🍦	6	0	мороженое в стаканчике	ванильное вафельный стаканчик вафля десерт мягкое рожок	soft ice cream	dessert food icecream restaurant serve sweet
+🍧	6	0	мороженое в креманке	десерт креманка строганый лед	shaved ice	dessert restaurant sweet
+🍨	6	0	мороженое	десерт сладкое холодное	ice cream	dessert food restaurant sweet
+🍩	6	0	пончик	глазурь пирожок сладкое	doughnut	breakfast dessert donut food sweet
+🍪	6	0	печенье	выпечка десерт сладкое сладость	cookie	chip chocolate dessert sweet
+🎂	6	0	торт ко дню рождения	выпечка день отмечать пирог праздник днем свечи свечки сладкое	birthday cake	bday celebration dessert happy pastry sweet
+🍰	6	0	кусочек торта	выпечка десерт крем сладкая торт	shortcake	cake dessert pastry slice sweet
+🧁	110	0	капкейк	выпечка десерт еда кекс корзиночка кремом пирожное сахар сладости	cupcake	bakery dessert sprinkles sugar sweet treat
+🥧	50	0	пирог	выпечка кусок пирога мясной сдоба торт фруктовый шарлотка	pie	apple filling fruit meat pastry pumpkin slice
+🍫	6	0	шоколад	десерт какао плитка шоколада сладость шоколадка	chocolate bar	candy dessert halloween sweet tooth
+🍬	6	0	конфета	леденец обертка сладкая сладость фантик	candy	cavities dessert halloween restaurant sweet tooth wrapper
+🍭	6	0	леденец	конфета на палочке палочка радуга сладкий сладость	lollipop	candy dessert food restaurant sweet
+🍮	6	0	пудинг	десерт сладкий	custard	dessert pudding sweet
+🍯	6	0	мед	бочонок меда горшок медом	honey pot	barrel bear food honeypot jar sweet
+🍼	10	0	бутылочка с соской	бутылка дети кормить молоко новорожденный прикорм сосать соска	baby bottle	babies birth born drink infant milk newborn
+🥛	30	0	стакан молока	молоко напиток полный	glass of milk	drink
+☕	6	0	горячий напиток	кипяток кофе пар чаепитие чай	hot beverage	cafe caffeine chai coffee drink morning steaming tea
+🫖	130	0	чайник	заварка заварочный напиток чай	teapot	brew drink food pot tea
+🍵	6	0	чашка без ручки	зеленый чай зеленого чая	teacup without handle	beverage cup drink oolong tea
+🍶	6	0	бутылка саке	водка выпивать горячее япония	sake	bar beverage bottle cup drink restaurant
+🍾	10	0	шампанское	бутылка вино игристое отмечать праздновать пробка	bottle with popping cork	bar drink
+🍷	6	0	бокал вина	алкоголь вино красное	wine glass	alcohol bar beverage booze club drink drinking drinks restaurant
+🍸	6	0	коктейль	бар бокал напиток	cocktail glass	alcohol bar booze club drink drinking drinks mad martini men
+🍹	6	0	тропический коктейль	зонтик напиток прохладительный соломинка тропики	tropical drink	alcohol bar booze club cocktail drinking drinks drunk mai party tai tropics
+🍺	6	0	кружка пива	пена пенное пивная пиво	beer mug	alcohol ale bar booze drink drinking drinks octoberfest oktoberfest pint stein summer
+🍻	6	0	чокающиеся кружки	бар выпивать пива пенное пивные пиво тост чокнуться	clinking beer mugs	alcohol bar booze bottoms cheers clink drinking drinks
+🥂	30	0	чокающиеся бокалы	бокал годовщина звон напиток отмечать праздник праздновать шампанское	clinking glasses	celebrate clink drink glass
+🥃	30	0	стакан с виски	бурбон вино коктейль коньяк ликер для	tumbler glass	liquor scotch shot whiskey whisky
+🫗	140	0	стакан с жидкостью	вода выливать вылить наливать напиток оплошность опустошить пролить пустой случайность	pouring liquid	accident drink empty glass oops pour spill water
+🥤	50	0	стакан с соломинкой	вода газировка кола минеральная напиток питье сок газировкой стаканчик трубочкой	cup with straw	drink juice malt soda soft water
+🧋	130	0	чай с шариками	баббл бабл боба еда жемчужный молоко напиток шарик	bubble tea	boba food milk pearl
+🧃	120	0	пакетик сока	картон напиток пакет пить сок трубочка	beverage box	juice straw sweet
+🧉	120	0	мате	матэ напиток пить трубочка чай	mate	drink
+🧊	120	0	кубик льда	лед ледяной холод холодный	ice	cold cube iceberg
+🥢	50	0	палочки для еды	суши приборы столовые японские	chopsticks	hashi jeotgarak kuaizi
+🍽️	7	0	тарелка с приборами	вилка нож прибор сервировка стол столовый	fork and knife with plate	cooking dinner eat
+🍴	6	0	вилка и нож	еда завтрак обед перекус прибор ресторан ужин	fork and knife	breakfast breaky cooking cutlery delicious dinner eat feed food hungry lunch restaurant yum yummy
+🥄	30	0	ложка	ложечка прибор приборы стол столовые столовый чайная	spoon	eat tableware
+🔪	6	0	нож	кухонный оружие острие резать холодное	kitchen knife	chef cooking hocho tool weapon
+🫙	140	0	банка	варенье мариновать пустая соленья хранить	jar	condiment container empty nothing sauce store
+🏺	10	0	амфора	кувшин сосуд	amphora	aquarius cooking drink jug tool weapon zodiac
+#Travel & Places
+🌍	7	0	Европа и Африка на земном шаре	глобус земля земной шар	globe showing Europe-Africa	africa earth europe world
+🌎	7	0	Америка на земном шаре	глобус земной мир шар	globe showing Americas	earth world
+🌏	6	0	Азия и Австралия на земном шаре	глобус земля земной шар	globe showing Asia-Australia	asia australia earth world
+🌐	10	0	меридианы	глобус земля земной меридиан мир шар	globe with meridians	earth internet web world worldwide
+🗺️	7	0	карта мира	атлас мир страны	world map	
+🗾	6	0	карта Японии	атлас япония	map of Japan	
+🧭	110	0	компас	магнит навигация направление ориентирование поход путешествие путь света стороны турист	compass	direction magnetic navigation orienteering
+🏔️	7	0	гора со снежной шапкой	вершина снег	snow-capped mountain	cold snow
+⛰️	7	0	гора	вершина пик	mountain	
+🛘	170	0	оползень	землетрясение камнепад лавина обвал опасность осыпь сель	landslide	avalanche danger disaster earthquake mountain mudslide rocks
+🌋	6	0	вулкан	извержение вулкана кратер лава	volcano	eruption mountain nature
+🗻	6	0	Фудзияма	вулкан гора	mount fuji	mountain nature
+🏕️	7	0	кемпинг	лагерь палатка поход	camping	
+🏖️	7	0	пляж	зонт лето море остров отпуск пальма песок пляжный солнце	beach with umbrella	
+🏜️	7	0	пустыня	кактус песок солнце	desert	
+🏝️	7	0	остров	кокос лето море необитаемый отпуск пальма пустыня	desert island	
+🏞️	7	0	национальный парк	заповедник природа	national park	
+🏟️	7	0	стадион	игры матч олимпийские соревнования	stadium	
+🏛️	7	0	античное здание	античность классический колонны стиль храм	classical building	
+🏗️	7	0	стройка	кран строительство	building construction	crane
+🧱	110	0	кирпичи	глина кирпич кирпичная кирпичный кладка стена	brick	bricks clay mortar wall
+🪨	130	0	камень	булыжник жесткий скала твердый тяжелый	rock	boulder heavy solid stone tough
+🪵	130	0	древесина	бревно дрова лес пень полено	wood	log lumber timber
+🛖	130	0	хижина	дом юрта	hut	home house roundhouse shelter yurt
+🏘️	7	0	дома	городок дача здания поселок	houses	house
+🏚️	7	0	заброшенный дом	развалины упадок	derelict house	home
+🏠	6	0	дом	дача домашний здание родной стены	house	building country heart home ranch settle simple suburban suburbia where
+🏡	6	0	дом с садом	дача загородный крыша сад стены усадьба	house with garden	building country heart home ranch settle simple suburban suburbia where
+🏢	6	0	офисное здание	бизнес-центр офис работа	office building	city cubical job
+🏣	6	0	японская почта	здание япония японское	Japanese post office	building
+🏤	10	0	почта	европа здание	post office	building european
+🏥	6	0	больница	госпиталь здание лечение поликлиника помощь скорая стационар хоспис	hospital	building doctor medicine
+🏦	6	0	банк	деньги здание	bank	building
+🏨	6	0	гостиница	здание отель хостел	hotel	building
+🏩	6	0	гостиница для свиданий	дом здание отель публичный свидания	love hotel	building
+🏪	6	0	круглосуточный магазин	24 часа здание покупки сутки	convenience store	24 building hours
+🏫	6	0	школа	здание колледж обучение учебное	school	building
+🏬	6	0	универмаг	здание магазин супермаркет торговый универсам центр	department store	building
+🏭	6	0	завод	предприятие промышленность фабрика	factory	building
+🏯	6	0	японский замок	здание япония	Japanese castle	building
+🏰	6	0	замок	башни крепость укрепение форт	castle	building european
+💒	6	0	свадьба	венчание сердечки собор церемония церковь	wedding	chapel hitched nuptials romance
+🗼	6	0	Токийская башня	архитектура вышка телебашня телевышка токио	Tokyo tower	
+🗽	6	0	статуя Свободы	нью-йорк свобода факел	Statue of Liberty	new ny nyc york
+⛪	6	0	церковь	здание монастырь религия собор храм христианство	church	bless chapel christian cross religion
+🕌	10	0	мечеть	здание ислам мусульмане религия	mosque	islam masjid muslim religion
+🛕	120	0	индуистский храм	ашрам индийский индуизм церковь	hindu temple	
+🕍	10	0	синагога	евреи здание иудаизм религия церковь	synagogue	jew jewish judaism religion temple
+⛩️	7	0	синтоистский храм	религия святилище синто синтоизм япония	shinto shrine	religion
+🕋	10	0	Кааба	ислам мусульмане религия святыня хадж	kaaba	hajj islam muslim religion umrah
+⛲	6	0	фонтан	брызги вода источник родник	fountain	
+⛺	6	0	палатка	кемпинг лагерь поход тент	tent	camping
+🌁	6	0	туман	дымка облака туманно	foggy	fog
+🌃	6	0	звездная ночь	город звезды месяц ночной	night with stars	star
+🏙️	7	0	вид на город	городской многоэтажки ночь пейзаж	cityscape	city
+🌄	6	0	восход солнца над горами	горы закат заря пейзаж рассвет солнце утро	sunrise over mountains	morning sun
+🌅	6	0	восход	вечер заря лучи пейзаж рассвет солнце утро	sunrise	morning nature sun
+🌆	6	0	закат в городе	вечер вечерний высотки город заход многоэтажки небоскреб солнце	cityscape at dusk	building city evening landscape sun sunset
+🌇	6	0	закат	вечер высотные город дома заход небоскреб романтика солнце	sunset	building dusk sun
+🌉	6	0	мост ночью	ночь	bridge at night	
+♨️	6	0	горячие источники	гейзер пар поток	hot springs	hotsprings steaming
+🎠	6	0	лошадь на карусели	аттракцион карусель лошадка	carousel horse	entertainment
+🛝	140	0	детская горка	играть игровая кататься парк площадка развлечений	playground slide	amusement park play playing sliding theme
+🎡	6	0	колесо обозрения	аттракцион веселье чертово	ferris wheel	amusement park theme
+🎢	6	0	американские горки	аттракцион горка	roller coaster	amusement park theme
+💈	6	0	парикмахерская	барбершоп волосы салон стрижка цирюльник	barber pole	cut fresh haircut shave
+🎪	6	0	цирковой шатер	цирк шапито	circus tent	
+🚂	10	0	паровоз	вагон локомотив поезд	locomotive	caboose engine railway steam train trains travel
+🚃	6	0	вагон	общественный поезд рельсы трамвай транспорт фуникулер	railway car	electric train tram travel trolleybus
+🚄	6	0	скоростной поезд	дорога железная пуля синкансэн скорость	high-speed train	railway shinkansen speed
+🚅	6	0	поезд-пуля	поезд пуля синкансэн скорость	bullet train	high-speed nose railway shinkansen speed travel
+🚆	10	0	поезд	дорога железная транспорт	train	arrived choo railway
+🚇	6	0	метро	подземка поезд станция тоннель транспорт	metro	subway travel
+🚈	10	0	легкий рельсовый транспорт	метро монорельс трамвай электричка	light rail	arrived monorail railway
+🚉	6	0	железнодорожный вокзал	станция железнодорожная рельсы электричка	station	railway train
+🚊	10	0	трамвай	рельсы транспорт	tram	trolleybus
+🚝	10	0	монорельс	легкое метро рельсы транспорт	monorail	vehicle
+🚞	10	0	поезд в горах	горы дорога железная рельсы транспорт электричка	mountain railway	car trip
+🚋	10	0	трамвайный вагон	рельсы трамвай электричество	tram car	bus trolley trolleybus
+🚌	6	0	автобус	маршрутка мини общественный транспорт школьный	bus	school vehicle
+🚍	7	0	автобус спереди	лобовое общественный транспорт приближающийся стекло	oncoming bus	cars
+🚎	10	0	троллейбус	дорога общественный провода транспорт электричество	trolleybus	bus tram trolley
+🚐	10	0	микроавтобус	автобус бусик газель маршрутка поездка	minibus	bus drive van vehicle
+🚑	6	0	машина скорой помощи	больница врачи помощь скорая	ambulance	emergency vehicle
+🚒	6	0	пожарная машина	огонь пожар пожарные спасатели	fire engine	truck
+🚓	6	0	полицейская машина	милиция патруль полицейские полиция	police car	5–0 cops patrol
+🚔	7	0	полицейская машина спереди	лобовое стекло полицейские полиция приближающаяся проблесковый маячок сирена	oncoming police car	
+🚕	6	0	такси	водитель желтое машина транспорт убер шашечки	taxi	cab cabbie car drive vehicle yellow
+🚖	10	0	такси спереди	машина приближающееся транспорт	oncoming taxi	cab cabbie cars drove hail yellow
+🚗	6	0	автомобиль	машина транспорт	automobile	car driving vehicle
+🚘	7	0	автомобиль спереди	машина приближающаяся приближающийся транспорт	oncoming automobile	car cars drove vehicle
+🚙	6	0	джип	suv автомобиль жилой легковой машина отдых фургон	sport utility vehicle	car drive recreational sportutility
+🛻	130	0	пикап	автомобиль грузовик машина перевозка транспорт	pickup truck	automobile car flatbed pick-up transportation
+🚚	6	0	грузовик	газель груз грузовой доставка кузов перевозки транспорт	delivery truck	car drive vehicle
+🚛	10	0	фура	газель грузовик кузов перевозка переезд транспорт	articulated lorry	car drive move semi truck vehicle
+🚜	10	0	трактор	сельское техника транспорт хозяйство	tractor	vehicle
+🏎️	7	0	гоночный автомобиль	гонки скорость спортивный	racing car	zoom
+🏍️	7	0	мотоцикл	байк гонки опасность скорость	motorcycle	racing
+🛵	30	0	скутер	мопед мотороллер транспорт	motor scooter	
+🦽	120	0	кресло-коляска с ручным приводом	инвалид коляска кресло ручной транспорт	manual wheelchair	accessibility
+🦼	120	0	кресло-коляска с мотором	инвалид кресло транспорт электропривод	motorized wheelchair	accessibility
+🛺	120	0	авторикша	мопед моторикша рикша такси транспорт тук-тук туктук	auto rickshaw	tuk
+🚲	6	0	велосипед	велик колеса крутить педали прокатиться руль спорт транспорт	bicycle	bike class cycle cycling cyclist gang ride spin spinning
+🛴	30	0	самокат	колеса руль транспорт	kick scooter	
+🛹	110	0	скейтборд	доска колесиками роликами колеса роликовая скейт скейтер	skateboard	board skate skater wheels
+🛼	130	0	роликовые коньки	ролики спорт	roller skate	blades skates sport
+🚏	6	0	автобусная остановка	автобус знак	bus stop	busstop
+🛣️	7	0	шоссе	автомагистраль автострада дорога магистраль путь разметка	motorway	highway road
+🛤️	7	0	железная дорога	путь рельсы шпалы	railway track	train
+🛢️	7	0	бочка	емкость нефть	oil drum	
+⛽	6	0	заправка	автозаправка автозаправочная станция азс бензин дизель топливо	fuel pump	diesel fuelpump gas gasoline station
+🛞	140	0	автомобильное колесо	диск колпак круг поворот шина	wheel	car circle tire turn vehicle
+🚨	6	0	мигалка	красная полиция проблесковый маячок сигнальные огни сирена экстренная ситуация	police car light	alarm alert beacon emergency revolving siren
+🚥	6	0	горизонтальный светофор	свет	horizontal traffic light	intersection signal stop stoplight
+🚦	10	0	вертикальный светофор	перекресток свет	vertical traffic light	drove intersection signal stop stoplight
+🛑	30	0	знак «стоп»	восьмиугольник красный остановка	stop sign	octagonal
+🚧	6	0	строительные работы	барьер заграждение опасность преграда препятствие строительство стройка	construction	barrier
+🛙	180	0	маяк	башня море навигация надежда ориентир свет сигнал	lighthouse	beacon enlightenment guidance hope light maritime navigation sea signal
+⚓	6	0	якорь	корабль	anchor	ship tool
+🛟	140	0	спасательный круг	безопасность надувной помощь спасение	ring buoy	float life lifesaver preserver rescue safety save saver swim
+⛵	6	0	парусник	кораблик лодка отдых парус яхта	sailboat	boat resort sailing sea yacht
+🛶	30	0	каноэ	байдарка весло индейцы каяк лодка	canoe	boat
+🚤	6	0	катер	вода двигатель круиз лодка море мотор яхта	speedboat	billionaire boat lake luxury millionaire summer travel
+🛳️	7	0	пассажирский лайнер	круиз пассажиры перевозки судно	passenger ship	
+⛴️	7	0	паром	перевозки транспорт	ferry	boat passenger
+🛥️	7	0	моторная лодка	вода двигатель катер корабль мотор моторка яхта	motor boat	motorboat
+🚢	6	0	корабль	груз круиз лайнер морской пароход перевозки судно титаник	ship	boat passenger travel
+✈️	6	0	самолет	воздух крылья перевозки	airplane	aeroplane fly flying jet plane travel
+🛩️	7	0	маленький самолет	воздух крылья перевозки	small airplane	aeroplane plane
+🛫	10	0	взлет	взлетаю отправление посадка регистрация самолет улетать	airplane departure	aeroplane check-in departures plane
+🛬	10	0	посадка	прибытие приземляется садится самолет	airplane arrival	aeroplane arrivals arriving landing plane
+🪂	120	0	парашют	крыло параглайд парасейл парашютист скайдайв	parachute	hang-glide parasail skydive
+💺	6	0	кресло	самолете место пассажирское сиденье стул	seat	chair
+🚁	10	0	вертолет	винт воздух лопасти транспорт	helicopter	copter roflcopter travel vehicle
+🚟	10	0	подвесная железная дорога	вагон	suspension railway	
+🚠	10	0	вагон фуникулера	горы кабинка подъем подъемник тросы фуникулер	mountain cableway	cable gondola lift ski
+🚡	10	0	канатная дорога	канат подвесная подъемник трамвай тросы фуникулер	aerial tramway	cable car gondola ropeway
+🛰️	7	0	спутник	космос	satellite	space
+🚀	6	0	ракета	быстро взлет космос скорость	rocket	launch rockets space travel
+🛸	50	0	летающая тарелка	инопланетный гость инопланетяне марсианин нло пришелец пришельцы	flying saucer	aliens extra terrestrial ufo
+🛎️	7	0	гостиничный звонок	вызов гостиница звоночек звук отель портье	bellhop bell	hotel
+🧳	110	0	багаж	путешествие чемодан	luggage	bag packing roller suitcase travel
+⌛	6	0	песочные часы	время песок	hourglass done	sand time timer
+⏳	6	0	время пошло	песок песочные часы	hourglass not done	flowing hours sand timer waiting yolo
+⌚	6	0	наручные часы	время запястье рука	watch	clock time
+⏰	6	0	будильник	время заводить звенит напоминание подъем сигнал часы	alarm clock	hours hrs late time waiting
+⏱️	10	0	секундомер	время кнопка стрелки таймер точность часы	stopwatch	clock time
+⏲️	10	0	таймер	время отсчет сигнал часы	timer clock	
+🕰️	7	0	каминные часы	винтажные время камин старинные украшение	mantelpiece clock	time
+🕛	6	0	двенадцать часов	00 12 дня ночи полдень полночь	twelve o’clock	12 00 clock time
+🕧	7	0	полпервого	00 30 12 двенадцать первого половина тридцать	twelve-thirty	12 30 clock thirty time twelve
+🕐	6	0	час	00 13 время дня ночи один часы	one o’clock	00 clock time
+🕜	7	0	полвторого	30 время половина тик так тик-так час тридцать часы	one-thirty	30 clock one thirty time
+🕑	6	0	два часа	время час часы	two o’clock	00 clock time
+🕝	7	0	полтретьего	14 30 время два тридцать час часы	two-thirty	30 clock thirty time two
+🕒	6	0	три часа	15 00 время ровно час часы	three o’clock	00 clock time
+🕞	7	0	полчетвертого	15 30 время половина три тридцать час часы	three-thirty	30 clock thirty three time
+🕓	6	0	четыре часа	16 00 время ровно час часы	four o’clock	00 clock time
+🕟	7	0	полпятого	16 30 время половина тридцать час часы четыре	four-thirty	30 clock four thirty time
+🕔	6	0	пять часов	17 00 время ровно час часы	five o’clock	00 clock time
+🕠	7	0	полшестого	17 30 время половина пять тридцать час часы	five-thirty	30 clock five thirty time
+🕕	6	0	шесть часов	18 00 время ровно час часы	six o’clock	00 clock time
+🕡	7	0	полседьмого	18 30 время половина тридцать час часы шесть	six-thirty	30 clock six thirty
+🕖	6	0	семь часов	19 00 время ровно час часы	seven o’clock	00 clock
+🕢	7	0	полвосьмого	19 30 время половина семь тридцать час часы	seven-thirty	30 clock seven thirty
+🕗	6	0	восемь часов	20 00 время ровно час часы	eight o’clock	00 clock time
+🕣	7	0	полдевятого	20 30 восемь тридцать время половина час часы	eight-thirty	30 clock eight thirty time
+🕘	6	0	девять часов	21 00 время ровно час часы	nine o’clock	00 clock time
+🕤	7	0	полдесятого	21 30 время девять тридцать половина час часы	nine-thirty	30 clock nine thirty time
+🕙	6	0	десять часов	10 00 22 время ровно час часы	ten o’clock	10 00 clock
+🕥	7	0	пол-одиннадцатого	10 30 22 время десять половина тридцать час часы	ten-thirty	10 30 clock ten thirty time
+🕚	6	0	одиннадцать часов	11 00 23 время ровно час часы	eleven o’clock	11 00 clock time
+🕦	7	0	полдвенадцатого	11 30 23 время одиннадцать половина тридцать час часы	eleven-thirty	11 30 clock eleven thirty time
+🌑	6	0	новолуние	луна месяц новая ночь темная темно	new moon	dark space
+🌒	10	0	молодая луна	месяц молодой	waxing crescent moon	dreams space
+🌓	6	0	луна в первой четверти	месяц небо четверть	first quarter moon	space
+🌔	6	0	прибывающая луна	месяц небо	waxing gibbous moon	space
+🌕	6	0	полнолуние	луна месяц небо полная полный	full moon	space
+🌖	10	0	убывающая луна	месяц небо планета	waning gibbous moon	space
+🌗	10	0	луна в последней четверти	месяц небо четверть	last quarter moon	space
+🌘	10	0	старая луна	затмение месяц небо убывающая	waning crescent moon	space
+🌙	6	0	полумесяц	луна месяц	crescent moon	ramadan space
+🌚	10	0	новая луна с лицом	лицо молодая новолуние темная черная	new moon face	space
+🌛	6	0	луна в первой четверти с лицом	лицо месяц небо половинка луны четвертинка четверть	first quarter moon face	space
+🌜	7	0	луна в последней четверти с лицом	лицо месяц небо полу полумесяц четверть	last quarter moon face	dreams
+🌡️	7	0	термометр	градусник измерение температура	thermometer	weather
+☀️	6	0	солнце	жарко лучи планета погода	sun	bright rays space sunny weather
+🌝	10	0	полная луна с лицом	круглая лицо месяц небо	full moon face	bright
+🌞	10	0	солнце с лицом	лицо небо	sun with face	beach bright day heat shine sunny sunshine weather
+🪐	120	0	планета с кольцом	кольца кольцо космос сатурн	ringed planet	saturn saturnine
+⭐	6	0	желтая звезда	астрономия звезды	star	astronomy medium stars white
+🌟	6	0	сияющая звезда	свет сияние	glowing star	glittery glow night shining sparkle win
+🌠	6	0	падающая звезда	желание загадать звездопад небо	shooting star	falling night space
+🌌	6	0	Млечный Путь	звезды космос молоко созвездие	milky way	space
+☁️	6	0	облако	небо туча	cloud	weather
+⛅	6	0	солнце за облаками	непогода облака облако облачно погода	sun behind cloud	cloudy weather
+⛈️	7	0	гроза	гром дождь молния облако туча	cloud with lightning and rain	thunder thunderstorm
+🌤️	7	0	солнце за облачком	облако облачко пасмурно туча	sun behind small cloud	weather
+🌥️	7	0	солнце за облаком	облако облачно туча	sun behind large cloud	weather
+🌦️	7	0	слепой дождь	грибной облако осадки солнце за тучей туча	sun behind rain cloud	weather
+🌧️	7	0	дождь	осадки туча	cloud with rain	weather
+🌨️	7	0	снег	облако осадки погода снегопад туча	cloud with snow	cold weather
+🌩️	7	0	молния	гром облако погода туча	cloud with lightning	weather
+🌪️	7	0	торнадо	ветер вихрь катастрофа смерч ураган	tornado	cloud weather whirlwind
+🌫️	7	0	густой туман	видимость низкая облачность плохая	fog	cloud weather
+🌬️	7	0	дует ветер	вьюга лицо пурга снежная королева	wind face	blow cloud
+🌀	6	0	циклон	завихрение тайфун юла	cyclone	dizzy hurricane twister typhoon weather
+🌈	6	0	радуга	дождь осадки погода природа цвета	rainbow	gay genderqueer glbt glbtq lesbian lgbt lgbtq lgbtqia nature pride queer rain trans transgender weather
+🌂	6	0	закрытый зонт	дождь зонтик осадки	closed umbrella	clothing rain
+☂️	7	0	зонт	вода дождь зонтик осадки открытый погода	umbrella	clothing rain
+☔	6	0	зонт под дождем	зонтик капли капля ливень погода	umbrella with rain drops	clothing drop weather
+⛱️	7	0	пляжный зонт	аксессуар дождь защита зонтик непогода пляж солнце	umbrella on ground	rain sun
+⚡	6	0	высокое напряжение	буря высоковольтное гром молниеносный молния опасность электричество	high voltage	danger electric electricity lightning nature thunder thunderbolt zap
+❄️	6	0	снежинка	зима небо рисунок снег снежок холод холодно	snowflake	cold snow weather
+☃️	7	0	снеговик под снегом	снег фигура человек человечек	snowman	cold man snow
+⛄	6	0	снеговик	снег снеговичок снежная баба скульптура фигура человек человечек	snowman without snow	cold man
+☄️	10	0	комета	космос метеор метеорит метеоритный дождь небо планета	comet	space
+🪋	180	0	метеорит	апокалипсис гравитация звезда камень космос огненный падающая падение шар	meteor	apocalypse falling fireball gravity rock space star
+🔥	6	0	огонь	костер очаг пламя	fire	af burn flame hot lit litaf tool
+💧	6	0	капля	вода дождь капелька пот слеза	droplet	cold comic drop nature sad sweat tear water weather
+🌊	6	0	волна	вода море морская пена океан серфинг	water wave	nature ocean surf surfer surfing
+#Activities
+🎃	6	0	тыква-фонарь	праздник тыква фонарь из тыквы хеллоуин хэллоуин	jack-o-lantern	celebration halloween jack lantern pumpkin
+🎄	6	0	новогодняя елка	новый год праздник рождество	Christmas tree	celebration
+🎆	6	0	фейерверк	пиротехника праздник салют свет шум	fireworks	boom celebration entertainment yolo
+🎇	6	0	бенгальский огонь	искры новый год праздник салют	sparkler	boom celebration fireworks sparkle
+🧨	110	0	динамитная шашка	взрыв взрывчатка динамит искра петарда фейерверк хлопушка	firecracker	dynamite explosive fire fireworks light pop popping spark
+✨	6	0	блестки	блестка звезда звезды искры мерцание свет	sparkles	magic sparkle star
+🎈	6	0	воздушный шарик	веревочка воздух праздник	balloon	birthday celebrate celebration
+🎉	6	0	хлопушка	бабах веселье вечеринка день рождения мишура поздравление праздник	party popper	awesome birthday celebrate celebration excited hooray tada woohoo
+🎊	6	0	конфетти	вечеринка праздник	confetti ball	celebrate celebration party woohoo
+🎋	6	0	бамбук с бумажными лентами	бумага дерево лента танабата традиция япония	tanabata tree	banner celebration japanese
+🎍	6	0	украшенный бамбук	новый год растение рождество сосна япония	pine decoration	bamboo celebration japanese plant
+🎎	6	0	японские куклы	две кукла праздник фестиваль	Japanese dolls	celebration doll festival
+🎏	6	0	вымпелы в виде карпов	карпы палочка рыбки рыбы	carp streamer	celebration
+🎐	6	0	музыка ветра	бубенчик ветер звон	wind chime	bell celebration
+🎑	6	0	праздник Луны	луна церемония	moon viewing ceremony	celebration
+🧧	110	0	красный конверт	деньги китай подарок традиция удача	red envelope	gift good hóngbāo lai luck money see
+🎀	6	0	бантик	бант волосы лента одежда праздник	ribbon	celebration
+🎁	6	0	подарок	бант бантик год день коробка новый праздник рождения рождество	wrapped gift	birthday bow box celebration christmas present surprise
+🎗️	7	0	памятная лента	память	reminder ribbon	celebration
+🎟️	7	0	билеты	билет вход квиток концерт пропуск самолет театр транспорт услуги	admission tickets	ticket
+🎫	6	0	билет	билетик вход квиток концерт пропуск самолет театр транспорт услуги	ticket	admission stub
+🎖️	7	0	военная медаль	война заслуги награда одежда орден	military medal	award celebration
+🏆	6	0	кубок	победа приз трофей чемпион	trophy	champion champs prize slay sport victory win winning
+🏅	10	0	спортивная медаль	достижение место победа спорт	sports medal	award gold winner
+🥇	30	0	золотая медаль	золото место первое победа победители победитель чемпион чемпионы	1st place medal	first gold
+🥈	30	0	серебряная медаль	второе место серебро	2nd place medal	second silver
+🥉	30	0	бронзовая медаль	бронза третье место	3rd place medal	bronze third
+⚽	6	0	футбол	игра мяч спорт футбольный	soccer ball	football futbol sport
+⚾	6	0	бейсбол	бейсбольный игра мяч спорт	baseball	ball sport
+🥎	110	0	софтбол	бита зажать игра мягкий мяч нести перчатка спорт	softball	ball glove sports underarm
+🏀	6	0	баскетбол	баскетбольный игра кольцо мяч спорт	basketball	ball hoop sport
+🏐	10	0	волейбол	волейбольный игра мяч спорт	volleyball	ball game
+🏈	6	0	американский футбол	игра мяч спорт	american football	ball bowl sport super
+🏉	10	0	регби	игра мяч спорт	rugby football	ball sport
+🎾	6	0	теннис	игра мяч мячик ракетка спорт теннисная теннисный	tennis	ball racquet sport
+🥏	110	0	летающий диск	бросать досуг игра летающая тарелка спорт фрисби	flying disc	ultimate
+🎳	6	0	боулинг	игра кегли спорт страйк шар шары	bowling	ball game sport strike
+🏏	10	0	крикет	бита игра мяч спорт	cricket game	ball bat
+🏑	10	0	хоккей на траве	бег игра клюшка трава	field hockey	ball game stick
+🏒	10	0	хоккей	игра клюшка лед спорт шайба	ice hockey	game puck stick
+🥍	110	0	лакросс	гол забить клюшка мяч ракетка	lacrosse	ball goal sports stick
+🏓	10	0	настольный теннис	мяч мячик пинг-понг ракетка стол шарик	ping pong	ball bat game paddle pingpong table tennis
+🏸	10	0	бадминтон	волан воланчик игра ракетка спорт	badminton	birdie game racquet shuttlecock
+🥊	30	0	боксерская перчатка	бокс спорт	boxing glove	
+🥋	30	0	спортивное кимоно	боевые искусства дзюдо карате тхэквондо форма	martial arts uniform	judo karate taekwondo
+🥅	30	0	спортивные ворота	гол сетка спорт	goal net	
+⛳	6	0	гольф	игра лунка поле спорт флаг флажок	flag in hole	golf sport
+⛸️	7	0	коньки	ботинок катание каток конек лед лезвие скорость фигурное	ice skate	skating
+🎣	6	0	удочка с рыбой	крючок леска наживка рыба рыбалка спининг улов	fishing pole	entertainment fish sport
+🤿	120	0	маска с трубкой	дайвинг нырять подводная подводное плавание подводный спорт трубка	diving mask	scuba snorkeling
+🎽	6	0	футболка для бега	атлетика бег спорт	running shirt	athletics sash
+🎿	6	0	лыжи	горные горы склон снег спорт трасса	skis	ski snow sport
+🛷	50	0	санки	гора катание сани снег спуск	sled	luge sledge sleigh snow toboggan
+🥌	50	0	керлинг	игра камень лед спорт щетка	curling stone	game rock
+🎯	6	0	мишень	дартс доска дротик попадание	bullseye	bull dart direct entertainment game hit target
+🪀	120	0	йо-йо	игрушка йойо	yo-yo	fluctuate toy
+🪁	120	0	воздушный змей	ветер игра летать парить	kite	fly soar
+🔫	6	0	водяной пистолет	водный игрушка огнестрельное оружие револьвер	water pistol	gun handgun revolver tool weapon
+🎱	6	0	бильярд	восьмерка игра пул черный шар	pool 8 ball	8ball billiard eight game
+🔮	6	0	хрустальный шар	будущее волшебство гадание магия предсказание хрусталь	crystal ball	fairy fairytale fantasy fortune future magic tale tool
+🪄	130	0	волшебная палочка	волшебник волшебство колдунья магия фокус	magic wand	magician witch wizard
+🎮	6	0	видеоигры	play playstation station игры компьютер компьютерные приставка	video game	controller entertainment
+🕹️	7	0	джойстик	видеоигра видеоигры игра игровая приставка игры компьютер компьютерная	joystick	game video videogame
+🎰	6	0	игровой автомат	азарт деньги игры казино	slot machine	casino gamble gambling game slots
+🎲	6	0	игральная кость	игра кости кубик кубики	game die	dice entertainment
+🧩	110	0	пазл	головоломка досуг игра кусочек пазла мозаика собирать	puzzle piece	clue interlocking jigsaw
+🧸	110	0	плюшевый мишка	игрушка медвежонок мягкая плюшевая	teddy bear	plaything plush stuffed toy
+🪅	130	0	пиньята	вечеринка мексиканский праздник праздновать сладости	piñata	candy celebrate celebration cinco de festive mayo party pinada pinata
+🪩	140	0	диско-шар	блестеть вечеринка диско дискотека зеркальный шар танцы	mirror ball	dance disco glitter party
+🪆	130	0	матрешка	игрушка кукла матрешки россия русская	nesting dolls	babooshka baboushka babushka doll matryoshka russia
+♠️	6	0	пики	игра карты масть	spade suit	card game
+♥️	6	0	червы	игра карты масть	heart suit	card emotion game hearts
+♦️	6	0	бубны	игра карты масть	diamond suit	card game
+♣️	6	0	трефы	игра карты масть	club suit	card clubs game
+♟️	110	0	пешка	игра фигура шахматная шахматы	chess pawn	dupe expendable
+🃏	6	0	джокер	игра карты	joker	card game wildcard
+🀄	6	0	маджонг	игра игральные китай кости кубики	mahjong red dragon	game
+🎴	6	0	цветочная карта	игра карты ханафуда цветы япония	flower playing cards	card game japanese
+🎭	6	0	маски	драма искусство комедия постановка премьера театр шекспир	performing arts	actor actress art entertainment mask theater theatre thespian
+🖼️	7	0	картина	раме рамке пейзаж природа рама рамка	framed picture	art frame museum painting
+🎨	6	0	палитра с красками	краски рисовать творить художник	artist palette	art artsy arty colorful creative entertainment museum painter painting
+🧵	110	0	катушка ниток	вышивка иголка нитки нить рукоделие шить шитье штопать	thread	needle sewing spool string
+🪡	130	0	швейная игла	вышивка иголка стежки швы шитье	sewing needle	embroidery sew stitches sutures tailoring thread
+🧶	110	0	клубок	вязание ниток нитки пряжа	yarn	ball crochet knit
+🪢	130	0	узел	веревка канат шнур шнурок	knot	cord rope tangled tie twine twist
+#Objects
+👓	6	0	очки	аксессуар глаза защита зрение одежда	glasses	clothing eye eyeglasses eyewear
+🕶️	7	0	солнечные очки	аксессуар защита солнце солнцезащитные темные	sunglasses	dark eye eyewear glasses
+🥽	110	0	защитные очки	защита лыжная маска нырять плавание сварка	goggles	dive eye protection scuba swimming welding
+🥼	110	0	лабораторный халат	белый лаборатория форма	lab coat	clothes doctor dr experiment jacket scientist white
+🦺	120	0	спасательный жилет	защитный спасать экстренный	safety vest	emergency
+👔	6	0	галстук	одежда офис работа рубашка серьезный сотрудник	necktie	clothing employed serious shirt tie
+👕	6	0	футболка	короткие одежда рубашка рукава	t-shirt	blue casual clothes clothing collar dressed shirt shopping tshirt weekend
+👖	6	0	джинсы	брюки штаны	jeans	blue casual clothes clothing denim dressed pants shopping trousers weekend
+🧣	50	0	шарф	обмотать повязать шея	scarf	bundle cold neck up
+🧤	50	0	перчатки	аксессуар одежда руки	gloves	hand
+🧥	50	0	пальто	верхняя куртка одежда пиджак	coat	brr bundle cold jacket up
+🧦	50	0	носки	ноги чулки	socks	stocking
+👗	6	0	платье	женская одежда женское	dress	clothes clothing dressed fancy shopping
+👘	6	0	кимоно	одежда традиции япония	kimono	clothing comfortable
+🥻	120	0	сари	женская индия одежда платье традиционная	sari	clothing dress
+🩱	120	0	цельный купальник	закрытый одежда плавать слитный спорт	one-piece swimsuit	bathing suit
+🩲	120	0	плавки	купальник одежда плавать трусы шорты	briefs	bathing one-piece suit swimsuit underwear
+🩳	120	0	шорты	белье купальник одежда плавать плавки спорт трусы	shorts	bathing pants suit swimsuit underwear
+👙	6	0	бикини	бассейн купальник море отпуск плавать	bikini	bathing beach clothing pool suit swim
+👚	6	0	блузка	женщина одежда платье розовая футболка	woman’s clothes	blouse clothing collar dress dressed lady shirt shopping woman
+🪭	150	0	веер	жара жарко застенчивый опахало охлаждение танец	folding hand fan	clack clap cool cooling dance flirt flutter hot shy
+👛	6	0	кошелек	аксессуар деньги мелочь сумка сумочка	purse	clothes clothing coin dress fancy handbag shopping
+👜	6	0	сумка	женская сумочка	handbag	bag clothes clothing dress lady purse shopping
+👝	6	0	клатч	аксессуар багаж вещи женское мешок саквояж сумочка театр чедоман	clutch bag	clothes clothing dress handbag pouch purse
+🛍️	7	0	пакеты	магазины новое обновки покупки шопинг	shopping bags	bag hotel
+🎒	6	0	ранец	портфель рюкзак школа	backpack	backpacking bag bookbag education rucksack satchel school
+🩴	130	0	вьетнамки	обувь пляж сланцы шлепанцы шлепки	thong sandal	beach flip flop sandals shoe thongs zōri
+👞	6	0	ботинок	ботинки мужская мужчина обувь туфли туфля	man’s shoe	brown clothes clothing feet foot kick man shoes shopping
+👟	6	0	кроссовки	бег кеды обувь побежать пробежка спорт	running shoe	athletic clothes clothing fast kick shoes shopping sneaker tennis
+🥾	110	0	треккинговый ботинок	ботинки идти кемпинг палатка поход рюкзак треккинговая обувь треккинговые туристическая туристические	hiking boot	backpacking brown camping outdoors shoe
+🥿	110	0	балетки	без каблука обувь на плоской подошве слиперы туфли удобно	flat shoe	ballet comfy flats slip-on slipper
+👠	6	0	туфли на каблуке	женщина каблук обувь стиль	high-heeled shoe	clothes clothing dress fashion heel heels shoes shopping stiletto woman
+👡	6	0	босоножки	женская женщина каблук лето обувь сабо сандалии	woman’s sandal	clothing shoe woman
+🩰	120	0	пуанты	балерина балет обувь танец туфли	ballet shoes	dance
+👢	6	0	сапог	высокая женская каблук обувь одежда сапоги холодно шоппинг	woman’s boot	clothes clothing dress shoe shoes shopping woman
+🪮	150	0	афро-гребень	афро волосы гребень расческа	hair pick	afro comb groom
+👑	6	0	корона	голова королева король монарх царица царство царь	crown	clothing family king medieval queen royal royalty win
+👒	6	0	шляпка	женская женщина летняя одежда шляпа	woman’s hat	clothes clothing garden hats party woman
+🎩	6	0	цилиндр	магия мужчина одежда фокус черная черный шляпа	top hat	clothes clothing fancy formal magic tophat
+🎓	6	0	шапочка выпускника	бонет выпускник выпускной конфедератка	graduation cap	celebration clothing education hat scholar
+🧢	50	0	бейсболка	головной убор кепка шапка	billed cap	baseball bent dad hat
+🪖	130	0	армейская каска	армия воин солдат	military helmet	army soldier war warrior
+⛑️	7	0	каска с белым крестом	головной убор крест лицо спасатель шлем	rescue worker’s helmet	aid cross face hat
+📿	10	0	четки	бусы колье молитва ожерелье религия	prayer beads	clothing necklace religion
+💄	6	0	помада	губы косметика макияж	lipstick	cosmetics date makeup
+💍	6	0	кольцо	бриллиант драгоценный камень обручальное помолвка свадьба	ring	diamond engaged engagement married romance shiny sparkling wedding
+💎	6	0	драгоценный камень	алмаз драгоценность цена	gem stone	diamond engagement jewel money romance wedding
+🔇	10	0	без звука	громкость звук молчание тихо тишина	muted speaker	mute quiet silent sound
+🔈	7	0	низкая громкость	динамик звук уровень	speaker low volume	soft sound
+🔉	10	0	средняя громкость	громкоговоритель динамик звук рупор спикер уровень	speaker medium volume	sound
+🔊	6	0	высокая громкость	динамик звук уровень	speaker high volume	loud music sound
+📢	6	0	громкоговоритель	внимание звук обращение объявление рупор	loudspeaker	address communication loud public sound
+📣	6	0	мегафон	громкоговоритель звук обращение объявление речь рупор	megaphone	cheering sound
+📯	10	0	почтовый рожок	почта труба	postal horn	post
+🔔	6	0	колокольчик	будильник звонок колокол	bell	break church sound
+🔕	10	0	перечеркнутый колокольчик	будильник отключен колокол отключить перечеркнуть тихо тишина	bell with slash	forbidden mute no not prohibited quiet silent sound
+🎼	6	0	нотный стан	ключ музыка ноты скрипичный	musical score	music note
+🎵	6	0	нота	звук мелодия музыка	musical note	music sound
+🎶	6	0	ноты	звуки мелодия музыка	musical notes	music note sound
+🎙️	7	0	студийный микрофон	вокал звук музыка пение	studio microphone	mic music
+🎚️	7	0	слайдер	звук музыка уровень	level slider	music
+🎛️	7	0	регуляторы	звук музыка регулятор ручка уровень	control knobs	music
+🎤	6	0	микрофон	звук караоке пение	microphone	karaoke mic music sing sound
+🎧	6	0	наушники	вкладыши гарнитура затычки звук капли музыка	headphone	earbud sound
+📻	6	0	радио	передача приемник сигнал	radio	entertainment tbt video
+🎷	6	0	саксофон	инструмент музыка музыкальный	saxophone	instrument music sax
+🎺	6	0	труба	духовой инструмент музыка музыкальный	trumpet	instrument music
+🪊	170	0	тромбон	грусть джаз духовой инструмент музыка	trombone	brass instrument jazz music sad slide
+🪗	130	0	аккордеон	баян гармонь гармошка концертина	accordion	box concertina instrument music squeeze squeezebox
+🎸	6	0	гитара	гитарист инструмент концерт музыка музыкальный рок	guitar	instrument music strat
+🎹	6	0	клавишные	инструмент клавиши музыка музыкальный пианино рояль синтезатор	musical keyboard	instrument music piano
+🎻	6	0	скрипка	инструмент музыка музыкальный смычковый смычок струнный струны	violin	instrument music
+🪕	120	0	банджо	гитара играть инструмент музыка струнный	banjo	music stringed
+🥁	30	0	барабан	инструмент музыка музыкальный палочки ударные	drum	drumsticks music
+🪘	130	0	конга	барабан бит музыкальный инструмент ритм тамтам	long drum	beat conga instrument rhythm
+🪇	150	0	маракасы	вечеринка инструмент музыка музыкальные инструменты перкуссия погремушки ритм танец танцы трясти ча-ча-ча	maracas	cha dance instrument music party percussion rattle shake shaker
+🪈	150	0	флейта	группа деревянный духовой инструмент дудочка музыка оркестр продольная сопилка труба пикколо флейтист	flute	band fife flautist instrument marching music orchestra piccolo pipe recorder woodwind
+🪉	160	0	арфа	ангелочек инструмент купидон любовь музыка оркестр	harp	cupid instrument love music orchestra
+📱	6	0	мобильный телефон	мобильник смартфон сотовый	mobile phone	cell communication telephone
+📲	6	0	входящий вызов	мобильник мобильный смартфон сотовый телефон	mobile phone with arrow	build call cell communication receive telephone
+☎️	6	0	телефон	аппарат линия трубка	telephone	phone
+📞	6	0	телефонная трубка	телефон	telephone receiver	communication phone voip
+📟	6	0	пейджер	сообщение строка экран	pager	communication
+📠	6	0	факс	бумага сообщение	fax machine	communication
+🔋	6	0	батарейка	аккумулятор батарея заряд уровень заряда	battery	
+🪫	140	0	низкий уровень заряда	аккумулятор батарейка батарея заряд мало зарядки предмет разрядилась разряжено	low battery	drained electronic energy power
+🔌	6	0	вилка	розетка штекер штепсель электричество	electric plug	electricity
+💻	6	0	ноутбук	компьютер портативный	laptop	computer office pc personal
+🖥️	7	0	компьютер	монитор настольный экран	desktop computer	monitor
+🖨️	7	0	принтер	бумага печать	printer	computer
+⌨️	10	0	клавиатура	клавиши периферия	keyboard	computer
+🖱️	7	0	мышка	кнопки мышь периферия устройство	computer mouse	
+🖲️	7	0	трекбол	ввод компьютер шар	trackball	computer
+💽	6	0	диск	cd компьютер компьютерный мини-диск оптический си ди си-ди сиди	computer disk	minidisk optical
+💾	6	0	дискета	данные компьютер носитель	floppy disk	computer
+💿	6	0	CD	диск компакт компакт-диск си ди си-ди сиди формат	optical disk	blu-ray cd computer dvd
+📀	6	0	DVD	cd двд двд-диск дивиди диск формат	dvd	blu-ray cd computer disk optical
+🧮	110	0	счеты	вычисления подсчет	abacus	calculation calculator
+🎥	6	0	кинокамера	видеокамера камера кино снять съемка фильм	movie camera	bollywood cinema film hollywood record
+🎞️	7	0	кинопленка	кадр кинематограф кино пленка фильм	film frames	cinema movie
+📽️	7	0	кинопроектор	видео кино показ проектор	film projector	cinema movie video
+🎬	6	0	хлопушка-нумератор	дубль кино киносъемки нумератор хлопушкой снято сцена хлопушка	clapper board	action movie
+📺	6	0	телевизор	тв телевидение	television	tv video
+📷	6	0	фотоаппарат	съемка фото фотокамера	camera	photo selfie snap tbt trip video
+📸	10	0	фотоаппарат со вспышкой	вспышка съемка фото фотокамера	camera with flash	video
+📹	6	0	видеокамера	видео запись съемка	video camera	camcorder tbt
+📼	6	0	видеокассета	видео кассета пленка	videocassette	old school tape vcr vhs video
+🔍	6	0	лупа, наклоненная влево	линза стекло увеличительное	magnifying glass tilted left	lab left-pointing science search tool
+🔎	6	0	лупа, наклоненная вправо	исследовать лаборатория стекло увеличительное	magnifying glass tilted right	contact lab right-pointing science search tool
+🕯️	7	0	свеча	воск огонь пламя свет свечка тепло	candle	light
+💡	6	0	лампочка	идея лампа свет эврика электричество	light bulb	comic electric idea
+🔦	6	0	фонарик	свет фонарь электричество	flashlight	electric light tool torch
+🏮	6	0	красный бумажный фонарик	бумага китай китайский огонь свет фонарь	red paper lantern	bar light restaurant
+🪔	120	0	масляная лампа	гореть дия масло свет	diya lamp	light oil
+📔	6	0	записная книжка	блокнот дневник ежедневник записи красивая обложка	notebook with decorative cover	book decorated education school writing
+📕	6	0	закрытая книга	закрыть захлопнутая захлопнуть книжка красивая обложка	closed book	education
+📖	6	0	открытая книга	книжка открыть раскрытая раскрыть	open book	education fantasy knowledge library novels reading
+📗	6	0	зеленая книга	библиотека книжка учеба учиться читать чтение	green book	education fantasy library reading
+📘	6	0	синяя книга	голубая голубой книжка синий	blue book	education fantasy library reading
+📙	6	0	оранжевая книга	книжка оранжевый	orange book	education fantasy library reading
+📚	6	0	книги	библиотека книжки много книг сессия стопка учить читать экзамен	books	book education fantasy knowledge library novels reading school study
+📓	6	0	тетрадь	блокнот записная книжка тетрадка	notebook	
+📒	6	0	блокнот	блокнотик записная книжка тетрадка тетрадь	ledger	notebook
+📃	6	0	страница с загибом	документ загиб загнутая загнутый лист	page with curl	document paper
+📜	6	0	свиток	бумага пергамент	scroll	paper
+📄	6	0	страница	вертикально лист	page facing up	document paper
+📰	6	0	газета	известия издание новости печать	newspaper	communication news paper
+🗞️	7	0	свернутая газета	бумага новости	rolled-up newspaper	news paper rolled
+📑	6	0	стикеры-закладки	закладки клеящиеся наклейки отметки стикеры	bookmark tabs	mark marker
+🔖	6	0	закладка	книга книжка отметка	bookmark	mark
+🏷️	7	0	бирка	сведения этикетка ярлык	label	tag
+🪙	130	0	монета	деньги доллар евро золото казна металл рубль серебро	coin	dollar euro gold metal money rich silver treasure
+💰	6	0	мешок денег	банкноты деньги доллар доллары миллион много	money bag	bank bet billion cash cost dollar gold million moneybag paid paying pot rich win
+🪎	170	0	сундук с сокровищами	богатство деньги драгоценности золото клад монеты награда сокровища	treasure chest	gem gold jewels loot money prize silver valuables wealth
+💴	6	0	банкнота иены	валюта деньги иена япония	yen banknote	bank bill currency money note
+💵	6	0	банкнота доллара	австралия бакс валюта деньги доллар канада купюра сша	dollar banknote	bank bill currency money note
+💶	10	0	банкнота евро	валюта деньги евросоюз	euro banknote	100 bank bill currency money note rich
+💷	10	0	банкнота фунта	англия банк валюта великобритания деньги стерлинг стерлингов фунт	pound banknote	bank bill billion cash currency money note pounds
+💸	6	0	банкнота с крылышками	бакс деньги доллар крылья летающая	money with wings	bank banknote bill billion cash dollar fly million note pay
+💳	6	0	кредитная карта	банковская деньги заплатить карточка кредитка оплатить	credit card	bank cash charge money pay
+🧾	110	0	чек	бухгалтерия доказательство квитанция счет фактура	receipt	accounting bookkeeping evidence invoice proof
+💹	6	0	биржа	валюта деньги курс рост рынок тенденция	chart increasing with yen	bank currency graph growth market money rise trend upward
+✉️	6	0	конверт	письмо почта сообщение электронное	envelope	e-mail email letter
+📧	6	0	электронная почта	конверт письмо сообщение электронное	e-mail	email letter mail
+📨	6	0	входящее письмо	конверт получение почта сообщение электронное	incoming envelope	delivering e-mail email letter mail receive sent
+📩	6	0	исходящее письмо	конверт отправка сообщение стрелка электронное	envelope with arrow	communication down e-mail email letter mail outgoing send sent
+📤	6	0	исходящие	исходящая отправленная отправленные письма почта почтовый сообщения ящик	outbox tray	box email letter mail sent
+📥	6	0	входящие	письма полученная полученные почта почтовый ящик	inbox tray	box email letter mail receive zero
+📦	6	0	посылка	доставка коробка почта	package	box communication delivery parcel shipping
+📫	6	0	закрытый почтовый ящик с поднятым флажком	закрыт поднятый почта флаг	closed mailbox with raised flag	communication mail postbox
+📪	6	0	закрытый почтовый ящик с опущенным флажком	закрыт опущенный почта флаг	closed mailbox with lowered flag	mail postbox
+📬	7	0	открытый почтовый ящик с поднятым флажком	открыт флажкгом письмо поднятый почта флаг	open mailbox with raised flag	mail postbox
+📭	7	0	открытый почтовый ящик с опущенным флажком	опущенный открыт письмо почта флаг	open mailbox with lowered flag	mail postbox
+📮	6	0	почтовый ящик	корреспонденция почта	postbox	mail mailbox
+🗳️	7	0	избирательная урна	бюллетень выборы голосовать избирательный ящик	ballot box with ballot	
+✏️	6	0	карандаш	грифель простой рисовать	pencil	
+✒️	6	0	перьевой наконечник	кончик пера перо перьевая ручка письмо	black nib	pen
+🖋️	7	0	перьевая ручка	перо письмо чернила чернильная	fountain pen	
+🖊️	7	0	шариковая ручка	чернила шарик	pen	ballpoint
+🖌️	7	0	кисточка	кисть рисование щетина	paintbrush	painting
+🖍️	7	0	восковой мелок	выделение карандаш красный маркер мелки фломастер цвет	crayon	
+📝	6	0	заметка	запись карандаш писать письмо	memo	communication media notes pencil
+🪌	180	0	ластик	исправить исправление ошибка резинка стереть стирательная удалить	eraser	correction delete drawing erase error mistake remove rub undo writing
+💼	6	0	портфель	бумаги дипломат документы офис работа	briefcase	office
+📁	6	0	папка	бумаги документы файл	file folder	
+📂	6	0	открытая папка	бумаги документы файл	open file folder	
+🗂️	7	0	маркированные папки	картотека карточки оглавление папка папочка разделители файлы	card index dividers	
+📅	6	0	календарь	даты датой назначенная дата отрывной числа	calendar	date
+📆	6	0	отрывной календарь	17 число дата день листы	tear-off calendar	
+🗒️	7	0	перекидной блокнот	записная книга листы откидной пружина	spiral notepad	note pad
+🗓️	7	0	перекидной календарь	блокнот листы пружина расписание	spiral calendar	pad
+📇	6	0	органайзер	визитка визитница картотека карточки указатели	card index	old rolodex school
+📈	6	0	диаграмма роста	вверх рост скачок схема тенденция улучшение	chart increasing	data graph growth right trend up upward
+📉	6	0	диаграмма падения	вниз падение схема тенденция ухудшение	chart decreasing	data down downward graph negative trend
+📊	6	0	гистограмма	граф диаграмма столбчатая	bar chart	data graph
+📋	6	0	планшет с зажимом	бумага зажим лист список дел	clipboard	do list notes
+📌	6	0	канцелярская кнопка	бумага	pushpin	collage pin
+📍	6	0	канцелярская кнопка с шариком	бумага место местоположение шарик	round pushpin	location map pin
+📎	6	0	скрепка	бумаги канцелярия скрепить	paperclip	
+🖇️	7	0	скрепки	бумаги две канцелярия несколько скрепок присоединить	linked paperclips	link paperclip
+📏	6	0	линейка	измерение прямая	straight ruler	angle edge math straightedge
+📐	6	0	линейка-треугольник	измерение измерительный инструмент линейка треугольная треугольник чертежный набор	triangular ruler	angle math rule set slide triangle
+✂️	6	0	ножницы	инструмент резать	scissors	cut cutting paper tool
+🗃️	7	0	картотека	карточки коробка сведения учет файлы ящик	card file box	
+🗄️	7	0	архивный шкаф	архив данные кабинет сведения хранилище шкафчик	file cabinet	filing paper
+🗑️	7	0	корзина для мусора	бумаги мусор мусорка мусорная урна	wastebasket	can garbage trash waste
+🔒	6	0	закрытый замок	затвор навесной	locked	closed lock private
+🔓	6	0	открытый замок	закрыть затвор	unlocked	cracked lock open unlock
+🔏	6	0	закрытый замок с перьевой ручкой	защита конфиденциальность перо перьевая ручка наконечник	locked with pen	ink lock nib privacy
+🔐	6	0	закрытый замок с ключом	безопасность ключ	locked with key	bike closed lock secure
+🔑	6	0	ключ	закрыть открыть пароль	key	keys lock major password unlock
+🗝️	7	0	старинный ключ	винтажный замок старый	old key	clue lock
+🪍	180	0	сачок	коллекционирование ловить ловушка поймать сеть собирать	net with handle	catch collect mesh trap
+🔨	6	0	молоток	забить инструмент молот ремонт удар	hammer	home improvement repairs tool
+🪓	120	0	топор	дрова дровосек рубить рубка	axe	ax chop hatchet split wood
+⛏️	7	0	кирка	добыча инструмент шахта	pick	hammer mining tool
+⚒️	10	0	кирка и молот	инструмент молоток серп строитель строить шахта	hammer and pick	tool
+🛠️	7	0	молот и гаечный ключ	инструмент молоток	hammer and wrench	spanner tool
+🗡️	7	0	кинжал	клинок лезвие нож ножик оружие острый холодное	dagger	knife weapon
+⚔️	10	0	скрещенные мечи	битва два меча крестоносец крестоносцы оружие рыцарь скрещение мечей холодное	crossed swords	weapon
+💣	6	0	бомба	взрыв ложись опасность фитиль черная	bomb	boom comic dangerous explosion hot
+🪃	130	0	бумеранг	абориген австралия возврат оружие последствия	boomerang	rebound repercussion weapon
+🏹	10	0	лук со стрелой	знак зодиака оружие стрелец стрелы	bow and arrow	archer archery sagittarius tool weapon zodiac
+🛡️	7	0	щит	безопасность доспехи защита снаряжение	shield	weapon
+🪚	130	0	пила по дереву	древесина инструмент пилить плотник резать столяр	carpentry saw	carpenter cut lumber tool trim
+🔧	6	0	гаечный ключ	инструмент ремонт	wrench	home improvement spanner tool
+🪛	130	0	отвертка	винт инструмент мастер умелец	screwdriver	flathead handy screw tool
+🔩	6	0	болт и гайка	винт закрутить инструмент ремонт шуруп	nut and bolt	home improvement tool
+⚙️	10	0	шестеренка	деталь зубчатое колесо шестерня	gear	cog cogwheel tool
+🗜️	7	0	компрессор	зажим тиски	clamp	compress tool vice
+⚖️	10	0	весы	взвешивание знак зодиак правосудие справедливость	balance scale	justice libra scales tool weight zodiac
+🦯	120	0	белая трость	инвалид палка слепой ходьба	white cane	accessibility blind probing
+🔗	6	0	гиперссылка	звенья связывание связь ссылка цепочка цепь	link	links
+⛓️‍💥	151	0	разорванная цепь	оковы разорвать разрыв свобода	broken chain	break breaking cuffs freedom
+⛓️	7	0	цепь	звено звенья цепи цепочка	chains	chain
+🪝	130	0	крюк	захват крючок подвес уловка	hook	catch crook curve ensnare point selling
+🧰	110	0	ящик для инструментов	инструменты комплект коробка красный мастер механик набор ремонт слесарь	toolbox	box chest mechanic red tool
+🧲	110	0	магнит	магнетический магнит-подкова отрицательный подкова положительный притяжение	magnet	attraction horseshoe magnetic negative positive shape
+🪜	130	0	лестница	залезать лезть перекладина стремянка ступень	ladder	climb rung step
+🪏	160	0	лопата	ковш копать совок яма	shovel	bury dig garden hole plant scoop snow spade
+⚗️	10	0	перегонный сосуд	аппарат куб химия	alembic	chemistry tool
+🧪	110	0	пробирка	лаборатория наука опыты химик химия эксперимент эксперименты	test tube	chemist chemistry experiment lab science
+🧫	110	0	чашка Петри	анализы бактерии биолог биология лаборатория эксперимент	petri dish	bacteria biologist biology culture lab
+🧬	110	0	ДНК	биология генетика гены жизнь молекула эволюция	dna	biologist evolution gene genetics life
+🔬	10	0	микроскоп	биология изучать инструмент исследовать клетки лупа микробы прибор увеличение	microscope	experiment lab science tool
+🔭	10	0	телескоп	астрономия звезды инструмент линза лупа планетарий планеты прибор увеличительное стекло	telescope	contact extraterrestrial science tool
+📡	6	0	спутниковая антенна	спутник	satellite antenna	aliens contact dish science
+💉	6	0	шприц	инъекция кровь лечение медицина препарат прививка укол	syringe	doctor flu medicine needle shot sick tool vaccination
+🩸	120	0	капля крови	донор красный кровить кровоточить кровь медицина менструация	drop of blood	bleed donation injury medicine menstruation
+💊	6	0	пилюля	барбитураты капсула лекарство лечиться медикаменты препарат рецепт таблетка	pill	doctor drugs medicated medicine pills sick vitamin
+🩹	120	0	пластырь	заклеить лейкопластырь лечить медицина порез рана	adhesive bandage	
+🩼	140	0	костыль	инвалид инвалидность костыли опора перелом повреждение помощь предмет травма трость	crutch	aid cane disability help hurt injured mobility stick
+🩺	120	0	стетоскоп	врач доктор инструмент медицина сердце слушать	stethoscope	doctor heart medicine
+🩻	140	0	рентген	врач кости медицина предмет просветить скелет снимок	x-ray	bones doctor medical skeleton skull xray
+🚪	6	0	дверь	вход входная выход двери дверная ручка закрытая проем	door	back closet front
+🛗	130	0	лифт	грузоподъемник подъемник специальные возможности	elevator	accessibility hoist lift
+🪞	130	0	зеркало	краситься макияж отражатель отражение	mirror	makeup reflection reflector speculum
+🪟	130	0	окно	вид окошко прозрачный рама свежий воздух стекло	window	air frame fresh opening transparent view
+🛏️	7	0	кровать	гостиница дом застеленная постель отель пустая спальня спать	bed	hotel sleep
+🛋️	7	0	диван и торшер	вечер лампа лень отдых дома уют	couch and lamp	hotel
+🪑	120	0	стул	мебель сидение сидеть сидя стулья	chair	seat sit
+🚽	6	0	унитаз	бачок смывать туалет	toilet	bathroom
+🪠	130	0	вантуз	засор прочистка сантехник слив сортир туалет	plunger	cup force plumber poop suction toilet
+🚿	10	0	душ	вода мыться принимать струя воды чистота	shower	water
+🛁	10	0	ванна	ванная вода купаться мыться принимать ванную чистота	bathtub	bath
+🪤	130	0	мышеловка	заманить западня капкан ловушка приманка сыр	mouse trap	bait cheese lure mousetrap snare
+🪒	120	0	бритва	бритье бриться лезвие лицо опасная острый	razor	sharp shave
+🧴	110	0	бутылка лосьона	бальзам гель для душа кондиционер крем лосьон увлажнение флакон шампунь	lotion bottle	moisturizer shampoo sunscreen
+🧷	110	0	английская булавка	приколоть пристегнуть	safety pin	diaper punk rock
+🧹	110	0	метла	ведьма веник подметать уборка	broom	cleaning sweeping witch
+🧺	110	0	корзина	грибы бельем пикник собирать стирка ягоды	basket	farming laundry picnic
+🧻	110	0	рулон бумаги	бумага бумажное полотенце бумажные полотенца салфетка туалетная	roll of paper	toilet towels
+🪣	130	0	ведро	бадья ведерко кадка	bucket	cask pail vat
+🧼	110	0	мыло	ванна душ купание кусок мыла мало мыльная пена мыть пузыри	soap	bar bathing clean cleaning lather soapdish
+🫧	140	0	пузыри	вода мыло мыльные мыть предмет пузырь чистый	bubbles	bubble burp clean floating pearl soap underwater
+🪥	130	0	зубная щетка	ванная гигиена зубы умываться чистить чистый	toothbrush	bathroom brush clean dental hygiene teeth toiletry
+🧽	110	0	губка	ванна впитывать мочалка мыло мыть мытье посуды пена посуда спонж чистить	sponge	absorbing cleaning porous soak
+🧯	110	0	огнетушитель	красный огонь пожар тушение пожара тушить	fire extinguisher	extinguish quench
+🛒	30	0	тележка для покупок	магазин покупки	shopping cart	trolley
+🚬	6	0	сигарета	дым курение курить курю можно окурок пепел разрешено	cigarette	smoking
+⚰️	10	0	гроб	гибель погребение похороны смерть	coffin	dead death vampire
+🪦	130	0	надгробие	гробница кладбище могила могильный камень	headstone	cemetery dead grave graveyard memorial rip tomb tombstone
+⚱️	10	0	урна с прахом	останки пепел похороны прах смерть	funeral urn	ashes death
+🧿	110	0	назар бонджук	амулет око сглаз синий талисман	nazar amulet	bead blue charm evil-eye talisman
+🪬	140	0	хамса	амулет защита защитить кисть ладонь предмет рука марии мириам фатимы	hamsa	amulet fatima fortune guide hand mary miriam palm protect protection
+🗿	6	0	истукан	голова лицо остров пасхи статуя	moai	face moyai statue stoneface travel
+🪧	130	0	плакат	высказаться демонстрация заявление знак пикет протест	placard	card demonstration notice picket plaque protest sign
+🪪	140	0	удостоверение личности	водительские права документ паспорт	identification card	credentials document id license security
+#Symbols
+🏧	6	0	значок банкомата	банкомат выдача деньги наличные терминал	ATM sign	automated bank cash money teller
+🚮	10	0	бросайте мусор в урну	мусорить мусорка урна	litter in bin sign	litterbin
+🚰	10	0	питьевая вода	кран пить	potable water	drinking
+♿	6	0	значок «для инвалидов»	возможности доступ инвалид инвалидная коляска	wheelchair symbol	access handicap
+🚹	6	0	мужской туалет	кабинки мужчины уборная	men’s room	bathroom lavatory man restroom toilet wc
+🚺	6	0	женский туалет	женщины кабинки уборная	women’s room	bathroom lavatory restroom toilet wc woman
+🚻	6	0	уборная	wc туалет	restroom	bathroom lavatory toilet wc
+🚼	6	0	пеленальная	дети младенцы пеленки стол	baby symbol	changing
+🚾	6	0	туалет	wc общественный уборная унитаз	water closet	bathroom lavatory restroom toilet wc
+🛂	10	0	паспортный контроль	печать пограничник проверка	passport control	
+🛃	10	0	таможня	багаж граница проверка таможенник	customs	packing
+🛄	10	0	получение багажа	багаж лента прибытие чемодан	baggage claim	arrived bags case checked journey packing plane ready travel trip
+🛅	10	0	забытый багаж	замок кабинка камера ключ хранения чемодан	left luggage	baggage case locker
+⚠️	6	0	значок предупреждения	восклицательный желтый знак оповещение осторожно предупреждение треугольный	warning	caution
+🚸	10	0	знак «дети»	движение дорога дорожное переход пешеход	children crossing	child pedestrian traffic
+⛔	6	0	въезд запрещен	вход запрещено кирпич красный круг нет стоп	no entry	do fail forbidden not pass prohibited traffic
+🚫	6	0	запрещено	вход входа зачеркнутый красный круг нельзя нет	prohibited	entry forbidden no not smoke
+🚳	10	0	перечеркнутый велосипед	въезд въезда запрещено нельзя нет	no bicycles	bicycle bike forbidden not prohibited
+🚭	6	0	курение запрещено	запрет красный круг курить не нельзя черный	no smoking	forbidden not prohibited smoke
+🚯	10	0	не мусорьте	запрещено красный мусор мусорить нельзя перечеркнутый черный	no littering	forbidden litter not prohibited
+🚱	10	0	непитьевая вода	вредно запрещено кран круг не нельзя опасно перечеркнутый пить	non-potable water	dry non-drinking prohibited
+🚷	10	0	переход запрещен	входить круг не опасно пешеход пешеходный	no pedestrians	forbidden not pedestrian prohibited
+📵	10	0	мобильные телефоны запрещены	запрещен запрещено звонить звонки мобильный перечеркнутый смартфон сотовый телефон	no mobile phones	cell forbidden not phone prohibited telephone
+🔞	6	0	для людей старше восемнадцати лет	18 запрет нельзя несовершеннолетним запрещено	no one under eighteen	18 age forbidden not prohibited restriction underage
+☢️	10	0	радиация	знак опасность радиоактивность символ угроза	radioactive	sign
+☣️	10	0	биологическая угроза	знак опасность химическая	biohazard	sign
+⬆️	6	0	стрелка вверх	направление север	up arrow	cardinal direction north
+↗️	6	0	стрелка вправо-вверх	направление северо-восток	up-right arrow	direction intercardinal northeast
+➡️	6	0	стрелка вправо	восток направление	right arrow	cardinal direction east
+↘️	6	0	стрелка вправо-вниз	направление юго-восток	down-right arrow	direction intercardinal southeast
+⬇️	6	0	стрелка вниз	направление юг	down arrow	cardinal direction south
+↙️	6	0	стрелка влево-вниз	направление юго-запад	down-left arrow	direction intercardinal southwest
+⬅️	6	0	стрелка влево	запад направление	left arrow	cardinal direction west
+↖️	6	0	стрелка влево-вверх	направление северо-запад	up-left arrow	direction intercardinal northwest
+↕️	6	0	стрелка вверх-вниз	вверх вниз двойная	up-down arrow	
+↔️	6	0	стрелка влево-вправо	влево вправо двойная	left-right arrow	
+↩️	6	0	стрелка вправо с поворотом влево	изгиб изогнутая поворот	right arrow curving left	
+↪️	6	0	стрелка влево с поворотом вправо	изгиб изогнутая поворот	left arrow curving right	
+⤴️	6	0	стрелка вправо с поворотом вверх	изгиб изогнутая поворот	right arrow curving up	
+⤵️	6	0	стрелка вправо с поворотом вниз	изгиб изогнутая поворот	right arrow curving down	
+🔃	6	0	по часовой стрелке	вертикальные зависание перезагрузка стрелки	clockwise vertical arrows	arrow refresh reload
+🔄	10	0	против часовой стрелки	горизонтальные кнопка обновить обновление	counterclockwise arrows button	again anticlockwise arrow deja refresh rewindershins vu
+🔙	6	0	стрелка «назад»	вернуться	BACK arrow	
+🔚	6	0	стрелка «конец»		END arrow	
+🔛	6	0	стрелка «активно»	включено	ON! arrow	mark
+🔜	6	0	стрелка «скоро»	вправо далее продолжение следует	SOON arrow	brb omw
+🔝	6	0	стрелка «верх»	вверх наверх топ	TOP arrow	homie up
+🛐	10	0	религия	место молитва молиться поклонение религиозное святое святыня	place of worship	pray religion
+⚛️	10	0	символ атома	атеизм атеист атом атомный частица	atom symbol	atheist
+🕉️	7	0	ом	аум мантра религия	om	hindu religion
+✡️	7	0	звезда Давида	вера давид еврей иудаизм религия шестиконечная	star of David	jew jewish judaism religion
+☸️	7	0	колесо дхармы	буддизм буддийский дхарма религия	wheel of dharma	buddhist religion
+☯️	7	0	инь-ян	вера инь инь-янь религия символ тао таоизм ян янь	yin yang	difficult lives religion tao taoist total yinyang
+✝️	7	0	латинский крест	религия христианский христианство	latin cross	christ christian religion
+☦️	10	0	православный крест	вера православие религия христианин христианство	orthodox cross	christian religion
+☪️	7	0	звезда и полумесяц	вера ислам мечеть мусульманин мусульманство рамадан религия символ	star and crescent	islam muslim ramadan religion
+☮️	10	0	пацифик	значок мир пацифизм символ	peace symbol	healing peaceful
+🕎	10	0	менора	подсвечник религия свечи ханука ханукия	menorah	candelabrum candlestick hanukkah jewish judaism religion
+🔯	6	0	шестиконечная звезда	давида	dotted six-pointed star	fortune jewish judaism
+🪯	150	0	кханда	дег религия сикх сикхизм символ тех фатех хальса	khanda	deg fateh khalsa religion sikh sikhism tegh
+♈	6	0	знак зодиака Овен	баран гороскоп зодиак овца	Aries	horoscope ram zodiac
+♉	6	0	знак зодиака Телец	бык гороскоп зодиак теленок	Taurus	bull horoscope ox zodiac
+♊	6	0	знак зодиака Близнецы	гороскоп зодиак	Gemini	horoscope twins zodiac
+♋	6	0	знак зодиака Рак	гороскоп зодиак	Cancer	crab horoscope zodiac
+♌	6	0	знак зодиака Лев	гороскоп зодиак	Leo	horoscope lion zodiac
+♍	6	0	знак зодиака Дева	гороскоп зодиак	Virgo	horoscope zodiac
+♎	6	0	знак зодиака Весы	гороскоп зодиак	Libra	balance horoscope justice scales zodiac
+♏	6	0	знак зодиака Скорпион	гороскоп зодиак	Scorpio	horoscope scorpion scorpius zodiac
+♐	6	0	знак зодиака Стрелец	гороскоп зодиак	Sagittarius	archer horoscope zodiac
+♑	6	0	знак зодиака Козерог	гороскоп зодиак	Capricorn	goat horoscope zodiac
+♒	6	0	знак зодиака Водолей	гороскоп зодиак	Aquarius	bearer horoscope water zodiac
+♓	6	0	знак зодиака Рыбы	гороскоп зодиак рыба	Pisces	fish horoscope zodiac
+⛎	6	0	знак зодиака Змееносец	гороскоп зодиак	Ophiuchus	bearer serpent snake zodiac
+🔀	10	0	случайный выбор	перемешивание пересечение скрещенные случайно стрелки	shuffle tracks button	arrow crossed
+🔁	10	0	повтор	горизонтальные замкнутые по повторить стрелке стрелки часовой	repeat button	arrow clockwise
+🔂	10	0	повтор одной песни	две стрелки кнопка одна песня	repeat single button	arrow clockwise once
+▶️	6	0	воспроизведение	вперед вправо геометрия кнопка перемотать перемотка проигрывание треугольник фигура	play button	arrow right triangle
+⏩	6	0	перемотка вперед	вправо два кнопка перемотать треугольника	fast-forward button	arrow double fast forward
+⏭️	7	0	следующий трек	вперед вправо далее два треугольника дорожка кнопка композиция перемотать перемотка песня следующая черта	next track button	arrow scene triangle
+⏯️	10	0	воспроизведение/пауза	воспроизвести воспроизвещение две черты играть кнопка приостановить треугольник	play or pause button	arrow right triangle
+◀️	6	0	реверс	влево кнопка назад обратный стрелка	reverse button	arrow left triangle
+⏪	6	0	перемотка назад	влево два треугольника кнопка перемотать стрелка	fast reverse button	arrow double rewind
+⏮️	7	0	предыдущий трек	влево два треугольника перемотать назад перемотка предыдущая дорожка композиция	last track button	arrow previous scene triangle
+🔼	6	0	треугольник острием вверх	кнопка пирамида	upwards button	arrow red up
+⏫	6	0	два треугольника острием вверх	кнопка стрелка стрелки	fast up button	arrow double
+🔽	6	0	треугольник острием вниз	кнопка	downwards button	arrow down red
+⏬	6	0	два треугольника острием вниз	кнопка стрелка стрелки	fast down button	arrow double
+⏸️	7	0	пауза	две черты кнопка паузы остановить стоп	pause button	bar double vertical
+⏹️	7	0	стоп	кнопка остановить остановка	stop button	square
+⏺️	7	0	запись	записать кнопка круг начать	record button	circle
+⏏️	10	0	выброс	кнопка	eject button	
+🎦	6	0	видеозапись	видео видеокамера дубль запись камера кино кинокамера телевидение фильм	cinema	camera film movie
+🔅	10	0	низкая яркость	низкий солнышко темно уровень	dim button	brightness low
+🔆	10	0	высокая яркость	высокий светло уровень	bright button	brightness light
+📶	6	0	сигнал сети	антенна подключение связь телефон уровень сигнала	antenna bars	bar cell communication mobile phone signal telephone
+🛜	150	0	беспроводная сеть	wi-fi wifi wlan вайфай интернет компьютер подключение роутер смартфон точка доступа широкополосный	wireless	broadband computer connectivity hotspot internet network router smartphone wi-fi wifi wlan
+📳	6	0	режим вибрации	вибрация мобильник мобильный смартфон телефон вибрирует	vibration mode	cell communication mobile phone telephone
+📴	6	0	выключенный телефон	выключен выключено мобильник мобильный смартфон сотовый	mobile phone off	cell telephone
+♀️	40	0	женский символ	венера женщина	female sign	woman
+♂️	40	0	мужской символ	марс мужчина	male sign	man
+⚧️	130	0	трансгендер	символ трансгендерная трансгендерное трансгендерные трансгендерный	transgender symbol	
+✖️	6	0	знак умножения	отмена отмены умножение	multiply	cancel multiplication sign
+➕	6	0	знак сложения	добавить плюс прибавить сложение	plus	
+➖	6	0	знак вычитания	вычесть вычитание минус отнять	minus	heavy math sign
+➗	6	0	знак деления	деление делить разделить	divide	division heavy math sign
+🟰	140	0	жирный знак равенства	математика равенство равно	heavy equals sign	answer equal equality math
+♾️	110	0	бесконечность	знак бесконечности навсегда постоянно	infinity	forever unbounded universal
+‼️	6	0	два восклицательных знака	восклицание восклицательные восклицательный знак знаки пунктуация	double exclamation mark	!! bangbang punctuation
+⁉️	6	0	восклицательный и вопросительный знаки	вопрос восклицание знак пунктуация	exclamation question mark	!? interrobang punctuation
+❓	6	0	красный вопросительный знак	вопрос вопроса пунктуация	red question mark	punctuation
+❔	6	0	белый вопросительный знак	вопрос пунктуация	white question mark	outlined punctuation
+❕	6	0	белый восклицательный знак	восклицание восклицать пунктуация	white exclamation mark	bang outlined punctuation
+❗	6	0	красный восклицательный знак	восклицание пунктуация	red exclamation mark	bang punctuation
+〰️	6	0	волнистая линия	волна знак пунктуация	wavy dash	punctuation
+💱	6	0	обмен валюты	банк валюта деньги касса курс	currency exchange	bank money
+💲	6	0	жирный знак доллара	валюта деньги доллар сша	heavy dollar sign	billion cash charge currency million money pay
+⚕️	40	0	медицинский символ	аптека асклепий врачевание жезл лекарства лекарство лечение медицина посох со змеей	medical symbol	aesculapius medicine staff
+♻️	6	0	утилизация	мусор мусорный отходы переработка отходов	recycling symbol	recycle
+⚜️	10	0	геральдическая лилия	геральдика герб фигура флер-де-лис	fleur-de-lis	knights
+🔱	6	0	трезубец	вилы посейдон символ эмблема	trident emblem	anchor poseidon ship tool
+📛	6	0	бейдж	бейджик значок именем имя огонь предупреждение	name badge	
+🔰	6	0	символ новичка	новичок япония японский	Japanese symbol for beginner	chevron green leaf tool yellow
+⭕	6	0	красное кольцо	большое большой круг красный синий	hollow red circle	heavy large
+✅	6	0	белая галочка	готово знак проверено проверка сделано	check mark button	checked checkmark complete completed done fixed tick
+☑️	6	0	галочка в квадрате	бюллетень галочкой выполнено голосование готово проверено проверка сделано	check box with check	ballot checked done off tick
+✔️	6	0	галочка	галка готово знак значок отметка отмечено помечено черная черный	check mark	checked checkmark done heavy tick
+❌	6	0	крестик	закрытие значок отмена умножение	cross mark	cancel multiplication multiply
+❎	6	0	кнопка «крестик»	закрытие квадрат отметка умножение умножить	cross mark button	multiplication multiply square
+➰	6	0	петля	значок петелька	curly loop	curl
+➿	10	0	двойная петля	две петелька петельки петли	double curly loop	curl
+〽️	6	0	вступает другой голос	знак певцы япония	part alternation mark	
+✳️	6	0	восьмиконечная звездочка	звезда	eight-spoked asterisk	
+✴️	6	0	восьмиконечная звезда		eight-pointed star	
+❇️	6	0	искра	мерцание	sparkle	
+©️	6	0	значок защиты авторского права	автор авторские авторское защита копирайт право символ	copyright	
+®️	6	0	зарегистрированный товарный знак	зарегистрирован зарегистрировано	registered	
+™️	6	0	товарный знак	тм товарная марка торговая торговый	trade mark	tm trademark
+🫟	160	0	клякса	краска пролить пятно холи	splatter	drip holi ink liquid mess paint spill stain
+#️⃣	6	0	клавиши: #		keycap: #	
+*️⃣	20	0	клавиши: *		keycap: *	
+0️⃣	6	0	клавиша 0	ноль	keycap: 0	zero
+1️⃣	6	0	клавиша 1	один	keycap: 1	one
+2️⃣	6	0	клавиша 2	два	keycap: 2	two
+3️⃣	6	0	клавиша 3	три	keycap: 3	three
+4️⃣	6	0	клавиша 4	четыре	keycap: 4	four
+5️⃣	6	0	клавиша 5	пять	keycap: 5	five
+6️⃣	6	0	клавиша 6	шесть	keycap: 6	six
+7️⃣	6	0	клавиша 7	семь	keycap: 7	seven
+8️⃣	6	0	клавиша 8	восемь	keycap: 8	eight
+9️⃣	6	0	клавиша 9	девять	keycap: 9	nine
+🔟	6	0	клавиши: 10		keycap: 10	
+🔠	6	0	ввод прописными	алфавит верхний регистр латиница латинские буквы прописные символы	input latin uppercase	abcd letters
+🔡	6	0	ввод строчными	алфавит буквы кнопка латинские нижний регистр строчные символы	input latin lowercase	abcd letters
+🔢	6	0	ввод цифр	цифры	input numbers	1234
+🔣	6	0	ввод символов	символы	input symbols	
+🔤	6	0	ввод латиницей	алфавит буквы латиница латинские латинский символы	input latin letters	abc alphabet
+🅰️	6	0	II группа крови	буква вторая кровь	A button (blood type)	
+🆎	6	0	IV группа крови	буквы ав ab кровь четвертая	AB button (blood type)	
+🅱️	6	0	III группа крови	буква кровь третья	B button (blood type)	
+🆑	6	0	кнопка «очистить»	cl значок понятно стереть ясно	CL button	
+🆒	6	0	значок «круто»	здорово кнопка	COOL button	
+🆓	6	0	значок «бесплатно»	кнопка	FREE button	
+ℹ️	6	0	значок информации	инфо информация подробнее сведения справка справки	information	
+🆔	6	0	значок «идентификация»	идентификатор кнопка	ID button	identity
+Ⓜ️	6	0	буква «м» в кружке	кружок	circled M	circle
+🆕	6	0	значок «новинка»	новая новое новый	NEW button	
+🆖	6	0	значок «не годится»	нехорошо плохо	NG button	
+🅾️	6	0	I группа крови	буква кнопка кровь первая	O button (blood type)	
+🆗	6	0	значок «ОК»	о’кей окей хорошо	OK button	okay
+🅿️	6	0	парковка	автостоянка машины парковаться припарковаться стоянка	P button	parking
+🆘	6	0	значок SOS	помогите помощь сос спасите	SOS button	help
+🆙	6	0	значок «обновление»	вверх отметка	UP! button	mark up
+🆚	6	0	значок «против»	кнопка сравнение	VS button	versus
+🈁	6	0	значок «здесь»	кнопка япония	Japanese “here” button	katakana
+🈂️	6	0	цена услуги	значок кнопка стоимость япония	Japanese “service charge” button	katakana
+🈷️	6	0	месяц	значок иероглиф кнопка сумма япония	Japanese “monthly amount” button	ideograph
+🈶	6	0	платно	значок иероглиф кнопка наличие япония	Japanese “not free of charge” button	ideograph
+🈯	6	0	забронировано	занято значок кнопка япония	Japanese “reserved” button	ideograph
+🉐	6	0	удачная сделка	выгода значок кнопка япония	Japanese “bargain” button	ideograph
+🈹	6	0	скидка	деление значок иероглиф кнопка япония японский	Japanese “discount” button	ideograph
+🈚	6	0	бесплатно	значок иероглиф кнопка нет наличии отсутствие япония	Japanese “free of charge” button	ideograph
+🈲	6	0	запрет	воспрещен вход запрещен запрещено значок иероглиф кнопка нельзя япония	Japanese “prohibited” button	ideograph
+🉑	6	0	допустимость	допустимо значок иероглиф китай кнопка можно приемлемо принятие	Japanese “acceptable” button	ideograph
+🈸	6	0	заявка	запрос значок иероглиф китай кнопка подача япония	Japanese “application” button	ideograph
+🈴	6	0	проходной балл	значок иероглиф китай кнопка пропускной согласие япония	Japanese “passing grade” button	ideograph
+🈳	6	0	есть места	доступно доступность значок иероглиф китай кнопка пусто пустота свободно	Japanese “vacancy” button	ideograph
+㊗️	6	0	поздравление	значок кнопка праздник япония	Japanese “congratulations” button	ideograph
+㊙️	6	0	секрет	значок кнопка тайна япония	Japanese “secret” button	ideograph
+🈺	6	0	открыто	значок иероглиф китай кнопка работа работает япония	Japanese “open for business” button	ideograph
+🈵	6	0	нет мест	занято заполнено значок иероглиф кнопка япония	Japanese “no vacancy” button	ideograph
+🔴	6	0	красный круг	геометрия фигура шар	red circle	geometric
+🟠	120	0	оранжевый круг	геометрия фигура шар	orange circle	
+🟡	120	0	желтый круг	геометрия фигура шар	yellow circle	
+🟢	120	0	зеленый круг	геометрия фигура шар	green circle	
+🔵	6	0	голубой круг	геометрия синий фигура шар	blue circle	geometric
+🟣	120	0	фиолетовый круг	геометрия фигура шар	purple circle	
+🟤	120	0	коричневый круг	геометрия фигура шар	brown circle	
+⚫	6	0	черный круг	геометрия фигура шар	black circle	geometric
+⚪	6	0	белый круг	геометрия фигура шар	white circle	geometric
+🟥	120	0	красный квадрат	геометрия прямоугольник фигура	red square	card penalty
+🟧	120	0	оранжевый квадрат	геометрия прямоугольник фигура	orange square	
+🟨	120	0	желтый квадрат	геометрия желтая карточка предупреждение фигура	yellow square	card penalty
+🟩	120	0	зеленый квадрат	геометрия фигура	green square	
+🟦	120	0	синий квадрат	геометрия голубой фигура	blue square	
+🟪	120	0	фиолетовый квадрат	геометрия прямоугольник фигура	purple square	
+🟫	120	0	коричневый квадрат	геометрия прямоугольник фигура	brown square	
+⬛	6	0	большой черный квадрат	геометрия фигура	black large square	geometric
+⬜	6	0	большой белый квадрат	геометрия фигура	white large square	geometric
+◼️	6	0	черный квадрат	геометрия средний фигура	black medium square	geometric
+◻️	6	0	белый квадрат	геометрия фигура	white medium square	geometric
+◾	6	0	небольшой черный квадрат	геометрия фигура	black medium-small square	geometric
+◽	6	0	небольшой белый квадрат	геометрия фигура	white medium-small square	geometric
+▪️	6	0	черный квадратик	геометрия квадрат маленький фигура	black small square	geometric
+▫️	6	0	белый квадратик	геометрия квадрат маленький фигура	white small square	geometric
+🔶	6	0	большой оранжевый ромб	геометрия фигура	large orange diamond	geometric
+🔷	6	0	большой голубой ромб	геометрия синий фигура	large blue diamond	geometric
+🔸	6	0	небольшой оранжевый ромб	геометрия маленький фигура	small orange diamond	geometric
+🔹	6	0	небольшой голубой ромб	геометрия фигура	small blue diamond	geometric
+🔺	6	0	треугольник вершиной вверх	геометрия красный пирамида фигура	red triangle pointed up	geometric
+🔻	6	0	треугольник вершиной вниз	геометрия красный пирамида фигура	red triangle pointed down	geometric
+💠	6	0	ромб с точкой	алмаз бриллиант геометрия драгоценный камень украшение фигура цветок	diamond with a dot	comic geometric
+🔘	6	0	круглая кнопка	серая	radio button	geometric
+🔳	6	0	кнопка с белой рамкой	белая квадрат	white square button	geometric outlined
+🔲	6	0	кнопка с черной рамкой	квадрат черная	black square button	geometric
+#Flags
+🏁	6	0	клетчатый флаг	гонка гонки клетку финиш черно-белый	chequered flag	checkered finish flags game race racing sport win
+🚩	6	0	треугольный флаг	красный флажок	triangular flag	construction golf post
+🎌	6	0	скрещенные флаги	два флага япония японских	crossed flags	celebration cross japanese
+🏴	10	0	черный флаг	реет	black flag	waving
+🏳️	7	0	белый флаг	капитуляция плен реет сдавайся сдаваться сдаюсь	white flag	waving
+🏳️‍🌈	40	0	радужный флаг	гей гомосексульный лгбт радуга трансгендер	rainbow flag	bisexual gay genderqueer glbt glbtq lesbian lgbt lgbtq lgbtqia pride queer trans transgender
+🏳️‍⚧️	130	0	флаг трансгендерного сообщества	белый розовый светло-голубой трансгендер	transgender flag	blue light pink white
+🏴‍☠️	110	0	пиратский флаг	веселый роджер кости пираты череп	pirate flag	jolly plunder roger treasure
+🇦🇨	20	0	флаг: о-в Вознесения		flag: Ascension Island	
+🇦🇩	20	0	флаг: Андорра		flag: Andorra	
+🇦🇪	20	0	флаг: ОАЭ		flag: United Arab Emirates	
+🇦🇫	20	0	флаг: Афганистан		flag: Afghanistan	
+🇦🇬	20	0	флаг: Антигуа и Барбуда		flag: Antigua & Barbuda	
+🇦🇮	20	0	флаг: Ангилья		flag: Anguilla	
+🇦🇱	20	0	флаг: Албания		flag: Albania	
+🇦🇲	20	0	флаг: Армения		flag: Armenia	
+🇦🇴	20	0	флаг: Ангола		flag: Angola	
+🇦🇶	20	0	флаг: Антарктида		flag: Antarctica	
+🇦🇷	20	0	флаг: Аргентина		flag: Argentina	
+🇦🇸	20	0	флаг: Американское Самоа		flag: American Samoa	
+🇦🇹	20	0	флаг: Австрия		flag: Austria	
+🇦🇺	20	0	флаг: Австралия		flag: Australia	
+🇦🇼	20	0	флаг: Аруба		flag: Aruba	
+🇦🇽	20	0	флаг: Аландские о-ва		flag: Åland Islands	
+🇦🇿	20	0	флаг: Азербайджан		flag: Azerbaijan	
+🇧🇦	20	0	флаг: Босния и Герцеговина		flag: Bosnia & Herzegovina	
+🇧🇧	20	0	флаг: Барбадос		flag: Barbados	
+🇧🇩	20	0	флаг: Бангладеш		flag: Bangladesh	
+🇧🇪	20	0	флаг: Бельгия		flag: Belgium	
+🇧🇫	20	0	флаг: Буркина-Фасо		flag: Burkina Faso	
+🇧🇬	20	0	флаг: Болгария		flag: Bulgaria	
+🇧🇭	20	0	флаг: Бахрейн		flag: Bahrain	
+🇧🇮	20	0	флаг: Бурунди		flag: Burundi	
+🇧🇯	20	0	флаг: Бенин		flag: Benin	
+🇧🇱	20	0	флаг: Сен-Бартелеми		flag: St. Barthélemy	
+🇧🇲	20	0	флаг: Бермудские о-ва		flag: Bermuda	
+🇧🇳	20	0	флаг: Бруней		flag: Brunei	
+🇧🇴	20	0	флаг: Боливия		flag: Bolivia	
+🇧🇶	20	0	флаг: Бонэйр, Синт-Эстатиус и Саба		flag: Caribbean Netherlands	
+🇧🇷	20	0	флаг: Бразилия		flag: Brazil	
+🇧🇸	20	0	флаг: Багамы		flag: Bahamas	
+🇧🇹	20	0	флаг: Бутан		flag: Bhutan	
+🇧🇻	20	0	флаг: о-в Буве		flag: Bouvet Island	
+🇧🇼	20	0	флаг: Ботсвана		flag: Botswana	
+🇧🇾	20	0	флаг: Беларусь		flag: Belarus	
+🇧🇿	20	0	флаг: Белиз		flag: Belize	
+🇨🇦	20	0	флаг: Канада		flag: Canada	
+🇨🇨	20	0	флаг: Кокосовые о-ва		flag: Cocos (Keeling) Islands	
+🇨🇩	20	0	флаг: Конго - Киншаса		flag: Congo - Kinshasa	
+🇨🇫	20	0	флаг: Центрально-Африканская Республика		flag: Central African Republic	
+🇨🇬	20	0	флаг: Конго - Браззавиль		flag: Congo - Brazzaville	
+🇨🇭	20	0	флаг: Швейцария		flag: Switzerland	
+🇨🇮	20	0	флаг: Кот-д’Ивуар		flag: Côte d’Ivoire	
+🇨🇰	20	0	флаг: о-ва Кука		flag: Cook Islands	
+🇨🇱	20	0	флаг: Чили		flag: Chile	
+🇨🇲	20	0	флаг: Камерун		flag: Cameroon	
+🇨🇳	6	0	флаг: Китай		flag: China	
+🇨🇴	20	0	флаг: Колумбия		flag: Colombia	
+🇨🇵	20	0	флаг: о-в Клиппертон		flag: Clipperton Island	
+🇨🇶	160	0	флаг: Сарк		flag: Sark	
+🇨🇷	20	0	флаг: Коста-Рика		flag: Costa Rica	
+🇨🇺	20	0	флаг: Куба		flag: Cuba	
+🇨🇻	20	0	флаг: Кабо-Верде		flag: Cape Verde	
+🇨🇼	20	0	флаг: Кюрасао		flag: Curaçao	
+🇨🇽	20	0	флаг: о-в Рождества		flag: Christmas Island	
+🇨🇾	20	0	флаг: Кипр		flag: Cyprus	
+🇨🇿	20	0	флаг: Чехия		flag: Czechia	
+🇩🇪	6	0	флаг: Германия		flag: Germany	
+🇩🇬	20	0	флаг: Диего-Гарсия		flag: Diego Garcia	
+🇩🇯	20	0	флаг: Джибути		flag: Djibouti	
+🇩🇰	20	0	флаг: Дания		flag: Denmark	
+🇩🇲	20	0	флаг: Доминика		flag: Dominica	
+🇩🇴	20	0	флаг: Доминиканская Республика		flag: Dominican Republic	
+🇩🇿	20	0	флаг: Алжир		flag: Algeria	
+🇪🇦	20	0	флаг: Сеута и Мелилья		flag: Ceuta & Melilla	
+🇪🇨	20	0	флаг: Эквадор		flag: Ecuador	
+🇪🇪	20	0	флаг: Эстония		flag: Estonia	
+🇪🇬	20	0	флаг: Египет		flag: Egypt	
+🇪🇭	20	0	флаг: Западная Сахара		flag: Western Sahara	
+🇪🇷	20	0	флаг: Эритрея		flag: Eritrea	
+🇪🇸	6	0	флаг: Испания		flag: Spain	
+🇪🇹	20	0	флаг: Эфиопия		flag: Ethiopia	
+🇪🇺	20	0	флаг: Европейский союз		flag: European Union	
+🇫🇮	20	0	флаг: Финляндия		flag: Finland	
+🇫🇯	20	0	флаг: Фиджи		flag: Fiji	
+🇫🇰	20	0	флаг: Фолклендские о-ва		flag: Falkland Islands	
+🇫🇲	20	0	флаг: Федеративные Штаты Микронезии		flag: Micronesia	
+🇫🇴	20	0	флаг: Фарерские о-ва		flag: Faroe Islands	
+🇫🇷	6	0	флаг: Франция		flag: France	
+🇬🇦	20	0	флаг: Габон		flag: Gabon	
+🇬🇧	6	0	флаг: Великобритания		flag: United Kingdom	
+🇬🇩	20	0	флаг: Гренада		flag: Grenada	
+🇬🇪	20	0	флаг: Грузия		flag: Georgia	
+🇬🇫	20	0	флаг: Французская Гвиана		flag: French Guiana	
+🇬🇬	20	0	флаг: Гернси		flag: Guernsey	
+🇬🇭	20	0	флаг: Гана		flag: Ghana	
+🇬🇮	20	0	флаг: Гибралтар		flag: Gibraltar	
+🇬🇱	20	0	флаг: Гренландия		flag: Greenland	
+🇬🇲	20	0	флаг: Гамбия		flag: Gambia	
+🇬🇳	20	0	флаг: Гвинея		flag: Guinea	
+🇬🇵	20	0	флаг: Гваделупа		flag: Guadeloupe	
+🇬🇶	20	0	флаг: Экваториальная Гвинея		flag: Equatorial Guinea	
+🇬🇷	20	0	флаг: Греция		flag: Greece	
+🇬🇸	20	0	флаг: Южная Георгия и Южные Сандвичевы о-ва		flag: South Georgia & South Sandwich Islands	
+🇬🇹	20	0	флаг: Гватемала		flag: Guatemala	
+🇬🇺	20	0	флаг: Гуам		flag: Guam	
+🇬🇼	20	0	флаг: Гвинея-Бисау		flag: Guinea-Bissau	
+🇬🇾	20	0	флаг: Гайана		flag: Guyana	
+🇭🇰	20	0	флаг: Гонконг (САР)		flag: Hong Kong SAR China	
+🇭🇲	20	0	флаг: о-ва Херд и Макдональд		flag: Heard Island & McDonald Islands	
+🇭🇳	20	0	флаг: Гондурас		flag: Honduras	
+🇭🇷	20	0	флаг: Хорватия		flag: Croatia	
+🇭🇹	20	0	флаг: Гаити		flag: Haiti	
+🇭🇺	20	0	флаг: Венгрия		flag: Hungary	
+🇮🇨	20	0	флаг: Канарские о-ва		flag: Canary Islands	
+🇮🇩	20	0	флаг: Индонезия		flag: Indonesia	
+🇮🇪	20	0	флаг: Ирландия		flag: Ireland	
+🇮🇱	20	0	флаг: Израиль		flag: Israel	
+🇮🇲	20	0	флаг: о-в Мэн		flag: Isle of Man	
+🇮🇳	20	0	флаг: Индия		flag: India	
+🇮🇴	20	0	флаг: Британская территория в Индийском океане		flag: British Indian Ocean Territory	
+🇮🇶	20	0	флаг: Ирак		flag: Iraq	
+🇮🇷	20	0	флаг: Иран		flag: Iran	
+🇮🇸	20	0	флаг: Исландия		flag: Iceland	
+🇮🇹	6	0	флаг: Италия		flag: Italy	
+🇯🇪	20	0	флаг: Джерси		flag: Jersey	
+🇯🇲	20	0	флаг: Ямайка		flag: Jamaica	
+🇯🇴	20	0	флаг: Иордания		flag: Jordan	
+🇯🇵	6	0	флаг: Япония		flag: Japan	
+🇰🇪	20	0	флаг: Кения		flag: Kenya	
+🇰🇬	20	0	флаг: Киргизия		flag: Kyrgyzstan	
+🇰🇭	20	0	флаг: Камбоджа		flag: Cambodia	
+🇰🇮	20	0	флаг: Кирибати		flag: Kiribati	
+🇰🇲	20	0	флаг: Коморы		flag: Comoros	
+🇰🇳	20	0	флаг: Сент-Китс и Невис		flag: St. Kitts & Nevis	
+🇰🇵	20	0	флаг: КНДР		flag: North Korea	
+🇰🇷	6	0	флаг: Республика Корея		flag: South Korea	
+🇰🇼	20	0	флаг: Кувейт		flag: Kuwait	
+🇰🇾	20	0	флаг: о-ва Кайман		flag: Cayman Islands	
+🇰🇿	20	0	флаг: Казахстан		flag: Kazakhstan	
+🇱🇦	20	0	флаг: Лаос		flag: Laos	
+🇱🇧	20	0	флаг: Ливан		flag: Lebanon	
+🇱🇨	20	0	флаг: Сент-Люсия		flag: St. Lucia	
+🇱🇮	20	0	флаг: Лихтенштейн		flag: Liechtenstein	
+🇱🇰	20	0	флаг: Шри-Ланка		flag: Sri Lanka	
+🇱🇷	20	0	флаг: Либерия		flag: Liberia	
+🇱🇸	20	0	флаг: Лесото		flag: Lesotho	
+🇱🇹	20	0	флаг: Литва		flag: Lithuania	
+🇱🇺	20	0	флаг: Люксембург		flag: Luxembourg	
+🇱🇻	20	0	флаг: Латвия		flag: Latvia	
+🇱🇾	20	0	флаг: Ливия		flag: Libya	
+🇲🇦	20	0	флаг: Марокко		flag: Morocco	
+🇲🇨	20	0	флаг: Монако		flag: Monaco	
+🇲🇩	20	0	флаг: Молдова		flag: Moldova	
+🇲🇪	20	0	флаг: Черногория		flag: Montenegro	
+🇲🇫	20	0	флаг: Сен-Мартен		flag: St. Martin	
+🇲🇬	20	0	флаг: Мадагаскар		flag: Madagascar	
+🇲🇭	20	0	флаг: Маршалловы о-ва		flag: Marshall Islands	
+🇲🇰	20	0	флаг: Северная Македония		flag: North Macedonia	
+🇲🇱	20	0	флаг: Мали		flag: Mali	
+🇲🇲	20	0	флаг: Мьянма (Бирма)		flag: Myanmar (Burma)	
+🇲🇳	20	0	флаг: Монголия		flag: Mongolia	
+🇲🇴	20	0	флаг: Макао (САР)		flag: Macao SAR China	
+🇲🇵	20	0	флаг: Северные Марианские о-ва		flag: Northern Mariana Islands	
+🇲🇶	20	0	флаг: Мартиника		flag: Martinique	
+🇲🇷	20	0	флаг: Мавритания		flag: Mauritania	
+🇲🇸	20	0	флаг: Монтсеррат		flag: Montserrat	
+🇲🇹	20	0	флаг: Мальта		flag: Malta	
+🇲🇺	20	0	флаг: Маврикий		flag: Mauritius	
+🇲🇻	20	0	флаг: Мальдивы		flag: Maldives	
+🇲🇼	20	0	флаг: Малави		flag: Malawi	
+🇲🇽	20	0	флаг: Мексика		flag: Mexico	
+🇲🇾	20	0	флаг: Малайзия		flag: Malaysia	
+🇲🇿	20	0	флаг: Мозамбик		flag: Mozambique	
+🇳🇦	20	0	флаг: Намибия		flag: Namibia	
+🇳🇨	20	0	флаг: Новая Каледония		flag: New Caledonia	
+🇳🇪	20	0	флаг: Нигер		flag: Niger	
+🇳🇫	20	0	флаг: о-в Норфолк		flag: Norfolk Island	
+🇳🇬	20	0	флаг: Нигерия		flag: Nigeria	
+🇳🇮	20	0	флаг: Никарагуа		flag: Nicaragua	
+🇳🇱	20	0	флаг: Нидерланды		flag: Netherlands	
+🇳🇴	20	0	флаг: Норвегия		flag: Norway	
+🇳🇵	20	0	флаг: Непал		flag: Nepal	
+🇳🇷	20	0	флаг: Науру		flag: Nauru	
+🇳🇺	20	0	флаг: Ниуэ		flag: Niue	
+🇳🇿	20	0	флаг: Новая Зеландия		flag: New Zealand	
+🇴🇲	20	0	флаг: Оман		flag: Oman	
+🇵🇦	20	0	флаг: Панама		flag: Panama	
+🇵🇪	20	0	флаг: Перу		flag: Peru	
+🇵🇫	20	0	флаг: Французская Полинезия		flag: French Polynesia	
+🇵🇬	20	0	флаг: Папуа — Новая Гвинея		flag: Papua New Guinea	
+🇵🇭	20	0	флаг: Филиппины		flag: Philippines	
+🇵🇰	20	0	флаг: Пакистан		flag: Pakistan	
+🇵🇱	20	0	флаг: Польша		flag: Poland	
+🇵🇲	20	0	флаг: Сен-Пьер и Микелон		flag: St. Pierre & Miquelon	
+🇵🇳	20	0	флаг: о-ва Питкэрн		flag: Pitcairn Islands	
+🇵🇷	20	0	флаг: Пуэрто-Рико		flag: Puerto Rico	
+🇵🇸	20	0	флаг: Палестинские территории		flag: Palestinian Territories	
+🇵🇹	20	0	флаг: Португалия		flag: Portugal	
+🇵🇼	20	0	флаг: Палау		flag: Palau	
+🇵🇾	20	0	флаг: Парагвай		flag: Paraguay	
+🇶🇦	20	0	флаг: Катар		flag: Qatar	
+🇷🇪	20	0	флаг: Реюньон		flag: Réunion	
+🇷🇴	20	0	флаг: Румыния		flag: Romania	
+🇷🇸	20	0	флаг: Сербия		flag: Serbia	
+🇷🇺	6	0	флаг: Россия		flag: Russia	
+🇷🇼	20	0	флаг: Руанда		flag: Rwanda	
+🇸🇦	20	0	флаг: Саудовская Аравия		flag: Saudi Arabia	
+🇸🇧	20	0	флаг: Соломоновы о-ва		flag: Solomon Islands	
+🇸🇨	20	0	флаг: Сейшельские о-ва		flag: Seychelles	
+🇸🇩	20	0	флаг: Судан		flag: Sudan	
+🇸🇪	20	0	флаг: Швеция		flag: Sweden	
+🇸🇬	20	0	флаг: Сингапур		flag: Singapore	
+🇸🇭	20	0	флаг: о-в Св. Елены		flag: St. Helena, Ascension & Tristan da Cunha	
+🇸🇮	20	0	флаг: Словения		flag: Slovenia	
+🇸🇯	20	0	флаг: Шпицберген и Ян-Майен		flag: Svalbard & Jan Mayen	
+🇸🇰	20	0	флаг: Словакия		flag: Slovakia	
+🇸🇱	20	0	флаг: Сьерра-Леоне		flag: Sierra Leone	
+🇸🇲	20	0	флаг: Сан-Марино		flag: San Marino	
+🇸🇳	20	0	флаг: Сенегал		flag: Senegal	
+🇸🇴	20	0	флаг: Сомали		flag: Somalia	
+🇸🇷	20	0	флаг: Суринам		flag: Suriname	
+🇸🇸	20	0	флаг: Южный Судан		flag: South Sudan	
+🇸🇹	20	0	флаг: Сан-Томе и Принсипи		flag: São Tomé & Príncipe	
+🇸🇻	20	0	флаг: Сальвадор		flag: El Salvador	
+🇸🇽	20	0	флаг: Синт-Мартен		flag: Sint Maarten	
+🇸🇾	20	0	флаг: Сирия		flag: Syria	
+🇸🇿	20	0	флаг: Эсватини		flag: Eswatini	
+🇹🇦	20	0	флаг: Тристан-да-Кунья		flag: Tristan da Cunha	
+🇹🇨	20	0	флаг: Тёркс и Кайкос		flag: Turks & Caicos Islands	
+🇹🇩	20	0	флаг: Чад		flag: Chad	
+🇹🇫	20	0	флаг: Французские Южные территории		flag: French Southern and Antarctic Lands	
+🇹🇬	20	0	флаг: Того		flag: Togo	
+🇹🇭	20	0	флаг: Таиланд		flag: Thailand	
+🇹🇯	20	0	флаг: Таджикистан		flag: Tajikistan	
+🇹🇰	20	0	флаг: Токелау		flag: Tokelau	
+🇹🇱	20	0	флаг: Восточный Тимор		flag: Timor-Leste	
+🇹🇲	20	0	флаг: Туркменистан		flag: Turkmenistan	
+🇹🇳	20	0	флаг: Тунис		flag: Tunisia	
+🇹🇴	20	0	флаг: Тонга		flag: Tonga	
+🇹🇷	20	0	флаг: Турция		flag: Türkiye	
+🇹🇹	20	0	флаг: Тринидад и Тобаго		flag: Trinidad & Tobago	
+🇹🇻	20	0	флаг: Тувалу		flag: Tuvalu	
+🇹🇼	20	0	флаг: Тайвань		flag: Taiwan	
+🇹🇿	20	0	флаг: Танзания		flag: Tanzania	
+🇺🇦	20	0	флаг: Украина		flag: Ukraine	
+🇺🇬	20	0	флаг: Уганда		flag: Uganda	
+🇺🇲	20	0	флаг: Внешние малые о-ва (США)		flag: U.S. Outlying Islands	
+🇺🇳	40	0	флаг: Организация Объединенных Наций		flag: United Nations	
+🇺🇸	6	0	флаг: Соединенные Штаты		flag: United States	
+🇺🇾	20	0	флаг: Уругвай		flag: Uruguay	
+🇺🇿	20	0	флаг: Узбекистан		flag: Uzbekistan	
+🇻🇦	20	0	флаг: Ватикан		flag: Vatican City	
+🇻🇨	20	0	флаг: Сент-Винсент и Гренадины		flag: St. Vincent & Grenadines	
+🇻🇪	20	0	флаг: Венесуэла		flag: Venezuela	
+🇻🇬	20	0	флаг: Виргинские о-ва (Великобритания)		flag: British Virgin Islands	
+🇻🇮	20	0	флаг: Виргинские о-ва (США)		flag: U.S. Virgin Islands	
+🇻🇳	20	0	флаг: Вьетнам		flag: Vietnam	
+🇻🇺	20	0	флаг: Вануату		flag: Vanuatu	
+🇼🇫	20	0	флаг: Уоллис и Футуна		flag: Wallis & Futuna	
+🇼🇸	20	0	флаг: Самоа		flag: Samoa	
+🇽🇰	20	0	флаг: Косово		flag: Kosovo	
+🇾🇪	20	0	флаг: Йемен		flag: Yemen	
+🇾🇹	20	0	флаг: Майотта		flag: Mayotte	
+🇿🇦	20	0	флаг: Южно-Африканская Республика		flag: South Africa	
+🇿🇲	20	0	флаг: Замбия		flag: Zambia	
+🇿🇼	20	0	флаг: Зимбабве		flag: Zimbabwe	
+🏴󠁧󠁢󠁥󠁮󠁧󠁿	50	0	флаг: Англия		flag: England	
+🏴󠁧󠁢󠁳󠁣󠁴󠁿	50	0	флаг: Шотландия		flag: Scotland	
+🏴󠁧󠁢󠁷󠁬󠁳󠁿	50	0	флаг: Уэльс		flag: Wales	

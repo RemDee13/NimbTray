@@ -10,15 +10,17 @@ use std::{
     rc::Rc,
 };
 
+use nimb_core::{look::Colour, wheel::COLOURS};
 use nimb_ui::{
     Awake, AwakeOptions, BarMenu, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
     CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, MessageOptions, NoticeOptions,
     Options, ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts, SlotKind,
-    SoundOutput, StyleKind, Theme, ThemeKind, UpdateState, Updates, Wheel, WheelItem, WheelKind,
-    WheelOptions,
+    SoundOutput, StyleKind, Theme, ThemeKind, Tint, UpdateState, Updates, Wheel, WheelItem,
+    WheelKind, WheelOptions,
 };
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, SharedString,
+    Color, ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
+    SharedString,
     platform::{
         Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -436,6 +438,217 @@ fn the_wheel_answers_to_a_direction() {
             }
         }
     }
+}
+
+/// How much light a colour gives, as the guidelines for accessibility count it.
+fn light(colour: Color) -> f64 {
+    let part = |value: u8| {
+        let value = f64::from(value) / 255.0;
+        if value <= 0.040_45 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * part(colour.red()) + 0.7152 * part(colour.green()) + 0.0722 * part(colour.blue())
+}
+
+#[test]
+fn a_sign_can_be_seen_on_every_colour() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let wheel = Wheel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    let colour = |Colour([red, green, blue]): Colour| Color::from_rgb_u8(red, green, blue);
+    let steps = [0, 51, 102, 153, 204, 255];
+    let grid = steps.iter().flat_map(|red| {
+        steps.iter().flat_map(move |green| steps.map(|blue| Colour([*red, *green, blue])))
+    });
+    for tint in COLOURS.into_iter().chain(grid) {
+        let ink = light(wheel.global::<Tint>().invoke_ink(colour(tint)));
+        let ground = light(colour(tint));
+        let contrast = (ink.max(ground) + 0.05) / (ink.min(ground) + 0.05);
+        assert!(contrast >= 2.9, "{tint}: {contrast}");
+    }
+
+    wheel.global::<Theme>().set_pace(0.0);
+    let kinds = [
+        WheelKind::Emoji,
+        WheelKind::Phrases,
+        WheelKind::Folder,
+        WheelKind::Timer,
+        WheelKind::Awake,
+        WheelKind::Notes,
+        WheelKind::Panel,
+        WheelKind::Clipboard,
+        WheelKind::Link,
+        WheelKind::Settings,
+    ];
+    let item = |(at, kind): (usize, WheelKind)| WheelItem {
+        kind,
+        tinted: at != 5,
+        tint: colour(COLOURS[at]),
+        ..WheelItem::default()
+    };
+    wheel.set_items(ModelRc::from(&*kinds.into_iter().enumerate().map(item).collect::<Vec<_>>()));
+    wheel.set_awake(true);
+    let side = wheel.get_side();
+    resize(&window, side, side);
+    wheel.show().unwrap();
+    wheel.set_open(true);
+    nimb_ui::settle(wheel.window());
+    draw(&window);
+    // The second one is chosen and keeps its colour.
+    let position = LogicalPosition::new(side / 2.0 + 60.0, side / 2.0 - 82.0);
+    wheel.window().dispatch_event_with_result(WindowEvent::PointerMoved { position }).unwrap();
+    for (kind, theme) in THEMES {
+        wheel.global::<Theme>().set_kind(kind);
+        save(&window, &format!("tints-{theme}"));
+    }
+}
+
+/// Presses the button at a place from 0, clockwise from the top.
+fn press_drop(wheel: &Wheel, places: &[(f32, f32, f32)], index: usize) {
+    let (x, y, width) = places[index];
+    press_at(wheel.window(), x + width / 2.0, y + width / 2.0);
+}
+
+fn press_at(window: &slint::Window, x: f32, y: f32) {
+    let (position, button) = (LogicalPosition::new(x, y), PointerEventButton::Left);
+    for event in [
+        WindowEvent::PointerMoved { position },
+        WindowEvent::PointerPressed { position, button },
+        WindowEvent::PointerReleased { position, button },
+    ] {
+        window.dispatch_event_with_result(event).unwrap();
+    }
+}
+
+#[test]
+fn a_folder_opens_in_the_place_of_the_wheel() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let wheel = Wheel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    wheel.global::<Theme>().set_pace(0.0);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let note = |name: &'static str| {
+        let events = events.clone();
+        move || events.borrow_mut().push(name.to_owned())
+    };
+    wheel.on_dismissed(note("dismissed"));
+    wheel.on_picked({
+        let (events, weak) = (events.clone(), wheel.as_weak());
+        move |index| {
+            events.borrow_mut().push(format!("picked {index}"));
+            let wheel = weak.unwrap();
+            if wheel.get_items().row_data(index as usize).unwrap().kind == WheelKind::Folder {
+                wheel.invoke_turn();
+            }
+        }
+    });
+    wheel.on_left({
+        let weak = wheel.as_weak();
+        move || weak.unwrap().invoke_turn()
+    });
+    let music = || {
+        let kinds = [
+            WheelKind::PlayPause,
+            WheelKind::NextTrack,
+            WheelKind::Louder,
+            WheelKind::Quieter,
+            WheelKind::PreviousTrack,
+        ];
+        ModelRc::from(kinds.map(|kind| WheelItem { kind, ..WheelItem::default() }))
+    };
+    let outside = || {
+        let folder = WheelItem {
+            kind: WheelKind::Folder,
+            name: "Music".into(),
+            sign: "M40,40h176v176h-176Z".into(),
+            ..WheelItem::default()
+        };
+        let all: Vec<_> = items(6).iter().chain([folder]).collect();
+        ModelRc::from(&*all)
+    };
+    wheel.on_turned({
+        let weak = wheel.as_weak();
+        move || {
+            let wheel = weak.unwrap();
+            let inside = !wheel.get_inside();
+            wheel.set_inside(inside);
+            wheel.set_folder("Music".into());
+            wheel.set_musical(inside);
+            wheel.set_items(if inside { music() } else { outside() });
+        }
+    });
+    let places = Rc::new(RefCell::new(vec![(0.0, 0.0, 0.0); 8]));
+    wheel.on_moved({
+        let places = places.clone();
+        move |index, x, y, width, _, _| places.borrow_mut()[index as usize] = (x, y, width)
+    });
+    wheel.set_most(7);
+    wheel.set_items(outside());
+    let side = wheel.get_side();
+    resize(&window, side, side);
+    wheel.show().unwrap();
+    wheel.set_open(true);
+    nimb_ui::settle(wheel.window());
+    draw(&window);
+    draw(&window);
+    let show = |name: &str| {
+        for language in LANGUAGES {
+            slint::select_bundled_translation(language).unwrap();
+            for (kind, theme) in THEMES {
+                wheel.global::<Theme>().set_kind(kind);
+                save(&window, &format!("folder-{name}-{language}-{theme}"));
+            }
+        }
+    };
+    show("outside");
+    let turn = || {
+        for _ in 0..4 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            draw(&window);
+        }
+    };
+
+    let drops = places.borrow().clone();
+    press_drop(&wheel, &drops, 6);
+    turn();
+    assert_eq!(events.take(), ["picked 6"]);
+    assert!(wheel.get_inside(), "the folder is open");
+    assert_eq!(wheel.get_items().row_count(), 5);
+    assert_eq!(wheel.get_side(), side, "the window keeps its size");
+    show("silent");
+
+    // Nothing plays, so only the volume does something.
+    let drops = places.borrow().clone();
+    (0..5).for_each(|index| press_drop(&wheel, &drops, index));
+    assert_eq!(events.take(), ["picked 2", "picked 3"]);
+    wheel.set_controllable(true);
+    wheel.set_plays(true);
+    wheel.set_track("A song with a rather long name (remastered in 2026)".into());
+    wheel.set_artist("A band with a long name as well".into());
+    press_drop(&wheel, &drops, 0);
+    assert_eq!(events.take(), ["picked 0"]);
+    assert!(wheel.get_inside(), "it stays open for the next press");
+    show("music");
+    let position = LogicalPosition::new(side / 2.0, side / 2.0);
+    wheel.window().dispatch_event_with_result(WindowEvent::PointerMoved { position }).unwrap();
+    show("track");
+
+    // The middle leads back and then out, and so does Escape.
+    press_at(wheel.window(), side / 2.0, side / 2.0);
+    turn();
+    assert!(!wheel.get_inside() && events.take().is_empty());
+    let drops = places.borrow().clone();
+    press_drop(&wheel, &drops, 6);
+    turn();
+    assert!(wheel.get_inside());
+    let escape = || {
+        let text = SharedString::from(Key::Escape);
+        wheel.window().dispatch_event_with_result(WindowEvent::KeyPressed { text }).unwrap();
+        turn();
+    };
+    escape();
+    assert!(!wheel.get_inside());
+    escape();
+    assert_eq!(events.take(), ["picked 6", "dismissed"]);
 }
 
 #[test]

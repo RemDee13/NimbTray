@@ -7,6 +7,7 @@ export global Icons {
     out property <string> previous: "M6 6 H8 V18 H6 Z M19 6 V18 L9.5 12 Z";
     out property <string> next: "M16 6 H18 V18 H16 Z M5 6 V18 L14.5 12 Z";
     out property <string> speaker: "M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z M14.5 8.6 A4.6 4.6 0 0 1 14.5 15.4 L13.6 14.3 A3.2 3.2 0 0 0 13.6 9.7 Z M17 6 A8.2 8.2 0 0 1 17 18 L16 16.9 A6.7 6.7 0 0 0 16 7.1 Z";
+    out property <string> quieter: "M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z M14.5 8.6 A4.6 4.6 0 0 1 14.5 15.4 L13.6 14.3 A3.2 3.2 0 0 0 13.6 9.7 Z";
     out property <string> muted: "M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z M14.6 9.7 L15.7 8.6 L18 10.9 L20.3 8.6 L21.4 9.7 L19.1 12 L21.4 14.3 L20.3 15.4 L18 13.1 L15.7 15.4 L14.6 14.3 L16.9 12 Z";
     out property <string> headphones: "M12 4 A8 8 0 0 1 20 12 V18 A2 2 0 0 1 18 20 H15 V13 H18.4 V12 A6.4 6.4 0 0 0 5.6 12 V13 H9 V20 H6 A2 2 0 0 1 4 18 V12 A8 8 0 0 1 12 4 Z";
     out property <string> sun: "M12 8 A4 4 0 0 1 12 16 A4 4 0 0 1 12 8 Z M11.2 3 H12.8 V6 H11.2 Z M11.2 18 H12.8 V21 H11.2 Z M3 11.2 H6 V12.8 H3 Z M18 11.2 H21 V12.8 H18 Z M5.1 6.2 L6.2 5.1 L8.3 7.2 L7.2 8.3 Z M15.7 16.8 L16.8 15.7 L18.9 17.8 L17.8 18.9 Z M17.8 5.1 L18.9 6.2 L16.8 8.3 L15.7 7.2 Z M7.2 15.7 L8.3 16.8 L6.2 18.9 L5.1 17.8 Z";
@@ -414,10 +415,39 @@ export component Slider inherits Rectangle {
     }
 }
 
+// One colour among others.
+export component ColourDot inherits Rectangle {
+    in property <color> tone;
+    in property <string> label;
+    in property <bool> selected;
+    callback picked();
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    border-width: root.selected || scope.has-focus ? 2px : 0px;
+    border-color: root.selected ? Theme.light : Theme.muted;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+    Rectangle {
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.tone;
+        border-width: 1px;
+        border-color: Theme.hairline;
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
 // A short word that has to make sense, such as a time of day or a colour.
 export component WordField inherits Rectangle {
     in property <string> label;
     in property <string> value;
+    // Shown while there is no word.
+    in property <string> hint;
     // False if it makes no sense. The one before comes back then.
     callback typed(string) -> bool;
     function take() {
@@ -438,6 +468,7 @@ export component WordField inherits Rectangle {
             field.text = root.value;
         }
     }
+    if root.hint != "" && field.text == "": Text { text: root.hint; color: Theme.muted; font-size: 13px; }
     field := Line {
         x: 6px;
         width: root.width - 12px;

@@ -22,8 +22,8 @@ use nimb_core::{
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, PointerWatch, QuietWatch};
 use nimb_ui::{
     Awake, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage,
-    Options as SettingsOptions, PageKind, Panel, Rest, Settings as SettingsWindow, SettingsPage,
-    Shelf, SlotKind, Theme, Tray, Typing,
+    Options as SettingsOptions, PageKind, Panel, PickerTab, Rest, Settings as SettingsWindow,
+    SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
 use slint::{Color, ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
@@ -39,7 +39,10 @@ use crate::{
     news,
     notices::{Notice, Notices, Source},
     options::{Options, Popup},
-    program_options, settings_window, tray,
+    picker::Picker,
+    program_options, settings_window,
+    signs::Signs,
+    tray,
     updates::Updates,
     wheel::{KEYBOARD_DELAY, Wheel},
 };
@@ -76,6 +79,8 @@ pub struct Controller {
     /// What the modules know is about to be shown in the other windows.
     live: Cell<bool>,
     wheel: Wheel,
+    picker: Picker,
+    signs: Signs,
     keys: HotKeys,
     updates: Updates,
     data_dir: Option<PathBuf>,
@@ -144,6 +149,7 @@ impl Controller {
         let panel = Panel::new()?;
         let rest = Rest::new()?;
         let (folder, board) = (options.content_dir.clone(), options.board.clone());
+        let picker = Picker::new(folder.clone().filter(|_| !options.demo), board.clone());
         let update_folder = options.data_dir.clone().filter(|_| !options.demo);
         let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
@@ -161,6 +167,8 @@ impl Controller {
             menu: Menu::default(),
             live: Cell::new(false),
             wheel: Wheel::default(),
+            picker,
+            signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
             updates,
             data_dir: options.data_dir.clone(),
@@ -257,6 +265,7 @@ impl Controller {
                 self.menu.press(self, Some((screen, icon)));
             }
             (Popup::Wheel, _) => self.wheel.open(self, false),
+            (Popup::Emoji, _) => self.picker.toggle(self, PickerTab::Emoji),
             (Popup::Details, _) => {
                 self.grown.set(true);
                 self.show_details();
@@ -281,7 +290,7 @@ impl Controller {
         &self.modules
     }
 
-    /// The menu and the wheel appear for a picture, not for the user.
+    /// The menu, the wheel and the emoji appear for a picture, not for the user.
     pub fn shows_samples(&self) -> bool {
         self.popup.is_some()
     }
@@ -292,6 +301,18 @@ impl Controller {
 
     pub fn wheel(&self) -> &Wheel {
         &self.wheel
+    }
+
+    pub fn signs(&self) -> &Signs {
+        &self.signs
+    }
+
+    pub fn picker(&self) -> &Picker {
+        &self.picker
+    }
+
+    pub fn speaks_russian(&self) -> bool {
+        speaks_russian(self.settings.borrow().language)
     }
 
     fn connect(self: &Rc<Self>) {
@@ -685,6 +706,7 @@ impl Controller {
         match action {
             KeyAction::Panel => self.toggle_by_keys(),
             KeyAction::Wheel => self.wheel.toggle(self, true),
+            KeyAction::Picker => self.picker.toggle(self, PickerTab::Emoji),
             KeyAction::Awake => self.switch_awake(),
             KeyAction::Timer => self.switch_timer(),
             KeyAction::Clipboard => self.search_clipboard(),
@@ -1151,6 +1173,7 @@ impl Controller {
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show_access(window);
         }
+        self.picker.show_access();
         self.menu.refresh(self);
     }
 
@@ -1167,11 +1190,13 @@ impl Controller {
 
     /// Something that the modules know has changed, often several things at once.
     fn follow_live(self: &Rc<Self>) {
-        let watched = self.menu.is_open() || self.settings_window.borrow().is_some();
+        let watched =
+            self.menu.is_open() || self.wheel.is_open() || self.settings_window.borrow().is_some();
         if watched && !self.live.replace(true) {
             later(&Rc::downgrade(self), |this| {
                 this.live.set(false);
                 this.menu.follow(this);
+                this.wheel.follow(this);
                 if let Some(window) = &*this.settings_window.borrow() {
                     settings_window::show_state(this, window);
                 }
@@ -1286,6 +1311,7 @@ impl Controller {
         let disturbs = self.open.get()
             || self.menu.is_open()
             || self.wheel.is_open()
+            || self.picker.is_open()
             || self.settings_window.borrow().is_some()
             // They would be on again, and the user may be in a call.
             || self.modules.is_microphone_off()
@@ -1302,6 +1328,7 @@ impl Controller {
         self.tray.take();
         self.menu.hide();
         self.wheel.hide();
+        self.picker.hide();
         // Hiding a window that is already hidden is harmless.
         let _ = self.settings_window.take().map(|window| window.hide());
         let _ = self.panel.hide();

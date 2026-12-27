@@ -3,6 +3,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     rc::Rc,
+    time::Duration,
 };
 
 use nimb_core::{
@@ -72,9 +73,49 @@ pub fn create_standard_window<T>(
     create()
 }
 
+/// Whether [`thumbnail`] works.
+pub const READS_PICTURES: bool = false;
+
 /// Not implemented yet: the interface shows its own symbol instead of a picture.
 pub fn thumbnail(_encoded: &[u8], _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     None
+}
+
+/// Not implemented yet, as [`thumbnail`].
+pub fn cover(
+    _encoded: &[u8],
+    _size: (u32, u32),
+    _radius: f64,
+) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    None
+}
+
+/// Not implemented yet, so nothing moves.
+pub fn animate(
+    _encoded: &[u8],
+    _size: (u32, u32),
+    _radius: f64,
+    _show: impl FnMut(SharedPixelBuffer<Rgba8Pixel>, Duration) -> bool,
+) -> bool {
+    false
+}
+
+/// Not implemented yet.
+pub fn throw_away(_path: &Path) -> bool {
+    false
+}
+
+/// Not implemented yet.
+pub fn choose_pictures(_folder: &Path, _on_done: impl Fn(Vec<PathBuf>) + 'static) {}
+
+/// Not implemented yet.
+pub fn press_state() -> (bool, isize) {
+    (false, 0)
+}
+
+/// Not implemented yet.
+pub fn show_file(_path: &Path) -> bool {
+    false
 }
 
 /// The alert of the system is the only sound here.
@@ -358,6 +399,25 @@ pub fn press_keys(shortcut: &Shortcut) -> bool {
     }
 }
 
+/// The renderer has no coloured letters, so the window of the system with all emoji is used.
+pub const DRAWS_EMOJI: bool = false;
+
+pub struct EmojiFont;
+
+impl EmojiFont {
+    pub fn open() -> Option<Self> {
+        None
+    }
+
+    pub fn knows(&self, _emoji: &str) -> bool {
+        false
+    }
+
+    pub fn draw(&self, _emoji: &str, _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+        None
+    }
+}
+
 /// Only a trackpad driver knows about four fingers here.
 pub const CATCHES_MESSAGES: bool = false;
 
@@ -460,6 +520,9 @@ pub fn move_bubble(_window: &slint::Window, _index: usize, _rect: Rect, _radius:
 pub fn take_keyboard(window: &slint::Window) {
     window.with_winit_window(Window::focus_window);
 }
+
+/// The window has to close instead.
+pub fn return_keyboard(_window: &slint::Window) {}
 
 /// Takes the keyboard, because losing it is the only sign of a press outside.
 pub fn watch_presses(window: &slint::Window, watch: bool) {

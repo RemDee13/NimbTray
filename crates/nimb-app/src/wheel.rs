@@ -3,7 +3,7 @@
 use std::{
     cell::{Cell, RefCell},
     path::Path,
-    rc::Rc,
+    rc::{Rc, Weak},
     time::Duration,
 };
 
@@ -11,15 +11,21 @@ use nimb_core::{
     layout::Rect,
     settings::{Modules, Settings},
     shortcut::Shortcut,
-    wheel::{Item, around},
+    wheel::{Button, Item, around},
 };
+use nimb_media::Command;
 use nimb_shell::{Event, FingerWatch};
-use nimb_ui::{PageKind, SettingsPage, Wheel as Window, WheelItem, WheelKind};
+use nimb_ui::{
+    Media, PageKind, PickerTab, SettingsPage, Wheel as Window, WheelItem, WheelKind, WheelWords,
+};
 use slint::{ComponentHandle, Image, ModelRc, PlatformError, SharedString, Timer, TimerMode};
 
 use crate::{
-    controller::{Controller, later},
+    controller::{Controller, colour, later},
+    gallery::number,
     modules::report,
+    picker::Place,
+    signs::Signs,
 };
 
 /// Pixels of the icon of a file.
@@ -28,15 +34,19 @@ const ICON_SIDE: u32 = 72;
 const HIDE_DELAY: Duration = Duration::from_millis(150);
 /// The application in front needs a moment to get the keyboard back.
 pub const KEYBOARD_DELAY: Duration = Duration::from_millis(60);
-/// Opens the window of the system with all emoji.
+/// Opens the window of the system with all emoji, where the own one cannot draw them.
 const EMOJI: &str = if cfg!(windows) { "cmd+." } else { "ctrl+cmd+Space" };
 
 #[derive(Default)]
 pub struct Wheel {
     window: RefCell<Option<Window>>,
-    /// What the drops and the rows of the open window stand for.
-    items: RefCell<Vec<Item>>,
+    /// The buttons of the open wheel, without those that do nothing now.
+    buttons: RefCell<Vec<Button>>,
+    /// The folder that is open or about to be, as its place among them.
+    folder: Cell<Option<usize>>,
     phrases: RefCell<Vec<String>>,
+    /// The middle of the open window.
+    middle: Cell<Option<Place>>,
     enabled: Cell<bool>,
     wants_fingers: Cell<bool>,
     fingers: RefCell<Option<FingerWatch>>,
@@ -101,8 +111,9 @@ impl Wheel {
         };
         let sample = controller.shows_samples();
         let settings = controller.settings();
-        let items: Vec<_> =
-            settings.wheel.items.iter().filter(|item| runs(item, &settings.modules)).collect();
+        let buttons = running(&settings.wheel.items, &settings.modules);
+        let most = buttons.iter().map(|button| button.inside().len());
+        let most = most.max().unwrap_or(0).max(buttons.len());
         let phrases: Vec<_> =
             settings.wheel.phrases.iter().filter(|text| !text.trim().is_empty()).collect();
         let wheel = Window::new()?;
@@ -114,17 +125,19 @@ impl Wheel {
         wheel.set_phrases(ModelRc::from(&*phrases.iter().map(line).collect::<Vec<_>>()));
         connect(controller, &wheel);
         // One more for the middle.
-        let bubbles = if theme.is_glass() { items.len() + 1 } else { 0 };
+        let bubbles = if theme.is_glass() { most + 1 } else { 0 };
         nimb_shell::set_bubbles(wheel.window(), bubbles, theme.is_dark());
-        let shown = items.iter().map(|item| look(item)).collect::<Vec<_>>();
-        wheel.set_items(ModelRc::from(&*shown));
+        wheel.set_most(number(most));
+        self.buttons.replace(buttons);
+        self.folder.set(None);
+        self.fill(controller, &wheel);
         let side = f64::from(wheel.get_side());
         let mut place = around((x, y), side, (screen.width, screen.height), screen.top_inset);
+        self.middle.set(Some((screen, place.x + side / 2.0, place.y + side / 2.0)));
         if sample {
             // Beside the screen, where it is in nobody's way. One point of it has to be visible.
             place.x = screen.width - 1.0;
         }
-        self.items.replace(items.into_iter().cloned().collect());
         self.phrases.replace(phrases.into_iter().cloned().collect());
         nimb_shell::place_on(wheel.window(), &screen, place);
         nimb_ui::settle(wheel.window());
@@ -139,7 +152,55 @@ impl Wheel {
         }
         wheel.set_open(true);
         self.window.replace(Some(wheel));
+        self.follow(controller);
         Ok(())
+    }
+
+    /// Gives the window the buttons of the wheel or of the folder.
+    fn fill(&self, controller: &Controller, wheel: &Window) {
+        let buttons = self.buttons.borrow();
+        let folder = self.folder.get().and_then(|at| buttons.get(at));
+        let shown = folder.map_or(&**buttons, Button::inside);
+        let looks: Vec<_> = shown.iter().map(|one| look(one, controller.signs())).collect();
+        wheel.set_items(ModelRc::from(&*looks));
+        wheel.set_inside(folder.is_some());
+        let name = folder.map(|folder| look(folder, controller.signs()));
+        wheel.set_folder(
+            name.map(|item| wheel.global::<WheelWords>().invoke_name(item)).unwrap_or_default(),
+        );
+        wheel.set_musical(folder.is_some() && shown.iter().any(|one| one.item.is_music()));
+        // The glass of a drop that is gone would stay.
+        let nothing = Rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 };
+        for index in shown.len()..usize::try_from(wheel.get_most()).unwrap_or(0) {
+            nimb_shell::move_bubble(wheel.window(), index, nothing, 0.0);
+        }
+    }
+
+    /// What plays now, for the folder with the buttons for music.
+    pub fn follow(&self, controller: &Controller) {
+        let Some(wheel) = &*self.window.borrow() else { return };
+        let media = controller.panel().global::<Media>();
+        let plays = media.get_available();
+        wheel.set_plays(plays && media.get_playing());
+        wheel.set_controllable(plays && media.get_controllable());
+        wheel.set_track(if plays { media.get_title() } else { SharedString::default() });
+        wheel.set_artist(if plays { media.get_artist() } else { SharedString::default() });
+    }
+
+    /// The window for emoji grows out of the middle while the drops go.
+    fn go_on_with(&self, controller: &Rc<Controller>, tab: PickerTab) {
+        self.close(controller, After::Nothing);
+        if let Some(place) = self.middle.get() {
+            controller.picker().open(controller, place, tab);
+        }
+    }
+
+    /// The drops go back into the middle, and those of the folder or of the wheel come out.
+    fn go_to(&self, folder: Option<usize>) {
+        self.folder.set(folder);
+        if let Some(wheel) = &*self.window.borrow() {
+            wheel.invoke_turn();
+        }
     }
 
     pub fn hide(&self) {
@@ -165,15 +226,7 @@ impl Wheel {
                 After::Type(text) => Box::new(move || nimb_shell::type_text(&text)),
                 After::Press(keys) => Box::new(move || nimb_shell::press_keys(&keys)),
             };
-            let weak = weak.clone();
-            Timer::single_shot(KEYBOARD_DELAY, move || {
-                // It needs the permission, and this is the moment when the user knows why.
-                if !run()
-                    && let Some(controller) = weak.upgrade()
-                {
-                    controller.allow_keys();
-                }
-            });
+            type_soon(&weak, run);
         });
     }
 
@@ -182,14 +235,32 @@ impl Wheel {
         if self.hide.running() {
             return;
         }
-        let Some(item) = self.items.borrow().get(index).cloned() else { return };
+        let item = {
+            let buttons = self.buttons.borrow();
+            let folder = self.folder.get().and_then(|at| buttons.get(at));
+            folder.map_or(&**buttons, Button::inside).get(index).map(|button| button.item.clone())
+        };
+        let Some(item) = item else { return };
         let page = match &item {
+            Item::Folder(_) => return self.go_to(Some(index)),
+            // The wheel stays, because one press is often followed by another.
+            Item::PlayPause => return controller.modules().control_playback(Command::PlayPause),
+            Item::PreviousTrack => return controller.modules().control_playback(Command::Previous),
+            Item::NextTrack => return controller.modules().control_playback(Command::Next),
+            Item::Quieter => return controller.modules().step_volume(false),
+            Item::Louder => return controller.modules().step_volume(true),
             Item::Phrases => {
                 if let Some(wheel) = &*self.window.borrow() {
                     wheel.set_listing(true);
                 }
                 return;
             }
+            Item::Emoji if nimb_shell::DRAWS_EMOJI => {
+                return self.go_on_with(controller, PickerTab::Emoji);
+            }
+            Item::Gifs => return self.go_on_with(controller, PickerTab::Gifs),
+            Item::Photos => return self.go_on_with(controller, PickerTab::Photos),
+            Item::Stickers => return self.go_on_with(controller, PickerTab::Stickers),
             Item::Emoji => {
                 let keys = EMOJI.parse().map_or(After::Nothing, After::Press);
                 return self.close(controller, keys);
@@ -220,6 +291,21 @@ impl Wheel {
             self.close(controller, After::Type(text.clone()));
         }
     }
+}
+
+/// `run` needs the keyboard to be back in the application in front.
+pub fn type_soon(controller: &Weak<Controller>, run: impl FnOnce() -> bool + 'static) {
+    let weak = controller.clone();
+    Timer::single_shot(KEYBOARD_DELAY, move || {
+        let Some(controller) = weak.upgrade() else { return };
+        // A sample must not write into what the user is doing.
+        if controller.shows_samples() {
+            println!("a sample presses no keys");
+        } else if !run() {
+            // It needs the permission, and this is the moment when the user knows why.
+            controller.allow_keys();
+        }
+    });
 }
 
 /// There is a way to open it on this system.
@@ -253,6 +339,19 @@ fn connect(controller: &Rc<Controller>, wheel: &Window) {
     };
     wheel.on_picked(on(Wheel::pick));
     wheel.on_picked_phrase(on(Wheel::pick_phrase));
+    wheel.on_left({
+        let weak = weak.clone();
+        move || later(&weak, |controller| controller.wheel().go_to(None))
+    });
+    wheel.on_turned({
+        let (weak, shown) = (weak.clone(), wheel.as_weak());
+        // At once, because the drops come out of the middle again after this.
+        move || {
+            if let (Some(controller), Some(wheel)) = (weak.upgrade(), shown.upgrade()) {
+                controller.wheel().fill(&controller, &wheel);
+            }
+        }
+    });
     wheel.on_edit_phrases({
         let weak = weak.clone();
         move || {
@@ -273,6 +372,19 @@ fn connect(controller: &Rc<Controller>, wheel: &Window) {
     });
 }
 
+/// Those that do something now, also in the folders. A folder without any is left out.
+fn running(buttons: &[Button], modules: &Modules) -> Vec<Button> {
+    let inside = |button: Button| match button.item {
+        Item::Folder(buttons) => {
+            Button { item: Item::Folder(running(&buttons, modules)), ..button }
+        }
+        _ => button,
+    };
+    let some = buttons.iter().filter(|button| runs(&button.item, modules)).cloned();
+    let has_something = |button: &Button| !button.item.is_folder() || !button.inside().is_empty();
+    some.map(inside).filter(has_something).collect()
+}
+
 /// A page of a module that is off does not exist.
 fn runs(item: &Item, modules: &Modules) -> bool {
     match item {
@@ -282,6 +394,9 @@ fn runs(item: &Item, modules: &Modules) -> bool {
         Item::Shelf => modules.shelf,
         Item::Notes => modules.notes,
         Item::Awake => modules.awake,
+        Item::PlayPause | Item::PreviousTrack | Item::NextTrack => modules.music,
+        // Elsewhere the system has its own window, and only for emoji.
+        Item::Gifs | Item::Photos | Item::Stickers => nimb_shell::DRAWS_EMOJI,
         _ => true,
     }
 }
@@ -301,6 +416,9 @@ fn page(item: &Item) -> Option<PageKind> {
 pub fn kind(item: &Item) -> WheelKind {
     match item {
         Item::Emoji => WheelKind::Emoji,
+        Item::Gifs => WheelKind::Gifs,
+        Item::Photos => WheelKind::Photos,
+        Item::Stickers => WheelKind::Stickers,
         Item::Phrases => WheelKind::Phrases,
         Item::Panel => WheelKind::Panel,
         Item::Limits => WheelKind::Limits,
@@ -310,13 +428,20 @@ pub fn kind(item: &Item) -> WheelKind {
         Item::Notes => WheelKind::Notes,
         Item::Awake => WheelKind::Awake,
         Item::Settings => WheelKind::Settings,
+        Item::PlayPause => WheelKind::PlayPause,
+        Item::PreviousTrack => WheelKind::PreviousTrack,
+        Item::NextTrack => WheelKind::NextTrack,
+        Item::Quieter => WheelKind::Quieter,
+        Item::Louder => WheelKind::Louder,
+        Item::Folder(_) => WheelKind::Folder,
         Item::Open(_) => WheelKind::Open,
         Item::Link(_) => WheelKind::Link,
         Item::Keys(_) => WheelKind::Keys,
     }
 }
 
-pub fn look(item: &Item) -> WheelItem {
+pub fn look(button: &Button, signs: &Signs) -> WheelItem {
+    let item = &button.item;
     let label = match item {
         Item::Open(path) => file_name(path),
         // Without the part that all of them share.
@@ -327,14 +452,20 @@ pub fn look(item: &Item) -> WheelItem {
         Item::Keys(keys) => written(keys),
         _ => String::new(),
     };
+    let own = signs.look(button.sign.as_ref());
+    let has_own = !own.outline.is_empty() || own.picture.size().width > 0;
     let picture = match item {
-        Item::Open(path) => nimb_shell::file_icon(path, ICON_SIDE),
+        Item::Open(path) if !has_own => nimb_shell::file_icon(path, ICON_SIDE),
         _ => None,
     };
     WheelItem {
         kind: kind(item),
         label: label.into(),
-        picture: picture.map(Image::from_rgba8_premultiplied).unwrap_or_default(),
+        picture: picture.map_or(own.picture, Image::from_rgba8_premultiplied),
+        name: button.name.as_deref().unwrap_or_default().into(),
+        sign: own.outline.into(),
+        tinted: button.colour.is_some(),
+        tint: button.colour.map(colour).unwrap_or_default(),
     }
 }
 
@@ -348,4 +479,26 @@ fn file_name(path: &Path) -> String {
 /// As the menus of this system write it.
 pub fn written(keys: &Shortcut) -> String {
     if cfg!(target_os = "macos") { keys.symbols() } else { keys.words() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_without_anything_to_do_is_left_out() {
+        let folder = |items: &[Item]| {
+            Button::from(Item::Folder(items.iter().cloned().map(Button::from).collect()))
+        };
+        let buttons = [
+            Item::Notes.into(),
+            folder(&[Item::PlayPause, Item::NextTrack]),
+            folder(&[Item::PlayPause, Item::Louder]),
+            folder(&[]),
+        ];
+        let modules = Modules { music: false, notes: true, ..Modules::default() };
+        assert_eq!(running(&buttons, &modules), [Item::Notes.into(), folder(&[Item::Louder])]);
+        let modules = Modules { music: true, ..modules };
+        assert_eq!(running(&buttons, &modules), buttons[..3]);
+    }
 }
