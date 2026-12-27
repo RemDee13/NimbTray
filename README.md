@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows beta"></a><a href="https://buymeacoffee.com/remdee13"><img src="assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
+  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows 10 or 11"></a><a href="https://buymeacoffee.com/remdee13"><img src="assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
 </p>
 
 # NimbTray: a notch panel for macOS with AI limits, music and everyday tools
@@ -12,7 +12,7 @@
   <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="https://img.shields.io/github/v/release/RemDee13/NimbTray?color=ff9447&labelColor=1b1d21" alt="Newest release"></a>
   <a href="https://github.com/RemDee13/NimbTray/releases"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/badges/downloads.svg" alt="Downloads of the installers"></a>
   <img src="https://img.shields.io/badge/macOS-14%2B-1b1d21?logo=apple&logoColor=white" alt="macOS 14 or newer">
-  <img src="https://img.shields.io/badge/Windows-beta-1b1d21" alt="Windows beta">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1b1d21" alt="Windows 10 or 11">
   <img src="https://img.shields.io/badge/Rust-no_Electron-1b1d21?logo=rust&logoColor=white" alt="Written in Rust, no Electron">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-1b1d21" alt="License: GPL-3.0-or-later"></a>
 </p>
@@ -20,9 +20,6 @@
 **NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to the notifications of all your apps, music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. It is written in Rust without a web engine. With the panel closed, version 0.1.0 used 25 MB of memory and about 0.05% of one processor core.
 
 [See it](#see-it) · [Features](#features) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
-
-> [!NOTE]
-> **The Windows version is a beta:** the installer is tested automatically, but we have not tried the panel by hand yet. [Tell us what you see](https://github.com/RemDee13/NimbTray/issues).
 
 ## See it
 
@@ -147,7 +144,7 @@ The interface speaks 14 languages: English, German, Spanish, French, Italian, Po
 | **macOS 14 or newer** | Download the [disk image](https://github.com/RemDee13/NimbTray/releases/latest), open it and drag NimbTray to Applications |
 | **macOS, Homebrew** | `brew install --cask remdee13/tap/nimbtray` |
 | **macOS and Windows, npm** | `npx nimbtray`, or `npm install --global nimbtray` and then `nimbtray` |
-| **Windows 10 22H2 or 11,** 64-bit, beta | Download the [installer](https://github.com/RemDee13/NimbTray/releases/latest). It needs no administrator rights |
+| **Windows 10 22H2 or 11,** 64-bit | Download the [installer](https://github.com/RemDee13/NimbTray/releases/latest). It needs no administrator rights |
 
 **The first start** needs one more step, because NimbTray is not registered with Apple or Microsoft:
 
@@ -175,7 +172,7 @@ cargo run --release -p nimb-app
 | System | State |
 |---|---|
 | macOS 14 or newer | Tested on macOS 27.2 with Apple silicon. Built for Intel too, not tried there yet |
-| Windows 10 22H2 or 11 | Beta. Installed and started automatically on a test machine, not tried by hand yet |
+| Windows 10 22H2 or 11 | Tested on Windows 11. Built for Windows 10 too, not tried there yet |
 | Linux | Planned for version 0.5 |
 
 ## FAQ
@@ -222,7 +219,7 @@ No. There is no telemetry, crash upload or cloud. Once a day NimbTray asks GitHu
 
 ### Is there a Windows version?
 
-Yes, as a beta. A test machine installs and starts it, but nobody has tried the panel by hand yet, so expect rough edges.
+Yes, for Windows 10 22H2 and Windows 11. It was tested by hand on a Windows 11 computer. Some functions are only on macOS so far, and the [list of features](docs/features.md) shows which.
 
 ## Contribute
 
@@ -233,7 +230,7 @@ Ideas, bug reports and platform knowledge are welcome in [issues](https://github
 If NimbTray is useful to you, a coffee helps it move faster.
 
 <p align="center">
-  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows beta"></a><a href="https://buymeacoffee.com/remdee13"><img src="assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
+  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows 10 or 11"></a><a href="https://buymeacoffee.com/remdee13"><img src="assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
 </p>
 
 ## License

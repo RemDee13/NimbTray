@@ -67,5 +67,5 @@ Known renderer limits: the software renderer has no backdrop blur, so any blur m
 | OS | Minimum | Notes |
 |---|---|---|
 | macOS | 14.0 | Apple Silicon is tested. Intel is built, not tested |
-| Windows | 11 | Windows 10 22H2 is best effort. Beta until tested widely |
+| Windows | 11 | Tested by hand. Windows 10 22H2 is best effort, not tried yet |
 | Linux | KDE Plasma 6, wlroots compositors, X11 | GNOME Wayland does not support layer-shell, fallback planned |

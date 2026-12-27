@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows beta"></a><a href="https://buymeacoffee.com/remdee13"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
+  <a href="https://github.com/RemDee13/NimbTray/releases/latest"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/download.png" width="50%" alt="Download NimbTray for macOS 14 or newer, Windows 10 or 11"></a><a href="https://buymeacoffee.com/remdee13"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/coffee.png" width="50%" alt="Buy me a coffee"></a>
 </p>
 
 # NimbTray
@@ -56,7 +56,7 @@ The pictures show the real interface on macOS with sample data.
 |---|---|
 | macOS 14 or newer, Apple silicon | Tested on macOS 27.2 |
 | macOS 14 or newer, Intel | Built, not tried on a real computer yet |
-| Windows 10 22H2 or 11, 64-bit | Beta. Started on a test machine, not tried by hand yet. Please [report what you see](https://github.com/RemDee13/NimbTray/issues) |
+| Windows 10 22H2 or 11, 64-bit | Tested on Windows 11. Not tried on Windows 10 yet |
 
 Node.js 18 or newer is needed for the command only. The program itself does not use it.
 

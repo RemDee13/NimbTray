@@ -54,7 +54,7 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
 1. Version updated in `Cargo.toml`, with a part of its own in [CHANGELOG.md](../CHANGELOG.md) and in the Russian [ru.md](../crates/nimb-app/news/ru.md). The app shows these lines after the update, so write them for users. Every version has up to three blocks in this order: `### Added`, `### Removed`, `### Fixed`, in Russian `### Добавлено`, `### Убрано`, `### Исправлено`. A block without lines is left out. A test compares both files, the blocks and the version.
 2. CI green, full layout matrix passed.
 3. Budgets measured and written to [performance.md](performance.md).
-4. macOS checklist passed. Windows checklist passed by a tester, or the build is marked beta.
+4. macOS checklist passed. Windows checklist passed by a tester, or the changelog names what was not tried there.
 5. Tag pushed by the maintainer. It must match the version in `Cargo.toml`. CI builds the packages into a draft release and never publishes it.
 6. **Try the draft:** download it, install from the disk image and start it.
 

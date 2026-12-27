@@ -11,7 +11,7 @@ The program that replaces a version is always the **old** one. What 0.1.0 cannot
 | Installed from | How NimbTray knows | A new version |
 |---|---|---|
 | DMG, macOS | `NimbTray.app` is in a folder that the user may write to, and no row below fits | NimbTray replaces itself |
-| Installer, Windows | The uninstall entry of the current user names the folder of the program | NimbTray runs the new installer. Not in 0.1.0, see [Windows](#windows) |
+| Installer, Windows | The uninstall entry of the current user names the folder of the program | NimbTray runs the new installer. Not switched on yet, see [Windows](#windows) |
 | AppImage, Linux, from 0.5 | `APPIMAGE` is set and the file can be written | NimbTray replaces the file |
 | Homebrew | A folder `Caskroom/nimbtray` in `/opt/homebrew` or `/usr/local` | Shows `brew upgrade nimbtray` |
 | npm | `node_modules` is part of the path | Shows `npm install --global nimbtray@latest` |
@@ -158,7 +158,7 @@ We do not use the shortcut of an ad hoc signature with a fixed identity that nam
 
 ## Windows
 
-Nobody has run NimbTray on Windows. Therefore **0.1.0 only says that there is a new version and opens the release page** there. The new installer replaces the old version, because both have the same application identifier. The code below is switched on after a tester has seen it work.
+On Windows NimbTray **only says that there is a new version and opens the release page**, because nobody has tried there how it replaces itself. The new installer replaces the old version, because both have the same application identifier. The code below is switched on after a tester has seen it work.
 
 1. Rename the running `NimbTray.exe` to `NimbTray.old.exe`. Windows allows this for a running program, but not overwriting it.
 2. Run the new installer silently, for the current user and without administrator rights. It writes the program, the Start menu entry and the version in the list of installed apps.

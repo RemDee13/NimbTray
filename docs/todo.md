@@ -17,7 +17,7 @@
 2. **After version 0.2.0:** the live checks below that need a person: the calendar with real accounts, text from the screen, two displays, a real external disk. Also from 0.1.2: search for GIFs and pictures with real keys, and inserting them into Messages, Telegram and a browser.
    - Calculator: a button for it on the radial menu, and a trial on Windows.
 3. **Rustyard:** the application is prepared.
-4. **Windows:** the installer from the test build, tried by the external tester.
+4. **Windows:** version 0.2.0 by hand on Windows 11: two displays, World time, calendar, calculator. Then the update from inside the program.
 
 ## M0 spike
 
@@ -27,7 +27,7 @@
 - [x] `cargo xtask budget` and first numbers in [performance.md](performance.md)
 - [x] Media adapter on macOS 27
 - [ ] Hover with a real pointer, Spaces, full-screen apps, several displays
-- [ ] Panel on Windows, tried by an external tester. Type-checked only so far
+- [x] Panel on Windows, tested by hand on a Windows 11 computer
 - [x] Check that a self-signed certificate keeps macOS permissions across updates
 
 ## 0.1 Core, in this order
@@ -40,7 +40,7 @@
 - [x] AI limits: page, states, pace mark, short view on the home page, settings
 - [x] AI usage: amounts, current work, bars, models, projects, activity, from local logs
 - [x] A press on the island opens the panel, a press outside closes it
-- [x] The island grows under the pointer, and the panel grows out of it. On Windows the capsule at the top centre should do the same, but nobody has run it there
+- [x] The island grows under the pointer, and the panel grows out of it. On Windows the capsule at the top centre does the same
 - [x] New look for the panel and the settings: light instead of colours and cards
 - [x] Island: what goes on at rest, chosen values, details under the pointer
 - [x] Island: moving it with a long press where there is no camera

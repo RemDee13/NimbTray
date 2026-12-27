@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2026-12-28: Windows is no longer a beta
+
+- **Context:** the label was there until somebody had tried NimbTray on real hardware. A version before 0.2.0 was tested by hand on a Windows 11 computer, and it works.
+- **Decision:** the label goes from the README, npm and the releases. What the test brought up, such as a second display, is in 0.2.0.
+- **Not checked:** Windows 10, what is new in 0.2.0, and the update from inside the program, which stays switched off on Windows.
+
 ## 2026-12-28: Readings beside the icon in the menu bar
 
 - **Decision:** one status item with the icon and all readings in one picture that we draw ourselves. Every reading as an item of its own would be put into an order by macOS, could leave the bar without the others and would cost a window of the system each.

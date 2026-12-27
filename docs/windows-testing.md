@@ -1,6 +1,6 @@
 # Testing NimbTray on Windows
 
-Thank you for trying it. So far nobody has run NimbTray on a real Windows computer, so everything you see is useful, also a program that does not start. Plan about 30 minutes. You need Windows 11, or Windows 10 22H2.
+Thank you for trying it. NimbTray was tested on one Windows 11 computer so far. Yours is different, so everything you see is useful, most of all on Windows 10, with several displays and in a new version. Plan about 30 minutes. You need Windows 11, or Windows 10 22H2.
 
 ## 1. Download
 
@@ -8,7 +8,7 @@ There are two files: the installer `NimbTray-<version>-windows-x64-setup.exe` an
 
 - **A test build:** open [Packages](https://github.com/RemDee13/NimbTray/actions/workflows/packages.yml), then the newest run with a green mark, and scroll down to **Artifacts**. GitHub shows downloads there only to people who are signed in. Files are deleted after 30 days.
 - **From the maintainer,** if you have no GitHub account.
-- **A release,** once there is one, on the [releases page](https://github.com/RemDee13/NimbTray/releases).
+- **A release** on the [releases page](https://github.com/RemDee13/NimbTray/releases).
 
 The file `SHA256SUMS`, in a test build `SHA256SUMS-windows.txt`, holds the checksums. To compare them, open the folder in Terminal and run this command:
 

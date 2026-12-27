@@ -4,12 +4,10 @@
 | Your computer | File |
 |---|---|
 | Mac, macOS 14 or newer | `NimbTray-{version}-macos-universal.dmg` |
-| Windows 10 22H2 or 11, 64-bit, beta | `NimbTray-{version}-windows-x64-setup.exe` |
-| Windows without installing, beta | `NimbTray-{version}-windows-x64.zip` |
+| Windows 10 22H2 or 11, 64-bit | `NimbTray-{version}-windows-x64-setup.exe` |
+| Windows without installing | `NimbTray-{version}-windows-x64.zip` |
 
 The two macOS archives are for updates and package managers.
-
-**Windows is a beta.** Installing, starting and removing are tested automatically on every build, but nobody has tried the panel by hand yet. [Tell us what you see](https://github.com/RemDee13/NimbTray/issues).
 
 **First start.** NimbTray is not registered with Apple or Microsoft, because that costs money every year. Both systems therefore ask once:
 

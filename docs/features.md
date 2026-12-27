@@ -1,6 +1,6 @@
 # Features and platform feasibility
 
-Status: **first version released**. Music, master volume, built-in display brightness, battery, processor, memory, disk, network, temperatures, AI limits of Claude, ChatGPT and Gemini, usage of Claude Code and Codex, timer, clipboard history, shelf, notes, keep awake, notifications, the output switcher and the radial menu work on macOS, checked on one M2 MacBook Air. What still needs a person to try it is in the [list of open work](todo.md). The rest of the table is design. Windows code is tested on a build server, but no person has tried it. Behaviour of each module is in the [functional specification](functional-spec.md).
+Status: **first version released**. Music, master volume, built-in display brightness, battery, processor, memory, disk, network, temperatures, AI limits of Claude, ChatGPT and Gemini, usage of Claude Code and Codex, timer, clipboard history, shelf, notes, keep awake, notifications, the output switcher and the radial menu work on macOS, checked on one M2 MacBook Air. What still needs a person to try it is in the [list of open work](todo.md). The rest of the table is design. NimbTray was also tested by hand on a Windows 11 computer. "Not tried" in the column for Windows marks a function without a report of its own. Behaviour of each module is in the [functional specification](functional-spec.md).
 
 Legend: ✅ public API, expected to work · ⚠️ works with limits, a private API or only on some hardware · ❌ not planned, the OS offers no reasonable way
 
