@@ -28,6 +28,7 @@ mod updates;
 mod usage;
 mod wheel;
 mod wheel_options;
+mod work_options;
 
 use std::{
     error::Error,

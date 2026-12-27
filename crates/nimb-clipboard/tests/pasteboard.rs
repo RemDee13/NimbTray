@@ -65,14 +65,8 @@ mod macos {
         write(&pasteboard, &[&[(TEXT, b"from before the start")]]);
 
         let board = Board::Private(name);
-        let (sender, events) = channel();
-        let options = Options {
-            board: board.clone(),
-            excluded: ExcludedApps::new(["com.example.vault"]),
-            max_bytes: 1_000_000,
-        };
-        let watcher = Watcher::start(options, move |event| sender.send(event).unwrap()).unwrap();
-        let mut setup = Setup { board, pasteboard, events, watcher: Some(watcher) };
+        let mut setup = Setup { board, pasteboard, events: channel().1, watcher: None };
+        setup.restart(setup.options());
 
         for (name, check) in [
             ("ignores contents from before the start", ignores_old as fn(&mut Setup)),
@@ -82,6 +76,7 @@ mod macos {
             ("ignores excluded apps and oversized contents", ignores_excluded_and_large),
             ("reports files", reports_files),
             ("reports PNG and TIFF images", reports_images),
+            ("leaves images out if they are not wanted", leaves_images_out),
             ("notices contents that arrive late", notices_late_contents),
             ("does not report own writes", ignores_own_writes),
             ("writes every kind", writes_every_kind),
@@ -171,6 +166,18 @@ mod macos {
         assert!(converted.starts_with(b"\x89PNG"));
     }
 
+    fn leaves_images_out(setup: &mut Setup) {
+        setup.restart(Options { pictures: false, ..setup.options() });
+        write(&setup.pasteboard, &[&[("public.png", include_bytes!("pixel.png"))]]);
+        setup.expect_nothing();
+        // A text with a picture of it is still a text.
+        let both: &[(&str, &[u8])] =
+            &[(TEXT, b"cells"), ("public.png", include_bytes!("pixel.png"))];
+        write(&setup.pasteboard, &[both]);
+        assert!(setup.next().0 == Content::text("cells"));
+        setup.restart(setup.options());
+    }
+
     fn notices_late_contents(setup: &mut Setup) {
         setup.pasteboard.clearContents();
         pump(Duration::from_millis(300));
@@ -258,6 +265,22 @@ mod macos {
     }
 
     impl Setup {
+        fn options(&self) -> Options {
+            Options {
+                board: self.board.clone(),
+                excluded: ExcludedApps::new(["com.example.vault"]),
+                max_bytes: 1_000_000,
+                ..Options::default()
+            }
+        }
+
+        fn restart(&mut self, options: Options) {
+            self.watcher = None;
+            let (sender, events) = channel();
+            let watcher = Watcher::start(options, move |event| sender.send(event).unwrap());
+            (self.watcher, self.events) = (Some(watcher.unwrap()), events);
+        }
+
         fn next(&self) -> (Content, Option<SourceApp>) {
             let start = Instant::now();
             while start.elapsed() < PATIENCE {

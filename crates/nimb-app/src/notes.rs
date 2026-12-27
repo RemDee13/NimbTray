@@ -2,11 +2,13 @@
 
 use std::{
     cell::{Cell, RefCell},
-    path::PathBuf,
+    fs,
+    path::{Path, PathBuf},
     rc::Rc,
 };
 
 use nimb_clipboard::notes::{NoteId, NoteInfo, NoteStore};
+use nimb_core::settings::Notes as Rules;
 use nimb_ui::{Notes as Page, Panel};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode};
 
@@ -18,6 +20,7 @@ pub struct Notes {
     store: RefCell<Option<NoteStore>>,
     list: RefCell<Vec<NoteInfo>>,
     current: Cell<Option<NoteId>>,
+    rules: Cell<Rules>,
     shown: Cell<bool>,
     /// Runs only while something is not saved yet.
     save: Timer,
@@ -31,6 +34,7 @@ impl Notes {
             store: RefCell::default(),
             list: RefCell::default(),
             current: Cell::new(None),
+            rules: Cell::default(),
             shown: Cell::new(false),
             save: Timer::default(),
         });
@@ -68,7 +72,8 @@ impl Notes {
         this
     }
 
-    pub fn apply(&self, enabled: bool) {
+    pub fn apply(&self, enabled: bool, rules: &Rules) {
+        self.rules.set(*rules);
         if enabled != self.store.borrow().is_some() {
             if self.shown.get() {
                 self.keep_name();
@@ -79,7 +84,9 @@ impl Notes {
             self.store.replace(store);
         }
         if let Some(panel) = self.panel.upgrade() {
-            panel.global::<Page>().set_enabled(enabled);
+            let page = panel.global::<Page>();
+            page.set_enabled(enabled);
+            page.set_large(rules.large_text);
         }
     }
 
@@ -88,6 +95,9 @@ impl Notes {
             return;
         }
         if shown {
+            if self.rules.get().open_list {
+                self.current.set(None);
+            }
             self.refresh();
             self.load();
         } else {
@@ -120,7 +130,28 @@ impl Notes {
         }
     }
 
-    /// Reads the names again and keeps the current note, or picks the newest one.
+    /// Everything in one file at a place that the user has chosen.
+    pub fn save_all(&self, path: &Path) {
+        if let Some(store) = &*self.store.borrow()
+            && let Some(text) = report("read the notes", store.export())
+        {
+            report("save all notes", fs::write(path, text));
+        }
+    }
+
+    pub fn open_folder(&self) {
+        if let Some(store) = &*self.store.borrow() {
+            nimb_shell::open_file(store.folder());
+        }
+    }
+
+    pub fn count(&self) -> usize {
+        let store = self.store.borrow();
+        store.as_ref().and_then(|store| store.list().ok()).map_or(0, |list| list.len())
+    }
+
+    /// Reads the names again and keeps the current note, or picks the newest one unless the user
+    /// wants to begin with the list.
     fn refresh(&self) {
         let list = self
             .store
@@ -129,7 +160,8 @@ impl Notes {
             .and_then(|store| report("list the notes", store.list()))
             .unwrap_or_default();
         let index = list.iter().position(|note| Some(note.id) == self.current.get());
-        let index = index.or(if list.is_empty() { None } else { Some(0) });
+        let newest = !list.is_empty() && !self.rules.get().open_list;
+        let index = index.or(newest.then_some(0));
         self.current.set(index.map(|index| list[index].id));
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
@@ -153,6 +185,21 @@ impl Notes {
             let (name, text) = note.map(|note| (note.name, note.text)).unwrap_or_default();
             page.set_name(name.into());
             page.set_text(text.into());
+        }
+    }
+
+    /// A new note, unless the newest one is new and nobody has written in it.
+    pub fn begin(&self, name: &str) {
+        let newest =
+            self.list.borrow().first().filter(|note| note.name == name).map(|note| note.id);
+        let is_empty = |id: &NoteId| {
+            let store = self.store.borrow();
+            let note = store.as_ref().and_then(|store| store.read(*id).ok());
+            note.is_some_and(|note| note.text.is_empty())
+        };
+        match newest.filter(is_empty) {
+            Some(_) => self.pick(0),
+            None => self.create(name),
         }
     }
 

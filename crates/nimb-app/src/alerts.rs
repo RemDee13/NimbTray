@@ -20,9 +20,6 @@ use crate::{
 
 /// The user still looks at the tool after a shorter one.
 const WORTH_TELLING: Duration = Duration::from_secs(60);
-/// In percent.
-const ALMOST_USED: f64 = 90.0;
-
 pub struct Alerts {
     panel: slint::Weak<Panel>,
     limits: Rc<Limits>,
@@ -89,7 +86,8 @@ impl Alerts {
             let mut told = self.told.borrow_mut();
             // The module was switched off.
             told.retain(|told| statuses.iter().any(|status| status.service == told.service));
-            (take_full(&mut told, now), take_used(&mut told, &statuses, now))
+            let used = take_used(&mut told, &statuses, self.limits.almost_used(), now);
+            (take_full(&mut told, now), used)
         };
         self.follow();
         let Some(notices) = self.notices.borrow().upgrade() else { return };
@@ -136,6 +134,7 @@ fn take_full(told: &mut Vec<Told>, now: SystemTime) -> Vec<Told> {
 fn take_used(
     told: &mut Vec<Told>,
     statuses: &[Status],
+    almost_used: f64,
     now: SystemTime,
 ) -> Option<(Service, Window)> {
     let mut fullest: Option<(Service, Window)> = None;
@@ -147,11 +146,11 @@ fn take_used(
             let known = told.iter_mut().find(|told| told.is_about(status.service, window));
             match known {
                 // The tools round this time, so it moves a little from reading to reading.
-                Some(known) if window.used_percent >= ALMOST_USED => {
+                Some(known) if window.used_percent >= almost_used => {
                     known.resets_at = window.resets_at;
                 }
                 Some(_) => told.retain(|told| !told.is_about(status.service, window)),
-                None if window.used_percent >= ALMOST_USED => {
+                None if window.used_percent >= almost_used => {
                     told.push(Told {
                         service: status.service,
                         scope: window.scope.clone(),
@@ -204,7 +203,7 @@ mod tests {
     fn a_limit_is_told_once_until_it_starts_over() {
         let mut told = Vec::new();
         let mut used = |statuses: &[Status], now| {
-            take_used(&mut told, statuses, now)
+            take_used(&mut told, statuses, 90.0, now)
                 .map(|(service, window)| (service, window.used_percent))
         };
         let claude = |percent| status(Service::Claude, vec![window(percent, 5, 2)]);
@@ -226,17 +225,25 @@ mod tests {
     fn a_limit_that_was_raised_can_be_told_again() {
         let mut told = Vec::new();
         let claude = |percent| [status(Service::Claude, vec![window(percent, 5, 2)])];
-        assert!(take_used(&mut told, &claude(95.0), now()).is_some());
-        assert!(take_used(&mut told, &claude(40.0), now()).is_none());
+        assert!(take_used(&mut told, &claude(95.0), 90.0, now()).is_some());
+        assert!(take_used(&mut told, &claude(40.0), 90.0, now()).is_none());
         assert_eq!(told, []);
-        assert!(take_used(&mut told, &claude(95.0), now()).is_some());
+        assert!(take_used(&mut told, &claude(95.0), 90.0, now()).is_some());
     }
 
     #[test]
     fn an_old_reading_is_no_news() {
         let mut told = Vec::new();
         let statuses = [status(Service::Claude, vec![window(95.0, 168, 100)])];
-        assert!(take_used(&mut told, &statuses, now() + 2 * HOUR).is_none());
+        assert!(take_used(&mut told, &statuses, 90.0, now() + 2 * HOUR).is_none());
+    }
+
+    #[test]
+    fn the_user_says_what_is_nearly_used_up() {
+        let mut told = Vec::new();
+        let statuses = [status(Service::Claude, vec![window(75.0, 5, 2)])];
+        assert!(take_used(&mut told, &statuses, 80.0, now()).is_none());
+        assert!(take_used(&mut told, &statuses, 70.0, now()).is_some());
     }
 
     #[test]

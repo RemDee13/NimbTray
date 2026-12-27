@@ -5,7 +5,8 @@ import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, NumberField, PressScope, TextButton } from "controls.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Group, Numbers, Row, Section, Sheet, SwitchRow, Title as PageTitle } from "rows.slint";
-import { Gauge } from "services.slint";
+import { Gauge, Services } from "services.slint";
+import { ShortcutOf, ShortcutRow, Shortcuts } from "shortcut.slint";
 
 export enum CountdownMode { timer, pomodoro, stopwatch }
 export enum CountdownPhase { idle, running, paused, finished }
@@ -29,6 +30,11 @@ export global Countdown {
     // Minutes of the next one, and the most that can be chosen.
     in property <int> length: 15;
     in property <int> longest: 180;
+    // Minutes that take one press.
+    in property <[int]> quick: [5, 15, 25, 60];
+    in property <[string]> quick-names: ["5", "15", "25", "60"];
+    out property <string> start-name: @tr("Start");
+    callback start(int);
     callback pick-mode(CountdownMode);
     callback pick-length(int);
     callback pick-short-break(int);
@@ -73,6 +79,18 @@ export global CountdownOptions {
     in property <int> short-break: 5;
     in property <int> long-break: 15;
     in property <int> sessions: 4;
+    // The next part of a pomodoro begins by itself.
+    in property <bool> goes-on: true;
+    // The notification stays until it is pressed.
+    in property <bool> holds: true;
+    in property <bool> on-island: true;
+    in property <[int]> quick: [5, 15, 25, 60];
+    in property <bool> quick-full;
+    callback set-goes-on(bool);
+    callback set-holds(bool);
+    callback set-on-island(bool);
+    callback add-quick(int);
+    callback remove-quick(int);
     callback set-enabled(bool);
     callback set-sound(bool);
     callback pick-focus(int);
@@ -425,6 +443,32 @@ component Entry inherits HorizontalLayout {
     if root.minutes: Unit { }
 }
 
+// A press lets a timer of this length run. The unit stands beside the scale above.
+component QuickStart inherits Rectangle {
+    in property <int> minutes;
+    in property <bool> short;
+    horizontal-stretch: 1;
+    preferred-width: 40px;
+    height: 30px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    accessible-role: button;
+    accessible-label: Services.span(root.minutes);
+    accessible-action-default => { Countdown.start(root.minutes); }
+    Text {
+        width: parent.width - 6px;
+        text: root.short ? root.minutes : Services.span(root.minutes);
+        color: Theme.text;
+        font-size: 13px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+    scope := PressScope { pressed => { Countdown.start(root.minutes); } }
+}
+
 // Everything about the timer in one place.
 export component TimerPage inherits Rectangle {
     private property <bool> narrow: self.width < 420px;
@@ -485,6 +529,10 @@ export component TimerPage inherits Rectangle {
             }
             Unit { }
         }
+        if Countdown.mode == CountdownMode.timer && !Countdown.going && Countdown.quick.length > 0: HorizontalLayout {
+            spacing: 6px;
+            for minutes in Countdown.quick: QuickStart { minutes: minutes; short: root.narrow; }
+        }
         // Runs out where the scale was.
         if !root.watch && Countdown.going: VerticalLayout {
             height: 56px;
@@ -535,6 +583,30 @@ export component TimerPage inherits Rectangle {
     }
 }
 
+// A press takes it away.
+component QuickLength inherits Rectangle {
+    in property <int> minutes;
+    height: 29px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    accessible-role: button;
+    accessible-label: @tr("Remove {}", root.minutes);
+    accessible-action-default => { CountdownOptions.remove-quick(root.minutes); }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 6px;
+        spacing: 4px;
+        Text { text: root.minutes; color: Theme.text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.cross; tone: Theme.muted; width: 11px; height: 11px; }
+        }
+    }
+    scope := PressScope { pressed => { CountdownOptions.remove-quick(root.minutes); } }
+}
+
 component Lengths inherits Row {
     in property <[int]> usual;
     in property <int> value;
@@ -556,6 +628,24 @@ component Lengths inherits Row {
 
 export component CountdownSettings inherits Sheet {
     PageTitle { text: @tr("Timer"); switchable: true; checked: CountdownOptions.enabled; toggled(on) => { CountdownOptions.set-enabled(on); } }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Quick buttons, minutes");
+            for minutes in CountdownOptions.quick: QuickLength { minutes: minutes; }
+            if !CountdownOptions.quick-full: NumberField {
+                width: 46px;
+                height: 29px;
+                label: @tr("Quick buttons, minutes");
+                // Empty again after every new one.
+                value: -CountdownOptions.quick.length;
+                maximum: Countdown.longest;
+                patient: true;
+                idle: true;
+                picked(minutes) => { CountdownOptions.add-quick(minutes); }
+            }
+        }
+    }
     Section { text: @tr("Pomodoro"); }
     Group {
         Lengths {
@@ -585,6 +675,11 @@ export component CountdownSettings inherits Sheet {
             minutes: false;
             picked(sessions) => { CountdownOptions.pick-sessions(sessions); }
         }
+        SwitchRow {
+            title: @tr("Start the next part by itself");
+            checked: CountdownOptions.goes-on;
+            toggled(on) => { CountdownOptions.set-goes-on(on); }
+        }
     }
     Section { text: @tr("At the end"); }
     Group {
@@ -600,5 +695,20 @@ export component CountdownSettings inherits Sheet {
             checked: NoticeOptions.timer;
             toggled(on) => { NoticeOptions.set-source(NoticeSource.timer, on); }
         }
+        if NoticeOptions.timer && NoticeOptions.size != 2: SwitchRow {
+            title: @tr("Stays until it is pressed");
+            checked: CountdownOptions.holds;
+            toggled(on) => { CountdownOptions.set-holds(on); }
+        }
+    }
+    Section { text: @tr("Show and use"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Show on the capsule");
+            checked: CountdownOptions.on-island;
+            toggled(on) => { CountdownOptions.set-on-island(on); }
+        }
+        if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.timer; }
     }
 }

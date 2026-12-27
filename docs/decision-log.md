@@ -2,6 +2,28 @@
 
 Newest first.
 
+## 2026-12-27: A press on an entry can paste it
+
+- **Decision:** the entry is copied, the panel leaves, and then the keys for pasting go to the application in front. Copying stays the first choice.
+- **Reason:** it is what a history is opened for. Typing the text instead would lose pictures, files and line breaks.
+- **Permission:** the same one as for the quick texts. Until it is given a press only copies, and the settings show the button for it.
+
+## 2026-12-27: The shelf forgets when somebody looks
+
+- **Decision:** items older than the chosen number of days go when the shelf is opened or something is put on it.
+- **Reason:** nobody can see an old item on a closed shelf, so a timer would wake the computer for nothing.
+
+## 2026-12-27: File windows of Windows have their own thread
+
+- **Decision:** the windows for choosing and saving a file run on a thread that exists only while they are open.
+- **Reason:** they need their own way of talking to the system, which the thread of the interface has set up differently. Linux has no such window without a new dependency: a program is typed, and saved notes go to the folder for downloads.
+- **Not checked:** nobody has run this on Windows yet.
+
+## 2026-12-27: A new note and an open history take the first letters
+
+- **Decision:** the key for a new note opens the panel and gives it the keyboard at once, and the field takes the cursor as soon as it is there. Letters typed during the animation are kept.
+- **Answers to keys do not wait.** A notification about a key that was just pressed replaces the one in front.
+
 ## 2026-12-27: Keep awake can have a reason instead of a time
 
 - **Decision:** three reasons turn it on without a press: an AI tool that works, a second display and open applications. All are off until the user asks for them.

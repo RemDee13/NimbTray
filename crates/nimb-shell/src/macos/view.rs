@@ -121,7 +121,7 @@ define_class!(
             &self,
             _session: &NSDraggingSession,
             _point: NSPoint,
-            _operation: NSDragOperation,
+            operation: NSDragOperation,
         ) {
             // AppKit keeps the release of the button to itself. Reported far outside, or the
             // interface would take it for a click.
@@ -133,6 +133,7 @@ define_class!(
             if !self.ivars().host.upgrade().is_some_and(|host| host.pointer_inside()) {
                 self.leave();
             }
+            self.report(Event::DraggedOut(operation != NSDragOperation::None));
         }
     }
 

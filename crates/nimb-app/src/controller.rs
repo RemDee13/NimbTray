@@ -13,7 +13,7 @@ use nimb_core::{
     layout::{self, Display, Placement, Rect, ShellStyle, place},
     notice::{Size, Stage},
     panel::{FirstPage, OnDisplay},
-    settings::{KeyAction, Language, Modules as Functions, Settings, Spot, Trigger},
+    settings::{KeyAction, Language, Modules as Functions, OnPress, Settings, Spot, Trigger},
     theme::Theme as ThemeChoice,
     version::Version,
 };
@@ -38,7 +38,7 @@ use crate::{
     options::{Options, Popup},
     settings_window, tray,
     updates::Updates,
-    wheel::Wheel,
+    wheel::{KEYBOARD_DELAY, Wheel},
 };
 
 /// Long enough to cross the menu bar between the top edge and the panel.
@@ -329,11 +329,20 @@ impl Controller {
             let weak = weak.clone();
             move |index| {
                 with(&weak, |this| {
+                    if !this.modules.clips.copy(index) {
+                        return;
+                    }
+                    let pastes = this.pastes();
                     // The user is about to paste, and needs the keyboard in the other window.
-                    if this.modules.clips.copy(index) && this.typing.get() {
+                    if pastes || this.typing.get() {
                         let weak = Rc::downgrade(this);
                         Timer::single_shot(COPIED_DELAY, move || {
-                            with(&weak, |this| this.dismiss())
+                            with(&weak, |this| {
+                                this.dismiss();
+                                if pastes {
+                                    this.paste_after(HIDE_DELAY);
+                                }
+                            });
                         });
                     }
                 });
@@ -428,6 +437,10 @@ impl Controller {
                 if over {
                     self.panel.set_page(PageKind::Shelf);
                 }
+            }
+            Event::DraggedOut(taken) => {
+                // Later, because the page is still handling the end of it.
+                later(&Rc::downgrade(self), move |this| this.modules.shelf.dragged_out(taken));
             }
             Event::Dropped(items) => {
                 self.set_dragging(false);
@@ -525,6 +538,22 @@ impl Controller {
         }
         self.rest.set_detailed(true);
         self.fit_rest();
+    }
+
+    /// Whether a press on an entry of the history also pastes it. Without the permission it can
+    /// only be copied.
+    pub fn pastes(&self) -> bool {
+        self.settings.borrow().clipboard.on_press == OnPress::Paste && nimb_shell::keys_allowed()
+    }
+
+    /// Pastes into the application in front, once our window has given the keyboard back.
+    pub fn paste_after(&self, delay: Duration) {
+        Timer::single_shot(delay + KEYBOARD_DELAY, || {
+            let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
+            if let Ok(keys) = keys.parse() {
+                nimb_shell::press_keys(&keys);
+            }
+        });
     }
 
     fn hide_details(&self) {
@@ -635,11 +664,7 @@ impl Controller {
         // The page has to know its notes before it gets another one.
         self.modules.show_page(true);
         let page = self.panel.global::<NotesPage>();
-        let name = page.get_new_name();
-        let is_new = page.get_current() >= 0 && page.get_text().is_empty();
-        if !(is_new && page.get_name() == name) {
-            self.modules.notes.create(&name);
-        }
+        self.modules.notes.begin(&page.get_new_name());
         self.write_on(PageKind::Notes);
     }
 
@@ -917,7 +942,7 @@ impl Controller {
                     }
                 };
                 settings_window::show(&window, &self.settings.borrow());
-                choices::show_state(self, &window);
+                settings_window::show_state(self, &window);
                 self.fill_news(&window);
                 self.updates.show(&window.global());
                 self.show_shortcuts(&window);
@@ -1028,7 +1053,7 @@ impl Controller {
                 this.live.set(false);
                 this.menu.follow(this);
                 if let Some(window) = &*this.settings_window.borrow() {
-                    choices::show_state(this, window);
+                    settings_window::show_state(this, window);
                 }
             });
         }
@@ -1247,9 +1272,9 @@ impl Controller {
         self.follow_shortcuts();
         self.updates.apply(settings.updates);
         self.show_updates();
-        for window in [self.rest.window(), self.panel.window()] {
-            nimb_shell::accept_drags(window, settings.modules.shelf);
-        }
+        let (shelf, opens) = (settings.modules.shelf, settings.shelf.open_on_drag);
+        nimb_shell::accept_drags(self.rest.window(), shelf && opens);
+        nimb_shell::accept_drags(self.panel.window(), shelf);
     }
 
     pub fn history_length(&self) -> usize {
@@ -1284,7 +1309,7 @@ impl Controller {
         }
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show(window, &settings);
-            choices::show_state(self, window);
+            settings_window::show_state(self, window);
             self.fill_news(window);
         }
         self.menu.refresh(self);

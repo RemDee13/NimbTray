@@ -13,13 +13,13 @@ use std::{
 
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
-    Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
-    CountdownPhase, GaugeKind, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem,
-    Media, NewsPart, Notes, Options, PageKind, Panel, PanelOptions, Pressure, Readouts,
-    SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf,
-    ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
-    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
-    WheelOptions,
+    Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownOptions,
+    CountdownPart, CountdownPhase, GaugeKind, HomeLine, HomePart, ItemKind, LimitWindow, Limits,
+    LimitsProblem, Media, NewsPart, Notes, Options, PageKind, Panel, PanelOptions, Pressure,
+    ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings,
+    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme,
+    ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem,
+    WheelKind, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -126,6 +126,7 @@ fn fill(panel: &Panel, content: Content, language: &str) {
         GaugeKind::Rings => CountdownPhase::Paused,
     });
     countdown.set_seconds(3 * 60 * 60);
+    countdown.set_quick(ModelRc::from([10, 15, 45, 90, 150, 170]));
     // The longest title that runs, and every mode at rest.
     countdown.set_mode(match panel.global::<Limits>().get_gauge() {
         GaugeKind::Divisions if !full => CountdownMode::Stopwatch,
@@ -792,6 +793,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     let line = |part| HomeLine { part, shown: part != HomePart::Music };
     page.set_lines(ModelRc::from(parts.map(line)));
     fill_wheel(&settings);
+    fill_work(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
     for language in LANGUAGES {
@@ -823,6 +825,27 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
         }
     }
+}
+
+/// Every line of the pages at once.
+fn fill_work(settings: &Settings) {
+    let page = settings.global::<WorkOptions>();
+    page.set_chooses_apps(true);
+    page.set_pastes_available(true);
+    page.set_pastes(true);
+    let apps = ["Mail", "A password manager with a long name, version 2026"];
+    page.set_excluded(ModelRc::from(apps.map(Into::into)));
+    page.set_drags_out(true);
+    page.set_shelf_length(500);
+    page.set_notes_length(500);
+    page.set_claude_program(ProgramState::Found);
+    page.set_gemini_program(ProgramState::Missing);
+    settings
+        .global::<Options>()
+        .set_codex_program("/Applications/A folder with a long name/bin/codex".into());
+    let timer = settings.global::<CountdownOptions>();
+    timer.set_quick(ModelRc::from([5, 10, 15, 100, 120, 180]));
+    timer.set_quick_full(true);
 }
 
 fn fill_wheel(settings: &Settings) {

@@ -12,17 +12,22 @@ use std::{
 
 use nimb_clipboard::{
     Board, Content, paste,
-    shelf::{Item, Shelf as Store, ShelfEntry},
+    shelf::{Item, ItemId, Shelf as Store, ShelfEntry},
 };
+use nimb_core::settings::Shelf as Rules;
 use nimb_shell::DragItem;
 use nimb_ui::{ItemKind, Panel, Shelf as Page, ShelfItem};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
-use crate::{clips::one_line, modules::report};
+use crate::{
+    clips::one_line,
+    modules::{report, tell},
+};
 
 /// Icons are shown at 44 points, on displays with up to 2 pixels per point.
 const ICON_SIDE: u32 = 88;
 const COPIED_FOR: Duration = Duration::from_millis(1200);
+const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// What the disk says about a file.
 #[derive(Clone)]
@@ -39,6 +44,9 @@ pub struct Shelf {
     folder: Option<PathBuf>,
     board: Board,
     store: RefCell<Option<Store>>,
+    rules: Cell<Rules>,
+    /// What the user is dragging to another application.
+    dragged: Cell<Option<ItemId>>,
     looks: Looks,
     shown: Cell<bool>,
     copied: Timer,
@@ -51,6 +59,8 @@ impl Shelf {
             folder,
             board,
             store: RefCell::default(),
+            rules: Cell::default(),
+            dragged: Cell::default(),
             looks: Looks::default(),
             shown: Cell::new(false),
             copied: Timer::default(),
@@ -68,14 +78,14 @@ impl Shelf {
         page.on_drag(on(|this, index| this.drag(index)));
         page.on_remove(on(|this, index| {
             this.change("take the item off the shelf", |store| {
-                let id = usize::try_from(index).ok().and_then(|index| store.entries().get(index));
-                id.map(|entry| entry.id).map_or(Ok(()), |id| store.remove(id))
+                let entry = usize::try_from(index).ok().and_then(|at| store.entries().get(at));
+                entry.map(|entry| entry.id).map_or(Ok(()), |id| store.remove(id))
             });
         }));
         let weak = Rc::downgrade(&this);
         page.on_clear(move || {
             if let Some(this) = weak.upgrade() {
-                this.change("clear the shelf", Store::clear);
+                this.clear();
             }
         });
         let weak = Rc::downgrade(&this);
@@ -87,19 +97,46 @@ impl Shelf {
         this
     }
 
-    pub fn apply(&self, enabled: bool) {
+    pub fn apply(&self, enabled: bool, rules: &Rules) {
         if enabled != self.store.borrow().is_some() {
             let folder = self.folder.as_deref().filter(|_| enabled);
             let store = folder.and_then(|folder| report("open the shelf", Store::open(folder)));
             self.store.replace(store);
         }
-        if let Some(panel) = self.panel.upgrade() {
-            panel.global::<Page>().set_enabled(enabled);
+        if self.rules.replace(*rules).keep_days != rules.keep_days {
+            self.forget();
+            self.refresh();
         }
+        if let Some(panel) = self.panel.upgrade() {
+            let page = panel.global::<Page>();
+            page.set_enabled(enabled);
+            page.set_ask_first(rules.ask_before_clearing);
+        }
+    }
+
+    /// Looked at when somebody opens the shelf or changes something, which needs no timer.
+    fn forget(&self) {
+        let days = self.rules.get().keep_days;
+        if let Some(store) = &mut *self.store.borrow_mut()
+            && days > 0
+        {
+            report("take old items off the shelf", store.forget(DAY.saturating_mul(days)));
+        }
+    }
+
+    pub fn count(&self) -> usize {
+        self.store.borrow().as_ref().map_or(0, |store| store.entries().len())
+    }
+
+    pub fn clear(&self) {
+        self.change("clear the shelf", Store::clear);
     }
 
     pub fn set_shown(&self, shown: bool) {
         if self.shown.replace(shown) != shown {
+            if shown {
+                self.forget();
+            }
             // Files may move while nobody looks, so everything is asked again next time.
             lock(&self.looks).clear();
             self.refresh();
@@ -119,6 +156,9 @@ impl Shelf {
             report(action, change(store));
         }
         self.refresh();
+        if let Some(panel) = self.panel.upgrade() {
+            tell(&panel);
+        }
     }
 
     fn refresh(&self) {
@@ -205,6 +245,8 @@ impl Shelf {
 
     fn drag(&self, index: i32) {
         let Some(item) = self.item(index) else { return };
+        let entry = |store: &Store| Some(store.entries().get(usize::try_from(index).ok()?)?.id);
+        self.dragged.set(self.store.borrow().as_ref().and_then(entry));
         if let Some(panel) = self.panel.upgrade() {
             let item = match item {
                 Item::File(path) => DragItem::File(path),
@@ -212,6 +254,16 @@ impl Shelf {
                 Item::Text(text) => DragItem::Text(text),
             };
             nimb_shell::start_drag(panel.window(), &item);
+        }
+    }
+
+    /// The user has let go of an item, somewhere that took it or not.
+    pub fn dragged_out(&self, taken: bool) {
+        if let Some(id) = self.dragged.take()
+            && taken
+            && self.rules.get().remove_dragged
+        {
+            self.change("take the item off the shelf", |store| store.remove(id));
         }
     }
 }

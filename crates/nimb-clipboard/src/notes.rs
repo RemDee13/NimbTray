@@ -71,6 +71,25 @@ impl NoteStore {
         Ok(Self { folder, unsaved: BTreeMap::new() })
     }
 
+    /// Where the files are.
+    pub fn folder(&self) -> &Path {
+        &self.folder
+    }
+
+    /// All notes in one text, last changed first, with what is not saved yet.
+    pub fn export(&self) -> Result<String> {
+        let mut out = String::new();
+        for info in self.list()? {
+            let note = self.read(info.id)?;
+            let line = "=".repeat(note.name.chars().count());
+            let text = note.text.trim_end();
+            out.push_str(&format!("{}\n{line}\n\n{text}\n\n\n", note.name));
+        }
+        out.truncate(out.trim_end().len());
+        out.push('\n');
+        Ok(out)
+    }
+
     /// All notes, last changed first. Reads only the names.
     pub fn list(&self) -> Result<Vec<NoteInfo>> {
         let mut notes = Vec::new();
@@ -319,6 +338,22 @@ mod tests {
         assert!(store.read(second).unwrap() == Note { name: "".into(), text: "".into() });
         let names: Vec<_> = store.list().unwrap().into_iter().map(|info| info.name).collect();
         assert_eq!(names, ["Покупки на неделю", ""]);
+    }
+
+    #[test]
+    fn all_notes_go_into_one_text() {
+        let dir = TempDir::new();
+        let mut store = NoteStore::open(dir.path()).unwrap();
+        assert_eq!(store.export().unwrap(), "\n");
+        let old = store.create("Список").unwrap();
+        store.edit(old, "milk\n\nbread\n\n").unwrap();
+        store.flush().unwrap();
+        let past = SystemTime::now() - Duration::from_secs(60);
+        File::options().write(true).open(store.path(old)).unwrap().set_modified(past).unwrap();
+        let new = store.create("New").unwrap();
+        store.edit(new, "not saved yet").unwrap();
+        let expected = "New\n===\n\nnot saved yet\n\n\nСписок\n======\n\nmilk\n\nbread\n";
+        assert_eq!(store.export().unwrap(), expected);
     }
 
     #[test]

@@ -18,6 +18,8 @@ pub struct Options {
     /// Copies made in these apps are ignored, as far as the source is known: the app in front on
     /// macOS, the owner of the clipboard on Windows.
     pub excluded: ExcludedApps,
+    /// Copied pictures as well. Copied files that are pictures are files.
+    pub pictures: bool,
     /// Larger contents are ignored.
     pub max_bytes: u64,
 }
@@ -27,6 +29,7 @@ impl Default for Options {
         Self {
             board: Board::System,
             excluded: ExcludedApps::default(),
+            pictures: true,
             max_bytes: crate::history::Limits::default().max_entry_bytes,
         }
     }

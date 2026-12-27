@@ -30,6 +30,9 @@ use crate::{
 #[cfg(windows)]
 #[path = "win.rs"]
 mod win;
+#[cfg(windows)]
+#[path = "win_files.rs"]
+mod win_files;
 
 const OPENER: &str = if cfg!(windows) { "explorer" } else { "xdg-open" };
 
@@ -347,10 +350,45 @@ impl FingerWatch {
     }
 }
 
-/// Not implemented yet: the path has to be typed.
-pub const CHOOSES_FILES: bool = false;
+/// Not implemented on Linux yet: the path has to be typed.
+pub const CHOOSES_FILES: bool = cfg!(windows);
 
-pub fn choose_file(_folder: &Path, _on_chosen: impl Fn(PathBuf) + 'static) {}
+/// The window opens where the user was last.
+pub fn choose_file(_folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
+    #[cfg(windows)]
+    win_files::choose_file(on_chosen);
+    #[cfg(not(windows))]
+    let _ = on_chosen;
+}
+
+pub fn choose_program(on_chosen: impl Fn(PathBuf) + 'static) {
+    choose_file(Path::new(""), on_chosen);
+}
+
+/// Without a window of the system the file goes to the downloads, and the folder opens.
+pub fn save_file(name: &str, on_chosen: impl Fn(PathBuf) + 'static) {
+    #[cfg(windows)]
+    win_files::save_file(name, on_chosen);
+    #[cfg(not(windows))]
+    if let Some(home) = std::env::home_dir() {
+        let folder = Some(home.join("Downloads")).filter(|path| path.is_dir()).unwrap_or(home);
+        on_chosen(free_place(&folder, name));
+        open_file(&folder);
+    }
+}
+
+/// Nothing that is already there gets lost.
+#[cfg(any(test, not(windows)))]
+fn free_place(folder: &Path, name: &str) -> PathBuf {
+    let (stem, ending) = name.rsplit_once('.').unwrap_or((name, ""));
+    let other = |number: u32| match ending {
+        "" => format!("{stem} {number}"),
+        _ => format!("{stem} {number}.{ending}"),
+    };
+    let names = std::iter::once(name.to_owned()).chain((2..).map(other));
+    let mut places = names.map(|name| folder.join(name));
+    places.find(|place| !place.exists()).unwrap_or_else(|| folder.join(name))
+}
 
 pub fn set_bubbles(_window: &slint::Window, _count: usize, _dark: bool) {}
 
@@ -372,6 +410,8 @@ pub fn watch_presses(window: &slint::Window, watch: bool) {
 pub fn accept_drags(_window: &slint::Window, _accept: bool) {}
 
 /// Not implemented yet: items can be opened, but not dragged out.
+pub const DRAGS_OUT: bool = false;
+
 pub fn start_drag(_window: &slint::Window, _item: &DragItem) {}
 
 /// Not known here. The next movement reports the pointer again.
@@ -516,5 +556,25 @@ mod banner {
         // SAFETY: the result is written to a local variable.
         let status = unsafe { SHQueryUserNotificationState(&raw mut state) };
         status >= 0 && QUIET.contains(&state)
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_saved_file_takes_no_place_of_another_one() {
+        let folder = std::env::temp_dir().join(format!("nimbtray-save-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        assert_eq!(free_place(&folder, "Notes.txt"), folder.join("Notes.txt"));
+        std::fs::write(folder.join("Notes.txt"), "").unwrap();
+        assert_eq!(free_place(&folder, "Notes.txt"), folder.join("Notes 2.txt"));
+        std::fs::write(folder.join("Notes 2.txt"), "").unwrap();
+        assert_eq!(free_place(&folder, "Notes.txt"), folder.join("Notes 3.txt"));
+        std::fs::write(folder.join("Notes"), "").unwrap();
+        assert_eq!(free_place(&folder, "Notes"), folder.join("Notes 2"));
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

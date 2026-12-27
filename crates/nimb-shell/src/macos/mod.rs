@@ -42,7 +42,7 @@ pub use banner::{
     FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
     set_opacity, watch_quiet,
 };
-pub use chooser::{CHOOSES_FILES, choose_file};
+pub use chooser::{CHOOSES_FILES, choose_file, choose_program, save_file};
 pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
@@ -153,6 +153,8 @@ pub fn accept_drags(window: &slint::Window, accept: bool) {
 }
 
 /// Lets the user drag `item` out of the window. Call it while the pointer is pressed and moving.
+pub const DRAGS_OUT: bool = true;
+
 pub fn start_drag(window: &slint::Window, item: &DragItem) {
     if let Some(host) = window::find(window) {
         host.start_drag(item);

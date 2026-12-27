@@ -279,6 +279,8 @@ fn read(pasteboard: &NSPasteboard, options: &Options, front: Option<SourceApp>) 
         let rich = [(RichKind::Html, HTML), (RichKind::Rtf, RTF)].into_iter();
         let rich = rich.filter_map(|(kind, name)| Some(Rich { kind, data: data(name)?.to_vec() }));
         Raw::Ready(text_content(plain, rich))
+    } else if !options.pictures {
+        return Outcome::Refused;
     } else if let Some(png) = data(PNG) {
         Raw::Ready(Content::Image(png.to_vec()))
     } else if let Some(tiff) = data(TIFF).filter(|tiff| tiff.len() <= MAX_TIFF_BYTES) {

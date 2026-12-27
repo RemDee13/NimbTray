@@ -136,6 +136,7 @@ impl Clips {
         let options = Options {
             board: self.board.clone(),
             excluded: ExcludedApps::new(&rules.excluded_apps),
+            pictures: rules.pictures,
             ..Options::default()
         };
         let watcher = Watcher::start(options, {
@@ -292,7 +293,8 @@ impl Clips {
 
 fn limits(rules: &Clipboard) -> Limits {
     let max_age = Duration::from_secs(u64::from(rules.keep_days.max(1)) * DAY);
-    Limits { max_age, ..Limits::default() }
+    let max_entries = rules.max_entries.max(1).try_into().unwrap_or(usize::MAX);
+    Limits { max_age, max_entries, ..Limits::default() }
 }
 
 fn lock(store: &Store) -> MutexGuard<'_, HistoryStore> {

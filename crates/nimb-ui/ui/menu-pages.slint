@@ -253,8 +253,8 @@ export component TimerMenu inherits VerticalLayout {
     if !root.watch: Numbers {
         label: Countdown.name(Countdown.mode);
         wide: true;
-        options: Countdown.mode == CountdownMode.pomodoro ? ["25", "45", "50"] : ["5", "15", "25"];
-        values: Countdown.mode == CountdownMode.pomodoro ? [25, 45, 50] : [5, 15, 25];
+        options: Countdown.mode == CountdownMode.pomodoro ? ["25", "45", "50"] : Countdown.quick-names;
+        values: Countdown.mode == CountdownMode.pomodoro ? [25, 45, 50] : Countdown.quick;
         unit: @tr("min");
         value: Countdown.length;
         maximum: Countdown.longest;

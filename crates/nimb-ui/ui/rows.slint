@@ -2,7 +2,7 @@
 // menu under the icon.
 
 import { Theme } from "theme.slint";
-import { Icon, NumberField, PressScope, Switch } from "controls.slint";
+import { Icon, IconButton, Icons, NumberField, Paragraph, PressScope, Switch, TextButton } from "controls.slint";
 
 // Lines that belong together share one surface.
 export component Group inherits Rectangle {
@@ -63,6 +63,82 @@ export component SwitchRow inherits Row {
     Switch { label: root.title; checked: root.checked; toggled(on) => { root.toggled(on); } }
 }
 
+// One of several things under a row, such as an application.
+export component ListLine inherits HorizontalLayout {
+    in property <string> name;
+    in property <length> inset: 26px;
+    callback remove();
+    padding-left: root.inset;
+    height: 32px;
+    Text { text: root.name; color: Theme.muted; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+    VerticalLayout {
+        alignment: center;
+        IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", root.name); clicked => { root.remove(); } }
+    }
+}
+
+// Asks before it does what cannot be undone. The answers are on the other side, so a double click
+// does nothing.
+export component CarefulRow inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    in property <bool> first;
+    in property <string> action;
+    in property <string> warning;
+    in property <string> yes: @tr("Delete");
+    in property <string> no: @tr("Keep");
+    in property <bool> enabled: true;
+    in property <bool> asks: true;
+    callback confirmed();
+    private property <bool> confirming;
+    VerticalLayout {
+        if !root.confirming: Row {
+            first: root.first;
+            title: root.title;
+            note: root.note;
+            if root.enabled: TextButton {
+                small: true;
+                label: root.action;
+                clicked => {
+                    if (root.asks) {
+                        root.confirming = true;
+                    } else {
+                        root.confirmed();
+                    }
+                }
+            }
+        }
+        if root.confirming: Rectangle {
+            if !root.first: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+            HorizontalLayout {
+                padding-top: 6px;
+                padding-bottom: 6px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        TextButton {
+                            small: true;
+                            label: root.yes;
+                            clicked => {
+                                root.confirming = false;
+                                root.confirmed();
+                            }
+                        }
+                        TextButton { small: true; label: root.no; clicked => { root.confirming = false; } }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    Paragraph { text: root.warning; }
+                }
+            }
+        }
+    }
+}
+
 // One out of a few, side by side in one trough.
 export component Choices inherits Rectangle {
     in property <[string]> options;
@@ -119,10 +195,10 @@ export component Numbers inherits HorizontalLayout {
     in property <bool> tenths;
     in property <bool> wide;
     callback picked(int);
-    private property <int> chosen: root.at(0) ? 0 : root.at(1) ? 1 : root.at(2) ? 2 : root.at(3) ? 3 : -1;
+    private property <int> chosen: root.at(0) ? 0 : root.at(1) ? 1 : root.at(2) ? 2 : root.at(3) ? 3 : root.at(4) ? 4 : root.at(5) ? 5 : -1;
     pure function at(index: int) -> bool { index < root.values.length && root.values[index] == root.value }
     spacing: 7px;
-    Choices {
+    if root.options.length > 0: Choices {
         horizontal-stretch: 1;
         wide: root.wide;
         options: root.options;

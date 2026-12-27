@@ -17,7 +17,7 @@ use nimb_ui::{
     Countdown as Page, CountdownMode as PageMode, CountdownPart as PagePart,
     CountdownPhase as Phase, Panel,
 };
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode};
 
 use crate::{
     kept::Kept,
@@ -124,6 +124,11 @@ impl State {
         Self::Running { end: now + part.minutes(rules) * MINUTE, part }
     }
 
+    /// Everything is set for this part, and the user starts it.
+    fn ready(part: Part, rules: &TimerSettings) -> Self {
+        Self::Paused { left: part.minutes(rules) * MINUTE, part }
+    }
+
     fn first(rules: &TimerSettings, now: SystemTime) -> Self {
         match rules.mode {
             Mode::Timer => Self::started(Part::Timer, rules, now),
@@ -169,7 +174,8 @@ impl State {
     fn after(self, rules: &TimerSettings, now: SystemTime) -> Self {
         match self {
             Self::Running { end, part } if end <= now + EARLY => match part.next(rules) {
-                Some(next) => Self::started(next, rules, now),
+                Some(next) if rules.goes_on => Self::started(next, rules, now),
+                Some(next) => Self::ready(next, rules),
                 None => Self::Finished { at: now },
             },
             Self::Finished { at } if at + KEPT <= now + EARLY => Self::Idle,
@@ -341,6 +347,12 @@ impl Countdown {
             }
         });
         let weak = Rc::downgrade(&this);
+        page.on_start(move |minutes| {
+            if let (Some(this), Ok(minutes)) = (weak.upgrade(), minutes.try_into()) {
+                this.start(minutes);
+            }
+        });
+        let weak = Rc::downgrade(&this);
         page.on_pick_mode(move |mode| {
             if let Some(this) = weak.upgrade() {
                 this.choose(|choices| {
@@ -476,6 +488,16 @@ impl Countdown {
         self.remember();
     }
 
+    /// Lets a countdown of this length run, whatever was going on.
+    pub fn start(self: &Rc<Self>, minutes: u32) {
+        self.choose(|choices| {
+            choices.mode = Mode::Timer;
+            choices.last_length = minutes.clamp(SHORTEST, LONGEST);
+        });
+        self.set(State::first(&self.choices(), SystemTime::now()));
+        self.remember();
+    }
+
     /// Rings again after so many minutes from now.
     pub fn again(self: &Rc<Self>, minutes: u32) {
         let end = SystemTime::now() + minutes * MINUTE;
@@ -537,10 +559,12 @@ impl Countdown {
         }
     }
 
-    /// Once if something else follows or the row is in sight, otherwise until somebody looks.
+    /// Once if something else follows, the row is in sight or the notification does not wait for
+    /// anybody either. Otherwise until somebody looks.
     fn ring(self: &Rc<Self>) {
         let rang = self.choices().sound && report("play a sound", sound::play()).is_some();
-        if !rang || self.shown.get() || !self.state().rings_again(SystemTime::now()) {
+        let again = self.choices().holds && self.state().rings_again(SystemTime::now());
+        if !rang || self.shown.get() || !again {
             return;
         }
         let weak = Rc::downgrade(self);
@@ -612,6 +636,12 @@ fn show_state(page: &Page, state: State, choices: &TimerSettings, now: SystemTim
     page.set_short_break(number(choices.short_break));
     page.set_long_break(number(choices.long_break));
     page.set_sound(choices.sound);
+    let quick: Vec<_> = choices.quick.minutes().map(number).collect();
+    if !page.get_quick().iter().eq(quick.iter().copied()) {
+        page.set_quick(ModelRc::from(&*quick));
+        let names: Vec<_> = quick.iter().map(|minutes| slint::format!("{minutes}")).collect();
+        page.set_quick_names(ModelRc::from(&*names));
+    }
     page.set_seconds(state.seconds(now));
     page.set_length(number(match choices.mode {
         Mode::Pomodoro => Part::Focus(1).minutes(choices),
@@ -630,9 +660,10 @@ fn part_of(state: State) -> Option<Part> {
 fn over(before: State, after: State) -> Option<Part> {
     match (before, after) {
         (State::Running { part, .. }, State::Finished { .. }) => Some(part),
-        (State::Running { part, .. }, State::Running { part: next, .. }) if part != next => {
-            Some(part)
-        }
+        (
+            State::Running { part, .. },
+            State::Running { part: next, .. } | State::Paused { part: next, .. },
+        ) if part != next => Some(part),
         _ => None,
     }
 }
@@ -654,6 +685,8 @@ fn merged(before: TimerSettings, stored: TimerSettings, page: TimerSettings) -> 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    use nimb_core::settings::Quick;
+
     use super::*;
 
     const RULES: TimerSettings = TimerSettings {
@@ -664,6 +697,10 @@ mod tests {
         short_break: 5,
         long_break: 15,
         sessions: 3,
+        goes_on: true,
+        quick: Quick::NONE,
+        holds: true,
+        on_island: true,
     };
 
     fn now() -> SystemTime {
@@ -820,6 +857,21 @@ mod tests {
             let rules = TimerSettings { sessions, ..RULES };
             assert_eq!(Part::Focus(1).next(&rules), Some(Part::LongBreak));
         }
+    }
+
+    #[test]
+    fn the_next_part_can_wait_for_the_user() {
+        let rules = TimerSettings { goes_on: false, ..RULES };
+        let focus = State::Running { end: now(), part: Part::Focus(1) };
+        let ready = focus.after(&rules, now());
+        assert_eq!(ready, State::Paused { left: 5 * MINUTE, part: Part::ShortBreak(1) });
+        assert_eq!(over(focus, ready), Some(Part::Focus(1)), "the end is heard");
+        let rest = State::Running { end: later(60_000) + 5 * MINUTE, part: Part::ShortBreak(1) };
+        assert_eq!(ready.toggled(later(60_000)), Some(rest));
+        // A pause in the middle of a part is not its end, and the last part ends as always.
+        assert_eq!(over(focus, State::Paused { left: MINUTE, part: Part::Focus(1) }), None);
+        let last = State::Running { end: now(), part: Part::LongBreak };
+        assert_eq!(last.after(&rules, now()), State::Finished { at: now() });
     }
 
     #[test]

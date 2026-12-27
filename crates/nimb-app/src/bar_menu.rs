@@ -205,7 +205,9 @@ fn copy_limits(panel: &Panel, menu: &BarMenu) {
     );
     let (cards, briefs): (Vec<_>, Vec<_>) =
         (from.get_cards().iter().collect(), from.get_briefs().iter().collect());
-    menu.set_limits(limits::line(&cards, &briefs, |used| from.invoke_percent(used)));
+    menu.set_limits(limits::line(&cards, &briefs, from.get_almost_used(), |used| {
+        from.invoke_percent(used)
+    }));
 }
 
 fn copy_controls(panel: &Panel, menu: &BarMenu) {
@@ -402,10 +404,13 @@ fn hand_over(controller: &Rc<Controller>, menu: &BarMenu) {
             return;
         }
         // The user is about to paste, and needs the keyboard in the other window.
-        let weak = weak.clone();
+        let (weak, pastes) = (weak.clone(), controller.pastes());
         controller.menu().copied.start(TimerMode::SingleShot, COPIED_DELAY, move || {
             if let Some(controller) = weak.upgrade() {
                 controller.menu().close(&controller);
+                if pastes {
+                    controller.paste_after(HIDE_DELAY);
+                }
             }
         });
     });

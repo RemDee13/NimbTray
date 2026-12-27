@@ -333,8 +333,9 @@ impl Island {
         let (events, looks): (Vec<_>, Vec<_>) = self
             .visible
             .get()
-            .then(|| countdown_event(self.countdown.state(), now))
-            .flatten()
+            .then_some(self.countdown.choices())
+            .filter(|choices| choices.on_island)
+            .and_then(|_| countdown_event(self.countdown.state(), now))
             .into_iter()
             .chain(tasks.map(|task| (task_event(task, now), Some(next_look(now, task.started)))))
             .chain(self.music_event().map(|event| (event, None)))

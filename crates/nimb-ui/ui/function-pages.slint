@@ -1,11 +1,13 @@
 // Pages of the settings window about functions that have no file for their choices.
 
 import { Theme } from "theme.slint";
-import { Icon, Icons, Line, Paragraph, PressScope, Switch, TextButton } from "controls.slint";
+import { Icon, IconButton, Icons, Line, PressScope, Switch, TextButton } from "controls.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Options, SettingsPage } from "options.slint";
-import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { CarefulRow, Choices, Group, ListLine, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { ShortcutOf, ShortcutRow, Shortcuts } from "shortcut.slint";
+import { ProgramState, WorkOptions } from "work-options.slint";
 
 component ProgramField inherits Rectangle {
     in property <string> label;
@@ -151,9 +153,16 @@ component GaugeTile inherits Rectangle {
 component ProgramRow inherits Row {
     in property <ServiceKind> kind;
     in-out property <string> path;
+    private property <ProgramState> state: root.kind == ServiceKind.claude ? WorkOptions.claude-program
+        : root.kind == ServiceKind.chat-gpt ? WorkOptions.chat-gpt-program : WorkOptions.gemini-program;
     callback changed-path(string);
     title: Services.tool(root.kind);
-    ProgramField {
+    note: !WorkOptions.chooses-apps ? "" : root.path != "" ? root.path
+        : root.state == ProgramState.found ? @tr("Found by itself")
+        : root.state == ProgramState.missing ? @tr("Not found") : "";
+    if WorkOptions.chooses-apps && root.path != "": IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove"); clicked => { root.changed-path(""); } }
+    if WorkOptions.chooses-apps: TextButton { small: true; label: @tr("Choose"); clicked => { WorkOptions.choose-program(root.kind); } }
+    if !WorkOptions.chooses-apps: ProgramField {
         width: 300px;
         label: Services.tool(root.kind);
         path <=> root.path;
@@ -194,6 +203,19 @@ export component LimitsSettings inherits Sheet {
             checked: Options.usage;
             toggled(on) => { Options.set-usage(on); }
         }
+        Row {
+            title: @tr("Refresh every");
+            note: @tr("While the panel is open");
+            Numbers {
+                label: @tr("Refresh every");
+                options: ["1", "5", "15"];
+                values: [1, 5, 15];
+                unit: @tr("min");
+                value: WorkOptions.refresh;
+                maximum: 120;
+                picked(minutes) => { WorkOptions.pick-refresh(minutes); }
+            }
+        }
     }
     Section { text: @tr("Tell about"); }
     Group {
@@ -203,6 +225,19 @@ export component LimitsSettings inherits Sheet {
             note: NoticeOptions.size == 2 ? @tr("Notifications are off") : "";
             checked: NoticeOptions.limit-almost-used;
             toggled(on) => { NoticeOptions.set-source(NoticeSource.limit-almost-used, on); }
+        }
+        if NoticeOptions.limit-almost-used: Row {
+            title: @tr("When less is left than");
+            Numbers {
+                label: @tr("When less is left than");
+                options: ["10", "20", "30"];
+                values: [10, 20, 30];
+                unit: "%";
+                value: WorkOptions.warn-below;
+                maximum: 90;
+                patient: true;
+                picked(percent) => { WorkOptions.pick-warn-below(percent); }
+            }
         }
         SwitchRow {
             title: @tr("AI limit full again");
@@ -286,13 +321,10 @@ export component MusicSettings inherits Sheet {
     }
 }
 
-component OpenGroup inherits Group {
+component OpenRow inherits Row {
     in property <SettingsPage> page;
-    Row {
-        first: true;
-        title: @tr("Page in the panel");
-        TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(root.page); } }
-    }
+    title: @tr("Page in the panel");
+    TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(root.page); } }
 }
 
 export component SystemSettings inherits Sheet {
@@ -303,7 +335,7 @@ export component SystemSettings inherits Sheet {
         checked: Options.system;
         toggled(on) => { Options.set-system(on); }
     }
-    if Options.system: OpenGroup { page: SettingsPage.system; }
+    if Options.system: Group { OpenRow { first: true; page: SettingsPage.system; } }
 }
 
 export component ShelfSettings inherits Sheet {
@@ -314,7 +346,56 @@ export component ShelfSettings inherits Sheet {
         checked: Options.shelf;
         toggled(on) => { Options.set-shelf(on); }
     }
-    if Options.shelf: OpenGroup { page: SettingsPage.shelf; }
+    Section { text: @tr("Storage"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Take off after");
+            Numbers {
+                label: @tr("Take off after");
+                options: ["1", "7", "30", @tr("Never")];
+                values: [1, 7, 30, 0];
+                unit: @tr("days");
+                value: WorkOptions.shelf-days;
+                maximum: 365;
+                // The shelf forgets at once.
+                patient: true;
+                picked(days) => { WorkOptions.pick-shelf-days(days); }
+            }
+        }
+        if WorkOptions.drags-out: Row {
+            title: @tr("After dragging out");
+            Choices {
+                options: [@tr("Leave"), @tr("Take off")];
+                current: WorkOptions.remove-dragged ? 1 : 0;
+                picked(index) => { WorkOptions.set-remove-dragged(index == 1); }
+            }
+        }
+        if Options.shelf: CarefulRow {
+            title: @tr("Items: {}", WorkOptions.shelf-length);
+            action: @tr("Clear the shelf");
+            warning: @tr("Files stay in their folders.");
+            yes: @tr("Clear");
+            enabled: WorkOptions.shelf-length > 0;
+            asks: WorkOptions.ask-before-clearing;
+            confirmed => { WorkOptions.clear-shelf(); }
+        }
+    }
+    Section { text: @tr("Behaviour"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Open the panel when I drag a file to it");
+            checked: WorkOptions.open-on-drag;
+            toggled(on) => { WorkOptions.set-open-on-drag(on); }
+        }
+        SwitchRow {
+            title: @tr("Ask before clearing");
+            checked: WorkOptions.ask-before-clearing;
+            toggled(on) => { WorkOptions.set-ask-before-clearing(on); }
+        }
+        if Options.shelf: OpenRow { page: SettingsPage.shelf; }
+    }
 }
 
 export component NotesSettings inherits Sheet {
@@ -325,49 +406,45 @@ export component NotesSettings inherits Sheet {
         checked: Options.notes;
         toggled(on) => { Options.set-notes(on); }
     }
-    if Options.notes: OpenGroup { page: SettingsPage.notes; }
-}
-
-// Asks before it deletes. The answers are on the other side, so a double click deletes nothing.
-component HistoryRow inherits Rectangle {
-    private property <bool> confirming;
-    VerticalLayout {
-        if !root.confirming: Row {
+    Group {
+        Row {
             first: true;
-            title: @tr("Entries: {}", Options.history-length);
-            if Options.history-length > 0: TextButton { small: true; label: @tr("Clear the history"); clicked => { root.confirming = true; } }
-        }
-        if root.confirming: Rectangle {
-            HorizontalLayout {
-                padding-top: 6px;
-                padding-bottom: 6px;
-                spacing: 12px;
-                VerticalLayout {
-                    alignment: center;
-                    HorizontalLayout {
-                        spacing: 8px;
-                        TextButton {
-                            small: true;
-                            label: @tr("Delete");
-                            clicked => {
-                                root.confirming = false;
-                                Options.clear-history();
-                            }
-                        }
-                        TextButton { small: true; label: @tr("Keep"); clicked => { root.confirming = false; } }
-                    }
-                }
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    Paragraph { text: @tr("This deletes every entry, pinned ones too. It cannot be undone."); }
-                }
+            title: @tr("Size of the text");
+            Choices {
+                options: [@tr("Usual"), @tr("Large")];
+                current: WorkOptions.large-notes ? 1 : 0;
+                picked(index) => { WorkOptions.set-large-notes(index == 1); }
             }
+        }
+        Row {
+            title: @tr("Begin with");
+            Choices {
+                options: [@tr("List"), @tr("Last note")];
+                current: WorkOptions.notes-list ? 0 : 1;
+                picked(index) => { WorkOptions.set-notes-list(index == 0); }
+            }
+        }
+        if Shortcuts.available: ShortcutRow { title: @tr("New note"); of: ShortcutOf.note; }
+        if Options.notes: OpenRow { page: SettingsPage.notes; }
+    }
+    if Options.notes: Section { text: @tr("Files"); }
+    if Options.notes: Group {
+        if WorkOptions.notes-length > 0: Row {
+            first: true;
+            title: @tr("All notes in one file");
+            note: @tr("Notes: {}", WorkOptions.notes-length);
+            TextButton { small: true; label: @tr("Save"); clicked => { WorkOptions.save-notes(); } }
+        }
+        Row {
+            first: WorkOptions.notes-length == 0;
+            title: @tr("Folder of the notes");
+            TextButton { small: true; label: @tr("Open"); clicked => { WorkOptions.open-notes(); } }
         }
     }
 }
 
 export component ClipboardSettings inherits Sheet {
+    private property <bool> blocked: WorkOptions.pastes && !Options.keys-allowed;
     Title {
         text: @tr("Clipboard");
         note: Options.clipboard-unavailable ? @tr("Not available on this system") : "";
@@ -382,7 +459,7 @@ export component ClipboardSettings inherits Sheet {
             TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-clipboard(); } }
         }
     }
-    Section { text: @tr("Keep"); }
+    Section { text: @tr("Storage"); }
     Group {
         Row {
             first: true;
@@ -393,6 +470,7 @@ export component ClipboardSettings inherits Sheet {
                 options: ["1", "7", "30"];
                 values: [1, 7, 30];
                 unit: @tr("days");
+                unit-width: 34px;
                 value: Options.keep-for;
                 maximum: 365;
                 // The history forgets at once.
@@ -400,12 +478,71 @@ export component ClipboardSettings inherits Sheet {
                 picked(days) => { Options.pick-keep-for(days); }
             }
         }
-        Rectangle { height: 1px; background: Theme.seam; }
-        HistoryRow { }
+        Row {
+            title: @tr("Entries at most");
+            Numbers {
+                label: @tr("Entries at most");
+                options: ["100", "500", "1000"];
+                values: [100, 500, 1000];
+                unit-width: 34px;
+                value: WorkOptions.most-entries;
+                minimum: 10;
+                maximum: 5000;
+                patient: true;
+                picked(number) => { WorkOptions.pick-most-entries(number); }
+            }
+        }
+        SwitchRow { title: @tr("Pictures"); checked: WorkOptions.pictures; toggled(on) => { WorkOptions.set-pictures(on); } }
+        CarefulRow {
+            title: @tr("Entries: {}", Options.history-length);
+            action: @tr("Clear the history");
+            warning: @tr("This deletes every entry, pinned ones too. It cannot be undone.");
+            enabled: Options.history-length > 0;
+            confirmed => { Options.clear-history(); }
+        }
     }
-    Section { text: @tr("Privacy"); }
+    Section { text: @tr("Never keep copies from"); }
     Group {
-        Row { first: true; icon: Icons.file; title: @tr("Stored only on this computer, not encrypted"); }
+        for app[index] in WorkOptions.excluded: ListLine { inset: 0px; name: app; remove => { WorkOptions.remove-app(index); } }
+        Row {
+            first: WorkOptions.excluded.length == 0;
+            title: @tr("Add an app");
+            if WorkOptions.chooses-apps: TextButton { small: true; label: @tr("Choose"); clicked => { WorkOptions.choose-app(); } }
+            if !WorkOptions.chooses-apps: Rectangle {
+                width: 180px;
+                height: 28px;
+                border-radius: 8px;
+                background: Theme.trough;
+                clip: true;
+                Line {
+                    x: 9px;
+                    width: parent.width - 18px;
+                    height: 100%;
+                    accessible-role: text-input;
+                    accessible-label: @tr("Add an app");
+                    accepted => {
+                        WorkOptions.type-app(self.text);
+                        self.text = "";
+                    }
+                }
+            }
+        }
         Row { icon: Icons.check; title: @tr("Copies marked as private, such as passwords, are never kept"); }
+        Row { icon: Icons.file; title: @tr("Stored only on this computer, not encrypted"); }
+    }
+    Section { text: @tr("Use"); }
+    Group {
+        if WorkOptions.pastes-available: Row {
+            first: true;
+            title: @tr("A press on an entry");
+            if root.blocked: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-keys(); } }
+            Choices {
+                options: [@tr("Copies"), @tr("Pastes")];
+                current: WorkOptions.pastes ? 1 : 0;
+                picked(index) => { WorkOptions.set-pastes(index == 1); }
+            }
+        }
+        if Shortcuts.available: ShortcutRow { first: !WorkOptions.pastes-available; title: @tr("Keyboard shortcut"); of: ShortcutOf.clipboard; }
+        if Options.clipboard: OpenRow { first: !WorkOptions.pastes-available && !Shortcuts.available; page: SettingsPage.clipboard; }
     }
 }

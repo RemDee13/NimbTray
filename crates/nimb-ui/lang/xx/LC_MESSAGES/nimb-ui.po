@@ -1186,3 +1186,123 @@ msgstr "Computer lor"
 
 msgid "Work"
 msgstr "Work lor"
+
+msgid "Quick buttons, minutes"
+msgstr "Quick buttons, minutes lorem ip"
+
+msgid "Start the next part by itself"
+msgstr "Start the next part by itself lorem ipsum"
+
+msgid "Stays until it is pressed"
+msgstr "Stays until it is pressed lorem ips"
+
+msgid "Show and use"
+msgstr "Show and use lore"
+
+msgid "Found by itself"
+msgstr "Found by itself lorem"
+
+msgid "Choose"
+msgstr "Choose lor"
+
+msgid "Refresh every"
+msgstr "Refresh every lore"
+
+msgid "While the panel is open"
+msgstr "While the panel is open lorem ip"
+
+msgid "When less is left than"
+msgstr "When less is left than lorem ip"
+
+msgid "Take off after"
+msgstr "Take off after lorem"
+
+msgid "After dragging out"
+msgstr "After dragging out lorem"
+
+msgid "Leave"
+msgstr "Leave lor"
+
+msgid "Take off"
+msgstr "Take off lor"
+
+msgid "Items: {}"
+msgstr "Items: {} lor"
+
+msgid "Files stay in their folders."
+msgstr "Files stay in their folders. lorem ipsu"
+
+msgid "Clear"
+msgstr "Clear lor"
+
+msgid "Behaviour"
+msgstr "Behaviour lor"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "Open the panel when I drag a file to it lorem ipsum dol"
+
+msgid "Ask before clearing"
+msgstr "Ask before clearing lorem i"
+
+msgid "Size of the text"
+msgstr "Size of the text lorem"
+
+msgid "Usual"
+msgstr "Usual lor"
+
+msgid "Large"
+msgstr "Large lor"
+
+msgid "Begin with"
+msgstr "Begin with lor"
+
+msgid "List"
+msgstr "List lor"
+
+msgid "Last note"
+msgstr "Last note lor"
+
+msgid "Files"
+msgstr "Files lor"
+
+msgid "All notes in one file"
+msgstr "All notes in one file lorem i"
+
+msgid "Notes: {}"
+msgstr "Notes: {} lor"
+
+msgid "Save"
+msgstr "Save lor"
+
+msgid "Folder of the notes"
+msgstr "Folder of the notes lorem i"
+
+msgid "Entries at most"
+msgstr "Entries at most lorem"
+
+msgid "Pictures"
+msgstr "Pictures lor"
+
+msgid "Never keep copies from"
+msgstr "Never keep copies from lorem ip"
+
+msgid "Add an app"
+msgstr "Add an app lor"
+
+msgid "Use"
+msgstr "Use lor"
+
+msgid "A press on an entry"
+msgstr "A press on an entry lorem i"
+
+msgid "Copies"
+msgstr "Copies lor"
+
+msgid "Pastes"
+msgstr "Pastes lor"
+
+msgid "Choose a note"
+msgstr "Choose a note lore"
+
+msgid "Storage"
+msgstr "Storage lor"

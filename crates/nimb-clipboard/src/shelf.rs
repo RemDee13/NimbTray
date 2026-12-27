@@ -118,6 +118,22 @@ impl Shelf {
         })
     }
 
+    /// Takes everything off the shelf that has been there for longer than `age`.
+    pub fn forget(&mut self, age: Duration) -> Result<()> {
+        let now = SystemTime::now();
+        // An error means that the clock was set back.
+        let is_old = |entry: &ShelfEntry| {
+            now.duration_since(entry.added_at).is_ok_and(|passed| passed > age)
+        };
+        if !self.entries.iter().any(is_old) {
+            return Ok(());
+        }
+        self.change(|entries| {
+            entries.retain(|entry| !is_old(entry));
+            Ok(())
+        })
+    }
+
     /// Moves an item to a new place. An index past the end means the end.
     pub fn move_to(&mut self, id: ItemId, index: usize) -> Result<()> {
         self.change(|entries| {
@@ -321,6 +337,26 @@ mod tests {
         assert!(shelf.add(text("e")).unwrap() > d);
         shelf.remove(shelf.entries()[2].id).unwrap();
         assert!(items(&Shelf::open(dir.path()).unwrap()) == [text("c"), text("a")]);
+    }
+
+    #[test]
+    fn old_items_are_forgotten() {
+        const DAY: Duration = Duration::from_secs(24 * 60 * 60);
+        let dir = TempDir::new();
+        let ago = |days: u32| {
+            let at = SystemTime::now() - days * DAY - Duration::from_secs(60);
+            at.duration_since(UNIX_EPOCH).unwrap().as_millis()
+        };
+        let lines = format!("1\t{}\ttext\told\n2\t{}\ttext\tnew\n", ago(7), ago(6));
+        let path = dir.path().join(FILE);
+        fs::write(&path, format!("{HEADER}{VERSION}\n{lines}")).unwrap();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        shelf.add(text("future")).unwrap();
+        shelf.forget(8 * DAY).unwrap();
+        assert_eq!(shelf.entries().len(), 3);
+        shelf.forget(7 * DAY).unwrap();
+        assert!(items(&shelf) == [text("new"), text("future")]);
+        assert!(items(&Shelf::open(dir.path()).unwrap()) == items(&shelf));
     }
 
     #[test]

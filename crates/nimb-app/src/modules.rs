@@ -121,7 +121,7 @@ pub struct Modules {
     ticks: Cell<u32>,
     refresh: Timer,
     alerts: Rc<Alerts>,
-    limits: Rc<Limits>,
+    pub limits: Rc<Limits>,
     usage: Rc<Usage>,
     pub clips: Rc<Clips>,
     pub shelf: Rc<Shelf>,
@@ -327,17 +327,21 @@ impl Modules {
                     }
                 })
             };
-            let Some(state) = countdown.upgrade().map(|countdown| countdown.state()) else {
-                return;
+            let Some(now) = countdown.upgrade() else { return };
+            let (state, holds, page) = (now.state(), now.choices().holds, panel.global());
+            let page: CountdownPage = page;
+            let next = |left: Duration| Notice {
+                title: page.invoke_title().into(),
+                minutes: left.as_secs().div_ceil(60).try_into().ok(),
+                ..Notice::new(Source::Timer)
             };
+            // The next part of a pomodoro is the news.
             notices.show(if let State::Running { end, .. } = state {
-                // A pomodoro goes on by itself, so the next part is the news.
-                let left = end.duration_since(SystemTime::now()).unwrap_or_default();
-                Notice {
-                    title: panel.global::<CountdownPage>().invoke_title().into(),
-                    minutes: left.as_secs().div_ceil(60).try_into().ok(),
-                    ..Notice::new(Source::Timer)
-                }
+                next(end.duration_since(SystemTime::now()).unwrap_or_default())
+            } else if let State::Paused { left, .. } = state {
+                let label = page.get_start_name().into();
+                let start = Button { label, minutes: 0, run: run(Countdown::toggle) };
+                Notice { lasting: holds, buttons: vec![start], ..next(left) }
             } else {
                 let more = Button {
                     label: String::new(),
@@ -348,7 +352,7 @@ impl Modules {
                     action: Some(run(Countdown::stop)),
                     dismissed: Some(run(Countdown::stop)),
                     // It rings until somebody looks, and this is where it can be silenced.
-                    lasting: true,
+                    lasting: holds,
                     buttons: if part == Part::Timer { vec![more] } else { Vec::new() },
                     ..Notice::new(Source::Timer)
                 }
@@ -363,8 +367,8 @@ impl Modules {
         self.limits.apply(enabled.limits, &settings.limits);
         self.usage.apply(enabled.limits, &settings.limits);
         self.clips.apply(enabled.clipboard, &settings.clipboard);
-        self.shelf.apply(enabled.shelf);
-        self.notes.apply(enabled.notes);
+        self.shelf.apply(enabled.shelf, &settings.shelf);
+        self.notes.apply(enabled.notes, &settings.notes);
         self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);

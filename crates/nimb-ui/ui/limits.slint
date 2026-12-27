@@ -44,6 +44,8 @@ export global Limits {
     in property <bool> enabled;
     in property <bool> show-used;
     in property <GaugeKind> gauge;
+    // From this used share on a limit runs out.
+    in property <float> almost-used: 0.8;
     in property <[ServiceCard]> cards;
     in property <[ServiceBrief]> briefs;
     // The card whose command was just copied, or -1.

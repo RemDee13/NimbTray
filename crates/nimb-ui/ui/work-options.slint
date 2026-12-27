@@ -1,0 +1,56 @@
+// What the user can choose about the clipboard, the shelf, the notes and the AI limits. Only in
+// the settings window.
+
+import { ServiceKind } from "services.slint";
+
+// Whether the program of a service is on this computer.
+export enum ProgramState { unknown, found, missing }
+
+export global WorkOptions {
+    // The most entries of the clipboard history.
+    in property <int> most-entries: 500;
+    in property <bool> pictures: true;
+    // A press on an entry pastes it, and does not only copy it.
+    in property <bool> pastes;
+    in property <bool> pastes-available;
+    // Applications whose copies are never kept.
+    in property <[string]> excluded;
+    in property <bool> chooses-apps;
+    callback pick-most-entries(int);
+    callback set-pictures(bool);
+    callback set-pastes(bool);
+    callback choose-app();
+    callback type-app(string);
+    callback remove-app(int);
+
+    // Days on the shelf. 0 means for ever.
+    in property <int> shelf-days;
+    in property <bool> remove-dragged;
+    in property <bool> drags-out;
+    in property <bool> open-on-drag: true;
+    in property <bool> ask-before-clearing: true;
+    in property <int> shelf-length;
+    callback pick-shelf-days(int);
+    callback set-remove-dragged(bool);
+    callback set-open-on-drag(bool);
+    callback set-ask-before-clearing(bool);
+    callback clear-shelf();
+
+    in property <bool> large-notes;
+    in property <bool> notes-list;
+    in property <int> notes-length;
+    callback set-large-notes(bool);
+    callback set-notes-list(bool);
+    callback save-notes();
+    callback open-notes();
+
+    // Minutes until the limits are asked again, and the percentage left that is worth telling.
+    in property <int> refresh: 5;
+    in property <int> warn-below: 20;
+    in property <ProgramState> claude-program;
+    in property <ProgramState> chat-gpt-program;
+    in property <ProgramState> gemini-program;
+    callback choose-program(ServiceKind);
+    callback pick-refresh(int);
+    callback pick-warn-below(int);
+}

@@ -8,8 +8,8 @@ use std::{
 };
 
 use nimb_ui::{
-    AwakeOptions, HomeLine, HomePart, NoticeOptions, Options, PanelOptions, Settings, SettingsPage,
-    ShortcutOf, Shortcuts, Theme, WheelOptions,
+    AwakeOptions, CountdownOptions, HomeLine, HomePart, NoticeOptions, Options, PanelOptions,
+    Settings, SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, PlatformError, SharedString, VecModel,
@@ -434,6 +434,91 @@ fn the_lines_of_the_home_page_are_moved_and_switched() {
     assert_eq!(order(), [Levels, Readings, Music, Awake, Timer, Limits]);
     drag(places[0].1, places[5].1 + 60);
     assert_eq!(order(), [Readings, Music, Awake, Timer, Limits, Levels]);
+}
+
+#[test]
+fn the_shelf_is_cleared_with_one_press_or_with_two() {
+    let hands = Hands::new(SettingsPage::Shelf);
+    let page = hands.settings.global::<WorkOptions>();
+    hands.settings.global::<Options>().set_shelf(true);
+    page.set_shelf_length(3);
+    let cleared = Rc::new(Cell::new(0));
+    page.on_clear_shelf({
+        let cleared = cleared.clone();
+        move || cleared.set(cleared.get() + 1)
+    });
+    let press_right = || {
+        for y in (40..SIZE.1 as i32).step_by(8) {
+            hands.press((SIZE.0 as i32 - 60, y));
+        }
+    };
+    page.set_ask_before_clearing(false);
+    nimb_ui::settle(hands.settings.window());
+    press_right();
+    assert!(cleared.take() > 0, "one press is enough");
+    page.set_ask_before_clearing(true);
+    nimb_ui::settle(hands.settings.window());
+    press_right();
+    assert_eq!(cleared.get(), 0, "the question comes first");
+    hands.find(|| cleared.get() > 0);
+}
+
+#[test]
+fn quick_lengths_are_added_and_taken_away() {
+    let hands = Hands::new(SettingsPage::Timer);
+    let page = hands.settings.global::<CountdownOptions>();
+    let lengths = Rc::new(VecModel::from(vec![5, 15, 25, 60]));
+    page.set_quick(lengths.clone().into());
+    page.on_add_quick({
+        let lengths = lengths.clone();
+        move |minutes| lengths.push(minutes)
+    });
+    let removed = Rc::new(RefCell::new(Vec::new()));
+    page.on_remove_quick({
+        let removed = removed.clone();
+        move |minutes| removed.borrow_mut().push(minutes)
+    });
+    nimb_ui::settle(hands.settings.window());
+    let last = || lengths.iter().last().unwrap();
+    let field = hands.find(|| {
+        hands.write("7");
+        hands.key(Key::Return);
+        last() == 7
+    });
+    // The field is empty again, and the same number would only be a second one of its kind.
+    hands.press(field);
+    hands.write("90");
+    assert_eq!(last(), 7, "while it is typed");
+    hands.key(Key::Return);
+    assert_eq!(last(), 90);
+    removed.take();
+    for x in (SIDE + 14..SIZE.0 as i32 - 8).step_by(12) {
+        hands.press((x, field.1));
+    }
+    removed.borrow_mut().dedup();
+    assert_eq!(*removed.borrow(), [5, 15, 25, 60, 7, 90]);
+}
+
+#[test]
+fn an_application_is_typed_where_none_can_be_chosen() {
+    let hands = Hands::new(SettingsPage::Clipboard);
+    let page = hands.settings.global::<WorkOptions>();
+    let typed = Rc::new(RefCell::new(SharedString::new()));
+    page.on_type_app({
+        let typed = typed.clone();
+        move |name| {
+            typed.replace(name);
+        }
+    });
+    let place = hands.find(|| {
+        hands.write("vault");
+        hands.key(Key::Return);
+        *typed.borrow() == "vault"
+    });
+    hands.press(place);
+    hands.write("mail");
+    hands.key(Key::Return);
+    assert_eq!(*typed.borrow(), "mail", "the field was not empty again");
 }
 
 #[test]

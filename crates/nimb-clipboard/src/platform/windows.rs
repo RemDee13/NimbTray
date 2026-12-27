@@ -190,6 +190,8 @@ fn read(window: &MessageWindow, options: &Options, sink: &Sink) -> Option<Readin
         let rich = [(RichKind::Html, HTML), (RichKind::Rtf, RTF)].into_iter();
         let rich = rich.filter_map(|(kind, name)| Some(Rich { kind, data: named(name)? }));
         Some(text_content(plain, rich))
+    } else if !options.pictures {
+        None
     } else if let Some(png) = named(PNG).filter(|png| image::dimensions(png).is_some()) {
         Some(Content::Image(png))
     } else if has(BITMAP) {

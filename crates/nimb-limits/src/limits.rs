@@ -11,7 +11,7 @@ use std::{
 use crate::{Problem, Reading, Service, chatgpt, claude, gemini, helper::Slot};
 
 const MINUTE: Duration = Duration::from_secs(60);
-/// A reading younger than this is good enough.
+/// A reading younger than this is good enough, unless the user wants it otherwise.
 const FRESH: Duration = Duration::from_secs(5 * 60);
 /// A stopped tool is gone in a few milliseconds. This is only a limit.
 const FAREWELL: Duration = Duration::from_millis(500);
@@ -60,6 +60,7 @@ struct Shared {
 
 struct State {
     entries: Vec<Entry>,
+    fresh_for: Duration,
     working: bool,
 }
 
@@ -85,7 +86,7 @@ impl Limits {
         let entries = options.services.iter().map(|service| Entry::new(*service)).collect();
         Self(Arc::new(Shared {
             options,
-            state: Mutex::new(State { entries, working: false }),
+            state: Mutex::new(State { entries, fresh_for: FRESH, working: false }),
             idle: Condvar::new(),
             slot: Slot::default(),
             on_change: Box::new(on_change),
@@ -96,25 +97,31 @@ impl Limits {
         &self.0.options
     }
 
+    /// A reading is asked again when it is older than this. Asks nothing now.
+    pub fn set_fresh_for(&self, time: Duration) {
+        self.0.lock().fresh_for = time;
+    }
+
     pub fn statuses(&self) -> Vec<Status> {
         self.0.lock().statuses()
     }
 
     /// Returns at once. Services are asked one after another.
     pub fn ask(&self, ask: Ask) {
-        self.want(|entry, now| ask == Ask::Now || entry.is_due(now));
+        self.want(|entry, is_due| ask == Ask::Now || is_due(entry));
     }
 
     /// The same for some of the services, if their last reading is old.
     pub fn ask_for(&self, services: &[Service]) {
-        self.want(|entry, now| services.contains(&entry.service) && entry.is_due(now));
+        self.want(|entry, is_due| services.contains(&entry.service) && is_due(entry));
     }
 
-    fn want(&self, wanted: impl Fn(&Entry, SystemTime) -> bool) {
+    fn want(&self, wanted: impl Fn(&Entry, &dyn Fn(&Entry) -> bool) -> bool) {
         let now = SystemTime::now();
         let mut state = self.0.lock();
+        let fresh_for = state.fresh_for;
         for entry in &mut state.entries {
-            entry.wanted |= wanted(entry, now);
+            entry.wanted |= wanted(entry, &|entry| entry.is_due(fresh_for, now));
         }
         if state.working || !state.entries.iter().any(|entry| entry.wanted) {
             return;
@@ -215,13 +222,13 @@ impl Entry {
         Self { service, reading: None, problem: None, asked_at: None, failures: 0, wanted: false }
     }
 
-    fn is_due(&self, now: SystemTime) -> bool {
+    fn is_due(&self, fresh_for: Duration, now: SystemTime) -> bool {
         // Looking for a program costs nothing, so a new installation is noticed at once.
         if self.problem == Some(Problem::NotInstalled) {
             return true;
         }
         let wait = match self.failures {
-            0 => FRESH,
+            0 => fresh_for,
             1 => 5 * MINUTE,
             2 => 15 * MINUTE,
             _ => 60 * MINUTE,
@@ -274,11 +281,14 @@ mod tests {
     #[test]
     fn a_good_reading_is_kept_for_five_minutes() {
         let mut entry = Entry::new(Service::Gemini);
-        assert!(entry.is_due(now()));
+        assert!(entry.is_due(FRESH, now()));
         entry.store(Ok(reading(0, Source::Tool)), None, now());
-        assert!(!entry.is_due(now() + 4 * MINUTE));
-        assert!(entry.is_due(now() + 5 * MINUTE));
-        assert!(entry.is_due(now() - MINUTE), "the clock was set back");
+        assert!(!entry.is_due(FRESH, now() + 4 * MINUTE));
+        assert!(entry.is_due(FRESH, now() + 5 * MINUTE));
+        assert!(entry.is_due(FRESH, now() - MINUTE), "the clock was set back");
+        // Or as long as the user wants.
+        assert!(entry.is_due(MINUTE, now() + MINUTE));
+        assert!(!entry.is_due(15 * MINUTE, now() + 14 * MINUTE));
     }
 
     #[test]
@@ -286,13 +296,13 @@ mod tests {
         let mut entry = Entry::new(Service::Gemini);
         for wait in [5, 15, 60, 60] {
             entry.store(Err(Failure::TimedOut.into()), None, now());
-            assert!(!entry.is_due(now() + (wait - 1) * MINUTE), "{wait}");
-            assert!(entry.is_due(now() + wait * MINUTE), "{wait}");
+            assert!(!entry.is_due(FRESH, now() + (wait - 1) * MINUTE), "{wait}");
+            assert!(entry.is_due(FRESH, now() + wait * MINUTE), "{wait}");
         }
         entry.store(Ok(reading(0, Source::Tool)), None, now());
         assert_eq!((entry.failures, &entry.problem), (0, &None));
         entry.store(Err(Problem::NotInstalled), None, now());
-        assert!(entry.is_due(now()));
+        assert!(entry.is_due(FRESH, now()));
     }
 
     #[test]

@@ -13,7 +13,7 @@ use nimb_core::{
     layout::ShellStyle,
     notice::{Animation, Place, Size},
     panel::{FirstPage, HomePart, OnDisplay},
-    settings::{Gauge, KeyAction, Language, Settings as Stored, Side, Spot, Trigger, Work},
+    settings::{Gauge, KeyAction, Language, Quick, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::Permission;
@@ -26,7 +26,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{awake, controller::Controller, wheel, wheel_options};
 
-const APPLICATIONS: &str = "/Applications";
+pub const APPLICATIONS: &str = "/Applications";
 /// The order in the interface.
 const WORK: [Work; 3] = [Work::Nothing, Work::Time, Work::Tokens];
 
@@ -160,6 +160,22 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     awake_options.on_set_lid_closed(change(|settings, on| settings.awake.lid_closed = on));
     countdown.on_set_enabled(change(|settings, on| settings.modules.timer = on));
     countdown.on_set_sound(change(|settings, on| settings.timer.sound = on));
+    countdown.on_set_goes_on(change(|settings, on| settings.timer.goes_on = on));
+    countdown.on_set_holds(change(|settings, on| settings.timer.holds = on));
+    countdown.on_set_on_island(change(|settings, on| settings.timer.on_island = on));
+    let change = |apply: fn(&mut Quick, u32)| {
+        let weak = weak.clone();
+        move |minutes: i32| {
+            let Ok(minutes) = minutes.try_into() else { return };
+            let weak = weak.clone();
+            // Later, because the row is still handling the press.
+            Timer::single_shot(Duration::ZERO, move || {
+                edit(&weak, |settings| apply(&mut settings.timer.quick, minutes));
+            });
+        }
+    };
+    countdown.on_add_quick(change(Quick::add));
+    countdown.on_remove_quick(change(Quick::remove));
     let change = |field: fn(&mut Stored) -> &mut String| {
         let weak = weak.clone();
         move |value: SharedString| edit(&weak, |settings| *field(settings) = value.trim().into())
@@ -488,6 +504,14 @@ pub fn show(window: &impl Choices, settings: &Stored) {
     countdown.set_short_break(number(settings.timer.short_break));
     countdown.set_long_break(number(settings.timer.long_break));
     countdown.set_sessions(number(settings.timer.sessions));
+    countdown.set_goes_on(settings.timer.goes_on);
+    countdown.set_holds(settings.timer.holds);
+    countdown.set_on_island(settings.timer.on_island);
+    let quick: Vec<_> = settings.timer.quick.minutes().map(number).collect();
+    if !countdown.get_quick().iter().eq(quick.iter().copied()) {
+        countdown.set_quick(ModelRc::from(&*quick));
+    }
+    countdown.set_quick_full(settings.timer.quick.is_full());
     show_notices(window, settings);
     wheel_options::show(window, settings);
 }
@@ -654,7 +678,7 @@ fn show_notices(window: &impl Choices, settings: &Stored) {
 }
 
 /// Another number can come from the settings file, and then no choice is marked.
-fn number(number: u32) -> i32 {
+pub fn number(number: u32) -> i32 {
     number.try_into().unwrap_or(i32::MAX)
 }
 

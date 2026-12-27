@@ -27,7 +27,7 @@ const ICON_SIDE: u32 = 72;
 /// Slightly longer than the fading in wheel.slint.
 const HIDE_DELAY: Duration = Duration::from_millis(150);
 /// The application in front needs a moment to get the keyboard back.
-const KEYBOARD_DELAY: Duration = Duration::from_millis(60);
+pub const KEYBOARD_DELAY: Duration = Duration::from_millis(60);
 /// Opens the window of the system with all emoji.
 const EMOJI: &str = if cfg!(windows) { "cmd+." } else { "ctrl+cmd+Space" };
 

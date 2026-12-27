@@ -193,6 +193,20 @@ fn presses_do_what_the_page_shows() {
     assert!(events.starts_with(&["open 0".to_owned(), "drag 0".to_owned()]), "{events:?}");
     assert!(!events.contains(&"drag 1".to_owned()), "{events:?}");
 
+    // Clearing takes two presses in different places, unless the user wants it at once.
+    pointer.click(600.0, 82.0);
+    pointer.click(600.0, 82.0);
+    assert_eq!(take(), [""; 0], "a double click clears the shelf");
+    let clears = (300..600).step_by(6).any(|x| {
+        pointer.click(600.0, 82.0);
+        pointer.click(x as f32, 82.0);
+        take() == ["clear"]
+    });
+    assert!(clears, "the shelf cannot be cleared");
+    shelf.set_ask_first(false);
+    pointer.click(600.0, 82.0);
+    assert_eq!(take(), ["clear"]);
+
     panel.set_page(PageKind::Notes);
     pointer.click(60.0, 146.0);
     assert_eq!(take(), ["pick 1"]);

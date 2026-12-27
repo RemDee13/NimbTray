@@ -1190,3 +1190,123 @@ msgstr "Компьютер"
 
 msgid "Work"
 msgstr "Работа"
+
+msgid "Quick buttons, minutes"
+msgstr "Быстрые кнопки, минуты"
+
+msgid "Start the next part by itself"
+msgstr "Начинать следующий самому"
+
+msgid "Stays until it is pressed"
+msgstr "Держать до нажатия"
+
+msgid "Show and use"
+msgstr "Показ и клавиши"
+
+msgid "Found by itself"
+msgstr "Найдена сама"
+
+msgid "Choose"
+msgstr "Выбрать"
+
+msgid "Refresh every"
+msgstr "Обновлять каждые"
+
+msgid "While the panel is open"
+msgstr "Пока шторка открыта"
+
+msgid "When less is left than"
+msgstr "Когда осталось меньше"
+
+msgid "Take off after"
+msgstr "Убирать через"
+
+msgid "After dragging out"
+msgstr "После перетаскивания"
+
+msgid "Leave"
+msgstr "Оставить"
+
+msgid "Take off"
+msgstr "Убрать"
+
+msgid "Items: {}"
+msgstr "Вещей: {}"
+
+msgid "Files stay in their folders."
+msgstr "Файлы останутся в своих папках."
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "Behaviour"
+msgstr "Поведение"
+
+msgid "Open the panel when I drag a file to it"
+msgstr "Открывать шторку, когда тащу файл"
+
+msgid "Ask before clearing"
+msgstr "Спрашивать перед очисткой"
+
+msgid "Size of the text"
+msgstr "Размер букв"
+
+msgid "Usual"
+msgstr "Обычный"
+
+msgid "Large"
+msgstr "Крупный"
+
+msgid "Begin with"
+msgstr "Открывать"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Last note"
+msgstr "Последнюю"
+
+msgid "Files"
+msgstr "Файлы"
+
+msgid "All notes in one file"
+msgstr "Сохранить все в файл"
+
+msgid "Notes: {}"
+msgstr "Заметок: {}"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Folder of the notes"
+msgstr "Папка заметок"
+
+msgid "Entries at most"
+msgstr "Не больше записей"
+
+msgid "Pictures"
+msgstr "Картинки"
+
+msgid "Never keep copies from"
+msgstr "Не запоминать из программ"
+
+msgid "Add an app"
+msgstr "Добавить программу"
+
+msgid "Use"
+msgstr "Использование"
+
+msgid "A press on an entry"
+msgstr "Нажатие на запись"
+
+msgid "Copies"
+msgstr "Копирует"
+
+msgid "Pastes"
+msgstr "Вставляет"
+
+msgid "Choose a note"
+msgstr "Выберите заметку"
+
+msgid "Storage"
+msgstr "Хранение"

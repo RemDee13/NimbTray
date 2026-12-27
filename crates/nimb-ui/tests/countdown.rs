@@ -134,6 +134,7 @@ fn wait(milliseconds: u64) {
 enum Press {
     Mode(Mode),
     Length(i32),
+    Start(i32),
     Toggle,
     Minute,
     Stop,
@@ -159,6 +160,7 @@ fn follow(row: &Row) -> Rc<RefCell<Vec<Press>>> {
         let log = log.clone();
         move |number| log.borrow_mut().push(press(number))
     };
+    page.on_start(number(Press::Start));
     page.on_pick_short_break(number(Press::ShortBreak));
     page.on_pick_long_break(number(Press::LongBreak));
     page.on_pick_sessions(number(Press::Sessions));
@@ -475,6 +477,9 @@ fn the_page_has_everything() {
                     expected.extend((!watch).then_some(Press::Minute));
                 } else {
                     expected.extend(modes.map(Press::Mode));
+                    if mode == Mode::Timer {
+                        expected.extend([5, 15, 25, 60].map(Press::Start));
+                    }
                     // The scale, and the field for a number of one's own.
                     expected.extend(
                         (!watch)

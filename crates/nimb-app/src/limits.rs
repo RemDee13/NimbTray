@@ -33,14 +33,15 @@ const REFRESH: Duration = Duration::from_secs(30);
 /// The home page has no room for the age of a reading, so older ones are left out there.
 const BRIEF_FOR: Duration = Duration::from_secs(60 * 60);
 const COPIED_FOR: Duration = Duration::from_millis(1200);
-/// From here on a limit runs out. The notification about it comes at the same moment.
-const URGENT: f32 = 0.9;
 
 pub struct Limits {
     panel: slint::Weak<Panel>,
     board: Board,
     reader: RefCell<Option<Reader>>,
     open: Cell<bool>,
+    /// The percentage of a limit from which on it runs out, for the row in the menu and for the
+    /// notification.
+    almost_used: Cell<u32>,
     refresh: Timer,
     copied: Timer,
 }
@@ -52,6 +53,7 @@ impl Limits {
             board,
             reader: RefCell::default(),
             open: Cell::new(false),
+            almost_used: Cell::new(100),
             refresh: Timer::default(),
             copied: Timer::default(),
         });
@@ -82,7 +84,14 @@ impl Limits {
             self.reader.take();
             self.reader.replace(options.map(|options| start(&panel, options)));
         }
+        if let Some(reader) = &*self.reader.borrow() {
+            // Apart from the options, because a new reader would have to ask everything again.
+            reader.set_fresh_for(Duration::from_secs(u64::from(choices.refresh.max(1)) * 60));
+        }
+        let almost_used = 100 - choices.warn_below.min(100);
+        self.almost_used.set(almost_used);
         let page = panel.global::<Page>();
+        page.set_almost_used(almost_used as f32 / 100.0);
         page.set_enabled(enabled);
         if changed {
             self.show();
@@ -125,6 +134,10 @@ impl Limits {
         if let Some(reader) = &*self.reader.borrow() {
             reader.ask(Ask::WhenOld);
         }
+    }
+
+    pub fn almost_used(&self) -> f64 {
+        self.almost_used.get().into()
     }
 
     pub fn is_open(&self) -> bool {
@@ -249,11 +262,12 @@ fn show(panel: &Panel, statuses: &[Status]) {
 pub fn line(
     cards: &[ServiceCard],
     briefs: &[ServiceBrief],
+    almost_used: f32,
     percent: impl Fn(f32) -> SharedString,
 ) -> LimitsLine {
     let text = |brief: &ServiceBrief| format!("{} {}", name(brief.kind), percent(brief.used));
     let empty = LimitsLine { reset: -1, ..LimitsLine::default() };
-    let urgent = briefs.iter().filter(|brief| brief.used >= URGENT);
+    let urgent = briefs.iter().filter(|brief| brief.used >= almost_used);
     if let Some(brief) = urgent.max_by(|a, b| a.used.total_cmp(&b.used)) {
         let card = cards.iter().find(|card| card.kind == brief.kind);
         let windows = card.into_iter().flat_map(|card| card.windows.iter());
@@ -446,7 +460,8 @@ mod tests {
     fn the_row_names_what_runs_out_or_everything() {
         let percent = |used: f32| slint::format!("{}%", ((1.0 - used) * 100.0).round());
         let brief = |kind, used| ServiceBrief { kind, used, warning: false };
-        let line = |cards: &[ServiceCard], briefs: &[ServiceBrief]| line(cards, briefs, percent);
+        let line =
+            |cards: &[ServiceCard], briefs: &[ServiceBrief]| line(cards, briefs, 0.9, percent);
         let window = |used, reset| LimitWindow { used, reset, current: true, ..Default::default() };
         let old = LimitWindow { used: 1.0, reset: 5, current: false, ..Default::default() };
         let card = |kind, problem| ServiceCard { kind, problem, ..ServiceCard::default() };

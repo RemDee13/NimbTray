@@ -68,7 +68,12 @@
 - [x] Connect clipboard history, shelf and notes
 - [x] One-press permission button, Permissions page
 - [ ] Clipboard: try the permission question with a packaged app, drag and drop with a real pointer
-- [ ] Clipboard: settings for excluded apps
+- [x] Clipboard: excluded apps, most entries, pictures, paste with one press
+- [x] Shelf: a time to stay, items that go after dragging, a question before clearing
+- [x] Notes: large text, the list first, all notes in one file
+- [x] Timer: quick lengths of one's own, parts that wait, a notification that leaves
+- [x] AI limits: how often they are read, and when to warn
+- [ ] The windows for choosing and saving a file on Windows
 - [x] Timer, pomodoro, stopwatch: page and row, scale of minutes, typed numbers, pause, one more minute, sounds, settings
 - [ ] Timer: close the lid past the end and listen after waking up
 - [x] Volume and brightness keys: only the island shows the level on macOS

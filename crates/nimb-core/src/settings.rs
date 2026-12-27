@@ -39,6 +39,8 @@ pub struct Settings {
     pub modules: Modules,
     pub limits: Limits,
     pub clipboard: Clipboard,
+    pub shelf: Shelf,
+    pub notes: Notes,
     pub awake: Awake,
     pub timer: TimerSettings,
     pub notices: Notices,
@@ -240,6 +242,10 @@ pub struct Limits {
     pub gauge: Gauge,
     /// Count what the tools used on this computer, from their own logs.
     pub usage: bool,
+    /// Minutes until a reading is old, while somebody looks at it.
+    pub refresh: u32,
+    /// Tell about a limit when less than this percentage of it is left.
+    pub warn_below: u32,
     /// Paths to the services' own programs. Empty means the usual places.
     pub claude_program: String,
     pub codex_program: String,
@@ -255,6 +261,8 @@ impl Default for Limits {
             show_used: false,
             gauge: Gauge::default(),
             usage: true,
+            refresh: 5,
+            warn_below: 20,
             claude_program: String::new(),
             codex_program: String::new(),
             antigravity_program: String::new(),
@@ -268,6 +276,11 @@ impl Default for Limits {
 pub struct Clipboard {
     /// Entries that are not pinned are forgotten after this many days.
     pub keep_days: u32,
+    /// And the oldest ones when there are more than this.
+    pub max_entries: u32,
+    /// Keep copied pictures as well.
+    pub pictures: bool,
+    pub on_press: OnPress,
     /// Applications whose copies are never stored: a bundle identifier on macOS, the name of the
     /// executable file on Windows.
     pub excluded_apps: Vec<String>,
@@ -275,8 +288,50 @@ pub struct Clipboard {
 
 impl Default for Clipboard {
     fn default() -> Self {
-        Self { keep_days: 30, excluded_apps: Vec::new() }
+        Self {
+            keep_days: 30,
+            max_entries: 500,
+            pictures: true,
+            on_press: OnPress::default(),
+            excluded_apps: Vec::new(),
+        }
     }
+}
+
+/// What a press on an entry of the history does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum OnPress {
+    #[default]
+    Copy,
+    /// Into the application in front.
+    Paste,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Shelf {
+    /// Items leave the shelf after this many days. 0 means never.
+    pub keep_days: u32,
+    /// An item leaves the shelf once it was dropped somewhere.
+    pub remove_dragged: bool,
+    /// Something that is dragged to the top edge opens the panel.
+    pub open_on_drag: bool,
+    pub ask_before_clearing: bool,
+}
+
+impl Default for Shelf {
+    fn default() -> Self {
+        Self { keep_days: 0, remove_dragged: false, open_on_drag: true, ask_before_clearing: true }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Notes {
+    pub large_text: bool,
+    /// Begin with the list and not with the last note.
+    pub open_list: bool,
 }
 
 /// Rules for keeping the computer awake. Whether it is on now is kept outside of the settings.
@@ -326,6 +381,61 @@ pub enum TimerMode {
     Stopwatch,
 }
 
+/// Lengths of a countdown that take one press, in minutes and from short to long.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "Vec<u32>", into = "Vec<u32>")]
+pub struct Quick([u32; Quick::MOST]);
+
+impl Quick {
+    pub const NONE: Self = Self([0; Self::MOST]);
+    pub const MOST: usize = 6;
+    pub const LONGEST: u32 = 180;
+
+    pub fn minutes(&self) -> impl Iterator<Item = u32> + '_ {
+        self.0.iter().copied().filter(|minutes| *minutes > 0)
+    }
+
+    pub fn is_full(&self) -> bool {
+        self.minutes().count() == Self::MOST
+    }
+
+    /// Nothing happens if there is no room.
+    pub fn add(&mut self, minutes: u32) {
+        if !self.is_full() {
+            *self = self.minutes().chain([minutes]).collect::<Vec<_>>().into();
+        }
+    }
+
+    pub fn remove(&mut self, minutes: u32) {
+        *self = self.minutes().filter(|known| *known != minutes).collect::<Vec<_>>().into();
+    }
+}
+
+impl Default for Quick {
+    fn default() -> Self {
+        vec![5, 15, 25, 60].into()
+    }
+}
+
+impl From<Vec<u32>> for Quick {
+    fn from(mut minutes: Vec<u32>) -> Self {
+        minutes.retain(|minutes| (1..=Self::LONGEST).contains(minutes));
+        minutes.sort_unstable();
+        minutes.dedup();
+        let mut quick = [0; Self::MOST];
+        for (place, minutes) in quick.iter_mut().zip(minutes) {
+            *place = minutes;
+        }
+        Self(quick)
+    }
+}
+
+impl From<Quick> for Vec<u32> {
+    fn from(quick: Quick) -> Self {
+        quick.minutes().collect()
+    }
+}
+
 /// Lengths are in minutes. What runs now is kept outside of the settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -340,6 +450,12 @@ pub struct TimerSettings {
     pub long_break: u32,
     /// Sessions of a pomodoro before the long break.
     pub sessions: u32,
+    /// The next part of a pomodoro begins by itself.
+    pub goes_on: bool,
+    pub quick: Quick,
+    /// The notification at the end stays until somebody presses it.
+    pub holds: bool,
+    pub on_island: bool,
 }
 
 impl Default for TimerSettings {
@@ -352,6 +468,10 @@ impl Default for TimerSettings {
             short_break: 5,
             long_break: 15,
             sessions: 4,
+            goes_on: true,
+            quick: Quick::default(),
+            holds: true,
+            on_island: true,
         }
     }
 }
@@ -388,6 +508,8 @@ impl Default for Settings {
             modules: Modules::default(),
             limits: Limits::default(),
             clipboard: Clipboard::default(),
+            shelf: Shelf::default(),
+            notes: Notes::default(),
             awake: Awake::default(),
             timer: TimerSettings::default(),
             notices: Notices::default(),
@@ -583,7 +705,20 @@ mod tests {
                 codex_program: "/opt/codex".into(),
                 ..Default::default()
             },
-            clipboard: Clipboard { keep_days: 7, excluded_apps: vec!["com.example.app".into()] },
+            clipboard: Clipboard {
+                keep_days: 7,
+                max_entries: 1000,
+                pictures: false,
+                on_press: OnPress::Paste,
+                excluded_apps: vec!["com.example.app".into()],
+            },
+            shelf: Shelf {
+                keep_days: 7,
+                remove_dragged: true,
+                open_on_drag: false,
+                ask_before_clearing: false,
+            },
+            notes: Notes { large_text: true, open_list: true },
             awake: Awake {
                 display_off: true,
                 lid_closed: false,
@@ -611,6 +746,10 @@ mod tests {
                 short_break: 10,
                 long_break: 30,
                 sessions: 2,
+                goes_on: false,
+                quick: vec![90, 3].into(),
+                holds: false,
+                on_island: false,
             },
             notices: Notices {
                 size: Size::Minimal,
@@ -674,6 +813,27 @@ mod tests {
         settings.set_keys(KeyAction::Note, None);
         assert_eq!(settings.keys(KeyAction::Note), None);
         assert_eq!(settings.keys(KeyAction::Wheel), keys("ctrl+1"));
+    }
+
+    #[test]
+    fn quick_lengths_are_sorted_and_few() {
+        let minutes = |quick: Quick| quick.minutes().collect::<Vec<_>>();
+        let mut quick = Quick::default();
+        assert_eq!(minutes(quick), [5, 15, 25, 60]);
+        quick.add(10);
+        quick.add(10);
+        quick.add(0);
+        quick.add(Quick::LONGEST + 1);
+        assert_eq!(minutes(quick), [5, 10, 15, 25, 60]);
+        quick.add(1);
+        assert!(quick.is_full());
+        quick.add(2);
+        quick.remove(60);
+        assert_eq!(minutes(quick), [1, 5, 10, 15, 25]);
+        for known in minutes(quick) {
+            quick.remove(known);
+        }
+        assert_eq!(minutes(quick), [0; 0], "all of them may go");
     }
 
     #[test]

@@ -10,7 +10,7 @@ use crate::{
     choices::{self, edit, theme_kind},
     controller::Controller,
     modules::report,
-    tray,
+    tray, work_options,
 };
 
 /// Matches the size in settings.slint.
@@ -23,6 +23,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     window.global::<Theme>().set_reduce_motion(nimb_shell::reduce_motion());
     choices::connect(controller, &window);
     choices::connect_panel(controller, &window);
+    work_options::connect(controller, &window);
 
     let options = window.global::<Options>();
     nimb_ui::connect_search(&options);
@@ -102,10 +103,17 @@ fn show_login(window: &Settings) {
     }
 }
 
+/// What changes without a choice of the user.
+pub fn show_state(controller: &Controller, window: &Settings) {
+    choices::show_state(controller, window);
+    work_options::show_state(controller, window);
+}
+
 /// Shows the current choices.
 pub fn show(window: &Settings, settings: &nimb_core::settings::Settings) {
     window.global::<Theme>().set_kind(theme_kind(settings.theme));
     show_login(window);
     choices::show(window, settings);
     choices::show_panel(window, settings);
+    work_options::show(window, settings);
 }

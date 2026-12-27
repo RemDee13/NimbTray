@@ -170,7 +170,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 - **Keep awake:** until when, a button that turns it off, 30 minutes, 1 hour, 2 hours or no end, a number of minutes and a time of day that are typed, whether the display may turn off, and the battery level that stops it.
 - **Notifications:** what to tell about, and the sound.
-- **Timer:** the three modes, the time in large digits, start, pause, one more minute, stop, 5, 15 or 25 minutes or a typed number, and the sound at the end.
+- **Timer:** the three modes, the time in large digits, start, pause, one more minute, stop, the quick lengths of the user or a typed number, and the sound at the end.
 - **AI limits:** every service as on the page of the panel, what is left or what is used, and a refresh.
 - **Sound and brightness:** volume, mute, the outputs, brightness, the levels on the capsule and the display of the system.
 - **Capsule:** the capsule as it will look, what is on the left and on the right, AI tasks, music, the levels, and how the panel opens.
@@ -193,6 +193,38 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Page:** the last one or always Home.
 - **Close when the pointer leaves.** On with hover and off with click until the user decides. Where it is off, a press outside, Escape or the island closes the panel.
 - **Home page, in this order:** readings, music, volume and brightness, keep awake, timer and AI limits. They are dragged or moved with the arrow keys, and each has a switch. Switching on a line whose function is off turns the function on too.
+
+### AI limits
+
+- The services, the gauge, whether numbers say what is left or used, and what the tools have used.
+- **Refresh every** 1, 5, 15 or a typed number of minutes up to 120. It counts while the panel is open. A closed panel asks only after an answer, and not more often than every 15 minutes.
+- **Tell when less is left than** 10, 20, 30 or a typed percentage up to 90. 20 at first. The menu under the icon marks the same limit.
+- **Programs:** each one says whether it was found. Another one is chosen in a window of the system, or typed on Linux.
+
+### Timer
+
+- **Quick buttons:** up to six lengths, 5, 15, 25 and 60 at first. A press on one takes it away, and a typed number adds one. They stand on the page of the timer, where a press starts it at once, and in the menu.
+- **Start the next part by itself.** If it is off, the next part of a pomodoro waits, and the notification has a button that starts it.
+- **Stays until it is pressed.** If it is off, the notification leaves by itself and the timer rings once.
+- **Show on the capsule** and the shortcut.
+
+### Clipboard
+
+- **Forget entries after** 1, 7, 30 or a typed number of days. **Entries at most:** 100, 500, 1000 or a typed number from 10 to 5000. **Pictures** can be left out. Files and texts are still kept then.
+- **Never keep copies from:** a list of applications. They are chosen in a window of the system, or typed on Linux.
+- **A press on an entry** copies it or pastes it. Pasting sends the keys for it to the application in front, needs the same permission as the quick texts, and only copies until it has it. The entry stays in the clipboard.
+
+### Shelf
+
+- **Take off after** 1, 7, 30 or a typed number of days, or never, which is the first choice. The shelf looks at the time when it is opened.
+- **After dragging out** the item stays or goes. It goes only if something took it. macOS only, because Windows cannot drag out yet.
+- **Open the panel when I drag a file to it.** If it is off, files can still be dropped on an open panel.
+- **Ask before clearing,** in the panel and here.
+
+### Notes
+
+- **Size of the text:** 13 or 17 points. **Begin with** the last note or the list.
+- **All notes in one file** writes the names and texts into one text file at a place that the user chooses. **Folder of the notes** opens it.
 
 ## Radial menu (0.1)
 
@@ -248,9 +280,9 @@ They have a page of their own with everything in one place, and a short row on H
 - The length of the timer, or of one focus session, is chosen on a scale of minutes that moves under a mark, from 1 minute to 3 hours. It can be dragged, scrolled with two fingers or a wheel, moved with the arrow keys, or pressed at a minute. What is chosen is lit. On the page it can also be typed.
 - One button starts, pauses and goes on, always in the same place. Beside it is the time, in grey while nothing runs.
 - While something runs, the row says what it is, and has buttons for one more minute and for stop. The stopwatch has only the stop, which also sets it to zero. The digits have fixed places, so nothing moves when they change.
-- **Pomodoro:** focus sessions with short breaks between them and a long break after the last one. The parts follow each other by themselves, each with one sound. The row says "Focus 2/4", "Break" or "Long break". The length of a session, of both breaks and the number of sessions can be typed on the page, up to 180 minutes and 20 sessions. The settings have the same fields with a few usual numbers beside them.
+- **Pomodoro:** focus sessions with short breaks between them and a long break after the last one. The parts follow each other by themselves, each with one sound, unless the user wants to start every part. The row says "Focus 2/4", "Break" or "Long break". The length of a session, of both breaks and the number of sessions can be typed on the page, up to 180 minutes and 20 sessions. The settings have the same fields with a few usual numbers beside them.
 - At the end of the timer and of the whole pomodoro the row says "Time is up", until the panel was closed or another page opened after showing it, or until 10 minutes have passed. The next one can be started right away.
-- The sound is an alert sound of the system, at the volume that is set for alerts. At the end it comes again every 4 seconds until Home or the page of the timer is opened, for 5 minutes at most. If one of them is in front, it sounds once. Option: no sound.
+- The sound is an alert sound of the system, at the volume that is set for alerts. At the end it comes again every 4 seconds until Home or the page of the timer is opened, for 5 minutes at most. If one of them is in front, or the notification does not wait to be pressed, it sounds once. Option: no sound.
 - All moments are those of the wall clock. If the computer slept past an end, it comes when the computer wakes up, and the next part of a pomodoro begins then. The stopwatch counts the sleep too. Nothing of this keeps the computer awake.
 - What runs goes on after an update, a crash or a restart of the app, with the same end. An end that has passed in the meantime is announced at the start, if it was less than 10 minutes ago.
 - The module can be switched off like any other. What runs then stops without a sound.
@@ -269,7 +301,7 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 - **Sound:** the alert sound of the system, at the volume of its alerts. On by default.
 - **Sources,** each with a switch: AI is done, AI limit almost used, AI limit full again, timer, keep awake, battery is low (20% and 10%, once each until there is power), battery is full (off by default).
 - **AI is done** comes for an answer that took a minute or longer, with the project and the time.
-- **AI limit almost used** comes once at 90%, with the time until the reset, unless the panel is open. **Full again** comes only for a limit that was announced before.
+- **AI limit almost used** comes once when less than 20% or what the user has chosen is left, with the time until the reset, unless the panel is open. **Full again** comes only for a limit that was announced before.
 - **Timer** stays until it is answered, for 10 minutes at most, because it rings. A press, the cross or a swipe silences it, and a button adds 5 minutes. In a pomodoro the notice names the part that begins and leaves by itself.
 - Choosing a size, a place or an animation shows an example at once. The button repeats it.
 
@@ -288,7 +320,7 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 
 ## Clipboard, shelf, notes (0.3)
 
-- History with search and pins (an unpinned entry starts its time anew), plain-text paste, exclusions, automatic cleanup after 1, 7 or 30 days or a typed number up to 365. A typed number counts when the field is left, because a shorter time forgets at once.
+- History with search and pins (an unpinned entry starts its time anew), plain-text paste, exclusions, automatic cleanup after a number of days and of entries, see [settings](#clipboard). A typed number counts when the field is left, because a shorter time forgets at once.
 - Files, web links and text parked on the shelf and dragged out again.
 - Notes in tabs with autosave. The name is kept too when another note or page is opened.
 - Later: remove tracking parameters from copied links, text abbreviations that expand.

@@ -3,7 +3,7 @@
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, NumberField, PressScope, Segments, Switch, TextButton } from "controls.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
-import { Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { Group, ListLine, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Services } from "services.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 
@@ -386,15 +386,7 @@ export component AwakeSettings inherits Sheet {
             TextButton { small: true; label: @tr("Add"); clicked => { AwakeOptions.choose-app(); } }
         }
         if AwakeOptions.follows-apps: VerticalLayout {
-            for app[index] in AwakeOptions.apps: HorizontalLayout {
-                padding-left: 26px;
-                height: 32px;
-                Text { text: app; color: Theme.muted; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
-                VerticalLayout {
-                    alignment: center;
-                    IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", app); clicked => { AwakeOptions.remove-app(index); } }
-                }
-            }
+            for app[index] in AwakeOptions.apps: ListLine { name: app; remove => { AwakeOptions.remove-app(index); } }
         }
     }
     Section { text: @tr("Tell and show"); }

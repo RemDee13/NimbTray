@@ -1,0 +1,205 @@
+//! What the user can choose about the clipboard, the shelf, the notes and the AI limits.
+
+use std::{
+    path::Path,
+    rc::{Rc, Weak},
+    time::Duration,
+};
+
+use nimb_core::settings::{OnPress, Settings as Stored};
+use nimb_limits::{Problem, Service};
+use nimb_ui::{ProgramState, ServiceKind, Settings, WorkOptions};
+use slint::{ComponentHandle, ModelRc, SharedString, Timer};
+
+use crate::{
+    choices::{APPLICATIONS, edit, number},
+    controller::Controller,
+};
+
+const NOTES_FILE: &str = "NimbTray notes.txt";
+
+pub fn connect(controller: &Rc<Controller>, window: &Settings) {
+    let page = window.global::<WorkOptions>();
+    page.set_chooses_apps(nimb_shell::CHOOSES_FILES);
+    page.set_pastes_available(nimb_shell::TYPES);
+    page.set_drags_out(nimb_shell::DRAGS_OUT);
+    let weak = Rc::downgrade(controller);
+    let change = |field: fn(&mut Stored) -> &mut u32| {
+        let weak = weak.clone();
+        move |number: i32| {
+            if let Ok(number) = number.try_into() {
+                edit(&weak, |settings| *field(settings) = number);
+            }
+        }
+    };
+    page.on_pick_most_entries(change(|settings| &mut settings.clipboard.max_entries));
+    page.on_pick_shelf_days(change(|settings| &mut settings.shelf.keep_days));
+    page.on_pick_refresh(change(|settings| &mut settings.limits.refresh));
+    page.on_pick_warn_below(change(|settings| &mut settings.limits.warn_below));
+    let change = |field: fn(&mut Stored) -> &mut bool| {
+        let weak = weak.clone();
+        move |on| edit(&weak, |settings| *field(settings) = on)
+    };
+    page.on_set_pictures(change(|settings| &mut settings.clipboard.pictures));
+    page.on_set_remove_dragged(change(|settings| &mut settings.shelf.remove_dragged));
+    page.on_set_open_on_drag(change(|settings| &mut settings.shelf.open_on_drag));
+    page.on_set_ask_before_clearing(change(|settings| &mut settings.shelf.ask_before_clearing));
+    page.on_set_large_notes(change(|settings| &mut settings.notes.large_text));
+    page.on_set_notes_list(change(|settings| &mut settings.notes.open_list));
+    page.on_set_pastes({
+        let weak = weak.clone();
+        move |pastes| {
+            edit(&weak, |settings| {
+                settings.clipboard.on_press = if pastes { OnPress::Paste } else { OnPress::Copy };
+            });
+        }
+    });
+    connect_apps(&page, &weak);
+    connect_files(&page, &weak);
+}
+
+fn connect_apps(page: &WorkOptions, weak: &Weak<Controller>) {
+    page.on_choose_app({
+        let weak = weak.clone();
+        move || {
+            let weak = weak.clone();
+            nimb_shell::choose_file(Path::new(APPLICATIONS), move |path| {
+                if let Some(id) = app_id(&path) {
+                    exclude(&weak, id);
+                }
+            });
+        }
+    });
+    page.on_type_app({
+        let weak = weak.clone();
+        move |name| {
+            let weak = weak.clone();
+            // Later, because the row is still handling the key.
+            Timer::single_shot(Duration::ZERO, move || {
+                let name = name.trim();
+                if !name.is_empty() {
+                    exclude(&weak, name.to_owned());
+                }
+            });
+        }
+    });
+    let remove = weak.clone();
+    page.on_remove_app(move |index| {
+        let weak = remove.clone();
+        Timer::single_shot(Duration::ZERO, move || {
+            edit(&weak, |settings| {
+                let apps = &mut settings.clipboard.excluded_apps;
+                if let Some(index) = usize::try_from(index).ok().filter(|index| *index < apps.len())
+                {
+                    apps.remove(index);
+                }
+            });
+        });
+    });
+}
+
+fn connect_files(page: &WorkOptions, weak: &Weak<Controller>) {
+    page.on_choose_program({
+        let weak = weak.clone();
+        move |service| {
+            let weak = weak.clone();
+            nimb_shell::choose_program(move |path| {
+                let Some(path) = path.to_str().map(str::to_owned) else { return };
+                edit(&weak, |settings| {
+                    let limits = &mut settings.limits;
+                    *match service {
+                        ServiceKind::Claude => &mut limits.claude_program,
+                        ServiceKind::ChatGpt => &mut limits.codex_program,
+                        ServiceKind::Gemini => &mut limits.antigravity_program,
+                    } = path;
+                });
+            });
+        }
+    });
+    page.on_save_notes({
+        let weak = weak.clone();
+        move || {
+            let weak = weak.clone();
+            nimb_shell::save_file(NOTES_FILE, move |path| {
+                if let Some(controller) = weak.upgrade() {
+                    controller.modules().notes.save_all(&path);
+                }
+            });
+        }
+    });
+    let on = |action: fn(&Controller)| {
+        let weak = weak.clone();
+        move || {
+            let weak = weak.clone();
+            Timer::single_shot(Duration::ZERO, move || {
+                if let Some(controller) = weak.upgrade() {
+                    action(&controller);
+                }
+            });
+        }
+    };
+    page.on_open_notes(on(|controller| controller.modules().notes.open_folder()));
+    page.on_clear_shelf(on(|controller| controller.modules().shelf.clear()));
+}
+
+fn exclude(controller: &Weak<Controller>, id: String) {
+    edit(controller, |settings| {
+        let apps = &mut settings.clipboard.excluded_apps;
+        if !apps.iter().any(|app| app.eq_ignore_ascii_case(&id)) {
+            apps.push(id);
+        }
+    });
+}
+
+/// In the form that the clipboard reports: a bundle identifier on macOS, the name of the
+/// executable file on Windows.
+fn app_id(path: &Path) -> Option<String> {
+    if cfg!(target_os = "macos") {
+        nimb_shell::bundle_id(path)
+    } else {
+        path.file_name()?.to_str().map(str::to_owned)
+    }
+}
+
+/// What changes without a choice of the user.
+pub fn show_state(controller: &Controller, window: &Settings) {
+    let (page, modules) = (window.global::<WorkOptions>(), controller.modules());
+    let count = |count: usize| count.try_into().unwrap_or(i32::MAX);
+    page.set_shelf_length(count(modules.shelf.count()));
+    page.set_notes_length(count(modules.notes.count()));
+    let statuses = modules.limits.statuses();
+    let state = |service: Service| {
+        let status = statuses.iter().find(|status| status.service == service);
+        match status {
+            Some(status) if status.problem == Some(Problem::NotInstalled) => ProgramState::Missing,
+            Some(status) if status.reading.is_some() || status.problem.is_some() => {
+                ProgramState::Found
+            }
+            _ => ProgramState::Unknown,
+        }
+    };
+    page.set_claude_program(state(Service::Claude));
+    page.set_chat_gpt_program(state(Service::ChatGpt));
+    page.set_gemini_program(state(Service::Gemini));
+}
+
+pub fn show(window: &Settings, settings: &Stored) {
+    let page = window.global::<WorkOptions>();
+    let clipboard = &settings.clipboard;
+    page.set_most_entries(number(clipboard.max_entries));
+    page.set_pictures(clipboard.pictures);
+    page.set_pastes(clipboard.on_press == OnPress::Paste);
+    let name = |id: &String| -> SharedString {
+        nimb_shell::app_name(id).unwrap_or_else(|| id.clone()).into()
+    };
+    let apps: Vec<_> = clipboard.excluded_apps.iter().map(name).collect();
+    page.set_excluded(ModelRc::from(&*apps));
+    page.set_shelf_days(number(settings.shelf.keep_days));
+    page.set_remove_dragged(settings.shelf.remove_dragged);
+    page.set_open_on_drag(settings.shelf.open_on_drag);
+    page.set_ask_before_clearing(settings.shelf.ask_before_clearing);
+    page.set_large_notes(settings.notes.large_text);
+    page.set_notes_list(settings.notes.open_list);
+    page.set_refresh(number(settings.limits.refresh));
+    page.set_warn_below(number(settings.limits.warn_below));
+}

@@ -32,8 +32,9 @@ pub use imp::{
 };
 
 pub use imp::{
-    CHOOSES_FILES, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KeyRecorder, TYPES, choose_file,
-    move_bubble, place_on, pointer, press_keys, pressed_icon, set_bubbles, type_text,
+    CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KeyRecorder, TYPES,
+    choose_file, choose_program, move_bubble, place_on, pointer, press_keys, pressed_icon,
+    save_file, set_bubbles, type_text,
 };
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
@@ -55,6 +56,8 @@ pub enum Event {
     /// Something is being dragged over the window, or no longer is.
     DragOver(bool),
     Dropped(Vec<DragItem>),
+    /// What was dragged out of the window has found a place, or it has not.
+    DraggedOut(bool),
 }
 
 /// What the user can allow in the system settings.
