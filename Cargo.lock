@@ -2732,6 +2732,7 @@ dependencies = [
  "block2 0.6.2",
  "bytemuck",
  "dispatch2",
+ "libc",
  "nimb-core",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",

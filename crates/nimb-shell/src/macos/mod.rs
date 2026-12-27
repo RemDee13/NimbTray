@@ -49,7 +49,7 @@ pub use chooser::{CHOOSES_FILES, choose_file, choose_program, save_file};
 pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
-pub use messages::{CATCHES_MESSAGES, MessageWatch};
+pub use messages::{CATCHES_MESSAGES, MessageWatch, mend_messages};
 pub use picture::{file_icon, thumbnail};
 pub use screen::{place_on, pointer, pressed_icon};
 pub use touch::{FEELS_FINGERS, FingerWatch};

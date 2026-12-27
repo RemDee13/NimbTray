@@ -150,6 +150,8 @@ pub struct Messages {
     panel: slint::Weak<Panel>,
     rest: slint::Weak<Rest>,
     catches: bool,
+    /// Nothing of an earlier run is left beside the displays.
+    mended: Cell<bool>,
     notices: RefCell<Weak<Notices>>,
     choices: RefCell<Choices>,
     /// The user wants to see the list below the island.
@@ -182,6 +184,7 @@ impl Messages {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
             catches: catches && nimb_shell::CATCHES_MESSAGES,
+            mended: Cell::default(),
             notices: RefCell::default(),
             choices: RefCell::default(),
             listed: Cell::default(),
@@ -319,6 +322,10 @@ impl Messages {
             };
             let watch = self.watch.borrow().is_some().then(|| FrontWatch::new(follow));
             self.front.replace(watch);
+        }
+        // The watch does it as well.
+        if self.catches && !self.mended.replace(true) && !self.works() {
+            nimb_shell::mend_messages();
         }
         // Without the watch the system shows them itself, and then it may also be heard.
         self.alerts.set_muted(self.works() && self.choices.borrow().mutes_system());

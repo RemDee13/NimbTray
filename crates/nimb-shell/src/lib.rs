@@ -167,6 +167,12 @@ impl MessageWatch {
     }
 }
 
+/// Call it at the start if there is no [`MessageWatch`]. A sudden end of an earlier one may have
+/// left the notifications of the system beside the displays, and this brings them back.
+pub fn mend_messages() {
+    imp::mend_messages();
+}
+
 /// A display, for windows that belong to a place on it and not to the island.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Screen {

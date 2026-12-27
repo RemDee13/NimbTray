@@ -83,7 +83,7 @@ Only on macOS. `nimb_shell::MessageWatch` has a thread of its own that listens t
 2. The message goes to the interface thread. `nimb-app/src/messages.rs` looks at the rules of the application, keeps it in the list below the island and hands it to the banner.
 3. A press is sent back as a press on the original. If that one has left already, it is found in the list of the system, which opens beside the displays for this moment.
 
-The window that the user opens with a press on the clock is recognised by its contents and stays where it is. When NimbTray ends, a window that stands beside the displays goes back. The system also puts it back by itself with the next notification.
+The window that the user opens with a press on the clock is recognised by its contents and stays where it is. When NimbTray ends, a window that stands beside the displays goes back, also after a signal such as the one of `kill`. After a crash the system does not always do that by itself, for example not while there is a widget on the desktop. So the next start looks where the window is, even if the notifications are switched off. If it is on no display, the center opens for a moment, because an empty window cannot be moved, and the window goes back.
 
 ## Opening without polling
 

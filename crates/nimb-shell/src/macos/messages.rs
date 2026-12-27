@@ -23,12 +23,14 @@ use dispatch2::{
 };
 use objc2_app_kit::{NSRunningApplication, NSWorkspace};
 use objc2_core_foundation::{
-    CFAbsoluteTimeGetCurrent, CFBoolean, CFRetained, CFRunLoop, CFRunLoopRunResult,
-    CFRunLoopSource, CFRunLoopSourceContext, CFRunLoopTimer, CFString, CGPoint,
-    kCFRunLoopDefaultMode,
+    CFAbsoluteTimeGetCurrent, CFBoolean, CFDictionary, CFNumber, CFRetained, CFRunLoop,
+    CFRunLoopRunResult, CFRunLoopSource, CFRunLoopSourceContext, CFRunLoopTimer, CFString, CFType,
+    CGPoint, CGRect, kCFRunLoopDefaultMode,
 };
 use objc2_core_graphics::{
-    CGDisplayBounds, CGGetActiveDisplayList, CGSessionCopyCurrentDictionary,
+    CGDisplayBounds, CGGetActiveDisplayList, CGRectMakeWithDictionaryRepresentation,
+    CGSessionCopyCurrentDictionary, CGWindowListCopyWindowInfo, CGWindowListOption,
+    kCGWindowBounds, kCGWindowOwnerPID,
 };
 use objc2_foundation::{NSBundle, NSString};
 
@@ -63,6 +65,8 @@ const STEP: Duration = Duration::from_millis(15);
 /// After the end of the other program, doubled every time.
 const FIRST_RETRY: Duration = Duration::from_secs(1);
 const LAST_RETRY: Duration = Duration::from_secs(60);
+/// The window has to be back before the program ends. Most of the time that takes a moment.
+const LAST_WORDS: Duration = Duration::from_secs(2);
 /// Deep enough for the center, whose lists are inside of scrolling areas.
 const DEPTH: usize = 8;
 
@@ -102,7 +106,8 @@ impl Line {
     }
 }
 
-pub struct MessageWatch(Line);
+/// Nothing is ever sent through the second one. It breaks when the thread has ended.
+pub struct MessageWatch(Line, mpsc::Receiver<()>);
 
 impl MessageWatch {
     /// `None` without the permission.
@@ -111,14 +116,16 @@ impl MessageWatch {
             return None;
         }
         let (tell, line) = mpsc::channel();
+        let (alive, end) = mpsc::channel();
         let work = move || {
+            let _alive: mpsc::Sender<()> = alive;
             let Some(line) = line_of_this_thread() else { return };
             if tell.send(line.clone()).is_ok() {
                 Worker::new(line, on_caught).run();
             }
         };
         thread::Builder::new().name("nimbtray.messages".into()).spawn(work).ok()?;
-        line.recv().ok().map(Self)
+        line.recv().ok().map(|line| Self(line, end))
     }
 
     pub fn open(&self, message: &Message) {
@@ -137,7 +144,25 @@ impl MessageWatch {
 impl Drop for MessageWatch {
     fn drop(&mut self) {
         self.0.send(Job::End);
+        let _ = self.1.recv_timeout(LAST_WORDS);
     }
+}
+
+/// Puts the window back that a sudden end has left beside the displays, where nobody would ever
+/// see a notification again.
+pub fn mend_messages() {
+    if !keys_allowed() || !is_lost() {
+        return;
+    }
+    let work = || {
+        let Some(line) = line_of_this_thread() else { return };
+        let worker = Worker::new(line, Box::new(|_| {}));
+        worker.attach();
+        worker.mend();
+        worker.bring_all_back();
+    };
+    // Without a thread it stays as it is until the next start.
+    let _ = thread::Builder::new().name("nimbtray.mend".into()).spawn(work);
 }
 
 thread_local! {
@@ -266,6 +291,9 @@ impl Worker {
     fn run(self: Rc<Self>) {
         WORKER.set(Some(self.clone()));
         self.attach();
+        if self.shown.borrow().is_empty() && is_lost() {
+            self.mend();
+        }
         while !self.ended.get() {
             // SAFETY: the constant is set by the system before any code runs.
             let mode = unsafe { kCFRunLoopDefaultMode };
@@ -277,10 +305,35 @@ impl Worker {
         }
         self.after(None, |_| {});
         self.center.take();
+        self.bring_all_back();
+        WORKER.set(None);
+    }
+
+    fn bring_all_back(&self) {
         for (window, home) in self.away.take() {
             window.set_position(home);
         }
-        WORKER.set(None);
+    }
+
+    /// The window can only be moved while something is in it, so the center opens for a moment.
+    fn mend(&self) {
+        let Some(clock) = clock() else { return };
+        if !clock.perform(PRESS) {
+            return;
+        }
+        let wait = |goal: &dyn Fn(&[Element]) -> bool| {
+            let start = Instant::now();
+            while !goal(&self.windows()) && start.elapsed() < SEARCH {
+                thread::sleep(STEP);
+            }
+        };
+        wait(&|windows| windows.iter().any(|one| matches!(contents(one), Contents::Center)));
+        self.windows().iter().for_each(|window| self.send_away(window));
+        clock.perform(PRESS);
+        // While it fades, because then it is gone.
+        self.bring_all_back();
+        // Otherwise the next look would take it for one of a banner.
+        wait(&<[Element]>::is_empty);
     }
 
     fn work(&self) {
@@ -430,8 +483,7 @@ impl Worker {
 
     fn send_away(&self, window: &Element) {
         let Some(at) = window.position() else { return };
-        let beside = beside_displays();
-        let is_away = (at.x - beside).abs() < 1.0;
+        let is_away = is_beside(at);
         let mut away = self.away.borrow_mut();
         if !away.iter().any(|(known, _)| known == window) {
             // An earlier run may have ended before it could bring it back. The main display begins
@@ -440,14 +492,19 @@ impl Worker {
             away.push((window.clone(), home));
         }
         if !is_away {
-            window.set_position(CGPoint::new(beside, at.y));
+            window.set_position(CGPoint::new(beside_displays(), at.y));
         }
     }
 
     fn bring_back(&self, window: &Element) {
         let mut away = self.away.borrow_mut();
-        if let Some(place) = away.iter().position(|(known, _)| known == window) {
-            let (window, home) = away.remove(place);
+        let known = away.iter().position(|(known, _)| known == window);
+        let home = known.map(|place| away.remove(place).1).or_else(|| {
+            // It has left for a moment and came back as another one, or an earlier run has moved it.
+            let at = window.position().filter(|at| is_beside(*at))?;
+            Some(CGPoint::new(0.0, at.y))
+        });
+        if let Some(home) = home {
             window.set_position(home);
         }
     }
@@ -581,22 +638,63 @@ fn process(id: &str) -> Option<i32> {
 fn is_locked() -> bool {
     let Some(session) = CGSessionCopyCurrentDictionary() else { return false };
     // SAFETY: the dictionary has strings for keys and Core Foundation objects for values.
-    let session = unsafe { session.cast_unchecked::<CFString, objc2_core_foundation::CFType>() };
+    let session = unsafe { session.cast_unchecked::<CFString, CFType>() };
     let locked = session.get(&CFString::from_static_str("CGSSessionScreenIsLocked"));
     locked.is_some_and(|locked| locked.downcast_ref::<CFBoolean>().is_some_and(CFBoolean::as_bool))
 }
 
-/// To the right of all displays.
-fn beside_displays() -> f64 {
+fn displays() -> Vec<CGRect> {
     const MOST: usize = 16;
     let (mut displays, mut count) = ([0; MOST], 0);
     // SAFETY: the list has room for as many displays as it says.
     unsafe { CGGetActiveDisplayList(MOST as u32, displays.as_mut_ptr(), &raw mut count) };
-    let displays = displays.iter().take(count as usize).map(|display| {
-        let area = CGDisplayBounds(*display);
-        area.origin.x + area.size.width
-    });
-    displays.fold(0.0, f64::max) + 200.0
+    displays.iter().take(count as usize).map(|display| CGDisplayBounds(*display)).collect()
+}
+
+/// To the right of all displays.
+fn beside_displays() -> f64 {
+    let edges = displays().into_iter().map(|area| area.origin.x + area.size.width);
+    edges.fold(0.0, f64::max) + 200.0
+}
+
+fn is_beside(place: CGPoint) -> bool {
+    (place.x - beside_displays()).abs() < 1.0
+}
+
+/// Whether the window of the notifications, which is as large as a display, is on none of them.
+fn is_lost() -> bool {
+    let Some(center) = process(CENTER) else { return false };
+    let displays = displays();
+    areas_of(center).iter().any(|area| {
+        displays.iter().any(|display| display.size == area.size)
+            && displays.iter().all(|display| {
+                area.origin.x >= display.origin.x + display.size.width
+                    || area.origin.x + area.size.width <= display.origin.x
+            })
+    })
+}
+
+/// Where the windows of a program are, also the hidden ones. Needs no permission.
+fn areas_of(process: i32) -> Vec<CGRect> {
+    let Some(windows) = CGWindowListCopyWindowInfo(CGWindowListOption::OptionAll, 0) else {
+        return Vec::new();
+    };
+    // SAFETY: the list has dictionaries, with strings for keys and Core Foundation objects for
+    // values.
+    let windows = unsafe { windows.cast_unchecked::<CFDictionary<CFString, CFType>>() };
+    // SAFETY: the constants are set by the system before any code runs.
+    let (owner, bounds) = unsafe { (kCGWindowOwnerPID, kCGWindowBounds) };
+    let area_of = |window: CFRetained<CFDictionary<CFString, CFType>>| {
+        if window.get(owner)?.downcast_ref::<CFNumber>()?.as_i32() != Some(process) {
+            return None;
+        }
+        let bounds = window.get(bounds)?;
+        let mut area = CGRect::ZERO;
+        // SAFETY: the pointer is valid during the call.
+        unsafe { CGRectMakeWithDictionaryRepresentation(bounds.downcast_ref(), &raw mut area) }
+            .then_some(area)
+    };
+    windows.iter().filter_map(area_of).collect()
 }
 
 /// Notifications and stacks of them, not what is inside of them.

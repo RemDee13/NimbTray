@@ -361,6 +361,8 @@ pub fn press_keys(shortcut: &Shortcut) -> bool {
 /// Only a trackpad driver knows about four fingers here.
 pub const CATCHES_MESSAGES: bool = false;
 
+pub fn mend_messages() {}
+
 pub struct MessageWatch;
 
 impl MessageWatch {
