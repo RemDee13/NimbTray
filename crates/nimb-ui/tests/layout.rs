@@ -853,8 +853,10 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
-            // The notifications are the longest one, with every number and the quiet hours.
-            let limit = height * if page == SettingsPage::Notices { 1.35 } else { 1.25 };
+            // The notifications are the longest one, with every number and the quiet hours. The
+            // made-up long words take more lines, most of all in the wider font of Windows.
+            let long = page == SettingsPage::Notices || language == "xx";
+            let limit = height * if long { 1.35 } else { 1.25 };
             if page_height > limit && page != SettingsPage::Wheel {
                 problems.push(format!("{case}: the page needs {page_height} of {height}"));
             }
