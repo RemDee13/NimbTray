@@ -136,6 +136,10 @@
 - [x] Tabs of the panel: order and switches
 - [ ] Focus modes: switch one while the notification is on
 - [ ] Shortcuts: try them on Windows
+- [x] Calendar: month, events, a typed line, calls, holidays, own days, reminder, settings
+- [ ] Calendar with real accounts, in a signed build: the question of macOS after "Allow", events of iCloud, Google and Exchange, a new one, a changed and a deleted one, one day of a repeated event, and the reminder with "Join"
+- [ ] Calendar: the memory of the open calendars, with and without the page
+- [ ] Calendar: events on Windows and Linux
 - [ ] Accessibility of our macOS host
 
 ## 0.2 decisions needed

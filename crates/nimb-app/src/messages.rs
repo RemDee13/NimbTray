@@ -42,6 +42,10 @@ const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(60 * 60);
 /// What the timer sounds like otherwise.
 const BELL: &str = "Glass";
+/// The calendar of the system, which reminds of the same events as we do.
+const CALENDAR: &str = "Calendar.app";
+/// Two reminders of the same event are not further apart than this.
+const SAME_TIME: Duration = Duration::from_secs(120);
 /// Beside the settings, while the sounds of the system are off.
 const VOLUME: &str = "alert-volume";
 
@@ -145,6 +149,8 @@ impl List {
 type OnApp = Box<dyn Fn(&str, Option<&Path>)>;
 type OnPage = Box<dyn Fn(PageKind)>;
 type OnChange = Box<dyn Fn(u32)>;
+/// Whether we have reminded of the event with this title.
+type OnReminder = Box<dyn Fn(&str) -> bool>;
 
 pub struct Messages {
     panel: slint::Weak<Panel>,
@@ -174,6 +180,9 @@ pub struct Messages {
     on_app: RefCell<Option<OnApp>>,
     on_page: RefCell<Option<OnPage>>,
     on_change: RefCell<Option<OnChange>>,
+    on_reminder: RefCell<Option<OnReminder>>,
+    /// The banners of the calendar of the system: the title, the keys of both kinds and the time.
+    reminders: RefCell<Vec<(String, [String; 2], SystemTime)>>,
 }
 
 impl Messages {
@@ -202,6 +211,8 @@ impl Messages {
             on_app: RefCell::default(),
             on_page: RefCell::default(),
             on_change: RefCell::default(),
+            on_reminder: RefCell::default(),
+            reminders: RefCell::default(),
         });
         let weak = Rc::downgrade(&this);
         panel.global::<NoticeEvents>().on_caught(move || {
@@ -276,6 +287,32 @@ impl Messages {
     /// Calls back with the number of new ones for the island.
     pub fn on_change(&self, listener: impl Fn(u32) + 'static) {
         self.on_change.replace(Some(Box::new(listener)));
+    }
+
+    /// Asks whether we have already reminded of the event with this title.
+    pub fn on_reminder(&self, listener: impl Fn(&str) -> bool + 'static) {
+        self.on_reminder.replace(Some(Box::new(listener)));
+    }
+
+    /// Whether the calendar of the system has just reminded of this event with a banner here.
+    pub fn has_reminded(&self, title: &str) -> bool {
+        let mut reminders = self.reminders.borrow_mut();
+        reminders.retain(|(_, _, came)| came.elapsed().is_ok_and(|age| age < SAME_TIME));
+        reminders.iter().any(|(other, _, _)| other == title.trim())
+    }
+
+    /// Takes that banner away, because a better one says the same.
+    pub fn take_reminder_back(self: &Rc<Self>, title: &str) {
+        let Some(notices) = self.notices.borrow().upgrade() else { return };
+        let (same, others) = std::mem::take(&mut *self.reminders.borrow_mut())
+            .into_iter()
+            .partition(|(other, _, _)| other == title.trim());
+        self.reminders.replace(others);
+        for (_, [message, alert], _) in same {
+            notices.withdraw_one(Source::Message, &message);
+            notices.withdraw_one(Source::Alert, &alert);
+            self.forget(&[message]);
+        }
     }
 
     pub fn apply(self: &Rc<Self>, settings: &Settings) {
@@ -460,6 +497,10 @@ impl Messages {
         if rule.show == Show::Nothing {
             return;
         }
+        let reminder = is_reminder(&message);
+        if reminder && self.on_reminder.borrow().as_ref().is_some_and(|told| told(&message.title)) {
+            return;
+        }
         let Some(notices) = self.notices.borrow().upgrade() else { return };
         let message = Rc::new(message);
         let key = key(&message);
@@ -479,6 +520,11 @@ impl Messages {
         let waits = quiet != Quiet::No && !rule.urgent && !alert;
         if rule.show == Show::List || message.locked || waits {
             return;
+        }
+        if reminder {
+            let keys = [key.clone(), message.id.clone()];
+            let title = message.title.trim().to_owned();
+            self.reminders.borrow_mut().push((title, keys, SystemTime::now()));
         }
         let picture = message.program.as_deref().map(|program| self.icon(program));
         let content = self.content(&message);
@@ -697,11 +743,17 @@ fn words(message: &Message, words: Words) -> (String, String) {
     }
 }
 
+/// Whether it comes from the calendar of the system.
+fn is_reminder(message: &Message) -> bool {
+    message.program.as_deref().and_then(Path::file_name).is_some_and(|name| name == CALENDAR)
+}
+
 /// Where the panel says more about it.
 fn page_of(source: Source) -> PageKind {
     match source {
         Source::AiFinished | Source::LimitAlmostUsed | Source::LimitReset => PageKind::Limits,
         Source::Timer | Source::TimerSwitched => PageKind::Timer,
+        Source::Event => PageKind::Calendar,
         Source::BatteryLow
         | Source::BatteryFull
         | Source::ProcessorHot

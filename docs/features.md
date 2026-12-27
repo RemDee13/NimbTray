@@ -66,6 +66,8 @@ macOS has no simple per-app volume setting. The module captures an app's audio, 
 | Shelf: drop files in | ✅ | ✅ | ✅ | none |
 | Shelf: drag files out | ✅ native drag source | ✅ native drag source | ⚠️ | none |
 | Notes with autosave | ✅ | ✅ | ✅ | none |
+| Calendar: events of all accounts, writing them, reminder with "Join" | ✅ EventKit | ❌ not done yet, needs a package identity | ❌ not done yet, no common service | Calendars on macOS |
+| Holidays of any country, own days | ✅ public files of Google | ✅ not tried | ✅ not tried | none |
 
 ## World time
 

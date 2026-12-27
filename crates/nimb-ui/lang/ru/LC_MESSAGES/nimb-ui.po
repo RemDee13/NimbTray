@@ -2164,3 +2164,312 @@ msgstr "Погасить"
 msgctxt "short"
 msgid "Play"
 msgstr "Пуск"
+
+msgid "Holidays"
+msgstr "Праздники"
+
+msgid "Not loaded yet"
+msgstr "Ещё не загружены"
+
+msgid "Add a country"
+msgstr "Добавить страну"
+
+msgid "Include observances"
+msgstr "Также памятные дни"
+
+msgid "Own days"
+msgstr "Свои дни"
+
+msgid "Every year"
+msgstr "Каждый год"
+
+msgid "Which day is it?"
+msgstr "Какой это день?"
+
+msgid "Calendar"
+msgstr "Календарь"
+
+msgid "First day of the week"
+msgstr "Первый день недели"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Remind before an event"
+msgstr "Напоминать перед событием"
+
+msgid "How long before"
+msgstr "За сколько"
+
+msgid "Calendars"
+msgstr "Календари"
+
+msgid "Access to your calendars"
+msgstr "Доступ к календарям"
+
+msgid "New events go to"
+msgstr "Новые события в"
+
+msgid "Join"
+msgstr "Подключиться"
+
+msgid "New event"
+msgstr "Новое событие"
+
+msgid "January"
+msgstr "Январь"
+
+msgid "February"
+msgstr "Февраль"
+
+msgid "March"
+msgstr "Март"
+
+msgid "April"
+msgstr "Апрель"
+
+msgctxt "month"
+msgid "May"
+msgstr "Май"
+
+msgid "June"
+msgstr "Июнь"
+
+msgid "July"
+msgstr "Июль"
+
+msgid "August"
+msgstr "Август"
+
+msgid "September"
+msgstr "Сентябрь"
+
+msgid "October"
+msgstr "Октябрь"
+
+msgid "November"
+msgstr "Ноябрь"
+
+msgid "December"
+msgstr "Декабрь"
+
+msgid "January {}"
+msgstr "{} января"
+
+msgid "February {}"
+msgstr "{} февраля"
+
+msgid "March {}"
+msgstr "{} марта"
+
+msgid "April {}"
+msgstr "{} апреля"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "{} мая"
+
+msgid "June {}"
+msgstr "{} июня"
+
+msgid "July {}"
+msgstr "{} июля"
+
+msgid "August {}"
+msgstr "{} августа"
+
+msgid "September {}"
+msgstr "{} сентября"
+
+msgid "October {}"
+msgstr "{} октября"
+
+msgid "November {}"
+msgstr "{} ноября"
+
+msgid "December {}"
+msgstr "{} декабря"
+
+msgid "Jan {}"
+msgstr "{} янв"
+
+msgid "Feb {}"
+msgstr "{} фев"
+
+msgid "Mar {}"
+msgstr "{} мар"
+
+msgid "Apr {}"
+msgstr "{} апр"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "{} мая"
+
+msgid "Jun {}"
+msgstr "{} июн"
+
+msgid "Jul {}"
+msgstr "{} июл"
+
+msgid "Aug {}"
+msgstr "{} авг"
+
+msgid "Sep {}"
+msgstr "{} сен"
+
+msgid "Oct {}"
+msgstr "{} окт"
+
+msgid "Nov {}"
+msgstr "{} ноя"
+
+msgid "Dec {}"
+msgstr "{} дек"
+
+msgid "Today, {}"
+msgstr "Сегодня, {}"
+
+msgid "Tomorrow, {}"
+msgstr "Завтра, {}"
+
+msgid "Yesterday, {}"
+msgstr "Вчера, {}"
+
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+msgid "At the start"
+msgstr "В начале"
+
+msgid "{} d before"
+msgstr "За {} дн."
+
+msgid "{} h before"
+msgstr "За {} ч"
+
+msgid "{} min before"
+msgstr "За {} мин"
+
+msgid "Once"
+msgstr "Один раз"
+
+msgid "Every day"
+msgstr "Каждый день"
+
+msgid "Workdays"
+msgstr "По будням"
+
+msgid "Every week"
+msgstr "Каждую неделю"
+
+msgid "Every month"
+msgstr "Каждый месяц"
+
+msgid "Own rule"
+msgstr "Своё правило"
+
+msgid "Previous month"
+msgstr "Предыдущий месяц"
+
+msgid "Next month"
+msgstr "Следующий месяц"
+
+msgid "all day"
+msgstr "весь день"
+
+msgid "day {0} of {1}"
+msgstr "день {0} из {1}"
+
+msgid "{0} and {1}"
+msgstr "{0} и {1}"
+
+msgid "own day"
+msgstr "свой день"
+
+msgid "observance"
+msgstr "памятный день"
+
+msgid "holiday"
+msgstr "праздник"
+
+msgid "Events of your calendars"
+msgstr "События ваших календарей"
+
+msgid "No access to your calendars"
+msgstr "Нет доступа к календарям"
+
+msgid "Open the settings"
+msgstr "Открыть настройки"
+
+msgid "No events"
+msgstr "Событий нет"
+
+msgid "No holidays"
+msgstr "Праздников нет"
+
+msgid "Later"
+msgstr "Дальше"
+
+msgid "Add holidays"
+msgstr "Добавить праздники"
+
+msgid "Holidays are not loaded"
+msgstr "Праздники не загружены"
+
+msgid "Event"
+msgstr "Событие"
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Созвон завтра в 15:00 на час"
+
+msgid "Beginning"
+msgstr "Начало"
+
+msgid "End"
+msgstr "Конец"
+
+msgid "All day"
+msgstr "Весь день"
+
+msgid "Repeat"
+msgstr "Повтор"
+
+msgid "Reminder"
+msgstr "Напоминание"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "нет"
+
+msgid "This event is gone"
+msgstr "Этого события больше нет"
+
+msgid "This calendar cannot be changed"
+msgstr "Этот календарь нельзя менять"
+
+msgid "Not saved"
+msgstr "Не сохранено"
+
+msgid "Only this one"
+msgstr "Только это"
+
+msgid "All of them"
+msgstr "Все"
+
+msgid "Event in the calendar"
+msgstr "Событие в календаре"
+
+msgid "Events on the calendar page"
+msgstr "События на странице календаря"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "до {}"

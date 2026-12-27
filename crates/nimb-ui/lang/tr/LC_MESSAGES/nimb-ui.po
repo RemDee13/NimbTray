@@ -2071,3 +2071,312 @@ msgstr "Favoriler"
 
 msgid "Add a place"
 msgstr "Yer ekle"
+
+msgid "Holidays"
+msgstr "Tatiller"
+
+msgid "Not loaded yet"
+msgstr "Henüz yüklenmedi"
+
+msgid "Add a country"
+msgstr "Ülke ekle"
+
+msgid "Include observances"
+msgstr "Anma günleri de"
+
+msgid "Own days"
+msgstr "Kendi günlerin"
+
+msgid "Every year"
+msgstr "Her yıl"
+
+msgid "Which day is it?"
+msgstr "Bu hangi gün?"
+
+msgid "Calendar"
+msgstr "Takvim"
+
+msgid "First day of the week"
+msgstr "Haftanın ilk günü"
+
+msgid "Auto"
+msgstr "Oto"
+
+msgid "Remind before an event"
+msgstr "Etkinlikten önce hatırlat"
+
+msgid "How long before"
+msgstr "Ne kadar önce"
+
+msgid "Calendars"
+msgstr "Takvimler"
+
+msgid "Access to your calendars"
+msgstr "Takvimlerine erişim"
+
+msgid "New events go to"
+msgstr "Yeni etkinliklerin yeri"
+
+msgid "Join"
+msgstr "Katıl"
+
+msgid "New event"
+msgstr "Yeni etkinlik"
+
+msgid "January"
+msgstr "Ocak"
+
+msgid "February"
+msgstr "Şubat"
+
+msgid "March"
+msgstr "Mart"
+
+msgid "April"
+msgstr "Nisan"
+
+msgctxt "month"
+msgid "May"
+msgstr "Mayıs"
+
+msgid "June"
+msgstr "Haziran"
+
+msgid "July"
+msgstr "Temmuz"
+
+msgid "August"
+msgstr "Ağustos"
+
+msgid "September"
+msgstr "Eylül"
+
+msgid "October"
+msgstr "Ekim"
+
+msgid "November"
+msgstr "Kasım"
+
+msgid "December"
+msgstr "Aralık"
+
+msgid "January {}"
+msgstr "{} Ocak"
+
+msgid "February {}"
+msgstr "{} Şubat"
+
+msgid "March {}"
+msgstr "{} Mart"
+
+msgid "April {}"
+msgstr "{} Nisan"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "{} Mayıs"
+
+msgid "June {}"
+msgstr "{} Haziran"
+
+msgid "July {}"
+msgstr "{} Temmuz"
+
+msgid "August {}"
+msgstr "{} Ağustos"
+
+msgid "September {}"
+msgstr "{} Eylül"
+
+msgid "October {}"
+msgstr "{} Ekim"
+
+msgid "November {}"
+msgstr "{} Kasım"
+
+msgid "December {}"
+msgstr "{} Aralık"
+
+msgid "Jan {}"
+msgstr "{} Oca"
+
+msgid "Feb {}"
+msgstr "{} Şub"
+
+msgid "Mar {}"
+msgstr "{} Mar"
+
+msgid "Apr {}"
+msgstr "{} Nis"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "{} May"
+
+msgid "Jun {}"
+msgstr "{} Haz"
+
+msgid "Jul {}"
+msgstr "{} Tem"
+
+msgid "Aug {}"
+msgstr "{} Ağu"
+
+msgid "Sep {}"
+msgstr "{} Eyl"
+
+msgid "Oct {}"
+msgstr "{} Eki"
+
+msgid "Nov {}"
+msgstr "{} Kas"
+
+msgid "Dec {}"
+msgstr "{} Ara"
+
+msgid "Today, {}"
+msgstr "Bugün, {}"
+
+msgid "Tomorrow, {}"
+msgstr "Yarın, {}"
+
+msgid "Yesterday, {}"
+msgstr "Dün, {}"
+
+msgid "{0}, {1}"
+msgstr "{1}, {0}"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+msgid "At the start"
+msgstr "Başlangıçta"
+
+msgid "{} d before"
+msgstr "{} gün önce"
+
+msgid "{} h before"
+msgstr "{} sa önce"
+
+msgid "{} min before"
+msgstr "{} dk önce"
+
+msgid "Once"
+msgstr "Bir kez"
+
+msgid "Every day"
+msgstr "Her gün"
+
+msgid "Workdays"
+msgstr "Hafta içi"
+
+msgid "Every week"
+msgstr "Her hafta"
+
+msgid "Every month"
+msgstr "Her ay"
+
+msgid "Own rule"
+msgstr "Kendi kuralın"
+
+msgid "Previous month"
+msgstr "Önceki ay"
+
+msgid "Next month"
+msgstr "Sonraki ay"
+
+msgid "all day"
+msgstr "tüm gün"
+
+msgid "day {0} of {1}"
+msgstr "{1} günün {0}. günü"
+
+msgid "{0} and {1}"
+msgstr "{0} ve {1}"
+
+msgid "own day"
+msgstr "kendi günün"
+
+msgid "observance"
+msgstr "anma günü"
+
+msgid "holiday"
+msgstr "tatil"
+
+msgid "Events of your calendars"
+msgstr "Takvimlerindeki etkinlikler"
+
+msgid "No access to your calendars"
+msgstr "Takvimlerine erişim yok"
+
+msgid "Open the settings"
+msgstr "Ayarları aç"
+
+msgid "No events"
+msgstr "Etkinlik yok"
+
+msgid "No holidays"
+msgstr "Tatil yok"
+
+msgid "Later"
+msgstr "Sonra"
+
+msgid "Add holidays"
+msgstr "Tatil ekle"
+
+msgid "Holidays are not loaded"
+msgstr "Tatiller yüklenmedi"
+
+msgid "Event"
+msgstr "Etkinlik"
+
+msgid "Title"
+msgstr "Başlık"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour"
+
+msgid "Beginning"
+msgstr "Başlangıç"
+
+msgid "End"
+msgstr "Bitiş"
+
+msgid "All day"
+msgstr "Tüm gün"
+
+msgid "Repeat"
+msgstr "Tekrarla"
+
+msgid "Reminder"
+msgstr "Hatırlatma"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "yok"
+
+msgid "This event is gone"
+msgstr "Bu etkinlik artık yok"
+
+msgid "This calendar cannot be changed"
+msgstr "Bu takvim değiştirilemez"
+
+msgid "Not saved"
+msgstr "Kaydedilmedi"
+
+msgid "Only this one"
+msgstr "Yalnızca bu"
+
+msgid "All of them"
+msgstr "Tümü"
+
+msgid "Event in the calendar"
+msgstr "Takvimdeki etkinlik"
+
+msgid "Events on the calendar page"
+msgstr "Takvim sayfasındaki etkinlikler"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "{} tarihine dek"

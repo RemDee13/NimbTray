@@ -11,6 +11,7 @@ repository = "https://github.com/RemDee13/NimbTray"
 publish = false
 
 [workspace.dependencies]
+nimb-calendar = { path = "crates/nimb-calendar" }
 nimb-clipboard = { path = "crates/nimb-clipboard" }
 nimb-controls = { path = "crates/nimb-controls" }
 nimb-core = { path = "crates/nimb-core" }

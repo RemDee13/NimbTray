@@ -12,6 +12,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+use nimb_calendar::System;
 use nimb_clipboard::Board;
 use nimb_controls::{
     audio::{
@@ -23,13 +24,15 @@ use nimb_controls::{
 };
 use nimb_core::{
     layout::ShellStyle,
-    settings::{self, Music, Settings},
+    notice::Size,
+    settings::{self, Language, Music, Settings},
 };
 use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
-    Clips as ClipsPage, Controls, Countdown as CountdownPage, Island as IslandPage, LevelKind,
-    Limits as LimitsPage, Live, Media, PageKind, Panel, Readouts, Rest, SettingsPage, SoundOutput,
+    Calendar as CalendarPage, Clips as ClipsPage, Controls, Countdown as CountdownPage,
+    Island as IslandPage, LevelKind, Limits as LimitsPage, Live, Media, PageKind, Panel, Readouts,
+    Rest, SettingsPage, SoundOutput,
 };
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
@@ -37,8 +40,9 @@ use crate::{
     alerts::Alerts,
     ask_keys::AskKeys,
     awake::Awake,
+    calendar::Calendar,
     clips::Clips,
-    controller::speaks_russian,
+    controller,
     countdown::{Countdown, Part, State},
     focus::Focus,
     guard::Guard,
@@ -138,6 +142,7 @@ pub struct Modules {
     pub shelf: Rc<Shelf>,
     pub notes: Rc<Notes>,
     pub world: Rc<World>,
+    pub calendar: Rc<Calendar>,
     pub awake: Rc<Awake>,
     /// Only while the microphones are off.
     microphone: RefCell<Option<Microphone>>,
@@ -156,13 +161,15 @@ pub struct Modules {
 
 impl Modules {
     /// `folder` is where the history, the shelf and the notes live. Without `catches`, the
-    /// notifications of other applications stay with the system.
+    /// notifications of other applications stay with the system. `calendars` are those of the
+    /// user, or invented ones.
     pub fn new(
         panel: &Panel,
         rest: &Rest,
         folder: Option<PathBuf>,
         board: Board,
         catches: bool,
+        calendars: Arc<dyn System>,
     ) -> Rc<Self> {
         let limits = Limits::new(panel, board.clone());
         let countdown = Countdown::new(panel, folder.clone());
@@ -204,6 +211,7 @@ impl Modules {
             shelf: Shelf::new(panel, folder.clone(), board.clone()),
             world: World::new(panel, board),
             notes: Notes::new(panel, folder.clone()),
+            calendar: Calendar::new(panel, folder.clone(), calendars),
             awake: Awake::new(panel, rest, folder, lid),
             microphone: RefCell::default(),
             step: Cell::default(),
@@ -409,6 +417,59 @@ impl Modules {
         });
     }
 
+    /// A reminder before an event, with a button for its call. `open` shows the calendar.
+    pub fn connect_calendar(&self, notices: &Rc<Notices>, open: Action) {
+        let (weak, panel) = (Rc::downgrade(notices), self.panel.clone());
+        let messages = Rc::downgrade(&self.messages);
+        self.calendar.on_remind(move |event, minutes| {
+            let (Some(notices), Some(panel)) = (weak.upgrade(), panel.upgrade()) else {
+                return false;
+            };
+            let page: CalendarPage = panel.global();
+            let call = event.call();
+            // The system reminds of its events as well. Of two banners that say the same, the one
+            // with the button stays.
+            if let Some(messages) = messages.upgrade()
+                && messages.has_reminded(&event.title)
+            {
+                if call.is_none() {
+                    return false;
+                }
+                messages.take_reminder_back(&event.title);
+            }
+            let place = match &call {
+                Some(call) => call.service,
+                None => event.place.lines().next().unwrap_or_default().trim(),
+            };
+            let start = event.start.clock();
+            let button = call.as_ref().map(|call| Button {
+                label: page.get_join_name().into(),
+                minutes: 0,
+                run: {
+                    let address = call.address.clone();
+                    Rc::new(move || {
+                        nimb_shell::open_link(&address);
+                    })
+                },
+            });
+            notices.show(Notice {
+                key: event.key.clone(),
+                title: event.title.clone(),
+                text: if place.is_empty() { start } else { format!("{start}, {place}") },
+                minutes: Some(minutes).filter(|minutes| *minutes > 0),
+                action: Some(open.clone()),
+                buttons: button.into_iter().collect(),
+                ..Notice::new(Source::Event)
+            });
+            true
+        });
+        // And the other way round, when ours was first.
+        let calendar = Rc::downgrade(&self.calendar);
+        self.messages.on_reminder(move |title| {
+            calendar.upgrade().is_some_and(|calendar| calendar.has_reminded(title))
+        });
+    }
+
     /// Starts what is switched on and drops the rest.
     pub fn apply(self: &Rc<Self>, settings: &Settings) {
         let Some(panel) = self.panel.upgrade() else { return };
@@ -422,6 +483,10 @@ impl Modules {
         self.shelf.apply(enabled.shelf, &settings.shelf);
         self.notes.apply(enabled.notes, &settings.notes);
         self.world.apply(enabled.world, &settings.world, speaks_russian(settings.language));
+        let notices = &settings.notices;
+        let reminds = notices.event && notices.size != Size::Off;
+        let (russian, region) = spoken(settings.language);
+        self.calendar.apply(enabled.calendar, reminds, &settings.calendar, russian, &region);
         self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);
@@ -434,6 +499,7 @@ impl Modules {
             PageKind::Shelf => !enabled.shelf,
             PageKind::Notes => !enabled.notes,
             PageKind::World => !enabled.world,
+            PageKind::Calendar => !enabled.calendar,
             PageKind::Sound => !enabled.controls,
         };
         if gone {
@@ -710,6 +776,7 @@ impl Modules {
         self.shelf.set_shown(visible && page == PageKind::Shelf);
         self.notes.set_shown(visible && page == PageKind::Notes);
         self.world.set_shown(visible && page == PageKind::World);
+        self.calendar.set_shown(visible && page == PageKind::Calendar);
         if self.readings.set_shown(visible && page == PageKind::System) {
             // Starts again, so the second sample comes as soon as after opening.
             self.refresh.stop();
@@ -1290,6 +1357,17 @@ fn clock(time: Duration) -> String {
     } else {
         format!("{minutes}:{seconds:02}")
     }
+}
+
+/// Whether the interface is in Russian, and the language of the user with its region.
+fn spoken(language: Language) -> (bool, String) {
+    let spoken = controller::spoken(language);
+    let code = spoken.code();
+    let own = code.split('-').next().unwrap_or_default();
+    // The region of a system in another language says nothing about someone who reads Russian.
+    let region = nimb_shell::preferred_language().filter(|region| region.starts_with(own));
+    let region = region.unwrap_or_else(|| if code.is_empty() { "en" } else { code }.to_owned());
+    (spoken == Language::Russian, region)
 }
 
 /// Something that the menu under the icon also shows is new in the panel.

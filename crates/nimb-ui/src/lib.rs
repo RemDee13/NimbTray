@@ -35,6 +35,7 @@ pub const SETTINGS_PAGES: [(&str, SettingsPage); 20] = [
     ("shelf", SettingsPage::Shelf),
     ("notes", SettingsPage::Notes),
     ("world", SettingsPage::World),
+    ("calendar", SettingsPage::Calendar),
     ("about", SettingsPage::About),
 ];
 

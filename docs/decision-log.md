@@ -2,6 +2,18 @@
 
 Newest first.
 
+## 2026-12-28: A calendar page on top of the calendars of the system
+
+- **Decision:** the events come from EventKit, so every account that works in the calendar application of macOS works here, and there is no sign-in of our own. The new dependency is `objc2-event-kit` from the family that the project already uses. The program grows by 0.04 MB.
+- **Permission:** full access to the calendars, asked for only by the button "Allow". macOS has a weaker one that can only add events, but then nothing could be shown.
+- **Found on the way:** the hardened runtime needs an entitlement for this. Without it macOS refuses without a question, and only a signed package shows that.
+- **Holidays** come from the public files of Google, because macOS gives its own holidays only as calendars that the user has subscribed to, and a table in the program would be wrong after a year. The names of the files were asked for once and are a table of 245 countries. No country is chosen at first, so nothing is loaded without a choice.
+- **One alarm:** the reminder has one timer for the next event. When the system says that something has changed, the next event is looked for again.
+- **No double reminder:** the calendar application of macOS reminds too, and its banner is caught by us. Within two minutes only one stays, and ours goes first only when it has the button "Join". New events get no reminder of the system, because ours comes anyway.
+- **The line that is typed** is read by a small parser of our own for Russian and English. What the user has corrected by hand stays, whatever is typed afterwards. In the other languages of the interface the example in the field stays English, because that is what the line understands. The names of countries and holidays are English there too.
+- **Not on Windows and Linux yet:** the calendars there need a package identity or a service that not every desktop has. The page with holidays and own days works without them.
+- **Not checked:** real calendars. Everything was tried with invented ones, because the permission is the user's to give. The memory that an open store of EventKit takes is not measured either.
+
 ## 2026-12-28: The microphone moves into a row of quick buttons
 
 - **What happened:** the button of the microphone stood between the volume and the outputs, without a word, and its state was hard to read.

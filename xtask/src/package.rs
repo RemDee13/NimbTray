@@ -2,6 +2,7 @@
 
 use std::{
     env::{self, consts},
+    ffi::OsString,
     fs,
     path::Path,
     process::Command,
@@ -17,6 +18,14 @@ pub const MACOS_MINIMUM: &str = "14.0";
 pub const WINDOWS_MINIMUM: &str = "10.0.19045";
 /// The release blocker in docs/performance.md.
 const LARGEST_MB: f64 = 30.0;
+
+/// Why the program asks for the calendars.
+const CALENDARS: &str = "Your events are shown on the calendar page and reminded of in time.";
+const CALENDARS_IN_RUSSIAN: &str =
+    "События показываются на странице календаря, и о них приходит напоминание.";
+/// With the hardened runtime macOS refuses the calendars without asking, unless the signature of
+/// the program names them.
+const ENTITLEMENTS: &str = "assets/macos/entitlements.plist";
 /// The parts of the application bundle that hold machine code, from the inside out.
 pub const PROGRAMS: [&str; 2] =
     ["Contents/Frameworks/libnimb_media_helper.dylib", "Contents/MacOS/nimbtray"];
@@ -177,6 +186,13 @@ fn bundle(built: &Path, app: &Path) -> Result<()> {
         fs::copy(built.join(name), app.join(program))?;
     }
     let resources = contents.join("Resources");
+    // What macOS shows when it asks for a permission.
+    for (language, calendars) in [("en", CALENDARS), ("ru", CALENDARS_IN_RUSSIAN)] {
+        let folder = resources.join(format!("{language}.lproj"));
+        fs::create_dir_all(&folder)?;
+        let text = format!("NSCalendarsFullAccessUsageDescription = \"{calendars}\";\n");
+        fs::write(folder.join("InfoPlist.strings"), text)?;
+    }
     fs::copy(root().join("assets/icon/nimbtray.icns"), resources.join("NimbTray.icns"))?;
     fs::copy(root().join("LICENSE"), resources.join("LICENSE.txt"))?;
     fs::copy(root().join(third_party::FILE), resources.join(third_party::FILE))?;
@@ -192,9 +208,11 @@ pub fn sign(app: &Path) -> Result<()> {
     let identity = env::var("NIMBTRAY_SIGN_AS").unwrap_or_else(|_| "-".into());
     // From the inside out, because the signature of the bundle covers the one of the helper. With
     // the hardened runtime macOS refuses to load foreign code into the program.
-    for part in [app.join(PROGRAMS[0]), app.to_owned()] {
+    let entitlements = [OsString::from("--entitlements"), root().join(ENTITLEMENTS).into()];
+    let parts = [(app.join(PROGRAMS[0]), None), (app.to_owned(), Some(&entitlements))];
+    for (part, may) in parts {
         let options = ["--force", "--options", "runtime", "--timestamp=none", "--sign", &identity];
-        run(Command::new("codesign").args(options).arg(part))?;
+        run(Command::new("codesign").args(options).args(may.into_iter().flatten()).arg(part))?;
     }
     run(Command::new("codesign").args(["--verify", "--deep", "--strict"]).arg(app))
 }
@@ -234,6 +252,8 @@ fn info_plist() -> String {
 	<string>{MACOS_MINIMUM}</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>{CALENDARS}</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>

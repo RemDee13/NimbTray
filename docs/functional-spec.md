@@ -221,11 +221,11 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, World time. At the bottom "About".
+- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, World time. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
-- Later: calendar, finished downloads, low battery in headphones and mice.
+- Later: finished downloads, low battery in headphones and mice.
 
 ### General
 
@@ -258,7 +258,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 ### Permissions
 
-- Reading the clipboard, Accessibility, the two commands for the closed lid and the start with the system. Each row says whether it is allowed. The one for the lid can be taken back here. The system asks for the password then, as it did for giving it.
+- Reading the clipboard, Accessibility, the calendars, the two commands for the closed lid and the start with the system. Each row says whether it is allowed. The one for the lid can be taken back here. The system asks for the password then, as it did for giving it.
 
 ### Panel
 
@@ -335,6 +335,14 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 - **Own place:** the one of the computer, or a chosen city. **Working hours:** four ready ranges or two typed numbers, also over midnight.
 - **Favourites:** any number of places, found by city, country or phone code.
+
+### Calendar
+
+- **First day of the week:** after the region of the user, or any day.
+- **Remind before an event,** and how long before.
+- **Calendars:** which ones are shown, and where new events go.
+- **Holidays:** a search for countries. Each can be hidden without being removed. **Include observances** also shows the days that are not free.
+- **Own days:** a name, a date as people write it, and whether it comes every year.
 
 ## Radial menu (0.1)
 
@@ -429,7 +437,7 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 - **Animation:** from the island (a drop leaves the island, holds on to it for a moment, lets go and opens, and in the end it flows back), drop, fade or none. With the reduced-motion setting of the system, movements become a fade.
 - **Stays:** 3, 5 or 10 seconds, a typed number up to 600, or until pressed. 5 by default.
 - **Sound:** the alert sound of the system, at the volume of its alerts, or the one that is chosen for all notifications. On by default.
-- **Sources,** each with a switch: AI is done, AI limit almost used, AI limit full again, timer, keep awake, battery is low (20% and 10%, once each until there is power), battery is full (off by default).
+- **Sources,** each with a switch: AI is done, AI limit almost used, AI limit full again, timer, an event of the [calendar](#calendar), keep awake, battery is low (20% and 10%, once each until there is power), battery is full (off by default).
 - **AI is done** comes for an answer that took a minute or longer, with the project and the time.
 - **AI limit almost used** comes once when less than 20% or what the user has chosen is left, with the time until the reset, unless the panel is open. **Full again** comes only for a limit that was announced before.
 - **Timer** stays until it is answered, for 10 minutes at most, because it rings. A press, the cross or a swipe silences it, and a button adds 5 minutes. In a pomodoro the notice names the part that begins and leaves by itself.
@@ -512,6 +520,40 @@ Works on macOS. On Windows the page is hidden, because the system has no time zo
 - **Copy** writes both times for a message: `15:00 Bangkok, 08:00 Lisbon, Mon Dec 28`. If the dates differ, each time has its own.
 - **Another own place** can be looked at for a while. A press on the house goes back. A typed time stays for ten minutes after the page was closed.
 - The minute changes only while the page is in front.
+
+## Calendar
+
+A page of the panel with the events of the calendars that the system knows (iCloud, Google, Exchange and others that were added there), the holidays of any countries, and days of the user's own. What is changed here is changed there, and the other way round.
+
+On Windows and Linux the page has the holidays and the own days. There are no events yet, and nothing asks for them.
+
+| Part | What it shows and does |
+|---|---|
+| Month | The days, up to three dots for events, holidays and own days in orange. A press on the name of the month goes back to today. The arrow keys move by a day or a week, Page Up and Page Down by a month |
+| Chosen day | Holidays first, then whole days, then by time. An event that takes several days says which day of how many it is |
+| Later | What comes in the next 31 days, 20 lines at most. A wide panel has it in a column of its own, and shows the chosen day there while an event is written |
+| Plus | A new event for the chosen day |
+| Press on an event | Changes or deletes it |
+
+- **One line** such as "Call tomorrow at 15:00 for an hour" or "Обед в пятницу 13:30" becomes an event. It understands days, dates, times, lengths, repeats and places in English and Russian, whatever the language of the interface, and what was understood stands below while one types. The day, the beginning, the end, whole days, the calendar, the repeat, the reminder and the place can each be corrected there, and the line does not change again what was corrected by hand.
+- **A repeated event** asks "only this one" or "all of them" before it is saved or deleted. Deleting any other event asks too.
+- **An event that cannot be changed,** such as an invitation or a birthday, is shown but not opened for writing.
+- **Calls:** the address of a call with Zoom, Google Meet, Microsoft Teams, Webex and similar services, wherever it stands in the event, becomes the button "Join" until the event is over.
+- **Holidays:** any number of the 245 countries and territories, found by their English or Russian name. They come from the public calendars of Google, are loaded while the page is open and the stored ones are older than a week, and stay when there is no network. Days that are only remembered and not free are in the lists, not in orange, and can be left out. In Russian the names are translated where Google has them only in English.
+- **Own days** have a name and a date, and come every year or once.
+
+| State | What the page shows |
+|---|---|
+| Not asked yet | The month and the holidays, and one button "Allow". Only this button and the one in the settings make the system ask |
+| Refused | The same with a button that opens the settings of the system |
+| No events | "No events" |
+| More than fits | The list scrolls, the month stays |
+| No network | The holidays that were loaded last. If there are none yet, a line says so and has a button to try again |
+
+**Reminder:** 5 minutes before an event, or 0 to 10080 minutes. It is one of the [notifications](#notifications-01) with its own switch and has the button "Join" when there is a call. Whole days have none. It comes for events of all calendars that are shown.
+
+- The calendar application of the system may remind of the same event, and its banner comes to us too. Within two minutes only one of the two is shown: ours if it has the button, otherwise the one that came first.
+- An event that was over before the computer woke up is not reminded of. One that begins in 15 minutes or less still is, if NimbTray has started or the invitation has come too late for the usual moment.
 
 ## Windows, capture, search (0.4)
 

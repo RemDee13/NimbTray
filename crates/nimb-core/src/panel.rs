@@ -95,12 +95,13 @@ pub enum Page {
     Clipboard,
     Shelf,
     Notes,
+    Calendar,
     World,
 }
 
 impl Page {
     /// The order of a new installation.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Home,
         Self::Limits,
         Self::System,
@@ -108,6 +109,7 @@ impl Page {
         Self::Clipboard,
         Self::Shelf,
         Self::Notes,
+        Self::Calendar,
         Self::World,
     ];
 }
@@ -299,16 +301,16 @@ mod tests {
 
     #[test]
     fn pages_have_an_order_of_their_own() {
-        use Page::{Clipboard, Home, Limits, Notes, Shelf, System, Timer, World};
+        use Page::{Calendar, Clipboard, Home, Limits, Notes, Shelf, System, Timer, World};
 
         let mut rules = PanelRules { pages: vec![Notes, Home, Notes], ..PanelRules::default() };
         assert_eq!(
             rules.page_order(),
-            [Notes, Home, Limits, System, Timer, Clipboard, Shelf, World]
+            [Notes, Home, Limits, System, Timer, Clipboard, Shelf, Calendar, World]
         );
         rules.move_page(0, 6);
         assert_eq!(rules.page_order(), Page::ALL);
-        rules.move_page(0, 8);
+        rules.move_page(0, 9);
         assert_eq!(rules.page_order(), Page::ALL, "no such place");
         assert_eq!(rules.order(), HomePart::ALL);
     }

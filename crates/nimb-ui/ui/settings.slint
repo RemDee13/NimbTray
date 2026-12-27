@@ -1,5 +1,7 @@
 // The settings window: a list of pages on the left and one of them on the right.
 
+import { CalendarAccess, CalendarIcons } from "calendar.slint";
+import { CalendarOptions, CalendarSettings } from "calendar-options.slint";
 import { Theme, ThemeKind } from "theme.slint";
 import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { CountdownOptions, CountdownSettings } from "countdown.slint";
@@ -561,6 +563,12 @@ component PermissionsPage inherits Sheet {
             allowed: Options.keys-allowed;
             allow => { Options.allow-keys(); }
         }
+        if CalendarOptions.access != CalendarAccess.missing: PermissionRow {
+            title: @tr("Calendars");
+            note: @tr("Events on the calendar page");
+            allowed: CalendarOptions.access == CalendarAccess.full;
+            allow => { CalendarOptions.allow(); }
+        }
         if ProgramOptions.has-lid: PermissionRow {
             title: @tr("Awake with the lid closed");
             note: @tr("Two commands without a password");
@@ -737,6 +745,7 @@ export component Settings inherits Window {
         flick.content-y = 0px;
         MessageOptions.part = MessagesPart.all;
         ProgramOptions.file-note = FileNote.nothing;
+        CalendarOptions.look(root.page == SettingsPage.calendar);
     }
 
     private property <[PageLink]> program: [
@@ -817,6 +826,10 @@ export component Settings inherits Window {
         {
             page: SettingsPage.world, icon: WorldIcons.globe, name: @tr("World time"), off: !Options.world, hidden: !WorldOptions.available,
             words: @tr("Time zones, phone codes and times for calls") + " " + @tr("Own place") + " " + @tr("Working hours") + " " + @tr("Favourites"),
+        },
+        {
+            page: SettingsPage.calendar, icon: CalendarIcons.calendar, name: @tr("Calendar"), off: !Options.calendar,
+            words: @tr("First day of the week") + " " + @tr("Remind before an event") + " " + @tr("Calendars") + " " + @tr("Holidays") + " " + @tr("Add a country") + " " + @tr("Own days"),
         },
     ];
     private property <[PageLink]> rest: [
@@ -952,6 +965,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.shelf: ShelfSettings { }
                         if root.page == SettingsPage.notes: NotesSettings { }
                         if root.page == SettingsPage.world: WorldSettings { }
+                        if root.page == SettingsPage.calendar: CalendarSettings { }
                         if root.page == SettingsPage.about: AboutPage { }
                     }
                 }

@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use nimb_calendar::samples::State;
 use nimb_clipboard::Board;
 use nimb_core::{layout::ShellStyle, settings, theme::Theme};
 use nimb_shell::BackdropKind;
@@ -10,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|world|sound] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|world|sound] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -44,6 +45,8 @@ pub struct Options {
     pub show: Option<Popup>,
     /// Fill the panel with sample data.
     pub demo: bool,
+    /// Invented calendars instead of those of the user.
+    pub sample_calendar: Option<State>,
     pub allow_multiple: bool,
     /// Moves the panel sideways, so several copies can be compared without overlapping.
     pub shift: f64,
@@ -107,6 +110,9 @@ impl Options {
                     options.content_dir = Some(folder);
                 }
                 "--page" => options.page = parse_page(&value()?)?,
+                "--sample-calendar" => {
+                    options.sample_calendar = Some(parse_calendar(&value()?)?);
+                }
                 UPDATE => options.update = true,
                 handover::ARGUMENT => options.after_update = true,
                 "--private-clipboard" => options.board = Board::Private(value()?),
@@ -135,11 +141,21 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "shelf" => Ok(PageKind::Shelf),
         "notes" => Ok(PageKind::Notes),
         "world" => Ok(PageKind::World),
+        "calendar" => Ok(PageKind::Calendar),
         "sound" => Ok(PageKind::Sound),
         other => Err(format!(
-            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes, world or sound"
+            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes, \
+             calendar, world or sound"
         )),
     }
+}
+
+fn parse_calendar(value: &str) -> Result<State, String> {
+    let state = State::ALL.iter().find(|(name, _)| *name == value);
+    state.map(|(_, state)| *state).ok_or_else(|| {
+        let names = State::ALL.map(|(name, _)| name).join(", ");
+        format!("unknown calendar `{value}`, expected one of {names}")
+    })
 }
 
 fn parse_notice(value: &str) -> Result<NoticeSource, String> {
@@ -148,6 +164,7 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "limit" => Ok(NoticeSource::LimitAlmostUsed),
         "reset" => Ok(NoticeSource::LimitReset),
         "timer" => Ok(NoticeSource::Timer),
+        "event" => Ok(NoticeSource::Event),
         "awake" => Ok(NoticeSource::KeepAwakeEnded),
         "battery-low" => Ok(NoticeSource::BatteryLow),
         "battery-full" => Ok(NoticeSource::BatteryFull),
@@ -163,7 +180,7 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "call" => Ok(NoticeSource::Alert),
         "preview" => Ok(NoticeSource::App),
         other => Err(format!(
-            "unknown notification `{other}`, expected ai, limit, reset, timer, awake, \
+            "unknown notification `{other}`, expected ai, limit, reset, timer, event, awake, \
              battery-low, battery-full, microphone, focus, keys, message, call or preview"
         )),
     }

@@ -15,6 +15,7 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
+nimb-calendar.workspace = true
 nimb-clipboard.workspace = true
 nimb-controls.workspace = true
 nimb-core.workspace = true

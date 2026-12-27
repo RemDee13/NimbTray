@@ -28,6 +28,7 @@ crates/
   nimb-system/     processor, memory, disk, network, temperatures, files of the time zones
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-pictures/   search for GIFs and pictures, through the curl of the system
+  nimb-calendar/   calendars of the system behind a trait, invented ones for tests, holidays
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
   nimb-update/     signed updates: check, download, replacing the app, way back
 xtask/             developer tasks: measuring idle cost, packages, installers, signing a release, licence list, the tables of cities and land
@@ -86,6 +87,15 @@ Only on macOS. `nimb_shell::MessageWatch` has a thread of its own that listens t
 
 The window that the user opens with a press on the clock is recognised by its contents and stays where it is. When NimbTray ends, a window that stands beside the displays goes back, also after a signal such as the one of `kill`. After a crash the system does not always do that by itself, for example not while there is a widget on the desktop. So the next start looks where the window is, even if the notifications are switched off. If it is on no display, the center opens for a moment, because an empty window cannot be moved, and the window goes back.
 
+## Calendars
+
+`nimb-core::calendar` has everything that needs no system: the month, events, the line that is typed, addresses of calls, the reader for iCal files and the holidays. `nimb-calendar` has the trait `System` with one implementation for EventKit and one with invented events. Tests, `--demo` and `--sample-calendar` use the second one, so they never see a real calendar.
+
+- The store of EventKit belongs to one thread, which gets orders and sends answers. The interface never waits for it.
+- macOS says that something has changed, but not what. The days that are shown and the next event are then read again.
+- The permission is asked for by one function, `Calendar::ask`, which only the two buttons "Allow" call.
+- The signature has the entitlement for the calendars, see [releasing](releasing.md).
+
 ## Opening without polling
 
 - Island: the visible window receives normal pointer-enter events.
@@ -111,7 +121,7 @@ Applications that never report a track are found with Core Audio: it lists the p
 | File | macOS | Windows | Linux |
 |---|---|---|---|
 | Settings | `~/Library/Application Support/NimbTray/` | `%APPDATA%\NimbTray\` | `$XDG_CONFIG_HOME/nimbtray/` |
-| `history.db`, `history-images/`, `notes/`, `shelf.txt`, `shelf/`, `ai-usage.bin` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
+| `history.db`, `history-images/`, `notes/`, `holidays/`, `shelf.txt`, `shelf/`, `ai-usage.bin` | same folder | `%LOCALAPPDATA%\NimbTray\` | `$XDG_DATA_HOME/nimbtray/` |
 
 Settings carry a `version` field and migrate forward. Files are written to a temporary file and renamed, so a crash cannot leave half a file.
 

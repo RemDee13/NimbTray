@@ -2068,3 +2068,312 @@ msgstr "รายการโปรด"
 
 msgid "Add a place"
 msgstr "เพิ่มสถานที่"
+
+msgid "Holidays"
+msgstr "วันหยุด"
+
+msgid "Not loaded yet"
+msgstr "ยังไม่ได้โหลด"
+
+msgid "Add a country"
+msgstr "เพิ่มประเทศ"
+
+msgid "Include observances"
+msgstr "รวมวันสำคัญด้วย"
+
+msgid "Own days"
+msgstr "วันของฉัน"
+
+msgid "Every year"
+msgstr "ทุกปี"
+
+msgid "Which day is it?"
+msgstr "วันนี้คือวันอะไร?"
+
+msgid "Calendar"
+msgstr "ปฏิทิน"
+
+msgid "First day of the week"
+msgstr "วันแรกของสัปดาห์"
+
+msgid "Auto"
+msgstr "อัตโนมัติ"
+
+msgid "Remind before an event"
+msgstr "เตือนก่อนถึงกิจกรรม"
+
+msgid "How long before"
+msgstr "ล่วงหน้าเท่าไร"
+
+msgid "Calendars"
+msgstr "ปฏิทิน"
+
+msgid "Access to your calendars"
+msgstr "การเข้าถึงปฏิทินของคุณ"
+
+msgid "New events go to"
+msgstr "เพิ่มกิจกรรมใหม่ใน"
+
+msgid "Join"
+msgstr "เข้าร่วม"
+
+msgid "New event"
+msgstr "กิจกรรมใหม่"
+
+msgid "January"
+msgstr "มกราคม"
+
+msgid "February"
+msgstr "กุมภาพันธ์"
+
+msgid "March"
+msgstr "มีนาคม"
+
+msgid "April"
+msgstr "เมษายน"
+
+msgctxt "month"
+msgid "May"
+msgstr "พฤษภาคม"
+
+msgid "June"
+msgstr "มิถุนายน"
+
+msgid "July"
+msgstr "กรกฎาคม"
+
+msgid "August"
+msgstr "สิงหาคม"
+
+msgid "September"
+msgstr "กันยายน"
+
+msgid "October"
+msgstr "ตุลาคม"
+
+msgid "November"
+msgstr "พฤศจิกายน"
+
+msgid "December"
+msgstr "ธันวาคม"
+
+msgid "January {}"
+msgstr "{} มกราคม"
+
+msgid "February {}"
+msgstr "{} กุมภาพันธ์"
+
+msgid "March {}"
+msgstr "{} มีนาคม"
+
+msgid "April {}"
+msgstr "{} เมษายน"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "{} พฤษภาคม"
+
+msgid "June {}"
+msgstr "{} มิถุนายน"
+
+msgid "July {}"
+msgstr "{} กรกฎาคม"
+
+msgid "August {}"
+msgstr "{} สิงหาคม"
+
+msgid "September {}"
+msgstr "{} กันยายน"
+
+msgid "October {}"
+msgstr "{} ตุลาคม"
+
+msgid "November {}"
+msgstr "{} พฤศจิกายน"
+
+msgid "December {}"
+msgstr "{} ธันวาคม"
+
+msgid "Jan {}"
+msgstr "{} ม.ค."
+
+msgid "Feb {}"
+msgstr "{} ก.พ."
+
+msgid "Mar {}"
+msgstr "{} มี.ค."
+
+msgid "Apr {}"
+msgstr "{} เม.ย."
+
+msgctxt "short"
+msgid "May {}"
+msgstr "{} พ.ค."
+
+msgid "Jun {}"
+msgstr "{} มิ.ย."
+
+msgid "Jul {}"
+msgstr "{} ก.ค."
+
+msgid "Aug {}"
+msgstr "{} ส.ค."
+
+msgid "Sep {}"
+msgstr "{} ก.ย."
+
+msgid "Oct {}"
+msgstr "{} ต.ค."
+
+msgid "Nov {}"
+msgstr "{} พ.ย."
+
+msgid "Dec {}"
+msgstr "{} ธ.ค."
+
+msgid "Today, {}"
+msgstr "วันนี้ {}"
+
+msgid "Tomorrow, {}"
+msgstr "พรุ่งนี้ {}"
+
+msgid "Yesterday, {}"
+msgstr "เมื่อวาน {}"
+
+msgid "{0}, {1}"
+msgstr "{0} {1}"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+msgid "At the start"
+msgstr "เมื่อเริ่ม"
+
+msgid "{} d before"
+msgstr "{} วันก่อน"
+
+msgid "{} h before"
+msgstr "{} ชม. ก่อน"
+
+msgid "{} min before"
+msgstr "{} นาทีก่อน"
+
+msgid "Once"
+msgstr "ครั้งเดียว"
+
+msgid "Every day"
+msgstr "ทุกวัน"
+
+msgid "Workdays"
+msgstr "วันทำงาน"
+
+msgid "Every week"
+msgstr "ทุกสัปดาห์"
+
+msgid "Every month"
+msgstr "ทุกเดือน"
+
+msgid "Own rule"
+msgstr "กฎของตัวเอง"
+
+msgid "Previous month"
+msgstr "เดือนก่อน"
+
+msgid "Next month"
+msgstr "เดือนถัดไป"
+
+msgid "all day"
+msgstr "ทั้งวัน"
+
+msgid "day {0} of {1}"
+msgstr "วันที่ {0} จาก {1}"
+
+msgid "{0} and {1}"
+msgstr "{0} และ {1}"
+
+msgid "own day"
+msgstr "วันของฉัน"
+
+msgid "observance"
+msgstr "วันสำคัญ"
+
+msgid "holiday"
+msgstr "วันหยุด"
+
+msgid "Events of your calendars"
+msgstr "กิจกรรมจากปฏิทินของคุณ"
+
+msgid "No access to your calendars"
+msgstr "เข้าถึงปฏิทินของคุณไม่ได้"
+
+msgid "Open the settings"
+msgstr "เปิดการตั้งค่า"
+
+msgid "No events"
+msgstr "ไม่มีกิจกรรม"
+
+msgid "No holidays"
+msgstr "ไม่มีวันหยุด"
+
+msgid "Later"
+msgstr "ถัดไป"
+
+msgid "Add holidays"
+msgstr "เพิ่มวันหยุด"
+
+msgid "Holidays are not loaded"
+msgstr "ยังไม่ได้โหลดวันหยุด"
+
+msgid "Event"
+msgstr "กิจกรรม"
+
+msgid "Title"
+msgstr "ชื่อ"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour"
+
+msgid "Beginning"
+msgstr "เริ่ม"
+
+msgid "End"
+msgstr "สิ้นสุด"
+
+msgid "All day"
+msgstr "ทั้งวัน"
+
+msgid "Repeat"
+msgstr "ทำซ้ำ"
+
+msgid "Reminder"
+msgstr "การเตือน"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "ไม่มี"
+
+msgid "This event is gone"
+msgstr "ไม่มีกิจกรรมนี้แล้ว"
+
+msgid "This calendar cannot be changed"
+msgstr "ปฏิทินนี้แก้ไขไม่ได้"
+
+msgid "Not saved"
+msgstr "ไม่ได้บันทึก"
+
+msgid "Only this one"
+msgstr "เฉพาะรายการนี้"
+
+msgid "All of them"
+msgstr "ทั้งหมด"
+
+msgid "Event in the calendar"
+msgstr "กิจกรรมในปฏิทิน"
+
+msgid "Events on the calendar page"
+msgstr "กิจกรรมในหน้าปฏิทิน"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "จนถึง {}"

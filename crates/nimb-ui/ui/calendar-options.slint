@@ -1,0 +1,277 @@
+// What the user can choose about the calendar. Only in the settings window.
+
+import { Theme } from "theme.slint";
+import { IconButton, Icons, Line, PressScope, Switch, TextButton } from "controls.slint";
+import { CalendarAccess, CalendarSource, Dates, SourceLine } from "calendar.slint";
+import { NoticeOptions, NoticeSource } from "notice-options.slint";
+import { Options, SettingsPage } from "options.slint";
+import { Chip, Choices, Group, ListLine, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+
+export struct CountryLine {
+    name: string,
+    shown: bool,
+    // Its holidays could not be loaded, not even once.
+    missing: bool,
+}
+
+export struct OwnDayLine {
+    name: string,
+    day: int,
+    month: int,
+    year: int,
+    yearly: bool,
+}
+
+export global CalendarOptions {
+    in property <CalendarAccess> access;
+    in property <[CalendarSource]> sources;
+    // 0 is what is usual in the region, then from Monday on.
+    in property <int> first-day;
+    // Minutes before an event.
+    in property <int> before: 5;
+    in property <bool> observances: true;
+    in property <[CountryLine]> countries;
+    // The countries that fit what was typed.
+    in property <[string]> found;
+    in property <[OwnDayLine]> days;
+    // The page has come to the front, or it is gone.
+    callback look(bool);
+    callback allow();
+    callback show-source(int, bool);
+    callback pick-usual(int);
+    callback pick-first-day(int);
+    callback pick-before(int);
+    callback set-observances(bool);
+    callback show-country(int, bool);
+    callback remove-country(int);
+    callback search(string);
+    callback add-country(int);
+    // The name, the day as it was typed, and whether it comes every year.
+    callback add-day(string, string, bool) -> bool;
+    callback remove-day(int);
+}
+
+component Field inherits Rectangle {
+    in property <string> hint;
+    in-out property <string> text <=> field.text;
+    in property <TextHorizontalAlignment> alignment;
+    callback edited(string);
+    callback accepted();
+    height: 28px;
+    border-radius: 8px;
+    border-width: field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    clip: true;
+    if field.text == "": Text {
+        x: 9px;
+        width: root.width - 18px;
+        text: root.hint;
+        color: Theme.muted;
+        font-size: 13px;
+        horizontal-alignment: root.alignment;
+        overflow: elide;
+    }
+    field := Line {
+        x: 9px;
+        width: root.width - 18px;
+        height: 100%;
+        horizontal-alignment: root.alignment;
+        accessible-role: text-input;
+        accessible-label: root.hint;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(); }
+    }
+}
+
+component ShownSource inherits Rectangle {
+    in property <CalendarSource> source;
+    in property <bool> first;
+    callback toggled(bool);
+    height: 40px;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+    HorizontalLayout {
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 10px; height: 10px; border-radius: 5px; background: root.source.tone; }
+        }
+        Text { text: root.source.name; color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; min-width: 0; }
+        Text { text: root.source.account; color: Theme.muted; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+        VerticalLayout {
+            alignment: center;
+            Switch { label: root.source.name; checked: root.source.shown; toggled(on) => { root.toggled(on); } }
+        }
+    }
+}
+
+// A country that was found. The whole line adds it.
+component Found inherits Rectangle {
+    in property <string> name;
+    callback picked();
+    height: 30px;
+    border-radius: 8px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? Theme.surface : transparent;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.picked(); }
+    Text { x: 9px; width: root.width - 18px; text: root.name; color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
+component Holidays inherits VerticalLayout {
+    Section { text: @tr("Holidays"); }
+    Group {
+        for country[index] in CalendarOptions.countries: Row {
+            first: index == 0;
+            title: country.name;
+            note: country.missing ? @tr("Not loaded yet") : "";
+            Switch { label: country.name; checked: country.shown; toggled(on) => { CalendarOptions.show-country(index, on); } }
+            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", country.name); clicked => { CalendarOptions.remove-country(index); } }
+        }
+        Row {
+            first: CalendarOptions.countries.length == 0;
+            title: @tr("Add a country");
+            search := Field {
+                width: 200px;
+                hint: @tr("Search");
+                edited(text) => { CalendarOptions.search(text); }
+                accepted => {
+                    if (CalendarOptions.found.length > 0) {
+                        self.text = "";
+                        CalendarOptions.add-country(0);
+                    }
+                }
+            }
+        }
+        for name[index] in CalendarOptions.found: Found {
+            name: name;
+            picked => {
+                search.text = "";
+                CalendarOptions.add-country(index);
+            }
+        }
+        if search.text != "" && CalendarOptions.found.length == 0: Text {
+            height: 30px;
+            text: @tr("Nothing found");
+            color: Theme.muted;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+        SwitchRow {
+            title: @tr("Include observances");
+            checked: CalendarOptions.observances;
+            toggled(on) => { CalendarOptions.set-observances(on); }
+        }
+    }
+}
+
+component OwnDays inherits VerticalLayout {
+    private property <bool> yearly: true;
+    // The day makes no sense.
+    private property <bool> wrong;
+    function add() {
+        if (name.text == "") {
+            return;
+        }
+        if (CalendarOptions.add-day(name.text, day.text, root.yearly)) {
+            name.text = "";
+            day.text = "";
+            root.wrong = false;
+        } else {
+            root.wrong = true;
+        }
+    }
+    Section { text: @tr("Own days"); }
+    Group {
+        for own[index] in CalendarOptions.days: ListLine {
+            inset: 0px;
+            name: own.name + ", " + Dates.long(own.day, own.month) + (own.yearly ? "" : " " + own.year);
+            remove => { CalendarOptions.remove-day(index); }
+        }
+        HorizontalLayout {
+            padding-top: 7px;
+            padding-bottom: 7px;
+            spacing: 7px;
+            name := Field { horizontal-stretch: 1; min-width: 80px; hint: @tr("Name"); accepted => { root.add(); } }
+            day := Field { width: 88px; hint: Dates.long(5, 5); alignment: center; edited => { root.wrong = false; } accepted => { root.add(); } }
+            Chip { max-width: 120px; label: @tr("Every year"); checked: root.yearly; toggled(on) => { root.yearly = on; } }
+            VerticalLayout {
+                alignment: center;
+                TextButton { small: true; label: @tr("Add"); clicked => { root.add(); } }
+            }
+        }
+        if root.wrong: Text { height: 24px; text: @tr("Which day is it?"); color: Theme.accent; font-size: 12px; }
+    }
+}
+
+export component CalendarSettings inherits Sheet {
+    Title {
+        text: @tr("Calendar");
+        switchable: true;
+        checked: Options.calendar;
+        toggled(on) => { Options.set-calendar(on); }
+    }
+    Group {
+        VerticalLayout {
+            padding-top: 6px;
+            padding-bottom: 9px;
+            Text { height: 28px; text: @tr("First day of the week"); color: Theme.text; font-size: 13px; vertical-alignment: center; }
+            Choices {
+                wide: true;
+                options: [@tr("Auto"), Dates.weekday(0), Dates.weekday(1), Dates.weekday(2), Dates.weekday(3), Dates.weekday(4), Dates.weekday(5), Dates.weekday(6)];
+                current: CalendarOptions.first-day;
+                picked(index) => { CalendarOptions.pick-first-day(index); }
+            }
+        }
+        if CalendarOptions.access != CalendarAccess.missing: SwitchRow {
+            title: @tr("Remind before an event");
+            note: !NoticeOptions.on ? @tr("Notifications are off") : "";
+            checked: NoticeOptions.event;
+            toggled(on) => { NoticeOptions.set-source(NoticeSource.event, on); }
+        }
+        if CalendarOptions.access != CalendarAccess.missing && NoticeOptions.event: Row {
+            title: @tr("How long before");
+            Numbers {
+                label: @tr("How long before");
+                options: ["0", "5", "10", "15", "30"];
+                values: [0, 5, 10, 15, 30];
+                value: CalendarOptions.before;
+                minimum: 0;
+                maximum: 10080;
+                patient: true;
+                unit: @tr("min");
+                picked(minutes) => { CalendarOptions.pick-before(minutes); }
+            }
+        }
+        if Options.calendar: Row {
+            title: @tr("Page in the panel");
+            TextButton { small: true; label: @tr("Open"); clicked => { Options.show-function(SettingsPage.calendar); } }
+        }
+    }
+    if CalendarOptions.access != CalendarAccess.missing: Section { text: @tr("Calendars"); }
+    if CalendarOptions.access == CalendarAccess.ask || CalendarOptions.access == CalendarAccess.denied: Group {
+        Row {
+            first: true;
+            title: @tr("Access to your calendars");
+            TextButton { small: true; label: @tr("Allow"); clicked => { CalendarOptions.allow(); } }
+        }
+    }
+    if CalendarOptions.access == CalendarAccess.full: Group {
+        for source[index] in CalendarOptions.sources: ShownSource {
+            first: index == 0;
+            source: source;
+            toggled(on) => { CalendarOptions.show-source(index, on); }
+        }
+    }
+    if CalendarOptions.access == CalendarAccess.full: Section { text: @tr("New events go to"); }
+    if CalendarOptions.access == CalendarAccess.full: Group {
+        for source[index] in CalendarOptions.sources: VerticalLayout {
+            if source.writable: SourceLine { source: source; chosen: source.usual; picked => { CalendarOptions.pick-usual(index); } }
+        }
+    }
+    Holidays { }
+    OwnDays { }
+}

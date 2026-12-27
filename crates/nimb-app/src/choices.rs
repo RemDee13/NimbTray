@@ -159,6 +159,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     options.on_set_shelf(change(|settings, on| settings.modules.shelf = on));
     options.on_set_notes(change(|settings, on| settings.modules.notes = on));
     options.on_set_world(change(|settings, on| settings.modules.world = on));
+    options.on_set_calendar(change(|settings, on| settings.modules.calendar = on));
     options.on_set_timer(change(|settings, on| settings.modules.timer = on));
     awake_options.on_set_on_home(change(|settings, on| settings.panel.show(HomePart::Awake, on)));
     awake_options.on_set_on_island(change(|settings, on| settings.awake.on_island = on));
@@ -405,6 +406,7 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     NoticeSource::LimitAlmostUsed => notices.limit_almost_used = on,
                     NoticeSource::LimitReset => notices.limit_reset = on,
                     NoticeSource::Timer => notices.timer = on,
+                    NoticeSource::Event => notices.event = on,
                     NoticeSource::KeepAwakeEnded => notices.keep_awake_ended = on,
                     NoticeSource::BatteryLow => notices.battery_low = on,
                     NoticeSource::BatteryFull => notices.battery_full = on,
@@ -541,6 +543,7 @@ pub fn show(controller: &Controller, window: &impl Choices, settings: &Stored) {
     options.set_shelf(settings.modules.shelf);
     options.set_notes(settings.modules.notes);
     options.set_world(settings.modules.world);
+    options.set_calendar(settings.modules.calendar);
     options.set_keep_for(number(settings.clipboard.keep_days));
     let awake = window.awake_options();
     awake.set_on_home(settings.panel.shows(HomePart::Awake));
@@ -751,6 +754,7 @@ fn page_kind(page: Page) -> PageKind {
         Page::Clipboard => PageKind::Clipboard,
         Page::Shelf => PageKind::Shelf,
         Page::Notes => PageKind::Notes,
+        Page::Calendar => PageKind::Calendar,
         Page::World => PageKind::World,
     }
 }
@@ -766,6 +770,7 @@ fn page_function(settings: &mut Stored, page: Page) -> Option<&mut bool> {
         Page::Clipboard => &mut modules.clipboard,
         Page::Shelf => &mut modules.shelf,
         Page::Notes => &mut modules.notes,
+        Page::Calendar => &mut modules.calendar,
         Page::World => &mut modules.world,
     })
 }
@@ -839,6 +844,7 @@ fn show_notices(window: &impl Choices, settings: &Stored) {
     options.set_limit_almost_used(notices.limit_almost_used);
     options.set_limit_reset(notices.limit_reset);
     options.set_timer(notices.timer);
+    options.set_event(notices.event);
     options.set_keep_awake_ended(notices.keep_awake_ended);
     options.set_battery_low(notices.battery_low);
     options.set_battery_full(notices.battery_full);

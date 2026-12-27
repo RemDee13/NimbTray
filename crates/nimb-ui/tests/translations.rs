@@ -26,8 +26,8 @@ fn all_texts_are_translated() {
     for file in fs::read_dir(root.join("ui")).unwrap() {
         let mut source = fs::read_to_string(file.unwrap().path()).unwrap();
         // The same text can have another translation where there is little room, in a row that
-        // says how something is, or as the name of a sound.
-        for context in ["short", "state", "sound"] {
+        // says how something is, as the name of a sound or a month, or in a date.
+        for context in ["short", "state", "sound", "month", "long", "reminder", "date", "column"] {
             source = source.replace(&format!("@tr(\"{context}\" => \""), "@tr(\"");
         }
         used.extend(quoted(&source, "@tr(\""));

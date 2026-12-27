@@ -239,6 +239,7 @@ pub fn open_permission(permission: Permission) -> bool {
     let page = match permission {
         Permission::Clipboard => "Privacy_Pasteboard",
         Permission::Keys => "Privacy_Accessibility",
+        Permission::Calendars => "Privacy_Calendars",
     };
     open_address(&format!(
         "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{page}"

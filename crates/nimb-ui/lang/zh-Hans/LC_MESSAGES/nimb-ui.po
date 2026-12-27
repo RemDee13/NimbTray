@@ -2068,3 +2068,312 @@ msgstr "收藏"
 
 msgid "Add a place"
 msgstr "添加地点"
+
+msgid "Holidays"
+msgstr "节假日"
+
+msgid "Not loaded yet"
+msgstr "尚未加载"
+
+msgid "Add a country"
+msgstr "添加国家"
+
+msgid "Include observances"
+msgstr "也包括纪念日"
+
+msgid "Own days"
+msgstr "自定日子"
+
+msgid "Every year"
+msgstr "每年"
+
+msgid "Which day is it?"
+msgstr "这是什么日子？"
+
+msgid "Calendar"
+msgstr "日历"
+
+msgid "First day of the week"
+msgstr "每周第一天"
+
+msgid "Auto"
+msgstr "自动"
+
+msgid "Remind before an event"
+msgstr "日程开始前提醒"
+
+msgid "How long before"
+msgstr "提前多久"
+
+msgid "Calendars"
+msgstr "日历"
+
+msgid "Access to your calendars"
+msgstr "访问你的日历"
+
+msgid "New events go to"
+msgstr "新日程添加到"
+
+msgid "Join"
+msgstr "加入"
+
+msgid "New event"
+msgstr "新建日程"
+
+msgid "January"
+msgstr "一月"
+
+msgid "February"
+msgstr "二月"
+
+msgid "March"
+msgstr "三月"
+
+msgid "April"
+msgstr "四月"
+
+msgctxt "month"
+msgid "May"
+msgstr "五月"
+
+msgid "June"
+msgstr "六月"
+
+msgid "July"
+msgstr "七月"
+
+msgid "August"
+msgstr "八月"
+
+msgid "September"
+msgstr "九月"
+
+msgid "October"
+msgstr "十月"
+
+msgid "November"
+msgstr "十一月"
+
+msgid "December"
+msgstr "十二月"
+
+msgid "January {}"
+msgstr "1月{}日"
+
+msgid "February {}"
+msgstr "2月{}日"
+
+msgid "March {}"
+msgstr "3月{}日"
+
+msgid "April {}"
+msgstr "4月{}日"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "5月{}日"
+
+msgid "June {}"
+msgstr "6月{}日"
+
+msgid "July {}"
+msgstr "7月{}日"
+
+msgid "August {}"
+msgstr "8月{}日"
+
+msgid "September {}"
+msgstr "9月{}日"
+
+msgid "October {}"
+msgstr "10月{}日"
+
+msgid "November {}"
+msgstr "11月{}日"
+
+msgid "December {}"
+msgstr "12月{}日"
+
+msgid "Jan {}"
+msgstr "1月{}日"
+
+msgid "Feb {}"
+msgstr "2月{}日"
+
+msgid "Mar {}"
+msgstr "3月{}日"
+
+msgid "Apr {}"
+msgstr "4月{}日"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "5月{}日"
+
+msgid "Jun {}"
+msgstr "6月{}日"
+
+msgid "Jul {}"
+msgstr "7月{}日"
+
+msgid "Aug {}"
+msgstr "8月{}日"
+
+msgid "Sep {}"
+msgstr "9月{}日"
+
+msgid "Oct {}"
+msgstr "10月{}日"
+
+msgid "Nov {}"
+msgstr "11月{}日"
+
+msgid "Dec {}"
+msgstr "12月{}日"
+
+msgid "Today, {}"
+msgstr "今天，{}"
+
+msgid "Tomorrow, {}"
+msgstr "明天，{}"
+
+msgid "Yesterday, {}"
+msgstr "昨天，{}"
+
+msgid "{0}, {1}"
+msgstr "{1} {0}"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{1}年{0}"
+
+msgid "At the start"
+msgstr "开始时"
+
+msgid "{} d before"
+msgstr "{} 天前"
+
+msgid "{} h before"
+msgstr "{} 小时前"
+
+msgid "{} min before"
+msgstr "{} 分钟前"
+
+msgid "Once"
+msgstr "一次"
+
+msgid "Every day"
+msgstr "每天"
+
+msgid "Workdays"
+msgstr "工作日"
+
+msgid "Every week"
+msgstr "每周"
+
+msgid "Every month"
+msgstr "每月"
+
+msgid "Own rule"
+msgstr "自定规则"
+
+msgid "Previous month"
+msgstr "上个月"
+
+msgid "Next month"
+msgstr "下个月"
+
+msgid "all day"
+msgstr "全天"
+
+msgid "day {0} of {1}"
+msgstr "第 {0} 天，共 {1} 天"
+
+msgid "{0} and {1}"
+msgstr "{0}和{1}"
+
+msgid "own day"
+msgstr "自定日子"
+
+msgid "observance"
+msgstr "纪念日"
+
+msgid "holiday"
+msgstr "节假日"
+
+msgid "Events of your calendars"
+msgstr "你的日历中的日程"
+
+msgid "No access to your calendars"
+msgstr "无法访问你的日历"
+
+msgid "Open the settings"
+msgstr "打开设置"
+
+msgid "No events"
+msgstr "没有日程"
+
+msgid "No holidays"
+msgstr "没有节假日"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Add holidays"
+msgstr "添加节假日"
+
+msgid "Holidays are not loaded"
+msgstr "节假日未加载"
+
+msgid "Event"
+msgstr "日程"
+
+msgid "Title"
+msgstr "标题"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour"
+
+msgid "Beginning"
+msgstr "开始"
+
+msgid "End"
+msgstr "结束"
+
+msgid "All day"
+msgstr "全天"
+
+msgid "Repeat"
+msgstr "重复"
+
+msgid "Reminder"
+msgstr "提醒"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "无"
+
+msgid "This event is gone"
+msgstr "此日程已不存在"
+
+msgid "This calendar cannot be changed"
+msgstr "此日历无法更改"
+
+msgid "Not saved"
+msgstr "未保存"
+
+msgid "Only this one"
+msgstr "仅此日程"
+
+msgid "All of them"
+msgstr "全部"
+
+msgid "Event in the calendar"
+msgstr "日历中的日程"
+
+msgid "Events on the calendar page"
+msgstr "日历页面的日程"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "至 {}"

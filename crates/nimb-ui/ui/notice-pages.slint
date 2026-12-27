@@ -1,5 +1,6 @@
 // The page of the settings about notifications: those of other applications and those of NimbTray.
 
+import { CalendarIcons } from "calendar.slint";
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, NumberField, PressScope, Slider, Switch, TextButton, WordField } from "controls.slint";
 import { AppMessages, MessageOptions, MessagesPart } from "message-options.slint";
@@ -139,6 +140,7 @@ component OwnSources inherits VerticalLayout {
         SourceRow { icon: Icons.gauge; title: @tr("AI limit almost used"); source: NoticeSource.limit-almost-used; checked: NoticeOptions.limit-almost-used; }
         SourceRow { icon: Icons.refresh; title: @tr("AI limit full again"); source: NoticeSource.limit-reset; checked: NoticeOptions.limit-reset; }
         SourceRow { icon: Icons.clock; title: @tr("Timer"); source: NoticeSource.timer; checked: NoticeOptions.timer; }
+        SourceRow { icon: CalendarIcons.calendar; title: @tr("Event in the calendar"); source: NoticeSource.event; checked: NoticeOptions.event; }
         SourceRow { icon: Icons.cup; title: @tr("Keep awake is over"); source: NoticeSource.keep-awake-ended; checked: NoticeOptions.keep-awake-ended; }
         if NoticeOptions.battery: LevelRow {
             icon: Icons.battery;

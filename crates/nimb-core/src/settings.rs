@@ -9,6 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    calendar::Calendar,
     files,
     language::Language,
     layout::ShellStyle,
@@ -63,6 +64,7 @@ pub struct Settings {
     pub wheel: Wheel,
     pub picker: Picker,
     pub world: World,
+    pub calendar: Calendar,
     pub updates: Updates,
 }
 
@@ -329,6 +331,8 @@ pub struct Modules {
     pub clipboard: bool,
     pub shelf: bool,
     pub notes: bool,
+    /// The month, the events of the system and holidays.
+    pub calendar: bool,
     pub awake: bool,
     pub timer: bool,
     /// The menu around the pointer.
@@ -349,6 +353,7 @@ impl Default for Modules {
             clipboard: false,
             shelf: true,
             notes: true,
+            calendar: true,
             awake: true,
             timer: true,
             wheel: true,
@@ -840,6 +845,7 @@ impl Default for Settings {
             wheel: Wheel::default(),
             picker: Picker::default(),
             world: World::default(),
+            calendar: Calendar::default(),
             updates: Updates::default(),
         }
     }

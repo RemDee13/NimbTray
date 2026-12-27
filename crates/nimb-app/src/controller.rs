@@ -5,9 +5,14 @@ use std::{
     io,
     path::{Path, PathBuf},
     rc::{Rc, Weak},
+    sync::Arc,
     time::{Duration, SystemTime},
 };
 
+use nimb_calendar::{
+    System,
+    samples::{Samples, State as SampleState},
+};
 use nimb_clipboard::shelf::Item;
 use nimb_controls::audio::{self, Microphones};
 use nimb_core::{
@@ -22,8 +27,8 @@ use nimb_core::{
 };
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, HotKey, PointerWatch, QuietWatch};
 use nimb_ui::{
-    Awake, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage, NoticeWords,
-    Options as SettingsOptions, PageKind, Pages, Panel, PasteProblem, PickerTab, Rest,
+    Awake, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage,
+    NoticeWords, Options as SettingsOptions, PageKind, Pages, Panel, PasteProblem, PickerTab, Rest,
     Settings as SettingsWindow, SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
@@ -31,6 +36,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerM
 
 use crate::{
     bar_menu::Menu,
+    calendar,
     choices::{self, gauge_kind, theme_kind},
     countdown::State,
     demo,
@@ -166,7 +172,14 @@ impl Controller {
         let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
             // Only one program can take what the system shows.
-            modules: Modules::new(&panel, &rest, folder, board, !options.allow_multiple),
+            modules: Modules::new(
+                &panel,
+                &rest,
+                folder,
+                board,
+                !options.allow_multiple,
+                calendars(options),
+            ),
             notices: Notices::new(&panel, options.shift, {
                 let weak = weak.clone();
                 move || weak.upgrade()?.stage()
@@ -229,6 +242,9 @@ impl Controller {
         let weak = Rc::downgrade(&this);
         let open = move || with(&weak, |this| this.open_page(PageKind::System));
         this.modules.guard.connect(&this.notices, Rc::new(open));
+        let weak = Rc::downgrade(&this);
+        let open = move || with(&weak, |this| this.open_page(PageKind::Calendar));
+        this.modules.connect_calendar(&this.notices, Rc::new(open));
         let weak = Rc::downgrade(&this);
         this.modules.messages.on_page(move |page| with(&weak, |this| this.open_page(page)));
         let weak = Rc::downgrade(&this);
@@ -382,6 +398,9 @@ impl Controller {
         self.panel.on_open_settings(on(|this| this.leave_for_settings(None)));
         self.panel.global::<Limits>().on_set_up(on(|this| {
             this.leave_for_settings(Some(SettingsPage::Limits));
+        }));
+        self.panel.global::<Calendar>().on_set_up(on(|this| {
+            this.leave_for_settings(Some(SettingsPage::Calendar));
         }));
         self.panel.global::<Limits>().on_pick_used({
             let weak = weak.clone();
@@ -1426,6 +1445,7 @@ impl Controller {
         Timer::single_shot(Duration::ZERO, move || {
             with(&weak, |this| {
                 this.settings_window.take();
+                this.modules.calendar.set_watched(false);
                 this.updated_from.take();
                 this.settings_in_front.set(false);
                 if this.previews.get() {
@@ -1527,6 +1547,7 @@ impl Controller {
             SettingsPage::Shelf => PageKind::Shelf,
             SettingsPage::Notes => PageKind::Notes,
             SettingsPage::World => PageKind::World,
+            SettingsPage::Calendar => PageKind::Calendar,
             SettingsPage::Sound => PageKind::Sound,
             _ => PageKind::Home,
         });
@@ -1941,6 +1962,14 @@ impl Controller {
     }
 }
 
+/// Invented ones for tests and samples, so that they never see the real ones.
+fn calendars(options: &Options) -> Arc<dyn System> {
+    match options.sample_calendar.or(options.demo.then_some(SampleState::Full)) {
+        Some(state) => Arc::new(Samples::new(state, calendar::now())),
+        None => nimb_calendar::system(calendar::offset),
+    }
+}
+
 fn turn_notices(settings: &mut Settings, on: bool) {
     let notices = &mut settings.notices;
     if on != (notices.size != Size::Off) {
@@ -1972,7 +2001,7 @@ pub fn speaks_russian(language: Language) -> bool {
     spoken(language) == Language::Russian
 }
 
-fn spoken(language: Language) -> Language {
+pub fn spoken(language: Language) -> Language {
     language.or_system(nimb_shell::preferred_language().as_deref())
 }
 

@@ -57,6 +57,8 @@ pub struct Notices {
     pub limit_almost_used: bool,
     pub limit_reset: bool,
     pub timer: bool,
+    /// Some minutes before an event of the calendar.
+    pub event: bool,
     pub keep_awake_ended: bool,
     pub battery_low: bool,
     pub battery_full: bool,
@@ -131,6 +133,7 @@ impl Default for Notices {
             limit_almost_used: true,
             limit_reset: true,
             timer: true,
+            event: true,
             keep_awake_ended: true,
             battery_low: true,
             // Nothing has to be done about it, and it comes every day.

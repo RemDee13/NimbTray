@@ -2074,3 +2074,312 @@ msgstr "Вибране"
 
 msgid "Add a place"
 msgstr "Додати місце"
+
+msgid "Holidays"
+msgstr "Свята"
+
+msgid "Not loaded yet"
+msgstr "Ще не завантажено"
+
+msgid "Add a country"
+msgstr "Додати країну"
+
+msgid "Include observances"
+msgstr "Також пам’ятні дні"
+
+msgid "Own days"
+msgstr "Свої дні"
+
+msgid "Every year"
+msgstr "Щороку"
+
+msgid "Which day is it?"
+msgstr "Який це день?"
+
+msgid "Calendar"
+msgstr "Календар"
+
+msgid "First day of the week"
+msgstr "Перший день тижня"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Remind before an event"
+msgstr "Нагадувати перед подією"
+
+msgid "How long before"
+msgstr "За скільки"
+
+msgid "Calendars"
+msgstr "Календарі"
+
+msgid "Access to your calendars"
+msgstr "Доступ до календарів"
+
+msgid "New events go to"
+msgstr "Нові події в"
+
+msgid "Join"
+msgstr "Приєднатися"
+
+msgid "New event"
+msgstr "Нова подія"
+
+msgid "January"
+msgstr "Січень"
+
+msgid "February"
+msgstr "Лютий"
+
+msgid "March"
+msgstr "Березень"
+
+msgid "April"
+msgstr "Квітень"
+
+msgctxt "month"
+msgid "May"
+msgstr "Травень"
+
+msgid "June"
+msgstr "Червень"
+
+msgid "July"
+msgstr "Липень"
+
+msgid "August"
+msgstr "Серпень"
+
+msgid "September"
+msgstr "Вересень"
+
+msgid "October"
+msgstr "Жовтень"
+
+msgid "November"
+msgstr "Листопад"
+
+msgid "December"
+msgstr "Грудень"
+
+msgid "January {}"
+msgstr "{} січня"
+
+msgid "February {}"
+msgstr "{} лютого"
+
+msgid "March {}"
+msgstr "{} березня"
+
+msgid "April {}"
+msgstr "{} квітня"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "{} травня"
+
+msgid "June {}"
+msgstr "{} червня"
+
+msgid "July {}"
+msgstr "{} липня"
+
+msgid "August {}"
+msgstr "{} серпня"
+
+msgid "September {}"
+msgstr "{} вересня"
+
+msgid "October {}"
+msgstr "{} жовтня"
+
+msgid "November {}"
+msgstr "{} листопада"
+
+msgid "December {}"
+msgstr "{} грудня"
+
+msgid "Jan {}"
+msgstr "{} січ"
+
+msgid "Feb {}"
+msgstr "{} лют"
+
+msgid "Mar {}"
+msgstr "{} бер"
+
+msgid "Apr {}"
+msgstr "{} кві"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "{} тра"
+
+msgid "Jun {}"
+msgstr "{} чер"
+
+msgid "Jul {}"
+msgstr "{} лип"
+
+msgid "Aug {}"
+msgstr "{} сер"
+
+msgid "Sep {}"
+msgstr "{} вер"
+
+msgid "Oct {}"
+msgstr "{} жов"
+
+msgid "Nov {}"
+msgstr "{} лис"
+
+msgid "Dec {}"
+msgstr "{} гру"
+
+msgid "Today, {}"
+msgstr "Сьогодні, {}"
+
+msgid "Tomorrow, {}"
+msgstr "Завтра, {}"
+
+msgid "Yesterday, {}"
+msgstr "Учора, {}"
+
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+msgid "At the start"
+msgstr "На початку"
+
+msgid "{} d before"
+msgstr "За {} дн."
+
+msgid "{} h before"
+msgstr "За {} год"
+
+msgid "{} min before"
+msgstr "За {} хв"
+
+msgid "Once"
+msgstr "Один раз"
+
+msgid "Every day"
+msgstr "Щодня"
+
+msgid "Workdays"
+msgstr "У будні"
+
+msgid "Every week"
+msgstr "Щотижня"
+
+msgid "Every month"
+msgstr "Щомісяця"
+
+msgid "Own rule"
+msgstr "Своє правило"
+
+msgid "Previous month"
+msgstr "Попередній місяць"
+
+msgid "Next month"
+msgstr "Наступний місяць"
+
+msgid "all day"
+msgstr "весь день"
+
+msgid "day {0} of {1}"
+msgstr "день {0} з {1}"
+
+msgid "{0} and {1}"
+msgstr "{0} і {1}"
+
+msgid "own day"
+msgstr "свій день"
+
+msgid "observance"
+msgstr "пам’ятний день"
+
+msgid "holiday"
+msgstr "свято"
+
+msgid "Events of your calendars"
+msgstr "Події ваших календарів"
+
+msgid "No access to your calendars"
+msgstr "Немає доступу до календарів"
+
+msgid "Open the settings"
+msgstr "Відкрити налаштування"
+
+msgid "No events"
+msgstr "Подій немає"
+
+msgid "No holidays"
+msgstr "Свят немає"
+
+msgid "Later"
+msgstr "Далі"
+
+msgid "Add holidays"
+msgstr "Додати свята"
+
+msgid "Holidays are not loaded"
+msgstr "Свята не завантажено"
+
+msgid "Event"
+msgstr "Подія"
+
+msgid "Title"
+msgstr "Назва"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour"
+
+msgid "Beginning"
+msgstr "Початок"
+
+msgid "End"
+msgstr "Кінець"
+
+msgid "All day"
+msgstr "Весь день"
+
+msgid "Repeat"
+msgstr "Повтор"
+
+msgid "Reminder"
+msgstr "Нагадування"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "ні"
+
+msgid "This event is gone"
+msgstr "Цієї події вже немає"
+
+msgid "This calendar cannot be changed"
+msgstr "Цей календар не можна змінювати"
+
+msgid "Not saved"
+msgstr "Не збережено"
+
+msgid "Only this one"
+msgstr "Лише цю"
+
+msgid "All of them"
+msgstr "Усі"
+
+msgid "Event in the calendar"
+msgstr "Подія в календарі"
+
+msgid "Events on the calendar page"
+msgstr "Події на сторінці календаря"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "до {}"

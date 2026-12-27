@@ -2068,3 +2068,312 @@ msgstr "お気に入り"
 
 msgid "Add a place"
 msgstr "場所を追加"
+
+msgid "Holidays"
+msgstr "祝日"
+
+msgid "Not loaded yet"
+msgstr "まだ読み込んでいません"
+
+msgid "Add a country"
+msgstr "国を追加"
+
+msgid "Include observances"
+msgstr "記念日も含める"
+
+msgid "Own days"
+msgstr "自分の記念日"
+
+msgid "Every year"
+msgstr "毎年"
+
+msgid "Which day is it?"
+msgstr "何の日ですか？"
+
+msgid "Calendar"
+msgstr "カレンダー"
+
+msgid "First day of the week"
+msgstr "週の始まり"
+
+msgid "Auto"
+msgstr "自動"
+
+msgid "Remind before an event"
+msgstr "予定の前に知らせる"
+
+msgid "How long before"
+msgstr "どのくらい前"
+
+msgid "Calendars"
+msgstr "カレンダー"
+
+msgid "Access to your calendars"
+msgstr "カレンダーへのアクセス"
+
+msgid "New events go to"
+msgstr "新しい予定の追加先"
+
+msgid "Join"
+msgstr "参加"
+
+msgid "New event"
+msgstr "新しい予定"
+
+msgid "January"
+msgstr "1月"
+
+msgid "February"
+msgstr "2月"
+
+msgid "March"
+msgstr "3月"
+
+msgid "April"
+msgstr "4月"
+
+msgctxt "month"
+msgid "May"
+msgstr "5月"
+
+msgid "June"
+msgstr "6月"
+
+msgid "July"
+msgstr "7月"
+
+msgid "August"
+msgstr "8月"
+
+msgid "September"
+msgstr "9月"
+
+msgid "October"
+msgstr "10月"
+
+msgid "November"
+msgstr "11月"
+
+msgid "December"
+msgstr "12月"
+
+msgid "January {}"
+msgstr "1月{}日"
+
+msgid "February {}"
+msgstr "2月{}日"
+
+msgid "March {}"
+msgstr "3月{}日"
+
+msgid "April {}"
+msgstr "4月{}日"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "5月{}日"
+
+msgid "June {}"
+msgstr "6月{}日"
+
+msgid "July {}"
+msgstr "7月{}日"
+
+msgid "August {}"
+msgstr "8月{}日"
+
+msgid "September {}"
+msgstr "9月{}日"
+
+msgid "October {}"
+msgstr "10月{}日"
+
+msgid "November {}"
+msgstr "11月{}日"
+
+msgid "December {}"
+msgstr "12月{}日"
+
+msgid "Jan {}"
+msgstr "1月{}日"
+
+msgid "Feb {}"
+msgstr "2月{}日"
+
+msgid "Mar {}"
+msgstr "3月{}日"
+
+msgid "Apr {}"
+msgstr "4月{}日"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "5月{}日"
+
+msgid "Jun {}"
+msgstr "6月{}日"
+
+msgid "Jul {}"
+msgstr "7月{}日"
+
+msgid "Aug {}"
+msgstr "8月{}日"
+
+msgid "Sep {}"
+msgstr "9月{}日"
+
+msgid "Oct {}"
+msgstr "10月{}日"
+
+msgid "Nov {}"
+msgstr "11月{}日"
+
+msgid "Dec {}"
+msgstr "12月{}日"
+
+msgid "Today, {}"
+msgstr "今日、{}"
+
+msgid "Tomorrow, {}"
+msgstr "明日、{}"
+
+msgid "Yesterday, {}"
+msgstr "昨日、{}"
+
+msgid "{0}, {1}"
+msgstr "{1}（{0}）"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{1}年{0}"
+
+msgid "At the start"
+msgstr "開始時"
+
+msgid "{} d before"
+msgstr "{}日前"
+
+msgid "{} h before"
+msgstr "{}時間前"
+
+msgid "{} min before"
+msgstr "{}分前"
+
+msgid "Once"
+msgstr "1回のみ"
+
+msgid "Every day"
+msgstr "毎日"
+
+msgid "Workdays"
+msgstr "平日"
+
+msgid "Every week"
+msgstr "毎週"
+
+msgid "Every month"
+msgstr "毎月"
+
+msgid "Own rule"
+msgstr "独自のルール"
+
+msgid "Previous month"
+msgstr "前の月"
+
+msgid "Next month"
+msgstr "次の月"
+
+msgid "all day"
+msgstr "終日"
+
+msgid "day {0} of {1}"
+msgstr "{1}日中{0}日目"
+
+msgid "{0} and {1}"
+msgstr "{0}と{1}"
+
+msgid "own day"
+msgstr "自分の記念日"
+
+msgid "observance"
+msgstr "記念日"
+
+msgid "holiday"
+msgstr "祝日"
+
+msgid "Events of your calendars"
+msgstr "カレンダーの予定"
+
+msgid "No access to your calendars"
+msgstr "カレンダーにアクセスできません"
+
+msgid "Open the settings"
+msgstr "設定を開く"
+
+msgid "No events"
+msgstr "予定なし"
+
+msgid "No holidays"
+msgstr "祝日なし"
+
+msgid "Later"
+msgstr "この後"
+
+msgid "Add holidays"
+msgstr "祝日を追加"
+
+msgid "Holidays are not loaded"
+msgstr "祝日を読み込めていません"
+
+msgid "Event"
+msgstr "予定"
+
+msgid "Title"
+msgstr "タイトル"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour"
+
+msgid "Beginning"
+msgstr "開始"
+
+msgid "End"
+msgstr "終了"
+
+msgid "All day"
+msgstr "終日"
+
+msgid "Repeat"
+msgstr "繰り返し"
+
+msgid "Reminder"
+msgstr "通知"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "なし"
+
+msgid "This event is gone"
+msgstr "この予定はもうありません"
+
+msgid "This calendar cannot be changed"
+msgstr "このカレンダーは変更できません"
+
+msgid "Not saved"
+msgstr "保存できませんでした"
+
+msgid "Only this one"
+msgstr "この予定のみ"
+
+msgid "All of them"
+msgstr "すべて"
+
+msgid "Event in the calendar"
+msgstr "カレンダーの予定"
+
+msgid "Events on the calendar page"
+msgstr "カレンダーページの予定"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "{}まで"

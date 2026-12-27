@@ -17,16 +17,18 @@ use nimb_core::{
     world::map::Map,
 };
 use nimb_ui::{
-    AppMessages, Awake, AwakeOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
-    CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, DiskChoice, DiskKind, DiskLine,
-    DiskState, DisplayLine, FileNote, GaugeKind, Happening, HappeningLine, HomeLine, HomePart,
-    ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart, NewsBlock,
-    NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, PageKind, Pages, Panel,
-    PanelOptions, Pressure, ProgramOptions, ProgramState, QuickOptions, Readouts, SETTINGS_PAGES,
-    ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys,
-    Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage,
-    UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords,
-    WorkOptions, World, WorldFavourite, WorldHit, WorldOptions, WorldSide,
+    AppMessages, Awake, AwakeOptions, Calendar, CalendarAccess, CalendarDay, CalendarLine,
+    CalendarOptions, CalendarSource, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
+    CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, DiskChoice,
+    DiskKind, DiskLine, DiskState, DisplayLine, FileNote, GaugeKind, Happening, HappeningLine,
+    HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions,
+    MessagesPart, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine,
+    OwnDayLine, PageKind, Pages, Panel, PanelOptions, Pressure, ProgramOptions, ProgramState,
+    QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings,
+    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme,
+    ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem,
+    WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit,
+    WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -159,6 +161,7 @@ const PAGES: [(PageKind, &str); 9] = [
     (PageKind::Shelf, "shelf"),
     (PageKind::Notes, "notes"),
     (PageKind::World, "world"),
+    (PageKind::Calendar, "calendar"),
     (PageKind::Sound, "sound"),
 ];
 
@@ -350,6 +353,58 @@ fn fill_system(panel: &Panel, content: Content, cores: usize) {
     system.set_processor_hot(true);
 }
 
+/// Full: six weeks and a day with more than fits. Sparse: the question for the permission.
+/// More of it is in tests/calendar.rs.
+fn fill_calendar(panel: &Panel, content: Content, language: &str) {
+    let page = panel.global::<Calendar>();
+    let full = content == Content::Full;
+    let long = language == "xx";
+    let title = |text: &str| if long { text.repeat(8).into() } else { text.into() };
+    page.set_enabled(content != Content::Empty);
+    page.set_access(if full { CalendarAccess::Full } else { CalendarAccess::Ask });
+    page.set_offers_holidays(!full);
+    page.set_without_holidays(full);
+    page.set_year(2026);
+    page.set_month(9);
+    page.set_chosen_day(30);
+    page.set_chosen_month(9);
+    page.set_chosen_weekday(2);
+    page.set_away(if full { 0 } else { 40 });
+    let days: Vec<_> = (0..42)
+        .map(|index| CalendarDay {
+            number: index % 30 + 1,
+            month: 9 + index / 30,
+            inside: index < 30,
+            holiday: index % 7 == 6,
+            today: index == 3,
+            chosen: index == 29,
+            dots: index % 5,
+        })
+        .collect();
+    page.set_days(ModelRc::from(&*days));
+    let line = |index: i32| CalendarLine {
+        id: index,
+        title: title("Planning of the next quarter"),
+        holiday: index == 0,
+        start: if index < 2 { "".into() } else { "10:00".into() },
+        end: "11:30".into(),
+        day: 30,
+        month: 9,
+        last_day: 31,
+        last_month: 12,
+        part: 1,
+        parts: if index == 3 { 12 } else { 1 },
+        place: title("Meeting room"),
+        call: if index == 2 { "Microsoft Teams".into() } else { "".into() },
+        joins: index == 2,
+        ..CalendarLine::default()
+    };
+    let lines: Vec<_> = (0..9).map(line).collect();
+    let some = |lines: &[CalendarLine]| if full { lines.into() } else { ModelRc::default() };
+    page.set_lines(some(&lines));
+    page.set_next(some(&lines));
+}
+
 fn fill_pages(panel: &Panel, content: Content, language: &str) {
     let cores = match language {
         "ru" => 2,
@@ -359,6 +414,7 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
     fill_system(panel, content, cores);
     fill_limits(panel, content, language);
     fill_usage(panel, content, language);
+    fill_calendar(panel, content, language);
     let on = content != Content::Empty;
     let full = content == Content::Full;
     let long = language == "xx";
@@ -1062,6 +1118,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_computer(&settings);
     fill_quick(&settings);
     fill_program(&settings);
+    fill_calendar_options(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
     let others = Language::ALL.map(Language::code).into_iter();
@@ -1157,6 +1214,36 @@ fn fill_work(settings: &Settings) {
     let timer = settings.global::<CountdownOptions>();
     timer.set_quick(ModelRc::from([5, 10, 15, 100, 120, 180]));
     timer.set_quick_full(true);
+}
+
+fn fill_calendar_options(settings: &Settings) {
+    let page = settings.global::<CalendarOptions>();
+    page.set_access(CalendarAccess::Full);
+    let source = |name: &str, usual| CalendarSource {
+        name: name.into(),
+        account: "A mail account with a long name".into(),
+        writable: true,
+        shown: true,
+        usual,
+        ..CalendarSource::default()
+    };
+    page.set_sources(ModelRc::from([
+        source("Home", true),
+        source("A calendar with a long name, 2026", false),
+    ]));
+    page.set_before(10080);
+    page.set_countries(ModelRc::from([CountryLine {
+        name: "South Georgia and the South Sandwich Islands".into(),
+        shown: true,
+        missing: true,
+    }]));
+    page.set_days(ModelRc::from([OwnDayLine {
+        name: "A birthday with a long name that does not end".into(),
+        day: 30,
+        month: 9,
+        year: 2026,
+        yearly: false,
+    }]));
 }
 
 fn fill_computer(settings: &Settings) {

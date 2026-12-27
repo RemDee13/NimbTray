@@ -86,6 +86,11 @@ pub fn notice(source: Source) -> Notice {
         Source::Timer => {
             Notice { text: "Pasta".into(), minutes: Some(10), buttons: vec![more(5)], ..empty }
         }
+        Source::Event => {
+            let join = Button { label: "Join".into(), minutes: 0, run: Rc::new(|| {}) };
+            let (title, text) = ("Team call".into(), "10:00, Zoom".into());
+            Notice { title, text, minutes: Some(5), buttons: vec![join], ..empty }
+        }
         Source::KeepAwakeEnded => Notice { buttons: vec![more(60)], ..empty },
         Source::BatteryLow => Notice { share: Some(0.1), minutes: Some(24), ..empty },
         Source::BatteryFull => Notice { share: Some(1.0), ..empty },

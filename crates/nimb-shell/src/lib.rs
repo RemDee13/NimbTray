@@ -89,6 +89,8 @@ pub enum Permission {
     Clipboard,
     /// Taking keys before the system gets them, see [`LevelKeys`].
     Keys,
+    /// The events in the calendars of the system.
+    Calendars,
 }
 
 /// What the system does when its own keys are pressed. The user can change them.

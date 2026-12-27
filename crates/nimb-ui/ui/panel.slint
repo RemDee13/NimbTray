@@ -4,6 +4,7 @@ import { Cover, Media, PlayButtons, TrackBar } from "media.slint";
 import { Limits, LimitsPage, LimitsRow } from "limits.slint";
 import { Awake, AwakeRow } from "awake.slint";
 import { Countdown, CountdownIcons, CountdownRow, TimerPage } from "countdown.slint";
+import { Calendar, CalendarIcons, CalendarPage } from "calendar.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
 import { HomePart } from "panel-options.slint";
 import { QuickPanel, QuickRow } from "quick.slint";
@@ -11,7 +12,7 @@ import { Brightness, Controls, SoundPage, Volume } from "sound.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 import { World, WorldIcons, WorldPage } from "world.slint";
 
-export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, world, sound }
+export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, calendar, world, sound }
 
 // What the user wants to see on the home page. No line leaves a gap when it has nothing to show.
 export global Home {
@@ -229,14 +230,14 @@ component Tab inherits Rectangle {
 
 // The pages in the lower row, in the order of the user.
 export global Pages {
-    in property <[PageKind]> order: [PageKind.home, PageKind.limits, PageKind.system, PageKind.timer, PageKind.clipboard, PageKind.shelf, PageKind.notes, PageKind.world];
+    in property <[PageKind]> order: [PageKind.home, PageKind.limits, PageKind.system, PageKind.timer, PageKind.clipboard, PageKind.shelf, PageKind.notes, PageKind.calendar, PageKind.world];
 
     // A page is there as long as its function is on.
     public pure function on(page: PageKind) -> bool {
         page == PageKind.home || (page == PageKind.limits && Limits.enabled) || (page == PageKind.system && System.enabled)
             || (page == PageKind.timer && Countdown.enabled) || (page == PageKind.clipboard && Clips.enabled)
             || (page == PageKind.shelf && Shelf.enabled) || (page == PageKind.notes && Notes.enabled)
-            || (page == PageKind.world && World.enabled)
+            || (page == PageKind.calendar && Calendar.enabled) || (page == PageKind.world && World.enabled)
     }
     public pure function icon(page: PageKind) -> string {
         page == PageKind.limits ? Icons.gauge
@@ -245,6 +246,7 @@ export global Pages {
             : page == PageKind.clipboard ? Icons.clipboard
             : page == PageKind.shelf ? Icons.tray
             : page == PageKind.notes ? Icons.page
+            : page == PageKind.calendar ? CalendarIcons.calendar
             : page == PageKind.world ? WorldIcons.globe : Icons.home
     }
     public pure function name(page: PageKind) -> string {
@@ -254,6 +256,7 @@ export global Pages {
             : page == PageKind.clipboard ? @tr("Clipboard")
             : page == PageKind.shelf ? @tr("Shelf")
             : page == PageKind.notes ? @tr("Notes")
+            : page == PageKind.calendar ? @tr("Calendar")
             : page == PageKind.world ? @tr("World time") : @tr("Home")
     }
 }
@@ -262,7 +265,7 @@ component Tabs inherits Rectangle {
     in-out property <PageKind> page;
     private property <length> between: 4px;
     private property <int> count: 1 + (Limits.enabled ? 1 : 0) + (System.enabled ? 1 : 0) + (Countdown.enabled ? 1 : 0)
-        + (Clips.enabled ? 1 : 0) + (Shelf.enabled ? 1 : 0) + (Notes.enabled ? 1 : 0) + (World.enabled ? 1 : 0);
+        + (Clips.enabled ? 1 : 0) + (Shelf.enabled ? 1 : 0) + (Notes.enabled ? 1 : 0) + (Calendar.enabled ? 1 : 0) + (World.enabled ? 1 : 0);
     // Equal, and in the middle where there is more room than they need.
     private property <length> wide: min(84px, (self.width - 2 * Theme.gap + root.between) / root.count - root.between);
     height: 36px + 14px;
@@ -299,6 +302,7 @@ component StoredPage inherits Rectangle {
     if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
     if root.page == PageKind.notes: NotesPage { width: 100%; height: 100%; compact: root.compact; }
     if root.page == PageKind.world: WorldPage { width: 100%; height: 100%; }
+    if root.page == PageKind.calendar: CalendarPage { width: 100%; height: 100%; compact: root.compact; }
     if root.page == PageKind.sound: SoundPage { width: 100%; height: 100%; back => { root.page = PageKind.home; } }
 }
 
@@ -330,7 +334,7 @@ export component Panel inherits Window {
     // Visible part of the panel while it grows. The host fits the glass to it.
     out property <length> shape-width: shape.width;
     out property <length> shape-height: shape.height;
-    private property <bool> tabs: Limits.enabled || System.enabled || Countdown.enabled || Clips.enabled || Shelf.enabled || Notes.enabled || World.enabled;
+    private property <bool> tabs: Limits.enabled || System.enabled || Countdown.enabled || Clips.enabled || Shelf.enabled || Notes.enabled || Calendar.enabled || World.enabled;
     private property <bool> home: root.page == PageKind.home;
     // Between the margins, the last time that the home page was seen.
     private property <length> home-room;

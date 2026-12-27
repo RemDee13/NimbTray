@@ -214,6 +214,7 @@ impl Rules for Source {
                 Self::LimitAlmostUsed => choices.limit_almost_used,
                 Self::LimitReset => choices.limit_reset,
                 Self::Timer => choices.timer,
+                Self::Event => choices.event,
                 Self::KeepAwakeEnded => choices.keep_awake_ended,
                 Self::BatteryLow => choices.battery_low,
                 Self::BatteryFull => choices.battery_full,

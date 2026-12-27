@@ -2158,3 +2158,312 @@ msgstr "Screen off lore"
 msgctxt "short"
 msgid "Play"
 msgstr "Play lor"
+
+msgid "Holidays"
+msgstr "Holidays lor"
+
+msgid "Not loaded yet"
+msgstr "Not loaded yet lorem"
+
+msgid "Add a country"
+msgstr "Add a country lore"
+
+msgid "Include observances"
+msgstr "Include observances lorem i"
+
+msgid "Own days"
+msgstr "Own days lor"
+
+msgid "Every year"
+msgstr "Every year lor"
+
+msgid "Which day is it?"
+msgstr "Which day is it? lorem"
+
+msgid "Calendar"
+msgstr "Calendar lor"
+
+msgid "First day of the week"
+msgstr "First day of the week lorem i"
+
+msgid "Auto"
+msgstr "Auto lor"
+
+msgid "Remind before an event"
+msgstr "Remind before an event lorem ip"
+
+msgid "How long before"
+msgstr "How long before lorem"
+
+msgid "Calendars"
+msgstr "Calendars lor"
+
+msgid "Access to your calendars"
+msgstr "Access to your calendars lorem ips"
+
+msgid "New events go to"
+msgstr "New events go to lorem"
+
+msgid "Join"
+msgstr "Join lor"
+
+msgid "New event"
+msgstr "New event lor"
+
+msgid "January"
+msgstr "January lor"
+
+msgid "February"
+msgstr "February lor"
+
+msgid "March"
+msgstr "March lor"
+
+msgid "April"
+msgstr "April lor"
+
+msgctxt "month"
+msgid "May"
+msgstr "May l"
+
+msgid "June"
+msgstr "June lor"
+
+msgid "July"
+msgstr "July lor"
+
+msgid "August"
+msgstr "August lor"
+
+msgid "September"
+msgstr "September lor"
+
+msgid "October"
+msgstr "October lor"
+
+msgid "November"
+msgstr "November lor"
+
+msgid "December"
+msgstr "December lor"
+
+msgid "January {}"
+msgstr "January {} lor"
+
+msgid "February {}"
+msgstr "February {} lor"
+
+msgid "March {}"
+msgstr "March {} lor"
+
+msgid "April {}"
+msgstr "April {} lor"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "May {} l"
+
+msgid "June {}"
+msgstr "June {} lor"
+
+msgid "July {}"
+msgstr "July {} lor"
+
+msgid "August {}"
+msgstr "August {} lor"
+
+msgid "September {}"
+msgstr "September {} lore"
+
+msgid "October {}"
+msgstr "October {} lor"
+
+msgid "November {}"
+msgstr "November {} lor"
+
+msgid "December {}"
+msgstr "December {} lor"
+
+msgid "Jan {}"
+msgstr "Jan {} l"
+
+msgid "Feb {}"
+msgstr "Feb {} l"
+
+msgid "Mar {}"
+msgstr "Mar {} l"
+
+msgid "Apr {}"
+msgstr "Apr {} l"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "May {} l"
+
+msgid "Jun {}"
+msgstr "Jun {} l"
+
+msgid "Jul {}"
+msgstr "Jul {} l"
+
+msgid "Aug {}"
+msgstr "Aug {} l"
+
+msgid "Sep {}"
+msgstr "Sep {} l"
+
+msgid "Oct {}"
+msgstr "Oct {} l"
+
+msgid "Nov {}"
+msgstr "Nov {} l"
+
+msgid "Dec {}"
+msgstr "Dec {} l"
+
+msgid "Today, {}"
+msgstr "Today, {} lor"
+
+msgid "Tomorrow, {}"
+msgstr "Tomorrow, {} lore"
+
+msgid "Yesterday, {}"
+msgstr "Yesterday, {} lore"
+
+msgid "{0}, {1}"
+msgstr "{0}, {1} lor"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+msgid "At the start"
+msgstr "At the start lore"
+
+msgid "{} d before"
+msgstr "{} d before lor"
+
+msgid "{} h before"
+msgstr "{} h before lor"
+
+msgid "{} min before"
+msgstr "{} min before lore"
+
+msgid "Once"
+msgstr "Once lor"
+
+msgid "Every day"
+msgstr "Every day lor"
+
+msgid "Workdays"
+msgstr "Workdays lor"
+
+msgid "Every week"
+msgstr "Every week lor"
+
+msgid "Every month"
+msgstr "Every month lor"
+
+msgid "Own rule"
+msgstr "Own rule lor"
+
+msgid "Previous month"
+msgstr "Previous month lorem"
+
+msgid "Next month"
+msgstr "Next month lor"
+
+msgid "all day"
+msgstr "all day lor"
+
+msgid "day {0} of {1}"
+msgstr "day {0} of {1} lorem"
+
+msgid "{0} and {1}"
+msgstr "{0} and {1} lor"
+
+msgid "own day"
+msgstr "own day lor"
+
+msgid "observance"
+msgstr "observance lor"
+
+msgid "holiday"
+msgstr "holiday lor"
+
+msgid "Events of your calendars"
+msgstr "Events of your calendars lorem ips"
+
+msgid "No access to your calendars"
+msgstr "No access to your calendars lorem ipsu"
+
+msgid "Open the settings"
+msgstr "Open the settings lorem"
+
+msgid "No events"
+msgstr "No events lor"
+
+msgid "No holidays"
+msgstr "No holidays lor"
+
+msgid "Later"
+msgstr "Later lor"
+
+msgid "Add holidays"
+msgstr "Add holidays lore"
+
+msgid "Holidays are not loaded"
+msgstr "Holidays are not loaded lorem ip"
+
+msgid "Event"
+msgstr "Event lor"
+
+msgid "Title"
+msgstr "Title lor"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour lorem ipsum d"
+
+msgid "Beginning"
+msgstr "Beginning lor"
+
+msgid "End"
+msgstr "End l"
+
+msgid "All day"
+msgstr "All day lor"
+
+msgid "Repeat"
+msgstr "Repeat lor"
+
+msgid "Reminder"
+msgstr "Reminder lor"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "no lor"
+
+msgid "This event is gone"
+msgstr "This event is gone lorem"
+
+msgid "This calendar cannot be changed"
+msgstr "This calendar cannot be changed lorem ipsum"
+
+msgid "Not saved"
+msgstr "Not saved lor"
+
+msgid "Only this one"
+msgstr "Only this one lore"
+
+msgid "All of them"
+msgstr "All of them lor"
+
+msgid "Event in the calendar"
+msgstr "Event in the calendar lorem i"
+
+msgid "Events on the calendar page"
+msgstr "Events on the calendar page lorem ipsu"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "until {} lor"

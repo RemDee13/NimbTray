@@ -1,5 +1,6 @@
 //! Platform-independent logic. This crate makes no OS calls.
 
+pub mod calendar;
 pub mod emoji;
 pub mod files;
 pub mod icons;

@@ -2068,3 +2068,312 @@ msgstr "즐겨찾기"
 
 msgid "Add a place"
 msgstr "장소 추가"
+
+msgid "Holidays"
+msgstr "공휴일"
+
+msgid "Not loaded yet"
+msgstr "아직 불러오지 않음"
+
+msgid "Add a country"
+msgstr "국가 추가"
+
+msgid "Include observances"
+msgstr "기념일도 포함"
+
+msgid "Own days"
+msgstr "나만의 날"
+
+msgid "Every year"
+msgstr "매년"
+
+msgid "Which day is it?"
+msgstr "무슨 날인가요?"
+
+msgid "Calendar"
+msgstr "캘린더"
+
+msgid "First day of the week"
+msgstr "한 주의 시작"
+
+msgid "Auto"
+msgstr "자동"
+
+msgid "Remind before an event"
+msgstr "일정 전에 알림"
+
+msgid "How long before"
+msgstr "얼마나 전에"
+
+msgid "Calendars"
+msgstr "캘린더"
+
+msgid "Access to your calendars"
+msgstr "캘린더 접근 권한"
+
+msgid "New events go to"
+msgstr "새 일정 추가 위치"
+
+msgid "Join"
+msgstr "참가"
+
+msgid "New event"
+msgstr "새 일정"
+
+msgid "January"
+msgstr "1월"
+
+msgid "February"
+msgstr "2월"
+
+msgid "March"
+msgstr "3월"
+
+msgid "April"
+msgstr "4월"
+
+msgctxt "month"
+msgid "May"
+msgstr "5월"
+
+msgid "June"
+msgstr "6월"
+
+msgid "July"
+msgstr "7월"
+
+msgid "August"
+msgstr "8월"
+
+msgid "September"
+msgstr "9월"
+
+msgid "October"
+msgstr "10월"
+
+msgid "November"
+msgstr "11월"
+
+msgid "December"
+msgstr "12월"
+
+msgid "January {}"
+msgstr "1월 {}일"
+
+msgid "February {}"
+msgstr "2월 {}일"
+
+msgid "March {}"
+msgstr "3월 {}일"
+
+msgid "April {}"
+msgstr "4월 {}일"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "5월 {}일"
+
+msgid "June {}"
+msgstr "6월 {}일"
+
+msgid "July {}"
+msgstr "7월 {}일"
+
+msgid "August {}"
+msgstr "8월 {}일"
+
+msgid "September {}"
+msgstr "9월 {}일"
+
+msgid "October {}"
+msgstr "10월 {}일"
+
+msgid "November {}"
+msgstr "11월 {}일"
+
+msgid "December {}"
+msgstr "12월 {}일"
+
+msgid "Jan {}"
+msgstr "1월 {}일"
+
+msgid "Feb {}"
+msgstr "2월 {}일"
+
+msgid "Mar {}"
+msgstr "3월 {}일"
+
+msgid "Apr {}"
+msgstr "4월 {}일"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "5월 {}일"
+
+msgid "Jun {}"
+msgstr "6월 {}일"
+
+msgid "Jul {}"
+msgstr "7월 {}일"
+
+msgid "Aug {}"
+msgstr "8월 {}일"
+
+msgid "Sep {}"
+msgstr "9월 {}일"
+
+msgid "Oct {}"
+msgstr "10월 {}일"
+
+msgid "Nov {}"
+msgstr "11월 {}일"
+
+msgid "Dec {}"
+msgstr "12월 {}일"
+
+msgid "Today, {}"
+msgstr "오늘, {}"
+
+msgid "Tomorrow, {}"
+msgstr "내일, {}"
+
+msgid "Yesterday, {}"
+msgstr "어제, {}"
+
+msgid "{0}, {1}"
+msgstr "{1} ({0})"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{1}년 {0}"
+
+msgid "At the start"
+msgstr "시작할 때"
+
+msgid "{} d before"
+msgstr "{}일 전"
+
+msgid "{} h before"
+msgstr "{}시간 전"
+
+msgid "{} min before"
+msgstr "{}분 전"
+
+msgid "Once"
+msgstr "한 번"
+
+msgid "Every day"
+msgstr "매일"
+
+msgid "Workdays"
+msgstr "평일"
+
+msgid "Every week"
+msgstr "매주"
+
+msgid "Every month"
+msgstr "매월"
+
+msgid "Own rule"
+msgstr "사용자 규칙"
+
+msgid "Previous month"
+msgstr "이전 달"
+
+msgid "Next month"
+msgstr "다음 달"
+
+msgid "all day"
+msgstr "하루 종일"
+
+msgid "day {0} of {1}"
+msgstr "{1}일 중 {0}일째"
+
+msgid "{0} and {1}"
+msgstr "{0}, {1}"
+
+msgid "own day"
+msgstr "나만의 날"
+
+msgid "observance"
+msgstr "기념일"
+
+msgid "holiday"
+msgstr "공휴일"
+
+msgid "Events of your calendars"
+msgstr "내 캘린더의 일정"
+
+msgid "No access to your calendars"
+msgstr "캘린더에 접근할 수 없음"
+
+msgid "Open the settings"
+msgstr "설정 열기"
+
+msgid "No events"
+msgstr "일정 없음"
+
+msgid "No holidays"
+msgstr "공휴일 없음"
+
+msgid "Later"
+msgstr "이후"
+
+msgid "Add holidays"
+msgstr "공휴일 추가"
+
+msgid "Holidays are not loaded"
+msgstr "공휴일을 불러오지 못함"
+
+msgid "Event"
+msgstr "일정"
+
+msgid "Title"
+msgstr "제목"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour"
+
+msgid "Beginning"
+msgstr "시작"
+
+msgid "End"
+msgstr "종료"
+
+msgid "All day"
+msgstr "하루 종일"
+
+msgid "Repeat"
+msgstr "반복"
+
+msgid "Reminder"
+msgstr "알림"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "없음"
+
+msgid "This event is gone"
+msgstr "이 일정은 더 이상 없습니다"
+
+msgid "This calendar cannot be changed"
+msgstr "이 캘린더는 변경할 수 없습니다"
+
+msgid "Not saved"
+msgstr "저장되지 않음"
+
+msgid "Only this one"
+msgstr "이 일정만"
+
+msgid "All of them"
+msgstr "모두"
+
+msgid "Event in the calendar"
+msgstr "캘린더의 일정"
+
+msgid "Events on the calendar page"
+msgstr "캘린더 페이지의 일정"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "{}까지"

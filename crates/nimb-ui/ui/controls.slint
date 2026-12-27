@@ -471,6 +471,7 @@ export component WordField inherits Rectangle {
     in property <string> value;
     // Shown while there is no word.
     in property <string> hint;
+    in property <bool> enabled: true;
     // False if it makes no sense. The one before comes back then.
     callback typed(string) -> bool;
     function take() {
@@ -497,6 +498,7 @@ export component WordField inherits Rectangle {
         width: root.width - 12px;
         height: 100%;
         text: "";
+        read-only: !root.enabled;
         font-weight: 600;
         horizontal-alignment: center;
         accessible-role: text-input;

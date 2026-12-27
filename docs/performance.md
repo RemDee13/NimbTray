@@ -177,6 +177,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Shelf, after a paste that found nothing | one single-shot timer of 2.5 s | the words leave again |
 | Text of a picture, while it is being read | one single-shot timer of 1.5 s | if it takes longer, the user is told |
 | Page of the readings, after a disk could not be taken out | one single-shot timer of 4 s | the same |
+| Calendar, the reminder | one single-shot timer on the wall clock for the next event, none while there is none | it has to come in time, also after the computer slept |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
 | Window for emoji, after a picture was inserted | one single-shot timer of 1.5 s | the clipboard gets back what it held |
@@ -200,6 +201,8 @@ While the panel is open on Home or on the page of the timer, and the timer, a po
 While "Keep awake" holds the lid on macOS, a second process of our own program waits on a pipe until the app ends. It has no timer, used 0.01 s of processor time to start and takes 2.6 MB. After a crash it sleeps once for 30 s before it takes the setting back.
 
 The notifications of other applications have a thread of their own, because the program that shows them answers slowly and would hold the interface. It sleeps until that program says that its window has changed. An own sound for them starts `osascript` for about 0.3 s when it is chosen and once more when NimbTray ends, never for a single notification.
+
+The calendar has a thread of its own, because the calendars of the system can take their time. It sleeps until something is asked or the system says that an event has changed, and it exists only while the page or its settings are open or a reminder is wanted, and only with the permission. Holidays are loaded one after the other by a thread that ends with the last one, and it starts only when the page or its settings are open. After the network has failed, the page asks it again after an hour at the earliest, when it is opened.
 
 The open menu under the icon counts as an open panel for the digits of the timer, the minutes of "Keep awake" and the AI limits, which are looked at every 30 seconds. It has no timer of its own: the modules say that something has changed, and the menu copies it once per turn of the event loop. A closed menu copies nothing.
 

@@ -5,6 +5,7 @@
 
 import { Theme } from "theme.slint";
 import { AwakeMark } from "awake.slint";
+import { CalendarIcons } from "calendar.slint";
 import { Icon, Icons } from "controls.slint";
 import { NoticeSource } from "notice-options.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
@@ -54,6 +55,7 @@ export global Words {
             : notice.source == NoticeSource.limit-almost-used ? @tr("{} limit is almost used", Services.name(notice.service))
             : notice.source == NoticeSource.limit-reset ? @tr("{} limit is full again", Services.name(notice.service))
             : notice.source == NoticeSource.timer ? @tr("Time is up")
+            : notice.source == NoticeSource.event ? @tr("Event")
             : notice.source == NoticeSource.keep-awake-ended && notice.share >= 0 ? @tr("Keep awake is paused")
             : notice.source == NoticeSource.keep-awake-ended ? @tr("Keep awake is off")
             : notice.source == NoticeSource.battery-low ? @tr("Battery is low")
@@ -179,6 +181,7 @@ export component Sign inherits Rectangle {
         tone: root.tint;
         commands: root.source == NoticeSource.timer || root.source == NoticeSource.timer-switched ? Icons.clock
             : root.source == NoticeSource.focus ? QuickIcons.moon
+            : root.source == NoticeSource.event ? CalendarIcons.calendar
             : root.source == NoticeSource.microphone && (root.notice.share > 0 || (root.notice.share < 0 && root.notice.text != "")) ? Icons.microphone
             : root.source == NoticeSource.microphone ? Icons.microphone-off
             : root.source == NoticeSource.processor-hot ? Icons.heat

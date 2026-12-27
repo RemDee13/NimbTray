@@ -8,6 +8,7 @@ use nimb_ui::{Options, Settings};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
 use crate::{
+    calendar_options,
     choices::{self, edit},
     computer_options,
     controller::Controller,
@@ -33,6 +34,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     computer_options::connect(controller, &window);
     quick_options::connect(controller, &window);
     program_options::connect(controller, &window);
+    calendar_options::connect(controller, &window);
 
     let options = window.global::<Options>();
     nimb_ui::connect_search(&options);
@@ -119,6 +121,7 @@ pub fn show_state(controller: &Controller, window: &Settings) {
     work_options::show_state(controller, window);
     computer_options::show_state(controller, window);
     program_options::show_state(window);
+    calendar_options::show_state(controller, window);
 }
 
 /// Shows the current choices.
@@ -134,4 +137,5 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     computer_options::show(window, settings);
     quick_options::show(window, settings, controller.signs());
     program_options::show(window, settings);
+    calendar_options::show(window, settings);
 }

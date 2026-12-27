@@ -2074,3 +2074,312 @@ msgstr "Ulubione"
 
 msgid "Add a place"
 msgstr "Dodaj miejsce"
+
+msgid "Holidays"
+msgstr "Święta"
+
+msgid "Not loaded yet"
+msgstr "Jeszcze niewczytane"
+
+msgid "Add a country"
+msgstr "Dodaj kraj"
+
+msgid "Include observances"
+msgstr "Także dni pamięci"
+
+msgid "Own days"
+msgstr "Własne dni"
+
+msgid "Every year"
+msgstr "Co rok"
+
+msgid "Which day is it?"
+msgstr "Co to za dzień?"
+
+msgid "Calendar"
+msgstr "Kalendarz"
+
+msgid "First day of the week"
+msgstr "Pierwszy dzień tygodnia"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Remind before an event"
+msgstr "Przypominaj przed wydarzeniem"
+
+msgid "How long before"
+msgstr "Ile wcześniej"
+
+msgid "Calendars"
+msgstr "Kalendarze"
+
+msgid "Access to your calendars"
+msgstr "Dostęp do kalendarzy"
+
+msgid "New events go to"
+msgstr "Nowe wydarzenia w"
+
+msgid "Join"
+msgstr "Dołącz"
+
+msgid "New event"
+msgstr "Nowe wydarzenie"
+
+msgid "January"
+msgstr "Styczeń"
+
+msgid "February"
+msgstr "Luty"
+
+msgid "March"
+msgstr "Marzec"
+
+msgid "April"
+msgstr "Kwiecień"
+
+msgctxt "month"
+msgid "May"
+msgstr "Maj"
+
+msgid "June"
+msgstr "Czerwiec"
+
+msgid "July"
+msgstr "Lipiec"
+
+msgid "August"
+msgstr "Sierpień"
+
+msgid "September"
+msgstr "Wrzesień"
+
+msgid "October"
+msgstr "Październik"
+
+msgid "November"
+msgstr "Listopad"
+
+msgid "December"
+msgstr "Grudzień"
+
+msgid "January {}"
+msgstr "{} stycznia"
+
+msgid "February {}"
+msgstr "{} lutego"
+
+msgid "March {}"
+msgstr "{} marca"
+
+msgid "April {}"
+msgstr "{} kwietnia"
+
+msgctxt "long"
+msgid "May {}"
+msgstr "{} maja"
+
+msgid "June {}"
+msgstr "{} czerwca"
+
+msgid "July {}"
+msgstr "{} lipca"
+
+msgid "August {}"
+msgstr "{} sierpnia"
+
+msgid "September {}"
+msgstr "{} września"
+
+msgid "October {}"
+msgstr "{} października"
+
+msgid "November {}"
+msgstr "{} listopada"
+
+msgid "December {}"
+msgstr "{} grudnia"
+
+msgid "Jan {}"
+msgstr "{} sty"
+
+msgid "Feb {}"
+msgstr "{} lut"
+
+msgid "Mar {}"
+msgstr "{} mar"
+
+msgid "Apr {}"
+msgstr "{} kwi"
+
+msgctxt "short"
+msgid "May {}"
+msgstr "{} maj"
+
+msgid "Jun {}"
+msgstr "{} cze"
+
+msgid "Jul {}"
+msgstr "{} lip"
+
+msgid "Aug {}"
+msgstr "{} sie"
+
+msgid "Sep {}"
+msgstr "{} wrz"
+
+msgid "Oct {}"
+msgstr "{} paź"
+
+msgid "Nov {}"
+msgstr "{} lis"
+
+msgid "Dec {}"
+msgstr "{} gru"
+
+msgid "Today, {}"
+msgstr "Dziś, {}"
+
+msgid "Tomorrow, {}"
+msgstr "Jutro, {}"
+
+msgid "Yesterday, {}"
+msgstr "Wczoraj, {}"
+
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+msgctxt "month"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+msgid "At the start"
+msgstr "Na początku"
+
+msgid "{} d before"
+msgstr "{} dni przed"
+
+msgid "{} h before"
+msgstr "{} godz. przed"
+
+msgid "{} min before"
+msgstr "{} min przed"
+
+msgid "Once"
+msgstr "Raz"
+
+msgid "Every day"
+msgstr "Codziennie"
+
+msgid "Workdays"
+msgstr "W dni robocze"
+
+msgid "Every week"
+msgstr "Co tydzień"
+
+msgid "Every month"
+msgstr "Co miesiąc"
+
+msgid "Own rule"
+msgstr "Własna reguła"
+
+msgid "Previous month"
+msgstr "Poprzedni miesiąc"
+
+msgid "Next month"
+msgstr "Następny miesiąc"
+
+msgid "all day"
+msgstr "cały dzień"
+
+msgid "day {0} of {1}"
+msgstr "dzień {0} z {1}"
+
+msgid "{0} and {1}"
+msgstr "{0} i {1}"
+
+msgid "own day"
+msgstr "własny dzień"
+
+msgid "observance"
+msgstr "dzień pamięci"
+
+msgid "holiday"
+msgstr "święto"
+
+msgid "Events of your calendars"
+msgstr "Wydarzenia z twoich kalendarzy"
+
+msgid "No access to your calendars"
+msgstr "Brak dostępu do kalendarzy"
+
+msgid "Open the settings"
+msgstr "Otwórz ustawienia"
+
+msgid "No events"
+msgstr "Brak wydarzeń"
+
+msgid "No holidays"
+msgstr "Brak świąt"
+
+msgid "Later"
+msgstr "Później"
+
+msgid "Add holidays"
+msgstr "Dodaj święta"
+
+msgid "Holidays are not loaded"
+msgstr "Święta niewczytane"
+
+msgid "Event"
+msgstr "Wydarzenie"
+
+msgid "Title"
+msgstr "Tytuł"
+
+msgid "Call tomorrow at 15:00 for an hour"
+msgstr "Call tomorrow at 15:00 for an hour"
+
+msgid "Beginning"
+msgstr "Początek"
+
+msgid "End"
+msgstr "Koniec"
+
+msgid "All day"
+msgstr "Cały dzień"
+
+msgid "Repeat"
+msgstr "Powtarzaj"
+
+msgid "Reminder"
+msgstr "Przypomnienie"
+
+msgctxt "reminder"
+msgid "no"
+msgstr "nie"
+
+msgid "This event is gone"
+msgstr "Tego wydarzenia już nie ma"
+
+msgid "This calendar cannot be changed"
+msgstr "Tego kalendarza nie można zmieniać"
+
+msgid "Not saved"
+msgstr "Nie zapisano"
+
+msgid "Only this one"
+msgstr "Tylko to"
+
+msgid "All of them"
+msgstr "Wszystkie"
+
+msgid "Event in the calendar"
+msgstr "Wydarzenie w kalendarzu"
+
+msgid "Events on the calendar page"
+msgstr "Wydarzenia na stronie kalendarza"
+
+msgctxt "date"
+msgid "until {}"
+msgstr "do {}"
