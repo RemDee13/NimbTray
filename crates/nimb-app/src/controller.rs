@@ -9,7 +9,7 @@ use std::{
 };
 
 use nimb_clipboard::shelf::Item;
-use nimb_controls::audio::Microphones;
+use nimb_controls::audio::{self, Microphones};
 use nimb_core::{
     language::Language,
     layout::{self, Display, Placement, Rect, ShellStyle, place_zoomed},
@@ -23,7 +23,7 @@ use nimb_core::{
 use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, HotKey, PointerWatch, QuietWatch};
 use nimb_ui::{
     Awake, Clips, Controls, Countdown, Home, Island, Limits, Live, Notes as NotesPage, NoticeWords,
-    Options as SettingsOptions, PageKind, Panel, PasteProblem, PickerTab, Rest,
+    Options as SettingsOptions, PageKind, Pages, Panel, PasteProblem, PickerTab, Rest,
     Settings as SettingsWindow, SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
@@ -42,7 +42,7 @@ use crate::{
     options::{Options, Popup},
     picker::Picker,
     pictures::Pictures,
-    program_options,
+    program_options, quick,
     reading::{Picture, Reading},
     settings_window,
     signs::Signs,
@@ -80,6 +80,7 @@ pub struct Controller {
     settings_window: RefCell<Option<SettingsWindow>>,
     tray: RefCell<Option<Tray>>,
     menu: Menu,
+    quick_row: quick::Row,
     /// What the modules know is about to be shown in the other windows.
     live: Cell<bool>,
     wheel: Wheel,
@@ -150,6 +151,7 @@ impl Controller {
                 None
             })
             .unwrap_or_default();
+        quick::carry_over(&mut settings);
         settings.style = options.style.unwrap_or(settings.style);
         if let Some(theme) = options.theme {
             settings.look.follow_system = false;
@@ -175,6 +177,7 @@ impl Controller {
             settings_window: RefCell::default(),
             tray: RefCell::default(),
             menu: Menu::default(),
+            quick_row: quick::Row::default(),
             live: Cell::new(false),
             wheel: Wheel::default(),
             picker,
@@ -255,6 +258,7 @@ impl Controller {
             with(&weak, |this| {
                 this.apply_modules();
                 this.fit_tray();
+                quick::prepare(this);
                 // Everything runs. From now on the old version does not come back any more.
                 if let Some(folder) = &waiting {
                     modules::report("answer the old version", handover::confirm(folder));
@@ -315,6 +319,19 @@ impl Controller {
     /// The menu, the wheel and the emoji appear for a picture, not for the user.
     pub fn shows_samples(&self) -> bool {
         self.popup.is_some()
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.open.get()
+    }
+
+    /// Nothing on this computer may change for a picture.
+    pub fn is_sample(&self) -> bool {
+        self.demo || self.shows_samples()
+    }
+
+    pub fn quick_row(&self) -> &quick::Row {
+        &self.quick_row
     }
 
     pub fn menu(&self) -> &Menu {
@@ -411,6 +428,10 @@ impl Controller {
             this.follow_paste();
         }));
         self.panel.on_dismissed(on(|this| this.dismiss()));
+        self.panel.global::<Typing>().on_turn({
+            let weak = weak.clone();
+            move |step| with(&weak, |this| this.turn(step))
+        });
         self.panel.global::<Typing>().on_started({
             let weak = weak.clone();
             move || {
@@ -482,18 +503,12 @@ impl Controller {
         self.panel.global::<Clips>().on_read_through(on(|this| {
             this.reading.finish(this, &this.settings.borrow().screen_text);
         }));
-        self.panel.global::<Controls>().on_toggle_microphone(on(|this| {
-            let now = this.modules.toggle_microphone();
-            // The button itself shows on and off.
-            if let Some(now) = now.filter(|now| !matches!(now, Microphones::On | Microphones::Off))
-            {
-                this.tell_microphone(&now);
-            }
-        }));
+        quick::connect(self, &self.panel);
         self.panel.global::<Controls>().on_microphone_changed(on(|this| {
             if let Some(now) = this.modules.microphone_changed() {
-                this.tell_microphone(&now);
+                this.tell_microphone(&now, None);
             }
+            quick::refresh(this);
         }));
         nimb_shell::on_display_change(on(|this| {
             let monitors = nimb_shell::monitors(this.rest.window());
@@ -811,12 +826,17 @@ impl Controller {
             KeyAction::Timer => self.switch_timer(),
             KeyAction::Clipboard => self.search_clipboard(),
             KeyAction::Note => self.write_note(),
-            KeyAction::Microphone => {
-                if let Some(now) = self.modules.toggle_microphone() {
-                    self.tell_microphone(&now);
-                }
-            }
+            KeyAction::Microphone => self.switch_microphone(),
         }
+    }
+
+    pub fn switch_microphone(&self) {
+        // While it is off, the system may have another one in its place.
+        let before = audio::input();
+        if let Some(now) = self.modules.toggle_microphone() {
+            self.tell_microphone(&now, before);
+        }
+        quick::refresh(self);
     }
 
     fn switch_awake(&self) {
@@ -897,18 +917,30 @@ impl Controller {
         self.panel.global::<Typing>().set_wanted(true);
     }
 
-    fn tell_microphone(&self, now: &Microphones) {
+    fn tell_microphone(&self, now: &Microphones, before: Option<audio::Input>) {
         let empty = Notice::new(Source::Microphone);
+        let name = |input: Option<audio::Input>| input.map(|input| input.name).unwrap_or_default();
         self.notices.show(match now {
-            Microphones::On => Notice { share: Some(1.0), ..empty },
-            Microphones::Off => Notice { share: Some(0.0), ..empty },
+            Microphones::On => Notice { text: name(audio::input()), share: Some(1.0), ..empty },
+            Microphones::Off => Notice { text: name(before), share: Some(0.0), ..empty },
             Microphones::OnlyLeft(name) => Notice { text: name.clone(), ..empty },
             Microphones::Missing => empty,
         });
     }
 
+    /// An arrow key that nobody else wanted.
+    fn turn(&self, step: i32) {
+        let page = choices::page_beside(&self.settings.borrow(), self.panel.get_page(), step);
+        if page != self.panel.get_page() {
+            self.panel.set_page(page);
+            // Whatever had the keyboard may be gone with the old page, and the next key would be
+            // lost.
+            self.panel.invoke_stop_typing();
+        }
+    }
+
     /// Closes the panel whatever the pointer does.
-    fn dismiss(self: &Rc<Self>) {
+    pub fn dismiss(self: &Rc<Self>) {
         self.hover.stop();
         self.over_panel.set(false);
         self.set_open(false);
@@ -954,6 +986,7 @@ impl Controller {
         if open {
             self.menu.close(self);
             self.hide_details();
+            quick::opened(self);
             self.fit_rest();
             if !self.demo {
                 self.modules.show_page(true);
@@ -1436,11 +1469,16 @@ impl Controller {
 
     /// Something that the modules know has changed, often several things at once.
     fn follow_live(self: &Rc<Self>) {
-        let watched =
-            self.menu.is_open() || self.wheel.is_open() || self.settings_window.borrow().is_some();
+        let watched = self.open.get()
+            || self.menu.is_open()
+            || self.wheel.is_open()
+            || self.settings_window.borrow().is_some();
         if watched && !self.live.replace(true) {
             later(&Rc::downgrade(self), |this| {
                 this.live.set(false);
+                if this.open.get() {
+                    quick::refresh(this);
+                }
                 this.menu.follow(this);
                 this.wheel.follow(this);
                 if let Some(window) = &*this.settings_window.borrow() {
@@ -1858,6 +1896,11 @@ impl Controller {
         if !home.get_parts().iter().eq(parts.iter().copied()) {
             home.set_parts(ModelRc::from(&*parts));
         }
+        let (tabs, order) = (self.panel.global::<Pages>(), choices::page_kinds(&settings));
+        if !tabs.get_order().iter().eq(order.iter().copied()) {
+            tabs.set_order(ModelRc::from(&*order));
+        }
+        quick::refresh(self);
         if !self.open.get() && self.begins_at_home() {
             self.panel.set_page(PageKind::Home);
         }

@@ -178,6 +178,19 @@ export global Typing {
     in-out property <bool> ready: true;
     // What was typed until then.
     in-out property <string> early;
+    // To the tab on the left or on the right.
+    callback turn(int);
+    // For an arrow key that nothing else wants. With another key held it means something else.
+    public function arrow(event: KeyEvent) -> EventResult {
+        if (event.modifiers.shift || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+            return reject;
+        }
+        if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+            root.turn(event.text == Key.LeftArrow ? -1 : 1);
+            return accept;
+        }
+        reject
+    }
 }
 
 // Shows how far a list is scrolled.
@@ -202,6 +215,8 @@ export component Line inherits TextInput {
     vertical-alignment: center;
     selection-background-color: Theme.accent.with-alpha(0.35);
     selection-foreground-color: Theme.text;
+    // A field keeps the arrows for itself, although there is nothing to move through without a text.
+    key-pressed(event) => { self.text == "" ? Typing.arrow(event) : reject }
     changed has-focus => {
         if (self.has-focus) {
             Typing.started();
@@ -291,7 +306,7 @@ export component NumberField inherits Rectangle {
                 return accept;
             }
             root.fresh = false;
-            reject
+            self.text == "" ? Typing.arrow(event) : reject
         }
         changed has-focus => {
             if (self.has-focus) {

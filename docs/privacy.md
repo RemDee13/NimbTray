@@ -47,7 +47,7 @@ These are design rules for every module.
 | Permission | Used by |
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on. The shelf, only when something is pasted there |
-| Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu, inserting emoji, GIFs, pictures and stickers. Later window layouts and paste as plain text |
+| Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu, inserting emoji, GIFs, pictures and stickers, seeing in the menu bar whether a Focus mode is on (off at first, reads only the names that the items have for programs), the quick buttons for a screenshot, the lock and "Do Not Disturb". Later window layouts and paste as plain text |
 | Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |
 | System Audio Recording | Per-app volume. Audio is processed in memory and never saved |

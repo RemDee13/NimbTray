@@ -6,6 +6,7 @@ import { Awake, AwakeRow } from "awake.slint";
 import { Countdown, CountdownIcons, CountdownRow, TimerPage } from "countdown.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
 import { HomePart } from "panel-options.slint";
+import { QuickPanel, QuickRow } from "quick.slint";
 import { Brightness, Controls, SoundPage, Volume } from "sound.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 import { World, WorldIcons, WorldPage } from "world.slint";
@@ -14,7 +15,7 @@ export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, wor
 
 // What the user wants to see on the home page. No line leaves a gap when it has nothing to show.
 export global Home {
-    in property <[HomePart]> parts: [HomePart.readings, HomePart.music, HomePart.levels, HomePart.awake, HomePart.timer, HomePart.limits];
+    in property <[HomePart]> parts: [HomePart.readings, HomePart.music, HomePart.levels, HomePart.quick, HomePart.awake, HomePart.timer, HomePart.limits];
     // The readings stand first, so they share the line with the button for the settings.
     out property <bool> heads: root.parts.length > 0 && root.parts[0] == HomePart.readings && root.filled(HomePart.readings);
 
@@ -22,6 +23,7 @@ export global Home {
         part == HomePart.readings ? Readouts.battery != "" || Readouts.processor != "" || Readouts.memory != ""
             : part == HomePart.music ? Media.enabled && !Media.hidden
             : part == HomePart.levels ? Controls.has-sound || Controls.has-brightness
+            : part == HomePart.quick ? QuickPanel.faces.length > 0
             : part == HomePart.awake ? Awake.enabled
             : part == HomePart.timer ? Countdown.enabled : Limits.enabled && Limits.briefs.length > 0
     }
@@ -32,9 +34,10 @@ export global Home {
             : root.parts.length > 2 && root.parts[2] == part ? 2
             : root.parts.length > 3 && root.parts[3] == part ? 3
             : root.parts.length > 4 && root.parts[4] == part ? 4
-            : root.parts.length > 5 && root.parts[5] == part ? 5 : 6
+            : root.parts.length > 5 && root.parts[5] == part ? 5
+            : root.parts.length > 6 && root.parts[6] == part ? 6 : 7
     }
-    public pure function shown(part: HomePart) -> bool { root.place(part) < 6 && root.filled(part) }
+    public pure function shown(part: HomePart) -> bool { root.place(part) < 7 && root.filled(part) }
     // Whether there is a line at this place, below the readings if they are at the top.
     public pure function stands(index: int, apart: bool) -> bool {
         index < root.parts.length && root.filled(root.parts[index]) && !(apart && index == 0 && root.heads)
@@ -43,6 +46,7 @@ export global Home {
     public pure function follows(index: int, apart: bool) -> bool {
         (index > 0 && root.stands(0, apart)) || (index > 1 && root.stands(1, apart)) || (index > 2 && root.stands(2, apart))
             || (index > 3 && root.stands(3, apart)) || (index > 4 && root.stands(4, apart))
+            || (index > 5 && root.stands(5, apart))
     }
     // The same for the upper line of the wide sheet.
     public pure function stands-above(index: int) -> bool {
@@ -51,6 +55,7 @@ export global Home {
     public pure function follows-above(index: int) -> bool {
         (index > 0 && root.stands-above(0)) || (index > 1 && root.stands-above(1)) || (index > 2 && root.stands-above(2))
             || (index > 3 && root.stands-above(3)) || (index > 4 && root.stands-above(4))
+            || (index > 5 && root.stands-above(5))
     }
 }
 
@@ -151,6 +156,7 @@ component HomeLines inherits VerticalLayout {
         if Controls.has-sound: Volume { choose-output => { root.turned(PageKind.sound); } }
         if Controls.has-brightness: Brightness { }
     }
+    if root.shown && root.part == HomePart.quick: QuickRow { }
     if root.shown && root.part == HomePart.awake: AwakeRow { stacked: root.stacked; }
     if root.shown && root.part == HomePart.timer: CountdownRow { stacked: root.compact; named: root.named; }
     if root.shown && root.part == HomePart.limits: LimitsRow { compact: root.compact; picked => { root.turned(PageKind.limits); } }
@@ -221,6 +227,37 @@ component Tab inherits Rectangle {
     scope := PressScope { pressed => { root.picked(); } }
 }
 
+// The pages in the lower row, in the order of the user.
+export global Pages {
+    in property <[PageKind]> order: [PageKind.home, PageKind.limits, PageKind.system, PageKind.timer, PageKind.clipboard, PageKind.shelf, PageKind.notes, PageKind.world];
+
+    // A page is there as long as its function is on.
+    public pure function on(page: PageKind) -> bool {
+        page == PageKind.home || (page == PageKind.limits && Limits.enabled) || (page == PageKind.system && System.enabled)
+            || (page == PageKind.timer && Countdown.enabled) || (page == PageKind.clipboard && Clips.enabled)
+            || (page == PageKind.shelf && Shelf.enabled) || (page == PageKind.notes && Notes.enabled)
+            || (page == PageKind.world && World.enabled)
+    }
+    public pure function icon(page: PageKind) -> string {
+        page == PageKind.limits ? Icons.gauge
+            : page == PageKind.system ? Icons.chip
+            : page == PageKind.timer ? CountdownIcons.stopwatch
+            : page == PageKind.clipboard ? Icons.clipboard
+            : page == PageKind.shelf ? Icons.tray
+            : page == PageKind.notes ? Icons.page
+            : page == PageKind.world ? WorldIcons.globe : Icons.home
+    }
+    public pure function name(page: PageKind) -> string {
+        page == PageKind.limits ? @tr("AI limits")
+            : page == PageKind.system ? @tr("System")
+            : page == PageKind.timer ? @tr("Timer")
+            : page == PageKind.clipboard ? @tr("Clipboard")
+            : page == PageKind.shelf ? @tr("Shelf")
+            : page == PageKind.notes ? @tr("Notes")
+            : page == PageKind.world ? @tr("World time") : @tr("Home")
+    }
+}
+
 component Tabs inherits Rectangle {
     in-out property <PageKind> page;
     private property <length> between: 4px;
@@ -232,15 +269,18 @@ component Tabs inherits Rectangle {
     HorizontalLayout {
         alignment: center;
         padding-bottom: 14px;
-        spacing: root.between;
-        Tab { width: root.wide; icon: Icons.home; label: @tr("Home"); selected: root.page == PageKind.home || root.page == PageKind.sound; picked => { root.page = PageKind.home; } }
-        if Limits.enabled: Tab { width: root.wide; icon: Icons.gauge; label: @tr("AI limits"); selected: root.page == PageKind.limits; picked => { root.page = PageKind.limits; } }
-        if System.enabled: Tab { width: root.wide; icon: Icons.chip; label: @tr("System"); selected: root.page == PageKind.system; picked => { root.page = PageKind.system; } }
-        if Countdown.enabled: Tab { width: root.wide; icon: CountdownIcons.stopwatch; label: @tr("Timer"); selected: root.page == PageKind.timer; picked => { root.page = PageKind.timer; } }
-        if Clips.enabled: Tab { width: root.wide; icon: Icons.clipboard; label: @tr("Clipboard"); selected: root.page == PageKind.clipboard; picked => { root.page = PageKind.clipboard; } }
-        if Shelf.enabled: Tab { width: root.wide; icon: Icons.tray; label: @tr("Shelf"); selected: root.page == PageKind.shelf; picked => { root.page = PageKind.shelf; } }
-        if Notes.enabled: Tab { width: root.wide; icon: Icons.page; label: @tr("Notes"); selected: root.page == PageKind.notes; picked => { root.page = PageKind.notes; } }
-        if World.enabled: Tab { width: root.wide; icon: WorldIcons.globe; label: @tr("World time"); selected: root.page == PageKind.world; picked => { root.page = PageKind.world; } }
+        for page in Pages.order: Rectangle {
+            // One that is off leaves no gap.
+            width: Pages.on(page) ? root.wide + root.between : 0px;
+            if Pages.on(page): Tab {
+                width: root.wide;
+                icon: Pages.icon(page);
+                label: Pages.name(page);
+                // The outputs belong to the home page.
+                selected: root.page == page || (page == PageKind.home && root.page == PageKind.sound);
+                picked => { root.page = page; }
+            }
+        }
     }
 }
 
@@ -296,7 +336,7 @@ export component Panel inherits Window {
     private property <length> home-room;
     private property <bool> empty: !Home.heads && !root.lines;
     // Something below the first line.
-    private property <bool> lines: Home.stands(5, !root.compact) || Home.follows(5, !root.compact);
+    private property <bool> lines: Home.stands(6, !root.compact) || Home.follows(6, !root.compact);
     private property <bool> awake: Home.shown(HomePart.awake);
     private property <bool> timer: Home.shown(HomePart.timer);
     private property <bool> briefs: Home.shown(HomePart.limits);
@@ -345,7 +385,7 @@ export component Panel inherits Window {
                 root.dismissed();
                 return accept;
             }
-            reject
+            Typing.arrow(event)
         }
         letters := TextInput {
             x: 0;
@@ -445,6 +485,7 @@ export component Panel inherits Window {
                             }
                         }
                     }
+                    if root.columns >= 3 && root.home && Home.shown(HomePart.quick): QuickRow { }
                     if root.columns >= 3 && root.home && (root.briefs || root.awake || root.timer): HorizontalLayout {
                         spacing: 28px;
                         if root.briefs && root.briefs-first: Briefs { picked => { root.page = PageKind.limits; } }

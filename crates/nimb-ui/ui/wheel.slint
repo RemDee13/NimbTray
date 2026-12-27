@@ -3,12 +3,13 @@
 // texts is the middle drop, grown.
 
 import { PickerIcons } from "picker-icons.slint";
+import { QuickIcons } from "quick-icons.slint";
 import { Theme } from "theme.slint";
 import { CountdownIcons } from "countdown.slint";
 import { Icon, Icons, PressScope, Thumb } from "controls.slint";
 import { Sign } from "tiles.slint";
 
-export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, folder, open, link, keys }
+export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, microphone, sound-output, screen-off, keys-light, focus, dark, screenshot, lock, night-shift, folder, open, link, keys }
 
 export struct WheelItem {
     kind: WheelKind,
@@ -64,6 +65,15 @@ export global WheelWords {
             : item.kind == WheelKind.next-track ? @tr("Next track")
             : item.kind == WheelKind.quieter ? @tr("Quieter")
             : item.kind == WheelKind.louder ? @tr("Louder")
+            : item.kind == WheelKind.microphone ? @tr("Microphone")
+            : item.kind == WheelKind.sound-output ? @tr("Sound output")
+            : item.kind == WheelKind.screen-off ? @tr("Screen off")
+            : item.kind == WheelKind.keys-light ? @tr("Keyboard light")
+            : item.kind == WheelKind.focus ? @tr("Focus mode")
+            : item.kind == WheelKind.dark ? @tr("Dark appearance")
+            : item.kind == WheelKind.screenshot ? @tr("Screenshot")
+            : item.kind == WheelKind.lock ? @tr("Lock")
+            : item.kind == WheelKind.night-shift ? "Night Shift"
             : item.kind == WheelKind.folder ? @tr("Folder") : ""
     }
     public pure function sign(kind: WheelKind) -> string {
@@ -82,6 +92,15 @@ export global WheelWords {
             : kind == WheelKind.next-track ? Icons.next
             : kind == WheelKind.quieter ? Icons.quieter
             : kind == WheelKind.louder ? Icons.speaker
+            : kind == WheelKind.microphone ? Icons.microphone
+            : kind == WheelKind.sound-output ? Icons.headphones
+            : kind == WheelKind.screen-off ? QuickIcons.screen
+            : kind == WheelKind.keys-light ? QuickIcons.keys-light
+            : kind == WheelKind.focus ? QuickIcons.moon
+            : kind == WheelKind.dark ? QuickIcons.contrast
+            : kind == WheelKind.screenshot ? QuickIcons.shot
+            : kind == WheelKind.lock ? QuickIcons.lock
+            : kind == WheelKind.night-shift ? QuickIcons.warm
             : kind == WheelKind.folder ? Icons.folder
             : kind == WheelKind.link ? Icons.link
             : kind == WheelKind.keys ? Icons.keyboard : Icons.file

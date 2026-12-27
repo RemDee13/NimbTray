@@ -1116,12 +1116,6 @@ msgstr "Таймер идёт"
 msgid "Timer is paused"
 msgstr "Таймер на паузе"
 
-msgid "This microphone cannot be turned off"
-msgstr "Этот микрофон не отключается"
-
-msgid "Microphone is on"
-msgstr "Микрофон включён"
-
 msgid "Microphone is off"
 msgstr "Микрофон выключен"
 
@@ -1352,12 +1346,6 @@ msgstr "Процессор перегрелся"
 
 msgid "Disk is almost full"
 msgstr "Диск почти заполнен"
-
-msgid "Turn the microphone on"
-msgstr "Включить микрофон"
-
-msgid "Turn the microphone off"
-msgstr "Выключить микрофон"
 
 msgid "No readings to show"
 msgstr "Нечего показывать"
@@ -2074,3 +2062,105 @@ msgstr "Избранное"
 
 msgid "Add a place"
 msgstr "Добавить место"
+
+msgid "Focus mode"
+msgstr "Режим фокусирования"
+
+msgid "Focus mode with a sound"
+msgstr "Режим фокусирования со звуком"
+
+msgid "{} hears you"
+msgstr "Вас слышит {}"
+
+msgid "Microphone is on again"
+msgstr "Микрофон снова включён"
+
+msgid "Turn it off in the app that listens"
+msgstr "Выключите его в программе, которая слушает"
+
+msgid "Turned on"
+msgstr "Включён"
+
+msgid "Turned off"
+msgstr "Выключен"
+
+msgid "Quick buttons"
+msgstr "Быстрые кнопки"
+
+msgid "Tabs, in this order"
+msgstr "Вкладки, по порядку"
+
+msgid "Buttons, in this order"
+msgstr "Кнопки, по порядку"
+
+msgid "Captions under the buttons"
+msgstr "Подписи под кнопками"
+
+msgid "In a row"
+msgstr "В ряду"
+
+msgid "What a press does"
+msgstr "Что делает нажатие"
+
+msgid "Screenshot"
+msgstr "Снимок экрана"
+
+msgid "Area"
+msgstr "Область"
+
+msgid "Window"
+msgstr "Окно"
+
+msgid "Screen"
+msgstr "Экран"
+
+msgid "Where the picture goes"
+msgstr "Куда попадает снимок"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Keys"
+msgstr "Клавиши"
+
+msgid "Dark"
+msgstr "Тёмная"
+
+msgid "Shot"
+msgstr "Снимок"
+
+msgid "Output"
+msgstr "Выход"
+
+msgid "Next"
+msgstr "Вперёд"
+
+msgid "Keyboard light"
+msgstr "Подсветка клавиш"
+
+msgid "By hand"
+msgstr "Вручную"
+
+msgid "Automatic"
+msgstr "Сама"
+
+msgid "Screen off"
+msgstr "Погасить экран"
+
+msgid "Dark appearance"
+msgstr "Тёмная тема"
+
+msgid "Lock"
+msgstr "Заблокировать"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "Режим"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "Погасить"
+
+msgctxt "short"
+msgid "Play"
+msgstr "Пуск"

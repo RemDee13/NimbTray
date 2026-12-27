@@ -1,0 +1,305 @@
+// The quick buttons of the home page. One press does one thing, and the other mouse button opens
+// what can be chosen about it, in the place of the row.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, Level } from "controls.slint";
+import { Choices, Numbers } from "rows.slint";
+import { ItemSign, Tint, WheelItem, WheelKind, WheelWords } from "wheel.slint";
+import { QuickIcons } from "quick-icons.slint";
+
+export struct QuickFace {
+    item: WheelItem,
+    // Runs right now, or is switched on.
+    on: bool,
+    // The microphone is off, or somebody still hears it.
+    warns: bool,
+    // Crossed out.
+    off: bool,
+    // There is nothing to switch, for example no microphone.
+    missing: bool,
+}
+
+export global QuickPanel {
+    in property <[QuickFace]> faces;
+    in property <int> in-row: 6;
+    in property <bool> captions: true;
+    // The button whose details stand in the place of the row, or -1.
+    in-out property <int> details: -1;
+    out property <WheelKind> kind: root.faces[max(root.details, 0)].item.kind;
+    out property <bool> detailed: root.details >= 0 && root.details < root.faces.length && root.has-details(root.kind);
+
+    // The microphone of the system. No level where it cannot be changed.
+    in property <string> microphone;
+    in property <bool> has-sensitivity;
+    in-out property <float> sensitivity;
+    in-out property <bool> sensitivity-held;
+    in-out property <float> keys-light;
+    in-out property <bool> keys-light-held;
+    // It follows the light in the room, where the computer has a sensor for that.
+    in property <bool> keys-light-adapts;
+    in property <bool> keys-light-automatic;
+    in-out property <float> warmth;
+    in-out property <bool> warmth-held;
+    // 0 an area, 1 a window, 2 the whole screen.
+    in property <int> shot;
+    in property <bool> shot-to-file;
+    in property <int> minutes: 25;
+
+    callback press(int);
+    // The details of a button have opened.
+    callback asked();
+    // The other mouse button on something without details.
+    callback open-settings();
+    callback edit-sensitivity(float);
+    callback edit-keys-light(float);
+    callback set-keys-light-automatic(bool);
+    callback edit-warmth(float);
+    callback pick-shot(int);
+    callback set-shot-to-file(bool);
+    callback pick-minutes(int);
+
+    public pure function has-details(kind: WheelKind) -> bool {
+        kind == WheelKind.microphone || kind == WheelKind.keys-light || kind == WheelKind.screenshot
+            || kind == WheelKind.timer || kind == WheelKind.night-shift
+    }
+    // Short enough to stand under a sign.
+    public pure function caption(item: WheelItem) -> string {
+        item.name != "" ? item.name
+            : item.kind == WheelKind.keys-light ? @tr("Keys")
+            : item.kind == WheelKind.focus ? @tr("short" => "Focus")
+            : item.kind == WheelKind.dark ? @tr("Dark")
+            : item.kind == WheelKind.screen-off ? @tr("short" => "Screen off")
+            : item.kind == WheelKind.screenshot ? @tr("Shot")
+            : item.kind == WheelKind.sound-output ? @tr("Output")
+            : item.kind == WheelKind.play-pause ? @tr("short" => "Play")
+            : item.kind == WheelKind.previous-track ? @tr("Back")
+            : item.kind == WheelKind.next-track ? @tr("Next")
+            : item.kind == WheelKind.phrases ? @tr("Texts") : WheelWords.name(item)
+    }
+    public function ask(index: int) {
+        if (root.has-details(root.faces[index].item.kind)) {
+            root.details = index;
+            root.asked();
+        } else {
+            root.open-settings();
+        }
+    }
+}
+
+component QuickButton inherits Rectangle {
+    in property <QuickFace> face;
+    in property <bool> captioned;
+    callback pressed();
+    callback asked();
+    private property <bool> tinted: root.face.item.tinted;
+    private property <color> tone: root.face.warns ? Theme.accent : root.tinted ? Tint.ink(root.face.item.tint)
+        : root.face.on ? Theme.on-light : Theme.text;
+    border-radius: Theme.inner-radius;
+    border-width: focus.has-focus || (root.tinted && root.face.on) ? 2px : 0px;
+    border-color: focus.has-focus ? Theme.accent : Theme.light;
+    background: root.tinted ? root.face.item.tint.with-alpha(0.6 + 0.4 * Theme.fill-opacity)
+        : root.face.on ? Theme.light : touch.has-hover ? Theme.hairline : Theme.trough;
+    opacity: root.face.missing ? 0.45 : 1;
+    animate background { duration: 120ms * Theme.pace; }
+    accessible-role: button;
+    accessible-label: WheelWords.name(root.face.item);
+    accessible-checkable: true;
+    accessible-checked: root.face.on;
+    accessible-action-default => { root.pressed(); }
+    ItemSign {
+        y: root.captioned ? 9px : (root.height - self.height) / 2;
+        width: 20px;
+        height: 20px;
+        visible: !root.face.off;
+        item: root.face.item;
+        size: 20px;
+        tone: root.tone;
+        plays: root.face.on;
+    }
+    if root.face.off: Icon {
+        y: root.captioned ? 9px : (root.height - self.height) / 2;
+        width: 20px;
+        height: 20px;
+        commands: Icons.microphone-off;
+        tone: root.tone;
+    }
+    if root.captioned: Text {
+        x: 4px;
+        y: 32px;
+        width: root.width - 8px;
+        height: 14px;
+        text: QuickPanel.caption(root.face.item);
+        color: root.face.warns ? Theme.text : root.tone;
+        font-size: 11px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.pressed();
+                return accept;
+            }
+            if (event.text == Key.Menu) {
+                root.asked();
+                return accept;
+            }
+            reject
+        }
+        touch := TouchArea {
+            clicked => { root.pressed(); }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right && self.has-hover) {
+                    root.asked();
+                }
+            }
+        }
+    }
+}
+
+component Named inherits HorizontalLayout {
+    in property <string> icon;
+    in property <string> text;
+    horizontal-stretch: 1;
+    padding-left: 12px;
+    spacing: 12px;
+    Icon { commands: root.icon; tone: Theme.text; width: 20px; }
+    Text {
+        text: root.text;
+        color: Theme.text;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+        min-width: 0;
+        horizontal-stretch: 1;
+    }
+}
+
+component Details inherits HorizontalLayout {
+    height: 44px;
+    spacing: 8px;
+    if QuickPanel.kind == WheelKind.microphone && QuickPanel.has-sensitivity: Level {
+        icon: Icons.microphone;
+        label: QuickPanel.microphone;
+        value <=> QuickPanel.sensitivity;
+        changed held => { QuickPanel.sensitivity-held = self.held; }
+        edited(value) => { QuickPanel.edit-sensitivity(value); }
+    }
+    if QuickPanel.kind == WheelKind.keys-light: Level {
+        icon: QuickIcons.keys-light;
+        label: @tr("Keyboard light");
+        value <=> QuickPanel.keys-light;
+        changed held => { QuickPanel.keys-light-held = self.held; }
+        edited(value) => { QuickPanel.edit-keys-light(value); }
+    }
+    if QuickPanel.kind == WheelKind.night-shift: Level {
+        icon: QuickIcons.warm;
+        label: "Night Shift";
+        value <=> QuickPanel.warmth;
+        changed held => { QuickPanel.warmth-held = self.held; }
+        edited(value) => { QuickPanel.edit-warmth(value); }
+    }
+    if QuickPanel.kind == WheelKind.microphone && !QuickPanel.has-sensitivity: Named {
+        icon: Icons.microphone;
+        text: QuickPanel.microphone != "" ? QuickPanel.microphone : @tr("No microphone found");
+    }
+    if QuickPanel.kind == WheelKind.keys-light && QuickPanel.keys-light-adapts: VerticalLayout {
+        alignment: center;
+        Choices {
+            options: [@tr("By hand"), @tr("Automatic")];
+            current: QuickPanel.keys-light-automatic ? 1 : 0;
+            picked(index) => { QuickPanel.set-keys-light-automatic(index == 1); }
+        }
+    }
+    if QuickPanel.kind == WheelKind.screenshot: VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Choices {
+            wide: true;
+            options: [@tr("Area"), @tr("Window"), @tr("Screen")];
+            current: QuickPanel.shot;
+            picked(index) => { QuickPanel.pick-shot(index); }
+        }
+    }
+    if QuickPanel.kind == WheelKind.screenshot: VerticalLayout {
+        alignment: center;
+        Choices {
+            options: [@tr("Copy"), @tr("File")];
+            current: QuickPanel.shot-to-file ? 1 : 0;
+            picked(index) => { QuickPanel.set-shot-to-file(index == 1); }
+        }
+    }
+    if QuickPanel.kind == WheelKind.timer: Named { icon: WheelWords.sign(WheelKind.timer); text: @tr("Timer"); }
+    if QuickPanel.kind == WheelKind.timer: VerticalLayout {
+        alignment: center;
+        Numbers {
+            label: @tr("Timer");
+            options: [5, 25];
+            values: [5, 25];
+            unit: @tr("min");
+            value: QuickPanel.minutes;
+            minimum: 1;
+            maximum: 180;
+            picked(minutes) => { QuickPanel.pick-minutes(minutes); }
+        }
+    }
+    close := Rectangle {
+        width: 44px;
+        border-radius: Theme.inner-radius;
+        border-width: leave.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: shut.has-hover ? Theme.hairline : Theme.trough;
+        accessible-role: button;
+        accessible-label: @tr("Close");
+        accessible-action-default => { QuickPanel.details = -1; }
+        Icon { commands: Icons.cross; tone: Theme.text; width: 18px; height: 18px; }
+        leave := FocusScope {
+            focus-on-click: false;
+            focus-on-tab-navigation: true;
+            key-pressed(event) => {
+                if (event.text == " " || event.text == Key.Return || event.text == Key.Escape) {
+                    QuickPanel.details = -1;
+                    return accept;
+                }
+                reject
+            }
+            shut := TouchArea { clicked => { QuickPanel.details = -1; } }
+        }
+    }
+}
+
+export component QuickRow inherits Rectangle {
+    private property <length> between: 8px;
+    // As many as the user wants, or as many as still have room for a short word.
+    private property <int> columns: max(1, min(QuickPanel.in-row, floor((self.width + root.between) / 72px)));
+    private property <length> cell: (self.width - (root.columns - 1) * root.between) / root.columns;
+    private property <length> high: QuickPanel.captions ? 52px : 44px;
+    private property <int> rows: ceil(QuickPanel.faces.length / root.columns);
+    min-width: 0;
+    preferred-width: 300px;
+    horizontal-stretch: 1;
+    height: QuickPanel.detailed ? 44px : max(0, root.rows) * (root.high + root.between) - root.between;
+    if !QuickPanel.detailed: Rectangle {
+        for face[index] in QuickPanel.faces: QuickButton {
+            x: mod(index, root.columns) * (root.cell + root.between);
+            y: floor(index / root.columns) * (root.high + root.between);
+            width: root.cell;
+            height: root.high;
+            face: face;
+            captioned: QuickPanel.captions;
+            pressed => {
+                // A slider says more than on and off.
+                if (face.item.kind == WheelKind.keys-light) {
+                    QuickPanel.ask(index);
+                } else {
+                    QuickPanel.press(index);
+                }
+            }
+            asked => { QuickPanel.ask(index); }
+        }
+    }
+    if QuickPanel.detailed: Details { width: 100%; }
+}

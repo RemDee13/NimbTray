@@ -114,14 +114,41 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 ## Sound (0.1 and 0.2)
 
 - Now: master volume, mute and the output device. Beside the volume on Home a button with headphones opens the list of devices, with the volume above it. The button is there only when the computer has more than one output. Works on macOS. The Windows code is type-checked only.
-- Next to it a button turns all microphones off and on again, like its [shortcut](#shortcuts-01).
+- The microphone is one of the [quick buttons](#quick-buttons).
 - 0.2: volume per app.
 - Later: output per app, preferred devices, volume above 100%.
+
+## Quick buttons
+
+- A row on Home, below the volume and the brightness. One press does one thing. The other mouse button opens the details in the place of the row, or the settings of the row where there is nothing to choose.
+- **Off is dark, on is light.** A microphone that is off is orange with a line through it. One that somebody still hears is orange without the line. Without any microphone the button is pale.
+
+| Button | A press | Details |
+|---|---|---|
+| Microphone (macOS) | Turns all of them off, or on again, like its [shortcut](#shortcuts-01) | Which one the system uses, and its level where it has one |
+| Screen off (macOS) | The displays go dark, the computer works on | |
+| Timer | Starts the chosen time, pauses, goes on. Silences one that rings | 5, 25 or a typed number of minutes up to 180 |
+| Keep awake | On for the usual time, or off | |
+| Sound output | Opens the page with the outputs | |
+| Light of the keys (macOS) | A slider in the place of the row | By hand, or by itself where there is a sensor |
+| Dark appearance (macOS) | Light or dark for all programs | |
+| Night Shift (macOS) | On or off, until the hours of the system change it again | How warm |
+| Screenshot (macOS) | A picture as the keys of the system take it | An area, a window or the whole screen, into the clipboard or a file |
+| Lock (macOS) | The entry "Lock Screen" of the menu with the apple | |
+| Focus mode (macOS) | "Do Not Disturb" on or off | |
+| Emoji, quick texts, play, back, next | As on the [radial menu](#radial-menu-01) | |
+| A program or a file of the user | Opens it | |
+
+- **Screenshot, lock and Focus mode need Accessibility.** Without it a press opens the page "Permissions". Screen Recording is never asked for, because macOS takes the picture itself.
+- **Keys of the system can be changed or turned off.** NimbTray reads them before every press. Where the ones for the chosen picture are off, the press opens the settings of macOS for them. Without any of them there is no button.
+- **The button for a Focus mode is there only after the user has given "Turn Do Not Disturb on/off" keys** in the settings of macOS, because it has none at first. It is light while any mode is on. Other modes, and for how long, cannot be chosen.
+- The first six that work here are on. A function that is off, or that this computer does not have, has no button.
+- All of them are on the radial menu too. There the light of the keys goes off and comes back.
 
 ## Displays
 
 - Now: built-in brightness on macOS. Next: external monitors where the hardware allows it.
-- Later: keyboard light, dimming below the monitor's minimum.
+- Later: dimming below the monitor's minimum.
 
 ## Music and island
 
@@ -194,7 +221,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, World time. At the bottom "About".
+- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, World time. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -226,7 +253,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Look:** full, one line, only the sign, or only in the list. Place, animation and how long they stay, as before.
 - **Sound:** of macOS, one of NimbTray or none. For the second one the sounds of the system, each played when it is pressed, a file of the user's own and the volume.
 - **NimbTray** has a page of its own with what it tells about, and every application that has sent something has one too, see [notifications](#of-all-applications-012-macos). An application can be removed from the list. It comes back with its next notification.
-- What to tell about. **AI is done** has the shortest time that is worth telling, 1 minute at first. **Battery is low** has its level from 5 to 50%, 20% at first, and is told once more at 10%. **Battery is full** has its level from 60 to 100%, 80% at first.
+- What to tell about. **AI is done** has the shortest time that is worth telling, 1 minute at first. **Battery is low** has its level from 5 to 50%, 20% at first, and is told once more at 10%. **Battery is full** has its level from 60 to 100%, 80% at first. **Focus mode** (macOS, needs Accessibility) has the seconds that it stays and a sound of its own, and is off at first, see [Focus modes](#focus-modes-macos).
 - **Do not disturb:** in full screen apps, on at first, and at certain hours, off at first, from 23:00 to 8:00. What comes then waits for the end. The timer still rings, because the user has set it.
 
 ### Permissions
@@ -239,12 +266,21 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Displays:** on all of them, which is the choice at first, on the one with the pointer, on the main one, or on those that the user picks from a list with names and sizes. **Notifications** come where the pointer is or on the main one. Both are there only with two displays. A panel that is open stays where it is.
 - **Page:** the last one or always Home.
 - **Close when the pointer leaves.** On with hover and off with click until the user decides. Where it is off, a press outside, Escape or the island closes the panel.
-- **Home page, in this order:** readings, music, volume and brightness, keep awake, timer and AI limits. They are dragged or moved with the arrow keys, and each has a switch. Switching on a line whose function is off turns the function on too.
+- **Home page, in this order:** readings, music, volume and brightness, quick buttons, keep awake, timer and AI limits. They are dragged or moved with the arrow keys, and each has a switch. Switching on a line whose function is off turns the function on too.
+- **Tabs, in this order:** the buttons at the lower edge, moved in the same way. The switch of a tab is the one of its function, so a page that is not there does nothing at all: it reads, counts and loads nothing. Home always stays.
+- **The arrow keys** go to the tab on the left or on the right, and round at the ends, while the panel has the keyboard. A field with a text, a slider, the line of the music and the ruler of the timer keep the arrows for themselves. With Shift, Control, Option or Command held nothing happens.
+
+### Quick buttons
+
+- The switch at the top takes the whole row away. It is the same as the one of the line on the page "Panel".
+- **Buttons, in this order:** dragged or moved with the arrow keys, each with a switch. Only what works on this computer is in the list. A button that has a [shortcut](#shortcuts-01) shows it. **Add an app** puts a program at the end, and a cross takes it away again.
+- **Captions under the buttons,** on at first. **In a row:** 4, 6, 8 or a typed number from 2 to 12, 6 at first. Where the panel has less room, fewer stand beside each other and the others go into the next row.
+- **What a press does:** the minutes of the timer, and what a screenshot takes and where it goes.
 
 ### Sound and brightness
 
 - **Keys:** the levels on the capsule and the display of the system. **Step of the volume:** the sixteenth of the system, 2% or a typed one up to 25%. It is there only while NimbTray takes the keys.
-- **In the panel:** volume, microphone, brightness and the choice of the output, each with a switch. A part that this computer does not have is not drawn, whatever the switch says.
+- **In the panel:** volume, brightness and the choice of the output, each with a switch. A part that this computer does not have is not drawn, whatever the switch says.
 
 ### Music
 
@@ -344,9 +380,9 @@ Works on macOS. Windows does not have it yet.
 | New note | Opens a new note with the cursor in its text |
 | Microphone | Turns all microphones off, or on again |
 
-- Keep awake, the timer and the microphone answer with a short notification without a sound, because nothing else on the screen would show what happened.
+- Keep awake, the timer and the microphone answer with a short notification without a sound. The one of the microphone names it. It comes after a press on the quick button as well, because nothing else on the screen would show what happened.
 - **Microphone** (macOS): all of them, because an application can use another one than the system does. While they are off, the island has a sign, a new microphone goes off too, and if another application turns one on, the sign goes and a notification says so. Quitting NimbTray turns them on again.
-- **An iPhone nearby** is a microphone of the Mac as well, and it has no switch. It hears only while a program has chosen it, so it does not keep the others from being off. If the system itself uses it, the microphone of the Mac takes its place until everything is on again. If a program listens to it all the same, the sign goes, the button is an orange microphone without a line through it, and a notification names it.
+- **An iPhone nearby** is a microphone of the Mac as well, and it has no switch. It hears only while a program has chosen it, so it does not keep the others from being off. If the system itself uses it, the microphone of the Mac takes its place until everything is on again. If a program listens to it all the same, the sign goes, the button is an orange microphone without a line through it, and a notification says which one hears the user and that only the other program can turn it off.
 - A shortcut needs Control, Option or Command, or has to be a function key. If another application holds the keys, the row says so.
 
 ## Start with the system (0.1)
@@ -431,6 +467,13 @@ What macOS does not let anybody change:
 - An application that plays its sound itself is heard anyway.
 - What comes while the user has the whole list of macOS open stays there.
 
+### Focus modes (macOS)
+
+- A notification with a moon says that a mode of macOS such as "Do not disturb" has gone on or off, whoever has switched it: the user, a schedule or an iPhone.
+- **What macOS does not tell:** which mode it is and until when. So the notification says neither.
+- **The plate of macOS stays.** It is not a window that could be moved away like the banner of a notification. Both would be seen, so ours is off until the user wants it.
+- It looks at the names of the items in the menu bar once a second, only while it is on, and at nothing else.
+
 ### The list below the island
 
 The pointer rests on the island, and the notifications of the last hours hang below it, 420 points wide.
@@ -475,7 +518,7 @@ Works on macOS. On Windows the page is hidden, because the system has no time zo
 - Window layouts by hotkey. Screenshot of an area, window or screen. Launcher with calculator.
 - A new screenshot waits on the island for a few seconds and can be dragged straight into another app.
 - Later: annotation, text and QR code recognition, colour picker, screen recording, camera check before a call.
-- Later: quick actions such as dark mode, empty trash, eject drives and lock.
+- Later: more [quick buttons](#quick-buttons), such as empty trash and eject drives.
 
 ## Considered and not in 1.0
 

@@ -4,6 +4,8 @@ import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, NumberField, PressScope, Slider, Switch, TextButton, WordField } from "controls.slint";
 import { AppMessages, MessageOptions, MessagesPart } from "message-options.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
+import { Options } from "options.slint";
+import { QuickIcons } from "quick-icons.slint";
 import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 
 // The upper part of a small desktop with a notification in it.
@@ -157,6 +159,28 @@ component OwnSources inherits VerticalLayout {
             minimum: 60;
             maximum: 100;
             picked(percent) => { NoticeOptions.pick-full(percent); }
+        }
+        if NoticeOptions.sees-focus: LevelRow {
+            icon: QuickIcons.moon;
+            title: @tr("Focus mode");
+            source: NoticeSource.focus;
+            checked: NoticeOptions.focus;
+            level: NoticeOptions.focus-stay;
+            unit: @tr("s");
+            minimum: 0;
+            maximum: 600;
+            picked(seconds) => { NoticeOptions.pick-focus-stay(seconds); }
+        }
+        if NoticeOptions.sees-focus && NoticeOptions.focus && !Options.keys-allowed: Row {
+            icon: Icons.check;
+            title: @tr("Accessibility");
+            TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-keys(); } }
+        }
+        if NoticeOptions.sees-focus && NoticeOptions.focus: SwitchRow {
+            icon: Icons.speaker;
+            title: @tr("Focus mode with a sound");
+            checked: NoticeOptions.focus-sound;
+            toggled(on) => { NoticeOptions.set-focus-sound(on); }
         }
     }
 }

@@ -47,8 +47,8 @@ pub const CATCHES_MESSAGES: bool = true;
 const CENTER: &str = "com.apple.notificationcenterui";
 const CENTER_FOLDER: &str = "/System/Library/CoreServices/NotificationCenter.app";
 /// Whoever shows the clock in the menu bar, which opens the center. The newer systems first.
-const CLOCK_OWNERS: [&str; 2] = ["com.apple.MenuBarAgent", "com.apple.controlcenter"];
-const CLOCK: &str = "com.apple.menuextra.clock";
+pub(super) const CLOCK_OWNERS: [&str; 2] = ["com.apple.MenuBarAgent", "com.apple.controlcenter"];
+pub(super) const CLOCK: &str = "com.apple.menuextra.clock";
 /// Of a window that holds notifications. It covers a whole display and is transparent.
 const WINDOW: &str = "AXSystemDialog";
 const PRESS: &str = "AXPress";
@@ -629,7 +629,7 @@ impl Worker {
     }
 }
 
-fn process(id: &str) -> Option<i32> {
+pub(super) fn process(id: &str) -> Option<i32> {
     let id = NSString::from_str(id);
     let running = NSRunningApplication::runningApplicationsWithBundleIdentifier(&id);
     running.firstObject().map(|program| program.processIdentifier())

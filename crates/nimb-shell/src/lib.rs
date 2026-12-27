@@ -13,7 +13,7 @@ mod login;
 
 use std::{path::PathBuf, rc::Rc};
 
-use nimb_core::{layout::Rect, shortcut::Shortcut};
+use nimb_core::{layout::Rect, quick::Shot, shortcut::Shortcut};
 
 pub use imp::{
     FADES_WINDOWS, QuietWatch, is_covered, is_quiet, play_sound, prepare_banner, set_drops,
@@ -40,10 +40,13 @@ pub use imp::{
 };
 
 pub use imp::{
-    DRAWS_EMOJI, EmojiFont, READS_PICTURES, animate, cover, press_state, show_file, throw_away,
+    DRAWS_EMOJI, EmojiFont, FocusWatch, READS_PICTURES, SEES_FOCUS, animate, cover, press_state,
+    show_file, throw_away,
 };
 pub use imp::{EJECTS, eject};
 pub use imp::{READS_TEXT, read_text};
+
+pub use imp::{LOCKS, focus_is_on, lock_screen, open_system_keys, press_system_keys, system_keys};
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 
@@ -86,6 +89,17 @@ pub enum Permission {
     Clipboard,
     /// Taking keys before the system gets them, see [`LevelKeys`].
     Keys,
+}
+
+/// What the system does when its own keys are pressed. The user can change them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SystemAction {
+    /// Without `to_file` the picture goes into the clipboard.
+    Picture {
+        shot: Shot,
+        to_file: bool,
+    },
+    DoNotDisturb,
 }
 
 /// A key for the volume or the brightness.

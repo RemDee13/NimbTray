@@ -159,6 +159,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Notifications of other applications, macOS only: after the first change of the window that shows them | one single-shot timer of 40 ms on a thread of its own, 250 ms for a window without anything in it | one notification brings dozens of changes, and an empty window has to go back |
 | The same, when the program that shows them has ended | 1 s, doubled up to 60 s, only until it runs again | the system starts it again by itself, and nobody tells when |
 | World time, only while its page is in front | one single-shot timer at the next full minute, on the wall clock. None while a typed time is shown | the digits change |
+| Notification about Focus modes, macOS only, off at first | 1 s, on a thread of its own: one question to the menu bar | an observer would also get the events of other applications |
 | List below the island | one single-shot timer for the oldest one, and 1 min while the list is seen | they leave after the chosen time, and their ages are shown |
 | Notification that waits for the end of the quiet hours | one single-shot timer on the wall clock, only while something waits | it has to come then, also after the computer slept |
 | Full screen, Windows only, while the island hides there or a notification waits | 10 s | Windows sends no event for it |

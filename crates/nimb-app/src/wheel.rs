@@ -9,7 +9,7 @@ use std::{
 
 use nimb_core::{
     layout::Rect,
-    settings::{Modules, Settings},
+    settings::Settings,
     shortcut::Shortcut,
     wheel::{Button, Item, around},
 };
@@ -25,6 +25,7 @@ use crate::{
     gallery::number,
     modules::report,
     picker::Place,
+    quick,
     signs::Signs,
 };
 
@@ -35,7 +36,7 @@ const HIDE_DELAY: Duration = Duration::from_millis(150);
 /// The application in front needs a moment to get the keyboard back.
 pub const KEYBOARD_DELAY: Duration = Duration::from_millis(60);
 /// Opens the window of the system with all emoji, where the own one cannot draw them.
-const EMOJI: &str = if cfg!(windows) { "cmd+." } else { "ctrl+cmd+Space" };
+pub const EMOJI: &str = if cfg!(windows) { "cmd+." } else { "ctrl+cmd+Space" };
 
 #[derive(Default)]
 pub struct Wheel {
@@ -105,13 +106,21 @@ impl Wheel {
         }
     }
 
+    /// The quick texts alone, for whoever has not come through the wheel.
+    pub fn show_phrases(&self, controller: &Rc<Controller>) {
+        self.open(controller, false);
+        if let Some(wheel) = &*self.window.borrow() {
+            wheel.set_listing(true);
+        }
+    }
+
     fn show(&self, controller: &Rc<Controller>, by_keys: bool) -> Result<(), PlatformError> {
         let Some((screen, x, y)) = nimb_shell::pointer(controller.rest().window()) else {
             return Ok(());
         };
         let sample = controller.shows_samples();
         let settings = controller.settings();
-        let buttons = running(&settings.wheel.items, &settings.modules);
+        let buttons = running(&settings.wheel.items, &settings);
         let most = buttons.iter().map(|button| button.inside().len());
         let most = most.max().unwrap_or(0).max(buttons.len());
         let phrases: Vec<_> =
@@ -273,13 +282,8 @@ impl Wheel {
             _ if page.is_some() => page.into_iter().for_each(|page| controller.open_page(page)),
             Item::Awake => controller.modules().awake.toggle(),
             Item::Settings => controller.open_settings(None),
-            Item::Open(path) if !nimb_shell::open_file(&path) => {
-                eprintln!("cannot open {}", path.display());
-            }
-            Item::Link(link) if !nimb_shell::open_link(&link) => {
-                eprintln!("cannot open a web page");
-            }
-            _ => {}
+            Item::Open(_) | Item::Link(_) => open(&item),
+            _ => quick::press(controller, &item),
         }
     }
 
@@ -290,6 +294,17 @@ impl Wheel {
         if let Some(text) = self.phrases.borrow().get(index) {
             self.close(controller, After::Type(text.clone()));
         }
+    }
+}
+
+/// A file, an application or a web page.
+pub fn open(item: &Item) {
+    match item {
+        Item::Open(path) if !nimb_shell::open_file(path) => {
+            eprintln!("cannot open {}", path.display());
+        }
+        Item::Link(link) if !nimb_shell::open_link(link) => eprintln!("cannot open a web page"),
+        _ => {}
     }
 }
 
@@ -373,35 +388,20 @@ fn connect(controller: &Rc<Controller>, wheel: &Window) {
 }
 
 /// Those that do something now, also in the folders. A folder without any is left out.
-fn running(buttons: &[Button], modules: &Modules) -> Vec<Button> {
+fn running(buttons: &[Button], settings: &Settings) -> Vec<Button> {
     let inside = |button: Button| match button.item {
         Item::Folder(buttons) => {
-            Button { item: Item::Folder(running(&buttons, modules)), ..button }
+            Button { item: Item::Folder(running(&buttons, settings)), ..button }
         }
         _ => button,
     };
-    let some = buttons.iter().filter(|button| runs(&button.item, modules)).cloned();
+    let some = buttons.iter().filter(|button| quick::works(&button.item, settings)).cloned();
     let has_something = |button: &Button| !button.item.is_folder() || !button.inside().is_empty();
     some.map(inside).filter(has_something).collect()
 }
 
-/// A page of a module that is off does not exist.
-fn runs(item: &Item, modules: &Modules) -> bool {
-    match item {
-        Item::Limits => modules.limits,
-        Item::Timer => modules.timer,
-        Item::Clipboard => modules.clipboard,
-        Item::Shelf => modules.shelf,
-        Item::Notes => modules.notes,
-        Item::Awake => modules.awake,
-        Item::PlayPause | Item::PreviousTrack | Item::NextTrack => modules.music,
-        // Elsewhere the system has its own window, and only for emoji.
-        Item::Gifs | Item::Photos | Item::Stickers => nimb_shell::DRAWS_EMOJI,
-        _ => true,
-    }
-}
-
-fn page(item: &Item) -> Option<PageKind> {
+/// The page of the panel that belongs to it.
+pub fn page(item: &Item) -> Option<PageKind> {
     Some(match item {
         Item::Panel => PageKind::Home,
         Item::Limits => PageKind::Limits,
@@ -433,6 +433,15 @@ pub fn kind(item: &Item) -> WheelKind {
         Item::NextTrack => WheelKind::NextTrack,
         Item::Quieter => WheelKind::Quieter,
         Item::Louder => WheelKind::Louder,
+        Item::Microphone => WheelKind::Microphone,
+        Item::SoundOutput => WheelKind::SoundOutput,
+        Item::ScreenOff => WheelKind::ScreenOff,
+        Item::KeysLight => WheelKind::KeysLight,
+        Item::Focus => WheelKind::Focus,
+        Item::Dark => WheelKind::Dark,
+        Item::Screenshot => WheelKind::Screenshot,
+        Item::Lock => WheelKind::Lock,
+        Item::NightShift => WheelKind::NightShift,
         Item::Folder(_) => WheelKind::Folder,
         Item::Open(_) => WheelKind::Open,
         Item::Link(_) => WheelKind::Link,
@@ -483,6 +492,8 @@ pub fn written(keys: &Shortcut) -> String {
 
 #[cfg(test)]
 mod tests {
+    use nimb_core::settings::Modules;
+
     use super::*;
 
     #[test]
@@ -497,8 +508,9 @@ mod tests {
             folder(&[]),
         ];
         let modules = Modules { music: false, notes: true, ..Modules::default() };
-        assert_eq!(running(&buttons, &modules), [Item::Notes.into(), folder(&[Item::Louder])]);
-        let modules = Modules { music: true, ..modules };
-        assert_eq!(running(&buttons, &modules), buttons[..3]);
+        let mut settings = Settings { modules, ..Settings::default() };
+        assert_eq!(running(&buttons, &settings), [Item::Notes.into(), folder(&[Item::Louder])]);
+        settings.modules.music = true;
+        assert_eq!(running(&buttons, &settings), buttons[..3]);
     }
 }

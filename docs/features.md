@@ -27,6 +27,16 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Own notifications | ✅ | ✅ not tried | ⚠️ not tried | none |
 | Notifications of all applications in the island | ✅ Accessibility API, reads and moves the banner of the system | Later, `UserNotificationListener` needs a package identity | Later, the notification service of D-Bus | Accessibility on macOS |
 | An own sound for them | ✅ the volume of the alerts through `osascript` | ❌ | ❌ | none |
+| Turn the display off with a button | ✅ `pmset displaysleepnow`, not tried by a person | ❌ not done yet | ❌ not done yet | none |
+| Level of the microphone | ✅ Core Audio, where the microphone has one | ❌ not done yet | ❌ not done yet | none |
+| See that a Focus mode is on | ⚠️ the item in the menu bar, without the name of the mode | ❌ | ❌ | Accessibility on macOS |
+| Take away the plate of macOS for a Focus mode | ❌ it is no window of its own | ❌ | ❌ | |
+| Light of the keys | ⚠️ private `KeyboardBrightnessClient` in CoreBrightness, read on a real Mac, not changed yet | ❌ not done yet | ❌ not done yet | none |
+| Dark appearance with a button | ⚠️ private `SLSSetAppearanceThemeLegacy` in SkyLight, the state was read, not changed yet | ❌ not done yet | ❌ not done yet | none |
+| Night Shift with a button | ⚠️ private `CBBlueLightClient` in CoreBrightness, read on a real Mac, not changed yet | ❌ not done yet | ❌ not done yet | none |
+| Screenshot with a button | ✅ presses the keys of the system, not tried by a person | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
+| Lock with a button | ✅ the entry in the menu with the apple, not tried by a person | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
+| Do Not Disturb with a button | ⚠️ only with keys that the user has chosen for it in macOS, not tried by a person | ❌ | ❌ | Accessibility on macOS |
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
 | Start with the system | ✅ SMAppService | ✅ Run key, not tried by a person | ✅ autostart folder, not tried | none, but macOS may show a message and has a switch of its own |
 | Keep awake | ✅ IOKit power assertion | ✅ not tried | ✅ | none |

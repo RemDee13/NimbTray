@@ -1,6 +1,6 @@
 // What the user can choose about notifications.
 
-export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app, awake-switched, timer-switched, microphone, processor-hot, disk-low, memory-low, message, alert, picture-text }
+export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, keep-awake-ended, battery-low, battery-full, keys, app, awake-switched, timer-switched, microphone, processor-hot, disk-low, memory-low, message, alert, focus, picture-text }
 
 // In the settings window and in the menu under the icon.
 export global NoticeOptions {
@@ -23,6 +23,11 @@ export global NoticeOptions {
     in property <bool> battery-low: true;
     in property <bool> battery-full;
     in property <bool> battery: true;
+    // Whether the system has modes such as "Do not disturb" that can be seen.
+    in property <bool> sees-focus;
+    in property <bool> focus;
+    in property <int> focus-stay: 4;
+    in property <bool> focus-sound;
     // An answer that took longer, in minutes.
     in property <int> ai-after: 1;
     // Percent.
@@ -37,6 +42,8 @@ export global NoticeOptions {
     callback pick-ai-after(int);
     callback pick-low(int);
     callback pick-full(int);
+    callback pick-focus-stay(int);
+    callback set-focus-sound(bool);
     callback set-quiet-full-screen(bool);
     callback set-quiet-hours(bool);
     callback type-quiet-from(string) -> bool;

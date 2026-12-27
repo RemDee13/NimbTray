@@ -12,7 +12,7 @@ export struct DiskChoice {
 }
 
 export enum ComputerSwitch {
-    volume, microphone, brightness, outputs,
+    volume, brightness, outputs,
     cover, progress, under-island,
     processor, memory, disk, network, temperatures,
     warn-hot, warn-disk, warn-memory, network-disks
@@ -24,8 +24,6 @@ export global ComputerOptions {
     // Percent for a press of a volume key. 0 is the step of the system.
     in property <int> step;
     in property <bool> volume: true;
-    in property <bool> microphone: true;
-    in property <bool> microphone-available;
     in property <bool> brightness: true;
     in property <bool> outputs: true;
     callback pick-step(int);

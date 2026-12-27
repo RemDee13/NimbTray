@@ -74,7 +74,7 @@ fn type_line(text: &str) -> bool {
     })
 }
 
-fn press(key: u16, flags: CGEventFlags) -> bool {
+pub(super) fn press(key: u16, flags: CGEventFlags) -> bool {
     let pressed = [true, false].into_iter().all(|down| {
         let event = event(key, down, flags);
         event.as_deref().map(post).is_some()

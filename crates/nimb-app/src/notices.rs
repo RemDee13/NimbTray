@@ -201,7 +201,8 @@ impl Rules for Source {
 
     fn tells_news(self) -> bool {
         !self.answers_keys()
-            && !matches!(self, Self::Keys | Self::App | Self::Message | Self::Alert)
+            // A mode is how it is now, and nothing to read about later.
+            && !matches!(self, Self::Keys | Self::App | Self::Message | Self::Alert | Self::Focus)
     }
 
     fn wanted_by(self, choices: &Choices) -> bool {
@@ -216,6 +217,7 @@ impl Rules for Source {
                 Self::KeepAwakeEnded => choices.keep_awake_ended,
                 Self::BatteryLow => choices.battery_low,
                 Self::BatteryFull => choices.battery_full,
+                Self::Focus => choices.focus,
                 Self::Keys
                 | Self::App
                 | Self::Message
@@ -631,7 +633,10 @@ impl Notices {
         // The first picture takes longer than the others. The movement begins after it.
         let begin = self.later(|this| this.begin());
         Timer::single_shot(FIRST_PICTURE, begin);
-        let loud = self.queue.borrow().shown().is_some_and(|notice| notice.source.has_sound());
+        let loud = self.queue.borrow().shown().is_some_and(|notice| {
+            let quiet = notice.source == Source::Focus && !self.choices.borrow().focus_sound;
+            notice.source.has_sound() && !quiet
+        });
         if self.choices.borrow().sound && loud {
             match &*self.chime.borrow() {
                 Chime::System => nimb_shell::play_sound(),

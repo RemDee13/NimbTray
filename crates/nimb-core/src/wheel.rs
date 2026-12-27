@@ -277,6 +277,22 @@ pub enum Item {
     NextTrack,
     Quieter,
     Louder,
+    /// Turns all microphones off, or on again.
+    Microphone,
+    /// Where the sound comes out.
+    SoundOutput,
+    /// The display goes dark, and the computer works on.
+    ScreenOff,
+    /// The light under the keys.
+    KeysLight,
+    /// "Do not disturb" and the like.
+    Focus,
+    /// The dark look of the system.
+    Dark,
+    Screenshot,
+    Lock,
+    /// Warmer colours in the evening.
+    NightShift,
     /// More buttons, in the place of the wheel.
     Folder(Vec<Button>),
     /// An application, a file or a folder.
@@ -289,7 +305,7 @@ pub enum Item {
 
 impl Item {
     /// Everything that needs no further choice.
-    pub const PLAIN: [Self; 18] = [
+    pub const PLAIN: [Self; 27] = [
         Self::Emoji,
         Self::Gifs,
         Self::Photos,
@@ -308,6 +324,15 @@ impl Item {
         Self::NextTrack,
         Self::Quieter,
         Self::Louder,
+        Self::Microphone,
+        Self::SoundOutput,
+        Self::ScreenOff,
+        Self::KeysLight,
+        Self::Focus,
+        Self::Dark,
+        Self::Screenshot,
+        Self::Lock,
+        Self::NightShift,
     ];
     /// What a folder for music begins with. The first one is at the top.
     pub const MUSIC: [Self; 5] =
@@ -343,6 +368,15 @@ impl Item {
             Self::NextTrack => "next-track",
             Self::Quieter => "quieter",
             Self::Louder => "louder",
+            Self::Microphone => "microphone",
+            Self::SoundOutput => "sound-output",
+            Self::ScreenOff => "screen-off",
+            Self::KeysLight => "keys-light",
+            Self::Focus => "focus",
+            Self::Dark => "dark",
+            Self::Screenshot => "screenshot",
+            Self::Lock => "lock",
+            Self::NightShift => "night-shift",
             Self::Folder(_) => "folder",
             Self::Open(_) => "open",
             Self::Link(_) => "link",
@@ -433,7 +467,7 @@ impl Stored {
         };
         let item = match does.parse().ok()? {
             Item::Folder(_) if inside => return None,
-            Item::Folder(_) => Item::Folder(read_all(items, true)),
+            Item::Folder(_) => Item::Folder(read_all(items, true, MOST_ITEMS)),
             item => item,
         };
         let name = name.filter(|name| !name.trim().is_empty());
@@ -442,13 +476,21 @@ impl Stored {
     }
 }
 
-fn read_all(stored: Vec<Stored>, inside: bool) -> Vec<Button> {
-    stored.into_iter().filter_map(|button| button.read(inside)).take(MOST_ITEMS).collect()
+fn read_all(stored: Vec<Stored>, inside: bool, most: usize) -> Vec<Button> {
+    stored.into_iter().filter_map(|button| button.read(inside)).take(most).collect()
 }
 
 /// A button of a later version costs only itself.
 fn known_buttons<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Button>, D::Error> {
-    Ok(read_all(Vec::deserialize(deserializer)?, false))
+    Ok(read_all(Vec::deserialize(deserializer)?, false, MOST_ITEMS))
+}
+
+/// The same for a place that has no folders.
+pub(crate) fn plain_buttons<'de, D: Deserializer<'de>>(
+    deserializer: D,
+    most: usize,
+) -> Result<Vec<Button>, D::Error> {
+    Ok(read_all(Vec::deserialize(deserializer)?, true, most))
 }
 
 /// A square window with the pointer in its middle, or as near to that as the display allows.

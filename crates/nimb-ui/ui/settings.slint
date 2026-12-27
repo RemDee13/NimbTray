@@ -15,6 +15,8 @@ import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from 
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
+import { QuickIcons } from "quick-icons.slint";
+import { QuickOptions, QuickSettings } from "quick-options.slint";
 import { FileNote, ProgramOptions, ProgramSwitch } from "program-options.slint";
 import { CarefulRow, Choices, Dropdown, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
@@ -748,7 +750,11 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.panel, icon: Icons.panel, name: @tr("Panel"),
-            words: @tr("Open the panel") + " " + @tr("On hover") + " " + @tr("On click") + " " + @tr("Pause before it opens") + " " + @tr("Displays") + " " + @tr("Where the island is") + " " + @tr("Close when the pointer leaves") + " " + @tr("Home"),
+            words: @tr("Open the panel") + " " + @tr("On hover") + " " + @tr("On click") + " " + @tr("Pause before it opens") + " " + @tr("Displays") + " " + @tr("Where the island is") + " " + @tr("Close when the pointer leaves") + " " + @tr("Home") + " " + @tr("Tabs, in this order"),
+        },
+        {
+            page: SettingsPage.quick, icon: QuickIcons.buttons, name: @tr("Quick buttons"), off: !QuickOptions.on,
+            words: @tr("Microphone") + " " + @tr("Screenshot") + " " + @tr("Timer") + " " + @tr("Captions under the buttons") + " " + @tr("In a row") + " " + @tr("Add an app"),
         },
         {
             page: SettingsPage.capsule, icon: Icons.capsule, name: @tr("Capsule"),
@@ -918,6 +924,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.general: GeneralPage { }
                         if root.page == SettingsPage.appearance: AppearancePage { }
                         if root.page == SettingsPage.panel: PanelSettings { }
+                        if root.page == SettingsPage.quick: QuickSettings { }
                         if root.page == SettingsPage.capsule: CapsulePage { }
                         if root.page == SettingsPage.shortcuts: ShortcutsPage { }
                         if root.page == SettingsPage.permissions: PermissionsPage { }

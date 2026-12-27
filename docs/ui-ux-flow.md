@@ -18,7 +18,7 @@ The panel does not open over full-screen apps unless allowed in settings.
 
 | Page | Contents |
 |---|---|
-| Home | Now playing, volume, brightness, keep awake, timer, battery, short view of AI limits |
+| Home | Now playing, volume, brightness, quick buttons, keep awake, timer, battery, short view of AI limits |
 | Limits | One column per AI service: gauges, reset time, pace, age of the reading. Below, what Claude Code and Codex used |
 | Sound | Volume, output device. Opens from Home and has no tab. Later: per-app levels |
 | System | CPU, memory, disk, network, temperatures where available, speed test |
@@ -32,7 +32,7 @@ The panel does not open over full-screen apps unless allowed in settings.
 
 Settings open in a normal window from the gear in the panel, and from the gear on a page of the [menu under the icon](functional-spec.md#rows-of-the-menu) at the page of the same function. Every function has [one page](functional-spec.md#settings-window).
 
-Working pages: Home with music, volume, brightness, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf, Notes and World time. A row of equal buttons at the lower edge switches between them. Every page is as high as Home, so the buttons stay where they are. Only the map of World time needs more. The other pages are planned.
+Working pages: Home with music, volume, brightness, quick buttons, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf, Notes and World time. A row of equal buttons at the lower edge switches between them, in the order of the user. So do the arrow keys. Every page is as high as Home, so the buttons stay where they are. Only the map of World time needs more. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
 

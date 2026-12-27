@@ -21,6 +21,7 @@ use crate::{
     colours::stored,
     controller::{Controller, colour},
     gallery::number,
+    quick::can_do,
     signs::Signs,
     wheel::{AVAILABLE, kind, look},
 };
@@ -275,7 +276,7 @@ fn connect_colours(options: &WheelOptions, store: impl Fn(i32, Option<Colour>) +
 }
 
 /// A page, also without its beginning, or something that exists on this computer.
-fn address(text: &str) -> Option<Item> {
+pub fn address(text: &str) -> Option<Item> {
     // As Windows copies a path.
     let path = PathBuf::from(text.trim().trim_matches('"'));
     if path.is_absolute() {
@@ -382,12 +383,8 @@ fn show_buttons(options: &WheelOptions, settings: &Stored, signs: &Signs) {
     options.set_items(all(&mut buttons.iter().cloned()));
     let is_there = |item: &Item| buttons.iter().any(|button| button.item == *item);
     // On the wheel itself the buttons for music are offered together, as a folder.
-    let needs_window = |item: &Item| matches!(item, Item::Gifs | Item::Photos | Item::Stickers);
-    let offered = |item: &Item| {
-        !is_there(item)
-            && (folder.is_some() || !item.is_music())
-            && (nimb_shell::DRAWS_EMOJI || !needs_window(item))
-    };
+    let offered =
+        |item: &Item| !is_there(item) && (folder.is_some() || !item.is_music()) && can_do(item);
     options.set_more(all(&mut Item::PLAIN.into_iter().filter(offered).map(Button::from)));
     options.set_full(buttons.len() >= MOST_ITEMS);
     let own: Vec<_> = wheel.own_colours().into_iter().map(colour).collect();

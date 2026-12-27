@@ -1,0 +1,109 @@
+// The page of the settings about the quick buttons on the home page.
+
+import { OrderLine, OrderList } from "order.slint";
+import { AppList, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+
+export global QuickOptions {
+    // The row is on the home page.
+    in property <bool> on: true;
+    // Only what works on this computer.
+    in property <[OrderLine]> lines;
+    in property <bool> captions: true;
+    in property <int> in-row: 6;
+    in property <bool> has-timer: true;
+    in property <int> minutes: 25;
+    in property <bool> has-screenshot;
+    in property <int> shot;
+    in property <bool> shot-to-file;
+    // Whether the system can show its window for choosing a file.
+    in property <bool> chooses-apps;
+    callback set-on(bool);
+    callback move(int, int);
+    callback show(int, bool);
+    callback remove(int);
+    callback choose-app();
+    callback type-app(string);
+    callback set-captions(bool);
+    callback pick-in-row(int);
+    callback pick-minutes(int);
+    callback pick-shot(int);
+    callback set-shot-to-file(bool);
+}
+
+export component QuickSettings inherits Sheet {
+    Title {
+        text: @tr("Quick buttons");
+        switchable: true;
+        checked: QuickOptions.on;
+        toggled(on) => { QuickOptions.set-on(on); }
+    }
+    Section { text: @tr("Buttons, in this order"); }
+    Group {
+        OrderList {
+            lines: QuickOptions.lines;
+            moved(from, to) => { QuickOptions.move(from, to); }
+            toggled(index, on) => { QuickOptions.show(index, on); }
+            removed(index) => { QuickOptions.remove(index); }
+        }
+        AppList {
+            chooses: QuickOptions.chooses-apps;
+            choose => { QuickOptions.choose-app(); }
+            typed(name) => { QuickOptions.type-app(name); }
+        }
+    }
+    Section { text: @tr("Look"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Captions under the buttons");
+            checked: QuickOptions.captions;
+            toggled(on) => { QuickOptions.set-captions(on); }
+        }
+        Row {
+            title: @tr("In a row");
+            Numbers {
+                label: @tr("In a row");
+                options: [4, 6, 8];
+                values: [4, 6, 8];
+                value: QuickOptions.in-row;
+                minimum: 2;
+                maximum: 12;
+                picked(count) => { QuickOptions.pick-in-row(count); }
+            }
+        }
+    }
+    if QuickOptions.has-timer || QuickOptions.has-screenshot: Section { text: @tr("What a press does"); }
+    if QuickOptions.has-timer || QuickOptions.has-screenshot: Group {
+        if QuickOptions.has-timer: Row {
+            first: true;
+            title: @tr("Timer");
+            Numbers {
+                label: @tr("Timer");
+                options: [5, 25];
+                values: [5, 25];
+                unit: @tr("min");
+                value: QuickOptions.minutes;
+                minimum: 1;
+                maximum: 180;
+                picked(minutes) => { QuickOptions.pick-minutes(minutes); }
+            }
+        }
+        if QuickOptions.has-screenshot: Row {
+            first: !QuickOptions.has-timer;
+            title: @tr("Screenshot");
+            Choices {
+                options: [@tr("Area"), @tr("Window"), @tr("Screen")];
+                current: QuickOptions.shot;
+                picked(index) => { QuickOptions.pick-shot(index); }
+            }
+        }
+        if QuickOptions.has-screenshot: Row {
+            title: @tr("Where the picture goes");
+            Choices {
+                options: [@tr("Copy"), @tr("File")];
+                current: QuickOptions.shot-to-file ? 1 : 0;
+                picked(index) => { QuickOptions.set-shot-to-file(index == 1); }
+            }
+        }
+    }
+}

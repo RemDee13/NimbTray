@@ -8,9 +8,9 @@ use nimb_limits::{
 };
 use nimb_ui::{
     Awake, Clip, Clips, Controls, Countdown, CountdownPhase, DiskLine, Island, IslandEvent,
-    IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure, Readouts,
-    Rest, ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput,
-    System, Usage, World,
+    IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Notes, Panel, Pressure,
+    QuickPanel, Readouts, Rest, ServiceBrief, ServiceCard, ServiceKind, Shelf, ShelfItem, Slot,
+    SlotKind, SoundOutput, System, Usage, World,
 };
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 
@@ -53,6 +53,14 @@ pub fn fill(panel: &Panel, rest: &Rest) {
     ]));
     controls.set_output("Headphones".into());
 
+    let quick = panel.global::<QuickPanel>();
+    quick.set_microphone("MacBook Air Microphone".into());
+    quick.set_has_sensitivity(true);
+    quick.set_sensitivity(0.7);
+    quick.set_keys_light(0.6);
+    quick.set_keys_light_adapts(true);
+    quick.set_warmth(0.5);
+
     let readouts = panel.global::<Readouts>();
     readouts.set_battery("82%".into());
     readouts.set_processor("14%".into());
@@ -87,7 +95,6 @@ pub fn notice(source: Source) -> Notice {
         Source::MemoryLow => Notice { share: Some(0.94), ..empty },
         Source::AwakeSwitched => Notice { share: Some(1.0), ..empty },
         Source::TimerSwitched => Notice { share: Some(1.0), minutes: Some(25), ..empty },
-        Source::Microphone => Notice { share: Some(0.0), ..empty },
         Source::PictureText => {
             let show = Button { label: "Show".into(), minutes: 0, run: Rc::new(|| {}) };
             Notice {
@@ -98,6 +105,10 @@ pub fn notice(source: Source) -> Notice {
                 ..empty
             }
         }
+        Source::Microphone => {
+            Notice { text: "MacBook Air Microphone".into(), share: Some(0.0), ..empty }
+        }
+        Source::Focus => Notice { share: Some(1.0), ..empty },
         Source::App => empty,
         Source::Message => Notice {
             title: "Anna".into(),

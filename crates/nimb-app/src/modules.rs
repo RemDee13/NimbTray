@@ -40,6 +40,7 @@ use crate::{
     clips::Clips,
     controller::speaks_russian,
     countdown::{Countdown, Part, State},
+    focus::Focus,
     guard::Guard,
     island::Island,
     limits::Limits,
@@ -146,6 +147,7 @@ pub struct Modules {
     /// Nothing has played for so long that the line is not worth its place.
     idle: Timer,
     pub guard: Rc<Guard>,
+    focus: Rc<Focus>,
     pub countdown: Rc<Countdown>,
     pub island: Rc<Island>,
     /// The notifications of other applications.
@@ -208,6 +210,7 @@ impl Modules {
             rules: RefCell::default(),
             idle: Timer::default(),
             guard: Rc::default(),
+            focus: Rc::default(),
             countdown,
             messages,
         });
@@ -320,6 +323,9 @@ impl Modules {
         self.ask_keys.connect(notices);
         self.messages.connect(notices);
         self.connect_timer(notices);
+        if let Some(panel) = self.panel.upgrade() {
+            self.focus.connect(&panel, notices);
+        }
         let weak = Rc::downgrade(notices);
         self.awake.on_change(move |on| {
             // It is on again, so its end is no news any more.
@@ -454,6 +460,7 @@ impl Modules {
         self.show_choices(&panel, settings);
         self.readings.apply(enabled.system, settings.system, &settings.disks);
         self.guard.apply(enabled.system, settings.system, &settings.disks);
+        self.focus.apply(&panel, &settings.notices);
         self.follow_clock();
         let island = &settings.island;
         let shown = settings.style == ShellStyle::Island && island.levels && enabled.controls;
@@ -470,11 +477,6 @@ impl Modules {
         controls.set_shows_volume(sound.volume);
         controls.set_shows_brightness(sound.brightness);
         controls.set_shows_outputs(sound.outputs);
-        controls.set_shows_microphone(
-            sound.microphone
-                && settings.modules.controls
-                && audio::microphone_support().is_available(),
-        );
         self.each_media(|media| {
             media.set_enabled(settings.modules.music);
             media.set_shows_progress(settings.music.progress);
@@ -505,6 +507,9 @@ impl Modules {
             self.keys.replace(keys);
         }
         self.messages.follow();
+        if let Some(panel) = self.panel.upgrade() {
+            self.focus.follow(&panel);
+        }
         self.ask_keys.set_reads(self.messages.waits_for_permission());
         if !self.waits_for_permission() {
             self.ask_keys.withdraw();
@@ -966,6 +971,7 @@ impl Modules {
             let controls = panel.global::<Controls>();
             controls.set_microphone_off(now == Some(&Microphones::Off));
             controls.set_microphone_heard(matches!(now, Some(Microphones::OnlyLeft(_))));
+            controls.set_microphone_missing(now == Some(&Microphones::Missing));
         }
         // Without it nothing is watched, and a new microphone stays on. Where one has no switch, the
         // others still have to come back.

@@ -13,19 +13,20 @@ use nimb_core::{
     language::Language,
     layout::ShellStyle,
     notice::{Animation, Clock, Place, Size},
-    panel::{FirstPage, HomePart, Monitor, OnDisplay},
+    panel::{FirstPage, HomePart, Monitor, OnDisplay, Page},
     settings::{Gauge, KeyAction, Quick, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::Permission;
 use nimb_ui::{
     AwakeOptions, BarMenu, CountdownOptions, DisplayLine, GaugeKind, HomeLine,
-    HomePart as HomeKind, MessageOptions, NoticeOptions, NoticeSource, Options, PanelOptions,
-    Settings, ShortcutKeys, Shortcuts, SlotKind, StyleKind, ThemeKind, Updates, WheelOptions,
+    HomePart as HomeKind, MessageOptions, NoticeOptions, NoticeSource, Options, OrderLine,
+    PageKind, Pages, PanelOptions, Settings, ShortcutKeys, Shortcuts, SlotKind, StyleKind,
+    ThemeKind, Updates, WheelOptions,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
 
-use crate::{awake, controller::Controller, message_options, wheel, wheel_options};
+use crate::{awake, controller::Controller, message_options, quick::follow, wheel, wheel_options};
 
 pub const APPLICATIONS: &str = "/Applications";
 /// The order in the interface.
@@ -381,6 +382,19 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
         let weak = weak.clone();
         move |on| edit(&weak, |settings| settings.notices.sound = on)
     });
+    options.set_sees_focus(nimb_shell::SEES_FOCUS);
+    options.on_pick_focus_stay({
+        let weak = weak.clone();
+        move |seconds| {
+            if let Ok(seconds) = seconds.try_into() {
+                edit(&weak, |settings| settings.notices.focus_stay = seconds);
+            }
+        }
+    });
+    options.on_set_focus_sound({
+        let weak = weak.clone();
+        move |on| edit(&weak, |settings| settings.notices.focus_sound = on)
+    });
     options.on_set_source({
         let weak = weak.clone();
         move |source, on| {
@@ -394,6 +408,7 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     NoticeSource::KeepAwakeEnded => notices.keep_awake_ended = on,
                     NoticeSource::BatteryLow => notices.battery_low = on,
                     NoticeSource::BatteryFull => notices.battery_full = on,
+                    NoticeSource::Focus => notices.focus = on,
                     NoticeSource::Keys
                     | NoticeSource::App
                     | NoticeSource::Message
@@ -586,6 +601,7 @@ pub fn connect_panel(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<PanelOptions>();
     page.set_follows_pointer(nimb_shell::FOLLOWS_POINTER);
     page.set_lines(ModelRc::new(VecModel::<HomeLine>::default()));
+    page.set_tabs(ModelRc::new(VecModel::<OrderLine>::default()));
     let weak = Rc::downgrade(controller);
     page.on_pick_open_after({
         let weak = weak.clone();
@@ -638,6 +654,26 @@ pub fn connect_panel(controller: &Rc<Controller>, window: &Settings) {
             }
         }
     });
+    page.on_move_tab({
+        let weak = weak.clone();
+        move |from, to| {
+            if let (Ok(from), Ok(to)) = (from.try_into(), to.try_into()) {
+                edit(&weak, |settings| settings.panel.move_page(from, to));
+            }
+        }
+    });
+    page.on_show_tab({
+        let weak = weak.clone();
+        move |index, on| {
+            edit(&weak, |settings| {
+                let page = usize::try_from(index).ok();
+                let page = page.and_then(|index| settings.panel.page_order().get(index).copied());
+                if let Some(function) = page.and_then(|page| page_function(settings, page)) {
+                    *function = on;
+                }
+            });
+        }
+    });
     page.on_show_line(move |line, on| {
         edit(&weak, |settings| {
             let part = HomePart::ALL.into_iter().find(|part| home_kind(*part) == line);
@@ -677,17 +713,61 @@ pub fn show_panel(window: &Settings, settings: &Stored) {
         part: home_kind(part),
         shown: panel.shows(part) && is_on(settings, part),
     });
-    // In place, because a new list would drop the row that the user is moving.
-    let model = page.get_lines();
-    if let Some(model) = model.as_any().downcast_ref::<VecModel<HomeLine>>() {
-        for (index, line) in lines.enumerate() {
-            match model.row_data(index) {
-                Some(shown) if shown == line => {}
-                Some(_) => model.set_row_data(index, line),
-                None => model.push(line),
-            }
+    follow(&page.get_lines(), lines.collect());
+    let pages = window.global::<Pages>();
+    let mut known = settings.clone();
+    let tabs = panel.page_order().into_iter().map(|tab| {
+        let function = page_function(&mut known, tab);
+        OrderLine {
+            icon: pages.invoke_icon(page_kind(tab)),
+            title: pages.invoke_name(page_kind(tab)),
+            // Without the home page there would be no way back from the others.
+            fixed: function.is_none(),
+            checked: function.is_none_or(|on| *on),
+            ..OrderLine::default()
         }
+    });
+    follow(&page.get_tabs(), tabs.collect());
+}
+
+/// The tabs below the panel. Those whose function is off are left out there.
+pub fn page_kinds(settings: &Stored) -> Vec<PageKind> {
+    settings.panel.page_order().into_iter().map(page_kind).collect()
+}
+
+/// Where the arrow keys lead from a page. The outputs of the sound belong to the home page.
+pub fn page_beside(settings: &Stored, page: PageKind, step: i32) -> PageKind {
+    let page = Page::ALL.into_iter().find(|known| page_kind(*known) == page).unwrap_or(Page::Home);
+    let is_on = |page| page_function(&mut settings.clone(), page).is_none_or(|on| *on);
+    page_kind(settings.panel.page_beside(page, step, is_on))
+}
+
+fn page_kind(page: Page) -> PageKind {
+    match page {
+        Page::Home => PageKind::Home,
+        Page::Limits => PageKind::Limits,
+        Page::System => PageKind::System,
+        Page::Timer => PageKind::Timer,
+        Page::Clipboard => PageKind::Clipboard,
+        Page::Shelf => PageKind::Shelf,
+        Page::Notes => PageKind::Notes,
+        Page::World => PageKind::World,
     }
+}
+
+/// What a page belongs to. A page that nobody wants does nothing at all, so it is this that goes.
+fn page_function(settings: &mut Stored, page: Page) -> Option<&mut bool> {
+    let modules = &mut settings.modules;
+    Some(match page {
+        Page::Home => return None,
+        Page::Limits => &mut modules.limits,
+        Page::System => &mut modules.system,
+        Page::Timer => &mut modules.timer,
+        Page::Clipboard => &mut modules.clipboard,
+        Page::Shelf => &mut modules.shelf,
+        Page::Notes => &mut modules.notes,
+        Page::World => &mut modules.world,
+    })
 }
 
 /// The lines of the home page that the user wants, from top to bottom.
@@ -701,6 +781,7 @@ fn home_kind(part: HomePart) -> HomeKind {
         HomePart::Readings => HomeKind::Readings,
         HomePart::Music => HomeKind::Music,
         HomePart::Levels => HomeKind::Levels,
+        HomePart::Quick => HomeKind::Quick,
         HomePart::Awake => HomeKind::Awake,
         HomePart::Timer => HomeKind::Timer,
         HomePart::Limits => HomeKind::Limits,
@@ -715,6 +796,8 @@ fn is_on(settings: &Stored, part: HomePart) -> bool {
         HomePart::Readings => modules.system || modules.controls,
         HomePart::Music => modules.music,
         HomePart::Levels => modules.controls,
+        // Each button has its own.
+        HomePart::Quick => true,
         HomePart::Awake => modules.awake,
         HomePart::Timer => modules.timer,
         HomePart::Limits => modules.limits,
@@ -727,6 +810,7 @@ fn switch_on(settings: &mut Stored, part: HomePart) {
         HomePart::Readings => &mut modules.system,
         HomePart::Music => &mut modules.music,
         HomePart::Levels => &mut modules.controls,
+        HomePart::Quick => return,
         HomePart::Awake => &mut modules.awake,
         HomePart::Timer => &mut modules.timer,
         HomePart::Limits => &mut modules.limits,
@@ -758,6 +842,9 @@ fn show_notices(window: &impl Choices, settings: &Stored) {
     options.set_keep_awake_ended(notices.keep_awake_ended);
     options.set_battery_low(notices.battery_low);
     options.set_battery_full(notices.battery_full);
+    options.set_focus(notices.focus);
+    options.set_focus_stay(number(notices.focus_stay));
+    options.set_focus_sound(notices.focus_sound);
     options.set_ai_after(number(notices.ai_after));
     options.set_low(number(notices.low_battery));
     options.set_full(number(notices.full_battery));

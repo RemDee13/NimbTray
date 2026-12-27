@@ -64,7 +64,6 @@ export component SoundSettings inherits Sheet {
     Section { text: @tr("In the panel"); }
     Group {
         PartRow { first: true; icon: Icons.speaker; title: @tr("Volume"); part: ComputerSwitch.volume; checked: ComputerOptions.volume; }
-        if ComputerOptions.microphone-available: PartRow { icon: Icons.microphone; title: @tr("Microphone"); part: ComputerSwitch.microphone; checked: ComputerOptions.microphone; }
         PartRow { icon: Icons.sun; title: @tr("Brightness"); part: ComputerSwitch.brightness; checked: ComputerOptions.brightness; }
         PartRow { icon: Icons.headphones; title: @tr("Choice of the sound output"); part: ComputerSwitch.outputs; checked: ComputerOptions.outputs; }
     }

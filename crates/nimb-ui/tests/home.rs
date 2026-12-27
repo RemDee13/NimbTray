@@ -9,13 +9,14 @@ use std::{
 };
 
 use nimb_ui::{
-    Awake, Controls, Countdown, Home, HomePart, Limits, Media, PageKind, Panel, Readouts,
-    ServiceBrief, SoundOutput, System, Theme,
+    Awake, Clips, Controls, Countdown, Home, HomePart, Limits, Media, Notes, PageKind, Panel,
+    QuickFace, QuickPanel, Readouts, ServiceBrief, SoundOutput, System, Theme, Typing, WheelItem,
+    WheelKind,
 };
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
+    ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
     platform::{
-        Platform, PointerEventButton, WindowAdapter, WindowEvent,
+        Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
     },
 };
@@ -36,10 +37,11 @@ impl Platform for TestPlatform {
     }
 }
 
-const ALL: [HomePart; 6] = [
+const ALL: [HomePart; 7] = [
     HomePart::Readings,
     HomePart::Music,
     HomePart::Levels,
+    HomePart::Quick,
     HomePart::Awake,
     HomePart::Timer,
     HomePart::Limits,
@@ -72,6 +74,27 @@ fn fill(panel: &Panel) {
     limits.set_briefs(ModelRc::from(
         [0.1, 0.5, 0.9].map(|used| ServiceBrief { used, ..Default::default() }),
     ));
+    panel.global::<QuickPanel>().set_faces(buttons(6));
+}
+
+/// As many buttons as a user may have, with a long name of their own among them.
+fn buttons(count: usize) -> ModelRc<QuickFace> {
+    let kinds = [
+        WheelKind::Microphone,
+        WheelKind::KeysLight,
+        WheelKind::Focus,
+        WheelKind::Dark,
+        WheelKind::ScreenOff,
+        WheelKind::Screenshot,
+        WheelKind::Timer,
+        WheelKind::Link,
+    ];
+    let faces = kinds.into_iter().cycle().take(count).enumerate().map(|(index, kind)| {
+        let name = if kind == WheelKind::Link { "A page with a very long name" } else { "" };
+        let item = WheelItem { kind, name: name.into(), ..Default::default() };
+        QuickFace { item, on: index % 3 == 2, ..Default::default() }
+    });
+    ModelRc::from(&*faces.collect::<Vec<_>>())
 }
 
 /// Every place for every line, and pages with only a few of them.
@@ -104,11 +127,6 @@ fn the_levels_show_what_the_user_wants() {
     panel.set_open(true);
     panel.show().unwrap();
     let controls = panel.global::<Controls>();
-    let presses = Rc::new(Cell::new(0));
-    controls.on_toggle_microphone({
-        let presses = presses.clone();
-        move || presses.set(presses.get() + 1)
-    });
     let nothing = {
         panel.global::<Home>().set_parts(ModelRc::default());
         resize(&window, 640.0, 1.0);
@@ -119,41 +137,229 @@ fn the_levels_show_what_the_user_wants() {
     for (width, columns) in [(341.0, 1), (640.0, 2), (992.0, 3)] {
         panel.set_columns(columns);
         panel.set_compact(width < 400.0);
-        for choice in 0..16 {
-            let [volume, brightness, outputs, microphone] =
-                [1, 2, 4, 8].map(|bit| choice & bit > 0);
+        for choice in 0..8 {
+            let [volume, brightness, outputs] = [1, 2, 4].map(|bit| choice & bit > 0);
             controls.set_shows_volume(volume);
             controls.set_shows_brightness(brightness);
             controls.set_shows_outputs(outputs);
-            controls.set_shows_microphone(microphone);
             resize(&window, width, 1.0);
             nimb_ui::settle(panel.window());
             let height = panel.get_content_height();
             resize(&window, width, height);
             draw(&window);
-            let case = format!("{width}: {volume} {brightness} {outputs} {microphone}");
+            let case = format!("{width}: {volume} {brightness} {outputs}");
             assert!(panel.get_content_min_width() <= width, "{case}");
             if width == 640.0 && choice == 0 {
                 assert_eq!(height, nothing, "{case}: the line is empty");
             }
-            presses.set(0);
-            for (x, y) in (0..height as i32)
-                .step_by(20)
-                .flat_map(|y| (0..width as i32).step_by(20).map(move |x| (x as f32, y as f32)))
-            {
-                let (position, button) = (LogicalPosition::new(x, y), PointerEventButton::Left);
-                for event in [
-                    WindowEvent::PointerMoved { position },
-                    WindowEvent::PointerPressed { position, button },
-                    WindowEvent::PointerReleased { position, button },
-                ] {
-                    panel.window().dispatch_event_with_result(event).unwrap();
-                }
-                panel.set_page(PageKind::Home);
-            }
-            assert_eq!(presses.get() > 0, microphone, "{case}");
         }
     }
+}
+
+fn click(panel: &Panel, x: f32, y: f32, button: PointerEventButton) {
+    let position = LogicalPosition::new(x, y);
+    for event in [
+        WindowEvent::PointerMoved { position },
+        WindowEvent::PointerPressed { position, button },
+        WindowEvent::PointerReleased { position, button },
+    ] {
+        panel.window().dispatch_event_with_result(event).unwrap();
+    }
+}
+
+#[test]
+fn buttons_wrap_press_and_open_their_details() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    fill(&panel);
+    panel.global::<Home>().set_parts(ModelRc::from([HomePart::Quick]));
+    panel.set_page(PageKind::Home);
+    panel.set_open(true);
+    panel.show().unwrap();
+    let quick = panel.global::<QuickPanel>();
+    quick.set_keys_light_adapts(true);
+    let (pressed, settings) = (Rc::new(RefCell::new(Vec::new())), Rc::new(Cell::new(0)));
+    quick.on_press({
+        let pressed = pressed.clone();
+        move |index| pressed.borrow_mut().push(index)
+    });
+    quick.on_open_settings({
+        let settings = settings.clone();
+        move || settings.set(settings.get() + 1)
+    });
+    for (width, columns) in [(341.0, 1), (640.0, 2), (992.0, 3)] {
+        panel.set_columns(columns);
+        panel.set_compact(width < 400.0);
+        let height = |count| {
+            quick.set_faces(buttons(count));
+            quick.set_details(-1);
+            resize(&window, width, 1.0);
+            nimb_ui::settle(panel.window());
+            let height = panel.get_content_height();
+            resize(&window, width, height);
+            draw(&window);
+            assert!(panel.get_content_min_width() <= width, "{width}: {count}");
+            height
+        };
+        let [none, one, six, twelve] = [0, 1, 6, 12].map(height);
+        assert!(none < one && one <= six && six < twelve, "{width}: {none} {one} {six} {twelve}");
+        // Every button is hit somewhere, once by each click, and nothing else is.
+        let (mut hit, mut points) = (Vec::new(), Vec::new());
+        for y in (0..(twelve - panel.get_tabs_height()) as i32).step_by(8) {
+            for x in (0..width as i32).step_by(16) {
+                pressed.borrow_mut().clear();
+                click(&panel, x as f32, y as f32, PointerEventButton::Left);
+                // The light of the keys has a slider instead of on and off.
+                if quick.get_detailed() {
+                    assert_eq!(quick.get_kind(), WheelKind::KeysLight);
+                    pressed.borrow_mut().push(quick.get_details());
+                    quick.set_details(-1);
+                    nimb_ui::settle(panel.window());
+                }
+                if let [index] = pressed.borrow()[..]
+                    && !hit.contains(&index)
+                {
+                    hit.push(index);
+                    points.push((index, x as f32, y as f32));
+                }
+            }
+        }
+        hit.sort_unstable();
+        assert_eq!(hit, (0..12).collect::<Vec<_>>(), "{width}");
+        for (index, x, y) in points {
+            pressed.borrow_mut().clear();
+            settings.set(0);
+            height(12);
+            click(&panel, x, y, PointerEventButton::Right);
+            let kind = quick.get_faces().row_data(index as usize).unwrap().item.kind;
+            let detailed = quick.invoke_has_details(kind);
+            assert_eq!(quick.get_detailed(), detailed, "{width}: {index}");
+            assert_eq!(settings.get() == 0, detailed, "{width}: {index}");
+            assert!(pressed.borrow().is_empty(), "the other button only asks");
+            nimb_ui::settle(panel.window());
+            draw(&window);
+            assert!(panel.get_content_min_width() <= width, "{width}: details of {index}");
+        }
+    }
+}
+
+fn press(panel: &Panel, key: Key) {
+    let text = slint::SharedString::from(key);
+    for event in [WindowEvent::KeyPressed { text: text.clone() }, WindowEvent::KeyReleased { text }]
+    {
+        panel.window().dispatch_event_with_result(event).unwrap();
+    }
+}
+
+#[test]
+fn the_arrows_turn_the_tabs_where_nothing_else_wants_them() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    fill(&panel);
+    panel.global::<Clips>().set_enabled(true);
+    panel.global::<Notes>().set_enabled(true);
+    panel.global::<Notes>().set_current(0);
+    panel.set_open(true);
+    panel.show().unwrap();
+    let turned = Rc::new(RefCell::new(Vec::new()));
+    // As the program does it: the page changes at once, and what had the keyboard goes with it.
+    panel.global::<Typing>().on_turn({
+        let (turned, panel) = (turned.clone(), panel.as_weak());
+        move |step| {
+            let panel = panel.unwrap();
+            turned.borrow_mut().push((panel.get_page(), step));
+            let next = match panel.get_page() {
+                PageKind::Home => PageKind::Clipboard,
+                PageKind::Clipboard => PageKind::Notes,
+                _ => PageKind::Home,
+            };
+            panel.set_page(next);
+            panel.invoke_stop_typing();
+        }
+    });
+    let show = |page| {
+        panel.set_page(page);
+        resize(&window, 640.0, 460.0);
+        nimb_ui::settle(panel.window());
+        draw(&window);
+        turned.borrow_mut().clear();
+    };
+    panel.window().dispatch_event_with_result(WindowEvent::WindowActiveChanged(true)).unwrap();
+
+    show(PageKind::Home);
+    panel.invoke_stop_typing();
+    for key in [Key::RightArrow, Key::RightArrow, Key::LeftArrow, Key::UpArrow, Key::DownArrow] {
+        press(&panel, key);
+        draw(&window);
+    }
+    let pages = [(PageKind::Home, 1), (PageKind::Clipboard, 1), (PageKind::Notes, -1)];
+    assert_eq!(*turned.borrow(), pages, "one press after another, and only to the sides");
+
+    for held in [Key::Shift, Key::Control, Key::Alt, Key::Meta] {
+        show(PageKind::Home);
+        let text = slint::SharedString::from(held);
+        let down = WindowEvent::KeyPressed { text: text.clone() };
+        panel.window().dispatch_event_with_result(down).unwrap();
+        press(&panel, Key::RightArrow);
+        panel.window().dispatch_event_with_result(WindowEvent::KeyReleased { text }).unwrap();
+        assert!(turned.borrow().is_empty(), "with another key held it means something else");
+    }
+
+    // The fields for the search, for the name of a note and for its text.
+    let started = Rc::new(Cell::new(false));
+    panel.global::<Typing>().on_started({
+        let started = started.clone();
+        move || started.set(true)
+    });
+    for (page, x, y) in [
+        (PageKind::Clipboard, 300.0, 66.0),
+        (PageKind::Notes, 400.0, 66.0),
+        (PageKind::Notes, 400.0, 160.0),
+    ] {
+        for text in ["", "words"] {
+            started.set(false);
+            panel.global::<Clips>().set_query(text.into());
+            panel.global::<Notes>().set_name(text.into());
+            panel.global::<Notes>().set_text(text.into());
+            show(page);
+            click(&panel, x, y, PointerEventButton::Left);
+            draw(&window);
+            assert!(started.get(), "{page:?}: there is no field at {x}, {y}");
+            press(&panel, Key::LeftArrow);
+            let expected = if text.is_empty() { vec![(page, -1)] } else { Vec::new() };
+            assert_eq!(*turned.borrow(), expected, "{page:?} at {y} with `{text}`");
+            panel.invoke_stop_typing();
+        }
+    }
+
+    // The ruler of the timer has arrows of its own. Everything else on the way to it has none.
+    let countdown = panel.global::<Countdown>();
+    countdown.on_pick_length({
+        let panel = panel.as_weak();
+        move |minutes| panel.unwrap().global::<Countdown>().set_length(minutes)
+    });
+    show(PageKind::Timer);
+    panel.global::<Typing>().on_turn({
+        let turned = turned.clone();
+        move |step| turned.borrow_mut().push((PageKind::Timer, step))
+    });
+    let mut moved = 0;
+    for _ in 0..30 {
+        turned.borrow_mut().clear();
+        let before = countdown.get_length();
+        press(&panel, Key::Tab);
+        press(&panel, Key::RightArrow);
+        draw(&window);
+        if countdown.get_length() != before {
+            moved += 1;
+            assert!(turned.borrow().is_empty(), "the ruler keeps its arrows");
+        }
+    }
+    assert!(moved > 0, "the ruler was never reached");
 }
 
 fn resize(window: &MinimalSoftwareWindow, width: f32, height: f32) {
@@ -219,8 +425,8 @@ fn every_order_fits() {
             heights.push((order.len(), height(&order, &case.join("-"))));
         }
         let of = |count: usize| heights.iter().filter(move |(n, _)| *n == count).map(|(_, h)| *h);
-        let all = of(6).fold(0.0, f32::max);
-        if of(5).any(|less| less > all + 0.5) {
+        let all = of(7).fold(0.0, f32::max);
+        if of(6).any(|less| less > all + 0.5) {
             problems.push(format!("{width}: a page with less on it is higher than {all}"));
         }
         if nothing > all {

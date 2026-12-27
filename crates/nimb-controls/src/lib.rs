@@ -26,6 +26,7 @@ pub mod brightness;
 pub mod display;
 pub mod lid;
 pub mod sound;
+pub mod switches;
 
 #[cfg(windows)]
 mod com;

@@ -129,6 +129,12 @@
 - [x] Shelf: paste with the keys, links with names, a field, a choice of what is shown
 - [ ] Shelf: paste on Windows
 - [ ] Microphone: turn it off in a real call
+- [x] Quick buttons: row on Home, details, order, captions, own programs
+- [ ] Quick buttons: turn the display off by a person, and change the level of the microphone
+- [ ] Quick buttons: change the light of the keys, the dark look and Night Shift, lock the screen and take each kind of picture, by a person
+- [ ] Quick buttons: "Do Not Disturb" after giving it keys in macOS
+- [x] Tabs of the panel: order and switches
+- [ ] Focus modes: switch one while the notification is on
 - [ ] Shortcuts: try them on Windows
 - [ ] Accessibility of our macOS host
 

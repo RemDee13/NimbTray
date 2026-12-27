@@ -2,6 +2,42 @@
 
 Newest first.
 
+## 2026-12-28: The microphone moves into a row of quick buttons
+
+- **What happened:** the button of the microphone stood between the volume and the outputs, without a word, and its state was hard to read.
+- **Decision:** a row of its own on Home, with captions, for everything that takes one press. The microphone is the first button. Order, number in a row, captions and every button are up to the user.
+- **One list of actions:** a quick button is a button of the radial menu, so an action is written once and both have it.
+- **Details in the place of the row** and not in a window, because the panel closes when the pointer leaves it.
+- **Whoever had switched the old button off** does not get the new one.
+- **One trait for all functions of the system.** Whoever carries one out says whether it is there, and a missing function has no button.
+
+## 2026-12-28: Three quick buttons use private functions of macOS
+
+- **Which:** the light of the keys (`KeyboardBrightnessClient`) and Night Shift (`CBBlueLightClient`), both in CoreBrightness, and the dark look (`SLSSetAppearanceThemeLegacy` in SkyLight). macOS has no public interface for them. The user has allowed them for these buttons and for nothing else.
+- **When one is missing:** they are looked up when they are first needed, together with the types that they take and return. One that is gone or has changed takes only its own button away.
+- **Cost:** the first question takes 20 to 30 ms, so it is asked once after the start and not when the panel opens. After that it is 0.1 ms, and only for buttons that are in the row.
+
+## 2026-12-28: The lock and the screenshot use what macOS offers on its keys
+
+- **Decision:** the screenshot presses the keys of the system, and the lock chooses the entry in the menu with the apple. Both need only Accessibility, which the app has already.
+- **Alternatives:** Screen Recording for pictures of our own, and a private function for the lock. Both ask for more than the button is worth.
+- **Keys that are different or off:** the ones for pictures are read from `com.apple.symbolichotkeys` before every press. The entry for the lock is found by its name for programs, so neither its keys nor the language matter.
+- **A window:** after the keys the space bar changes from an area to a window. It is pressed only when the program of macOS that takes pictures runs, so it never ends up in a text.
+
+## 2026-12-28: The switch of a tab is the switch of its function
+
+- **Decision:** the tabs have an order of their own, and no second switch beside the one of the function. A page that is not wanted should not work in the background either.
+- **Cost:** a function that should go on without its tab, such as the clipboard history, cannot do that. Nobody has asked for it.
+
+## 2026-12-28: A Focus mode is seen in the menu bar, and only as on or off
+
+- **Wish:** our own notification when "Do not disturb" or "Sleep" changes, and not the plate of macOS.
+- **What was found on macOS 27.2.1, by reading only:** while a mode is on, the menu bar has an item for it, and Accessibility can see that. The item does not say which mode it is or when it ends. The files with the modes are closed to other programs. The plate is drawn by the program behind the menu bar, and no window of its own was seen for it, so there is nothing to move away.
+- **Decision:** a notification that says on or off, off at first because the plate of macOS stays.
+- **A question once a second instead of an observer:** an observer for that program also gets the events of other applications, with the titles of their windows and the text that is typed. NimbTray must not receive that, so this way is closed for good.
+- **The name of the mode** is in the log of the system. Reading it takes 10 seconds and 260 MB each time, and the mode has long been seen by then. So it is left out.
+- **Switching a mode:** macOS has an entry "Turn Do Not Disturb on/off" for keys, without any at first. The quick button presses them once the user has chosen some. There is no way to another mode without a new permission.
+
 ## 2026-12-28: World time reads the time zone files of the system
 
 - **Decision:** the zones come from `/usr/share/zoneinfo`, read by our own small reader in `nimb-core`. It uses the rule at the end of each file, so summer time is right for dates after the last entry. No library was added, and an update of the system also updates the zones.

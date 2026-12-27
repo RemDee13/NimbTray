@@ -21,12 +21,12 @@ use nimb_ui::{
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, DiskChoice, DiskKind, DiskLine,
     DiskState, DisplayLine, FileNote, GaugeKind, Happening, HappeningLine, HomeLine, HomePart,
     ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart, NewsBlock,
-    NewsKind, NewsPart, Notes, NoticeOptions, Options, PageKind, Panel, PanelOptions, Pressure,
-    ProgramOptions, ProgramState, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind,
-    Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind,
-    System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart,
-    UsageWork, WheelItem, WheelKind, WheelOptions, WorkOptions, World, WorldFavourite, WorldHit,
-    WorldOptions, WorldSide,
+    NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, PageKind, Pages, Panel,
+    PanelOptions, Pressure, ProgramOptions, ProgramState, QuickOptions, Readouts, SETTINGS_PAGES,
+    ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys,
+    Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind, UpdateState, Updates, Usage,
+    UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords,
+    WorkOptions, World, WorldFavourite, WorldHit, WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -106,7 +106,6 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     let count = if full { 9 } else { 0 };
     controls.set_outputs(ModelRc::from(&*(0..count).map(output).collect::<Vec<_>>()));
     controls.set_output("1".into());
-    controls.set_shows_microphone(content != Content::Empty);
     controls.set_microphone_off(!full);
 
     let readouts = panel.global::<Readouts>();
@@ -820,6 +819,9 @@ fn fill_program(settings: &Settings) {
     ];
     page.set_lines(ModelRc::from(lines.map(line)));
     let notices = settings.global::<NoticeOptions>();
+    notices.set_sees_focus(true);
+    notices.set_focus(true);
+    notices.set_focus_stay(600);
     notices.set_battery(true);
     notices.set_battery_full(true);
     notices.set_ai_after(600);
@@ -1039,15 +1041,26 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
         HomePart::Readings,
         HomePart::Music,
         HomePart::Levels,
+        HomePart::Quick,
         HomePart::Awake,
         HomePart::Timer,
         HomePart::Limits,
     ];
     let line = |part| HomeLine { part, shown: part != HomePart::Music };
     page.set_lines(ModelRc::from(parts.map(line)));
+    let pages = settings.global::<Pages>();
+    let tab = |page: PageKind| OrderLine {
+        icon: pages.invoke_icon(page),
+        title: pages.invoke_name(page),
+        checked: page != PageKind::Shelf,
+        fixed: page == PageKind::Home,
+        ..OrderLine::default()
+    };
+    page.set_tabs(ModelRc::from(&*pages.get_order().iter().map(tab).collect::<Vec<_>>()));
     fill_wheel(&settings);
     fill_work(&settings);
     fill_computer(&settings);
+    fill_quick(&settings);
     fill_program(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
@@ -1082,6 +1095,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             // The made-up long words take more lines, most of all in the wider font of Windows.
             let limit = match page {
                 SettingsPage::Notices => 2.6,
+                // All sixteen buttons, and most of them are on no computer at once.
+                SettingsPage::Quick => 1.9,
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
                 // With three displays, and with three disks.
@@ -1148,7 +1163,6 @@ fn fill_computer(settings: &Settings) {
     let options = settings.global::<Options>();
     options.set_keys_available(true);
     let page = settings.global::<ComputerOptions>();
-    page.set_microphone_available(true);
     page.set_step(25);
     page.set_hide_after(180);
     page.set_chooses_apps(true);
@@ -1168,6 +1182,48 @@ fn fill_computer(settings: &Settings) {
         disk("Samsung T7 with the pictures of all summers", DiskKind::External, true),
         disk("Домашний сервер", DiskKind::Network, false),
     ]));
+}
+
+/// Every button that there is, and a program with a long name.
+fn fill_quick(settings: &Settings) {
+    let (page, words) = (settings.global::<QuickOptions>(), settings.global::<WheelWords>());
+    let kinds = [
+        WheelKind::Microphone,
+        WheelKind::KeysLight,
+        WheelKind::Focus,
+        WheelKind::Dark,
+        WheelKind::ScreenOff,
+        WheelKind::Screenshot,
+        WheelKind::Lock,
+        WheelKind::NightShift,
+        WheelKind::Timer,
+        WheelKind::Awake,
+        WheelKind::SoundOutput,
+        WheelKind::Emoji,
+        WheelKind::Phrases,
+        WheelKind::PlayPause,
+        WheelKind::PreviousTrack,
+        WheelKind::NextTrack,
+    ];
+    let line = |(index, kind): (usize, WheelKind)| OrderLine {
+        icon: words.invoke_sign(kind),
+        title: words.invoke_name(WheelItem { kind, ..WheelItem::default() }),
+        checked: index < 6,
+        note: if index == 0 { "⌃⌥⇧⌘F12".into() } else { "".into() },
+        ..OrderLine::default()
+    };
+    let mut lines: Vec<_> = kinds.into_iter().enumerate().map(line).collect();
+    lines.push(OrderLine {
+        icon: words.invoke_sign(WheelKind::Open),
+        title: "An application with a long name that hardly has room, version 2026".into(),
+        removable: true,
+        ..OrderLine::default()
+    });
+    page.set_lines(ModelRc::from(&*lines));
+    page.set_chooses_apps(true);
+    page.set_has_screenshot(true);
+    page.set_in_row(12);
+    page.set_minutes(180);
 }
 
 fn fill_wheel(settings: &Settings) {

@@ -26,17 +26,17 @@ export global Controls {
     in property <bool> shows-volume: true;
     in property <bool> shows-brightness: true;
     in property <bool> shows-outputs: true;
-    in property <bool> shows-microphone;
     out property <bool> has-volume: root.volume-available && root.shows-volume;
     out property <bool> has-brightness: root.brightness-available && root.shows-brightness;
     // One output is no choice.
     out property <bool> has-outputs: root.outputs.length > 1 && root.shows-outputs;
-    out property <bool> has-sound: root.has-volume || root.has-outputs || root.shows-microphone;
+    out property <bool> has-sound: root.has-volume || root.has-outputs;
     // The user has turned all of them off.
     in property <bool> microphone-off;
     // The others are off, but a program listens to one that has no switch.
     in property <bool> microphone-heard;
-    callback toggle-microphone();
+    // There is none.
+    in property <bool> microphone-missing;
     callback mute(bool);
     callback volume-edited(float);
     callback brightness-edited(float);
@@ -57,7 +57,6 @@ export component VolumeLevel inherits Level {
 component SquareButton inherits Rectangle {
     in property <string> icon;
     in property <string> label;
-    in property <color> tone: Theme.text;
     callback clicked();
     width: 44px;
     height: 44px;
@@ -68,7 +67,7 @@ component SquareButton inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
-    Icon { commands: root.icon; tone: root.tone; }
+    Icon { commands: root.icon; tone: Theme.text; }
     scope := PressScope { pressed => { root.clicked(); } }
 }
 
@@ -81,12 +80,6 @@ export component Volume inherits HorizontalLayout {
     spacing: 8px;
     if Controls.has-volume: VolumeLevel { }
     if Controls.has-outputs: SquareButton { icon: Icons.headphones; label: @tr("Sound output"); clicked => { root.choose-output(); } }
-    if Controls.shows-microphone: SquareButton {
-        icon: Controls.microphone-off ? Icons.microphone-off : Icons.microphone;
-        tone: Controls.microphone-off || Controls.microphone-heard ? Theme.accent : Theme.text;
-        label: Controls.microphone-off || Controls.microphone-heard ? @tr("Turn the microphone on") : @tr("Turn the microphone off");
-        clicked => { Controls.toggle-microphone(); }
-    }
 }
 
 export component Brightness inherits Level {

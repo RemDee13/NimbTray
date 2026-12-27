@@ -29,7 +29,7 @@ use slint::{
 
 use crate::{
     Backdrop, BackdropKind, Caught, DragItem, Drops, Event, KeyPress, Message, Permission,
-    Recorded, Screen,
+    Recorded, Screen, SystemAction,
 };
 
 #[cfg(windows)]
@@ -499,6 +499,40 @@ impl EmojiFont {
 
 /// Only a trackpad driver knows about four fingers here.
 pub const CATCHES_MESSAGES: bool = false;
+
+/// Not done yet for these systems.
+pub const LOCKS: bool = false;
+
+pub fn system_keys(_: SystemAction) -> Option<Shortcut> {
+    None
+}
+
+pub fn press_system_keys(_: SystemAction) -> bool {
+    false
+}
+
+pub fn open_system_keys() -> bool {
+    false
+}
+
+pub fn lock_screen() -> bool {
+    false
+}
+
+pub fn focus_is_on() -> Option<bool> {
+    None
+}
+
+/// Focus modes belong to macOS.
+pub const SEES_FOCUS: bool = false;
+
+pub struct FocusWatch;
+
+impl FocusWatch {
+    pub fn new(_: impl Fn(bool) + Send + 'static) -> Option<Self> {
+        None
+    }
+}
 
 pub fn mend_messages() {}
 

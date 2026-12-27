@@ -8,6 +8,7 @@ import { AwakeMark } from "awake.slint";
 import { Icon, Icons } from "controls.slint";
 import { NoticeSource } from "notice-options.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
+import { QuickIcons } from "quick-icons.slint";
 import { System } from "system.slint";
 
 export struct NoticeButton {
@@ -68,8 +69,10 @@ export global Words {
             : notice.source == NoticeSource.processor-hot ? @tr("Processor is hot")
             : notice.source == NoticeSource.disk-low ? @tr("Disk is almost full")
             : notice.source == NoticeSource.memory-low ? @tr("Memory is running out")
-            : notice.source == NoticeSource.microphone && notice.text != "" ? @tr("This microphone cannot be turned off")
-            : notice.source == NoticeSource.microphone && notice.share > 0 ? @tr("Microphone is on")
+            : notice.source == NoticeSource.focus ? @tr("Focus mode")
+            // The others are off, and a program still listens to this one.
+            : notice.source == NoticeSource.microphone && notice.share < 0 && notice.text != "" ? @tr("{} hears you", notice.text)
+            : notice.source == NoticeSource.microphone && notice.share > 0 ? @tr("Microphone is on again")
             : notice.source == NoticeSource.microphone && notice.share == 0 ? @tr("Microphone is off")
             : notice.source == NoticeSource.microphone ? @tr("No microphone found")
             : notice.source == NoticeSource.picture-text && notice.share > 0 ? @tr("Text copied")
@@ -80,8 +83,11 @@ export global Words {
         // The first line of it, and how many others there are.
         notice.source == NoticeSource.picture-text && notice.share > 0 && notice.minutes > 0
             ? @tr("{0}, {n} more line" | "{0}, {n} more lines" % notice.minutes, notice.text)
+            : notice.source == NoticeSource.microphone && notice.share < 0 && notice.text != "" ? @tr("Turn it off in the app that listens")
             : notice.text != "" ? notice.text
             : notice.source == NoticeSource.picture-text && notice.share < 0 ? @tr("The first time it takes a minute or two")
+            : notice.source == NoticeSource.focus && notice.share > 0 ? @tr("Turned on")
+            : notice.source == NoticeSource.focus ? @tr("Turned off")
             : notice.source == NoticeSource.keep-awake-ended && notice.share >= 0 ? @tr("Battery below {}%", round(notice.share * 100))
             : notice.source == NoticeSource.limit-almost-used && notice.minutes >= 0 ? @tr("Resets in {}", Services.span(notice.minutes))
             : notice.source == NoticeSource.battery-low && notice.minutes >= 0 ? @tr("{} left", Services.span(notice.minutes))
@@ -94,7 +100,7 @@ export global Words {
             : notice.source == NoticeSource.app && notice.title == "" ? @tr("This is how they look") : ""
     }
     public pure function value(notice: NoticeContent) -> string {
-        notice.source == NoticeSource.keep-awake-ended || notice.source == NoticeSource.microphone || notice.source == NoticeSource.disk-low || notice.source == NoticeSource.picture-text ? ""
+        notice.source == NoticeSource.keep-awake-ended || notice.source == NoticeSource.microphone || notice.source == NoticeSource.disk-low || notice.source == NoticeSource.focus || notice.source == NoticeSource.picture-text ? ""
             : notice.source == NoticeSource.awake-switched && notice.share == 0 ? ""
             : notice.share >= 0 && notice.source != NoticeSource.timer-switched && notice.source != NoticeSource.awake-switched ? round(notice.share * 100) + "%"
             : notice.minutes >= 0 ? Services.span(notice.minutes) : ""
@@ -102,6 +108,11 @@ export global Words {
     public pure function urgent(notice: NoticeContent) -> bool {
         notice.source == NoticeSource.limit-almost-used || notice.source == NoticeSource.battery-low
             || notice.source == NoticeSource.processor-hot || notice.source == NoticeSource.disk-low || notice.source == NoticeSource.memory-low
+    }
+    // Silent, or not as silent as it should be.
+    public pure function marked(notice: NoticeContent) -> bool {
+        root.urgent(notice) || (notice.source == NoticeSource.focus && notice.share > 0)
+            || (notice.source == NoticeSource.microphone && notice.share <= 0)
     }
     // Of another application. Its text can be long.
     public pure function foreign(notice: NoticeContent) -> bool {
@@ -136,7 +147,7 @@ component Charge inherits Rectangle {
 export component Sign inherits Rectangle {
     in property <NoticeContent> notice;
     in property <length> size;
-    private property <color> tint: Words.urgent(root.notice) ? Theme.accent : Theme.light;
+    private property <color> tint: Words.marked(root.notice) ? Theme.accent : Theme.light;
     private property <NoticeSource> source: root.notice.source;
     private property <bool> pictured: root.notice.picture.width > 0;
     private property <bool> drawn: root.source == NoticeSource.battery-low || root.source == NoticeSource.battery-full
@@ -167,7 +178,8 @@ export component Sign inherits Rectangle {
         height: root.size;
         tone: root.tint;
         commands: root.source == NoticeSource.timer || root.source == NoticeSource.timer-switched ? Icons.clock
-            : root.source == NoticeSource.microphone && root.notice.share > 0 ? Icons.microphone
+            : root.source == NoticeSource.focus ? QuickIcons.moon
+            : root.source == NoticeSource.microphone && (root.notice.share > 0 || (root.notice.share < 0 && root.notice.text != "")) ? Icons.microphone
             : root.source == NoticeSource.microphone ? Icons.microphone-off
             : root.source == NoticeSource.processor-hot ? Icons.heat
             : root.source == NoticeSource.disk-low ? Icons.disk

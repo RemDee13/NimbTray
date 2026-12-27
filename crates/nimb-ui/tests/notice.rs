@@ -138,6 +138,25 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
         ("no text", NoticeContent { share: 0.0, ..content(NoticeSource::PictureText) }),
         ("reading", content(NoticeSource::PictureText)),
         ("preview", content(NoticeSource::App)),
+        (
+            "microphone",
+            NoticeContent {
+                text: "MacBook Air Microphone".into(),
+                share: 0.0,
+                ..content(NoticeSource::Microphone)
+            },
+        ),
+        (
+            "microphone-on",
+            NoticeContent {
+                text: "MacBook Air Microphone".into(),
+                share: 1.0,
+                ..content(NoticeSource::Microphone)
+            },
+        ),
+        ("heard", NoticeContent { text: "iPhone".into(), ..content(NoticeSource::Microphone) }),
+        ("focus", NoticeContent { share: 1.0, ..content(NoticeSource::Focus) }),
+        ("focus-off", NoticeContent { share: 0.0, ..content(NoticeSource::Focus) }),
     ]
 }
 

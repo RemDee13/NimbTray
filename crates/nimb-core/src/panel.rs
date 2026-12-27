@@ -63,6 +63,8 @@ pub enum HomePart {
     Music,
     /// Volume and brightness.
     Levels,
+    /// The buttons that do one thing each.
+    Quick,
     Awake,
     Timer,
     Limits,
@@ -70,8 +72,65 @@ pub enum HomePart {
 
 impl HomePart {
     /// The order of a new installation.
-    pub const ALL: [Self; 6] =
-        [Self::Readings, Self::Music, Self::Levels, Self::Awake, Self::Timer, Self::Limits];
+    pub const ALL: [Self; 7] = [
+        Self::Readings,
+        Self::Music,
+        Self::Levels,
+        Self::Quick,
+        Self::Awake,
+        Self::Timer,
+        Self::Limits,
+    ];
+}
+
+/// A page of the panel with a button in the lower row. Whether there is one is up to its function:
+/// what is off has no page and does nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Page {
+    Home,
+    Limits,
+    System,
+    Timer,
+    Clipboard,
+    Shelf,
+    Notes,
+    World,
+}
+
+impl Page {
+    /// The order of a new installation.
+    pub const ALL: [Self; 8] = [
+        Self::Home,
+        Self::Limits,
+        Self::System,
+        Self::Timer,
+        Self::Clipboard,
+        Self::Shelf,
+        Self::Notes,
+        Self::World,
+    ];
+}
+
+/// Each of them once: first as the user has them, then those that the file does not know.
+fn complete<T: Copy + PartialEq>(stored: &[T], all: &[T]) -> Vec<T> {
+    let mut order = Vec::with_capacity(all.len());
+    for one in stored.iter().chain(all) {
+        if !order.contains(one) {
+            order.push(*one);
+        }
+    }
+    order
+}
+
+/// Takes one to another place, and the ones in between move up or down.
+fn moved<T>(mut order: Vec<T>, from: usize, to: usize) -> Option<Vec<T>> {
+    if from >= order.len() || to >= order.len() {
+        return None;
+    }
+    let one = order.remove(from);
+    order.insert(to, one);
+    Some(order)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,6 +152,8 @@ pub struct PanelRules {
     pub home: Vec<HomePart>,
     /// Those of them that are not shown.
     pub hidden: Vec<HomePart>,
+    /// The pages from left to right, see [`Self::page_order`].
+    pub pages: Vec<Page>,
     /// Where the user has put the island on a display while there were several, by the name that
     /// the system has for the display.
     pub spots: BTreeMap<String, Spot>,
@@ -109,6 +170,7 @@ impl Default for PanelRules {
             close_on_leave: None,
             home: HomePart::ALL.to_vec(),
             hidden: Vec::new(),
+            pages: Page::ALL.to_vec(),
             spots: BTreeMap::new(),
         }
     }
@@ -117,11 +179,12 @@ impl Default for PanelRules {
 impl PanelRules {
     /// Every line once, also when the file repeats one or comes from a version that had fewer.
     pub fn order(&self) -> Vec<HomePart> {
-        let mut order = Vec::with_capacity(HomePart::ALL.len());
-        for part in self.home.iter().chain(&HomePart::ALL) {
-            if !order.contains(part) {
-                order.push(*part);
-            }
+        let mut order = complete(&self.home, &HomePart::ALL);
+        if !self.home.contains(&HomePart::Quick) {
+            // Below the levels, and not at the end, where nobody would look for the new line.
+            order.retain(|part| *part != HomePart::Quick);
+            let levels = order.iter().position(|part| *part == HomePart::Levels);
+            order.insert(levels.map_or(0, |levels| levels + 1), HomePart::Quick);
         }
         order
     }
@@ -176,14 +239,30 @@ impl PanelRules {
         }
     }
 
-    /// Takes a line to another place, and the ones in between move up or down.
     pub fn move_part(&mut self, from: usize, to: usize) {
-        let mut order = self.order();
-        if from < order.len() && to < order.len() {
-            let part = order.remove(from);
-            order.insert(to, part);
+        if let Some(order) = moved(self.order(), from, to) {
             self.home = order;
         }
+    }
+
+    pub fn page_order(&self) -> Vec<Page> {
+        complete(&self.pages, &Page::ALL)
+    }
+
+    pub fn move_page(&mut self, from: usize, to: usize) {
+        if let Some(order) = moved(self.page_order(), from, to) {
+            self.pages = order;
+        }
+    }
+
+    /// The page `step` places to the right of this one, or to the left for less than zero. Those
+    /// that are off do not count, and behind the last one comes the first.
+    pub fn page_beside(&self, page: Page, step: i32, is_on: impl Fn(Page) -> bool) -> Page {
+        let mut order = self.page_order();
+        order.retain(|other| *other == page || is_on(*other));
+        let place = order.iter().position(|other| *other == page).unwrap_or(0) as i32;
+        let beside = (place + step).rem_euclid(order.len().max(1) as i32);
+        order.get(beside as usize).copied().unwrap_or(page)
     }
 }
 
@@ -194,16 +273,64 @@ mod tests {
 
     #[test]
     fn every_line_is_there_once() {
-        use HomePart::{Awake, Levels, Limits, Music, Readings, Timer};
+        use HomePart::{Awake, Levels, Limits, Music, Quick, Readings, Timer};
 
         let mut rules = PanelRules { home: vec![Timer, Music, Timer], ..PanelRules::default() };
-        assert_eq!(rules.order(), [Timer, Music, Readings, Levels, Awake, Limits]);
-        rules.move_part(0, 5);
-        assert_eq!(rules.order(), [Music, Readings, Levels, Awake, Limits, Timer]);
-        rules.move_part(5, 1);
-        assert_eq!(rules.order(), [Music, Timer, Readings, Levels, Awake, Limits]);
+        assert_eq!(rules.order(), [Timer, Music, Readings, Levels, Quick, Awake, Limits]);
+        rules.move_part(0, 6);
+        assert_eq!(rules.order(), [Music, Readings, Levels, Quick, Awake, Limits, Timer]);
+        rules.move_part(6, 1);
+        let moved = [Music, Timer, Readings, Levels, Quick, Awake, Limits];
+        assert_eq!(rules.order(), moved);
+        rules.move_part(1, 7);
+        assert_eq!(rules.order(), moved, "no such place");
+    }
+
+    #[test]
+    fn the_buttons_come_below_the_levels_of_an_older_file() {
+        use HomePart::{Awake, Levels, Limits, Music, Quick, Readings, Timer};
+
+        let home = vec![Levels, Limits, Readings, Music, Awake, Timer];
+        let mut rules = PanelRules { home, ..PanelRules::default() };
+        assert_eq!(rules.order(), [Levels, Quick, Limits, Readings, Music, Awake, Timer]);
         rules.move_part(1, 6);
-        assert_eq!(rules.order(), [Music, Timer, Readings, Levels, Awake, Limits], "no such place");
+        assert_eq!(rules.order(), [Levels, Limits, Readings, Music, Awake, Timer, Quick]);
+    }
+
+    #[test]
+    fn pages_have_an_order_of_their_own() {
+        use Page::{Clipboard, Home, Limits, Notes, Shelf, System, Timer, World};
+
+        let mut rules = PanelRules { pages: vec![Notes, Home, Notes], ..PanelRules::default() };
+        assert_eq!(
+            rules.page_order(),
+            [Notes, Home, Limits, System, Timer, Clipboard, Shelf, World]
+        );
+        rules.move_page(0, 6);
+        assert_eq!(rules.page_order(), Page::ALL);
+        rules.move_page(0, 8);
+        assert_eq!(rules.page_order(), Page::ALL, "no such place");
+        assert_eq!(rules.order(), HomePart::ALL);
+    }
+
+    #[test]
+    fn the_page_beside_is_one_that_is_on() {
+        use Page::{Clipboard, Home, Limits, Notes, System};
+
+        let mut rules = PanelRules { pages: vec![Notes, Home], ..PanelRules::default() };
+        let all = |_| true;
+        assert_eq!(rules.page_beside(Home, 1, all), Limits, "the order of the user counts");
+        assert_eq!(rules.page_beside(Home, -1, all), Notes);
+        assert_eq!(rules.page_beside(Notes, -1, all), Page::World, "round at the left end");
+        assert_eq!(rules.page_beside(Page::World, 1, all), Notes, "and at the right one");
+        rules.pages = Page::ALL.to_vec();
+        let some = |page| matches!(page, Home | System | Clipboard);
+        assert_eq!(rules.page_beside(Home, 1, some), System);
+        assert_eq!(rules.page_beside(System, 1, some), Clipboard);
+        assert_eq!(rules.page_beside(Clipboard, 1, some), Home);
+        assert_eq!(rules.page_beside(Home, -1, some), Clipboard);
+        assert_eq!(rules.page_beside(Home, 1, |page| page == Home), Home, "there is no other");
+        assert_eq!(rules.page_beside(Notes, 1, some), Home, "its function has just gone off");
     }
 
     #[test]

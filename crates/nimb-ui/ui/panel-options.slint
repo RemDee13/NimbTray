@@ -3,10 +3,11 @@
 import { Options } from "options.slint";
 import { Icons } from "controls.slint";
 import { OrderLine, OrderList } from "order.slint";
+import { QuickIcons } from "quick-icons.slint";
 import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 
-export enum HomePart { readings, music, levels, awake, timer, limits }
+export enum HomePart { readings, music, levels, quick, awake, timer, limits }
 
 export struct HomeLine {
     part: HomePart,
@@ -40,11 +41,16 @@ export global PanelOptions {
     callback set-close-on-leave(bool);
     callback move-line(int, int);
     callback show-line(HomePart, bool);
+    // The tabs below the panel.
+    in property <[OrderLine]> tabs;
+    callback move-tab(int, int);
+    callback show-tab(int, bool);
 
     public pure function name(part: HomePart) -> string {
         part == HomePart.readings ? @tr("Battery, processor, memory")
             : part == HomePart.music ? @tr("Music")
             : part == HomePart.levels ? @tr("Volume and brightness")
+            : part == HomePart.quick ? @tr("Quick buttons")
             : part == HomePart.awake ? @tr("Keep awake")
             : part == HomePart.timer ? @tr("Timer") : @tr("AI limits")
     }
@@ -52,6 +58,7 @@ export global PanelOptions {
         part == HomePart.readings ? Icons.chip
             : part == HomePart.music ? Icons.note
             : part == HomePart.levels ? Icons.speaker
+            : part == HomePart.quick ? QuickIcons.buttons
             : part == HomePart.awake ? Icons.cup
             : part == HomePart.timer ? Icons.clock : Icons.gauge
     }
@@ -59,7 +66,7 @@ export global PanelOptions {
         { icon: root.sign(root.lines[index].part), title: root.name(root.lines[index].part), checked: root.lines[index].shown }
     }
     // Always all of them.
-    out property <[OrderLine]> faces: [root.line(0), root.line(1), root.line(2), root.line(3), root.line(4), root.line(5)];
+    out property <[OrderLine]> faces: [root.line(0), root.line(1), root.line(2), root.line(3), root.line(4), root.line(5), root.line(6)];
 }
 
 export component PanelSettings inherits Sheet {
@@ -136,6 +143,14 @@ export component PanelSettings inherits Sheet {
             lines: PanelOptions.faces;
             moved(from, to) => { PanelOptions.move-line(from, to); }
             toggled(index, on) => { PanelOptions.show-line(PanelOptions.lines[index].part, on); }
+        }
+    }
+    Section { text: @tr("Tabs, in this order"); }
+    Group {
+        OrderList {
+            lines: PanelOptions.tabs;
+            moved(from, to) => { PanelOptions.move-tab(from, to); }
+            toggled(index, on) => { PanelOptions.show-tab(index, on); }
         }
     }
 }

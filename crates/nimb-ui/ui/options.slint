@@ -11,6 +11,8 @@ export enum StyleKind { island, hidden, wide }
 // the same somewhere else.
 export global Live {
     callback changed();
+    // A mode of the system such as "Do not disturb" has gone on or off.
+    callback focus-changed(bool);
 }
 
 export enum NewsKind { added, removed, fixed }
@@ -27,7 +29,7 @@ export struct NewsPart {
 }
 
 export enum SettingsPage {
-    general, appearance, panel, capsule, notices, shortcuts, permissions,
+    general, appearance, panel, quick, capsule, notices, shortcuts, permissions,
     awake, sound, music, system,
     limits, timer, wheel, picker, clipboard, shelf, notes, world,
     about

@@ -9,9 +9,9 @@ use std::{
 
 use nimb_ui::{
     AwakeOptions, ComputerOptions, ComputerSwitch, CountdownOptions, DiskChoice, DisplayLine,
-    Happening, HappeningLine, HomeLine, HomePart, NoticeOptions, NoticeSource, Options,
-    PanelOptions, ProgramOptions, Settings, SettingsPage, ShortcutOf, Shortcuts, Theme,
-    WheelOptions, WorkOptions,
+    Happening, HappeningLine, HomeLine, HomePart, NoticeOptions, NoticeSource, Options, OrderLine,
+    PanelOptions, ProgramOptions, QuickOptions, Settings, SettingsPage, ShortcutOf, Shortcuts,
+    Theme, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, SharedString,
@@ -563,6 +563,7 @@ fn the_lines_of_the_home_page_are_moved_and_switched() {
         HomePart::Readings,
         HomePart::Music,
         HomePart::Levels,
+        HomePart::Quick,
         HomePart::Awake,
         HomePart::Timer,
         HomePart::Limits,
@@ -596,10 +597,84 @@ fn the_lines_of_the_home_page_are_moved_and_switched() {
     // The third line goes to the top by hand, and the first one to the end.
     let drag = |from, to| hands.drag((SIDE + 120, from), (SIDE + 120, to));
     drag(places[2].1, places[0].1 - 30);
-    use HomePart::{Awake, Levels, Limits, Music, Readings, Timer};
-    assert_eq!(order(), [Levels, Readings, Music, Awake, Timer, Limits]);
-    drag(places[0].1, places[5].1 + 60);
-    assert_eq!(order(), [Readings, Music, Awake, Timer, Limits, Levels]);
+    use HomePart::{Awake, Levels, Limits, Music, Quick, Readings, Timer};
+    assert_eq!(order(), [Levels, Readings, Music, Quick, Awake, Timer, Limits]);
+    drag(places[0].1, places[6].1 + 60);
+    assert_eq!(order(), [Readings, Music, Quick, Awake, Timer, Limits, Levels]);
+}
+
+#[test]
+fn the_quick_buttons_are_moved_switched_and_removed() {
+    let hands = Hands::new(SettingsPage::Quick);
+    let settings = &hands.settings;
+    let page = settings.global::<QuickOptions>();
+    let line = |name: &str| OrderLine {
+        title: name.into(),
+        checked: true,
+        removable: name == "Own",
+        ..OrderLine::default()
+    };
+    let lines = Rc::new(VecModel::from(["One", "Two", "Own"].map(line).to_vec()));
+    page.set_lines(lines.clone().into());
+    page.on_move({
+        let lines = lines.clone();
+        move |from, to| {
+            let line = lines.remove(from as usize);
+            lines.insert(to as usize, line);
+        }
+    });
+    let told = Rc::new(Cell::new(None));
+    page.on_show({
+        let told = told.clone();
+        move |index, on| told.set(Some((index, on)))
+    });
+    let removed = Rc::new(Cell::new(None));
+    page.on_remove({
+        let removed = removed.clone();
+        move |index| removed.set(Some(index))
+    });
+    nimb_ui::settle(settings.window());
+    let places = hands.press_down(SIZE.0 as i32 - 50, || told.take());
+    let switched: Vec<_> = places.iter().map(|(answer, _)| *answer).collect();
+    assert_eq!(switched, [(0, false), (1, false), (2, false)]);
+
+    // Only what the user has added has a cross, and it is beside the switch.
+    let mut crossed = Vec::new();
+    for (_, y) in &places {
+        for x in (SIZE.0 as i32 - 130..SIZE.0 as i32 - 70).step_by(6) {
+            hands.press((x, *y));
+            crossed.extend(removed.take());
+        }
+    }
+    crossed.dedup();
+    assert_eq!(crossed, [2]);
+
+    hands.drag((SIDE + 120, places[2].1), (SIDE + 120, places[0].1 - 30));
+    let order: Vec<_> = lines.iter().map(|line| line.title.to_string()).collect();
+    assert_eq!(order, ["Own", "One", "Two"]);
+}
+
+#[test]
+fn the_tabs_have_an_order_and_home_always_stays() {
+    let hands = Hands::new(SettingsPage::Panel);
+    let page = hands.settings.global::<PanelOptions>();
+    let line = |(name, fixed): (&str, bool)| OrderLine {
+        title: name.into(),
+        checked: true,
+        fixed,
+        ..OrderLine::default()
+    };
+    let tabs = [("Home", true), ("Timer", false), ("Notes", false)];
+    page.set_tabs(slint::ModelRc::from(tabs.map(line)));
+    let told = Rc::new(Cell::new(None));
+    page.on_show_tab({
+        let told = told.clone();
+        move |index, on| told.set(Some((index, on)))
+    });
+    nimb_ui::settle(hands.settings.window());
+    let places = hands.press_down(SIZE.0 as i32 - 50, || told.take());
+    let switched: Vec<_> = places.iter().map(|(answer, _)| *answer).collect();
+    assert_eq!(switched, [(1, false), (2, false)]);
 }
 
 #[test]

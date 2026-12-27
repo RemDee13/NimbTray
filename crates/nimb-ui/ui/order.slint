@@ -1,16 +1,24 @@
 // Lines that the user puts in the order that suits them, each with a switch.
 
 import { Theme } from "theme.slint";
-import { Icon, Icons, Switch } from "controls.slint";
+import { Icon, IconButton, Icons, Switch } from "controls.slint";
 import { Choices } from "rows.slint";
 
 export struct OrderLine {
     icon: string,
+    // Instead of the sign.
+    picture: image,
     title: string,
+    // For example the keys that do the same.
+    note: string,
     checked: bool,
     // More than on and off. Then the line has these instead of a switch.
     options: [string],
     current: int,
+    // The user has added it.
+    removable: bool,
+    // It is always there, so it has no switch.
+    fixed: bool,
 }
 
 component OrderFace inherits Rectangle {
@@ -18,6 +26,7 @@ component OrderFace inherits Rectangle {
     in property <bool> grabbed;
     callback toggled(bool);
     callback picked(int);
+    callback removed();
     HorizontalLayout {
         spacing: 10px;
         VerticalLayout {
@@ -26,7 +35,8 @@ component OrderFace inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            Icon { commands: root.line.icon; tone: Theme.muted; width: 16px; height: 16px; }
+            if root.line.picture.width == 0: Icon { commands: root.line.icon; tone: Theme.muted; width: 16px; height: 16px; }
+            if root.line.picture.width > 0: Image { source: root.line.picture; width: 16px; height: 16px; }
         }
         Text {
             text: root.line.title;
@@ -37,9 +47,19 @@ component OrderFace inherits Rectangle {
             overflow: elide;
             min-width: 0;
         }
+        if root.line.note != "": Text {
+            text: root.line.note;
+            color: Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        if root.line.removable: VerticalLayout {
+            alignment: center;
+            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", root.line.title); clicked => { root.removed(); } }
+        }
         VerticalLayout {
             alignment: center;
-            if root.line.options.length == 0: Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
+            if root.line.options.length == 0 && !root.line.fixed: Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
             if root.line.options.length > 0: Choices { options: root.line.options; current: root.line.current; picked(index) => { root.picked(index); } }
         }
     }
@@ -51,6 +71,7 @@ export component OrderList inherits Rectangle {
     callback moved(int, int);
     callback toggled(int, bool);
     callback picked(int, int);
+    callback removed(int);
     private property <length> step: 42px;
     private property <int> last: root.lines.length - 1;
     // The line that the pointer has taken, how far, and the place where it would go.
@@ -143,6 +164,7 @@ export component OrderList inherits Rectangle {
         line: line;
         toggled(on) => { root.toggled(index, on); }
         picked(option) => { root.picked(index, option); }
+        removed => { root.removed(index); }
         animate y { duration: root.held < 0 ? 0ms : 140ms * Theme.pace; easing: ease-out; }
     }
     if root.held >= 0: Rectangle {

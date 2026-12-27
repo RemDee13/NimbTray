@@ -12,7 +12,8 @@ use crate::{
     computer_options,
     controller::Controller,
     modules::report,
-    picker_options, program_options, sign_options, tray, work_options, world_options,
+    picker_options, program_options, quick_options, sign_options, tray, work_options,
+    world_options,
 };
 
 /// Matches the size in settings.slint.
@@ -30,6 +31,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     work_options::connect(controller, &window);
     world_options::connect(controller, &window);
     computer_options::connect(controller, &window);
+    quick_options::connect(controller, &window);
     program_options::connect(controller, &window);
 
     let options = window.global::<Options>();
@@ -130,5 +132,6 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     work_options::show(window, settings);
     world_options::show(controller, window, settings);
     computer_options::show(window, settings);
+    quick_options::show(window, settings, controller.signs());
     program_options::show(window, settings);
 }

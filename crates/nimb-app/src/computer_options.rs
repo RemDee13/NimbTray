@@ -21,7 +21,6 @@ use crate::{
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<ComputerOptions>();
     page.set_chooses_apps(nimb_shell::CHOOSES_FILES);
-    page.set_microphone_available(nimb_controls::audio::microphone_support().is_available());
     let sampler = Sampler::new();
     page.set_temperatures_available(sampler.support(Group::CpuTemperature).is_available());
     let weak = Rc::downgrade(controller);
@@ -61,7 +60,6 @@ fn field(settings: &mut Stored, switch: Switch) -> &mut bool {
     let (sound, music, system) = (&mut settings.sound, &mut settings.music, &mut settings.system);
     match switch {
         Switch::Volume => &mut sound.volume,
-        Switch::Microphone => &mut sound.microphone,
         Switch::Brightness => &mut sound.brightness,
         Switch::Outputs => &mut sound.outputs,
         Switch::Cover => &mut music.cover,
@@ -156,7 +154,6 @@ pub fn show(window: &Settings, settings: &Stored) {
     let (sound, music, system) = (&settings.sound, &settings.music, &settings.system);
     page.set_step(number(sound.step));
     page.set_volume(sound.volume);
-    page.set_microphone(sound.microphone);
     page.set_brightness(sound.brightness);
     page.set_outputs(sound.outputs);
     page.set_cover(music.cover);

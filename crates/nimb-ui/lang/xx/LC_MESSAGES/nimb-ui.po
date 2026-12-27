@@ -1112,12 +1112,6 @@ msgstr "Timer is running lorem"
 msgid "Timer is paused"
 msgstr "Timer is paused lorem"
 
-msgid "This microphone cannot be turned off"
-msgstr "This microphone cannot be turned off lorem ipsum do"
-
-msgid "Microphone is on"
-msgstr "Microphone is on lorem"
-
 msgid "Microphone is off"
 msgstr "Microphone is off lorem i"
 
@@ -1348,12 +1342,6 @@ msgstr "Processor is hot lorem"
 
 msgid "Disk is almost full"
 msgstr "Disk is almost full lorem i"
-
-msgid "Turn the microphone on"
-msgstr "Turn the microphone on lorem ip"
-
-msgid "Turn the microphone off"
-msgstr "Turn the microphone off lorem ip"
 
 msgid "No readings to show"
 msgstr "No readings to show lorem i"
@@ -2068,3 +2056,105 @@ msgstr "Favourites lor"
 
 msgid "Add a place"
 msgstr "Add a place lor"
+
+msgid "Focus mode"
+msgstr "Focus mode lore"
+
+msgid "Focus mode with a sound"
+msgstr "Focus mode with a sound lorem ips"
+
+msgid "{} hears you"
+msgstr "{} hears you lore"
+
+msgid "Microphone is on again"
+msgstr "Microphone is on again lorem ip"
+
+msgid "Turn it off in the app that listens"
+msgstr "Turn it off in the app that listens lorem ipsum do"
+
+msgid "Turned on"
+msgstr "Turned on lor"
+
+msgid "Turned off"
+msgstr "Turned off lore"
+
+msgid "Quick buttons"
+msgstr "Quick buttons lorem"
+
+msgid "Tabs, in this order"
+msgstr "Tabs, in this order lorem i"
+
+msgid "Buttons, in this order"
+msgstr "Buttons, in this order lorem ip"
+
+msgid "Captions under the buttons"
+msgstr "Captions under the buttons lorem ipsu"
+
+msgid "In a row"
+msgstr "In a row lor"
+
+msgid "What a press does"
+msgstr "What a press does lorem "
+
+msgid "Screenshot"
+msgstr "Screenshot lore"
+
+msgid "Area"
+msgstr "Area lor"
+
+msgid "Window"
+msgstr "Window lor"
+
+msgid "Screen"
+msgstr "Screen lor"
+
+msgid "Where the picture goes"
+msgstr "Where the picture goes lorem ip"
+
+msgid "File"
+msgstr "File lor"
+
+msgid "Keys"
+msgstr "Keys lor"
+
+msgid "Dark"
+msgstr "Dark lor"
+
+msgid "Shot"
+msgstr "Shot lor"
+
+msgid "Output"
+msgstr "Output lor"
+
+msgid "Next"
+msgstr "Next lor"
+
+msgid "Keyboard light"
+msgstr "Keyboard light lorem"
+
+msgid "By hand"
+msgstr "By hand lor"
+
+msgid "Automatic"
+msgstr "Automatic lor"
+
+msgid "Screen off"
+msgstr "Screen off lore"
+
+msgid "Dark appearance"
+msgstr "Dark appearance lorem "
+
+msgid "Lock"
+msgstr "Lock lor"
+
+msgctxt "short"
+msgid "Focus"
+msgstr "Focus lor"
+
+msgctxt "short"
+msgid "Screen off"
+msgstr "Screen off lore"
+
+msgctxt "short"
+msgid "Play"
+msgstr "Play lor"

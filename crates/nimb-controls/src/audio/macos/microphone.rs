@@ -23,7 +23,10 @@ use objc2_core_audio::{
 };
 
 use super::{Listener, SYSTEM, address, global, objects, read, read_string, settable, write};
-use crate::{Callback, Result, audio::Microphones};
+use crate::{
+    Callback, Error, Result,
+    audio::{Input, Microphones},
+};
 
 /// For a microphone without a switch that somebody else has turned down to nothing.
 const USUAL_VOLUME: f32 = 0.75;
@@ -317,6 +320,24 @@ fn is_used(device: AudioObjectID) -> bool {
 fn default_input() -> Result<AudioObjectID> {
     // SAFETY: the default device property holds an AudioObjectID.
     unsafe { read(SYSTEM, global(kAudioHardwarePropertyDefaultInputDevice)) }
+}
+
+/// The one that the system uses, with its level.
+pub(in crate::audio) fn input_now() -> Option<Input> {
+    let device = default_input().ok().filter(|device| *device != 0)?;
+    let name = read_string(device, global(kAudioObjectPropertyName)).ok()?;
+    let level = settable(device, input(kAudioDevicePropertyVolumeScalar))
+        // SAFETY: the volume property holds a Float32.
+        .and_then(|address| unsafe { read::<f32>(device, address) }.ok());
+    Some(Input { name, level: level.map(|level| level.clamp(0.0, 1.0)) })
+}
+
+pub(in crate::audio) fn set_input_level(level: f32) -> Result<()> {
+    let device = default_input()?;
+    let address = settable(device, input(kAudioDevicePropertyVolumeScalar))
+        .ok_or_else(|| Error::unavailable("this microphone has no level"))?;
+    // SAFETY: the volume property holds a Float32.
+    unsafe { write(device, address, &level) }
 }
 
 fn set_default_input(device: AudioObjectID) -> Result<()> {

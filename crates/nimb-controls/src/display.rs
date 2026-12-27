@@ -2,6 +2,8 @@
 
 use nimb_core::support::Support;
 
+use crate::Result;
+
 /// Only macOS tells when a display comes or goes, see the module for windows.
 pub fn support() -> Support {
     if cfg!(target_os = "macos") {
@@ -9,6 +11,31 @@ pub fn support() -> Support {
     } else {
         Support::Unavailable("Following displays is not implemented for this system yet".into())
     }
+}
+
+/// Whether [`turn_off`] works here.
+pub fn can_turn_off() -> bool {
+    cfg!(target_os = "macos")
+}
+
+/// All displays go dark, and the computer works on. A key or the pointer brings them back.
+#[cfg(target_os = "macos")]
+pub fn turn_off() -> Result<()> {
+    use std::process::{Command, Stdio};
+
+    // The way that the system itself offers, without any permission.
+    let mut command = Command::new("/usr/bin/pmset");
+    command.arg("displaysleepnow").stdin(Stdio::null()).stdout(Stdio::null());
+    if command.status().is_ok_and(|status| status.success()) {
+        Ok(())
+    } else {
+        Err(crate::Error::unavailable("the system has refused to turn the display off"))
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn turn_off() -> Result<()> {
+    Err(crate::Error::unavailable("Turning the display off is not implemented for this system yet"))
 }
 
 /// Another display than the one that belongs to the computer. A laptop with a closed lid has only

@@ -60,6 +60,12 @@ pub struct Notices {
     pub keep_awake_ended: bool,
     pub battery_low: bool,
     pub battery_full: bool,
+    /// A Focus mode of the system goes on or off. The system shows a plate of its own for it, which
+    /// nobody can take away, so this is for those who want it.
+    pub focus: bool,
+    /// Seconds. 0 means until it is pressed.
+    pub focus_stay: u32,
+    pub focus_sound: bool,
     /// Answers that took fewer minutes are not told, because the user is still there.
     pub ai_after: u32,
     /// Percent of the charge.
@@ -129,6 +135,9 @@ impl Default for Notices {
             battery_low: true,
             // Nothing has to be done about it, and it comes every day.
             battery_full: false,
+            focus: false,
+            focus_stay: 4,
+            focus_sound: false,
             ai_after: 1,
             low_battery: 20,
             // Many computers stop there to spare the battery.

@@ -148,6 +148,35 @@ impl Microphone {
     }
 }
 
+/// The microphone that the system uses now.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Input {
+    /// The name the system shows to the user.
+    pub name: String,
+    /// How sensitive it is, from 0.0 to 1.0. `None` where that cannot be changed.
+    pub level: Option<f32>,
+}
+
+/// `None` without a microphone, and where it is not implemented.
+pub fn input() -> Option<Input> {
+    #[cfg(target_os = "macos")]
+    return microphone::input_now();
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
+/// Values outside 0.0..=1.0 are limited to that range.
+pub fn set_input_level(level: f32) -> Result<()> {
+    let level = unit(level)?;
+    #[cfg(target_os = "macos")]
+    return microphone::set_input_level(level);
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = level;
+        Err(crate::Error::unavailable("The microphone cannot be adjusted on this system yet"))
+    }
+}
+
 /// An application that is playing sound.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {

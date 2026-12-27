@@ -884,6 +884,7 @@ component NoteEditor inherits Rectangle {
                 accessible-role: text-input;
                 accessible-label: @tr("Text of the note");
                 edited => { Notes.edited(self.text); }
+                key-pressed(event) => { self.text == "" ? Typing.arrow(event) : reject }
                 changed has-focus => {
                     if (self.has-focus) {
                         Typing.started();
