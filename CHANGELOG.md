@@ -2,6 +2,14 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines.
 
+## Unreleased
+
+- Radial menu: drag the buttons where you want them, and give each one its own name and icon
+- Radial menu: folders, and one for music with pause, the next track and the volume
+- A window for emoji that opens at once, with a search, the ones you used last and skin tones
+- GIFs from Giphy and pictures from Pexels in the same window, with a free key of your own
+- Your own stickers in sets, by dragging pictures into the window
+
 ## 0.1.1
 
 - A radial menu around the pointer: tap the trackpad of a Mac with four fingers, or set a shortcut

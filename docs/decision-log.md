@@ -2,6 +2,40 @@
 
 Newest first.
 
+## 2026-12-27: Emoji have a window of our own
+
+- **What happened:** the button for emoji pressed the keys of the system for its window. On a Mac where the user had given that menu entry other keys, nothing came. The window of the system also takes a moment to open.
+- **Decision:** a window of our own in the place of the menu, with a search, the last ones and skin tones. The emoji are drawn with the font of the system, only those in sight and on a thread that ends with the window. Closed, it leaves nothing behind.
+- **Data:** the list and the English and Russian names come from Unicode and are built into the program. No new dependency.
+
+## 2026-12-27: Every user brings an own key for GIFs and pictures
+
+- **Decision:** Giphy and Pexels are asked with a key that the user gets there without paying. NimbTray has no key of its own. The search is off until it is turned on, for each service by itself.
+- **Reason:** a key in a public repository belongs to everybody, and its limit would be shared by all users. A server of ours would see what people look for.
+- **Limits:** a new key of Giphy allows 100 searches in an hour, one of Pexels 200. A search starts only after a pause in the typing, and the next page only near the end of the list.
+- **How it asks:** through the `curl` of the system, like the updates, so there is no new library for the network. The key goes to `curl` through its input, where other programs cannot see it.
+
+## 2026-12-27: Pictures go over the clipboard and give it back
+
+- **Decision:** a picture is copied, the keys for pasting are pressed, and 1.5 s later the clipboard gets back what it held.
+- **Reason:** there is no other way into the applications of others. Losing what somebody has copied would be a bad surprise.
+- **Limits:** more than 32 MB, or something that another application only makes when it is asked, is not kept.
+
+## 2026-12-27: Stickers are folders of the user
+
+- **Decision:** a set is a folder with pictures. Nothing is written about them anywhere else, so sets can be made, renamed and filled in the Finder as well.
+- **Reason:** macOS has no public way to its own stickers, and reading its private files could break with every update. Dragging them into a set works without that.
+
+## 2026-12-27: Folders on the radial menu are one level deep
+
+- **Decision:** a folder opens in the place of the menu, and the middle goes back. A folder holds no other folder.
+- **Reason:** two movements reach a hundred buttons. With more levels nobody remembers where something is.
+
+## 2026-12-27: Icons to choose from are Phosphor Icons
+
+- **Decision:** the filled icons of Phosphor under the MIT licence, only as outlines and with Russian words for the search. An emoji or a picture of the user works as well.
+- **Reason:** one large set in one style. The outlines take about 0.6 MB in the program before it is packed, and nothing is read until somebody chooses an icon.
+
 ## 2026-12-27: A low battery pauses "Keep awake"
 
 - **What happened:** the battery fell below 20 % while it was on without an end. It stopped, which was right, and stayed off after that, also with power. Whoever had turned it on found it off.

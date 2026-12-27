@@ -4,7 +4,7 @@
 
 1. **The menu and the settings, in five steps,** with a trial version after each. The logic is in [functional-spec.md](functional-spec.md#three-levels-of-control).
    1. Menu with rows and pages, a settings window with one page per function. Built, waits for a trial.
-   2. Shortcuts for everything on one page: done, with the pages "Panel" and "Keep awake". The radial menu: own names, signs and keys, groups, dragging, more ways to open it, more actions.
+   2. Shortcuts for everything on one page: done, with the pages "Panel" and "Keep awake". The radial menu: own names, icons, folders, dragging and music are done. Own keys for a button and more ways to open it are left.
    3. Notifications: a pause, quiet hours, the latest ones, own thresholds, a choice of sounds.
    4. Clipboard: a pause, excluded apps, kinds, how many entries. Timer, AI limits, sound and capsule: the rest of their choices.
    5. Music, System, Shelf, Notes: their choices. Rows of the menu that can be hidden and moved.
@@ -95,6 +95,13 @@
 - [x] Radial menu: glass, emoji, quick texts, applications, web pages, shortcuts, settings
 - [ ] Radial menu: four fingers, emoji and typing by a person, in several applications and over full screen
 - [ ] Radial menu: type the texts and press the keys on Windows
+- [x] Radial menu: dragging, folders, music, own names and icons
+- [x] Window for emoji with GIFs, pictures and own stickers
+- [ ] Emoji, GIFs, pictures and stickers: insert them in Telegram, Messages, a browser and an editor
+- [ ] GIFs and pictures: search with real keys of Giphy and Pexels, and read their terms once more before the release
+- [ ] Stickers: drag them out of the applications of Apple into a set
+- [ ] Emoji, GIFs, pictures and stickers on Windows
+- [ ] README: folders, GIFs and stickers in the row and the picture of the radial menu, with the release that has them
 - [x] A field for an own value beside every ready one
 - [x] Start with the system: switch in General
 - [ ] Start with the system: sign out and in again on macOS and Windows, and once more after an update
