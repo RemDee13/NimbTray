@@ -107,7 +107,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island, memory without the other two | 10 s | the same, but it changes slowly |
 | Island, after the last sign of work of an AI tool | one single-shot timer: 2 min for Antigravity, 30 min for the others | a tool that was closed in the middle writes no end |
 | Island, after music has stopped | one single-shot timer of 4 s | players stop for a moment between two tracks |
-| Island, after the charger was plugged in, off at first | one single-shot timer of 4 s | the charge has to leave again |
+| Island, after the charger was plugged in | one single-shot timer of 4 s | the charge has to leave again |
 | Panel that shows its look while a slider moves | one single-shot timer of 2 s after the hand has let go | it was opened only to be looked at |
 | Notification that waits for the end of the quiet hours | one single-shot timer on the wall clock, only while something waits | it has to come then, also after the computer slept |
 | Full screen, Windows only, while the island hides there or a notification waits | 10 s | Windows sends no event for it |

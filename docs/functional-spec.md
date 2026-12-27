@@ -125,7 +125,7 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 - Now: track, cover, playback buttons. Later: queue and lyrics. Lyrics need a network source and a decision.
 - On macOS an application that plays sound without telling the system what it is, such as a messenger or a game, appears with its icon and name once the sound has lasted for 1.5 s. It has no buttons, because it listens to none. A track that plays comes first, then such an application, then a paused track.
 - **What is going on** has the island for itself: a small sign on the left and one short value on the right. The user decides about the order. At first it is this one, after volume and brightness:
-  1. The charger, for 4 s after it was plugged in: the charge. Off at first.
+  1. The charger, for 4 s after it was plugged in: the charge.
   2. A countdown with the time left.
   3. A question that Claude Code, Codex or Antigravity works on. The value is the time since it was asked or the tokens written so far, whichever the user picks. Of several questions the oldest is shown.
   4. Music that plays: the cover and moving bars.
@@ -212,7 +212,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ### Notifications
 
 - What to tell about. **AI is done** has the shortest time that is worth telling, 1 minute at first. **Battery is low** has its level from 5 to 50%, 20% at first, and is told once more at 10%. **Battery is full** has its level from 60 to 100%, 80% at first.
-- **Do not disturb:** in full screen apps, on at first, and at certain hours, off at first, from 23:00 to 8:00. What comes then waits for the end.
+- **Do not disturb:** in full screen apps, on at first, and at certain hours, off at first, from 23:00 to 8:00. What comes then waits for the end. The timer still rings, because the user has set it.
 
 ### Permissions
 

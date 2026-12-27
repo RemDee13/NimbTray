@@ -414,7 +414,7 @@ impl Notices {
     fn wait_for_morning(&self) {
         let Some(minutes) = self.quiet_for() else { return };
         let panel = self.panel.clone();
-        let end = SystemTime::now() + Duration::from_secs(u64::from(minutes) * 60);
+        let end = full_minutes_later(SystemTime::now(), minutes);
         let alarm = Alarm::new(end, move || {
             // Fails only when the event loop has ended.
             let _ = panel.upgrade_in_event_loop(|panel| {
@@ -879,6 +879,12 @@ pub mod testing {
     }
 }
 
+/// The clock on the wall changes then for the last time, however far the present minute is.
+fn full_minutes_later(now: SystemTime, minutes: u16) -> SystemTime {
+    let seconds = now.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
+    SystemTime::UNIX_EPOCH + Duration::from_secs((seconds / 60 + u64::from(minutes)) * 60)
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -943,6 +949,15 @@ mod tests {
             delta_x: 0.0,
             delta_y: -9.0,
         });
+    }
+
+    #[test]
+    fn the_quiet_hours_end_with_the_minute_and_not_later() {
+        let at = |seconds| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds);
+        // 18:48:41 with one minute left is 18:49:00.
+        assert_eq!(full_minutes_later(at(67_721), 1), at(67_740));
+        assert_eq!(full_minutes_later(at(67_680), 1), at(67_740));
+        assert_eq!(full_minutes_later(at(67_721), 540), at(67_680 + 540 * 60));
     }
 
     #[test]

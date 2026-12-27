@@ -18,7 +18,7 @@ Newest first.
 
 - **Decision:** the order was fixed in the code, now it is a list in the settings: volume and brightness, the charger, the timer, the AI tools, music, keep awake. What stands higher takes the place of what is below it.
 - **Keep awake as the last one** has only its cup, as before. Higher up it also shows how long it still lasts.
-- **The charger is new** and is off at first: the charge is shown for four seconds after the cable was plugged in.
+- **The charger is new:** the charge is shown for four seconds after the cable was plugged in. The system tells about the cable, so nothing runs for it.
 
 ## 2026-12-27: Hours without notifications end with an alarm
 
