@@ -988,6 +988,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Notices => 2.6,
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
+                // With three displays, and with three disks.
+                SettingsPage::Panel | SettingsPage::System => 1.4,
                 // Three blocks, and a version may have many lines.
                 SettingsPage::About => 1.6,
                 _ if language == "xx" => 1.35,

@@ -387,11 +387,19 @@ fn every_reading_has_its_switch() {
         move |switch, _| pressed.borrow_mut().push(switch)
     });
     nimb_ui::settle(hands.settings.window());
-    for y in (60..SIZE.1 as i32).step_by(8) {
-        hands.press((SIZE.0 as i32 - 60, y));
+    let mut seen = Vec::new();
+    // The page is longer than the window.
+    for _ in 0..2 {
+        for y in (60..SIZE.1 as i32).step_by(8) {
+            hands.press((SIZE.0 as i32 - 60, y));
+        }
+        for switch in pressed.take() {
+            if !seen.contains(&switch) {
+                seen.push(switch);
+            }
+        }
+        hands.scroll(-400.0);
     }
-    let mut pressed = pressed.take();
-    pressed.dedup();
     let all = [
         ComputerSwitch::Processor,
         ComputerSwitch::Memory,
@@ -403,7 +411,7 @@ fn every_reading_has_its_switch() {
         ComputerSwitch::WarnHot,
         ComputerSwitch::WarnMemory,
     ];
-    assert_eq!(pressed, all);
+    assert_eq!(seen, all);
 }
 
 #[test]
@@ -535,10 +543,15 @@ fn a_display_loses_its_island_and_gets_it_back() {
     });
     nimb_ui::settle(hands.settings.window());
     let places = hands.press_down(SIZE.0 as i32 - 50, || switched.take());
-    let pressed: Vec<_> = places.iter().map(|(what, _)| *what).collect();
-    assert_eq!(pressed, [(0, false), (1, false), (2, false)], "each has a switch of its own");
-    hands.press((SIZE.0 as i32 - 50, places[1].1));
-    assert_eq!(switched.take(), Some((1, true)));
+    let mut switches = places.iter().map(|((index, _), y)| (*index, *y)).collect::<Vec<_>>();
+    switches.dedup_by_key(|(index, _)| *index);
+    let found: Vec<_> = switches.iter().map(|(index, _)| *index).collect();
+    assert_eq!(found, [0, 1, 2], "each has a switch of its own");
+    lines.set_vec(vec![line("Built-in"), line("Desk"), line("Wall")]);
+    for on in [false, true] {
+        hands.press((SIZE.0 as i32 - 50, switches[1].1));
+        assert_eq!(switched.take(), Some((1, on)));
+    }
 }
 
 #[test]

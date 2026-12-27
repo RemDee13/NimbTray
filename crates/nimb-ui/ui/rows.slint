@@ -334,8 +334,9 @@ export component Dropdown inherits Rectangle {
                         }
                         touch := TouchArea {
                             function pick() {
-                                list.close();
+                                // First, because the line and its number are gone with the list.
                                 root.picked(index);
+                                list.close();
                             }
                             changed has-hover => {
                                 if (self.has-hover) {

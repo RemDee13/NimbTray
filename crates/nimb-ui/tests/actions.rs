@@ -223,6 +223,8 @@ fn presses_do_what_the_page_shows() {
     pointer.key(Key::Return);
     assert_eq!(take(), ["typing", "put a", "put ab"]);
     shelf.set_typed("".into());
+    // Otherwise the next letters go into the same field.
+    panel.invoke_stop_typing();
 
     // Only what has no name of its own gets one here.
     shelf.set_items(ModelRc::from([
