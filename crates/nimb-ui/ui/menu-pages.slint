@@ -97,7 +97,7 @@ component TimeField inherits Rectangle {
 }
 
 export component AwakeMenu inherits VerticalLayout {
-    private property <bool> on: Awake.choice >= 0;
+    private property <bool> on: Awake.on;
     private property <bool> ends: root.on && Awake.left >= 0;
     HorizontalLayout {
         padding-top: 4px;
@@ -108,7 +108,7 @@ export component AwakeMenu inherits VerticalLayout {
             alignment: center;
             spacing: 1px;
             Text {
-                text: root.ends ? @tr("Until {}", Awake.until) : root.on ? @tr("Until you turn it off") : @tr("state" => "Off");
+                text: root.ends ? @tr("Until {}", Awake.until) : Awake.choice >= 0 ? @tr("Until you turn it off") : root.on ? Awake.why : @tr("state" => "Off");
                 color: Theme.text;
                 font-size: root.on && !root.ends ? 17px : 23px;
                 font-weight: 600;

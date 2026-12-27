@@ -112,8 +112,11 @@ export component Numbers inherits HorizontalLayout {
     in property <string> unit;
     in property <length> unit-width: units.preferred-width;
     in property <int> value;
+    in property <int> minimum: 1;
     in property <int> maximum;
     in property <bool> patient;
+    // See NumberField.
+    in property <bool> tenths;
     in property <bool> wide;
     callback picked(int);
     private property <int> chosen: root.at(0) ? 0 : root.at(1) ? 1 : root.at(2) ? 2 : root.at(3) ? 3 : -1;
@@ -131,8 +134,10 @@ export component Numbers inherits HorizontalLayout {
         height: 29px;
         label: root.label;
         value: root.value;
+        minimum: root.minimum;
         maximum: root.maximum;
         patient: root.patient;
+        tenths: root.tenths;
         idle: root.chosen >= 0;
         picked(number) => { root.picked(number); }
     }

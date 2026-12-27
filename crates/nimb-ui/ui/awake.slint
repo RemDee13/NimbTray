@@ -1,13 +1,24 @@
 // Keeps the computer awake: the row on the home page, the mark on the island and the options.
 
 import { Theme } from "theme.slint";
-import { Icon, Icons, NumberField, PressScope, Segments, Switch, TextButton } from "controls.slint";
+import { Icon, IconButton, Icons, NumberField, PressScope, Segments, Switch, TextButton } from "controls.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
-import { Group, Numbers, Row, Sheet, SwitchRow, Title } from "rows.slint";
+import { Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Services } from "services.slint";
+import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+
+// What keeps the computer awake without a press.
+export enum AwakeReason { nothing, ai, display, app }
 
 export global Awake {
     in property <bool> enabled;
+    in property <AwakeReason> reason;
+    // The application that is the reason.
+    in property <string> app;
+    out property <bool> on: root.choice >= 0 || root.reason != AwakeReason.nothing;
+    out property <string> why: root.reason == AwakeReason.ai ? @tr("While AI works")
+        : root.reason == AwakeReason.display ? @tr("While a second display is connected")
+        : root.reason == AwakeReason.app ? @tr("While {} is open", root.app) : "";
     // Index of the time that was chosen, or -1 while it is off. 3 has no end, 4 is a chosen end.
     in property <int> choice: -1;
     // Minutes until the end, or -1 when there is none.
@@ -25,6 +36,8 @@ export global Awake {
     // The battery level that stopped it, or 0.
     in property <int> low;
     callback pick(int);
+    // For as long as the user has chosen in the settings.
+    callback start();
     // For so many minutes, or until a time of day. False if the text is no time.
     callback pick-length(int);
     callback pick-until(string) -> bool;
@@ -43,7 +56,9 @@ export global Awake {
 // In the settings window and in the menu under the icon.
 export global AwakeOptions {
     in property <bool> unavailable;
-    in property <bool> enabled: true;
+    // The line on the home page, and the sign on the island.
+    in property <bool> on-home: true;
+    in property <bool> on-island: true;
     // The computer is kept awake now.
     in property <bool> on;
     in property <bool> display-off;
@@ -54,9 +69,24 @@ export global AwakeOptions {
     in property <bool> has-lid;
     in property <bool> lid-closed: true;
     in property <bool> lid-blocked;
+    // Minutes, or 0 until somebody turns it off.
+    in property <int> turn-on-for;
+    in property <bool> while-ai-works;
+    // Whether this system tells about its displays and applications.
+    in property <bool> follows-displays;
+    in property <bool> with-second-display;
+    in property <bool> follows-apps;
+    // Their names.
+    in property <[string]> apps;
+    callback pick-turn-on-for(int);
+    callback set-while-ai-works(bool);
+    callback set-with-second-display(bool);
+    callback choose-app();
+    callback remove-app(int);
+    callback set-on-home(bool);
+    callback set-on-island(bool);
     callback set-lid-closed(bool);
     callback allow-lid();
-    callback set-enabled(bool);
     callback turn(bool);
     // One of the times on the home page, also while the function is off.
     callback start(int);
@@ -177,13 +207,14 @@ component Ends inherits HorizontalLayout {
 }
 
 component Note inherits Rectangle {
-    private property <bool> blocked: Awake.low == 0 && Awake.lid-blocked;
+    private property <bool> blocked: Awake.low == 0 && Awake.lid && Awake.lid-blocked;
     min-width: 0;
     preferred-width: text.preferred-width;
     height: text.preferred-height;
     text := Text {
         width: parent.width;
-        text: Awake.low > 0 ? @tr("Battery below {}%", Awake.low) : @tr("Sleeps with the lid closed");
+        text: Awake.low > 0 ? @tr("Battery below {}%", Awake.low)
+            : !root.blocked && Awake.choice < 0 && Awake.on ? Awake.why : @tr("Sleeps with the lid closed");
         color: root.blocked ? Theme.accent : Theme.muted;
         font-size: 12px;
         overflow: elide;
@@ -204,9 +235,9 @@ component Note inherits Rectangle {
 export component AwakeRow inherits VerticalLayout {
     // Too narrow for one line.
     in property <bool> stacked;
-    private property <bool> on: Awake.choice >= 0;
+    private property <bool> on: Awake.on;
     private property <bool> chosen: Awake.choice == 4;
-    private property <bool> note: Awake.low > 0 || (root.on && Awake.lid);
+    private property <bool> note: Awake.low > 0 || (root.on && (Awake.lid || Awake.choice < 0));
     spacing: 6px;
     HorizontalLayout {
         height: root.stacked ? 28px : 40px;
@@ -253,7 +284,7 @@ export component AwakeRow inherits VerticalLayout {
                 checked: root.on;
                 toggled(on) => {
                     if (on) {
-                        Awake.pick(3);
+                        Awake.start();
                     } else {
                         Awake.stop();
                     }
@@ -269,8 +300,22 @@ export component AwakeRow inherits VerticalLayout {
 // Also in the menu under the icon.
 export component AwakeEnds inherits VerticalLayout {
     in property <bool> tight;
-    SwitchRow {
+    if !root.tight: Row {
         first: true;
+        title: @tr("Turn on for");
+        Numbers {
+            label: @tr("Turn on for");
+            options: [@tr("{} min", 30), @tr("{} h", 1), @tr("{} h", 2), "∞"];
+            values: [30, 60, 120, 0];
+            unit: @tr("min");
+            value: AwakeOptions.turn-on-for;
+            maximum: 1440;
+            patient: true;
+            picked(minutes) => { AwakeOptions.pick-turn-on-for(minutes); }
+        }
+    }
+    SwitchRow {
+        first: root.tight;
         tight: root.tight;
         title: @tr("Display may turn off");
         checked: AwakeOptions.display-off;
@@ -319,7 +364,40 @@ export component AwakeSettings inherits Sheet {
         toggled(on) => { AwakeOptions.turn(on); }
     }
     Group { AwakeEnds { } }
-    Rectangle { height: 12px; }
+    Section { text: @tr("Turn on by itself"); }
+    Group {
+        SwitchRow {
+            first: true;
+            icon: Icons.rays;
+            title: @tr("While AI works");
+            note: "Claude Code, Codex";
+            checked: AwakeOptions.while-ai-works;
+            toggled(on) => { AwakeOptions.set-while-ai-works(on); }
+        }
+        if AwakeOptions.follows-displays: SwitchRow {
+            icon: Icons.display;
+            title: @tr("While a second display is connected");
+            checked: AwakeOptions.with-second-display;
+            toggled(on) => { AwakeOptions.set-with-second-display(on); }
+        }
+        if AwakeOptions.follows-apps: Row {
+            icon: Icons.file;
+            title: @tr("While these apps are open");
+            TextButton { small: true; label: @tr("Add"); clicked => { AwakeOptions.choose-app(); } }
+        }
+        if AwakeOptions.follows-apps: VerticalLayout {
+            for app[index] in AwakeOptions.apps: HorizontalLayout {
+                padding-left: 26px;
+                height: 32px;
+                Text { text: app; color: Theme.muted; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", app); clicked => { AwakeOptions.remove-app(index); } }
+                }
+            }
+        }
+    }
+    Section { text: @tr("Tell and show"); }
     Group {
         SwitchRow {
             first: true;
@@ -329,9 +407,15 @@ export component AwakeSettings inherits Sheet {
             toggled(on) => { NoticeOptions.set-source(NoticeSource.keep-awake-ended, on); }
         }
         SwitchRow {
-            title: @tr("Show in the panel");
-            checked: AwakeOptions.enabled;
-            toggled(on) => { AwakeOptions.set-enabled(on); }
+            title: @tr("Sign on the capsule");
+            checked: AwakeOptions.on-island;
+            toggled(on) => { AwakeOptions.set-on-island(on); }
         }
+        SwitchRow {
+            title: @tr("Line in the panel");
+            checked: AwakeOptions.on-home;
+            toggled(on) => { AwakeOptions.set-on-home(on); }
+        }
+        if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.awake; }
     }
 }

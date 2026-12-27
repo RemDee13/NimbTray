@@ -8,7 +8,7 @@ use std::{
 
 use nimb_core::{
     link,
-    settings::Settings as Stored,
+    settings::{KeyAction, Settings as Stored},
     wheel::{Item, MOST_ITEMS},
 };
 use nimb_shell::{KeyRecorder, Recorded};
@@ -142,9 +142,24 @@ fn address(text: &str) -> Option<Item> {
     (text.contains('.') && link::is_web(&page)).then_some(Item::Link(page))
 }
 
+/// What the keys of a row do. Those of the wheel's items are pressed, not waited for.
+fn key_action(of: ShortcutOf) -> Option<KeyAction> {
+    Some(match of {
+        ShortcutOf::Panel => KeyAction::Panel,
+        ShortcutOf::Wheel => KeyAction::Wheel,
+        ShortcutOf::Awake => KeyAction::Awake,
+        ShortcutOf::Timer => KeyAction::Timer,
+        ShortcutOf::Clipboard => KeyAction::Clipboard,
+        ShortcutOf::Note => KeyAction::Note,
+        ShortcutOf::Microphone => KeyAction::Microphone,
+        ShortcutOf::Nothing | ShortcutOf::Item => return None,
+    })
+}
+
 fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
     let shortcuts = window.shortcuts();
     shortcuts.set_available(nimb_shell::HAS_SHORTCUTS);
+    shortcuts.set_microphone_available(nimb_controls::audio::microphone_support().is_available());
     let recorder = Rc::new(RefCell::new(None));
     let store = {
         let weak = Rc::downgrade(controller);
@@ -155,12 +170,14 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
                 Recorded::Cancelled => return,
             };
             edit(&weak, |settings| match of {
-                ShortcutOf::Panel => settings.shortcut = keys,
-                ShortcutOf::Wheel => settings.wheel.shortcut = keys,
                 ShortcutOf::Item if settings.wheel.items.len() < MOST_ITEMS => {
                     settings.wheel.items.extend(keys.map(Item::Keys));
                 }
-                ShortcutOf::Item | ShortcutOf::Nothing => {}
+                _ => {
+                    if let Some(action) = key_action(of) {
+                        settings.set_keys(action, keys);
+                    }
+                }
             });
         }
     };

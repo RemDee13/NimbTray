@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use nimb_ui::{Awake, Controls, Limits, Media, Panel, Rest, ServiceBrief, Theme};
+use nimb_ui::{Awake, AwakeReason, Controls, Limits, Media, Panel, Rest, ServiceBrief, Theme};
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
     platform::{
@@ -112,6 +112,8 @@ fn every_button_does_its_own_thing() {
     let page = panel.global::<Awake>();
     let picks = log.clone();
     page.on_pick(move |choice| picks.borrow_mut().push(choice));
+    let starts = log.clone();
+    page.on_start(move || starts.borrow_mut().push(9));
     let stops = log.clone();
     page.on_stop(move || stops.borrow_mut().push(-1));
     let lengths = log.clone();
@@ -138,9 +140,9 @@ fn every_button_does_its_own_thing() {
         events.dedup();
         events
     };
-    // The row is the last one. In it the switch comes last, and on means until it is turned off.
+    // The row is the last one. In it the switch comes last, and on means as long as usual.
     let y = fit(&panel, &window, 640.0, 2) - 36.0;
-    assert_eq!(sweep(640.0, y), [0, 1, 2, 3, 4, 3]);
+    assert_eq!(sweep(640.0, y), [0, 1, 2, 3, 4, 9]);
     page.set_choice(1);
     click(605.0, y);
     assert_eq!(log.take(), [-1]);
@@ -266,6 +268,40 @@ fn no_word_is_cut() {
             }
         }
     }
+}
+
+#[test]
+fn a_reason_is_on_without_a_choice() {
+    let (panel, window) = panel();
+    let page = panel.global::<Awake>();
+    assert!(!page.get_on() && page.get_why().is_empty());
+    page.set_app("Mail".into());
+    let mut seen = vec![String::new()];
+    for reason in [AwakeReason::Ai, AwakeReason::Display, AwakeReason::App] {
+        page.set_reason(reason);
+        let why = page.get_why().to_string();
+        assert!(page.get_on() && !seen.contains(&why), "{reason:?}: {why}");
+        seen.push(why);
+    }
+    assert!(seen[3].contains("Mail"));
+    // The switch turns it off, as with a session.
+    let stopped = Rc::new(Cell::new(false));
+    page.on_stop({
+        let stopped = stopped.clone();
+        move || stopped.set(true)
+    });
+    let y = fit(&panel, &window, 640.0, 2) - 36.0;
+    let (position, button) = (LogicalPosition::new(605.0, y), PointerEventButton::Left);
+    for event in [
+        WindowEvent::PointerMoved { position },
+        WindowEvent::PointerPressed { position, button },
+        WindowEvent::PointerReleased { position, button },
+    ] {
+        panel.window().dispatch_event_with_result(event).unwrap();
+    }
+    assert!(stopped.get());
+    page.set_reason(AwakeReason::Nothing);
+    assert!(!page.get_on());
 }
 
 #[test]

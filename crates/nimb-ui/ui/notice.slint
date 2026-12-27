@@ -49,19 +49,31 @@ global Words {
             : notice.source == NoticeSource.keep-awake-ended ? @tr("Keep awake is off")
             : notice.source == NoticeSource.battery-low ? @tr("Battery is low")
             : notice.source == NoticeSource.battery-full ? @tr("Battery is full")
-            : notice.source == NoticeSource.keys ? @tr("Volume and brightness") : @tr("Notifications")
+            : notice.source == NoticeSource.keys ? @tr("Volume and brightness")
+            : notice.source == NoticeSource.awake-switched && notice.share > 0 ? @tr("Keep awake is on")
+            : notice.source == NoticeSource.awake-switched ? @tr("Keep awake is off")
+            : notice.source == NoticeSource.timer-switched && notice.share > 0 ? @tr("Timer is running")
+            : notice.source == NoticeSource.timer-switched ? @tr("Timer is paused")
+            : notice.source == NoticeSource.microphone && notice.text != "" ? @tr("This microphone cannot be turned off")
+            : notice.source == NoticeSource.microphone && notice.share > 0 ? @tr("Microphone is on")
+            : notice.source == NoticeSource.microphone && notice.share == 0 ? @tr("Microphone is off")
+            : notice.source == NoticeSource.microphone ? @tr("No microphone found") : @tr("Notifications")
     }
     public pure function text(notice: NoticeContent) -> string {
         notice.text != "" ? notice.text
             : notice.source == NoticeSource.keep-awake-ended && notice.share >= 0 ? @tr("Battery below {}%", round(notice.share * 100))
             : notice.source == NoticeSource.limit-almost-used && notice.minutes >= 0 ? @tr("Resets in {}", Services.span(notice.minutes))
             : notice.source == NoticeSource.battery-low && notice.minutes >= 0 ? @tr("{} left", Services.span(notice.minutes))
+            // The battery level that does not let it start.
+            : notice.source == NoticeSource.awake-switched && notice.share == 0 && notice.minutes > 0 ? @tr("Battery below {}%", notice.minutes)
+            : notice.source == NoticeSource.awake-switched && notice.share > 0 && notice.minutes < 0 ? @tr("Until you turn it off")
             : notice.source == NoticeSource.keys ? @tr("Hide the macOS display")
             : notice.source == NoticeSource.app && notice.title == "" ? @tr("This is how they look") : ""
     }
     public pure function value(notice: NoticeContent) -> string {
-        notice.source == NoticeSource.keep-awake-ended ? ""
-            : notice.share >= 0 ? round(notice.share * 100) + "%"
+        notice.source == NoticeSource.keep-awake-ended || notice.source == NoticeSource.microphone ? ""
+            : notice.source == NoticeSource.awake-switched && notice.share == 0 ? ""
+            : notice.share >= 0 && notice.source != NoticeSource.timer-switched && notice.source != NoticeSource.awake-switched ? round(notice.share * 100) + "%"
             : notice.minutes >= 0 ? Services.span(notice.minutes) : ""
     }
     public pure function urgent(notice: NoticeContent) -> bool {
@@ -100,7 +112,8 @@ component Sign inherits Rectangle {
     private property <NoticeSource> source: root.notice.source;
     private property <bool> pictured: root.notice.picture.width > 0;
     private property <bool> drawn: root.source == NoticeSource.battery-low || root.source == NoticeSource.battery-full
-        || root.source == NoticeSource.limit-almost-used || root.source == NoticeSource.limit-reset || root.source == NoticeSource.keep-awake-ended;
+        || root.source == NoticeSource.limit-almost-used || root.source == NoticeSource.limit-reset || root.cup;
+    private property <bool> cup: root.source == NoticeSource.keep-awake-ended || root.source == NoticeSource.awake-switched;
     width: root.size;
     height: root.size;
     if root.pictured: Rectangle {
@@ -120,12 +133,14 @@ component Sign inherits Rectangle {
         share: root.notice.share;
         tint: root.tint;
     }
-    if !root.pictured && root.source == NoticeSource.keep-awake-ended: AwakeMark { width: root.size; height: root.size; tone: root.tint; }
+    if !root.pictured && root.cup: AwakeMark { width: root.size; height: root.size; tone: root.tint; }
     if !root.pictured && !root.drawn: Icon {
         width: root.size;
         height: root.size;
         tone: root.tint;
-        commands: root.source == NoticeSource.timer ? Icons.clock
+        commands: root.source == NoticeSource.timer || root.source == NoticeSource.timer-switched ? Icons.clock
+            : root.source == NoticeSource.microphone && root.notice.share > 0 ? Icons.microphone
+            : root.source == NoticeSource.microphone ? Icons.microphone-off
             : root.source == NoticeSource.keys ? Icons.speaker
             : root.source == NoticeSource.app ? Icons.bell
             : root.notice.service == ServiceKind.claude ? Icons.rays

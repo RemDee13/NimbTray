@@ -124,6 +124,8 @@ trait Rules {
     fn breaks_quiet(self) -> bool;
     /// The timer has a sound of its own, and a switch for it. A question is no event.
     fn has_sound(self) -> bool;
+    /// Somebody has just pressed keys and wants to see what they did, before anything else.
+    fn answers_keys(self) -> bool;
     /// Something runs out. Sending other banners away does not send this one away.
     fn needs_attention(self) -> bool;
     fn wanted_by(self, choices: &Choices) -> bool;
@@ -131,11 +133,15 @@ trait Rules {
 
 impl Rules for Source {
     fn breaks_quiet(self) -> bool {
-        matches!(self, Self::Timer | Self::App)
+        self.answers_keys() || matches!(self, Self::Timer | Self::App)
     }
 
     fn has_sound(self) -> bool {
-        !matches!(self, Self::Timer | Self::Keys)
+        !self.answers_keys() && !matches!(self, Self::Timer | Self::Keys)
+    }
+
+    fn answers_keys(self) -> bool {
+        matches!(self, Self::AwakeSwitched | Self::TimerSwitched | Self::Microphone)
     }
 
     fn needs_attention(self) -> bool {
@@ -152,7 +158,11 @@ impl Rules for Source {
                 Self::KeepAwakeEnded => choices.keep_awake_ended,
                 Self::BatteryLow => choices.battery_low,
                 Self::BatteryFull => choices.battery_full,
-                Self::Keys | Self::App => true,
+                Self::Keys
+                | Self::App
+                | Self::AwakeSwitched
+                | Self::TimerSwitched
+                | Self::Microphone => true,
             }
     }
 }
@@ -259,7 +269,11 @@ impl Notices {
         if !notice.source.wanted_by(&self.choices.borrow()) {
             return;
         }
-        let added = self.queue.borrow_mut().add(notice);
+        let added = if notice.source.answers_keys() {
+            self.queue.borrow_mut().interrupt(notice)
+        } else {
+            self.queue.borrow_mut().add(notice)
+        };
         match (added, self.state.get()) {
             (Added::Replaced, State::Arriving | State::Resting) => self.change(),
             (Added::Waits, State::Away) => self.go_on(),
@@ -611,6 +625,8 @@ impl Notices {
     }
 
     fn change(&self) {
+        // It belongs to the words that go now.
+        self.stay.stop();
         if let Some(frame) = self.frame.get() {
             let animation = match self.choices.borrow().animation {
                 Animation::None => Animation::None,
@@ -910,6 +926,23 @@ mod tests {
         let banner = notices.banner.borrow().as_ref().unwrap().clone_strong();
         assert_eq!(banner.get_notice().title, "Tea");
         assert_eq!(state(&notices), State::Resting);
+    }
+
+    #[test]
+    fn pressed_keys_are_answered_at_once() {
+        let (notices, _panel) = notices(|choices| choices.stay = 5);
+        notices.show(Notice::new(Source::AiFinished));
+        wait(MOVES + 4000);
+        for source in [Source::AwakeSwitched, Source::TimerSwitched, Source::AwakeSwitched] {
+            notices.show(Notice::new(source));
+            wait(MOVES);
+            assert_eq!((state(&notices), shown(&notices)), (State::Resting, Some(source)));
+        }
+        // Nobody has read the other one to the end, so it comes back.
+        wait(5000 + MOVES);
+        assert_eq!(shown(&notices), Some(Source::AiFinished));
+        wait(5000 + MOVES);
+        assert_eq!(state(&notices), State::Away);
     }
 
     #[test]

@@ -1,4 +1,5 @@
 mod administrator;
+mod apps;
 mod backdrop;
 mod banner;
 mod bubbles;
@@ -6,6 +7,7 @@ mod chooser;
 mod drag;
 mod drops;
 mod event_loop;
+mod follow;
 mod hotkey;
 mod keys;
 mod picture;
@@ -35,11 +37,13 @@ use slint::PlatformError;
 use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
 
 pub use administrator::run_as_administrator;
+pub use apps::{AppWatch, FOLLOWS_APPS, bundle_id, open_among};
 pub use banner::{
     FADES_WINDOWS, QuietWatch, is_quiet, play_sound, prepare_banner, set_drops, set_in_front,
     set_opacity, watch_quiet,
 };
 pub use chooser::{CHOOSES_FILES, choose_file};
+pub use follow::{FOLLOWS_POINTER, PointerWatch, aim_at_pointer};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use picture::{file_icon, thumbnail};
@@ -88,12 +92,12 @@ pub fn preferred_language() -> Option<String> {
     NSLocale::preferredLanguages().firstObject().map(|language| language.to_string())
 }
 
-/// The display with a camera cutout, or the one that has keyboard focus.
+/// The display that [`aim_at_pointer`] has chosen, or the one with a camera cutout, or the one that
+/// has keyboard focus.
 fn target_screen(mtm: MainThreadMarker) -> Option<Retained<NSScreen>> {
-    NSScreen::screens(mtm)
-        .iter()
-        .find(|screen| screen.safeAreaInsets().top > 0.0)
-        .or_else(|| NSScreen::mainScreen(mtm))
+    let with_camera =
+        || NSScreen::screens(mtm).iter().find(|screen| screen.safeAreaInsets().top > 0.0);
+    follow::aimed(mtm).or_else(with_camera).or_else(|| NSScreen::mainScreen(mtm))
 }
 
 pub fn target_display(_window: &slint::Window) -> Option<Display> {

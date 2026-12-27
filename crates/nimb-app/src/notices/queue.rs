@@ -39,6 +39,21 @@ impl Queue {
         Added::Waits
     }
 
+    /// Takes the place of the one on the screen, which comes back afterwards. Older answers to keys
+    /// say what is not true any more.
+    pub fn interrupt(&mut self, notice: Notice) -> Added {
+        self.waiting.retain(|waiting| !waiting.source.answers_keys());
+        let Some(shown) = self.shown.as_mut() else {
+            self.waiting.push_front(notice);
+            return Added::Waits;
+        };
+        let before = std::mem::replace(shown, notice);
+        if !before.source.answers_keys() {
+            self.waiting.push_front(before);
+        }
+        Added::Replaced
+    }
+
     pub fn shown(&self) -> Option<&Notice> {
         self.shown.as_ref()
     }
@@ -164,6 +179,23 @@ mod tests {
         queue.go_on(false);
         assert_eq!(shown(&queue), "tea");
         assert!(!queue.is_waiting());
+    }
+
+    #[test]
+    fn an_answer_to_keys_goes_first() {
+        let mut queue = Queue::default();
+        queue.add(named(Source::BatteryLow, "20%"));
+        assert_eq!(queue.interrupt(named(Source::TimerSwitched, "goes")), Added::Waits);
+        queue.go_on(true);
+        assert_eq!(shown(&queue), "goes");
+        assert_eq!(queue.interrupt(named(Source::Microphone, "off")), Added::Replaced);
+        assert_eq!(shown(&queue), "off");
+        queue.go_on(false);
+        assert_eq!(shown(&queue), "20%", "the answer before it is not true any more");
+        assert_eq!(queue.interrupt(named(Source::Microphone, "on")), Added::Replaced);
+        queue.go_on(false);
+        assert_eq!(shown(&queue), "20%");
+        assert!(!queue.go_on(false));
     }
 
     #[test]

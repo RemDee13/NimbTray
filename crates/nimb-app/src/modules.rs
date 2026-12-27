@@ -15,8 +15,8 @@ use std::{
 use nimb_clipboard::Board;
 use nimb_controls::{
     audio::{
-        self, AudioControl, Change, DeviceId, Level, OutputDevice, Source as SoundSource,
-        SourceMonitor,
+        self, AudioControl, Change, DeviceId, Level, Microphone, Microphones, OutputDevice,
+        Source as SoundSource, SourceMonitor,
     },
     battery::{self, PowerMonitor, Status},
     brightness::Brightness,
@@ -125,8 +125,10 @@ pub struct Modules {
     usage: Rc<Usage>,
     pub clips: Rc<Clips>,
     pub shelf: Rc<Shelf>,
-    notes: Rc<Notes>,
+    pub notes: Rc<Notes>,
     pub awake: Rc<Awake>,
+    /// Only while the microphones are off.
+    microphone: RefCell<Option<Microphone>>,
     pub countdown: Rc<Countdown>,
     pub island: Rc<Island>,
 }
@@ -170,6 +172,7 @@ impl Modules {
             shelf: Shelf::new(panel, folder.clone(), board),
             notes: Notes::new(panel, folder.clone()),
             awake: Awake::new(panel, rest, folder, lid),
+            microphone: RefCell::default(),
             countdown,
         });
         this.connect(panel);
@@ -181,6 +184,12 @@ impl Modules {
         self.island.on_finished(move |answers| {
             if let Some(alerts) = alerts.upgrade() {
                 alerts.finished(answers);
+            }
+        });
+        let awake = Rc::downgrade(&self.awake);
+        self.island.on_work(move |working| {
+            if let Some(awake) = awake.upgrade() {
+                awake.set_working(working);
             }
         });
         let weak = Rc::downgrade(self);
@@ -356,7 +365,7 @@ impl Modules {
         self.clips.apply(enabled.clipboard, &settings.clipboard);
         self.shelf.apply(enabled.shelf);
         self.notes.apply(enabled.notes);
-        self.awake.apply(enabled.awake, &settings.awake);
+        self.awake.apply(&settings.awake);
         self.countdown.apply(enabled.timer, &settings.timer);
         self.island.apply(settings);
         let gone = match panel.get_page() {
@@ -702,6 +711,63 @@ impl Modules {
         }
     }
 
+    pub fn is_microphone_off(&self) -> bool {
+        self.microphone.borrow().is_some()
+    }
+
+    /// Turns all microphones off, or on again. Returns what is true afterwards.
+    pub fn toggle_microphone(&self) -> Option<Microphones> {
+        let ours = self.microphone.take();
+        let was_off = ours.is_some();
+        let microphone = ours.unwrap_or_else(|| {
+            let panel = self.panel.clone();
+            Microphone::new(move |_| {
+                // Fails only when the event loop has ended.
+                let _ = panel.upgrade_in_event_loop(|panel| {
+                    panel.global::<Controls>().invoke_microphone_changed();
+                });
+            })
+        });
+        // Somebody else may have turned them off, and then this turns them on.
+        let before = report("look at the microphone", microphone.state());
+        let on = was_off || before == Some(Microphones::Off);
+        let now = report("switch the microphone", microphone.turn(on));
+        // Half of it may have worked.
+        let now = now.or_else(|| report("look at the microphone", microphone.state()));
+        self.show_microphone(microphone, now.as_ref());
+        now
+    }
+
+    fn show_microphone(&self, microphone: Microphone, now: Option<&Microphones>) {
+        if let Some(rest) = self.rest.upgrade() {
+            rest.set_microphone_off(now == Some(&Microphones::Off));
+        }
+        // Without it nothing is watched, and a new microphone stays on. Where one has no switch, the
+        // others still have to come back.
+        let off = matches!(now, Some(Microphones::Off | Microphones::OnlyLeft(_)));
+        self.microphone.replace(off.then_some(microphone));
+    }
+
+    /// Something has changed while they were off. Returns true if one of them hears again.
+    pub fn microphone_changed(&self) -> bool {
+        let Some(microphone) = self.microphone.take() else { return false };
+        let mut now = report("look at the microphone", microphone.state());
+        let on = now == Some(Microphones::On);
+        if on {
+            // One is on, so nobody expects the others to be off.
+            now = report("switch the microphone", microphone.turn(true));
+        }
+        self.show_microphone(microphone, now.as_ref());
+        on
+    }
+
+    /// Whoever ends the application would not find out why nobody hears them.
+    pub fn free_microphone(&self) {
+        if let Some(microphone) = self.microphone.take() {
+            report("turn the microphone on", microphone.turn(true));
+        }
+    }
+
     /// Stores what is still being typed, because the application ends.
     pub fn save(&self) {
         self.notes.finish();
@@ -709,6 +775,7 @@ impl Modules {
 
     /// The built-in display has come or gone, for example with the lid.
     pub fn display_changed(&self) {
+        self.awake.look();
         let works = self.brightness.borrow().as_ref().is_some_and(|built_in| {
             // Asking the display is the only way to find out.
             built_in.level().is_ok()

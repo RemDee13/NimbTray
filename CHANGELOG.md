@@ -11,7 +11,9 @@ The app shows these lines under "About" and once after an update. The Russian te
 - Choose the sound output next to the volume
 - Keep awake also works with the lid of a Mac closed. The system asks for the password once
 - Keep awake and the timer go on after an update or a restart, until you turn them off or their time is over
-- A shortcut for the panel
+- Shortcuts for the panel, keep awake, the timer, the clipboard, a new note and the microphone
+- Choose what is on the home page and in which order, how fast the panel opens, on which display and when it closes
+- Keep awake can turn itself on: while AI works, with a second display or while chosen apps are open
 - A new icon: only the halo
 - Type your own number wherever there were only ready ones
 - A name, a number or a path that was just typed is kept when you go to another page

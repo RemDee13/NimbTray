@@ -2,6 +2,25 @@
 
 Newest first.
 
+## 2026-12-27: Keep awake can have a reason instead of a time
+
+- **Decision:** three reasons turn it on without a press: an AI tool that works, a second display and open applications. All are off until the user asks for them.
+- **Off is off.** Turning it off by hand sets aside the reasons of this moment. A function that comes back on after the user has turned it off would not be trusted.
+- **It is no module any more.** The switch of the module only hid the row, and next to the real switch nobody could tell them apart. Who had it off keeps a home page without the row.
+- **Cost:** nothing runs for them. The logs of the AI tools are followed as for the island, the system tells about displays, and two notifications of the system tell about applications, only while there is a list.
+
+## 2026-12-27: The island follows the pointer without a timer
+
+- **Decision:** with "With the pointer" the app listens to movements of the pointer, but only with two displays. After one event it stops listening for 250 ms, looks once and listens again.
+- **Reason:** the system has no event for "the pointer is on another display". Listening without a pause would wake the app up to a hundred times a second.
+- **Not checked:** the computer of the project has one display.
+
+## 2026-12-27: A key for the microphone turns all of them off
+
+- **Decision:** every input device is silenced by its switch or its volume, not only the one that the system prefers.
+- **Reason:** a call can use another microphone than the system does. A sign that says "off" while somebody listens would be the worst fault this app could have. So the sign is there only if all of them are off, and one that cannot be silenced is named.
+- **While it is off** the app waits for events of these devices. While it is on nothing is watched.
+
 ## 2026-12-27: The sign is a halo and nothing else
 
 - **Decision:** the icon is one large tilted halo out of divisions, white with an orange front. In the menu bar it is one plain ring. The bar below it is gone.

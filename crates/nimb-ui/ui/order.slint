@@ -1,0 +1,155 @@
+// Lines that the user puts in the order that suits them, each with a switch.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, Switch } from "controls.slint";
+
+export struct OrderLine {
+    icon: string,
+    title: string,
+    checked: bool,
+}
+
+component OrderFace inherits Rectangle {
+    in property <OrderLine> line;
+    in property <bool> grabbed;
+    callback toggled(bool);
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.grip; tone: root.grabbed ? Theme.text : Theme.muted; width: 14px; height: 14px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.line.icon; tone: Theme.muted; width: 16px; height: 16px; }
+        }
+        Text {
+            text: root.line.title;
+            color: Theme.text;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+        VerticalLayout {
+            alignment: center;
+            Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
+        }
+    }
+}
+
+export component OrderList inherits Rectangle {
+    in property <[OrderLine]> lines;
+    // From one place to another.
+    callback moved(int, int);
+    callback toggled(int, bool);
+    private property <length> step: 42px;
+    private property <int> last: root.lines.length - 1;
+    // The line that the pointer has taken, how far, and the place where it would go.
+    private property <int> held: -1;
+    private property <length> shift;
+    private property <int> target: root.held < 0 ? -1 : clamp(root.held + round(root.shift / root.step), 0, root.last);
+    // The line that the keys move.
+    private property <int> cursor: -1;
+    function carry(from: int, to: int) {
+        if (to >= 0 && to <= root.last && to != from) {
+            root.cursor = to;
+            root.moved(from, to);
+        }
+    }
+    height: root.lines.length * root.step;
+    for line[index] in root.lines: Rectangle {
+        y: index * root.step;
+        height: root.step;
+        if index > 0: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+        // It stays here while the line follows the pointer, so the distance is right.
+        scope := FocusScope {
+            x: -7px;
+            width: parent.width + 14px;
+            focus-on-click: false;
+            accessible-role: list-item;
+            accessible-label: line.title;
+            accessible-item-index: index;
+            accessible-action-increment => { root.carry(index, index + 1); }
+            accessible-action-decrement => { root.carry(index, index - 1); }
+            key-pressed(event) => {
+                if (event.text == Key.UpArrow) {
+                    root.carry(index, index - 1);
+                    return accept;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.carry(index, index + 1);
+                    return accept;
+                }
+                reject
+            }
+            property <int> cursor: root.cursor;
+            changed cursor => {
+                if (self.cursor == index) {
+                    self.focus();
+                }
+            }
+            Rectangle {
+                y: 3px;
+                height: parent.height - 6px;
+                border-radius: 9px;
+                border-width: scope.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                background: touch.has-hover && root.held < 0 ? Theme.surface : transparent;
+            }
+            touch := TouchArea {
+                mouse-cursor: self.pressed ? grabbing : grab;
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        root.shift = 0px;
+                        root.held = index;
+                    } else if (event.kind == PointerEventKind.up && root.held == index) {
+                        root.shift = self.mouse-y - self.pressed-y;
+                        root.drop(index);
+                    } else if (event.kind == PointerEventKind.cancel) {
+                        root.held = -1;
+                    }
+                }
+                moved => {
+                    if (root.held == index) {
+                        root.shift = self.mouse-y - self.pressed-y;
+                    }
+                }
+            }
+        }
+    }
+    function drop(from: int) {
+        // Every line goes to its new place at once, because that is where it is shown already.
+        root.settling = root.target;
+        root.held = -1;
+        if (root.settling != from) {
+            root.moved(from, root.settling);
+        }
+    }
+    private property <int> settling;
+    for line[index] in root.lines: OrderFace {
+        y: index * root.step + (root.held >= 0 && index > root.held && index <= root.target ? -root.step
+            : root.held >= 0 && index < root.held && index >= root.target ? root.step : 0px);
+        height: root.step;
+        visible: root.held != index;
+        line: line;
+        toggled(on) => { root.toggled(index, on); }
+        animate y { duration: root.held < 0 || Theme.reduce-motion ? 0ms : 140ms; easing: ease-out; }
+    }
+    if root.held >= 0: Rectangle {
+        x: -7px;
+        y: clamp(root.held * root.step + root.shift, 0px, root.last * root.step) + 2px;
+        width: parent.width + 14px;
+        height: root.step - 4px;
+        border-radius: 10px;
+        background: Theme.base;
+        Rectangle {
+            border-radius: 10px;
+            background: Theme.trough;
+            border-width: 1px;
+            border-color: Theme.hairline;
+        }
+        OrderFace { x: 7px; width: parent.width - 14px; grabbed: true; line: root.lines[root.held]; }
+    }
+}

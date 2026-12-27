@@ -4,8 +4,8 @@
 
 1. **The menu and the settings, in five steps,** with a trial version after each. The logic is in [functional-spec.md](functional-spec.md#three-levels-of-control).
    1. Menu with rows and pages, a settings window with one page per function. Built, waits for a trial.
-   2. Shortcuts for everything on one page. The radial menu: own names, signs and keys, groups, dragging, more ways to open it, more actions.
-   3. Notifications: a pause, quiet hours, the latest ones, own thresholds, a choice of sounds. Keep awake that turns itself on.
+   2. Shortcuts for everything on one page: done, with the pages "Panel" and "Keep awake". The radial menu: own names, signs and keys, groups, dragging, more ways to open it, more actions.
+   3. Notifications: a pause, quiet hours, the latest ones, own thresholds, a choice of sounds.
    4. Clipboard: a pause, excluded apps, kinds, how many entries. Timer, AI limits, sound and capsule: the rest of their choices.
    5. Music, System, Shelf, Notes: their choices. Rows of the menu that can be hidden and moved.
    Found by the full check of 2026-12-27, to be settled within these steps:
@@ -89,6 +89,11 @@
 - [x] Start with the system: switch in General
 - [ ] Start with the system: sign out and in again on macOS and Windows, and once more after an update
 - [x] Global shortcuts for the panel and the radial menu
+- [x] Shortcuts for keep awake, the timer, the clipboard, a new note and the microphone
+- [x] Page "Panel": pause, display, first page, closing, the lines of Home and their order
+- [x] Keep awake: the usual time, AI at work, a second display, open applications
+- [ ] Two displays: the island follows the pointer, and keep awake while the second one is connected
+- [ ] Microphone: turn it off in a real call
 - [ ] Shortcuts: try them on Windows
 - [ ] Accessibility of our macOS host
 

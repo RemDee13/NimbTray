@@ -307,6 +307,8 @@ export component Rest inherits Window {
     // The details hang below.
     in property <bool> detailed;
     in property <bool> awake;
+    // The user has turned the microphones off.
+    in property <bool> microphone-off;
     // No camera holds the island, so a long press takes it off its place.
     in property <bool> movable;
     // It follows the pointer.
@@ -406,6 +408,10 @@ export component Rest inherits Window {
             if root.awake && root.island: VerticalLayout {
                 alignment: center;
                 AwakeMark { width: 14px; height: 14px; }
+            }
+            if root.microphone-off && root.island: VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.microphone-off; tone: Theme.accent; width: 14px; height: 14px; }
             }
             if root.value.kind != SlotKind.nothing: SlotView { slot: root.value; sign: !root.active; }
         }

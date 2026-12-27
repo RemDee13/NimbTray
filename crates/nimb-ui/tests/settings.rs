@@ -8,11 +8,11 @@ use std::{
 };
 
 use nimb_ui::{
-    AwakeOptions, NoticeOptions, Options, Settings, SettingsPage, ShortcutOf, Shortcuts, Theme,
-    WheelOptions,
+    AwakeOptions, HomeLine, HomePart, NoticeOptions, Options, PanelOptions, Settings, SettingsPage,
+    ShortcutOf, Shortcuts, Theme, WheelOptions,
 };
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, PlatformError, SharedString, VecModel,
+    ComponentHandle, LogicalPosition, LogicalSize, Model, PlatformError, SharedString, VecModel,
     platform::{
         Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -330,6 +330,141 @@ fn the_seconds_of_a_notification_can_be_typed() {
         }
     });
     check_field(&hands, &picked, 600, false);
+}
+
+#[test]
+fn a_pause_is_typed_in_seconds_with_a_fraction() {
+    let hands = Hands::new(SettingsPage::Panel);
+    let picked = Rc::new(Cell::new(1));
+    let page = hands.settings.global::<PanelOptions>();
+    page.on_pick_open_after({
+        let (picked, settings) = (picked.clone(), hands.settings.as_weak());
+        move |tenths| {
+            picked.set(tenths);
+            settings.unwrap().global::<PanelOptions>().set_open_after(tenths);
+        }
+    });
+    let place = hands.find(|| {
+        hands.write("4");
+        hands.key(Key::Return);
+        picked.get() == 40
+    });
+    for language in ["", "ru"] {
+        slint::select_bundled_translation(language).unwrap();
+        let typed =
+            [("0.3", 3), ("1,2", 12), (".7", 7), ("2.4", 24), (",8", 8), ("0", 0), ("3", 30)];
+        for (text, tenths) in typed {
+            hands.press(place);
+            hands.write(text);
+            hands.key(Key::Return);
+            assert_eq!(picked.get(), tenths, "{language}: {text}");
+            // A look at it changes nothing.
+            hands.press(place);
+            hands.key(Key::Return);
+            assert_eq!(picked.get(), tenths, "{language}: {text} is shown as something else");
+        }
+        hands.press(place);
+        hands.write("5.1");
+        hands.key(Key::Return);
+        assert!(picked.get() <= 50, "{} is too long", picked.get());
+    }
+}
+
+#[test]
+fn the_lines_of_the_home_page_are_moved_and_switched() {
+    let hands = Hands::new(SettingsPage::Panel);
+    let settings = &hands.settings;
+    let page = settings.global::<PanelOptions>();
+    let parts = [
+        HomePart::Readings,
+        HomePart::Music,
+        HomePart::Levels,
+        HomePart::Awake,
+        HomePart::Timer,
+        HomePart::Limits,
+    ];
+    let lines = Rc::new(VecModel::from(parts.map(|part| HomeLine { part, shown: true }).to_vec()));
+    page.set_lines(lines.clone().into());
+    page.on_move_line({
+        let lines = lines.clone();
+        move |from, to| {
+            let line = lines.remove(from as usize);
+            lines.insert(to as usize, line);
+        }
+    });
+    let switched = Rc::new(Cell::new(None));
+    page.on_show_line({
+        let switched = switched.clone();
+        move |part, on| switched.set(Some((part, on)))
+    });
+    nimb_ui::settle(settings.window());
+    let order = || lines.iter().map(|line| line.part).collect::<Vec<_>>();
+
+    // Every line has its own switch at the right end.
+    let mut places = Vec::new();
+    for y in (40..SIZE.1 as i32).step_by(6) {
+        hands.press((SIZE.0 as i32 - 50, y));
+        if let Some((part, on)) = switched.take() {
+            assert!(!on, "it was on");
+            if places.last().is_none_or(|(last, _)| *last != part) {
+                places.push((part, y));
+            }
+        }
+    }
+    assert_eq!(places.iter().map(|(part, _)| *part).collect::<Vec<_>>(), parts);
+    assert_eq!(order(), parts, "a press moves nothing");
+
+    // The third line goes to the top by hand, and the first one to the end.
+    let send = |event| {
+        settings.window().dispatch_event_with_result(event).unwrap();
+    };
+    let drag = |from: i32, to: i32| {
+        let at = |y: i32| LogicalPosition::new(SIDE as f32 + 120.0, y as f32);
+        let button = PointerEventButton::Left;
+        send(WindowEvent::PointerMoved { position: at(from) });
+        send(WindowEvent::PointerPressed { position: at(from), button });
+        for step in 1..=8 {
+            send(WindowEvent::PointerMoved { position: at(from + (to - from) * step / 8) });
+        }
+        send(WindowEvent::PointerReleased { position: at(to), button });
+        nimb_ui::settle(settings.window());
+    };
+    drag(places[2].1, places[0].1 - 30);
+    use HomePart::{Awake, Levels, Limits, Music, Readings, Timer};
+    assert_eq!(order(), [Levels, Readings, Music, Awake, Timer, Limits]);
+    drag(places[0].1, places[5].1 + 60);
+    assert_eq!(order(), [Readings, Music, Awake, Timer, Limits, Levels]);
+}
+
+#[test]
+fn keys_are_recorded_for_every_action() {
+    let hands = Hands::new(SettingsPage::Shortcuts);
+    let shortcuts = hands.settings.global::<Shortcuts>();
+    shortcuts.set_available(true);
+    shortcuts.set_microphone_available(true);
+    hands.settings.global::<WheelOptions>().set_available(true);
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    shortcuts.on_record({
+        let asked = asked.clone();
+        move |of| asked.borrow_mut().push(of)
+    });
+    nimb_ui::settle(hands.settings.window());
+    for y in (40..SIZE.1 as i32).step_by(8) {
+        hands.press((SIZE.0 as i32 - 60, y));
+    }
+    asked.borrow_mut().dedup();
+    assert_eq!(
+        *asked.borrow(),
+        [
+            ShortcutOf::Panel,
+            ShortcutOf::Wheel,
+            ShortcutOf::Awake,
+            ShortcutOf::Timer,
+            ShortcutOf::Clipboard,
+            ShortcutOf::Note,
+            ShortcutOf::Microphone,
+        ]
+    );
 }
 
 #[test]

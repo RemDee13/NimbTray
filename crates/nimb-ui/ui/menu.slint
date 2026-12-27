@@ -231,12 +231,13 @@ component Home inherits VerticalLayout {
     if !AwakeOptions.unavailable: MenuRow {
         icon: Icons.cup;
         title: @tr("Keep awake");
-        lit: Awake.choice >= 0;
+        lit: Awake.on;
         state: Awake.choice >= 0 && Awake.left >= 0 ? @tr("Until {}, {} left", Awake.until, Services.span(Awake.left))
             : Awake.choice >= 0 ? @tr("Until you turn it off")
+            : Awake.on ? Awake.why
             : Awake.low > 0 ? @tr("Stopped: battery below {}%", Awake.low) : root.off;
         opened => { root.opened(SettingsPage.awake); }
-        Switch { label: @tr("Keep awake"); checked: Awake.choice >= 0; toggled(on) => { AwakeOptions.turn(on); } }
+        Switch { label: @tr("Keep awake"); checked: Awake.on; toggled(on) => { AwakeOptions.turn(on); } }
     }
     MenuRow {
         icon: Icons.bell;
@@ -309,7 +310,7 @@ component Home inherits VerticalLayout {
         if !Options.controls: Switch { label: @tr("Sound and brightness"); toggled(on) => { Options.set-controls(on); } }
     }
     MenuRow {
-        icon: Icons.panel;
+        icon: Icons.capsule;
         title: @tr("Capsule");
         state: Options.style != StyleKind.island ? @tr("Only in the Island style")
             : Options.island-left == SlotKind.nothing && Options.island-right == SlotKind.nothing ? @tr("Empty")
@@ -325,7 +326,7 @@ component Home inherits VerticalLayout {
         state: !WheelOptions.enabled ? root.off
             : self.blocked ? @tr("Needs a permission")
             : WheelOptions.fingers-available && WheelOptions.four-fingers ? @tr("4 fingers") + ", " + root.buttons
-            : Shortcuts.wheel != "" ? Shortcuts.wheel + ", " + root.buttons : @tr("Nothing opens it");
+            : Shortcuts.wheel.keys != "" ? Shortcuts.wheel.keys + ", " + root.buttons : @tr("Nothing opens it");
         opened => { root.opened(SettingsPage.wheel); }
         if !WheelOptions.enabled || WheelOptions.allowed: Switch { label: @tr("Radial menu"); checked: WheelOptions.enabled; toggled(on) => { WheelOptions.set-enabled(on); } }
         if WheelOptions.enabled && !WheelOptions.allowed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { WheelOptions.allow(); } }

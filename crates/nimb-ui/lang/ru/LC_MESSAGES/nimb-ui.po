@@ -892,9 +892,6 @@ msgstr "Сообщить, когда закончится"
 msgid "Notifications are off"
 msgstr "Уведомления выключены"
 
-msgid "Show in the panel"
-msgstr "Показывать в шторке"
-
 msgid "own"
 msgstr "своё"
 
@@ -1081,9 +1078,6 @@ msgstr "Кнопки"
 msgid "Program"
 msgstr "Программа"
 
-msgid "Functions"
-msgstr "Функции"
-
 msgid "How to open it"
 msgstr "Как открывать"
 
@@ -1097,3 +1091,102 @@ msgstr "Остаток"
 msgctxt "short"
 msgid "What is used"
 msgstr "Расход"
+
+msgid "While AI works"
+msgstr "Пока работает ИИ"
+
+msgid "While a second display is connected"
+msgstr "Пока подключён второй экран"
+
+msgid "While {} is open"
+msgstr "Пока открыто: {}"
+
+msgid "Turn on for"
+msgstr "Включать на"
+
+msgid "Turn on by itself"
+msgstr "Включать само"
+
+msgid "While these apps are open"
+msgstr "Пока открыты программы"
+
+msgid "Remove {}"
+msgstr "Убрать {}"
+
+msgid "Tell and show"
+msgstr "Сообщать и показывать"
+
+msgid "Sign on the capsule"
+msgstr "Значок на капсуле"
+
+msgid "Line in the panel"
+msgstr "Строка в шторке"
+
+msgid "Keep awake is on"
+msgstr "«Не засыпать» включено"
+
+msgid "Timer is running"
+msgstr "Таймер идёт"
+
+msgid "Timer is paused"
+msgstr "Таймер на паузе"
+
+msgid "This microphone cannot be turned off"
+msgstr "Этот микрофон не отключается"
+
+msgid "Microphone is on"
+msgstr "Микрофон включён"
+
+msgid "Microphone is off"
+msgstr "Микрофон выключен"
+
+msgid "No microphone found"
+msgstr "Микрофон не найден"
+
+msgid "Battery, processor, memory"
+msgstr "Батарея, процессор, память"
+
+msgid "Opening"
+msgstr "Открытие"
+
+msgid "Pause before it opens"
+msgstr "Задержка наведения"
+
+msgid "Display"
+msgstr "Экран"
+
+msgid "With the pointer"
+msgstr "Где курсор"
+
+msgid "Main"
+msgstr "Главный"
+
+msgid "Page"
+msgstr "Страница"
+
+msgid "The last one"
+msgstr "Последняя"
+
+msgid "Close when the pointer leaves"
+msgstr "Закрывать, когда курсор ушёл"
+
+msgid "Home page, in this order"
+msgstr "Главная, по порядку"
+
+msgid "The home page is empty"
+msgstr "На главной ничего не выбрано"
+
+msgid "Keep awake: on and off"
+msgstr "Не засыпать: вкл/выкл"
+
+msgid "Timer: start and pause"
+msgstr "Таймер: пуск/пауза"
+
+msgid "Microphone: on and off"
+msgstr "Микрофон: вкл/выкл"
+
+msgid "Computer"
+msgstr "Компьютер"
+
+msgid "Work"
+msgstr "Работа"

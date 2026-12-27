@@ -45,7 +45,19 @@ Works on macOS. The Windows code is type-checked only.
 - The end is a moment of the wall clock. If the computer slept past it, it is over when the computer wakes up.
 - It goes on until it is turned off or its time is over, also after an update, a crash, "Quit" or a restart of the computer: the next launch continues it with the same end. While the app does not run, nothing holds the computer awake.
 - If the battery is too low at such a launch, it does not go on, and a notification says so.
-- The module can be switched off like any other. Then the row is gone and nothing is held.
+- The row on Home and the cup on the island can be taken away. The function stays, in the menu, on the radial menu and with its keys.
+- The switch starts what is chosen under "Turn on for": 30 minutes, 1 hour, 2 hours, no end (at first) or a typed number of minutes.
+
+**On by itself.** All of these are off until the user turns them on:
+
+- **While AI works.** Claude Code or Codex work on a question. It counts for one more minute after the answer, because the next question often follows. The other tools write no reliable sign of work.
+- **While a second display is connected.**
+- **While these apps are open.** Any number of applications, chosen from the disk.
+- The row says which of them it is. The first application is named.
+- Off is off: the switch ends it although the reason is still there. The reason counts again when it has ended and come back.
+- A session of the user and a reason add up. It is on until both are over. A session is written down and goes on after a restart, a reason is looked at anew.
+- A low battery stops both. A reason goes on by itself when there is power again.
+- The end of a reason tells nothing. The user did not start it.
 
 **With the lid closed** (macOS): no request of a program is stronger than the lid, only the system-wide setting `pmset -a disablesleep 1` is.
 
@@ -59,7 +71,7 @@ Works on macOS. The Windows code is type-checked only.
 
 On Windows and Linux a closed lid still counts. A computer with a battery says so.
 
-Later: turn on automatically while a chosen app runs, on mains power or with an external display.
+Checked with a second display by nobody yet. Windows has the first of the three reasons only.
 
 ## Readings (0.2, first part works now)
 
@@ -167,12 +179,20 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 ## Settings window
 
-- On the left a search field, "Program" and "Functions". A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Capsule, Shortcuts, Permissions. **Functions:** Keep awake, Notifications, Timer, AI limits, Sound and brightness, Music, System, Radial menu, Clipboard, Shelf, Notes. At the bottom "About".
+- On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
+- **Program:** General, Appearance, Panel, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Clipboard, Shelf, Notes. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
 - Later: calendar, finished downloads, low battery in headphones and mice.
+
+### Panel
+
+- **Open the panel:** on hover or on click. On hover a pause comes first: 0, 0.1, 0.2, 0.5 or a typed number of seconds up to 5. 0.1 at first.
+- **Display:** the main one, or the one with the pointer. Then the island goes along when the pointer changes the display. A panel that is open stays where it is. macOS only, and only the main display exists for a computer with one.
+- **Page:** the last one or always Home.
+- **Close when the pointer leaves.** On with hover and off with click until the user decides. Where it is off, a press outside, Escape or the island closes the panel.
+- **Home page, in this order:** readings, music, volume and brightness, keep awake, timer and AI limits. They are dragged or moved with the arrow keys, and each has a switch. Switching on a line whose function is off turns the function on too.
 
 ## Radial menu (0.1)
 
@@ -188,7 +208,20 @@ Works on macOS. The Windows code is type-checked only.
 
 ## Shortcuts (0.1)
 
-- One shortcut for the panel and one for the radial menu, both empty at first, on the page "Shortcuts" of the settings. A press on the field records the next keys. Escape leaves it as it was, and the cross removes the shortcut.
+- On the page "Shortcuts" of the settings, all empty at first. A press on the field records the next keys. Escape leaves it as it was, and the cross removes the shortcut. Keys that are given to a second action leave the first one.
+
+| Keys for | A press |
+|---|---|
+| Panel | Opens or closes it |
+| Radial menu | Opens or closes it at the pointer |
+| Keep awake | Turns it on for the usual time, or off |
+| Timer | Starts, pauses and goes on. Silences a timer that rings |
+| Clipboard | Opens the history with the cursor in its search. A second press closes it. A history that is off opens its settings instead, because only the user decides that copies are kept |
+| New note | Opens a new note with the cursor in its text |
+| Microphone | Turns all microphones off, or on again |
+
+- Keep awake, the timer and the microphone answer with a short notification without a sound, because nothing else on the screen would show what happened.
+- **Microphone** (macOS): all of them, because an application can use another one than the system does. While they are off, the island has a sign, a new microphone goes off too, and if another application turns one on, the sign goes and a notification says so. One without a switch and without a volume is named in the notification. Quitting NimbTray turns them on again.
 - A shortcut needs Control, Option or Command, or has to be a function key. If another application holds the keys, the row says so.
 
 ## Start with the system (0.1)

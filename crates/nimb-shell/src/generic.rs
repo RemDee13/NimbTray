@@ -155,6 +155,40 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
     });
 }
 
+/// Not done yet: the windows stay on the main display.
+pub const FOLLOWS_POINTER: bool = false;
+
+pub fn aim_at_pointer(_follow: bool) -> bool {
+    false
+}
+
+pub struct PointerWatch;
+
+impl PointerWatch {
+    pub fn new(_on_moved: impl Fn() + 'static) -> Option<Self> {
+        None
+    }
+}
+
+/// Not done yet: nobody tells when an application starts or ends.
+pub const FOLLOWS_APPS: bool = false;
+
+pub fn bundle_id(_app: &Path) -> Option<String> {
+    None
+}
+
+pub fn open_among(_ids: &[String]) -> Vec<String> {
+    Vec::new()
+}
+
+pub struct AppWatch;
+
+impl AppWatch {
+    pub fn new(_on_change: impl Fn() + 'static) -> Self {
+        Self
+    }
+}
+
 /// The display with the pointer, and where the pointer is on it. `window` has to be visible.
 pub fn pointer(window: &slint::Window) -> Option<(Screen, f64, f64)> {
     #[cfg(windows)]

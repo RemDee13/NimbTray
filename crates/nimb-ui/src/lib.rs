@@ -14,19 +14,20 @@ pub fn settle(window: &slint::Window) {
 }
 
 /// The pages of the settings window in the order of its list, with their names on the command line.
-pub const SETTINGS_PAGES: [(&str, SettingsPage); 17] = [
+pub const SETTINGS_PAGES: [(&str, SettingsPage); 18] = [
     ("general", SettingsPage::General),
     ("appearance", SettingsPage::Appearance),
+    ("panel", SettingsPage::Panel),
     ("capsule", SettingsPage::Capsule),
+    ("notices", SettingsPage::Notices),
     ("shortcuts", SettingsPage::Shortcuts),
     ("permissions", SettingsPage::Permissions),
     ("awake", SettingsPage::Awake),
-    ("notices", SettingsPage::Notices),
-    ("timer", SettingsPage::Timer),
-    ("limits", SettingsPage::Limits),
     ("sound", SettingsPage::Sound),
     ("music", SettingsPage::Music),
     ("system", SettingsPage::System),
+    ("limits", SettingsPage::Limits),
+    ("timer", SettingsPage::Timer),
     ("wheel", SettingsPage::Wheel),
     ("clipboard", SettingsPage::Clipboard),
     ("shelf", SettingsPage::Shelf),

@@ -37,6 +37,8 @@ use crate::{
 };
 
 type OnFinished = Box<dyn Fn(&[Finished])>;
+/// Told whether one of the tools works on a question.
+type OnWork = Box<dyn Fn(bool)>;
 
 const SECOND: Duration = Duration::from_secs(1);
 const MINUTE: Duration = Duration::from_secs(60);
@@ -57,6 +59,9 @@ const SIGNS: usize = 2;
 /// Room below the island. The oldest questions come first.
 const TASKS: usize = 4;
 
+/// The tools that work on their own for a long time.
+const CODERS: [Service; 2] = [Service::Claude, Service::ChatGpt];
+
 const EMPTY: Choices = Choices {
     work: Work::Nothing,
     music: false,
@@ -76,8 +81,13 @@ pub struct Island {
     visible: Cell<bool>,
     choices: Cell<Choices>,
     services: RefCell<Vec<Service>>,
+    /// Those of them that the island and the notifications tell about.
+    shown: RefCell<Vec<Service>>,
     activity: RefCell<Option<Activity>>,
     finished: RefCell<Option<OnFinished>>,
+    /// One of the tools works on a question.
+    working: Cell<bool>,
+    on_work: RefCell<Option<OnWork>>,
     level_shown: RefCell<Option<Box<dyn Fn()>>>,
     signs: Rc<VecModel<Slot>>,
     events: Rc<VecModel<IslandEvent>>,
@@ -114,8 +124,11 @@ impl Island {
             visible: Cell::new(false),
             choices: Cell::new(EMPTY),
             services: RefCell::default(),
+            shown: RefCell::default(),
             activity: RefCell::default(),
             finished: RefCell::default(),
+            working: Cell::new(false),
+            on_work: RefCell::default(),
             level_shown: RefCell::default(),
             signs: Rc::default(),
             events: Rc::default(),
@@ -166,11 +179,16 @@ impl Island {
         let notices = &settings.notices;
         let told = notices.size != Size::Off && (notices.ai_finished || notices.limit_almost_used);
         let watched = choices.work != Work::Nothing || told;
-        let services = if watched && settings.modules.limits {
+        let shown = if watched && settings.modules.limits {
             limits::services(&settings.limits)
         } else {
             Vec::new()
         };
+        let mut services = shown.clone();
+        if settings.awake.while_ai_works {
+            services.extend(CODERS.into_iter().filter(|coder| !shown.contains(coder)));
+        }
+        self.shown.replace(shown);
         if *self.services.borrow() != services {
             let activity = !services.is_empty();
             let activity = activity.then(|| Activity::new(&services, self.outdated()));
@@ -184,6 +202,11 @@ impl Island {
             self.power.replace(monitor.and_then(|monitor| report("follow the battery", monitor)));
         }
         self.refresh();
+    }
+
+    /// Tells whether one of the tools works on a question, whenever that changes.
+    pub fn on_work(&self, listener: impl Fn(bool) + 'static) {
+        self.on_work.replace(Some(Box::new(listener)));
     }
 
     /// Calls back with the questions that were answered.
@@ -259,7 +282,17 @@ impl Island {
 
     fn refresh(self: &Rc<Self>) {
         let Some(rest) = self.rest.upgrade() else { return };
-        let answers = self.activity.borrow().as_ref().map(Activity::take_finished);
+        let working = self.activity.borrow().as_ref().is_some_and(|now| !now.tasks().is_empty());
+        if self.working.replace(working) != working
+            && let Some(listener) = &*self.on_work.borrow()
+        {
+            listener(working);
+        }
+        let answers = self.activity.borrow().as_ref().map(|activity| {
+            let mut answers = activity.take_finished();
+            answers.retain(|answer| self.shown.borrow().contains(&answer.task.service));
+            answers
+        });
         if let (Some(answers), Some(finished)) = (answers, &*self.finished.borrow())
             && !answers.is_empty()
         {
@@ -283,14 +316,18 @@ impl Island {
         page.set_right(self.value(shown[1], now));
     }
 
+    /// What the tools that the user wants to see are working on.
+    fn tasks(&self) -> Vec<Task> {
+        let mut tasks = self.activity.borrow().as_ref().map(Activity::tasks).unwrap_or_default();
+        tasks.retain(|task| self.shown.borrow().contains(&task.service));
+        tasks
+    }
+
     /// What is going on, and again when its clock shows something else.
     fn show_events(self: &Rc<Self>) {
         let now = SystemTime::now();
         let work = self.choices.get().work;
-        let tasks = match &*self.activity.borrow() {
-            Some(activity) if work != Work::Nothing => activity.tasks(),
-            _ => Vec::new(),
-        };
+        let tasks = if work == Work::Nothing { Vec::new() } else { self.tasks() };
         let tasks = tasks.iter().take(TASKS);
         // Each with the moment when its clock shows something else.
         let (events, looks): (Vec<_>, Vec<_>) = self
@@ -337,11 +374,7 @@ impl Island {
 
     fn show_limits(&self) {
         let Some(rest) = self.rest.upgrade() else { return };
-        let working: Vec<_> = {
-            let activity = self.activity.borrow();
-            let tasks = activity.as_ref().map(Activity::tasks).unwrap_or_default();
-            tasks.iter().map(|task| task.service).collect()
-        };
+        let working: Vec<_> = { self.tasks().iter().map(|task| task.service).collect() };
         let rows = rows(&self.limits.statuses(), &working, SystemTime::now());
         rest.global::<Page>().set_rows(ModelRc::from(&*rows));
     }

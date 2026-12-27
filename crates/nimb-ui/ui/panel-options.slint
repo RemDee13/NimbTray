@@ -1,0 +1,113 @@
+// The page of the settings about the panel: how it opens, and what its home page holds.
+
+import { Options } from "options.slint";
+import { Icons } from "controls.slint";
+import { OrderLine, OrderList } from "order.slint";
+import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+
+export enum HomePart { readings, music, levels, awake, timer, limits }
+
+export struct HomeLine {
+    part: HomePart,
+    // On the home page, and its function is on.
+    shown: bool,
+}
+
+export global PanelOptions {
+    // Tenths of a second.
+    in property <int> open-after: 1;
+    // Whether the island can follow the pointer to another display, and whether it does.
+    in property <bool> follows-pointer;
+    in property <bool> at-pointer;
+    in property <bool> opens-home;
+    in property <bool> close-on-leave;
+    in property <[HomeLine]> lines;
+    callback pick-open-after(int);
+    callback set-at-pointer(bool);
+    callback set-opens-home(bool);
+    callback set-close-on-leave(bool);
+    callback move-line(int, int);
+    callback show-line(HomePart, bool);
+
+    public pure function name(part: HomePart) -> string {
+        part == HomePart.readings ? @tr("Battery, processor, memory")
+            : part == HomePart.music ? @tr("Music")
+            : part == HomePart.levels ? @tr("Volume and brightness")
+            : part == HomePart.awake ? @tr("Keep awake")
+            : part == HomePart.timer ? @tr("Timer") : @tr("AI limits")
+    }
+    public pure function sign(part: HomePart) -> string {
+        part == HomePart.readings ? Icons.chip
+            : part == HomePart.music ? Icons.note
+            : part == HomePart.levels ? Icons.speaker
+            : part == HomePart.awake ? Icons.cup
+            : part == HomePart.timer ? Icons.clock : Icons.gauge
+    }
+    pure function line(index: int) -> OrderLine {
+        { icon: root.sign(root.lines[index].part), title: root.name(root.lines[index].part), checked: root.lines[index].shown }
+    }
+    // Always all of them.
+    out property <[OrderLine]> faces: [root.line(0), root.line(1), root.line(2), root.line(3), root.line(4), root.line(5)];
+}
+
+export component PanelSettings inherits Sheet {
+    Title { text: @tr("Panel"); }
+    Section { text: @tr("Opening"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Open the panel");
+            Choices {
+                options: [@tr("On hover"), @tr("On click")];
+                current: Options.open-on-click ? 1 : 0;
+                picked(index) => { Options.pick-open-on-click(index == 1); }
+            }
+        }
+        if !Options.open-on-click: Row {
+            title: @tr("Pause before it opens");
+            Numbers {
+                label: @tr("Pause before it opens");
+                options: ["0", 0.1, 0.2, 0.5];
+                values: [0, 1, 2, 5];
+                unit: @tr("s");
+                tenths: true;
+                patient: true;
+                value: PanelOptions.open-after;
+                minimum: 0;
+                maximum: 50;
+                picked(tenths) => { PanelOptions.pick-open-after(tenths); }
+            }
+        }
+        if PanelOptions.follows-pointer: Row {
+            title: @tr("Display");
+            Choices {
+                options: [@tr("With the pointer"), @tr("Main")];
+                current: PanelOptions.at-pointer ? 0 : 1;
+                picked(index) => { PanelOptions.set-at-pointer(index == 0); }
+            }
+        }
+        Row {
+            title: @tr("Page");
+            Choices {
+                options: [@tr("Home"), @tr("The last one")];
+                current: PanelOptions.opens-home ? 0 : 1;
+                picked(index) => { PanelOptions.set-opens-home(index == 0); }
+            }
+        }
+        SwitchRow {
+            title: @tr("Close when the pointer leaves");
+            checked: PanelOptions.close-on-leave;
+            toggled(on) => { PanelOptions.set-close-on-leave(on); }
+        }
+        if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.panel; }
+    }
+    Section { text: @tr("Home page, in this order"); }
+    Group {
+        OrderList {
+            lines: PanelOptions.faces;
+            moved(from, to) => { PanelOptions.move-line(from, to); }
+            toggled(index, on) => { PanelOptions.show-line(PanelOptions.lines[index].part, on); }
+        }
+    }
+}

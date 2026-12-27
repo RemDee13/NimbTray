@@ -77,6 +77,9 @@ pub fn notice(source: Source) -> Notice {
         Source::BatteryLow => Notice { share: Some(0.1), minutes: Some(24), ..empty },
         Source::BatteryFull => Notice { share: Some(1.0), ..empty },
         Source::Keys => Notice { buttons: vec![more(0)], ..empty },
+        Source::AwakeSwitched => Notice { share: Some(1.0), ..empty },
+        Source::TimerSwitched => Notice { share: Some(1.0), minutes: Some(25), ..empty },
+        Source::Microphone => Notice { share: Some(0.0), ..empty },
         Source::App => empty,
     }
 }
@@ -101,6 +104,8 @@ fn fill_awake(panel: &Panel, rest: &Rest) {
     page.on_pick(move |choice| {
         pick(choice, [30, 60, 120, -1, 105].get(choice as usize).copied().unwrap_or(-1));
     });
+    let start = show.clone();
+    page.on_start(move || start(3, -1));
     page.on_stop(move || show(-1, -1));
 }
 

@@ -9,7 +9,13 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    files, layout::ShellStyle, notice::Notices, shortcut::Shortcut, theme::Theme, wheel::Wheel,
+    files,
+    layout::ShellStyle,
+    notice::Notices,
+    panel::{HomePart, PanelRules},
+    shortcut::Shortcut,
+    theme::Theme,
+    wheel::Wheel,
 };
 
 const FILE_NAME: &str = "settings.toml";
@@ -27,6 +33,8 @@ pub struct Settings {
     pub shortcut: Option<Shortcut>,
     /// The icon in the menu bar or in the notification area.
     pub tray: bool,
+    pub panel: PanelRules,
+    pub shortcuts: Shortcuts,
     pub island: Island,
     pub modules: Modules,
     pub limits: Limits,
@@ -54,6 +62,47 @@ pub enum Trigger {
     Hover,
     #[default]
     Click,
+}
+
+/// Keys for single functions, in every application. The panel and the wheel keep theirs elsewhere,
+/// see [`Settings::keys`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Shortcuts {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub awake: Option<Shortcut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timer: Option<Shortcut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clipboard: Option<Shortcut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<Shortcut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub microphone: Option<Shortcut>,
+}
+
+/// What keys can do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyAction {
+    Panel,
+    Wheel,
+    Awake,
+    Timer,
+    Clipboard,
+    Note,
+    Microphone,
+}
+
+impl KeyAction {
+    pub const ALL: [Self; 7] = [
+        Self::Panel,
+        Self::Wheel,
+        Self::Awake,
+        Self::Timer,
+        Self::Clipboard,
+        Self::Note,
+        Self::Microphone,
+    ];
 }
 
 /// What the resting island shows beside the camera or in the capsule.
@@ -231,7 +280,7 @@ impl Default for Clipboard {
 }
 
 /// Rules for keeping the computer awake. Whether it is on now is kept outside of the settings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Awake {
     /// Let the display turn off while the computer keeps running.
@@ -240,11 +289,30 @@ pub struct Awake {
     pub lid_closed: bool,
     /// Stop when the battery falls below this percentage. 0 means never.
     pub stop_below: u32,
+    /// For so many minutes when nobody has chosen a time. 0 means until it is turned off.
+    pub turn_on_for: u32,
+    /// By itself while an AI tool works on a question.
+    pub while_ai_works: bool,
+    /// By itself while there is another display than the one of the computer.
+    pub with_second_display: bool,
+    /// By itself while one of these applications is open: bundle identifiers of macOS.
+    pub with_apps: Vec<String>,
+    /// The cup on the island while it is on.
+    pub on_island: bool,
 }
 
 impl Default for Awake {
     fn default() -> Self {
-        Self { display_off: false, lid_closed: true, stop_below: 20 }
+        Self {
+            display_off: false,
+            lid_closed: true,
+            stop_below: 20,
+            turn_on_for: 0,
+            while_ai_works: false,
+            with_second_display: false,
+            with_apps: Vec::new(),
+            on_island: true,
+        }
     }
 }
 
@@ -314,6 +382,8 @@ impl Default for Settings {
             trigger: Trigger::default(),
             shortcut: None,
             tray: true,
+            panel: PanelRules::default(),
+            shortcuts: Shortcuts::default(),
             island: Island::default(),
             modules: Modules::default(),
             limits: Limits::default(),
@@ -328,6 +398,45 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// Without a choice, a panel that was opened by a press stays until the next one.
+    pub fn closes_on_leave(&self) -> bool {
+        self.panel.close_on_leave.unwrap_or(self.trigger == Trigger::Hover)
+    }
+
+    pub fn keys(&self, action: KeyAction) -> Option<Shortcut> {
+        match action {
+            KeyAction::Panel => self.shortcut,
+            KeyAction::Wheel => self.wheel.shortcut,
+            KeyAction::Awake => self.shortcuts.awake,
+            KeyAction::Timer => self.shortcuts.timer,
+            KeyAction::Clipboard => self.shortcuts.clipboard,
+            KeyAction::Note => self.shortcuts.note,
+            KeyAction::Microphone => self.shortcuts.microphone,
+        }
+    }
+
+    fn keys_mut(&mut self, action: KeyAction) -> &mut Option<Shortcut> {
+        match action {
+            KeyAction::Panel => &mut self.shortcut,
+            KeyAction::Wheel => &mut self.wheel.shortcut,
+            KeyAction::Awake => &mut self.shortcuts.awake,
+            KeyAction::Timer => &mut self.shortcuts.timer,
+            KeyAction::Clipboard => &mut self.shortcuts.clipboard,
+            KeyAction::Note => &mut self.shortcuts.note,
+            KeyAction::Microphone => &mut self.shortcuts.microphone,
+        }
+    }
+
+    /// The same keys cannot do two things, so whatever had them before loses them.
+    pub fn set_keys(&mut self, action: KeyAction, keys: Option<Shortcut>) {
+        for other in KeyAction::ALL {
+            if keys.is_some() && self.keys(other) == keys {
+                *self.keys_mut(other) = None;
+            }
+        }
+        *self.keys_mut(action) = keys;
+    }
+
     /// Reads the settings from `folder`. A missing file gives the defaults.
     ///
     /// Values that this version does not know, such as a theme of a later one, are replaced by the
@@ -343,13 +452,24 @@ impl Settings {
         let text = String::from_utf8_lossy(&bytes);
         let is_whole = matches!(text, Cow::Borrowed(_));
         if let Some(settings) = toml::from_str(&text).ok().filter(|_| is_whole) {
-            return Ok(settings);
+            return Ok(Self::carried_over(settings));
         }
         fs::rename(&path, path.with_extension("toml.bak"))?;
         let settings = toml::from_str(&text).map(Self::salvage).unwrap_or_default();
+        let settings = Self::carried_over(settings);
         // The next start needs them too. If this fails, the copy is still there.
         let _ = settings.save(folder);
         Ok(settings)
+    }
+
+    /// Keeping awake was a module that could be off, and that only took its line away. Now it can be
+    /// started from everywhere, and the line has a switch of its own.
+    fn carried_over(mut self) -> Self {
+        if !self.modules.awake {
+            self.modules.awake = true;
+            self.panel.show(HomePart::Awake, false);
+        }
+        self
     }
 
     /// Takes over every value that fits.
@@ -413,7 +533,10 @@ pub fn default_content_folder() -> Option<PathBuf> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::notice::{Animation, Place, Size};
+    use crate::{
+        notice::{Animation, Place, Size},
+        panel::{FirstPage, OnDisplay},
+    };
 
     fn folder(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("nimb-{name}-{}", std::process::id()));
@@ -450,7 +573,6 @@ mod tests {
             modules: Modules {
                 system: false,
                 clipboard: true,
-                awake: false,
                 timer: false,
                 wheel: false,
                 ..Default::default()
@@ -462,7 +584,25 @@ mod tests {
                 ..Default::default()
             },
             clipboard: Clipboard { keep_days: 7, excluded_apps: vec!["com.example.app".into()] },
-            awake: Awake { display_off: true, lid_closed: false, stop_below: 0 },
+            awake: Awake {
+                display_off: true,
+                lid_closed: false,
+                stop_below: 0,
+                turn_on_for: 90,
+                while_ai_works: true,
+                with_second_display: true,
+                with_apps: vec!["com.example.app".into()],
+                on_island: false,
+            },
+            panel: PanelRules {
+                open_after: 5,
+                display: OnDisplay::Pointer,
+                first_page: FirstPage::Home,
+                close_on_leave: Some(false),
+                home: vec![HomePart::Timer],
+                hidden: vec![HomePart::Music],
+            },
+            shortcuts: Shortcuts { note: Some("ctrl+N".parse().unwrap()), ..Default::default() },
             timer: TimerSettings {
                 sound: false,
                 mode: TimerMode::Pomodoro,
@@ -494,6 +634,49 @@ mod tests {
     }
 
     #[test]
+    fn a_module_that_was_off_becomes_a_hidden_line() {
+        let folder = folder("carried-over");
+        fs::create_dir_all(&folder).unwrap();
+        // The second one has a value nobody knows, so it is read piece by piece.
+        for more in ["", "style = \"Sphere\"\n"] {
+            let text = format!("version = 1\n{more}[modules]\nawake = false\n");
+            fs::write(folder.join(FILE_NAME), text).unwrap();
+            let settings = Settings::load(&folder).unwrap();
+            assert!(settings.modules.awake && !settings.panel.shows(HomePart::Awake), "{more}");
+            assert!(settings.panel.shows(HomePart::Timer));
+        }
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_panel_closes_as_its_opening_suggests_until_the_user_decides() {
+        let mut settings = Settings { trigger: Trigger::Hover, ..Default::default() };
+        assert!(settings.closes_on_leave());
+        settings.trigger = Trigger::Click;
+        assert!(!settings.closes_on_leave());
+        settings.panel.close_on_leave = Some(true);
+        assert!(settings.closes_on_leave());
+    }
+
+    #[test]
+    fn the_same_keys_do_one_thing() {
+        let mut settings = Settings::default();
+        let keys = |text: &str| Some(text.parse().unwrap());
+        for (index, action) in KeyAction::ALL.into_iter().enumerate() {
+            settings.set_keys(action, keys(&format!("ctrl+{index}")));
+        }
+        for (index, action) in KeyAction::ALL.into_iter().enumerate() {
+            assert_eq!(settings.keys(action), keys(&format!("ctrl+{index}")), "{action:?}");
+        }
+        settings.set_keys(KeyAction::Note, keys("ctrl+0"));
+        assert_eq!(settings.keys(KeyAction::Note), keys("ctrl+0"));
+        assert_eq!(settings.keys(KeyAction::Panel), None, "the note has them now");
+        settings.set_keys(KeyAction::Note, None);
+        assert_eq!(settings.keys(KeyAction::Note), None);
+        assert_eq!(settings.keys(KeyAction::Wheel), keys("ctrl+1"));
+    }
+
+    #[test]
     fn missing_fields_use_defaults() {
         let folder = folder("partial");
         fs::create_dir_all(&folder).unwrap();
@@ -503,7 +686,9 @@ mod tests {
         assert!(settings.modules.awake && settings.modules.timer);
         assert_eq!(settings.island, Island::default());
         assert_eq!(settings.notices, Notices::default());
-        assert_eq!(settings.awake, Awake { display_off: false, lid_closed: true, stop_below: 20 });
+        assert_eq!(settings.awake, Awake::default());
+        assert!(!settings.awake.while_ai_works && !settings.awake.with_second_display);
+        assert_eq!(settings.panel.order(), HomePart::ALL);
         assert_eq!(settings.timer, TimerSettings::default());
         assert!(settings.timer.sound);
         fs::remove_dir_all(folder).unwrap();

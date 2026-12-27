@@ -2,6 +2,8 @@
 //! notifications only queue work for it, because they must not block or release
 //! audio objects.
 
+pub(super) mod microphone;
+
 use nimb_core::support::Support;
 use windows::Win32::{
     Devices::FunctionDiscovery::PKEY_Device_FriendlyName,

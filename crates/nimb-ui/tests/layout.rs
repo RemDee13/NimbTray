@@ -14,11 +14,12 @@ use std::{
 use nimb_core::layout::{Display, Placement, ShellStyle, place};
 use nimb_ui::{
     Awake, AwakeOptions, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
-    CountdownPhase, GaugeKind, ItemKind, LimitWindow, Limits, LimitsProblem, Media, NewsPart,
-    Notes, Options, PageKind, Panel, Pressure, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard,
-    ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, Shortcuts, SoundOutput, StyleKind,
-    System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart,
-    UsageWork, WheelItem, WheelKind, WheelOptions,
+    CountdownPhase, GaugeKind, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem,
+    Media, NewsPart, Notes, Options, PageKind, Panel, PanelOptions, Pressure, Readouts,
+    SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf,
+    ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
+    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
+    WheelOptions,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -767,10 +768,29 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     awake.set_battery(true);
     awake.set_has_lid(true);
     awake.set_lid_blocked(true);
+    awake.set_follows_displays(true);
+    awake.set_follows_apps(true);
+    let apps = ["Mail", "A video editor with a long name, version 2026"];
+    awake.set_apps(ModelRc::from(apps.map(Into::into)));
     let shortcuts = settings.global::<Shortcuts>();
     shortcuts.set_available(true);
-    shortcuts.set_panel("⌃⌥⇧⌘F12".into());
-    shortcuts.set_panel_taken(true);
+    shortcuts.set_microphone_available(true);
+    let taken = ShortcutKeys { keys: "⌃⌥⇧⌘F12".into(), taken: true };
+    shortcuts.set_panel(taken.clone());
+    shortcuts.set_microphone(taken);
+    let page = settings.global::<PanelOptions>();
+    page.set_follows_pointer(true);
+    page.set_open_after(25);
+    let parts = [
+        HomePart::Readings,
+        HomePart::Music,
+        HomePart::Levels,
+        HomePart::Awake,
+        HomePart::Timer,
+        HomePart::Limits,
+    ];
+    let line = |part| HomeLine { part, shown: part != HomePart::Music };
+    page.set_lines(ModelRc::from(parts.map(line)));
     fill_wheel(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);

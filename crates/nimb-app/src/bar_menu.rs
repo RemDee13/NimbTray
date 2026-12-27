@@ -141,7 +141,7 @@ fn fill(controller: &Controller, menu: &BarMenu) {
     dress(&menu.global(), settings.theme);
     choices::show(menu, &settings);
     choices::show_state(controller, menu);
-    choices::show_shortcuts(menu, &settings, controller.taken_shortcuts());
+    choices::show_shortcuts(menu, &settings, |action| controller.is_taken(action));
     controller.updates().show(&menu.global());
 }
 
@@ -364,7 +364,6 @@ fn hand_over(controller: &Rc<Controller>, menu: &BarMenu) {
         let weak = weak.clone();
         move |minutes| {
             if let Some(controller) = weak.upgrade() {
-                controller.switch_on(|modules| modules.awake = true);
                 controller.panel().global::<Awake>().invoke_pick_length(minutes);
             }
         }
@@ -373,7 +372,6 @@ fn hand_over(controller: &Rc<Controller>, menu: &BarMenu) {
         let weak = weak.clone();
         move |time| {
             weak.upgrade().is_some_and(|controller| {
-                controller.switch_on(|modules| modules.awake = true);
                 controller.panel().global::<Awake>().invoke_pick_until(time)
             })
         }

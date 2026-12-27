@@ -23,7 +23,7 @@ impl Screen {
     }
 }
 
-fn screen_at(mtm: MainThreadMarker, point: NSPoint) -> Option<Retained<NSScreen>> {
+pub(super) fn screen_at(mtm: MainThreadMarker, point: NSPoint) -> Option<Retained<NSScreen>> {
     let holds = |screen: &Retained<NSScreen>| {
         let frame = screen.frame();
         // The upper edge belongs to the display, the lower one to the display below it.

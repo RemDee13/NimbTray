@@ -40,6 +40,11 @@ export global Icons {
     out property <string> info: "M12 3 A9 9 0 1 1 12 21 A9 9 0 1 1 12 3 Z M12 4.6 A7.4 7.4 0 1 0 12 19.4 A7.4 7.4 0 1 0 12 4.6 Z M12 7 A1.15 1.15 0 1 1 12 9.3 A1.15 1.15 0 1 1 12 7 Z M11.1 10.6 H12.9 V17 H11.1 Z";
     out property <string> coffee: "M7 3 H17 L17.9 5.6 H19.5 V7.4 H4.5 V5.6 H6.1 Z M5.8 8.8 H18.2 L17.8 11.8 H6.2 Z M6.4 13.2 H17.6 L16.6 21 H7.4 Z";
     out property <string> bell: "M12 3 A1.4 1.4 0 0 1 13.4 4.4 V4.9 A5.8 5.8 0 0 1 17.8 10.5 V14.6 L19.5 17.2 V18.2 H4.5 V17.2 L6.2 14.6 V10.5 A5.8 5.8 0 0 1 10.6 4.9 V4.4 A1.4 1.4 0 0 1 12 3 Z M9.8 19.6 H14.2 A2.2 2.2 0 0 1 9.8 19.6 Z";
+    out property <string> display: "M3.5 5 H20.5 V16 H13 V18.2 H16 V19.8 H8 V18.2 H11 V16 H3.5 Z M5 6.5 V14.5 H19 V6.5 Z";
+    out property <string> grip: "M5 7.2 H19 V8.8 H5 Z M5 11.2 H19 V12.8 H5 Z M5 15.2 H19 V16.8 H5 Z";
+    out property <string> capsule: "M7.5 7.5 H16.5 A4.5 4.5 0 0 1 16.5 16.5 H7.5 A4.5 4.5 0 0 1 7.5 7.5 Z M7.5 9 A3 3 0 0 0 7.5 15 H16.5 A3 3 0 0 0 16.5 9 Z";
+    out property <string> microphone: "M12 3 A3 3 0 0 1 15 6 V11 A3 3 0 0 1 9 11 V6 A3 3 0 0 1 12 3 Z M6.2 11 H7.7 A4.3 4.3 0 0 0 16.3 11 H17.8 A5.8 5.8 0 0 1 12.75 16.75 V19.2 H15.5 V20.7 H8.5 V19.2 H11.25 V16.75 A5.8 5.8 0 0 1 6.2 11 Z";
+    out property <string> microphone-off: "M12 3 A3 3 0 0 1 15 6 V11 A3 3 0 0 1 14.9 11.75 L9 5.85 A3 3 0 0 1 12 3 Z M9 8.9 L13.2 13.75 A3 3 0 0 1 9 11 Z M6.2 11 H7.7 A4.3 4.3 0 0 0 14.2 14.7 L15.3 15.8 A5.8 5.8 0 0 1 12.75 16.75 V19.2 H15.5 V20.7 H8.5 V19.2 H11.25 V16.75 A5.8 5.8 0 0 1 6.2 11 Z M16.3 11 H17.8 A5.8 5.8 0 0 1 17 14 L15.85 12.85 A4.3 4.3 0 0 0 16.3 11 Z M4.1 4.6 L5.2 3.5 L20.5 18.8 L19.4 19.9 Z";
     // The panel under the upper edge, and six drops in a circle.
     out property <string> panel: "M3 4 H21 V5.6 H3 Z M7.5 7.5 H16.5 A2.5 2.5 0 0 1 19 10 V17 A2.5 2.5 0 0 1 16.5 19.5 H7.5 A2.5 2.5 0 0 1 5 17 V10 A2.5 2.5 0 0 1 7.5 7.5 Z M7.5 9 A1 1 0 0 0 6.5 10 V17 A1 1 0 0 0 7.5 18 H16.5 A1 1 0 0 0 17.5 17 V10 A1 1 0 0 0 16.5 9 Z";
     out property <string> wheel: "M12 2.7 A2.3 2.3 0 1 1 12 7.3 A2.3 2.3 0 1 1 12 2.7 Z M18.06 6.2 A2.3 2.3 0 1 1 18.06 10.8 A2.3 2.3 0 1 1 18.06 6.2 Z M18.06 13.2 A2.3 2.3 0 1 1 18.06 17.8 A2.3 2.3 0 1 1 18.06 13.2 Z M12 16.7 A2.3 2.3 0 1 1 12 21.3 A2.3 2.3 0 1 1 12 16.7 Z M5.94 13.2 A2.3 2.3 0 1 1 5.94 17.8 A2.3 2.3 0 1 1 5.94 13.2 Z M5.94 6.2 A2.3 2.3 0 1 1 5.94 10.8 A2.3 2.3 0 1 1 5.94 6.2 Z";
@@ -156,6 +161,12 @@ export component TextButton inherits Rectangle {
 export global Typing {
     // A field was picked, so the window has to receive keys.
     callback started();
+    // Keys have opened a page, so its field takes the cursor.
+    in-out property <bool> wanted;
+    // A field that is still hidden would lose the cursor with the next key.
+    in-out property <bool> ready: true;
+    // What was typed until then.
+    in-out property <string> early;
 }
 
 // Shows how far a list is scrolled.
@@ -197,13 +208,20 @@ export component NumberField inherits Rectangle {
     in property <bool> patient;
     // One of the ready values beside the field is chosen, so it waits for another one.
     in property <bool> idle;
+    // The user sees and types a tenth of the value, such as 0.5 for 5.
+    in property <bool> tenths;
     callback picked(int);
     // A ready value beside the field can be out of its range, such as never.
-    private property <string> shown: root.idle || root.value < root.minimum ? "" : root.value;
+    private property <string> shown: root.idle || root.value < root.minimum ? "" : root.tenths ? "" + root.value / 10 : "" + root.value;
+    // Both signs are typed, whichever of them belongs to the language.
+    private property <string> point: "" + 0.5 == "0,5" ? "," : ".";
+    // Everything is selected, so the next key begins a new number.
+    private property <bool> fresh;
+    pure function typed() -> int { root.tenths ? round(field.text.to-float() * 10) : field.text.to-float() }
     function take() {
         // Nothing is not zero, which can mean "never".
-        if (field.text != "" && field.text.to-float() >= root.minimum && field.text.to-float() <= root.maximum && field.text.to-float() != root.value) {
-            root.picked(field.text.to-float());
+        if (field.text != "" && root.typed() >= root.minimum && root.typed() <= root.maximum && root.typed() != root.value) {
+            root.picked(root.typed());
         }
     }
     width: 52px;
@@ -214,7 +232,7 @@ export component NumberField inherits Rectangle {
     background: Theme.trough;
     clip: true;
     changed value => {
-        if (field.text.to-float() != root.value) {
+        if (root.typed() != root.value) {
             field.text = root.shown;
         }
     }
@@ -237,7 +255,7 @@ export component NumberField inherits Rectangle {
         width: root.width - 12px;
         height: 100%;
         text: "";
-        input-type: InputType.number;
+        input-type: root.tenths ? InputType.decimal : InputType.number;
         font-weight: 600;
         horizontal-alignment: center;
         accessible-role: text-input;
@@ -250,9 +268,24 @@ export component NumberField inherits Rectangle {
             }
         }
         accepted => { self.clear-focus(); }
+        key-pressed(event) => {
+            if (root.tenths && (event.text == "." || event.text == ",")) {
+                if (root.fresh || self.text == "") {
+                    self.text = "0" + root.point;
+                } else if (round(self.text.to-float()) == self.text.to-float()) {
+                    self.text = self.text.to-float() + root.point;
+                }
+                root.fresh = false;
+                self.set-selection-offsets(100, 100);
+                return accept;
+            }
+            root.fresh = false;
+            reject
+        }
         changed has-focus => {
             if (self.has-focus) {
                 self.select-all();
+                root.fresh = true;
             } else {
                 root.take();
                 self.text = root.shown;

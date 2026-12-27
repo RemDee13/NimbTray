@@ -66,6 +66,8 @@ export global Notes {
     in property <int> current: -1;
     in-out property <string> name;
     in-out property <string> text;
+    // Until it gets a better one.
+    out property <string> new-name: @tr("New note");
     callback create(string);
     callback pick(int);
     callback renamed(string);
@@ -253,6 +255,22 @@ export component ClipboardPage inherits VerticalLayout {
     // In the menu, whose own edge is close.
     in property <bool> narrow;
     spacing: 8px;
+
+    private property <bool> wanted: Typing.wanted && Typing.ready;
+    function begin() {
+        if (root.wanted) {
+            Typing.wanted = false;
+            search.focus();
+            if (Typing.early != "") {
+                Clips.query += Typing.early;
+                Typing.early = "";
+                search.set-selection-offsets(1000000, 1000000);
+                Clips.search(Clips.query);
+            }
+        }
+    }
+    changed wanted => { root.begin(); }
+    init => { root.begin(); }
 
     Rectangle {
         height: 34px;
@@ -495,7 +513,7 @@ component NoteList inherits VerticalLayout {
         icon: Icons.plus;
         label: @tr("New note");
         clicked => {
-            Notes.create(@tr("New note"));
+            Notes.create(Notes.new-name);
             root.created();
         }
     }
@@ -538,6 +556,22 @@ component NoteEditor inherits Rectangle {
     public function write() {
         input.focus();
     }
+
+    private property <bool> wanted: Typing.wanted && Typing.ready;
+    function begin() {
+        if (root.wanted) {
+            Typing.wanted = false;
+            root.write();
+            if (Typing.early != "") {
+                Notes.text += Typing.early;
+                Typing.early = "";
+                input.set-selection-offsets(1000000, 1000000);
+                Notes.edited(Notes.text);
+            }
+        }
+    }
+    changed wanted => { root.begin(); }
+    init => { root.begin(); }
 
     if Notes.current < 0: Hint {
         width: 100%;

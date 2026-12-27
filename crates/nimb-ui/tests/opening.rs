@@ -1,9 +1,13 @@
 //! Steps a clock through the movement of the island and of the opening panel.
 #![allow(clippy::unwrap_used)]
 
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    time::Duration,
+};
 
-use nimb_ui::{Panel, Rest};
+use nimb_ui::{Clips, Notes, PageKind, Panel, Rest, Typing, settle};
 use slint::{
     ComponentHandle, LogicalSize, PlatformError, Window,
     platform::{
@@ -96,6 +100,58 @@ fn the_panel_grows_out_of_the_island() {
     shape();
     wait(1000);
     assert_eq!(shape(), (200.0, 0.0));
+}
+
+#[test]
+fn letters_typed_while_the_panel_comes_out_are_kept() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let typed = Rc::new(RefCell::new(String::new()));
+    let keep = |typed: &Rc<RefCell<String>>| {
+        let typed = typed.clone();
+        move |text| *typed.borrow_mut() = String::from(text)
+    };
+    panel.global::<Notes>().set_current(0);
+    panel.global::<Notes>().on_edited(keep(&typed));
+    panel.global::<Clips>().on_search(keep(&typed));
+    let press = |text: &str| {
+        for event in [
+            WindowEvent::KeyPressed { text: text.into() },
+            WindowEvent::KeyReleased { text: text.into() },
+        ] {
+            panel.window().dispatch_event_with_result(event).unwrap();
+            slint::platform::update_timers_and_animations();
+        }
+    };
+    for page in [PageKind::Notes, PageKind::Clipboard, PageKind::Notes] {
+        panel.global::<Notes>().set_text("".into());
+        panel.global::<Clips>().set_query("".into());
+        typed.borrow_mut().clear();
+        panel.set_page(page);
+        panel.show().unwrap();
+        resize(panel.window(), 640.0, 392.0);
+        panel.set_open(true);
+        panel.global::<Typing>().set_wanted(true);
+        wait(16);
+        settle(panel.window());
+        press("a");
+        wait(60);
+        settle(panel.window());
+        press("b");
+        wait(1000);
+        settle(panel.window());
+        assert_eq!(*typed.borrow(), "ab", "{page:?}");
+        press("c");
+        assert_eq!(*typed.borrow(), "abc", "{page:?}");
+
+        panel.set_open(false);
+        panel.invoke_stop_typing();
+        wait(1000);
+        settle(panel.window());
+        press("d");
+        assert_eq!(*typed.borrow(), "abc", "nothing listens in a closed panel");
+        panel.hide().unwrap();
+    }
 }
 
 #[test]

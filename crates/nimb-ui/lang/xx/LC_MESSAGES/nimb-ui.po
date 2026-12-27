@@ -888,9 +888,6 @@ msgstr "Tell when it is over lorem i"
 msgid "Notifications are off"
 msgstr "Notifications are off lorem ip"
 
-msgid "Show in the panel"
-msgstr "Show in the panel lorem"
-
 msgid "own"
 msgstr "own lo"
 
@@ -1077,9 +1074,6 @@ msgstr "Buttons lor"
 msgid "Program"
 msgstr "Program lor"
 
-msgid "Functions"
-msgstr "Functions lore"
-
 msgid "How to open it"
 msgstr "How to open it lorem"
 
@@ -1093,3 +1087,102 @@ msgstr "What is left lo"
 msgctxt "short"
 msgid "What is used"
 msgstr "What is used lo"
+
+msgid "While AI works"
+msgstr "While AI works lorem"
+
+msgid "While a second display is connected"
+msgstr "While a second display is connected lorem ipsum do"
+
+msgid "While {} is open"
+msgstr "While {} is open lorem"
+
+msgid "Turn on for"
+msgstr "Turn on for lore"
+
+msgid "Turn on by itself"
+msgstr "Turn on by itself lorem i"
+
+msgid "While these apps are open"
+msgstr "While these apps are open lorem ipsu"
+
+msgid "Remove {}"
+msgstr "Remove {} lore"
+
+msgid "Tell and show"
+msgstr "Tell and show lorem"
+
+msgid "Sign on the capsule"
+msgstr "Sign on the capsule lorem ip"
+
+msgid "Line in the panel"
+msgstr "Line in the panel lorem i"
+
+msgid "Keep awake is on"
+msgstr "Keep awake is on lorem"
+
+msgid "Timer is running"
+msgstr "Timer is running lorem"
+
+msgid "Timer is paused"
+msgstr "Timer is paused lorem"
+
+msgid "This microphone cannot be turned off"
+msgstr "This microphone cannot be turned off lorem ipsum do"
+
+msgid "Microphone is on"
+msgstr "Microphone is on lorem"
+
+msgid "Microphone is off"
+msgstr "Microphone is off lorem i"
+
+msgid "No microphone found"
+msgstr "No microphone found lorem ip"
+
+msgid "Battery, processor, memory"
+msgstr "Battery, processor, memory lorem ipsu"
+
+msgid "Opening"
+msgstr "Opening lor"
+
+msgid "Pause before it opens"
+msgstr "Pause before it opens lorem ip"
+
+msgid "Display"
+msgstr "Display lor"
+
+msgid "With the pointer"
+msgstr "With the pointer lorem"
+
+msgid "Main"
+msgstr "Main lor"
+
+msgid "Page"
+msgstr "Page lor"
+
+msgid "The last one"
+msgstr "The last one lorem"
+
+msgid "Close when the pointer leaves"
+msgstr "Close when the pointer leaves lorem ipsum"
+
+msgid "Home page, in this order"
+msgstr "Home page, in this order lorem ipsu"
+
+msgid "The home page is empty"
+msgstr "The home page is empty lorem ips"
+
+msgid "Keep awake: on and off"
+msgstr "Keep awake: on and off lorem ips"
+
+msgid "Timer: start and pause"
+msgstr "Timer: start and pause lorem ips"
+
+msgid "Microphone: on and off"
+msgstr "Microphone: on and off lorem ips"
+
+msgid "Computer"
+msgstr "Computer lor"
+
+msgid "Work"
+msgstr "Work lor"

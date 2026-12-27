@@ -22,6 +22,7 @@ pub mod audio;
 pub mod awake;
 pub mod battery;
 pub mod brightness;
+pub mod display;
 pub mod lid;
 pub mod sound;
 
@@ -56,6 +57,7 @@ mod tests {
         fn check<T: Send + Sync>() {}
         check::<audio::AudioControl>();
         check::<audio::SourceMonitor>();
+        check::<audio::Microphone>();
         check::<brightness::Brightness>();
         check::<battery::PowerMonitor>();
         check::<awake::KeepAwake>();

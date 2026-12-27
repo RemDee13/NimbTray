@@ -22,6 +22,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     window.set_title_bar(nimb_shell::TITLE_BAR as f32);
     window.global::<Theme>().set_reduce_motion(nimb_shell::reduce_motion());
     choices::connect(controller, &window);
+    choices::connect_panel(controller, &window);
 
     let options = window.global::<Options>();
     nimb_ui::connect_search(&options);
@@ -106,4 +107,5 @@ pub fn show(window: &Settings, settings: &nimb_core::settings::Settings) {
     window.global::<Theme>().set_kind(theme_kind(settings.theme));
     show_login(window);
     choices::show(window, settings);
+    choices::show_panel(window, settings);
 }

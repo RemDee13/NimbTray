@@ -110,11 +110,15 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Island, a pressed capsule on a display without a camera | one single-shot timer of 2 s, only while it is pressed | a long press takes it off its place |
 | Music, an application that begins to play sound without a track | one single-shot timer of 1.5 s | the sound of a message is not worth a place |
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
+| Keep awake, after an AI tool has finished | one single-shot timer of 1 min, only with "While AI works" | the next question often follows |
+| Island on the display with the pointer | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
 | Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
+
+"While these apps are open" and a microphone that is off need no timer. The system tells about applications that open or close and about changes of the sound devices, and the app listens only while there is a list or while the microphone is off.
 
 The [update check](updates.md#check) needs no timer. It runs when the panel opens and the last check was more than 24 hours ago by the wall clock.
 

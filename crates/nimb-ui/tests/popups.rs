@@ -13,8 +13,8 @@ use std::{
 use nimb_ui::{
     Awake, AwakeOptions, BarMenu, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
     CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, NoticeOptions, Options,
-    ServiceCard, ServiceKind, SettingsPage, Shortcuts, SlotKind, SoundOutput, StyleKind, Theme,
-    ThemeKind, UpdateState, Updates, Wheel, WheelItem, WheelKind, WheelOptions,
+    ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts, SlotKind, SoundOutput,
+    StyleKind, Theme, ThemeKind, UpdateState, Updates, Wheel, WheelItem, WheelKind, WheelOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel, SharedString,
@@ -180,7 +180,7 @@ fn fill_menu(menu: &BarMenu, mood: Mood) {
     wheel.set_phrases(ModelRc::from(texts.map(Into::into)));
     let shortcuts = menu.global::<Shortcuts>();
     shortcuts.set_available(true);
-    shortcuts.set_wheel("⌃⌥⇧⌘F12".into());
+    shortcuts.set_wheel(ShortcutKeys { keys: "⌃⌥⇧⌘F12".into(), taken: false });
     let clips = menu.global::<Clips>();
     clips.set_access_needed(mood == Mood::Broken);
     clips.set_items(ModelRc::from(
@@ -319,9 +319,7 @@ fn what_is_typed_in_the_menu_counts() {
     assert_eq!(picked.get(), 14);
 
     menu.global::<Awake>().set_enabled(true);
-    let options = menu.global::<AwakeOptions>();
-    options.set_enabled(true);
-    options.set_battery(true);
+    menu.global::<AwakeOptions>().set_battery(true);
     let field = find(show(SettingsPage::Awake));
     press(field);
     key(Key::Backspace);

@@ -10,7 +10,7 @@ The user picks one in settings. All three use the same pages.
 | **Hidden** | Nothing visible | Panel slides down from the top edge |
 | **Wide** | Nothing, or a thin handle | Sheet across most of the screen with widgets side by side |
 
-Triggers: click by default, hover with a short delay as an option, and a shortcut that the user sets. Closing: a click outside, a second click or `Esc`. A panel opened by hover also closes when the pointer leaves. A pin button keeps the panel open.
+Triggers: click by default, hover with a short delay as an option, and a shortcut that the user sets. Closing: a click outside, a second click or `Esc`. A panel opened by hover also closes when the pointer leaves, and the user can choose the same, or the opposite, for both ways. A pin button keeps the panel open.
 
 The panel does not open over full-screen apps unless allowed in settings.
 

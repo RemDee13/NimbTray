@@ -26,6 +26,8 @@ export global Controls {
     callback volume-edited(float);
     callback brightness-edited(float);
     callback pick-output(string);
+    // Another application has turned the microphone on, or a new one is there.
+    callback microphone-changed();
 }
 
 export component VolumeLevel inherits Level {

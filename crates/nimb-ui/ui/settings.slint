@@ -9,6 +9,7 @@ import { CapsuleEvents, IslandPreview, SlotChoices } from "capsule.slint";
 import { Heading, Icon, IconButton, Icons, Line, PressScope, Switch, TextButton, Thumb } from "controls.slint";
 import { ClipboardSettings, LimitsSettings, MusicSettings, NotesSettings, ShelfSettings, SoundSettings, SystemSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
+import { PanelSettings } from "panel-options.slint";
 import { Choices, Group, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
@@ -115,14 +116,6 @@ component GeneralPage inherits Sheet {
     Group {
         Row {
             first: true;
-            title: @tr("Open the panel");
-            Choices {
-                options: [@tr("On hover"), @tr("On click")];
-                current: Options.open-on-click ? 1 : 0;
-                picked(index) => { Options.pick-open-on-click(index == 1); }
-            }
-        }
-        Row {
             title: @tr("Language");
             Choices {
                 options: [@tr("Same as system"), "English", "Русский"];
@@ -130,17 +123,12 @@ component GeneralPage inherits Sheet {
                 picked(index) => { Options.pick-language(index); }
             }
         }
-    }
-    if Options.login-available || Options.tray-available: Rectangle { height: 12px; }
-    if Options.login-available || Options.tray-available: Group {
         if Options.login-available: Row {
-            first: true;
             title: @tr("Start with the system");
             if !Options.login-blocked: Switch { label: @tr("Start with the system"); checked: Options.login; toggled(on) => { Options.set-login(on); } }
             if Options.login-blocked: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-login(); } }
         }
         if Options.tray-available: SwitchRow {
-            first: !Options.login-available;
             title: Platform.os == OperatingSystemType.macos ? @tr("Icon in the menu bar") : @tr("Icon in the notification area");
             checked: Options.tray;
             toggled(on) => { Options.set-tray(on); }
@@ -282,6 +270,11 @@ component ShortcutsPage inherits Sheet {
     Group {
         ShortcutRow { first: true; icon: Icons.panel; title: @tr("Panel"); of: ShortcutOf.panel; }
         if WheelOptions.available: ShortcutRow { icon: Icons.wheel; title: @tr("Radial menu"); of: ShortcutOf.wheel; }
+        if !AwakeOptions.unavailable: ShortcutRow { icon: Icons.cup; title: @tr("Keep awake: on and off"); of: ShortcutOf.awake; }
+        ShortcutRow { icon: Icons.clock; title: @tr("Timer: start and pause"); of: ShortcutOf.timer; }
+        if !Options.clipboard-unavailable: ShortcutRow { icon: Icons.clipboard; title: @tr("Clipboard"); of: ShortcutOf.clipboard; }
+        ShortcutRow { icon: Icons.page; title: @tr("New note"); of: ShortcutOf.note; }
+        if Shortcuts.microphone-available: ShortcutRow { icon: Icons.microphone; title: @tr("Microphone: on and off"); of: ShortcutOf.microphone; }
     }
 }
 
@@ -367,7 +360,7 @@ component SideItem inherits Rectangle {
     in property <bool> selected;
     callback picked();
     private property <color> tone: root.selected ? Theme.on-light : Theme.text;
-    height: 28px;
+    height: 26px;
     border-radius: 8px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
@@ -421,7 +414,7 @@ component SideGroup inherits VerticalLayout {
     for link in root.links: entry := Rectangle {
         private property <bool> shown: !link.hidden && (root.query == "" || Options.matches(link.name + " " + link.words, root.query));
         visible: self.shown;
-        height: self.shown ? 28px : 0px;
+        height: self.shown ? 26px : 0px;
         if entry.shown: SideItem {
             link: link;
             selected: root.current == link.page;
@@ -476,41 +469,37 @@ export component Settings inherits Window {
     private property <[PageLink]> program: [
         {
             page: SettingsPage.general, icon: Icons.gear, name: @tr("General"),
-            words: @tr("Open the panel") + " " + @tr("Language") + " " + @tr("Start with the system") + " " + @tr("Icon in the menu bar") + " " + @tr("Updates") + " " + @tr("Update automatically"),
+            words: @tr("Language") + " " + @tr("Start with the system") + " " + @tr("Icon in the menu bar") + " " + @tr("Updates") + " " + @tr("Update automatically"),
         },
         {
             page: SettingsPage.appearance, icon: Icons.sun, name: @tr("Appearance"),
             words: @tr("Theme") + " " + @tr("Panel style") + " " + @tr("Night glass") + " " + @tr("Day glass") + " " + @tr("Ink") + " " + @tr("Paper"),
         },
         {
-            page: SettingsPage.capsule, icon: Icons.panel, name: @tr("Capsule"),
+            page: SettingsPage.panel, icon: Icons.panel, name: @tr("Panel"),
+            words: @tr("Open the panel") + " " + @tr("On hover") + " " + @tr("On click") + " " + @tr("Pause before it opens") + " " + @tr("Display") + " " + @tr("Close when the pointer leaves") + " " + @tr("Home"),
+        },
+        {
+            page: SettingsPage.capsule, icon: Icons.capsule, name: @tr("Capsule"),
             words: @tr("Island") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
-        },
-        {
-            page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,
-            words: @tr("Keyboard shortcut") + " " + @tr("Panel") + " " + @tr("Radial menu"),
-        },
-        {
-            page: SettingsPage.permissions, icon: Icons.check, name: @tr("Permissions"),
-            words: @tr("Allow") + " " + @tr("Accessibility") + " " + @tr("Reading the clipboard"),
-        },
-    ];
-    private property <[PageLink]> functions: [
-        {
-            page: SettingsPage.awake, icon: Icons.cup, name: @tr("Keep awake"), off: !AwakeOptions.enabled,
-            words: @tr("Display may turn off") + " " + @tr("Stop on low battery"),
         },
         {
             page: SettingsPage.notices, icon: Icons.bell, name: @tr("Notifications"), off: NoticeOptions.size == 2,
             words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done"),
         },
         {
-            page: SettingsPage.timer, icon: Icons.clock, name: @tr("Timer"), off: !CountdownOptions.enabled,
-            words: @tr("Pomodoro") + " " + @tr("Focus") + " " + @tr("Break") + " " + @tr("Sound at the end") + " " + @tr("Stopwatch"),
+            page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,
+            words: @tr("Keyboard shortcut") + " " + @tr("Panel") + " " + @tr("Radial menu") + " " + @tr("New note") + " " + @tr("Microphone: on and off"),
         },
         {
-            page: SettingsPage.limits, icon: Icons.gauge, name: @tr("AI limits"), off: !Options.limits,
-            words: "Claude ChatGPT Gemini Codex " + @tr("Services") + " " + @tr("Gauges") + " " + @tr("Usage") + " " + @tr("Programs"),
+            page: SettingsPage.permissions, icon: Icons.check, name: @tr("Permissions"),
+            words: @tr("Allow") + " " + @tr("Accessibility") + " " + @tr("Reading the clipboard"),
+        },
+    ];
+    private property <[PageLink]> computer: [
+        {
+            page: SettingsPage.awake, icon: Icons.cup, name: @tr("Keep awake"), hidden: AwakeOptions.unavailable,
+            words: @tr("Display may turn off") + " " + @tr("Awake with the lid closed") + " " + @tr("Stop on low battery") + " " + @tr("While AI works") + " " + @tr("While a second display is connected") + " " + @tr("While these apps are open"),
         },
         {
             page: SettingsPage.sound, icon: Icons.speaker, name: @tr("Sound and brightness"), off: !Options.controls,
@@ -523,6 +512,16 @@ export component Settings inherits Window {
         {
             page: SettingsPage.system, icon: Icons.chip, name: @tr("System"), off: !Options.system,
             words: @tr("Processor, memory, disk, network, temperatures"),
+        },
+    ];
+    private property <[PageLink]> work: [
+        {
+            page: SettingsPage.limits, icon: Icons.gauge, name: @tr("AI limits"), off: !Options.limits,
+            words: "Claude ChatGPT Gemini Codex " + @tr("Services") + " " + @tr("Gauges") + " " + @tr("Usage") + " " + @tr("Programs"),
+        },
+        {
+            page: SettingsPage.timer, icon: Icons.clock, name: @tr("Timer"), off: !CountdownOptions.enabled,
+            words: @tr("Pomodoro") + " " + @tr("Focus") + " " + @tr("Break") + " " + @tr("Sound at the end") + " " + @tr("Stopwatch"),
         },
         {
             page: SettingsPage.wheel, icon: Icons.wheel, name: @tr("Radial menu"), off: !WheelOptions.enabled, hidden: !WheelOptions.available,
@@ -564,12 +563,18 @@ export component Settings inherits Window {
         if (root.query == "") {
             return;
         }
-        if (root.named(root.functions) && !root.named(root.program)) {
-            root.page = root.functions[Options.find(root.functions, root.query)].page;
+        if (root.named(root.program)) {
+            root.page = root.program[Options.find(root.program, root.query)].page;
+        } else if (root.named(root.computer)) {
+            root.page = root.computer[Options.find(root.computer, root.query)].page;
+        } else if (root.named(root.work)) {
+            root.page = root.work[Options.find(root.work, root.query)].page;
         } else if (Options.find(root.program, root.query) >= 0) {
             root.page = root.program[Options.find(root.program, root.query)].page;
-        } else if (Options.find(root.functions, root.query) >= 0) {
-            root.page = root.functions[Options.find(root.functions, root.query)].page;
+        } else if (Options.find(root.computer, root.query) >= 0) {
+            root.page = root.computer[Options.find(root.computer, root.query)].page;
+        } else if (Options.find(root.work, root.query) >= 0) {
+            root.page = root.work[Options.find(root.work, root.query)].page;
         } else if (Options.find(root.rest, root.query) >= 0) {
             root.page = SettingsPage.about;
         }
@@ -603,8 +608,9 @@ export component Settings inherits Window {
                     padding: 10px;
                     padding-top: 0;
                     SideGroup { title: @tr("Program"); links: root.program; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
-                    SideGroup { title: @tr("Functions"); links: root.functions; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
-                    if root.query != "" && Options.find(root.program, root.query) < 0 && Options.find(root.functions, root.query) < 0 && Options.find(root.rest, root.query) < 0: Rectangle {
+                    SideGroup { title: @tr("Computer"); links: root.computer; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
+                    SideGroup { title: @tr("Work"); links: root.work; query: root.query; current: root.page; picked(page) => { root.turn-to(page); } }
+                    if root.query != "" && Options.find(root.program, root.query) < 0 && Options.find(root.computer, root.query) < 0 && Options.find(root.work, root.query) < 0 && Options.find(root.rest, root.query) < 0: Rectangle {
                         height: 60px;
                         Text { text: @tr("Nothing found"); color: Theme.muted; font-size: 13px; }
                     }
@@ -632,6 +638,7 @@ export component Settings inherits Window {
                         height: flick.content-height;
                         if root.page == SettingsPage.general: GeneralPage { }
                         if root.page == SettingsPage.appearance: AppearancePage { }
+                        if root.page == SettingsPage.panel: PanelSettings { }
                         if root.page == SettingsPage.capsule: CapsulePage { }
                         if root.page == SettingsPage.shortcuts: ShortcutsPage { }
                         if root.page == SettingsPage.permissions: PermissionsPage { }

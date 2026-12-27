@@ -1,4 +1,4 @@
-//! Master volume, mute, the default output device, and who is playing.
+//! Master volume, mute, the default output device, who is playing, and the microphones.
 
 use std::path::PathBuf;
 
@@ -8,6 +8,9 @@ use crate::{Result, unit};
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(not(any(target_os = "macos", windows)))]
+#[path = "audio/no_microphone.rs"]
+mod microphone;
 #[cfg(not(target_os = "macos"))]
 #[path = "audio/no_sources.rs"]
 mod sources;
@@ -17,11 +20,11 @@ mod unsupported;
 mod windows;
 
 #[cfg(target_os = "macos")]
-use macos::{self as backend, sources};
+use macos::{self as backend, microphone, sources};
 #[cfg(not(any(target_os = "macos", windows)))]
 use unsupported as backend;
 #[cfg(windows)]
-use windows as backend;
+use windows::{self as backend, microphone};
 
 /// Identifies a device across restarts, so it can be stored in settings.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -106,6 +109,41 @@ impl AudioControl {
 
     pub fn set_output(&self, id: &DeviceId) -> Result<()> {
         self.0.set_output(id)
+    }
+}
+
+/// All microphones of the computer together.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Microphones {
+    /// At least one of them hears something.
+    On,
+    Off,
+    /// All others are off, but this one has no switch.
+    OnlyLeft(String),
+    /// There is none.
+    Missing,
+}
+
+pub fn microphone_support() -> Support {
+    microphone::support()
+}
+
+/// Turns the microphones off and on. They stay as they are when it is dropped.
+pub struct Microphone(microphone::Backend);
+
+impl Microphone {
+    /// `on_change` comes only while they are off: another application has turned one on, or a new
+    /// one was plugged in and is off by now. See the crate documentation for its rules.
+    pub fn new(on_change: impl Fn(Microphones) + Send + Sync + 'static) -> Self {
+        Self(microphone::Backend::new(Box::new(on_change)))
+    }
+
+    pub fn state(&self) -> Result<Microphones> {
+        self.0.state()
+    }
+
+    pub fn turn(&self, on: bool) -> Result<Microphones> {
+        self.0.turn(on)
     }
 }
 

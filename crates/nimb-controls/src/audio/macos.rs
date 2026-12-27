@@ -1,6 +1,7 @@
 //! Core Audio. Property listeners run on a serial dispatch queue, which has no
 //! thread of its own while nothing happens.
 
+pub(super) mod microphone;
 pub(super) mod sources;
 
 use std::{

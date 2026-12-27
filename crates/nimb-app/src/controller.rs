@@ -4,24 +4,27 @@ use std::{
     cell::{Cell, Ref, RefCell},
     path::PathBuf,
     rc::{Rc, Weak},
-    time::Duration,
+    time::{Duration, SystemTime},
 };
 
 use nimb_clipboard::shelf::Item;
+use nimb_controls::audio::Microphones;
 use nimb_core::{
     layout::{self, Display, Placement, Rect, ShellStyle, place},
     notice::{Size, Stage},
-    settings::{Language, Modules as Functions, Settings, Spot, Trigger},
+    panel::{FirstPage, OnDisplay},
+    settings::{KeyAction, Language, Modules as Functions, Settings, Spot, Trigger},
     theme::Theme as ThemeChoice,
     version::Version,
 };
-use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, QuietWatch};
+use nimb_shell::{Backdrop, BackdropKind, DragItem, Event, PointerWatch, QuietWatch};
 use nimb_ui::{
-    Awake, Clips, Countdown, Limits, Live, Options as SettingsOptions, PageKind, Panel, Rest,
-    Settings as SettingsWindow, SettingsPage, Shelf, SlotKind, Theme, Tray, Typing,
+    Awake, Clips, Controls, Countdown, Home, Limits, Live, Notes as NotesPage,
+    Options as SettingsOptions, PageKind, Panel, Rest, Settings as SettingsWindow, SettingsPage,
+    Shelf, SlotKind, Theme, Tray, Typing,
 };
 use nimb_update::handover;
-use slint::{ComponentHandle, PlatformError, Timer, TimerMode};
+use slint::{ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
 
 use crate::{
     bar_menu::Menu,
@@ -31,14 +34,13 @@ use crate::{
     hotkeys::HotKeys,
     modules::{self, COPIED_DELAY, MenuView, Modules},
     news,
-    notices::Notices,
+    notices::{Notice, Notices, Source},
     options::{Options, Popup},
     settings_window, tray,
     updates::Updates,
     wheel::Wheel,
 };
 
-const OPEN_DELAY: Duration = Duration::from_millis(80);
 /// Long enough to cross the menu bar between the top edge and the panel.
 const CLOSE_DELAY: Duration = Duration::from_millis(400);
 /// Slightly longer than the closing animation in panel.slint.
@@ -90,6 +92,8 @@ pub struct Controller {
     rest_place: Cell<Option<Rect>>,
     /// The place that the island gets when the user lets it go.
     moving: Cell<Option<Spot>>,
+    /// Tells that the pointer may be on another display, if that matters.
+    displays: RefCell<Option<PointerWatch>>,
     /// Behaves as on a display without a camera.
     no_camera: bool,
     hover: Timer,
@@ -150,6 +154,7 @@ impl Controller {
             grown: Cell::new(false),
             rest_place: Cell::new(None),
             moving: Cell::new(None),
+            displays: RefCell::default(),
             no_camera: options.no_camera,
             hover: Timer::default(),
             hide: Timer::default(),
@@ -163,6 +168,7 @@ impl Controller {
         this.modules.ask_keys.on_allowed(move || with(&weak, |this| this.keys_allowed()));
         let weak = Rc::downgrade(&this);
         this.updates.connect(move || with(&weak, Self::follow_updates));
+        this.watch_displays();
         this.apply_settings();
         this.rest.show()?;
         let weak = Rc::downgrade(&this);
@@ -333,7 +339,13 @@ impl Controller {
                 });
             }
         });
+        self.panel.global::<Controls>().on_microphone_changed(on(|this| {
+            if this.modules.microphone_changed() {
+                this.tell_microphone(&Microphones::On);
+            }
+        }));
         nimb_shell::on_display_change(on(|this| {
+            this.watch_displays();
             this.place_rest();
             if this.open.get() {
                 this.place_panel();
@@ -346,6 +358,7 @@ impl Controller {
         }));
         nimb_shell::on_terminate(on(|this| {
             this.save();
+            this.modules.free_microphone();
             this.modules.awake.leave();
         }));
     }
@@ -358,6 +371,7 @@ impl Controller {
     /// Call it when the user ends the application, and no new version follows.
     pub fn let_sleep(&self) {
         self.modules.awake.let_sleep();
+        self.modules.free_microphone();
     }
 
     /// Where notifications come from: the island as it is now.
@@ -383,7 +397,13 @@ impl Controller {
             other.set(other.get() && !over);
         };
         match event {
-            Event::Hover(over) => hover(over),
+            Event::Hover(over) => {
+                hover(over);
+                // Whatever has opened it, from now on it follows the pointer.
+                if over && !rest && self.settings.borrow().closes_on_leave() {
+                    self.held.set(false);
+                }
+            }
             Event::Keyboard(ours) => {
                 if rest {
                     return;
@@ -444,7 +464,7 @@ impl Controller {
         if let Some(page) = page.filter(|_| open) {
             self.panel.set_page(page);
         }
-        self.held.set(by_click && open);
+        self.held.set(open && !self.settings.borrow().closes_on_leave());
         self.set_open(open);
     }
 
@@ -520,6 +540,7 @@ impl Controller {
 
     /// Opens the panel until the next press, because the pointer is somewhere else.
     pub fn keep_open(self: &Rc<Self>) {
+        self.follow_display();
         self.hover.stop();
         self.held.set(true);
         if self.open.get() {
@@ -544,6 +565,100 @@ impl Controller {
         }
     }
 
+    /// Does what belongs to these keys.
+    pub fn act(self: &Rc<Self>, action: KeyAction) {
+        match action {
+            KeyAction::Panel => self.toggle_by_keys(),
+            KeyAction::Wheel => self.wheel.toggle(self, true),
+            KeyAction::Awake => self.switch_awake(),
+            KeyAction::Timer => self.switch_timer(),
+            KeyAction::Clipboard => self.search_clipboard(),
+            KeyAction::Note => self.write_note(),
+            KeyAction::Microphone => {
+                if let Some(now) = self.modules.toggle_microphone() {
+                    self.tell_microphone(&now);
+                }
+            }
+        }
+    }
+
+    fn switch_awake(&self) {
+        let awake = &self.modules.awake;
+        awake.toggle();
+        let page = self.panel.global::<Awake>();
+        let on = awake.is_on();
+        let minutes = if on { page.get_left() } else { page.get_low() };
+        self.notices.show(Notice {
+            share: Some(on.into()),
+            minutes: minutes.try_into().ok().filter(|minutes| *minutes > 0),
+            ..Notice::new(Source::AwakeSwitched)
+        });
+    }
+
+    fn switch_timer(self: &Rc<Self>) {
+        self.switch_on(|functions| functions.timer = true);
+        let countdown = &self.modules.countdown;
+        if let State::Finished { .. } = countdown.state() {
+            // It rings, so this is for the silence.
+            return countdown.stop();
+        }
+        countdown.toggle();
+        let (runs, left) = match countdown.state() {
+            State::Running { end, .. } => (true, end.duration_since(SystemTime::now()).ok()),
+            State::Counting { .. } => (true, None),
+            State::Paused { left, .. } => (false, Some(left)),
+            State::Stopped { passed } => (false, Some(passed)),
+            State::Idle | State::Finished { .. } => return,
+        };
+        self.notices.show(Notice {
+            share: Some(runs.into()),
+            minutes: left.and_then(|left| left.as_secs().div_ceil(60).try_into().ok()),
+            ..Notice::new(Source::TimerSwitched)
+        });
+    }
+
+    /// The search takes the keys, so the next word finds something.
+    fn search_clipboard(self: &Rc<Self>) {
+        if !self.settings.borrow().modules.clipboard {
+            // Only the user decides that copies are kept.
+            return self.open_settings(Some(SettingsPage::Clipboard));
+        }
+        if self.open.get() && self.panel.get_page() == PageKind::Clipboard {
+            return self.dismiss();
+        }
+        self.write_on(PageKind::Clipboard);
+    }
+
+    fn write_note(self: &Rc<Self>) {
+        self.switch_on(|functions| functions.notes = true);
+        self.panel.set_page(PageKind::Notes);
+        // The page has to know its notes before it gets another one.
+        self.modules.show_page(true);
+        let page = self.panel.global::<NotesPage>();
+        let name = page.get_new_name();
+        let is_new = page.get_current() >= 0 && page.get_text().is_empty();
+        if !(is_new && page.get_name() == name) {
+            self.modules.notes.create(&name);
+        }
+        self.write_on(PageKind::Notes);
+    }
+
+    fn write_on(self: &Rc<Self>, page: PageKind) {
+        self.open_page(page);
+        nimb_shell::take_keyboard(self.panel.window());
+        self.panel.global::<Typing>().set_wanted(true);
+    }
+
+    fn tell_microphone(&self, now: &Microphones) {
+        let empty = Notice::new(Source::Microphone);
+        self.notices.show(match now {
+            Microphones::On => Notice { share: Some(1.0), ..empty },
+            Microphones::Off => Notice { share: Some(0.0), ..empty },
+            Microphones::OnlyLeft(name) => Notice { text: name.clone(), ..empty },
+            Microphones::Missing => empty,
+        });
+    }
+
     /// Closes the panel whatever the pointer does.
     fn dismiss(self: &Rc<Self>) {
         self.hover.stop();
@@ -557,7 +672,11 @@ impl Controller {
             self.hover.stop();
             return;
         }
-        let by_hover = self.settings.borrow().trigger == Trigger::Hover;
+        let (by_hover, closes, after) = {
+            let settings = self.settings.borrow();
+            let after = Duration::from_millis(u64::from(settings.panel.open_after) * 100);
+            (settings.trigger == Trigger::Hover, settings.closes_on_leave(), after)
+        };
         // Resting on the edge keeps an open panel open, whatever opened it.
         let edge = self.over_rest.get() && (by_hover || self.open.get());
         let busy = self.typing.get() || self.dragging.get() || self.held.get();
@@ -567,9 +686,13 @@ impl Controller {
             return;
         }
         let weak = Rc::downgrade(self);
-        let delay = if open { OPEN_DELAY } else { CLOSE_DELAY };
+        let delay = if open { after } else { CLOSE_DELAY };
         self.hover.start(TimerMode::SingleShot, delay, move || {
-            with(&weak, |this| this.set_open(open));
+            with(&weak, |this| {
+                // A press somewhere else closes it then.
+                this.held.set(this.held.get() || (open && !closes));
+                this.set_open(open);
+            });
         });
     }
 
@@ -606,7 +729,10 @@ impl Controller {
             self.panel.invoke_stop_typing();
             let weak = Rc::downgrade(self);
             self.hide.start(TimerMode::SingleShot, HIDE_DELAY, move || {
-                with(&weak, |this| this.put_away());
+                with(&weak, |this| {
+                    this.put_away();
+                    this.follow_display();
+                });
             });
         }
         self.panel.set_open(open);
@@ -624,13 +750,36 @@ impl Controller {
         // Hiding a window that is already hidden is harmless.
         let _ = self.panel.hide();
         // This page has no tab of its own, so nobody would expect it the next time.
-        if self.panel.get_page() == PageKind::Sound {
+        if self.panel.get_page() == PageKind::Sound || self.begins_at_home() {
             self.panel.set_page(PageKind::Home);
         }
         self.typing.set(false);
         self.install_update();
         if !self.demo {
             self.modules.show_page(false);
+        }
+    }
+
+    fn begins_at_home(&self) -> bool {
+        self.settings.borrow().panel.first_page == FirstPage::Home
+    }
+
+    /// Call it when the choice or the displays have changed. With one display nothing is watched.
+    fn watch_displays(self: &Rc<Self>) {
+        let follow = self.settings.borrow().panel.display == OnDisplay::Pointer;
+        let weak = Rc::downgrade(self);
+        let watch = follow.then(|| PointerWatch::new(move || with(&weak, Self::follow_display)));
+        self.displays.replace(watch.flatten());
+        self.follow_display();
+    }
+
+    /// Takes the island to the display with the pointer. Whatever is open stays where it is.
+    fn follow_display(self: &Rc<Self>) {
+        let follow = self.settings.borrow().panel.display == OnDisplay::Pointer;
+        let busy = self.open.get() || self.hide.running() || self.moving.get().is_some();
+        if !busy && nimb_shell::aim_at_pointer(follow) {
+            self.place_rest();
+            self.notices.refresh();
         }
     }
 
@@ -890,18 +1039,14 @@ impl Controller {
         self.edit_settings(|settings| function(&mut settings.modules));
     }
 
-    pub fn keep_awake(self: &Rc<Self>, on: bool) {
-        if on {
-            self.switch_on(|functions| functions.awake = true);
-        }
+    pub fn keep_awake(&self, on: bool) {
         if on != self.modules.awake.is_on() {
             self.modules.awake.toggle();
         }
     }
 
     /// For one of the times on the home page.
-    pub fn start_awake(self: &Rc<Self>, choice: i32) {
-        self.switch_on(|functions| functions.awake = true);
+    pub fn start_awake(&self, choice: i32) {
         self.panel.global::<Awake>().invoke_pick(choice);
     }
 
@@ -970,12 +1115,12 @@ impl Controller {
     }
 
     fn show_shortcuts(&self, window: &SettingsWindow) {
-        choices::show_shortcuts(window, &self.settings.borrow(), self.taken_shortcuts());
+        choices::show_shortcuts(window, &self.settings.borrow(), |action| self.is_taken(action));
     }
 
-    /// Whether another application has the keys for the panel, and for the wheel.
-    pub fn taken_shortcuts(&self) -> (bool, bool) {
-        (self.keys.is_panel_taken(), self.keys.is_wheel_taken())
+    /// Whether another application has the keys.
+    pub fn is_taken(&self, action: KeyAction) -> bool {
+        self.keys.is_taken(action)
     }
 
     pub fn update_from_menu(self: &Rc<Self>) {
@@ -996,6 +1141,8 @@ impl Controller {
             || self.menu.is_open()
             || self.wheel.is_open()
             || self.settings_window.borrow().is_some()
+            // They would be on again, and the user may be in a call.
+            || self.modules.is_microphone_off()
             // What runs goes on in the new version, but a finished one still waits to be seen.
             || matches!(self.modules.countdown.state(), State::Finished { .. });
         if self.updates.hand_over(disturbs) {
@@ -1076,6 +1223,9 @@ impl Controller {
         if before == *self.settings.borrow() {
             return;
         }
+        if before.panel.display != self.settings.borrow().panel.display {
+            self.watch_displays();
+        }
         self.apply_settings();
         self.apply_modules();
         self.fit_tray();
@@ -1119,6 +1269,13 @@ impl Controller {
         for limits in [self.panel.global::<Limits>(), self.rest.global::<Limits>()] {
             limits.set_show_used(settings.limits.show_used);
             limits.set_gauge(gauge_kind(settings.limits.gauge));
+        }
+        let (home, parts) = (self.panel.global::<Home>(), choices::home_parts(&settings));
+        if !home.get_parts().iter().eq(parts.iter().copied()) {
+            home.set_parts(ModelRc::from(&*parts));
+        }
+        if !self.open.get() && self.begins_at_home() {
+            self.panel.set_page(PageKind::Home);
         }
         self.apply_theme();
         self.place_rest();

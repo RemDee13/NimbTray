@@ -4,6 +4,7 @@ pub mod files;
 pub mod layout;
 pub mod link;
 pub mod notice;
+pub mod panel;
 pub mod settings;
 pub mod shortcut;
 pub mod support;

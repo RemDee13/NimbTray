@@ -1,9 +1,10 @@
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, PressScope, Reading } from "controls.slint";
+import { Icon, IconButton, Icons, PressScope, Reading, Typing } from "controls.slint";
 import { Limits, LimitsPage, LimitsRow } from "limits.slint";
 import { Awake, AwakeRow } from "awake.slint";
 import { Countdown, CountdownIcons, CountdownRow, TimerPage } from "countdown.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
+import { HomePart } from "panel-options.slint";
 import { Brightness, Controls, SoundPage, Volume } from "sound.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 
@@ -27,6 +28,48 @@ export global Media {
     callback next();
     // Something has changed in the background.
     callback outdated();
+}
+
+// What the user wants to see on the home page. No line leaves a gap when it has nothing to show.
+export global Home {
+    in property <[HomePart]> parts: [HomePart.readings, HomePart.music, HomePart.levels, HomePart.awake, HomePart.timer, HomePart.limits];
+    // The readings stand first, so they share the line with the button for the settings.
+    out property <bool> heads: root.parts.length > 0 && root.parts[0] == HomePart.readings && root.filled(HomePart.readings);
+
+    pure function filled(part: HomePart) -> bool {
+        part == HomePart.readings ? Readouts.battery != "" || Readouts.processor != "" || Readouts.memory != ""
+            : part == HomePart.music ? Media.enabled
+            : part == HomePart.levels ? Controls.volume-available || Controls.brightness-available || Controls.outputs.length > 1
+            : part == HomePart.awake ? Awake.enabled
+            : part == HomePart.timer ? Countdown.enabled : Limits.enabled && Limits.briefs.length > 0
+    }
+    // Its place, or one after all others.
+    public pure function place(part: HomePart) -> int {
+        root.parts.length > 0 && root.parts[0] == part ? 0
+            : root.parts.length > 1 && root.parts[1] == part ? 1
+            : root.parts.length > 2 && root.parts[2] == part ? 2
+            : root.parts.length > 3 && root.parts[3] == part ? 3
+            : root.parts.length > 4 && root.parts[4] == part ? 4
+            : root.parts.length > 5 && root.parts[5] == part ? 5 : 6
+    }
+    public pure function shown(part: HomePart) -> bool { root.place(part) < 6 && root.filled(part) }
+    // Whether there is a line at this place, below the readings if they are at the top.
+    public pure function stands(index: int, apart: bool) -> bool {
+        index < root.parts.length && root.filled(root.parts[index]) && !(apart && index == 0 && root.heads)
+    }
+    // And whether there is one above it.
+    public pure function follows(index: int, apart: bool) -> bool {
+        (index > 0 && root.stands(0, apart)) || (index > 1 && root.stands(1, apart)) || (index > 2 && root.stands(2, apart))
+            || (index > 3 && root.stands(3, apart)) || (index > 4 && root.stands(4, apart))
+    }
+    // The same for the upper line of the wide sheet.
+    public pure function stands-above(index: int) -> bool {
+        root.stands(index, false) && (root.parts[index] == HomePart.readings || root.parts[index] == HomePart.music || root.parts[index] == HomePart.levels)
+    }
+    public pure function follows-above(index: int) -> bool {
+        (index > 0 && root.stands-above(0)) || (index > 1 && root.stands-above(1)) || (index > 2 && root.stands-above(2))
+            || (index > 3 && root.stands-above(3)) || (index > 4 && root.stands-above(4))
+    }
 }
 
 component NowPlaying inherits HorizontalLayout {
@@ -144,8 +187,76 @@ component ReadingsColumn inherits Readings {
     }
 }
 
+// One line of the home page, whatever it is about.
+component HomeLines inherits VerticalLayout {
+    in property <HomePart> part;
+    in property <bool> shown;
+    in property <bool> stacked;
+    in property <bool> compact;
+    in property <bool> named;
+    callback turned(PageKind);
+    private property <bool> volume: Controls.volume-available || Controls.outputs.length > 1;
+    if root.shown && root.part == HomePart.readings && root.compact: ReadingsColumn { picked => { root.turned(PageKind.system); } }
+    if root.shown && root.part == HomePart.readings && !root.compact: HorizontalLayout {
+        alignment: start;
+        ReadingsRow { picked => { root.turned(PageKind.system); } }
+    }
+    if root.shown && root.part == HomePart.music: NowPlaying { compact: root.compact; }
+    if root.shown && root.part == HomePart.levels && !root.stacked: HorizontalLayout {
+        spacing: 8px;
+        if root.volume: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.brightness-available: Brightness { }
+    }
+    if root.shown && root.part == HomePart.levels && root.stacked: VerticalLayout {
+        spacing: 8px;
+        if root.volume: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.brightness-available: Brightness { }
+    }
+    if root.shown && root.part == HomePart.awake: AwakeRow { stacked: root.stacked; }
+    if root.shown && root.part == HomePart.timer: CountdownRow { stacked: root.compact; named: root.named; }
+    if root.shown && root.part == HomePart.limits: LimitsRow { compact: root.compact; picked => { root.turned(PageKind.limits); } }
+}
+
+// The same in the upper line of the wide sheet.
+component HomeColumn inherits HorizontalLayout {
+    in property <HomePart> part;
+    in property <bool> shown;
+    in property <length> gap;
+    callback turned(PageKind);
+    padding-left: root.gap;
+    // They share the row by stretch, so a long title takes nothing from the levels.
+    horizontal-stretch: !root.shown ? 0 : root.part == HomePart.music ? 3 : root.part == HomePart.levels ? 2 : 0;
+    if root.shown && root.part == HomePart.readings: ReadingsColumn { picked => { root.turned(PageKind.system); } }
+    if root.shown && root.part == HomePart.music: VerticalLayout {
+        alignment: center;
+        preferred-width: 360px;
+        horizontal-stretch: 1;
+        NowPlaying { }
+    }
+    if root.shown && root.part == HomePart.levels: VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        preferred-width: 240px;
+        horizontal-stretch: 1;
+        if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.brightness-available: Brightness { }
+    }
+}
+
+component Briefs inherits VerticalLayout {
+    callback picked();
+    alignment: center;
+    horizontal-stretch: 1;
+    LimitsRow { picked => { root.picked(); } }
+}
+
+component WideCountdown inherits CountdownRow {
+    preferred-width: 440px;
+    horizontal-stretch: 0;
+}
+
 component EmptyNote inherits Text {
-    text: @tr("All modules are off");
+    text: Home.parts.length == 0 ? @tr("The home page is empty") : @tr("All modules are off");
     color: Theme.muted;
     font-size: 13px;
     vertical-alignment: center;
@@ -237,14 +348,18 @@ export component Panel inherits Window {
     // Visible part of the panel while it grows. The host fits the glass to it.
     out property <length> shape-width: shape.width;
     out property <length> shape-height: shape.height;
-    private property <bool> has-levels: Controls.volume-available || Controls.brightness-available || Controls.outputs.length > 1;
     private property <bool> tabs: Limits.enabled || System.enabled || Countdown.enabled || Clips.enabled || Shelf.enabled || Notes.enabled;
     private property <bool> home: root.page == PageKind.home;
     // Between the margins, the last time that the home page was seen.
     private property <length> home-room;
-    private property <bool> empty: !Media.enabled && !root.has-levels && Readouts.battery == ""
-        && Readouts.processor == "" && Readouts.memory == "" && !Awake.enabled && !Countdown.enabled && !root.briefs;
-    private property <bool> briefs: Limits.enabled && Limits.briefs.length > 0;
+    private property <bool> empty: !Home.heads && !root.lines;
+    // Something below the first line.
+    private property <bool> lines: Home.stands(5, !root.compact) || Home.follows(5, !root.compact);
+    private property <bool> awake: Home.shown(HomePart.awake);
+    private property <bool> timer: Home.shown(HomePart.timer);
+    private property <bool> briefs: Home.shown(HomePart.limits);
+    private property <bool> timer-first: Home.place(HomePart.timer) < Home.place(HomePart.awake);
+    private property <bool> briefs-first: Home.place(HomePart.limits) < min(Home.place(HomePart.awake), Home.place(HomePart.timer));
     // In the wide sheet, whether keep awake, the timer and the limits fit side by side.
     private property <bool> roomy: root.width >= 1420px;
     callback shape-changed();
@@ -263,7 +378,17 @@ export component Panel inherits Window {
 
     // Takes the cursor out of a text field.
     public function stop-typing() {
+        Typing.wanted = false;
         idle.focus();
+    }
+
+    // Keys come faster than the panel, so their letters wait here for the field.
+    private property <bool> early: Typing.wanted && !Typing.ready;
+    changed early => {
+        if (root.early) {
+            Typing.early = "";
+            letters.focus();
+        }
     }
 
     title: "NimbTray";
@@ -279,6 +404,15 @@ export component Panel inherits Window {
                 return accept;
             }
             reject
+        }
+        letters := TextInput {
+            x: 0;
+            y: 0;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            text <=> Typing.early;
+            accessible-role: none;
         }
         shape := Rectangle {
             // Both sides change together, and the host has to hear about it only once.
@@ -298,6 +432,9 @@ export component Panel inherits Window {
                 easing: cubic-bezier(0.4, 0, 0.1, 1);
             }
             changed reach => { root.shape-changed(); }
+            private property <bool> out: self.height > 0 && self.height > root.height - 8px;
+            changed out => { Typing.ready = self.out; }
+            init => { Typing.ready = self.out; }
 
             Rectangle {
                 border-radius: Theme.panel-radius;
@@ -324,34 +461,39 @@ export component Panel inherits Window {
                         height: 32px;
                         spacing: root.compact ? 4px : 14px;
                         if root.empty && root.home: EmptyNote { }
-                        if !root.compact: ReadingsRow { picked => { root.page = PageKind.system; } }
+                        if Home.heads && !root.compact: ReadingsRow { picked => { root.page = PageKind.system; } }
                         Rectangle { horizontal-stretch: 1; }
                         HorizontalLayout {
                             if root.page == PageKind.limits && Limits.cards.length > 0: RefreshButton { }
                             SettingsButton { clicked => { root.open-settings(); } }
                         }
                     }
+                    if root.columns < 3 && root.home && root.lines: VerticalLayout {
+                        for part[index] in Home.parts: HomeLines {
+                            part: part;
+                            shown: Home.stands(index, !root.compact);
+                            padding-top: self.shown && Home.follows(index, !root.compact) ? Theme.gap : 0px;
+                            stacked: root.columns == 1;
+                            compact: root.compact;
+                            named: root.width >= 540px;
+                            turned(page) => { root.page = page; }
+                        }
+                    }
+                    if root.columns < 3 && !root.home: StoredPage { page <=> root.page; compact: root.compact; room: root.home-room - 32px - Theme.gap; }
                     if root.columns >= 3: HorizontalLayout {
                         spacing: 28px;
                         if !root.home: StoredPage { page <=> root.page; horizontal-stretch: 1; room: root.home-room; }
-                        if root.home && Media.enabled: VerticalLayout {
-                            alignment: center;
-                            // Shares the row by stretch, so a long title takes nothing from the levels.
-                            preferred-width: 360px;
-                            horizontal-stretch: 3;
-                            NowPlaying { }
+                        if root.home: HorizontalLayout {
+                            horizontal-stretch: 1;
+                            if root.empty: EmptyNote { }
+                            for part[index] in Home.parts: HomeColumn {
+                                part: part;
+                                shown: Home.stands-above(index);
+                                gap: self.shown && Home.follows-above(index) ? 28px : 0px;
+                                turned(page) => { root.page = page; }
+                            }
+                            if !Home.shown(HomePart.music) && !Home.shown(HomePart.levels): Rectangle { horizontal-stretch: 1; }
                         }
-                        if root.home && root.has-levels: VerticalLayout {
-                            alignment: center;
-                            spacing: 8px;
-                            preferred-width: 240px;
-                            horizontal-stretch: 2;
-                            if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.page = PageKind.sound; } }
-                            if Controls.brightness-available: Brightness { }
-                        }
-                        if root.home && root.empty: EmptyNote { }
-                        if root.home: ReadingsColumn { picked => { root.page = PageKind.system; } }
-                        if root.home && !Media.enabled && !root.has-levels: Rectangle { horizontal-stretch: 1; }
                         VerticalLayout {
                             alignment: start;
                             horizontal-stretch: 0;
@@ -361,45 +503,21 @@ export component Panel inherits Window {
                             }
                         }
                     }
-                    if root.columns < 3 && !root.home: StoredPage { page <=> root.page; compact: root.compact; room: root.home-room - 32px - Theme.gap; }
-                    if root.columns < 3 && root.home && Media.enabled: NowPlaying { compact: root.compact; }
-                    if root.columns == 2 && root.home && root.has-levels: HorizontalLayout {
-                        spacing: 8px;
-                        if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.page = PageKind.sound; } }
-                        if Controls.brightness-available: Brightness { }
-                    }
-                    if root.columns == 1 && root.home && root.has-levels: VerticalLayout {
-                        spacing: 8px;
-                        if Controls.volume-available || Controls.outputs.length > 1: Volume { choose-output => { root.page = PageKind.sound; } }
-                        if Controls.brightness-available: Brightness { }
-                    }
-                    if root.columns == 1 && root.home && root.compact: ReadingsColumn {
-                        picked => { root.page = PageKind.system; }
-                    }
-                    if root.columns < 3 && root.home && Awake.enabled: AwakeRow { stacked: root.columns == 1; }
-                    if root.columns < 3 && root.home && Countdown.enabled: CountdownRow { stacked: root.compact; named: root.width >= 540px; }
-                    if root.home && (root.briefs || (root.columns >= 3 && (Awake.enabled || Countdown.enabled))): HorizontalLayout {
+                    if root.columns >= 3 && root.home && (root.briefs || root.awake || root.timer): HorizontalLayout {
                         spacing: 28px;
+                        if root.briefs && root.briefs-first: Briefs { picked => { root.page = PageKind.limits; } }
+                        if root.timer && root.roomy && root.timer-first: WideCountdown { }
                         // One width, so the limits do not move when it is turned on.
-                        if root.columns >= 3 && (Awake.enabled || (Countdown.enabled && !root.roomy)): VerticalLayout {
+                        if root.awake || (root.timer && !root.roomy): VerticalLayout {
                             preferred-width: 560px;
                             horizontal-stretch: 0;
                             spacing: 8px;
-                            if Awake.enabled: AwakeRow { }
-                            if Countdown.enabled && !root.roomy: CountdownRow { named: true; }
+                            if root.timer && !root.roomy && root.timer-first: CountdownRow { named: true; }
+                            if root.awake: AwakeRow { }
+                            if root.timer && !root.roomy && !root.timer-first: CountdownRow { named: true; }
                         }
-                        if root.columns >= 3 && Countdown.enabled && root.roomy: CountdownRow {
-                            preferred-width: 440px;
-                            horizontal-stretch: 0;
-                        }
-                        if root.briefs: VerticalLayout {
-                            alignment: center;
-                            horizontal-stretch: 1;
-                            LimitsRow {
-                                compact: root.compact;
-                                picked => { root.page = PageKind.limits; }
-                            }
-                        }
+                        if root.timer && root.roomy && !root.timer-first: WideCountdown { }
+                        if root.briefs && !root.briefs-first: Briefs { picked => { root.page = PageKind.limits; } }
                         if !root.briefs: Rectangle { horizontal-stretch: 1; }
                     }
                 }

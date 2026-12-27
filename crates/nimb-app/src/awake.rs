@@ -1,8 +1,9 @@
-//! Keeps the computer awake for a chosen time.
+//! Keeps the computer awake for a chosen time, or for as long as there is a reason.
 //!
 //! While it is off, nothing is held and nothing runs. While it is on, there is one request to the
 //! system, one alarm at the end and the battery events. The time left is refreshed only while the
-//! panel is open.
+//! panel is open. The reasons come from others as events: the AI tools, the displays and the
+//! applications.
 
 use std::{
     cell::{Cell, RefCell},
@@ -15,10 +16,12 @@ use nimb_controls::{
     alarm::Alarm,
     awake::{KeepAwake, Scope},
     battery::{self, PowerMonitor, PowerSource, Status},
+    display,
 };
 use nimb_core::settings::Awake as Choices;
 use nimb_limits::usage::local_offset;
-use nimb_ui::{Awake as Page, Panel, Rest};
+use nimb_shell::AppWatch;
+use nimb_ui::{Awake as Page, AwakeReason, Panel, Rest};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::{
@@ -43,6 +46,8 @@ const SMALL_STEP: i32 = 5;
 const EARLY: Duration = Duration::from_secs(1);
 /// Shows the new minute a little late instead of the old one a moment too early.
 const LATE: Duration = Duration::from_millis(50);
+/// One question to an AI tool often follows another, and the computer should not doze in between.
+const AFTER_WORK: Duration = Duration::from_secs(60);
 
 const FILE: &str = "keep-awake";
 
@@ -52,12 +57,24 @@ type Listener = Rc<dyn Fn(bool)>;
 pub struct Awake {
     panel: slint::Weak<Panel>,
     rest: slint::Weak<Rest>,
-    choices: Cell<Choices>,
+    choices: RefCell<Choices>,
     kept: Kept,
     lid: Option<Rc<Lid>>,
     /// The first look at the settings is over, and with it the search for an unfinished session.
     started: Cell<bool>,
-    running: RefCell<Option<Running>>,
+    /// What the user has started, with the alarm at its end.
+    session: Cell<Option<Session>>,
+    alarm: RefCell<Option<Alarm>>,
+    /// What keeps it awake by itself now, and what of it the user has turned off.
+    reasons: RefCell<Reasons>,
+    refused: RefCell<Reasons>,
+    /// An AI tool works, or did a moment ago.
+    working: Cell<bool>,
+    after_work: Timer,
+    apps: RefCell<Option<AppWatch>>,
+    /// Dropping it lets the computer sleep again.
+    hold: RefCell<Option<KeepAwake>>,
+    power: RefCell<Option<PowerMonitor>>,
     /// The battery level that stopped it, or 0.
     low: Cell<u32>,
     open: Cell<bool>,
@@ -69,12 +86,41 @@ pub struct Awake {
 /// Gets the battery level that ended it, or 0 when the time was over.
 type EndCallback = Box<dyn Fn(u32)>;
 
-/// Dropping it lets the computer sleep again.
-struct Running {
-    session: Session,
-    _guard: KeepAwake,
-    alarm: Option<Alarm>,
-    _power: Option<PowerMonitor>,
+/// What keeps the computer awake without a press.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct Reasons {
+    ai: bool,
+    display: bool,
+    /// The chosen applications that are open.
+    apps: Vec<String>,
+}
+
+impl Reasons {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    fn without(&self, refused: &Self) -> Self {
+        let apps = self.apps.iter().filter(|app| !refused.apps.contains(app));
+        Self {
+            ai: self.ai && !refused.ai,
+            display: self.display && !refused.display,
+            apps: apps.cloned().collect(),
+        }
+    }
+
+    /// Forgets what is over, so it counts again when it comes back.
+    fn keep(&mut self, now: &Self) {
+        self.ai &= now.ai;
+        self.display &= now.display;
+        self.apps.retain(|app| now.apps.contains(app));
+    }
+
+    fn add(&mut self, more: Self) {
+        self.ai |= more.ai;
+        self.display |= more.display;
+        self.apps.extend(more.apps);
+    }
 }
 
 impl Awake {
@@ -88,11 +134,19 @@ impl Awake {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
-            choices: Cell::default(),
+            choices: RefCell::default(),
             lid: Lid::new(panel, lid, folder.as_deref()),
             kept: Kept::new(folder, FILE),
             started: Cell::new(false),
-            running: RefCell::default(),
+            session: Cell::new(None),
+            alarm: RefCell::default(),
+            reasons: RefCell::default(),
+            refused: RefCell::default(),
+            working: Cell::new(false),
+            after_work: Timer::default(),
+            apps: RefCell::default(),
+            hold: RefCell::default(),
+            power: RefCell::default(),
             low: Cell::new(0),
             open: Cell::new(false),
             refresh: Timer::default(),
@@ -101,11 +155,17 @@ impl Awake {
         });
         let page = panel.global::<Page>();
         let weak = Rc::downgrade(&this);
+        page.on_start(move || {
+            if let Some(this) = weak.upgrade() {
+                this.start();
+            }
+        });
+        let weak = Rc::downgrade(&this);
         page.on_pick(move |choice| {
             if let Some(this) = weak.upgrade() {
                 let now = SystemTime::now();
                 this.run(if choice == CHOSEN {
-                    let running = this.running.borrow().as_ref().and_then(|now| now.session.end);
+                    let running = this.session.get().and_then(|session| session.end);
                     Session::chosen(running, now, local_offset)
                 } else {
                     Session::new(choice, now)
@@ -155,7 +215,8 @@ impl Awake {
         this
     }
 
-    /// Calls back when it ends by itself, not when the user stops it.
+    /// Calls back when it ends by itself, not when the user stops it. Nobody has to know when only
+    /// a reason is over.
     pub fn on_end(&self, callback: impl Fn(u32) + 'static) {
         self.on_end.replace(Some(Box::new(callback)));
     }
@@ -168,21 +229,21 @@ impl Awake {
         self.run(Session::new(1, SystemTime::now()));
     }
 
-    pub fn apply(self: &Rc<Self>, enabled: bool, choices: &Choices) {
+    pub fn apply(self: &Rc<Self>, choices: &Choices) {
         let Some(panel) = self.panel.upgrade() else { return };
-        let enabled = enabled && nimb_controls::awake::support().is_available();
-        let page = panel.global::<Page>();
-        page.set_enabled(enabled);
+        panel.global::<Page>().set_enabled(nimb_controls::awake::support().is_available());
         tell(&panel);
-        let changed = self.choices.replace(*choices) != *choices;
-        let session = self.running.borrow().as_ref().map(|running| running.session);
-        match session {
-            Some(session) if enabled && changed => self.run(session),
-            Some(_) if !enabled => self.stop(),
-            _ => {}
+        let changed = self.choices.replace(choices.clone()) != *choices;
+        self.follow_apps();
+        if changed {
+            self.look();
+            if self.hold.borrow().is_some() {
+                self.fit(true);
+            }
+            self.show();
         }
         if !self.started.replace(true) {
-            self.go_on(enabled);
+            self.go_on();
             if let Some(lid) = &self.lid {
                 lid.clean_up();
             }
@@ -190,10 +251,9 @@ impl Awake {
     }
 
     /// Goes on with the session that was running when the app ended.
-    fn go_on(self: &Rc<Self>, enabled: bool) {
+    fn go_on(self: &Rc<Self>) {
         let Some(line) = self.kept.read() else { return };
-        let session = Session::parse(&line, SystemTime::now()).filter(|_| enabled);
-        let Some(session) = session else {
+        let Some(session) = Session::parse(&line, SystemTime::now()) else {
             return self.kept.write(None);
         };
         self.run(session);
@@ -210,35 +270,80 @@ impl Awake {
         self.check();
     }
 
-    /// Starts a session, or goes on with one under other rules.
-    fn run(self: &Rc<Self>, session: Session) {
-        let choices = self.choices.get();
-        self.low.set(low_level(choices.stop_below));
-        let started = || {
-            let outdated = self.outdated();
-            let scope = if choices.display_off { Scope::System } else { Scope::Display };
-            let guard = KeepAwake::new(scope)?;
-            let alarm = session.end.map(|end| Alarm::new(end, self.outdated())).transpose()?;
-            let watch = choices.stop_below > 0;
-            let power = watch.then(|| PowerMonitor::new(move |_| outdated())).transpose()?;
-            nimb_controls::Result::Ok(Running { session, _guard: guard, alarm, _power: power })
+    /// Whether an AI tool works on a question. It counts for a minute longer.
+    pub fn set_working(self: &Rc<Self>, working: bool) {
+        self.after_work.stop();
+        if working {
+            self.working.set(true);
+            return self.look();
+        }
+        let weak = Rc::downgrade(self);
+        self.after_work.start(TimerMode::SingleShot, AFTER_WORK, move || {
+            if let Some(this) = weak.upgrade() {
+                this.working.set(false);
+                this.look();
+            }
+        });
+    }
+
+    /// Listens to the applications only while one of them matters.
+    fn follow_apps(self: &Rc<Self>) {
+        let wanted = nimb_shell::FOLLOWS_APPS && !self.choices.borrow().with_apps.is_empty();
+        if wanted == self.apps.borrow().is_some() {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        self.apps.replace(wanted.then(|| {
+            AppWatch::new(move || {
+                let weak = weak.clone();
+                // Later, because the list of the system may still be the one from before.
+                Timer::single_shot(LATE, move || {
+                    if let Some(this) = weak.upgrade() {
+                        this.look();
+                    }
+                });
+            })
+        }));
+    }
+
+    /// Looks at the reasons again. Call it whenever one of them may have come or gone.
+    pub fn look(self: &Rc<Self>) {
+        let now = {
+            let choices = self.choices.borrow();
+            Reasons {
+                ai: choices.while_ai_works && self.working.get(),
+                display: choices.with_second_display && display::has_second(),
+                apps: nimb_shell::open_among(&choices.with_apps),
+            }
         };
-        // The old request ends after the new one began, so there is no gap between them.
-        let running = if self.low.get() > 0 { None } else { Some(started()) };
-        self.running
-            .replace(running.and_then(|running| report("keep the computer awake", running)));
+        self.refused.borrow_mut().keep(&now);
+        let now = now.without(&self.refused.borrow());
+        if self.reasons.replace(now.clone()) != now {
+            self.check();
+        }
+    }
+
+    /// Starts a session.
+    fn run(self: &Rc<Self>, session: Session) {
+        self.low.set(low_level(self.choices.borrow().stop_below));
+        let alarm = session.end.map(|end| Alarm::new(end, self.outdated())).transpose();
+        let alarm = report("keep the computer awake", alarm);
+        let starts = alarm.is_some() && self.low.get() == 0;
+        self.session.set(starts.then_some(session));
+        self.alarm.replace(alarm.flatten().filter(|_| starts));
+        self.fit(true);
         self.show();
     }
 
     /// Moves the end of the running session. Everything but the alarm goes on.
     fn move_end(self: &Rc<Self>, change: impl FnOnce(Session, SystemTime) -> Session) {
-        if let Some(running) = self.running.borrow_mut().as_mut() {
-            let session = change(running.session, SystemTime::now());
+        if let Some(session) = self.session.get() {
+            let session = change(session, SystemTime::now());
             let alarm = session.end.map(|end| Alarm::new(end, self.outdated())).transpose();
             // Without a new alarm the old end stays.
             if let Some(alarm) = report("move the end", alarm) {
-                running.session = session;
-                running.alarm = alarm;
+                self.session.set(Some(session));
+                self.alarm.replace(alarm);
             }
         }
         self.show();
@@ -260,7 +365,7 @@ impl Awake {
     }
 
     pub fn is_on(&self) -> bool {
-        self.running.borrow().is_some()
+        self.hold.borrow().is_some()
     }
 
     /// Nobody can use the permission to stay awake with the lid closed yet.
@@ -287,12 +392,17 @@ impl Awake {
         }
     }
 
-    /// Without an end, or off again.
+    /// For as long as the user has chosen in the settings.
+    pub fn start(self: &Rc<Self>) {
+        let minutes = self.choices.borrow().turn_on_for;
+        self.run(Session::usual(minutes, SystemTime::now()));
+    }
+
     pub fn toggle(self: &Rc<Self>) {
         if self.is_on() {
             self.stop();
         } else {
-            self.run(Session::new(ENDLESS, SystemTime::now()));
+            self.start();
         }
     }
 
@@ -302,35 +412,78 @@ impl Awake {
         self.listeners.borrow_mut().push(Rc::new(listener));
     }
 
+    /// Off is off, also while there is a reason. A reason counts again when it has ended and come
+    /// back.
     fn stop(self: &Rc<Self>) {
-        self.running.take();
+        self.session.set(None);
+        self.alarm.take();
+        self.refused.borrow_mut().add(self.reasons.take());
         self.low.set(0);
+        self.fit(false);
         self.show();
     }
 
-    /// Stops when the time is over or the battery is low.
+    /// Stops when the time is over or the battery is low, and starts when there is a reason.
     fn check(self: &Rc<Self>) {
-        let session = self.running.borrow().as_ref().map(|running| running.session);
+        let was_on = self.is_on();
+        let over = self.session.get().is_some_and(|session| session.is_over(SystemTime::now()));
         // A stop by the battery stays visible until the battery is fine again.
-        if session.is_some() || self.low.get() > 0 {
-            self.low.set(low_level(self.choices.get().stop_below));
+        let watched =
+            self.session.get().is_some() || !self.reasons.borrow().is_empty() || self.low.get() > 0;
+        self.low.set(if watched { low_level(self.choices.borrow().stop_below) } else { 0 });
+        if over || self.low.get() > 0 {
+            self.session.set(None);
+            self.alarm.take();
         }
-        let over = session.is_some_and(|session| session.is_over(SystemTime::now()));
-        let ended = (over || self.low.get() > 0) && self.running.take().is_some();
+        self.fit(false);
         self.show();
+        let ended = was_on && !self.is_on() && (over || self.low.get() > 0);
         if ended && let Some(callback) = &*self.on_end.borrow() {
             callback(self.low.get());
         }
     }
 
+    /// Holds the computer awake or lets it go, whichever is right now. `again` replaces what holds
+    /// it, because the rules have changed.
+    fn fit(self: &Rc<Self>, again: bool) {
+        let wanted = self.session.get().is_some() || !self.reasons.borrow().is_empty();
+        let (display_off, stop_below) = {
+            let choices = self.choices.borrow();
+            (choices.display_off, choices.stop_below)
+        };
+        if !wanted || self.low.get() > 0 {
+            self.hold.take();
+        } else if again || !self.is_on() {
+            let scope = if display_off { Scope::System } else { Scope::Display };
+            // The old request ends after the new one began, so there is no gap between them.
+            let hold = report("keep the computer awake", KeepAwake::new(scope));
+            self.hold.replace(hold);
+        }
+        if !self.is_on() {
+            self.session.set(None);
+            self.alarm.take();
+        }
+        // Also while the battery is too low for a reason, because it may be charged soon.
+        let watch = wanted && stop_below > 0;
+        if watch != self.power.borrow().is_some() {
+            let outdated = self.outdated();
+            let power = watch.then(|| PowerMonitor::new(move |_| outdated()));
+            self.power.replace(power.and_then(|power| report("follow the battery", power)));
+        }
+    }
+
     fn show(self: &Rc<Self>) {
         let now = SystemTime::now();
-        let session = self.running.borrow().as_ref().map(|running| running.session);
+        let (session, on) = (self.session.get(), self.is_on());
         self.kept.write(session.map(|session| session.written()));
+        let (lid_closed, on_island) = {
+            let choices = self.choices.borrow();
+            (choices.lid_closed, choices.on_island)
+        };
         if let Some(rest) = self.rest.upgrade() {
-            rest.set_awake(session.is_some());
+            rest.set_awake(on && on_island);
         }
-        let wanted = session.is_some() && self.choices.get().lid_closed;
+        let wanted = on && lid_closed;
         let lid_sleeps = match &self.lid {
             Some(lid) => {
                 lid.set(wanted);
@@ -339,7 +492,7 @@ impl Awake {
             None => has_battery(),
         };
         let listeners = self.listeners.borrow().clone();
-        listeners.iter().for_each(|listener| listener(session.is_some()));
+        listeners.iter().for_each(|listener| listener(on));
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
             page.set_choice(session.map_or(-1, |session| session.choice));
@@ -348,8 +501,17 @@ impl Awake {
             let until = session.and_then(|session| session.time_of_day(local_offset));
             page.set_until(until.unwrap_or_default().into());
             page.set_low(self.low.get().try_into().unwrap_or(i32::MAX));
-            page.set_lid(session.is_some() && lid_sleeps);
+            page.set_lid(on && lid_sleeps);
             page.set_lid_blocked(self.is_lid_blocked());
+            let reasons = if on { self.reasons.borrow().clone() } else { Reasons::default() };
+            let app = reasons.apps.first();
+            page.set_app(app.map(|app| app_name(app)).unwrap_or_default().into());
+            page.set_reason(match app {
+                _ if reasons.ai => AwakeReason::Ai,
+                _ if reasons.display => AwakeReason::Display,
+                Some(_) => AwakeReason::App,
+                None => AwakeReason::Nothing,
+            });
             tell(&panel);
         }
         let next = session.and_then(|session| session.next_minute(now));
@@ -364,6 +526,11 @@ impl Awake {
             }
         });
     }
+}
+
+/// One that is gone by now has only its identifier.
+pub fn app_name(id: &str) -> String {
+    nimb_shell::app_name(id).unwrap_or_else(|| id.to_owned())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -381,6 +548,16 @@ impl Session {
         let minutes = usize::try_from(choice).ok().and_then(|index| MINUTES.get(index));
         Self { choice, length: 0, end: minutes.map(|minutes| now + *minutes * MINUTE) }
             .measured(now)
+    }
+
+    /// As chosen in the settings. A length from the home page looks as if it was chosen there.
+    fn usual(minutes: u32, now: SystemTime) -> Self {
+        let place = MINUTES.iter().position(|known| *known == minutes);
+        let ready =
+            place.and_then(|index| index.try_into().ok()).map(|index| Self::new(index, now));
+        ready
+            .or_else(|| Self::lasting(minutes.try_into().ok()?, now))
+            .unwrap_or_else(|| Self::new(ENDLESS, now))
     }
 
     /// The choice, the length and the end in seconds since 1970, or 0 without an end.
@@ -661,6 +838,28 @@ mod tests {
     }
 
     #[test]
+    fn the_usual_length_is_the_chosen_one() {
+        let usual = |minutes| Session::usual(minutes, now());
+        assert_eq!(usual(0), Session::new(ENDLESS, now()));
+        assert_eq!(usual(60), Session::new(1, now()));
+        assert_eq!(Some(usual(45)), Session::lasting(45, now()));
+        assert_eq!(usual(LONGEST + 1), Session::new(ENDLESS, now()), "no such length");
+    }
+
+    #[test]
+    fn a_refused_reason_counts_again_after_its_end() {
+        let app = |name: &str| Reasons { apps: vec![name.into()], ..Reasons::default() };
+        let mut refused = Reasons { ai: true, ..app("a") };
+        let both = Reasons { ai: true, display: true, apps: vec!["a".into(), "b".into()] };
+        assert_eq!(both.without(&refused), Reasons { display: true, ..app("b") });
+        refused.keep(&app("a"));
+        assert_eq!(refused, app("a"), "the work has ended");
+        assert_eq!(both.without(&refused), Reasons { ai: true, display: true, ..app("b") });
+        refused.add(Reasons { display: true, ..app("b") });
+        assert!(Reasons { ai: false, ..both }.without(&refused).is_empty());
+    }
+
+    #[test]
     fn a_time_of_day_is_the_next_one() {
         // 13:30 on the wall, and 20 seconds.
         let now = now() + Duration::from_secs(20);
@@ -763,7 +962,7 @@ mod tests {
                 told.set(told.get() + 1);
             }
         });
-        awake.apply(true, &Choices { stop_below: 0, ..Choices::default() });
+        awake.apply(&Choices { stop_below: 0, ..Choices::default() });
         awake.one_more_hour();
         awake.check();
         assert!(rest.get_awake());
@@ -773,41 +972,60 @@ mod tests {
         awake.check();
         awake.check();
         assert_eq!((told.get(), rest.get_awake()), (1, false));
+
+        // An AI tool works, and only somebody who wants it gets it.
+        awake.set_working(true);
+        assert!(!awake.is_on());
+        let page = panel.global::<Page>();
+        let willing = Choices { stop_below: 0, while_ai_works: true, ..Choices::default() };
+        awake.apply(&willing);
+        assert!(awake.is_on() && rest.get_awake());
+        assert_eq!((page.get_reason(), page.get_choice()), (AwakeReason::Ai, -1));
+        awake.toggle();
+        awake.look();
+        assert!(!awake.is_on(), "off is off");
+        awake.working.set(false);
+        awake.look();
+        awake.set_working(true);
+        assert!(awake.is_on(), "this is another question");
+        awake.start();
+        awake.working.set(false);
+        awake.look();
+        assert!(awake.is_on(), "the user has turned it on as well");
+        awake.stop();
+        awake.apply(&Choices { on_island: false, ..willing });
+        awake.start();
+        assert!(awake.is_on() && !rest.get_awake(), "without the sign");
+        awake.stop();
+        assert_eq!(told.get(), 1, "nobody has to know about the end of a reason");
         drop(awake);
 
         // The app ends and starts again.
         let folder = std::env::temp_dir().join(format!("nimb-awake-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let choices = Choices { stop_below: 0, ..Choices::default() };
-        let start = |enabled: bool| {
+        let start = || {
             rest.set_awake(false);
             let awake = Awake::new(&panel, &rest, Some(folder.clone()), None);
-            awake.apply(enabled, &choices);
+            awake.apply(&choices);
             awake
         };
-        let awake = start(true);
+        let awake = start();
         assert!(!awake.is_on(), "nothing was on before");
         awake.toggle();
         drop(awake);
-        let awake = start(true);
+        let awake = start();
         assert!(awake.is_on() && rest.get_awake(), "nobody has turned it off");
         awake.one_more_hour();
-        let written = |awake: &Awake| {
-            awake.running.borrow().as_ref().map(|running| running.session.written())
-        };
+        let written = |awake: &Awake| awake.session.get().map(|session| session.written());
         let hour = written(&awake);
         drop(awake);
-        let awake = start(true);
+        let awake = start();
         assert!(hour.is_some() && written(&awake) == hour, "with the same end");
         awake.toggle();
         drop(awake);
-        let awake = start(true);
-        assert!(!awake.is_on(), "it was turned off");
-        awake.toggle();
-        drop(awake);
-        // Somebody who switches the function off does not want it back later.
-        drop(start(false));
-        assert!(!start(true).is_on() && !folder.join(FILE).exists());
+        let awake = start();
+        assert!(!awake.is_on() && !folder.join(FILE).exists(), "it was turned off");
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

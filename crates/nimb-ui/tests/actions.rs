@@ -205,6 +205,24 @@ fn presses_do_what_the_page_shows() {
     pointer.click(590.0, 82.0);
     assert_eq!(take(), ["delete note"]);
 
+    // Keys open a page whose field takes the cursor, also when the page is there already.
+    for (page, typed) in [(PageKind::Notes, "edited"), (PageKind::Clipboard, "search")] {
+        for before in [PageKind::Home, page] {
+            clips.set_access_needed(false);
+            notes.set_text("".into());
+            clips.set_query("".into());
+            panel.set_page(before);
+            pointer.move_to(1.0, 1.0);
+            panel.invoke_stop_typing();
+            take();
+            panel.set_page(page);
+            panel.global::<Typing>().set_wanted(true);
+            pointer.move_to(2.0, 2.0);
+            pointer.key("c");
+            assert_eq!(take().last(), Some(&format!("{typed} c")), "{before:?} {page:?}");
+        }
+    }
+
     let limits = panel.global::<Limits>();
     limits.set_enabled(true);
     let card = |problem| ServiceCard { age: -1, problem, ..ServiceCard::default() };
@@ -287,9 +305,9 @@ fn readings_lead_to_their_page() {
     pointer.click(540.0, 32.0);
     assert_eq!(panel.get_page(), PageKind::Home);
 
-    // They are in the same row, or on the home page: under the rest, or to the right of it.
+    // They are in the same row, or on the home page.
     for (width, columns, compact, x) in
-        [(560.0, 1, false, 40.0), (341.0, 1, true, 40.0), (1000.0, 3, false, 860.0)]
+        [(560.0, 1, false, 40.0), (341.0, 1, true, 40.0), (1000.0, 3, false, 40.0)]
     {
         panel.set_page(PageKind::Home);
         panel.set_columns(columns);

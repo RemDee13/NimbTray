@@ -3,6 +3,7 @@
 //! Both have the same globals, so every choice is connected and shown in the same way there.
 
 use std::{
+    path::Path,
     rc::{Rc, Weak},
     time::Duration,
 };
@@ -11,19 +12,21 @@ use nimb_clipboard::watcher::{self, Access};
 use nimb_core::{
     layout::ShellStyle,
     notice::{Animation, Place, Size},
-    settings::{Gauge, Language, Settings as Stored, Side, Spot, Trigger, Work},
-    shortcut::Shortcut,
+    panel::{FirstPage, HomePart, OnDisplay},
+    settings::{Gauge, KeyAction, Language, Settings as Stored, Side, Spot, Trigger, Work},
     theme::Theme as ThemeChoice,
 };
 use nimb_shell::Permission;
 use nimb_ui::{
-    AwakeOptions, BarMenu, CountdownOptions, GaugeKind, NoticeOptions, NoticeSource, Options,
-    Settings, Shortcuts, SlotKind, StyleKind, ThemeKind, Updates, WheelOptions,
+    AwakeOptions, BarMenu, CountdownOptions, GaugeKind, HomeLine, HomePart as HomeKind,
+    NoticeOptions, NoticeSource, Options, PanelOptions, Settings, ShortcutKeys, Shortcuts,
+    SlotKind, StyleKind, ThemeKind, Updates, WheelOptions,
 };
-use slint::{ComponentHandle, SharedString, Timer};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{awake, controller::Controller, wheel, wheel_options};
 
+const APPLICATIONS: &str = "/Applications";
 /// The order in the interface.
 const WORK: [Work; 3] = [Work::Nothing, Work::Time, Work::Tokens];
 
@@ -110,6 +113,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
         }
     };
     options.on_pick_keep_for(change_number(|settings| &mut settings.clipboard.keep_days));
+    awake_options.on_pick_turn_on_for(change_number(|settings| &mut settings.awake.turn_on_for));
     awake_options.on_pick_stop_below(change_number(|settings| &mut settings.awake.stop_below));
     window.notice_options().on_pick_stay(change_number(|settings| &mut settings.notices.stay));
     countdown.on_pick_focus(change_number(|settings| &mut settings.timer.focus));
@@ -121,7 +125,12 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
         move |value| edit(&weak, |settings| apply(settings, value))
     };
     options.on_pick_open_on_click(change(|settings, click| {
-        settings.trigger = if click { Trigger::Click } else { Trigger::Hover };
+        let trigger = if click { Trigger::Click } else { Trigger::Hover };
+        if settings.trigger != trigger {
+            settings.trigger = trigger;
+            // Each of the two has a habit of its own.
+            settings.panel.close_on_leave = None;
+        }
     }));
     options.on_set_island_music(change(|settings, on| settings.island.music = on));
     options.on_set_island_levels(change(|settings, on| settings.island.levels = on));
@@ -141,7 +150,12 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     options.on_set_shelf(change(|settings, on| settings.modules.shelf = on));
     options.on_set_notes(change(|settings, on| settings.modules.notes = on));
     options.on_set_timer(change(|settings, on| settings.modules.timer = on));
-    awake_options.on_set_enabled(change(|settings, on| settings.modules.awake = on));
+    awake_options.on_set_on_home(change(|settings, on| settings.panel.show(HomePart::Awake, on)));
+    awake_options.on_set_on_island(change(|settings, on| settings.awake.on_island = on));
+    awake_options.on_set_while_ai_works(change(|settings, on| settings.awake.while_ai_works = on));
+    awake_options.on_set_with_second_display(change(|settings, on| {
+        settings.awake.with_second_display = on;
+    }));
     awake_options.on_set_display_off(change(|settings, on| settings.awake.display_off = on));
     awake_options.on_set_lid_closed(change(|settings, on| settings.awake.lid_closed = on));
     countdown.on_set_enabled(change(|settings, on| settings.modules.timer = on));
@@ -222,7 +236,38 @@ fn connect_awake(controller: &Rc<Controller>, window: &impl Choices) {
     options.set_battery(awake::has_battery());
     options.set_unavailable(!nimb_controls::awake::support().is_available());
     options.set_has_lid(controller.modules().awake.has_lid());
+    options.set_follows_displays(nimb_controls::display::support().is_available());
+    options.set_follows_apps(nimb_shell::FOLLOWS_APPS && nimb_shell::CHOOSES_FILES);
     let weak = Rc::downgrade(controller);
+    options.on_choose_app({
+        let weak = weak.clone();
+        move || {
+            let weak = weak.clone();
+            nimb_shell::choose_file(Path::new(APPLICATIONS), move |path| {
+                let Some(id) = nimb_shell::bundle_id(&path) else { return };
+                edit(&weak, |settings| {
+                    if !settings.awake.with_apps.contains(&id) {
+                        settings.awake.with_apps.push(id);
+                    }
+                });
+            });
+        }
+    });
+    options.on_remove_app({
+        let weak = weak.clone();
+        move |index| {
+            let weak = weak.clone();
+            // Later, because the row is still handling the press.
+            Timer::single_shot(Duration::ZERO, move || {
+                edit(&weak, |settings| {
+                    let apps = &mut settings.awake.with_apps;
+                    if let Some(index) = usize::try_from(index).ok().filter(|at| *at < apps.len()) {
+                        apps.remove(index);
+                    }
+                });
+            });
+        }
+    });
     options.on_allow_lid({
         let weak = weak.clone();
         move || {
@@ -303,7 +348,11 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     NoticeSource::KeepAwakeEnded => notices.keep_awake_ended = on,
                     NoticeSource::BatteryLow => notices.battery_low = on,
                     NoticeSource::BatteryFull => notices.battery_full = on,
-                    NoticeSource::Keys | NoticeSource::App => {}
+                    NoticeSource::Keys
+                    | NoticeSource::App
+                    | NoticeSource::AwakeSwitched
+                    | NoticeSource::TimerSwitched
+                    | NoticeSource::Microphone => {}
                 }
             });
         }
@@ -422,7 +471,13 @@ pub fn show(window: &impl Choices, settings: &Stored) {
     options.set_notes(settings.modules.notes);
     options.set_keep_for(number(settings.clipboard.keep_days));
     let awake = window.awake_options();
-    awake.set_enabled(settings.modules.awake);
+    awake.set_on_home(settings.panel.shows(HomePart::Awake));
+    awake.set_on_island(settings.awake.on_island);
+    awake.set_turn_on_for(number(settings.awake.turn_on_for));
+    awake.set_while_ai_works(settings.awake.while_ai_works);
+    awake.set_with_second_display(settings.awake.with_second_display);
+    let apps = settings.awake.with_apps.iter().map(|id| awake::app_name(id).into());
+    awake.set_apps(ModelRc::from(&*apps.collect::<Vec<SharedString>>()));
     awake.set_display_off(settings.awake.display_off);
     awake.set_lid_closed(settings.awake.lid_closed);
     awake.set_stop_below(number(settings.awake.stop_below));
@@ -437,14 +492,140 @@ pub fn show(window: &impl Choices, settings: &Stored) {
     wheel_options::show(window, settings);
 }
 
-/// `taken`: whether another application has the keys for the panel, and for the wheel.
-pub fn show_shortcuts(window: &impl Choices, settings: &Stored, taken: (bool, bool)) {
+/// `is_taken`: whether another application has the keys.
+pub fn show_shortcuts(
+    window: &impl Choices,
+    settings: &Stored,
+    is_taken: impl Fn(KeyAction) -> bool,
+) {
     let shortcuts = window.shortcuts();
-    let text = |keys: Option<Shortcut>| keys.map(|keys| wheel::written(&keys)).unwrap_or_default();
-    shortcuts.set_panel(text(settings.shortcut).into());
-    shortcuts.set_wheel(text(settings.wheel.shortcut).into());
-    shortcuts.set_panel_taken(taken.0);
-    shortcuts.set_wheel_taken(taken.1);
+    for action in KeyAction::ALL {
+        let keys = settings.keys(action).map(|keys| wheel::written(&keys));
+        let row = ShortcutKeys { keys: keys.unwrap_or_default().into(), taken: is_taken(action) };
+        match action {
+            KeyAction::Panel => shortcuts.set_panel(row),
+            KeyAction::Wheel => shortcuts.set_wheel(row),
+            KeyAction::Awake => shortcuts.set_awake(row),
+            KeyAction::Timer => shortcuts.set_timer(row),
+            KeyAction::Clipboard => shortcuts.set_clipboard(row),
+            KeyAction::Note => shortcuts.set_note(row),
+            KeyAction::Microphone => shortcuts.set_microphone(row),
+        }
+    }
+}
+
+/// The page about the panel is only in the settings window.
+pub fn connect_panel(controller: &Rc<Controller>, window: &Settings) {
+    let page = window.global::<PanelOptions>();
+    page.set_follows_pointer(nimb_shell::FOLLOWS_POINTER);
+    page.set_lines(ModelRc::new(VecModel::<HomeLine>::default()));
+    let weak = Rc::downgrade(controller);
+    page.on_pick_open_after({
+        let weak = weak.clone();
+        move |tenths| {
+            if let Ok(tenths) = tenths.try_into() {
+                edit(&weak, |settings| settings.panel.open_after = tenths);
+            }
+        }
+    });
+    let change = |apply: fn(&mut Stored, bool)| {
+        let weak = weak.clone();
+        move |on| edit(&weak, |settings| apply(settings, on))
+    };
+    page.on_set_at_pointer(change(|settings, on| {
+        settings.panel.display = if on { OnDisplay::Pointer } else { OnDisplay::Main };
+    }));
+    page.on_set_opens_home(change(|settings, on| {
+        settings.panel.first_page = if on { FirstPage::Home } else { FirstPage::Last };
+    }));
+    page.on_set_close_on_leave(change(|settings, on| {
+        settings.panel.close_on_leave = Some(on);
+    }));
+    page.on_move_line({
+        let weak = weak.clone();
+        move |from, to| {
+            if let (Ok(from), Ok(to)) = (from.try_into(), to.try_into()) {
+                edit(&weak, |settings| settings.panel.move_part(from, to));
+            }
+        }
+    });
+    page.on_show_line(move |line, on| {
+        edit(&weak, |settings| {
+            let part = HomePart::ALL.into_iter().find(|part| home_kind(*part) == line);
+            let Some(part) = part else { return };
+            settings.panel.show(part, on);
+            if on {
+                // Without its function the line would be empty.
+                switch_on(settings, part);
+            }
+        });
+    });
+}
+
+pub fn show_panel(window: &Settings, settings: &Stored) {
+    let (page, panel) = (window.global::<PanelOptions>(), &settings.panel);
+    page.set_open_after(number(panel.open_after));
+    page.set_at_pointer(panel.display == OnDisplay::Pointer);
+    page.set_opens_home(panel.first_page == FirstPage::Home);
+    page.set_close_on_leave(settings.closes_on_leave());
+    let lines = panel.order().into_iter().map(|part| HomeLine {
+        part: home_kind(part),
+        shown: panel.shows(part) && is_on(settings, part),
+    });
+    // In place, because a new list would drop the row that the user is moving.
+    let model = page.get_lines();
+    if let Some(model) = model.as_any().downcast_ref::<VecModel<HomeLine>>() {
+        for (index, line) in lines.enumerate() {
+            match model.row_data(index) {
+                Some(shown) if shown == line => {}
+                Some(_) => model.set_row_data(index, line),
+                None => model.push(line),
+            }
+        }
+    }
+}
+
+/// The lines of the home page that the user wants, from top to bottom.
+pub fn home_parts(settings: &Stored) -> Vec<HomeKind> {
+    let shown = settings.panel.order().into_iter().filter(|part| settings.panel.shows(*part));
+    shown.map(home_kind).collect()
+}
+
+fn home_kind(part: HomePart) -> HomeKind {
+    match part {
+        HomePart::Readings => HomeKind::Readings,
+        HomePart::Music => HomeKind::Music,
+        HomePart::Levels => HomeKind::Levels,
+        HomePart::Awake => HomeKind::Awake,
+        HomePart::Timer => HomeKind::Timer,
+        HomePart::Limits => HomeKind::Limits,
+    }
+}
+
+/// The function behind a line.
+fn is_on(settings: &Stored, part: HomePart) -> bool {
+    let modules = settings.modules;
+    match part {
+        // The battery comes from one of them, the processor and the memory from the other.
+        HomePart::Readings => modules.system || modules.controls,
+        HomePart::Music => modules.music,
+        HomePart::Levels => modules.controls,
+        HomePart::Awake => modules.awake,
+        HomePart::Timer => modules.timer,
+        HomePart::Limits => modules.limits,
+    }
+}
+
+fn switch_on(settings: &mut Stored, part: HomePart) {
+    let modules = &mut settings.modules;
+    *match part {
+        HomePart::Readings => &mut modules.system,
+        HomePart::Music => &mut modules.music,
+        HomePart::Levels => &mut modules.controls,
+        HomePart::Awake => &mut modules.awake,
+        HomePart::Timer => &mut modules.timer,
+        HomePart::Limits => &mut modules.limits,
+    } = true;
 }
 
 fn show_notices(window: &impl Choices, settings: &Stored) {
@@ -525,5 +706,28 @@ pub fn theme_kind(theme: ThemeChoice) -> ThemeKind {
 pub fn edit(controller: &Weak<Controller>, change: impl FnOnce(&mut Stored)) {
     if let Some(controller) = controller.upgrade() {
         controller.edit_settings(change);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_of_the_home_page_brings_its_function() {
+        let mut settings = Stored::default();
+        settings.modules.limits = false;
+        settings.modules.controls = false;
+        settings.modules.system = false;
+        for part in HomePart::ALL {
+            switch_on(&mut settings, part);
+            assert!(is_on(&settings, part), "{part:?}");
+        }
+        assert!(settings.modules.limits && settings.modules.controls && settings.modules.system);
+        settings.panel.show(HomePart::Music, false);
+        settings.panel.move_part(5, 0);
+        let parts = home_parts(&settings);
+        assert_eq!(parts[0], HomeKind::Limits);
+        assert!(parts.len() == 5 && !parts.contains(&HomeKind::Music));
     }
 }

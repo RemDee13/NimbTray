@@ -4,27 +4,44 @@ import { Theme } from "theme.slint";
 import { Icons, IconButton, PressScope } from "controls.slint";
 import { Row } from "rows.slint";
 
-export enum ShortcutOf { nothing, panel, wheel, item }
+export enum ShortcutOf { nothing, item, panel, wheel, awake, timer, clipboard, note, microphone }
+
+export struct ShortcutKeys {
+    // As the system writes them, or empty.
+    keys: string,
+    // Another application has them.
+    taken: bool,
+}
 
 export global Shortcuts {
     // Not every system has such keys.
     in property <bool> available;
-    // As the system writes them, or empty.
-    in property <string> panel;
-    in property <string> wheel;
-    // Another application has them.
-    in property <bool> panel-taken;
-    in property <bool> wheel-taken;
+    in property <bool> microphone-available;
+    in property <ShortcutKeys> panel;
+    in property <ShortcutKeys> wheel;
+    in property <ShortcutKeys> awake;
+    in property <ShortcutKeys> timer;
+    in property <ShortcutKeys> clipboard;
+    in property <ShortcutKeys> note;
+    in property <ShortcutKeys> microphone;
     // What the next keys are for.
     in property <ShortcutOf> recording;
     callback record(ShortcutOf);
     callback clear(ShortcutOf);
+    public pure function of(action: ShortcutOf) -> ShortcutKeys {
+        action == ShortcutOf.panel ? root.panel
+            : action == ShortcutOf.wheel ? root.wheel
+            : action == ShortcutOf.awake ? root.awake
+            : action == ShortcutOf.timer ? root.timer
+            : action == ShortcutOf.clipboard ? root.clipboard
+            : action == ShortcutOf.note ? root.note : root.microphone
+    }
 }
 
 export component ShortcutRow inherits Row {
     in property <ShortcutOf> of;
-    private property <string> keys: root.of == ShortcutOf.panel ? Shortcuts.panel : Shortcuts.wheel;
-    private property <bool> taken: root.of == ShortcutOf.panel ? Shortcuts.panel-taken : Shortcuts.wheel-taken;
+    private property <string> keys: Shortcuts.of(root.of).keys;
+    private property <bool> taken: Shortcuts.of(root.of).taken;
     private property <bool> recording: Shortcuts.recording == root.of;
     note: root.taken ? @tr("Taken by another app") : "";
     warning: root.taken;

@@ -156,7 +156,7 @@ impl Notes {
         }
     }
 
-    fn create(&self, name: &str) {
+    pub fn create(&self, name: &str) {
         self.keep_name();
         let created = match &mut *self.store.borrow_mut() {
             Some(store) => report("create a note", store.create(name)),

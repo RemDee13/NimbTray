@@ -17,7 +17,7 @@ use std::{
 };
 
 use nimb_controls::{
-    audio::{AudioControl, Change, Level, OutputDevice},
+    audio::{AudioControl, Change, Level, Microphone, Microphones, OutputDevice},
     awake::{KeepAwake, Scope},
     battery::{self, PowerMonitor},
     brightness::Brightness,
@@ -53,6 +53,26 @@ fn old_values_return_after_a_failure() {
     }));
     assert!(result.is_err());
     assert_eq!(value.get(), 1);
+}
+
+/// Off for less than a second. Do not run it while somebody is in a call.
+#[test]
+#[ignore = "turns the microphones off for a moment"]
+fn microphones_go_off_and_come_back() {
+    let (sender, changes) = mpsc::channel();
+    let sender = Mutex::new(sender);
+    let microphone = Microphone::new(move |now| drop(sender.lock().unwrap().send(now)));
+    let before = microphone.state().unwrap();
+    assert_eq!(before, Microphones::On, "a microphone that is off already is left alone");
+    let _restore = Restore(|| drop(microphone.turn(true)));
+    let off = microphone.turn(false).unwrap();
+    assert_eq!(off, Microphones::Off);
+    assert_eq!(changes.recv_timeout(QUIET).ok(), None, "nobody has to hear about it");
+    // Another program turns them on.
+    let other = Microphone::new(|_| {});
+    assert_eq!(other.turn(true).unwrap(), Microphones::On);
+    assert_eq!(changes.recv_timeout(WAIT).unwrap(), Microphones::On);
+    assert_eq!(microphone.turn(true).unwrap(), Microphones::On);
 }
 
 fn audio() -> (AudioControl, Receiver<Change>) {

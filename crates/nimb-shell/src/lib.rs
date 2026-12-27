@@ -28,6 +28,10 @@ pub use imp::{
 };
 
 pub use imp::{
+    AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, PointerWatch, aim_at_pointer, bundle_id, open_among,
+};
+
+pub use imp::{
     CHOOSES_FILES, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KeyRecorder, TYPES, choose_file,
     move_bubble, place_on, pointer, press_keys, pressed_icon, set_bubbles, type_text,
 };
