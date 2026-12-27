@@ -115,6 +115,14 @@ impl Colour {
             .unwrap_or(towards)
     }
 
+    /// Full light. `hue` is in degrees, and without `saturation` it is white.
+    fn of_hue(hue: f64, saturation: f64) -> [f64; 3] {
+        [5.0, 3.0, 1.0].map(|part| {
+            let place = (part + hue / 60.0) % 6.0;
+            1.0 - saturation * place.min(4.0 - place).clamp(0.0, 1.0)
+        })
+    }
+
     fn mixed(self, other: Self, share: f64) -> Self {
         let mix = |index: usize| {
             let (from, to) = (f64::from(self.0[index]), f64::from(other.0[index]));
@@ -136,6 +144,25 @@ impl Colour {
         let [red, green, blue] = self.0.map(part);
         0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
+}
+
+/// A round picture of all colours in full light: red on the right, the others clockwise, and white
+/// in the middle. Four premultiplied bytes for each of `side` times `side` pixels.
+pub fn colour_wheel(side: usize) -> Vec<u8> {
+    let radius = side as f64 / 2.0;
+    let mut bytes = Vec::with_capacity(side * side * 4);
+    for row in 0..side {
+        for column in 0..side {
+            let (x, y) = (column as f64 + 0.5 - radius, row as f64 + 0.5 - radius);
+            let distance = x.hypot(y);
+            let seen = (radius - distance + 0.5).clamp(0.0, 1.0);
+            let hue = y.atan2(x).to_degrees().rem_euclid(360.0);
+            let parts = Colour::of_hue(hue, (distance / radius).min(1.0));
+            bytes.extend(parts.map(|part| (part * seen * 255.0).round() as u8));
+            bytes.push((seen * 255.0).round() as u8);
+        }
+    }
+    bytes
 }
 
 impl fmt::Display for Colour {
@@ -210,6 +237,31 @@ mod tests {
             }
         }
         assert_eq!(Colour::ALL.map(|colour| colour.shade(true)), Colour::ALL, "as they are");
+    }
+
+    #[test]
+    fn the_wheel_has_every_colour() {
+        let side = 101;
+        let wheel = colour_wheel(side);
+        assert_eq!(wheel.len(), side * side * 4);
+        let pixel = |x: usize, y: usize| &wheel[(y * side + x) * 4..][..4];
+        assert_eq!(pixel(0, 0), [0; 4], "nothing outside of the circle");
+        assert_eq!(pixel(50, 50), [255; 4], "white in the middle");
+        let near = |x, y, wanted: [u8; 3]| {
+            let found = pixel(x, y);
+            assert!(found[3] == 255, "{x} {y}");
+            for (found, wanted) in found.iter().zip(wanted) {
+                assert!(found.abs_diff(wanted) < 12, "{x} {y}: {found} instead of {wanted}");
+            }
+        };
+        near(99, 50, [255, 0, 0]);
+        near(50, 99, [128, 255, 0]);
+        near(1, 50, [0, 255, 255]);
+        near(50, 1, [128, 0, 255]);
+        near(75, 50, [255, 128, 128]);
+        for pixel in wheel.chunks(4) {
+            assert!(pixel[..3].iter().all(|part| *part <= pixel[3]), "premultiplied: {pixel:?}");
+        }
     }
 
     #[test]

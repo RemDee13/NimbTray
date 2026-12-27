@@ -1648,3 +1648,15 @@ msgstr "Photos: {} lor"
 
 msgid "To “{}”"
 msgstr "To “{}” lor"
+
+msgid "Change the colour"
+msgstr "Change the colour lorem"
+
+msgid "Colour wheel"
+msgstr "Colour wheel lor"
+
+msgid "Colour"
+msgstr "Colour lor"
+
+msgid "Usual colour"
+msgstr "Usual colour lor"

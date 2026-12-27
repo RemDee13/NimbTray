@@ -7,7 +7,7 @@ import { NoticeSettings } from "notice.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
 import { IslandPreview, SideRow } from "capsule.slint";
-import { Heading, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
+import { ColourDot, Heading, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { OrderList } from "order.slint";
@@ -188,32 +188,6 @@ component GeneralPage inherits Sheet {
     }
 }
 
-component AccentDot inherits Rectangle {
-    in property <color> tone;
-    in property <string> label;
-    in property <bool> selected;
-    callback picked();
-    width: 26px;
-    height: 26px;
-    border-radius: 13px;
-    border-width: root.selected || scope.has-focus ? 2px : 0px;
-    border-color: root.selected ? Theme.light : Theme.muted;
-    accessible-role: radio-button;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.selected;
-    accessible-action-default => { root.picked(); }
-    Rectangle {
-        width: 18px;
-        height: 18px;
-        border-radius: 9px;
-        background: root.tone;
-        border-width: 1px;
-        border-color: Theme.hairline;
-    }
-    scope := PressScope { pressed => { root.picked(); } }
-}
-
 // Seen at once on the panel, which comes out for as long as the hand is on it.
 component LookRow inherits Row {
     in property <int> value;
@@ -289,7 +263,7 @@ component AppearancePage inherits Sheet {
             title: @tr("Accent colour");
             HorizontalLayout {
                 spacing: 3px;
-                for tone[index] in ProgramOptions.accents: AccentDot {
+                for tone[index] in ProgramOptions.accents: ColourDot {
                     tone: tone;
                     label: @tr("Accent colour") + " " + (index + 1);
                     selected: ProgramOptions.accent-index == index;

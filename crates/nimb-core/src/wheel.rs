@@ -4,10 +4,24 @@ use std::{fmt, path::PathBuf, str::FromStr, time::Duration};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::IgnoredAny, ser::SerializeMap};
 
-use crate::{layout::Rect, link, shortcut::Shortcut};
+use crate::{layout::Rect, link, look::Colour, shortcut::Shortcut};
 
 /// More would be too close together to aim at.
 pub const MOST_ITEMS: usize = 10;
+
+/// The ready colours for a button. As many as fit beside each other.
+pub const COLOURS: [Colour; 10] = [
+    Colour([0xff, 0x5a, 0x52]),
+    Colour([0xff, 0x94, 0x47]),
+    Colour([0xff, 0xd2, 0x3f]),
+    Colour([0x4c, 0xc8, 0x6a]),
+    Colour([0x2f, 0xc6, 0xc0]),
+    Colour([0x2f, 0x8b, 0xff]),
+    Colour([0x8f, 0x6b, 0xff]),
+    Colour([0xff, 0x6f, 0xae]),
+    Colour([0xf4, 0xf5, 0xf7]),
+    Colour([0x3a, 0x3d, 0x44]),
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -48,6 +62,24 @@ impl Wheel {
             Item::Folder(buttons) => Some(buttons),
             _ => None,
         }
+    }
+
+    /// The colours of the buttons that are none of the ready ones, each of them once. So a colour
+    /// that the user has found is at hand for the next button.
+    pub fn own_colours(&self) -> Vec<Colour> {
+        let mut found = Vec::new();
+        for button in
+            self.items.iter().flat_map(|button| [button].into_iter().chain(button.inside()))
+        {
+            if let Some(colour) = button.colour
+                && !COLOURS.contains(&colour)
+                && !found.contains(&colour)
+            {
+                found.push(colour);
+            }
+        }
+        found.truncate(COLOURS.len());
+        found
     }
 
     /// Adds a button at the end. A folder inside a folder would be hard to find, so there is none.
@@ -161,6 +193,8 @@ pub struct Button {
     pub name: Option<String>,
     /// Instead of the sign that the item has by itself.
     pub sign: Option<Sign>,
+    /// Instead of the colour of the theme.
+    pub colour: Option<Colour>,
 }
 
 impl Button {
@@ -175,7 +209,7 @@ impl Button {
 
 impl From<Item> for Button {
     fn from(item: Item) -> Self {
-        Self { item, name: None, sign: None }
+        Self { item, name: None, sign: None, colour: None }
     }
 }
 
@@ -351,7 +385,7 @@ impl Serialize for Button {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let inside = match &self.item {
             Item::Folder(buttons) => Some(buttons),
-            _ if self.name.is_none() && self.sign.is_none() => {
+            _ if self.name.is_none() && self.sign.is_none() && self.colour.is_none() => {
                 return serializer.collect_str(&self.item);
             }
             _ => None,
@@ -363,6 +397,9 @@ impl Serialize for Button {
         }
         if let Some(sign) = &self.sign {
             map.serialize_entry("sign", &sign.to_string())?;
+        }
+        if let Some(colour) = &self.colour {
+            map.serialize_entry("colour", colour)?;
         }
         if let Some(buttons) = inside {
             map.serialize_entry("items", buttons)?;
@@ -379,6 +416,7 @@ enum Stored {
         does: String,
         name: Option<String>,
         sign: Option<String>,
+        colour: Option<String>,
         #[serde(default)]
         items: Vec<Stored>,
     },
@@ -388,9 +426,9 @@ enum Stored {
 
 impl Stored {
     fn read(self, inside: bool) -> Option<Button> {
-        let (does, name, sign, items) = match self {
-            Self::Plain(does) => (does, None, None, Vec::new()),
-            Self::Changed { does, name, sign, items } => (does, name, sign, items),
+        let (does, name, sign, colour, items) = match self {
+            Self::Plain(does) => (does, None, None, None, Vec::new()),
+            Self::Changed { does, name, sign, colour, items } => (does, name, sign, colour, items),
             Self::Unknown(_) => return None,
         };
         let item = match does.parse().ok()? {
@@ -399,7 +437,8 @@ impl Stored {
             item => item,
         };
         let name = name.filter(|name| !name.trim().is_empty());
-        Some(Button { item, name, sign: sign.and_then(|sign| sign.parse().ok()) })
+        let sign = sign.and_then(|sign| sign.parse().ok());
+        Some(Button { item, name, sign, colour: colour.and_then(|colour| colour.parse().ok()) })
     }
 }
 
@@ -679,6 +718,7 @@ mod tests {
                     item: Item::Keys("shift+cmd+5".parse().unwrap()),
                     name: Some("Part of the \"screen\"".into()),
                     sign: Some(Sign::Emoji("📸".into())),
+                    colour: Some(COLOURS[3]),
                 },
                 Button {
                     item: Item::Folder(vec![
@@ -687,10 +727,13 @@ mod tests {
                             item: Item::Louder,
                             name: None,
                             sign: Some(Sign::Icon("speaker-high".into())),
+                            colour: None,
                         },
+                        Button { colour: Some(Colour([1, 171, 255])), ..Item::Quieter.into() },
                     ]),
                     name: Some("Music".into()),
                     sign: Some(Sign::File("note.png".into())),
+                    colour: Some(Colour([0; 3])),
                 },
                 Item::Folder(Vec::new()).into(),
             ],
@@ -731,6 +774,20 @@ items = [
         let work = Button { name: Some("Work".into()), ..Item::Folder(inside).into() };
         let timer = Button { sign: clock, ..Item::Timer.into() };
         assert_eq!(wheel.items, [Item::Emoji.into(), Item::Notes.into(), timer, work]);
+    }
+
+    #[test]
+    fn a_colour_of_the_user_is_offered_again() {
+        let coloured = |colour| Button { colour: Some(colour), ..Item::Notes.into() };
+        let (own, other) = (Colour([1, 2, 3]), Colour([4, 5, 6]));
+        let folder = Item::Folder(vec![coloured(other), coloured(own), coloured(COLOURS[1])]);
+        let items = vec![coloured(COLOURS[0]), coloured(own), Item::Timer.into(), folder.into()];
+        let mut wheel = Wheel { items, ..Wheel::default() };
+        assert_eq!(wheel.own_colours(), [own, other]);
+        wheel.items = (0..10).map(|number| coloured(Colour([number; 3]))).collect();
+        wheel.items[0] =
+            Item::Folder((0..10).map(|number| coloured(Colour([9, 9, number]))).collect()).into();
+        assert_eq!(wheel.own_colours().len(), COLOURS.len(), "one row");
     }
 
     fn names(buttons: &[Button]) -> Vec<String> {

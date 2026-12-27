@@ -1652,3 +1652,15 @@ msgstr "Фото: {}"
 
 msgid "To “{}”"
 msgstr "В набор «{}»"
+
+msgid "Change the colour"
+msgstr "Сменить цвет"
+
+msgid "Colour wheel"
+msgstr "Цветовой круг"
+
+msgid "Colour"
+msgstr "Цвет"
+
+msgid "Usual colour"
+msgstr "Обычный цвет"

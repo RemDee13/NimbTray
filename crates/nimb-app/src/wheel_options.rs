@@ -8,16 +8,19 @@ use std::{
 
 use nimb_core::{
     link,
+    look::{Colour, colour_wheel},
     settings::{KeyAction, Settings as Stored},
-    wheel::{Aim, Button, Item, MOST_ITEMS, Sign, aim},
+    wheel::{Aim, Button, COLOURS, Item, MOST_ITEMS, Sign, aim},
 };
 use nimb_shell::{KeyRecorder, Recorded};
 use nimb_ui::{ShortcutOf, WheelAim, WheelItem, WheelKind, WheelOptions};
-use slint::{Model, ModelRc, SharedString, Timer, VecModel};
+use slint::{
+    Color, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, VecModel,
+};
 
 use crate::{
     choices::{Choices, edit},
-    controller::Controller,
+    controller::{Controller, colour},
     gallery::number,
     signs::Signs,
     wheel::{AVAILABLE, kind, look},
@@ -26,6 +29,10 @@ use crate::{
 const APPLICATIONS: &str = "/Applications";
 /// How close to the middle of a folder a button has to be held to go into it.
 const NEAR_FOLDER: f64 = 26.0;
+/// Points of the circle to choose a colour from, and of the small one on the button for it. The
+/// same as in wheel-options.slint.
+const COLOUR_WHEEL: f32 = 136.0;
+const RAINBOW: f32 = 22.0;
 /// Of the folder that begins with the buttons for music.
 const MUSIC: &str = "music-notes";
 
@@ -123,7 +130,7 @@ fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
             let inside = if music { Item::MUSIC.map(Button::from).to_vec() } else { Vec::new() };
             let name = (!name.is_empty()).then(|| name.into());
             let sign = music.then(|| Sign::Icon(MUSIC.into()));
-            add(Button { item: Item::Folder(inside), name, sign });
+            add(Button { name, sign, ..Item::Folder(inside).into() });
         }
     });
     options.on_add_address({
@@ -197,6 +204,26 @@ fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
             });
         }
     });
+    connect_colours(&options, {
+        let change = change.clone();
+        move |at, colour| {
+            change(&|wheel, folder| {
+                let buttons = wheel.buttons_mut(folder);
+                if let Some(button) = buttons.and_then(|buttons| buttons.get_mut(index(at))) {
+                    button.colour = colour;
+                }
+            });
+        }
+    });
+    options.on_want_wheel({
+        let window = window.as_weak();
+        move |wanted| {
+            let Some(window) = window.upgrade() else { return };
+            let scale = window.window().scale_factor();
+            let picture = wanted.then(|| colour_picture(COLOUR_WHEEL * scale));
+            window.wheel_options().set_wheel(picture.unwrap_or_default());
+        }
+    });
     options.on_remove({
         let (removed, window) = (removed.clone(), window.as_weak());
         let change = change.clone();
@@ -236,6 +263,44 @@ fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
             });
         }
     });
+}
+
+/// `store` gives the button at this place its colour, or takes it away.
+fn connect_colours(options: &WheelOptions, store: impl Fn(i32, Option<Colour>) + 'static) {
+    options.set_colours(ModelRc::from(COLOURS.map(colour)));
+    // Small, so it is sharp enough on every display.
+    options.set_rainbow(colour_picture(RAINBOW * 2.0));
+    options.on_written(|shown| stored_colour(shown).to_string().into());
+    let store = Rc::new(store);
+    options.on_set_colour({
+        let store = store.clone();
+        move |at, wanted| store(at, Some(stored_colour(wanted)))
+    });
+    options.on_clear_colour({
+        let store = store.clone();
+        move |at| store(at, None)
+    });
+    options.on_type_colour(move |at, text| {
+        let wanted = text.parse().ok();
+        // Without any text it is the usual one again.
+        let known = wanted.is_some() || text.trim().is_empty();
+        if known {
+            store(at, wanted);
+        }
+        known
+    });
+}
+
+fn stored_colour(colour: Color) -> Colour {
+    Colour([colour.red(), colour.green(), colour.blue()])
+}
+
+/// All colours in a circle that is so many pixels wide.
+fn colour_picture(side: f32) -> Image {
+    let side = side.round().max(1.0) as u32;
+    let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
+    pixels.make_mut_bytes().copy_from_slice(&colour_wheel(side as usize));
+    Image::from_rgba8_premultiplied(pixels)
 }
 
 /// A page, also without its beginning, or something that exists on this computer.
@@ -359,6 +424,8 @@ fn show_buttons(options: &WheelOptions, settings: &Stored, signs: &Signs) {
     };
     options.set_more(all(&mut Item::PLAIN.into_iter().filter(offered).map(Button::from)));
     options.set_full(buttons.len() >= MOST_ITEMS);
+    let own: Vec<_> = wheel.own_colours().into_iter().map(colour).collect();
+    options.set_own_colours(ModelRc::from(&*own));
 }
 
 /// Shows the current choices.
@@ -392,6 +459,15 @@ fn follow(model: &VecModel<SharedString>, wanted: &[String]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_colour_comes_back_as_it_was() {
+        for wanted in COLOURS {
+            assert_eq!(stored_colour(colour(wanted)), wanted);
+        }
+        let size = colour_picture(COLOUR_WHEEL * 1.5).size();
+        assert_eq!((size.width, size.height), (204, 204));
+    }
 
     #[test]
     fn rows_keep_their_places() {

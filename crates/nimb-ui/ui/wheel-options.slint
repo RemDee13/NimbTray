@@ -1,10 +1,10 @@
 // The page about the wheel around the pointer: what is on it, how it opens, and the texts.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, Line, PressScope, Switch, TextButton } from "controls.slint";
+import { ColourDot, Icon, IconButton, Icons, Line, PressScope, Slider, Switch, TextButton, WordField } from "controls.slint";
 import { Group, Row, Section, Sheet, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
-import { Drop, ItemSign, WheelItem, WheelKind, WheelWords } from "wheel.slint";
+import { Drop, ItemSign, Tint, WheelItem, WheelKind, WheelWords } from "wheel.slint";
 import { SignOptions, SignPicker } from "sign-picker.slint";
 
 // Where a button on the way to another place would go.
@@ -56,6 +56,19 @@ export global WheelOptions {
     callback remove(int);
     callback restore();
     callback rename(int, string);
+    // The ready colours, and others that buttons have already.
+    in property <[color]> colours;
+    in property <[color]> own-colours;
+    // All colours in a circle, large while somebody chooses, and small.
+    in property <image> wheel;
+    in property <image> rainbow;
+    callback want-wheel(bool);
+    // As people write it.
+    pure callback written(color) -> string;
+    callback set-colour(int, color);
+    // False if it is no colour.
+    callback type-colour(int, string) -> bool;
+    callback clear-colour(int);
     callback add-phrase(string);
     callback change-phrase(int, string);
     callback remove-phrase(int);
@@ -67,6 +80,9 @@ export component WheelSample inherits Rectangle {
     in-out property <int> chosen: -1;
     // Beside it nothing else can remove a button.
     in property <bool> with-bin;
+    // The chosen button shows this colour, which it does not have yet.
+    in property <bool> trying;
+    in property <color> tried;
     private property <int> count: WheelOptions.items.length;
     private property <length> ring: 92px;
     private property <bool> valid: root.chosen >= 0 && root.chosen < root.count;
@@ -221,6 +237,8 @@ export component WheelSample inherits Rectangle {
         fill: Theme.base.with-alpha(0.82);
         shown: 1;
         item: item;
+        tinted: item.tinted || (root.trying && root.chosen == index);
+        tint: root.trying && root.chosen == index ? root.tried : item.tint;
         chosen: root.chosen == index;
         focused: root.into == index || (keys.has-focus && root.chosen == index);
         accessible-role: radio-button;
@@ -383,7 +401,14 @@ component ButtonCard inherits Rectangle {
     in property <int> index;
     private property <bool> valid: root.index >= 0 && root.index < WheelOptions.items.length;
     private property <WheelItem> item: WheelOptions.items[root.index];
+    // As in the sample.
+    in property <bool> trying;
+    in property <color> tried;
+    in property <bool> colouring;
+    private property <bool> tinted: root.item.tinted || root.trying;
+    private property <color> tint: root.trying ? root.tried : root.item.tint;
     callback change-sign();
+    callback change-colour();
     callback open();
     callback remove();
     height: 50px;
@@ -407,12 +432,34 @@ component ButtonCard inherits Rectangle {
             border-radius: 17px;
             border-width: scope.has-focus ? 2px : 0px;
             border-color: Theme.accent;
-            background: scope.hovered ? Theme.hairline : Theme.trough;
+            background: root.tinted ? root.tint.with-alpha(scope.hovered ? 0.8 : 1) : scope.hovered ? Theme.hairline : Theme.trough;
             accessible-role: button;
             accessible-label: @tr("Change the icon");
             accessible-action-default => { root.change-sign(); }
-            ItemSign { item: root.item; size: 18px; }
+            ItemSign { item: root.item; tone: root.tinted ? Tint.ink(root.tint) : Theme.text; size: 18px; }
             scope := PressScope { pressed => { root.change-sign(); } }
+        }
+        Rectangle {
+            width: 34px;
+            border-radius: 17px;
+            border-width: colours.has-focus || root.colouring ? 2px : 0px;
+            border-color: colours.has-focus ? Theme.accent : Theme.light;
+            background: colours.hovered ? Theme.hairline : Theme.trough;
+            accessible-role: button;
+            accessible-label: @tr("Change the colour");
+            accessible-expandable: true;
+            accessible-expanded: root.colouring;
+            accessible-action-default => { root.change-colour(); }
+            Image { source: WheelOptions.rainbow; width: 22px; height: 22px; }
+            Rectangle {
+                width: 12px;
+                height: 12px;
+                border-radius: 6px;
+                background: root.tinted ? root.tint : Theme.base;
+                border-width: 1.5px;
+                border-color: Theme.base;
+            }
+            colours := PressScope { pressed => { root.change-colour(); } }
         }
         VerticalLayout {
             horizontal-stretch: 1;
@@ -439,6 +486,236 @@ component ButtonCard inherits Rectangle {
         VerticalLayout {
             alignment: center;
             IconButton { icon: Icons.bin; tone: Theme.muted; label: @tr("Remove"); clicked => { root.remove(); } }
+        }
+    }
+}
+
+// All colours in a circle: the direction is the colour, and white is in the middle.
+component ColourCircle inherits Rectangle {
+    in-out property <float> hue;
+    in-out property <float> saturation;
+    // From 0 to 1.
+    in property <float> value;
+    in property <color> colour;
+    // There is a colour to show.
+    in property <bool> marked;
+    // On the way, and when the hand lets go.
+    callback moved();
+    callback picked();
+    callback left();
+    // After a press nobody has to be shown where the keys are.
+    private property <bool> pressed-last;
+    private property <length> reach: root.width / 2;
+    width: 136px;
+    height: 136px;
+    accessible-role: slider;
+    accessible-label: @tr("Colour wheel");
+    accessible-value: WheelOptions.written(root.colour);
+
+    function follow(x: length, y: length) {
+        // In the very middle there is no direction, and the last one stays.
+        if (abs(x) + abs(y) > 1px) {
+            root.hue = mod(atan2(y / 1px, x / 1px) / 1deg + 360, 360);
+        }
+        root.saturation = min(1, sqrt((x / root.reach) * (x / root.reach) + (y / root.reach) * (y / root.reach)));
+        root.moved();
+    }
+    function step(turn: float, out: float) {
+        root.hue = mod(root.hue + turn + 360, 360);
+        root.saturation = clamp(root.saturation + out, 0, 1);
+        root.moved();
+        root.picked();
+    }
+
+    Image { source: WheelOptions.wheel; width: 100%; height: 100%; }
+    // Black over a colour is the same as less light of it.
+    Rectangle { border-radius: root.reach; background: #000000.with-alpha(1 - root.value); }
+    if scope.has-focus && !root.pressed-last: Rectangle {
+        width: root.width + 8px;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+    if root.marked: Rectangle {
+        x: root.reach + (root.reach - 8px) * root.saturation * cos(root.hue * 1deg) - self.width / 2;
+        y: root.reach + (root.reach - 8px) * root.saturation * sin(root.hue * 1deg) - self.height / 2;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: #00000066;
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            border-width: 2.5px;
+            border-color: #ffffff;
+            background: root.colour;
+        }
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-gained => { root.pressed-last = false; }
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                root.step(event.text == Key.RightArrow ? 5 : -5, 0);
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.step(0, event.text == Key.UpArrow ? 0.05 : -0.05);
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                root.left();
+                return accept;
+            }
+            reject
+        }
+        area := TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    scope.focus();
+                    root.pressed-last = true;
+                    root.follow(self.mouse-x - root.reach, self.mouse-y - root.reach);
+                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    root.picked();
+                }
+            }
+            moved => { root.follow(self.mouse-x - root.reach, self.mouse-y - root.reach); }
+        }
+    }
+}
+
+// The colour of the chosen button.
+component ColourCard inherits Rectangle {
+    in property <int> index;
+    private property <WheelItem> item: WheelOptions.items[root.index];
+    // The hand is still on the way, and nothing is stored.
+    private property <bool> trying;
+    private property <color> tried: hsv(root.hue, root.saturation, root.value / 100);
+    private property <float> hue;
+    private property <float> saturation;
+    // Percent.
+    private property <float> value: 100;
+    private property <bool> tinted: root.item.tinted;
+    private property <color> tint: root.item.tint;
+    // Whether there is a colour that is not stored yet, and which one.
+    callback preview(bool, color);
+    callback closed();
+    height: 164px;
+    border-radius: 12px;
+    background: Theme.surface;
+
+    // The marks go to the colour that the button has now.
+    function follow() {
+        if (!root.tinted) {
+            root.saturation = 0;
+            root.value = 100;
+        } else if (root.tint != root.tried) {
+            if (root.tint.to-hsv().saturation > 0) {
+                root.hue = root.tint.to-hsv().hue;
+            }
+            root.saturation = root.tint.to-hsv().saturation;
+            root.value = root.tint.to-hsv().value * 100;
+        }
+    }
+    function show() {
+        root.trying = true;
+        root.preview(true, root.tried);
+    }
+    function store() {
+        if (root.trying) {
+            WheelOptions.set-colour(root.index, root.tried);
+            root.trying = false;
+            root.preview(false, root.tried);
+        }
+    }
+    init => {
+        WheelOptions.want-wheel(true);
+        root.follow();
+    }
+    changed index => { root.follow(); }
+    changed tint => { root.follow(); }
+    changed tinted => { root.follow(); }
+
+    HorizontalLayout {
+        padding: 14px;
+        padding-right: 10px;
+        spacing: 18px;
+        ColourCircle {
+            hue <=> root.hue;
+            saturation <=> root.saturation;
+            value: root.value / 100;
+            colour: root.tried;
+            marked: root.tinted || root.trying;
+            moved => { root.show(); }
+            picked => { root.store(); }
+            left => { root.closed(); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            HorizontalLayout {
+                height: 28px;
+                for tone[index] in WheelOptions.colours: VerticalLayout {
+                    alignment: center;
+                    ColourDot {
+                        tone: tone;
+                        label: @tr("Colour") + " " + (index + 1);
+                        selected: root.tinted && !root.trying && root.tint == tone;
+                        picked => { WheelOptions.set-colour(root.index, tone); }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                IconButton { icon: Icons.cross; tone: Theme.muted; label: @tr("Close"); clicked => { root.closed(); } }
+            }
+            HorizontalLayout {
+                height: 28px;
+                padding-left: 4px;
+                padding-right: 8px;
+                spacing: 12px;
+                Text { text: @tr("Brightness"); color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0; }
+                Slider {
+                    width: 190px;
+                    label: @tr("Brightness");
+                    value: round(root.value);
+                    usual: 100;
+                    moved(value) => {
+                        root.value = value;
+                        root.show();
+                    }
+                    picked => { root.store(); }
+                }
+            }
+            HorizontalLayout {
+                height: 28px;
+                padding-left: 4px;
+                spacing: 8px;
+                WordField {
+                    width: 84px;
+                    label: @tr("Colour");
+                    hint: "#";
+                    value: root.trying ? WheelOptions.written(root.tried) : root.tinted ? WheelOptions.written(root.tint) : "";
+                    typed(text) => { WheelOptions.type-colour(root.index, text) }
+                }
+                if root.tinted: TextButton { small: true; label: @tr("Usual colour"); clicked => { WheelOptions.clear-colour(root.index); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            // The place stays, because the first one comes while somebody looks for it.
+            HorizontalLayout {
+                height: 28px;
+                for tone[index] in WheelOptions.own-colours: VerticalLayout {
+                    alignment: center;
+                    ColourDot {
+                        tone: tone;
+                        label: @tr("Colour") + " " + (WheelOptions.colours.length + index + 1);
+                        selected: root.tinted && !root.trying && root.tint == tone;
+                        picked => { WheelOptions.set-colour(root.index, tone); }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
         }
     }
 }
@@ -516,6 +793,14 @@ export component WheelSettings inherits Sheet {
     private property <int> tiles: root.plain + (WheelOptions.folder < 0 ? 5 : 3);
     // The icon of the chosen button is being changed.
     private property <bool> signing;
+    // The colour is, with the sample above it. Another button can be chosen meanwhile.
+    private property <bool> colouring;
+    changed colouring => {
+        stage.trying = false;
+        if (!root.colouring) {
+            WheelOptions.want-wheel(false);
+        }
+    }
 
     pure function tile-x(index: int, width: length) -> length { mod(index, root.columns) * (width + 8px) / root.columns }
     pure function tile-y(index: int) -> length { floor(index / root.columns) * 42px }
@@ -531,23 +816,42 @@ export component WheelSettings inherits Sheet {
 
     Title { text: @tr("Radial menu"); switchable: true; checked: WheelOptions.enabled; toggled(on) => { WheelOptions.set-enabled(on); } }
     Section { text: @tr("Buttons"); }
-    Rectangle {
-        height: root.signing ? 398px : 322px;
+    stage := Rectangle {
+        height: root.signing ? 398px : root.colouring ? 494px : 322px;
+        private property <bool> trying;
+        private property <color> tried;
         sample := WheelSample {
             y: 0;
             visible: !root.signing;
             chosen: 0;
+            trying: stage.trying;
+            tried: stage.tried;
         }
         ButtonCard {
             y: 272px;
             visible: !root.signing;
             index: sample.chosen;
+            trying: stage.trying;
+            tried: stage.tried;
+            colouring: root.colouring;
+            change-colour => { root.colouring = !root.colouring; }
             change-sign => {
+                root.colouring = false;
                 SignOptions.start(sample.chosen);
                 root.signing = true;
             }
             open => { sample.open(sample.chosen); }
             remove => { sample.remove(sample.chosen); }
+        }
+        if root.colouring && !root.signing: ColourCard {
+            y: 330px;
+            index: sample.chosen;
+            visible: sample.chosen >= 0 && sample.chosen < WheelOptions.items.length;
+            preview(on, colour) => {
+                stage.trying = on;
+                stage.tried = colour;
+            }
+            closed => { root.colouring = false; }
         }
         if root.signing: SignPicker {
             private property <int> closed: SignOptions.closings;

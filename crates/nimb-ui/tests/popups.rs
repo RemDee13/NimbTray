@@ -10,14 +10,16 @@ use std::{
     rc::Rc,
 };
 
+use nimb_core::{look::Colour, wheel::COLOURS};
 use nimb_ui::{
     Awake, AwakeOptions, BarMenu, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
     CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, NoticeOptions, Options,
     ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts, SlotKind, SoundOutput,
-    StyleKind, Theme, ThemeKind, UpdateState, Updates, Wheel, WheelItem, WheelKind, WheelOptions,
+    StyleKind, Theme, ThemeKind, Tint, UpdateState, Updates, Wheel, WheelItem, WheelKind,
+    WheelOptions,
 };
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
+    Color, ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
     SharedString,
     platform::{
         Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
@@ -431,6 +433,68 @@ fn the_wheel_answers_to_a_direction() {
                 save(&window, &format!("wheel-{count}-{language}-{theme}"));
             }
         }
+    }
+}
+
+/// How much light a colour gives, as the guidelines for accessibility count it.
+fn light(colour: Color) -> f64 {
+    let part = |value: u8| {
+        let value = f64::from(value) / 255.0;
+        if value <= 0.040_45 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * part(colour.red()) + 0.7152 * part(colour.green()) + 0.0722 * part(colour.blue())
+}
+
+#[test]
+fn a_sign_can_be_seen_on_every_colour() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let wheel = Wheel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    let colour = |Colour([red, green, blue]): Colour| Color::from_rgb_u8(red, green, blue);
+    let steps = [0, 51, 102, 153, 204, 255];
+    let grid = steps.iter().flat_map(|red| {
+        steps.iter().flat_map(move |green| steps.map(|blue| Colour([*red, *green, blue])))
+    });
+    for tint in COLOURS.into_iter().chain(grid) {
+        let ink = light(wheel.global::<Tint>().invoke_ink(colour(tint)));
+        let ground = light(colour(tint));
+        let contrast = (ink.max(ground) + 0.05) / (ink.min(ground) + 0.05);
+        assert!(contrast >= 2.9, "{tint}: {contrast}");
+    }
+
+    wheel.global::<Theme>().set_pace(0.0);
+    let kinds = [
+        WheelKind::Emoji,
+        WheelKind::Phrases,
+        WheelKind::Folder,
+        WheelKind::Timer,
+        WheelKind::Awake,
+        WheelKind::Notes,
+        WheelKind::Panel,
+        WheelKind::Clipboard,
+        WheelKind::Link,
+        WheelKind::Settings,
+    ];
+    let item = |(at, kind): (usize, WheelKind)| WheelItem {
+        kind,
+        tinted: at != 5,
+        tint: colour(COLOURS[at]),
+        ..WheelItem::default()
+    };
+    wheel.set_items(ModelRc::from(&*kinds.into_iter().enumerate().map(item).collect::<Vec<_>>()));
+    wheel.set_awake(true);
+    let side = wheel.get_side();
+    resize(&window, side, side);
+    wheel.show().unwrap();
+    wheel.set_open(true);
+    nimb_ui::settle(wheel.window());
+    draw(&window);
+    // The second one is chosen and keeps its colour.
+    let position = LogicalPosition::new(side / 2.0 + 60.0, side / 2.0 - 82.0);
+    wheel.window().dispatch_event_with_result(WindowEvent::PointerMoved { position }).unwrap();
+    for (kind, theme) in THEMES {
+        wheel.global::<Theme>().set_kind(kind);
+        save(&window, &format!("tints-{theme}"));
     }
 }
 

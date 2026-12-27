@@ -12,16 +12,17 @@ use std::{
 
 use nimb_core::{
     icons,
+    look::{Colour, colour_wheel},
     tiles::Tiles,
-    wheel::{Aim, aim},
+    wheel::{Aim, COLOURS, aim},
 };
 use nimb_ui::{
     Settings, SettingsPage, SignOptions, SignTab, Theme, ThemeKind, Tile, WheelAim, WheelItem,
     WheelKind, WheelOptions,
 };
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
-    SharedString,
+    Color, ComponentHandle, Image, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError,
+    Rgb8Pixel, Rgba8Pixel, SharedPixelBuffer, SharedString,
     platform::{
         Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
         software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
@@ -347,4 +348,139 @@ fn an_icon_is_chosen() {
     options.set_nothing(true);
     page.draw();
     page.save("nothing");
+}
+
+fn colour(Colour([red, green, blue]): Colour) -> Color {
+    Color::from_rgb_u8(red, green, blue)
+}
+
+fn circle(side: u32) -> Image {
+    let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
+    pixels.make_mut_bytes().copy_from_slice(&colour_wheel(side as usize));
+    Image::from_rgba8_premultiplied(pixels)
+}
+
+#[test]
+fn a_colour_is_chosen() {
+    let page = Page::new();
+    let middle = page.middle();
+    let options = page.settings.global::<WheelOptions>();
+    options.set_colours(ModelRc::from(COLOURS.map(colour)));
+    options.set_rainbow(circle(44));
+    options.on_want_wheel({
+        let weak = page.settings.as_weak();
+        move |wanted| {
+            let picture = if wanted { circle(272) } else { Image::default() };
+            weak.unwrap().global::<WheelOptions>().set_wheel(picture);
+        }
+    });
+    options
+        .on_written(|shown| Colour([shown.red(), shown.green(), shown.blue()]).to_string().into());
+    // Keeps what is chosen, as the settings do.
+    let keep = {
+        let (weak, asked) = (page.settings.as_weak(), page.asked.clone());
+        move |index: i32, wanted: Option<Color>| {
+            let shown = |c: Color| Colour([c.red(), c.green(), c.blue()]).to_string();
+            let name = wanted.map_or("usual".into(), shown);
+            asked.borrow_mut().push(format!("{index} {name}"));
+            let settings = weak.unwrap();
+            let options = settings.global::<WheelOptions>();
+            let mut items: Vec<_> = options.get_items().iter().collect();
+            items[index as usize].tinted = wanted.is_some();
+            items[index as usize].tint = wanted.unwrap_or_default();
+            options.set_items(ModelRc::from(&*items));
+        }
+    };
+    options.on_set_colour({
+        let keep = keep.clone();
+        move |index, wanted| keep(index, Some(wanted))
+    });
+    options.on_clear_colour({
+        let keep = keep.clone();
+        move |index| keep(index, None)
+    });
+    options.on_type_colour(move |index, text| {
+        let wanted = text.parse().ok();
+        if wanted.is_some() {
+            keep(index, wanted.map(colour));
+        }
+        wanted.is_some()
+    });
+    let pixel = |x: f32, y: f32| {
+        let (width, _, pixels) = page.draw();
+        let pixel = pixels[(y * SCALE) as usize * width + (x * SCALE) as usize];
+        [pixel.r, pixel.g, pixel.b]
+    };
+    let near = |found: [u8; 3], Colour(wanted): Colour| {
+        found.iter().zip(wanted).all(|(found, wanted)| found.abs_diff(wanted) < 14)
+    };
+
+    let (left, top) = (230.0, middle - 132.0);
+    let button = |place: usize| {
+        let (x, y) = drop(place, 5);
+        (MIDDLE + x, middle + y)
+    };
+    page.press(button(1).0, button(1).1);
+    let opener = (left + 69.0, top + 272.0 + 25.0);
+    page.press(opener.0, opener.1);
+    page.draw();
+    page.save("colour-none");
+    let centre = (left + 14.0 + 68.0, top + 330.0 + 14.0 + 68.0);
+    assert!(near(pixel(centre.0, centre.1 - 60.0), Colour([143, 31, 255])), "the circle is there");
+
+    // Beside the sign, still on the drop.
+    let on_drop = (button(1).0 - 17.0, button(1).1);
+    page.down(centre.0, centre.1 + 20.0);
+    page.to(centre.0 + 67.0, centre.1);
+    assert!(page.asked.borrow().is_empty(), "nothing is stored on the way");
+    assert!(near(pixel(on_drop.0, on_drop.1), Colour([255, 4, 4])), "but the button shows it");
+    page.to(centre.0 + 300.0, centre.1);
+    page.up(centre.0 + 300.0, centre.1);
+    assert_eq!(page.asked.take(), ["1 #ff0000"], "beyond the edge it is the full colour");
+    assert!(near(pixel(on_drop.0, on_drop.1), Colour([255, 0, 0])));
+
+    let column = left + 14.0 + 136.0 + 18.0;
+    let row = |number: usize| top + 330.0 + 14.0 + 14.0 + 36.0 * number as f32;
+    page.press(column + 13.0 + 26.0 * 5.0, row(0));
+    assert_eq!(page.asked.take(), [format!("1 {}", COLOURS[5])]);
+    options.set_own_colours(ModelRc::from([Colour([0xb0, 0x20, 0x60])].map(colour)));
+    page.save("colour-ready");
+    page.press(column + 13.0, row(3));
+    assert_eq!(page.asked.take(), ["1 #b02060"], "one that another button has");
+
+    // The brightness: from its end to the beginning, which is black.
+    let slider = left + 506.0 - 10.0 - 8.0;
+    page.down(slider - 95.0, row(1));
+    page.to(slider - 300.0, row(1));
+    page.up(slider - 300.0, row(1));
+    assert_eq!(page.asked.take(), ["1 #000000"]);
+
+    page.press(column + 40.0, row(2));
+    for letter in ["#", "3", "c", "6"] {
+        page.key(letter);
+    }
+    page.key(Key::Return);
+    assert_eq!(page.asked.take(), ["1 #33cc66"]);
+
+    // Another button takes the place, and the circle goes on with its keys.
+    page.press(button(4).0, button(4).1);
+    page.draw();
+    assert!(page.asked.take().is_empty());
+    page.press(centre.0 + 34.0, centre.1);
+    page.asked.take();
+    page.key(Key::RightArrow);
+    page.key(Key::UpArrow);
+    let asked = page.asked.take();
+    assert!(asked.len() == 2 && asked.iter().all(|line| line.starts_with("4 ")), "{asked:?}");
+    page.press(button(1).0, button(1).1);
+    page.draw();
+    for kind in [ThemeKind::Ink, ThemeKind::Paper, ThemeKind::NightGlass, ThemeKind::DayGlass] {
+        page.settings.global::<Theme>().set_kind(kind);
+        page.save(&format!("colour-{kind:?}"));
+    }
+    page.press(column + 8.0 + 84.0 + 40.0, row(2));
+    assert_eq!(page.asked.take(), ["1 usual"]);
+    page.press(opener.0, opener.1);
+    page.draw();
+    assert_eq!(options.get_wheel().size().width, 0, "the large picture is gone");
 }

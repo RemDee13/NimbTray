@@ -21,7 +21,7 @@ use nimb_ui::{
 use slint::{ComponentHandle, Image, ModelRc, PlatformError, SharedString, Timer, TimerMode};
 
 use crate::{
-    controller::{Controller, later},
+    controller::{Controller, colour, later},
     gallery::number,
     modules::report,
     picker::Place,
@@ -464,6 +464,8 @@ pub fn look(button: &Button, signs: &Signs) -> WheelItem {
         picture: picture.map_or(own.picture, Image::from_rgba8_premultiplied),
         name: button.name.as_deref().unwrap_or_default().into(),
         sign: own.outline.into(),
+        tinted: button.colour.is_some(),
+        tint: button.colour.map(colour).unwrap_or_default(),
     }
 }
 

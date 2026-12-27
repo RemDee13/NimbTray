@@ -20,6 +20,23 @@ export struct WheelItem {
     name: string,
     // An icon that the user has chosen, on a 256 by 256 grid.
     sign: string,
+    // The user has given it a colour.
+    tinted: bool,
+    tint: color,
+}
+
+// What is drawn on a colour of the user.
+export global Tint {
+    // How much light the red, green or blue part of a colour gives. The part is 5, 3 or 1.
+    pure function light(part: float, hue: float, saturation: float, value: float) -> float {
+        pow(value * (1 - saturation * clamp(min(mod(part + hue / 60, 6), 4 - mod(part + hue / 60, 6)), 0, 1)), 2.2)
+    }
+    // White as long as it stands out enough for a sign, which is three times the light.
+    public pure function ink(tint: color) -> color {
+        0.2126 * root.light(5, tint.to-hsv().hue, tint.to-hsv().saturation, tint.to-hsv().value)
+            + 0.7152 * root.light(3, tint.to-hsv().hue, tint.to-hsv().saturation, tint.to-hsv().value)
+            + 0.0722 * root.light(1, tint.to-hsv().hue, tint.to-hsv().saturation, tint.to-hsv().value) > 0.3 ? #0b0c0e : #ffffff
+    }
 }
 
 export global WheelWords {
@@ -112,6 +129,8 @@ export component Drop inherits Rectangle {
     in property <bool> on;
     in property <bool> plays;
     in property <float> shown;
+    in property <bool> tinted: root.item.tinted;
+    in property <color> tint: root.item.tint;
     // A folder has a second edge.
     if root.item.kind == WheelKind.folder: Rectangle {
         x: -5px;
@@ -120,7 +139,7 @@ export component Drop inherits Rectangle {
         height: self.width;
         border-radius: self.width / 2;
         border-width: 5px;
-        border-color: Theme.text.with-alpha(0.32);
+        border-color: root.tinted ? root.tint.with-alpha(0.5) : Theme.text.with-alpha(0.32);
         opacity: root.shown;
         Rectangle {
             border-radius: self.width / 2;
@@ -129,13 +148,22 @@ export component Drop inherits Rectangle {
         }
     }
     border-radius: self.width / 2;
-    background: root.chosen ? Theme.light : root.fill;
-    border-width: root.focused ? 2px : 1px;
-    border-color: root.focused ? Theme.accent : root.chosen ? transparent : Theme.rim;
+    // A colour stays when it is chosen, and an edge of light shows it instead. Glass shines through.
+    background: root.tinted ? root.tint.with-alpha(0.6 + 0.4 * Theme.fill-opacity) : root.chosen ? Theme.light : root.fill;
+    border-width: root.focused || (root.tinted && root.chosen) ? 2px : 1px;
+    border-color: root.focused ? Theme.accent : !root.chosen ? Theme.rim : root.tinted ? Theme.light : transparent;
     animate background { duration: 100ms * Theme.pace; }
+    if root.tinted && root.on: Rectangle {
+        width: root.width - 10px;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Tint.ink(root.tint);
+        opacity: root.shown;
+    }
     ItemSign {
         item: root.item;
-        tone: root.chosen ? Theme.on-light : root.on ? Theme.accent : Theme.text;
+        tone: root.tinted ? Tint.ink(root.tint) : root.chosen ? Theme.on-light : root.on ? Theme.accent : Theme.text;
         size: root.width * 0.42;
         plays: root.plays;
         opacity: root.shown;

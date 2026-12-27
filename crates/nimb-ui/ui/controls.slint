@@ -415,10 +415,39 @@ export component Slider inherits Rectangle {
     }
 }
 
+// One colour among others.
+export component ColourDot inherits Rectangle {
+    in property <color> tone;
+    in property <string> label;
+    in property <bool> selected;
+    callback picked();
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    border-width: root.selected || scope.has-focus ? 2px : 0px;
+    border-color: root.selected ? Theme.light : Theme.muted;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-action-default => { root.picked(); }
+    Rectangle {
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: root.tone;
+        border-width: 1px;
+        border-color: Theme.hairline;
+    }
+    scope := PressScope { pressed => { root.picked(); } }
+}
+
 // A short word that has to make sense, such as a time of day or a colour.
 export component WordField inherits Rectangle {
     in property <string> label;
     in property <string> value;
+    // Shown while there is no word.
+    in property <string> hint;
     // False if it makes no sense. The one before comes back then.
     callback typed(string) -> bool;
     function take() {
@@ -439,6 +468,7 @@ export component WordField inherits Rectangle {
             field.text = root.value;
         }
     }
+    if root.hint != "" && field.text == "": Text { text: root.hint; color: Theme.muted; font-size: 13px; }
     field := Line {
         x: 6px;
         width: root.width - 12px;
