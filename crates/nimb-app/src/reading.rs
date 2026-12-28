@@ -419,6 +419,7 @@ fn parse(line: &str) -> Option<Line> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
