@@ -20,7 +20,7 @@
 4. **Windows:** version 0.2.0 by hand on Windows 11: two displays, World time, calendar, calculator. Then the update from inside the program. Written for 0.3.0 and not run on Windows yet:
    - The island on the second display stays there, and the wheel, the emoji window and the menu close with a press beside them.
    - A display is remembered by its screen, not by its number. Whoever has chosen one in 0.2.0 has to choose it again.
-   - The search: only its types are checked, and nobody has seen it there. The names of languages for its translations come from the ICU of Windows, and which language a text is in is asked there too. The downloaded languages and their speed on a real processor of Intel are not measured.
+   - The search: only its types are checked, and nobody has seen it there. The names of languages for its translations come from the ICU of Windows, and which language a text is in is asked there too. The engine of the downloaded languages runs there, with 36 to 125 ms for a sentence on a virtual processor of GitHub. A real computer is not measured.
    - Copies are not lost while another program holds the clipboard, a player that tells its track late shows up, and a tool for the AI limits ends together with everything it started.
 5. **Bugs that are left from the search of 2026-12-28:** a headset with a microphone that is pulled out while it is off, which needs a real one. Whole numbers from 1e15 on are rounded in the calculator. "Отпуск с 11 января 3 дня" becomes 15:00. In the twelve newer languages the date of World time is taken only in numbers, not with the name of a month. Holidays of a program that runs for months are not asked for again.
 

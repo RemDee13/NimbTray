@@ -7,7 +7,7 @@ What the user sees is described in the [functional specification](functional-spe
 | | macOS 26 and newer | macOS 14 and 15 | Windows | Linux |
 |---|---|---|---|---|
 | The system, between 27 languages | yes | no | no | no |
-| Downloaded languages, 57 of them | yes | yes | yes, not run there yet | not done yet |
+| Downloaded languages, 57 of them | yes | yes | yes, tried on the servers of GitHub | not done yet |
 | The browser | yes | yes | yes | yes |
 
 Every language is translated to and from English, so Russian to Greek goes through English. Each half is done by the system if it can, and by a downloaded language if not. That way Greek is one download on a new Mac and two on an older one.
@@ -20,6 +20,10 @@ Every language is translated to and from English, so Russian to Greek goes throu
 - The models run in a second process of NimbTray, `nimbtray --translate-lines`. Their memory goes with it, and a file that breaks the engine does not break the panel.
 - The engine is [`fxtranslate`](https://crates.io/crates/fxtranslate), with its `portable` feature. It takes the time that a long text needs squared, so the text is cut into sentences first.
 - `nimb-app/src/languages.rs` has the queue: one language after another, one thread while something comes, and what the user was waiting for.
+
+## How well and how fast
+
+The workflow takes 6 short sentences of every language there and back again, and counts how many of 17 words come back the same. On 2026-12-29 on Windows all 57 languages gave 13 or more, and most of them 16 or 17. On a virtual processor there a sentence took 36 to 125 ms, and both models of a language were ready after 73 to 203 ms. An Apple M2 takes 24 ms for two sentences. What the words are worth in a longer text, only people who speak the languages can tell.
 
 ## Files
 

@@ -56,10 +56,11 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
 3. Budgets measured and written to [performance.md](performance.md).
 4. macOS checklist passed. Windows checklist passed by a tester, or the changelog names what was not tried there.
 5. Tag pushed by the maintainer. It must match the version in `Cargo.toml`. CI builds the packages into a draft release and never publishes it.
+   The languages for translations are in a release of their own, `languages-1`. The [Languages](../.github/workflows/languages.yml) workflow makes its draft, started by hand, only when the models have changed. It then needs a new name in `languages.txt`, and it has to be public before the version that names it. It is a pre-release, so that the update check, Homebrew and npm pass it by.
 6. **Try the draft:** download it, install from the disk image and start it.
 
    ```sh
-   gh release download v0.2.0 --dir dist/release
+   gh release download v0.3.0 --dir dist/release
    ```
 
 7. **Sign it for the updater.** Minisign asks twice for the password of the update key.
@@ -69,7 +70,7 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
    ```
 
    ```sh
-   gh release upload v0.2.0 dist/release/update.toml dist/release/update.toml.minisig
+   gh release upload v0.3.0 dist/release/update.toml dist/release/update.toml.minisig
    ```
 
 8. **Publish the draft.** Releases are immutable: afterwards no file can be added or exchanged, and a mistake needs a higher version.
