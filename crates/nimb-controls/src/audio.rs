@@ -11,6 +11,9 @@ mod macos;
 #[cfg(not(any(target_os = "macos", windows)))]
 #[path = "audio/no_microphone.rs"]
 mod microphone;
+#[cfg(not(any(target_os = "macos", windows)))]
+#[path = "audio/no_programs.rs"]
+mod programs;
 #[cfg(not(target_os = "macos"))]
 #[path = "audio/no_sources.rs"]
 mod sources;
@@ -20,11 +23,11 @@ mod unsupported;
 mod windows;
 
 #[cfg(target_os = "macos")]
-use macos::{self as backend, microphone, sources};
+use macos::{self as backend, microphone, programs, sources};
 #[cfg(not(any(target_os = "macos", windows)))]
 use unsupported as backend;
 #[cfg(windows)]
-use windows::{self as backend, microphone};
+use windows::{self as backend, microphone, programs};
 
 /// Identifies a device across restarts, so it can be stored in settings.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -76,13 +79,19 @@ pub fn switch_support() -> Support {
     backend::switch_support()
 }
 
-/// Controls the current output device and follows the system when it changes.
+/// Controls the current device and follows the system when it changes.
 pub struct AudioControl(backend::Backend);
 
 impl AudioControl {
     /// See the crate documentation for the rules of `on_change`.
     pub fn new(on_change: impl Fn(Change) + Send + Sync + 'static) -> Result<Self> {
         backend::Backend::new(Box::new(on_change)).map(Self)
+    }
+
+    /// The same for the microphone that the system uses, and for the choice of another one. Here
+    /// "output" stands for the microphone in every name.
+    pub fn for_inputs(on_change: impl Fn(Change) + Send + Sync + 'static) -> Result<Self> {
+        backend::Backend::inputs(Box::new(on_change)).map(Self)
     }
 
     pub fn level(&self) -> Result<Level> {
@@ -173,7 +182,11 @@ pub fn input() -> Option<Input> {
     #[cfg(target_os = "macos")]
     return microphone::input_now();
     #[cfg(not(target_os = "macos"))]
-    None
+    {
+        let microphone = AudioControl::for_inputs(|_| {}).ok()?;
+        let level = microphone.level().ok()?.volume;
+        Some(Input { name: microphone.output().ok()??.name, level })
+    }
 }
 
 /// Values outside 0.0..=1.0 are limited to that range.
@@ -182,10 +195,7 @@ pub fn set_input_level(level: f32) -> Result<()> {
     #[cfg(target_os = "macos")]
     return microphone::set_input_level(level);
     #[cfg(not(target_os = "macos"))]
-    {
-        let _ = level;
-        Err(crate::Error::unavailable("The microphone cannot be adjusted on this system yet"))
-    }
+    AudioControl::for_inputs(|_| {})?.set_volume(level)
 }
 
 /// An application that is playing sound.
@@ -210,5 +220,97 @@ impl SourceMonitor {
     /// `on_change`.
     pub fn new(on_change: impl Fn(Vec<Source>) + Send + Sync + 'static) -> Result<Self> {
         sources::Backend::new(Box::new(on_change)).map(Self)
+    }
+}
+
+/// A program that plays or uses the microphone, or did so since it was started.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Program {
+    /// The bundle identifier on macOS, the path of the executable file on Windows.
+    pub id: String,
+    /// The program itself, not the helper that plays for it.
+    pub app: PathBuf,
+    pub plays: bool,
+    /// It uses the microphone.
+    pub listens: bool,
+    /// Where the system itself has a level for each program.
+    pub level: Option<Level>,
+    /// Where the system itself has a device for each program, and this one has its own.
+    pub output: Option<DeviceId>,
+}
+
+/// How one program should sound.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wish {
+    pub id: String,
+    /// 1.0 is what the program plays. More only with [`ProgramPowers::louder`].
+    pub gain: f32,
+    pub muted: bool,
+    /// Without one it plays wherever it would.
+    pub output: Option<DeviceId>,
+}
+
+/// Whether the user lets us hear other programs, which is the way to change them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Access {
+    /// Nobody has asked yet.
+    #[default]
+    Unknown,
+    Granted,
+    Refused,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ProgramChange {
+    /// All of them. Those that play are at the end, the latest one last.
+    Programs(Vec<Program>),
+    Access(Access),
+}
+
+/// What this system can do with a program.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ProgramPowers {
+    /// Above the level that the program plays at.
+    pub louder: bool,
+    /// Each one on a device of its own.
+    pub outputs: bool,
+    /// The user is asked for a permission at the first change.
+    pub asks: bool,
+    /// The system keeps the level of each program by itself.
+    pub remembers: bool,
+}
+
+pub fn programs_support() -> Support {
+    programs::support()
+}
+
+pub fn program_powers() -> ProgramPowers {
+    programs::powers()
+}
+
+/// Whether single programs can be sent to this device.
+pub fn carries_programs(id: &DeviceId) -> bool {
+    programs::carries(id.as_str())
+}
+
+/// Follows all programs that make a sound, and changes the sound of single ones. Without a wish
+/// nothing is changed, and when it is dropped everything sounds as before.
+pub struct ProgramMixer(programs::Backend);
+
+impl ProgramMixer {
+    /// See the crate documentation for the rules of `on_change`.
+    pub fn new(on_change: impl Fn(ProgramChange) + Send + Sync + 'static) -> Result<Self> {
+        programs::Backend::new(Box::new(on_change)).map(Self)
+    }
+
+    /// All wishes at once. A program without one sounds as it does by itself. Returns at once,
+    /// also while the user is asked for the permission.
+    pub fn set(&self, wishes: Vec<Wish>) {
+        self.0.set(wishes);
+    }
+
+    /// The user may have given the permission after a refusal.
+    pub fn ask_again(&self) {
+        self.0.ask_again();
     }
 }

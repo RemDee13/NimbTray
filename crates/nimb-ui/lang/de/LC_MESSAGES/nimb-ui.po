@@ -1297,9 +1297,6 @@ msgstr "Im Panel"
 msgid "Microphone"
 msgstr "Mikrofon"
 
-msgid "Choice of the sound output"
-msgstr "Wahl der Tonausgabe"
-
 msgid "Cover"
 msgstr "Cover"
 
@@ -2463,9 +2460,6 @@ msgstr "Dunkel"
 msgid "Shot"
 msgstr "Aufnahme"
 
-msgid "Output"
-msgstr "Ausgabe"
-
 msgid "Next"
 msgstr "Weiter"
 
@@ -2736,3 +2730,91 @@ msgstr "Beenden nach"
 
 msgid "Space 5 times"
 msgstr "5-mal Leertaste"
+
+msgid "Access to the system sound"
+msgstr "Zugriff auf den Systemton"
+
+msgid "Also during its calls"
+msgstr "Auch während Anrufen"
+
+msgid "Always"
+msgstr "Immer"
+
+msgid "Call"
+msgstr "Anruf"
+
+msgid "Changed programs"
+msgstr "Geänderte Apps"
+
+msgid "Choose the microphone"
+msgstr "Mikrofon wählen"
+
+msgid "During a call"
+msgstr "Während eines Anrufs"
+
+msgid "Headphones are gone"
+msgstr "Kopfhörer getrennt"
+
+msgid "Hold the level"
+msgstr "Pegel halten"
+
+msgid "Leave alone"
+msgstr "Nicht ändern"
+
+msgid "Like everything"
+msgstr "Wie alles andere"
+
+msgid "Limit"
+msgstr "Obergrenze"
+
+msgid "Microphone on the sound page"
+msgstr "Mikrofon auf der Tonseite"
+
+msgid "No access to the sound of programs"
+msgstr "Kein Zugriff auf den Ton der Apps"
+
+msgid "One volume for all programs on this device"
+msgstr "Eine Lautstärke für alle Apps auf diesem Gerät"
+
+msgid "Outputs of programs"
+msgstr "Ausgabegeräte der Apps"
+
+msgid "Page about the sound"
+msgstr "Tonseite"
+
+msgid "Remember"
+msgstr "Merken"
+
+msgid "Reset all"
+msgstr "Alle zurücksetzen"
+
+msgid "Sound of {}"
+msgstr "Ton von {}"
+
+msgid "System sound"
+msgstr "Systemton"
+
+msgid "Try it in the system settings"
+msgstr "In den Systemeinstellungen testen"
+
+msgid "Until it stops"
+msgstr "Bis zur Stille"
+
+msgid "Volume of each program"
+msgstr "Lautstärke jeder App"
+
+msgid "While it is open"
+msgstr "Solange sie läuft"
+
+msgid "Call, volume 100"
+msgstr "Anruf, Lautstärke 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Kein Ton, Kopfhörer getrennt"
+
+msgid "A program keeps changing the level"
+msgstr "Eine App ändert ständig den Pegel"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Ändern"

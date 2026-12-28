@@ -177,7 +177,7 @@ impl Rules for Source {
     fn has_sound(self) -> bool {
         // The sound of the others belongs to the moment when they come, also without a banner.
         !self.answers_keys()
-            && !matches!(self, Self::Timer | Self::Keys | Self::Message | Self::Alert)
+            && !matches!(self, Self::Timer | Self::Keys | Self::Message | Self::Alert | Self::Sound)
     }
 
     fn answers_keys(self) -> bool {
@@ -201,8 +201,11 @@ impl Rules for Source {
 
     fn tells_news(self) -> bool {
         !self.answers_keys()
-            // A mode is how it is now, and nothing to read about later.
-            && !matches!(self, Self::Keys | Self::App | Self::Message | Self::Alert | Self::Focus)
+            // A mode or a sound is how it is now, and nothing to read about later.
+            && !matches!(
+                self,
+                Self::Keys | Self::App | Self::Message | Self::Alert | Self::Focus | Self::Sound
+            )
     }
 
     fn wanted_by(self, choices: &Choices) -> bool {
@@ -230,7 +233,8 @@ impl Rules for Source {
                 | Self::AwakeSwitched
                 | Self::TimerSwitched
                 | Self::Microphone
-                | Self::PictureText => true,
+                | Self::PictureText
+                | Self::Sound => true,
             }
     }
 }

@@ -1297,9 +1297,6 @@ msgstr "Panelde"
 msgid "Microphone"
 msgstr "Mikrofon"
 
-msgid "Choice of the sound output"
-msgstr "Ses çıkışı seçimi"
-
 msgid "Cover"
 msgstr "Kapak resmi"
 
@@ -2463,9 +2460,6 @@ msgstr "Koyu"
 msgid "Shot"
 msgstr "Görüntü"
 
-msgid "Output"
-msgstr "Çıkış"
-
 msgid "Next"
 msgstr "Sonraki"
 
@@ -2736,3 +2730,91 @@ msgstr "Bitiş süresi"
 
 msgid "Space 5 times"
 msgstr "5 kez boşluk"
+
+msgid "Access to the system sound"
+msgstr "Sistem sesine erişim"
+
+msgid "Also during its calls"
+msgstr "Görüşmelerde de değiştir"
+
+msgid "Always"
+msgstr "Her zaman"
+
+msgid "Call"
+msgstr "Görüşme"
+
+msgid "Changed programs"
+msgstr "Değiştirilen programlar"
+
+msgid "Choose the microphone"
+msgstr "Mikrofon seç"
+
+msgid "During a call"
+msgstr "Görüşme sırasında"
+
+msgid "Headphones are gone"
+msgstr "Kulaklık ayrılınca"
+
+msgid "Hold the level"
+msgstr "Düzeyi koru"
+
+msgid "Leave alone"
+msgstr "Dokunma"
+
+msgid "Like everything"
+msgstr "Her şey gibi"
+
+msgid "Limit"
+msgstr "Üst sınır"
+
+msgid "Microphone on the sound page"
+msgstr "Ses sayfasında mikrofon"
+
+msgid "No access to the sound of programs"
+msgstr "Programların sesine erişim yok"
+
+msgid "One volume for all programs on this device"
+msgstr "Bu aygıtta tüm programların sesi ortak"
+
+msgid "Outputs of programs"
+msgstr "Programların çıkışları"
+
+msgid "Page about the sound"
+msgstr "Ses sayfası"
+
+msgid "Remember"
+msgstr "Hatırla"
+
+msgid "Reset all"
+msgstr "Tümünü sıfırla"
+
+msgid "Sound of {}"
+msgstr "{} sesi"
+
+msgid "System sound"
+msgstr "Sistem sesi"
+
+msgid "Try it in the system settings"
+msgstr "Sistem ayarlarında dene"
+
+msgid "Until it stops"
+msgstr "Durana kadar"
+
+msgid "Volume of each program"
+msgstr "Her programın sesi"
+
+msgid "While it is open"
+msgstr "Açık olduğu sürece"
+
+msgid "Call, volume 100"
+msgstr "Görüşme, ses 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Ses yok, kulaklık ayrıldı"
+
+msgid "A program keeps changing the level"
+msgstr "Bir program düzeyi sürekli değiştiriyor"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Değiştir"

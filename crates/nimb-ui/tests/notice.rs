@@ -155,6 +155,33 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
             },
         ),
         ("heard", NoticeContent { text: "iPhone".into(), ..content(NoticeSource::Microphone) }),
+        (
+            "headphones",
+            NoticeContent {
+                title: "Music".into(),
+                text: "No sound, headphones are gone".into(),
+                buttons: ModelRc::from([NoticeButton {
+                    label: "Turn on".into(),
+                    ..NoticeButton::default()
+                }]),
+                ..content(NoticeSource::Sound)
+            },
+        ),
+        (
+            "call",
+            NoticeContent {
+                title: "Meetings".into(),
+                text: "Call, volume 100".into(),
+                ..content(NoticeSource::Sound)
+            },
+        ),
+        (
+            "level",
+            NoticeContent {
+                text: "A program keeps changing the level".into(),
+                ..content(NoticeSource::Sound)
+            },
+        ),
         ("focus", NoticeContent { share: 1.0, ..content(NoticeSource::Focus) }),
         ("focus-off", NoticeContent { share: 0.0, ..content(NoticeSource::Focus) }),
     ]

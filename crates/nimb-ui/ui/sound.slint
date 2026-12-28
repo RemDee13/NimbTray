@@ -1,9 +1,8 @@
 // Volume, brightness and the device that plays.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, Level, PressScope, Thumb } from "controls.slint";
-
-export struct SoundOutput { id: string, name: string }
+import { Icon, Icons, Level, PressScope } from "controls.slint";
+import { DeviceRow, Mixer, SoundOutput } from "mixer.slint";
 
 export global Controls {
     in property <bool> volume-available;
@@ -15,8 +14,9 @@ export global Controls {
     in-out property <bool> brightness-held;
     // Empty where the system lets nobody else choose.
     in property <[SoundOutput]> outputs;
-    // Identifier of the one that plays.
+    // Identifier of the one that plays, and what it is called.
     in property <string> output;
+    in property <string> output-name;
     // Only where the output can be muted.
     in property <bool> mutes;
     in property <bool> muted;
@@ -25,12 +25,12 @@ export global Controls {
     // What the user wants to have in the panel.
     in property <bool> shows-volume: true;
     in property <bool> shows-brightness: true;
-    in property <bool> shows-outputs: true;
+    in property <bool> shows-page: true;
     out property <bool> has-volume: root.volume-available && root.shows-volume;
     out property <bool> has-brightness: root.brightness-available && root.shows-brightness;
-    // One output is no choice.
-    out property <bool> has-outputs: root.outputs.length > 1 && root.shows-outputs;
-    out property <bool> has-sound: root.has-volume || root.has-outputs;
+    // The page about programs, devices and the microphone. One output alone is no choice.
+    out property <bool> has-page: root.shows-page && (root.outputs.length > 1 || Mixer.programs-shown || Mixer.microphone-shown);
+    out property <bool> has-sound: root.has-volume || root.has-page;
     // The user has turned all of them off.
     in property <bool> microphone-off;
     // The others are off, but a program listens to one that has no switch.
@@ -57,29 +57,31 @@ export component VolumeLevel inherits Level {
 component SquareButton inherits Rectangle {
     in property <string> icon;
     in property <string> label;
+    // Something behind it is not as usual.
+    in property <bool> on;
     callback clicked();
     width: 44px;
     height: 44px;
     border-radius: Theme.inner-radius;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
-    background: scope.hovered ? Theme.hairline : Theme.trough;
+    background: root.on ? Theme.light : scope.hovered ? Theme.hairline : Theme.trough;
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
-    Icon { commands: root.icon; tone: Theme.text; }
+    Icon { commands: root.icon; tone: root.on ? Theme.on-light : Theme.text; }
     scope := PressScope { pressed => { root.clicked(); } }
 }
 
 export component Volume inherits HorizontalLayout {
-    callback choose-output();
+    callback open-page();
     // Equal widths side by side, whatever the labels say.
     preferred-width: Controls.has-volume ? 120px : 0px;
     horizontal-stretch: Controls.has-volume ? 1 : 0;
     alignment: Controls.has-volume ? stretch : start;
     spacing: 8px;
     if Controls.has-volume: VolumeLevel { }
-    if Controls.has-outputs: SquareButton { icon: Icons.headphones; label: @tr("Sound output"); clicked => { root.choose-output(); } }
+    if Controls.has-page: SquareButton { icon: Icons.sliders; label: @tr("Sound"); on: Mixer.changed; clicked => { root.open-page(); } }
 }
 
 export component Brightness inherits Level {
@@ -92,79 +94,12 @@ export component Brightness inherits Level {
     edited(value) => { Controls.brightness-edited(value); }
 }
 
-export component OutputRow inherits Rectangle {
+export component OutputRow inherits DeviceRow {
     in property <SoundOutput> output;
-    private property <bool> on: root.output.id == Controls.output;
-    height: 40px;
-    border-radius: Theme.inner-radius;
-    border-width: scope.has-focus ? 2px : 0px;
-    border-color: Theme.accent;
-    background: root.on ? Theme.light : scope.hovered ? Theme.trough : transparent;
-    animate background { duration: 120ms * Theme.pace; }
-    accessible-role: list-item;
-    accessible-label: root.output.name;
-    accessible-checkable: true;
-    accessible-checked: root.on;
-    accessible-action-default => { scope.pressed(); }
-    Text {
-        x: 14px;
-        width: parent.width - 52px;
-        height: 100%;
-        text: root.output.name;
-        color: root.on ? Theme.on-light : Theme.text;
-        font-size: 13px;
-        font-weight: root.on ? 600 : 400;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-    if root.on: Icon {
-        x: parent.width - self.width - 12px;
-        commands: Icons.check;
-        tone: Theme.on-light;
-        width: 18px;
-        height: 18px;
-    }
-    scope := PressScope { pressed => { Controls.pick-output(root.output.id); } }
-}
-
-export component SoundPage inherits VerticalLayout {
-    callback back();
-    spacing: 12px;
-    HorizontalLayout {
-        height: 32px;
-        spacing: 6px;
-        IconButton { icon: Icons.previous-item; label: @tr("Home"); clicked => { root.back(); } }
-        Text {
-            text: @tr("Sound output");
-            color: Theme.text;
-            font-size: 15px;
-            font-weight: 600;
-            vertical-alignment: center;
-            overflow: elide;
-            horizontal-stretch: 1;
-        }
-    }
-    if Controls.volume-available: VolumeLevel { }
-    list := Rectangle {
-        vertical-stretch: 1;
-        min-height: 0;
-        clip: true;
-        flick := Flickable {
-            content-height: rows.preferred-height;
-            rows := VerticalLayout {
-                x: 0;
-                // Beside the thumb, when there is one.
-                width: list.width - (flick.content-height > list.height ? 8px : 0px);
-                spacing: 2px;
-                alignment: start;
-                for output in Controls.outputs: OutputRow { output: output; }
-            }
-        }
-        Thumb {
-            x: parent.width - self.width;
-            visible-height: list.height;
-            content-height: flick.content-height;
-            content-y: flick.content-y;
-        }
-    }
+    // The menu has no room for a sign.
+    in property <bool> signed;
+    icon: root.signed ? Mixer.sign(root.output.worn) : "";
+    name: root.output.name;
+    on: root.output.id == Controls.output;
+    pressed => { Controls.pick-output(root.output.id); }
 }

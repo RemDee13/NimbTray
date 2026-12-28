@@ -21,6 +21,10 @@ impl Backend {
         Err(Error::unavailable(REASON))
     }
 
+    pub(super) fn inputs(on_change: Callback<Change>) -> Result<Self> {
+        Self::new(on_change)
+    }
+
     pub(super) fn level(&self) -> Result<Level> {
         match *self {}
     }

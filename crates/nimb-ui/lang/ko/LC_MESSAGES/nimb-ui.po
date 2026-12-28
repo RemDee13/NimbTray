@@ -1295,9 +1295,6 @@ msgstr "패널에서"
 msgid "Microphone"
 msgstr "마이크"
 
-msgid "Choice of the sound output"
-msgstr "사운드 출력 장치 선택"
-
 msgid "Cover"
 msgstr "커버"
 
@@ -2460,9 +2457,6 @@ msgstr "다크"
 msgid "Shot"
 msgstr "스크린샷"
 
-msgid "Output"
-msgstr "출력"
-
 msgid "Next"
 msgstr "다음 곡"
 
@@ -2733,3 +2727,91 @@ msgstr "종료까지"
 
 msgid "Space 5 times"
 msgstr "스페이스 5번"
+
+msgid "Access to the system sound"
+msgstr "시스템 사운드 접근"
+
+msgid "Also during its calls"
+msgstr "통화 중에도 변경"
+
+msgid "Always"
+msgstr "항상"
+
+msgid "Call"
+msgstr "통화 중"
+
+msgid "Changed programs"
+msgstr "변경한 프로그램"
+
+msgid "Choose the microphone"
+msgstr "마이크 선택"
+
+msgid "During a call"
+msgstr "통화 중에는"
+
+msgid "Headphones are gone"
+msgstr "헤드폰이 분리되면"
+
+msgid "Hold the level"
+msgstr "레벨 유지"
+
+msgid "Leave alone"
+msgstr "그대로 두기"
+
+msgid "Like everything"
+msgstr "전체와 동일"
+
+msgid "Limit"
+msgstr "한도"
+
+msgid "Microphone on the sound page"
+msgstr "사운드 페이지에 마이크 표시"
+
+msgid "No access to the sound of programs"
+msgstr "프로그램 사운드에 접근할 수 없음"
+
+msgid "One volume for all programs on this device"
+msgstr "이 기기에서는 모든 프로그램의 음량이 같음"
+
+msgid "Outputs of programs"
+msgstr "프로그램별 출력 기기"
+
+msgid "Page about the sound"
+msgstr "사운드 페이지"
+
+msgid "Remember"
+msgstr "기억하기"
+
+msgid "Reset all"
+msgstr "모두 재설정"
+
+msgid "Sound of {}"
+msgstr "{} 사운드"
+
+msgid "System sound"
+msgstr "시스템 사운드"
+
+msgid "Try it in the system settings"
+msgstr "시스템 설정에서 확인"
+
+msgid "Until it stops"
+msgstr "멈출 때까지"
+
+msgid "Volume of each program"
+msgstr "프로그램별 음량"
+
+msgid "While it is open"
+msgstr "열려 있는 동안"
+
+msgid "Call, volume 100"
+msgstr "통화 중, 음량 100"
+
+msgid "No sound, headphones are gone"
+msgstr "헤드폰이 분리되어 소리 없음"
+
+msgid "A program keeps changing the level"
+msgstr "프로그램이 레벨을 계속 바꿈"
+
+msgctxt "state"
+msgid "Change"
+msgstr "변경하기"

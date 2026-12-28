@@ -2,6 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons } from "controls.slint";
+import { Mixer, MixState, ProgramLevel } from "mixer.slint";
 
 export global Media {
     in property <bool> enabled: true;
@@ -26,7 +27,7 @@ export global Media {
     in property <string> duration;
     // The same in seconds.
     in property <int> length;
-    out property <bool> strip: root.enabled && root.under-island && root.available && root.controllable && !root.hidden;
+    out property <bool> strip: root.enabled && root.under-island && root.available && (root.controllable || Mixer.player.id != "") && !root.hidden;
     callback previous();
     callback toggle();
     callback next();
@@ -181,6 +182,13 @@ export component PlayButtons inherits HorizontalLayout {
     VerticalLayout { alignment: center; BesidePause { forward: true; } }
 }
 
+// The sound of the program that plays, apart from everything else. Orange while it has none.
+export component PlayerSound inherits IconButton {
+    icon: Mixer.player.muted ? Icons.muted : Icons.speaker;
+    label: @tr("Sound of {}", Mixer.player.name);
+    tone: Mixer.player.muted || Mixer.player.state == MixState.lost ? Theme.accent : Theme.text;
+}
+
 // Below the island, above everything else that hangs there.
 export component IslandPlayer inherits Rectangle {
     HorizontalLayout {
@@ -194,7 +202,7 @@ export component IslandPlayer inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: Mixer.tunes ? 4px : 2px;
             horizontal-stretch: 1;
             HorizontalLayout {
                 height: 36px;
@@ -217,9 +225,14 @@ export component IslandPlayer inherits Rectangle {
                         overflow: elide;
                     }
                 }
-                PlayButtons { small: true; }
+                if Mixer.player.id != "": VerticalLayout {
+                    alignment: center;
+                    PlayerSound { clicked => { Mixer.tunes = !Mixer.tunes; } }
+                }
+                if Media.controllable: PlayButtons { small: true; }
             }
-            if Media.shows-progress && Media.duration != "": TrackBar { }
+            if Mixer.tunes: ProgramLevel { height: 32px; border-radius: 9px; program: Mixer.player; }
+            if !Mixer.tunes && Media.shows-progress && Media.duration != "": TrackBar { }
         }
     }
 }

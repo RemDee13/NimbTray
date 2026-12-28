@@ -28,7 +28,11 @@ mod typing;
 mod view;
 mod window;
 
-use std::{cell::Cell, path::Path, ptr::NonNull};
+use std::{
+    cell::Cell,
+    path::{Path, PathBuf},
+    ptr::NonNull,
+};
 
 use block2::RcBlock;
 use nimb_core::layout::{Cutout, Display, Rect};
@@ -45,7 +49,7 @@ use objc2_foundation::{
 };
 use slint::PlatformError;
 
-use crate::{Backdrop, BackdropKind, DragItem, Event, Permission};
+use crate::{Backdrop, BackdropKind, DragItem, Event, Permission, SoundSettings};
 
 pub use administrator::run_as_administrator;
 pub use apps::{AppWatch, FOLLOWS_APPS, FrontWatch, bundle_id, front_app, open_among};
@@ -205,6 +209,13 @@ pub fn app_name(id: &str) -> Option<String> {
     Some(display_name(&*url.path()?))
 }
 
+/// Where an application is installed.
+pub fn app_path(id: &str) -> Option<PathBuf> {
+    let url = NSWorkspace::sharedWorkspace()
+        .URLForApplicationWithBundleIdentifier(&NSString::from_str(id))?;
+    Some(url.path()?.to_string().into())
+}
+
 /// The name of the application in this folder. Safe to call on any thread.
 pub fn bundle_name(app: &Path) -> Option<String> {
     Some(display_name(&NSString::from_str(app.to_str()?)))
@@ -254,10 +265,19 @@ pub fn open_permission(permission: Permission) -> bool {
         Permission::Clipboard => "Privacy_Pasteboard",
         Permission::Keys => "Privacy_Accessibility",
         Permission::Calendars => "Privacy_Calendars",
+        Permission::SystemSound => "Privacy_AudioCapture",
     };
     open_address(&format!(
         "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{page}"
     ))
+}
+
+pub fn open_sound_settings(page: SoundSettings) -> bool {
+    let part = match page {
+        SoundSettings::Microphone => "input",
+        SoundSettings::Programs => "output",
+    };
+    open_address(&format!("x-apple.systempreferences:com.apple.Sound-Settings.extension?{part}"))
 }
 
 /// Takes every kind of address, so it must not get one from outside.

@@ -1,7 +1,10 @@
 //! Core Audio. Property listeners run on a serial dispatch queue, which has no
 //! thread of its own while nothing happens.
 
+mod blend;
+mod engine;
 pub(super) mod microphone;
+pub(super) mod programs;
 pub(super) mod sources;
 
 use std::{
@@ -21,9 +24,10 @@ use objc2_core_audio::{
     AudioObjectPropertySelector, AudioObjectRemovePropertyListenerBlock,
     AudioObjectSetPropertyData, kAudioDevicePropertyDeviceCanBeDefaultDevice,
     kAudioDevicePropertyDeviceUID, kAudioDevicePropertyIsHidden, kAudioDevicePropertyMute,
-    kAudioDevicePropertyVolumeScalar, kAudioHardwarePropertyDefaultOutputDevice,
-    kAudioHardwarePropertyDevices, kAudioObjectPropertyElementMain, kAudioObjectPropertyName,
-    kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyScopeOutput, kAudioObjectSystemObject,
+    kAudioDevicePropertyVolumeScalar, kAudioHardwarePropertyDefaultInputDevice,
+    kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDevices,
+    kAudioObjectPropertyElementMain, kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal,
+    kAudioObjectPropertyScopeInput, kAudioObjectPropertyScopeOutput, kAudioObjectSystemObject,
     kAudioObjectUnknown,
 };
 use objc2_core_foundation::{CFRetained, CFString};
@@ -37,6 +41,23 @@ const SYSTEM: AudioObjectID = kAudioObjectSystemObject as AudioObjectID;
 /// AudioToolbox/AudioHardwareService.h. It is the value behind the system's
 /// slider and covers devices that only have a volume per channel.
 const VIRTUAL_MAIN_VOLUME: AudioObjectPropertySelector = u32::from_be_bytes(*b"vmvc");
+
+/// What a device does: it plays, or it hears. Many can do both, with a level for each.
+#[derive(Clone, Copy)]
+struct Side {
+    scope: AudioObjectPropertyScope,
+    /// Holds the device that the system uses.
+    current: AudioObjectPropertySelector,
+}
+
+const OUTPUTS: Side = Side {
+    scope: kAudioObjectPropertyScopeOutput,
+    current: kAudioHardwarePropertyDefaultOutputDevice,
+};
+const INPUTS: Side = Side {
+    scope: kAudioObjectPropertyScopeInput,
+    current: kAudioHardwarePropertyDefaultInputDevice,
+};
 
 pub(super) fn support() -> Support {
     Support::Full
@@ -53,6 +74,7 @@ pub(super) struct Backend {
 }
 
 struct Inner {
+    side: Side,
     queue: DispatchRetained<DispatchQueue>,
     on_change: Callback<Change>,
     state: Mutex<State>,
@@ -69,22 +91,26 @@ struct State {
 
 impl Backend {
     pub(super) fn new(on_change: Callback<Change>) -> Result<Self> {
+        Self::of(OUTPUTS, on_change)
+    }
+
+    pub(super) fn inputs(on_change: Callback<Change>) -> Result<Self> {
+        Self::of(INPUTS, on_change)
+    }
+
+    fn of(side: Side, on_change: Callback<Change>) -> Result<Self> {
         let queue = DispatchQueue::new("nimbtray.audio", DispatchQueueAttr::SERIAL);
-        let inner = Arc::new(Inner { queue, on_change, state: Mutex::default() });
+        let inner = Arc::new(Inner { side, queue, on_change, state: Mutex::default() });
         // Listen first, read second, so that no change is lost in between.
         let system = [
-            inner.listen(
-                SYSTEM,
-                global(kAudioHardwarePropertyDefaultOutputDevice),
-                Inner::output_changed,
-            )?,
+            inner.listen(SYSTEM, global(side.current), Inner::output_changed)?,
             inner.listen(SYSTEM, global(kAudioHardwarePropertyDevices), Inner::outputs_changed)?,
         ];
         // On the queue, so that this cannot interleave with a notification and
         // leave the listeners on a device that is no longer current.
         let mut result = Ok(());
         inner.queue.exec_sync(|| {
-            result = outputs().map(|outputs| inner.state().outputs = outputs);
+            result = side.devices().map(|outputs| inner.state().outputs = outputs);
             inner.follow_output();
         });
         result?;
@@ -92,40 +118,50 @@ impl Backend {
     }
 
     pub(super) fn level(&self) -> Result<Level> {
-        Ok(default_device()?.map(level).unwrap_or_default())
+        let side = self.inner.side;
+        Ok(side.device()?.map(|device| side.level(device)).unwrap_or_default())
     }
 
     pub(super) fn set_volume(&self, volume: f32) -> Result<()> {
-        let device = required_device()?;
-        let address = volume_address(device)
-            .ok_or_else(|| Error::unavailable("this output device has no volume control"))?;
+        let device = self.device()?;
+        let address = self
+            .inner
+            .side
+            .volume(device)
+            .ok_or_else(|| Error::unavailable("this device has no volume control"))?;
         // SAFETY: both volume properties hold a Float32.
         unsafe { write(device, address, &volume) }
     }
 
     pub(super) fn set_muted(&self, muted: bool) -> Result<()> {
-        let device = required_device()?;
-        let address = settable(device, output(kAudioDevicePropertyMute))
-            .ok_or_else(|| Error::unavailable("this output device has no mute control"))?;
+        let device = self.device()?;
+        let address = settable(device, self.inner.side.at(kAudioDevicePropertyMute))
+            .ok_or_else(|| Error::unavailable("this device has no mute control"))?;
         // SAFETY: the mute property holds a UInt32.
         unsafe { write(device, address, &u32::from(muted)) }
     }
 
+    fn device(&self) -> Result<AudioObjectID> {
+        self.inner.side.device()?.ok_or_else(|| Error::unavailable("there is no device"))
+    }
+
     pub(super) fn output(&self) -> Result<Option<OutputDevice>> {
-        current_output()
+        self.inner.side.device()?.map(describe).transpose()
     }
 
     pub(super) fn outputs(&self) -> Result<Vec<OutputDevice>> {
-        outputs()
+        self.inner.side.devices()
     }
 
     pub(super) fn set_output(&self, id: &DeviceId) -> Result<()> {
-        let device = output_objects()?
+        let side = self.inner.side;
+        let device = side
+            .objects()?
             .into_iter()
             .find(|device| describe(*device).is_ok_and(|found| found.id == *id))
-            .ok_or_else(|| Error::unavailable("this output device is not connected"))?;
+            .ok_or_else(|| Error::unavailable("this device is not connected"))?;
         // SAFETY: the default device property holds an AudioObjectID.
-        unsafe { write(SYSTEM, global(kAudioHardwarePropertyDefaultOutputDevice), &device) }
+        unsafe { write(SYSTEM, global(side.current), &device) }
     }
 }
 
@@ -164,11 +200,12 @@ impl Inner {
 
     /// Moves the volume and mute listeners to the current output device.
     fn follow_output(self: &Arc<Self>) {
-        let device = default_device().ok().flatten();
+        let side = self.side;
+        let device = side.device().ok().flatten();
         let mut listeners = Vec::new();
         if let Some(device) = device {
             for address in
-                [volume_address(device), settable(device, output(kAudioDevicePropertyMute))]
+                [side.volume(device), settable(device, side.at(kAudioDevicePropertyMute))]
                     .into_iter()
                     .flatten()
             {
@@ -177,7 +214,7 @@ impl Inner {
                 listeners.extend(self.listen(device, address, Self::level_changed).ok());
             }
         }
-        let level = device.map(level).unwrap_or_default();
+        let level = device.map(|device| side.level(device)).unwrap_or_default();
         let previous = {
             let mut state = self.state();
             if state.closed {
@@ -192,16 +229,16 @@ impl Inner {
 
     fn output_changed(self: &Arc<Self>) {
         self.follow_output();
-        if let Ok(device) = current_output() {
+        if let Ok(device) = self.side.device().and_then(|device| device.map(describe).transpose()) {
             self.emit(Change::Output(device));
             let level = self.state().level;
             self.emit(Change::Level(level));
         }
     }
 
-    /// Also called for input devices, hence the comparison.
+    /// Also called for devices of the other side, hence the comparison.
     fn outputs_changed(self: &Arc<Self>) {
-        let Ok(outputs) = outputs() else { return };
+        let Ok(outputs) = self.side.devices() else { return };
         {
             let mut state = self.state();
             if state.outputs == outputs {
@@ -213,7 +250,8 @@ impl Inner {
     }
 
     fn level_changed(self: &Arc<Self>) {
-        let level = default_device().ok().flatten().map(level).unwrap_or_default();
+        let device = self.side.device().ok().flatten();
+        let level = device.map(|device| self.side.level(device)).unwrap_or_default();
         {
             let mut state = self.state();
             if state.level == level {
@@ -286,49 +324,71 @@ impl Drop for Listener {
     }
 }
 
-fn default_device() -> Result<Option<AudioObjectID>> {
-    // SAFETY: the property holds an AudioObjectID, and 0 means no device.
-    let device: AudioObjectID =
-        unsafe { read(SYSTEM, global(kAudioHardwarePropertyDefaultOutputDevice)) }?;
-    Ok((device != kAudioObjectUnknown).then_some(device))
-}
+impl Side {
+    fn at(self, selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+        address(selector, self.scope)
+    }
 
-fn required_device() -> Result<AudioObjectID> {
-    default_device()?.ok_or_else(|| Error::unavailable("there is no output device"))
-}
+    /// The one that the system uses.
+    fn device(self) -> Result<Option<AudioObjectID>> {
+        // SAFETY: the property holds an AudioObjectID, and 0 means no device.
+        let device: AudioObjectID = unsafe { read(SYSTEM, global(self.current)) }?;
+        Ok((device != kAudioObjectUnknown).then_some(device))
+    }
 
-fn current_output() -> Result<Option<OutputDevice>> {
-    default_device()?.map(describe).transpose()
-}
+    fn devices(self) -> Result<Vec<OutputDevice>> {
+        // A device that disappears while we read it is skipped.
+        Ok(self.objects()?.into_iter().filter_map(|device| describe(device).ok()).collect())
+    }
 
-fn outputs() -> Result<Vec<OutputDevice>> {
-    // A device that disappears while we read it is skipped.
-    Ok(output_objects()?.into_iter().filter_map(|device| describe(device).ok()).collect())
-}
+    /// Devices that the system would offer, without hidden ones.
+    fn objects(self) -> Result<Vec<AudioObjectID>> {
+        let mut devices = objects(global(kAudioHardwarePropertyDevices))?;
+        devices.retain(|device| {
+            // SAFETY: both properties hold a UInt32.
+            let (allowed, hidden) = unsafe {
+                (
+                    read::<u32>(*device, self.at(kAudioDevicePropertyDeviceCanBeDefaultDevice)),
+                    read::<u32>(*device, global(kAudioDevicePropertyIsHidden)),
+                )
+            };
+            allowed.is_ok_and(|value| value != 0) && hidden.unwrap_or(0) == 0
+        });
+        Ok(devices)
+    }
 
-/// Devices the system would offer as an output, without hidden ones.
-fn output_objects() -> Result<Vec<AudioObjectID>> {
-    let mut devices = objects(global(kAudioHardwarePropertyDevices))?;
-    devices.retain(|device| {
-        // SAFETY: both properties hold a UInt32.
-        let (allowed, hidden) = unsafe {
-            (
-                read::<u32>(*device, output(kAudioDevicePropertyDeviceCanBeDefaultDevice)),
-                read::<u32>(*device, global(kAudioDevicePropertyIsHidden)),
-            )
-        };
-        allowed.is_ok_and(|value| value != 0) && hidden.unwrap_or(0) == 0
-    });
-    Ok(devices)
+    fn level(self, device: AudioObjectID) -> Level {
+        // SAFETY: both volume properties hold a Float32.
+        let volume =
+            self.volume(device).and_then(|address| unsafe { read::<f32>(device, address) }.ok());
+        let muted = settable(device, self.at(kAudioDevicePropertyMute))
+            // SAFETY: the mute property holds a UInt32.
+            .and_then(|address| unsafe { read::<u32>(device, address) }.ok());
+        Level {
+            volume: volume.map(|value| value.clamp(0.0, 1.0)),
+            muted: muted.map(|value| value != 0),
+        }
+    }
+
+    fn volume(self, device: AudioObjectID) -> Option<AudioObjectPropertyAddress> {
+        [VIRTUAL_MAIN_VOLUME, kAudioDevicePropertyVolumeScalar]
+            .into_iter()
+            .find_map(|selector| settable(device, self.at(selector)))
+    }
 }
 
 /// Reads a list that belongs to the whole system.
 fn objects(address: AudioObjectPropertyAddress) -> Result<Vec<AudioObjectID>> {
+    list(SYSTEM, address)
+}
+
+/// Only for properties that hold several objects.
+fn list(object: AudioObjectID, address: AudioObjectPropertyAddress) -> Result<Vec<AudioObjectID>> {
     let mut size = 0;
     // SAFETY: the address and the size outlive the call, and these lists have no qualifier.
     let status = unsafe {
         AudioObjectGetPropertyDataSize(
-            SYSTEM,
+            object,
             NonNull::from(&address),
             0,
             ptr::null(),
@@ -344,7 +404,7 @@ fn objects(address: AudioObjectPropertyAddress) -> Result<Vec<AudioObjectID>> {
     // many and stores the real number back into `size`.
     let status = unsafe {
         AudioObjectGetPropertyData(
-            SYSTEM,
+            object,
             NonNull::from(&address),
             0,
             ptr::null(),
@@ -361,25 +421,6 @@ fn describe(device: AudioObjectID) -> Result<OutputDevice> {
     let id = read_string(device, global(kAudioDevicePropertyDeviceUID))?;
     let name = read_string(device, global(kAudioObjectPropertyName))?;
     Ok(OutputDevice { id: DeviceId::new(id), name })
-}
-
-fn level(device: AudioObjectID) -> Level {
-    // SAFETY: both volume properties hold a Float32.
-    let volume =
-        volume_address(device).and_then(|address| unsafe { read::<f32>(device, address) }.ok());
-    let muted = settable(device, output(kAudioDevicePropertyMute))
-        // SAFETY: the mute property holds a UInt32.
-        .and_then(|address| unsafe { read::<u32>(device, address) }.ok());
-    Level {
-        volume: volume.map(|value| value.clamp(0.0, 1.0)),
-        muted: muted.map(|value| value != 0),
-    }
-}
-
-fn volume_address(device: AudioObjectID) -> Option<AudioObjectPropertyAddress> {
-    [VIRTUAL_MAIN_VOLUME, kAudioDevicePropertyVolumeScalar]
-        .into_iter()
-        .find_map(|selector| settable(device, output(selector)))
 }
 
 /// Returns the address if the device has this property and lets us change it.
@@ -401,10 +442,6 @@ fn settable(
 
 fn global(selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
     address(selector, kAudioObjectPropertyScopeGlobal)
-}
-
-fn output(selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
-    address(selector, kAudioObjectPropertyScopeOutput)
 }
 
 fn address(

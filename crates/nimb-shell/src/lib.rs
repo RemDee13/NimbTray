@@ -48,6 +48,7 @@ pub use imp::{
 pub use imp::{EJECTS, eject};
 pub use imp::{READS_TEXT, read_text};
 pub use imp::{SHIELDS, set_above_shield};
+pub use imp::{app_path, open_sound_settings};
 
 pub use imp::{LOCKS, focus_is_on, lock_screen, open_system_keys, press_system_keys, system_keys};
 
@@ -94,6 +95,17 @@ pub enum Permission {
     Keys,
     /// The events in the calendars of the system.
     Calendars,
+    /// Hearing what other programs play, which is the way to change how loud they are.
+    SystemSound,
+}
+
+/// A page of the system about the sound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SoundSettings {
+    /// Shows whether the microphone hears something.
+    Microphone,
+    /// Where each program plays. Only Windows has it.
+    Programs,
 }
 
 /// What the system does when its own keys are pressed. The user can change them.

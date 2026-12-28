@@ -187,12 +187,13 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "timer-switched" => Ok(NoticeSource::TimerSwitched),
         "microphone" => Ok(NoticeSource::Microphone),
         "focus" => Ok(NoticeSource::Focus),
+        "sound" => Ok(NoticeSource::Sound),
         "message" => Ok(NoticeSource::Message),
         "call" => Ok(NoticeSource::Alert),
         "preview" => Ok(NoticeSource::App),
         other => Err(format!(
             "unknown notification `{other}`, expected ai, limit, reset, timer, event, awake, \
-             battery-low, battery-full, microphone, focus, keys, message, call or preview"
+             battery-low, battery-full, microphone, focus, sound, keys, message, call or preview"
         )),
     }
 }

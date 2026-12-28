@@ -47,7 +47,7 @@ use crate::{
     countdown::State,
     demo,
     hotkeys::HotKeys,
-    messages,
+    messages, mixer,
     modules::{self, COPIED_DELAY, MenuView, Modules},
     news,
     notices::{Button, Notice, Notices, Source},
@@ -577,6 +577,7 @@ impl Controller {
             this.reading.finish(this, &this.settings.borrow().screen_text);
         }));
         quick::connect(self, &self.panel);
+        mixer::connect(self, &self.panel);
         self.panel.global::<Controls>().on_microphone_changed(on(|this| {
             if let Some(now) = this.modules.microphone_changed() {
                 this.tell_microphone(&now, None);

@@ -59,7 +59,7 @@ fn fill(panel: &Panel) {
     controls.set_brightness_available(true);
     controls.set_volume(0.7);
     controls.set_brightness(0.4);
-    let output = |name: &str| SoundOutput { id: name.into(), name: name.into() };
+    let output = |name: &str| SoundOutput { id: name.into(), name: name.into(), worn: false };
     controls.set_outputs(ModelRc::from([output("Headphones"), output("Loudspeaker")]));
     let readouts = panel.global::<Readouts>();
     readouts.set_battery("100%".into());
@@ -141,7 +141,7 @@ fn the_levels_show_what_the_user_wants() {
             let [volume, brightness, outputs] = [1, 2, 4].map(|bit| choice & bit > 0);
             controls.set_shows_volume(volume);
             controls.set_shows_brightness(brightness);
-            controls.set_shows_outputs(outputs);
+            controls.set_shows_page(outputs);
             resize(&window, width, 1.0);
             nimb_ui::settle(panel.window());
             let height = panel.get_content_height();

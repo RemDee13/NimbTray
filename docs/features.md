@@ -29,7 +29,8 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Notifications of all applications in the island | ✅ Accessibility API, reads and moves the banner of the system | Later, `UserNotificationListener` needs a package identity | Later, the notification service of D-Bus | Accessibility on macOS |
 | An own sound for them | ✅ the volume of the alerts through `osascript` | ❌ | ❌ | none |
 | Turn the display off with a button | ✅ `pmset displaysleepnow`, not tried by a person | ❌ not done yet | ❌ not done yet | none |
-| Level of the microphone | ✅ Core Audio, where the microphone has one | ❌ not done yet | ❌ not done yet | none |
+| Choice and level of the microphone | ✅ Core Audio, where the microphone has a level | ✅ WASAPI and the undocumented policy interface, not tried | ❌ not done yet | none |
+| More volume for the microphone than it gives | ❌ needs a driver | ❌ only where its driver offers it, not done yet | ✅ PipeWire, not done yet | |
 | See that a Focus mode is on | ⚠️ the item in the menu bar, without the name of the mode | ❌ | ❌ | Accessibility on macOS |
 | Take away the plate of macOS for a Focus mode | ❌ it is no window of its own | ❌ | ❌ | |
 | Light of the keys | ⚠️ private `KeyboardBrightnessClient` in CoreBrightness, read on a real Mac, not changed yet | ❌ not done yet | ❌ not done yet | none |
@@ -53,10 +54,11 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | CPU, memory, disk, network | ✅ | ✅ not tried | ✅ | none |
 | Temperatures | ⚠️ private sensors, best effort | ❌ no driver-free API that covers most PCs | ✅ hwmon | none |
 | Internet speed test | ✅ built-in `networkQuality` | ⚠️ provider not chosen | ⚠️ provider not chosen | none |
-| Per-app volume | ⚠️ Core Audio process taps, gated to 14.4+ | ✅ audio sessions | ✅ PipeWire | system audio recording on macOS |
+| Volume of single programs | ⚠️ Core Audio process taps, 14.4+ | ✅ audio sessions, up to 100%, not tried | ✅ PipeWire, not done yet | System Audio Recording on macOS |
+| Device of single programs | ⚠️ the same, not on devices with a microphone of their own | ⚠️ undocumented `IAudioPolicyConfigFactory`, not tried. Without it a button opens the mixer of Windows | ✅ PipeWire, not done yet | the same |
 | Output switcher | ✅ | ⚠️ undocumented policy interface, not tried | ✅ | none |
 
-macOS has no simple per-app volume setting. The module captures an app's audio, mutes the original and plays it back at a new level. It therefore costs CPU while active, and starts only for apps whose level is not 100%.
+macOS has no setting for the volume of a program. The module takes the sound of the program, mutes the original and plays it at a new level. It therefore costs processor time while such a program plays, and starts only for programs whose level or device is not the usual one. Sound that a process of the system plays for a program, as for Safari, is found with the private function `responsibility_get_pid_responsible_for_pid`. Without it such a sound belongs to no program, and everything else works.
 
 ## Clipboard, shelf, notes (0.3)
 

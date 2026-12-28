@@ -3,6 +3,7 @@
 //! audio objects.
 
 pub(super) mod microphone;
+pub(super) mod programs;
 
 use nimb_core::support::Support;
 use windows::Win32::{
@@ -14,7 +15,7 @@ use windows::Win32::{
             IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl,
         },
         IMMDevice, IMMDeviceEnumerator, IMMNotificationClient, IMMNotificationClient_Impl,
-        MMDeviceEnumerator, eConsole, eMultimedia, eRender,
+        MMDeviceEnumerator, eCapture, eCommunications, eConsole, eMultimedia, eRender,
     },
     System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree, STGM_READ},
 };
@@ -39,7 +40,15 @@ pub(super) struct Backend(Worker<State>);
 
 impl Backend {
     pub(super) fn new(on_change: Callback<Change>) -> Result<Self> {
-        Worker::spawn("nimbtray-audio", move |poster| State::new(on_change, poster)).map(Self)
+        Self::of(eRender, on_change)
+    }
+
+    pub(super) fn inputs(on_change: Callback<Change>) -> Result<Self> {
+        Self::of(eCapture, on_change)
+    }
+
+    fn of(flow: EDataFlow, on_change: Callback<Change>) -> Result<Self> {
+        Worker::spawn("nimbtray-audio", move |poster| State::new(flow, on_change, poster)).map(Self)
     }
 
     pub(super) fn level(&self) -> Result<Level> {
@@ -75,9 +84,9 @@ impl Backend {
         let id = id.clone();
         self.0.call(move |state| {
             if !state.devices.outputs()?.iter().any(|device| device.id == id) {
-                return Err(Error::unavailable("this output device is not connected"));
+                return Err(Error::unavailable("this device is not connected"));
             }
-            set_default_endpoint(&id)
+            set_default_endpoint(&id, state.devices.flow)
         })
     }
 }
@@ -94,10 +103,10 @@ struct State {
 }
 
 impl State {
-    fn new(on_change: Callback<Change>, poster: Poster<Self>) -> Result<Self> {
+    fn new(flow: EDataFlow, on_change: Callback<Change>, poster: Poster<Self>) -> Result<Self> {
         let com = Com::new()?;
         // Listen first, read second, so that no change is lost in between.
-        let devices = Devices::new(poster.clone())?;
+        let devices = Devices::new(flow, poster.clone())?;
         let mut state = Self {
             on_change,
             poster,
@@ -218,27 +227,29 @@ impl IAudioEndpointVolumeCallback_Impl for VolumeEvents_Impl {
 
 /// The list of devices, with its subscription.
 struct Devices {
+    /// Whether they play or hear.
+    flow: EDataFlow,
     enumerator: IMMDeviceEnumerator,
     events: IMMNotificationClient,
 }
 
 impl Devices {
-    fn new(poster: Poster<State>) -> Result<Self> {
+    fn new(flow: EDataFlow, poster: Poster<State>) -> Result<Self> {
         // SAFETY: COM is ready on this thread.
         let enumerator: IMMDeviceEnumerator =
             unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }
                 .map_err(os("CoCreateInstance(MMDeviceEnumerator)"))?;
-        let events: IMMNotificationClient = DeviceEvents { poster }.into();
+        let events: IMMNotificationClient = DeviceEvents { flow, poster }.into();
         // SAFETY: both interfaces stay alive until `drop` ends the subscription.
         unsafe { enumerator.RegisterEndpointNotificationCallback(&events) }
             .map_err(os("RegisterEndpointNotificationCallback"))?;
-        Ok(Self { enumerator, events })
+        Ok(Self { flow, enumerator, events })
     }
 
     /// The device for music and apps. Windows has a separate one for calls.
     fn default_device(&self) -> Result<Option<IMMDevice>> {
         // SAFETY: a valid interface.
-        match unsafe { self.enumerator.GetDefaultAudioEndpoint(eRender, eMultimedia) } {
+        match unsafe { self.enumerator.GetDefaultAudioEndpoint(self.flow, eMultimedia) } {
             Ok(device) => Ok(Some(device)),
             Err(error) if error.code() == HRESULT::from_win32(ERROR_NOT_FOUND.0) => Ok(None),
             Err(error) => Err(os("GetDefaultAudioEndpoint")(error)),
@@ -251,7 +262,7 @@ impl Devices {
 
     fn outputs(&self) -> Result<Vec<OutputDevice>> {
         // SAFETY: a valid interface.
-        let devices = unsafe { self.enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) }
+        let devices = unsafe { self.enumerator.EnumAudioEndpoints(self.flow, DEVICE_STATE_ACTIVE) }
             .map_err(os("EnumAudioEndpoints"))?;
         // SAFETY: a valid interface.
         let count = unsafe { devices.GetCount() }.map_err(os("IMMDeviceCollection::GetCount"))?;
@@ -274,6 +285,7 @@ impl Drop for Devices {
 
 #[implement(IMMNotificationClient)]
 struct DeviceEvents {
+    flow: EDataFlow,
     poster: Poster<State>,
 }
 
@@ -299,7 +311,7 @@ impl IMMNotificationClient_Impl for DeviceEvents_Impl {
         role: ERole,
         _id: &PCWSTR,
     ) -> windows_core::Result<()> {
-        if flow == eRender && role == eMultimedia {
+        if flow == self.flow && role == eMultimedia {
             self.poster.post(State::output_changed);
         }
         Ok(())
@@ -355,16 +367,22 @@ unsafe trait IPolicyConfig: IUnknown {
     fn set_default_endpoint(&self, id: PCWSTR, role: ERole) -> HRESULT;
 }
 
-/// Leaves the separate device for calls alone.
-fn set_default_endpoint(id: &DeviceId) -> Result<()> {
+/// Leaves the separate device for calls alone. A microphone is there for calls, so with it the
+/// choice is for them as well.
+fn set_default_endpoint(id: &DeviceId, flow: EDataFlow) -> Result<()> {
     // SAFETY: COM is ready on this thread. A system without the interface returns an error.
     let policy: IPolicyConfig =
         unsafe { CoCreateInstance(&POLICY_CONFIG_CLIENT, None, CLSCTX_ALL) }
             .map_err(|_| Error::unavailable("this version of Windows does not allow switching"))?;
     let id = HSTRING::from(id.as_str());
-    for role in [eConsole, eMultimedia] {
+    let roles: &[ERole] = if flow == eCapture {
+        &[eConsole, eMultimedia, eCommunications]
+    } else {
+        &[eConsole, eMultimedia]
+    };
+    for role in roles {
         // SAFETY: the string outlives the call, and the arguments match the known signature.
-        unsafe { policy.set_default_endpoint(PCWSTR(id.as_ptr()), role) }
+        unsafe { policy.set_default_endpoint(PCWSTR(id.as_ptr()), *role) }
             .ok()
             .map_err(os("IPolicyConfig::SetDefaultEndpoint"))?;
     }

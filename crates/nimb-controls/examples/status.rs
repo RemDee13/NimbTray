@@ -42,6 +42,13 @@ fn main() {
         }
     }
 
+    if let Some(microphone) = report(AudioControl::for_inputs(|_| {})) {
+        let name = report(microphone.output()).flatten().map(|device| device.name);
+        let level = report(microphone.level()).map(describe_level);
+        let others = report(microphone.outputs()).map(|devices| names(&devices));
+        println!("microphone: {name:?}, {level:?}, of {others:?}");
+    }
+
     println!("brightness: {:?}", brightness::support());
     let send = sender.clone();
     let brightness = report(Brightness::new(move |level| {

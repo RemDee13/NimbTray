@@ -1297,9 +1297,6 @@ msgstr "No painel"
 msgid "Microphone"
 msgstr "Microfone"
 
-msgid "Choice of the sound output"
-msgstr "Escolha da saída de som"
-
 msgid "Cover"
 msgstr "Capa"
 
@@ -2463,9 +2460,6 @@ msgstr "Escuro"
 msgid "Shot"
 msgstr "Captura"
 
-msgid "Output"
-msgstr "Saída"
-
 msgid "Next"
 msgstr "Próxima"
 
@@ -2736,3 +2730,91 @@ msgstr "Terminar após"
 
 msgid "Space 5 times"
 msgstr "Espaço 5 vezes"
+
+msgid "Access to the system sound"
+msgstr "Acesso ao som do sistema"
+
+msgid "Also during its calls"
+msgstr "Também durante chamadas"
+
+msgid "Always"
+msgstr "Sempre"
+
+msgid "Call"
+msgstr "Chamada"
+
+msgid "Changed programs"
+msgstr "Programas alterados"
+
+msgid "Choose the microphone"
+msgstr "Escolher o microfone"
+
+msgid "During a call"
+msgstr "Durante uma chamada"
+
+msgid "Headphones are gone"
+msgstr "Fones desconectados"
+
+msgid "Hold the level"
+msgstr "Manter o nível"
+
+msgid "Leave alone"
+msgstr "Não mexer"
+
+msgid "Like everything"
+msgstr "Como todo o resto"
+
+msgid "Limit"
+msgstr "Limite"
+
+msgid "Microphone on the sound page"
+msgstr "Microfone na página de som"
+
+msgid "No access to the sound of programs"
+msgstr "Sem acesso ao som dos programas"
+
+msgid "One volume for all programs on this device"
+msgstr "Um só volume para todos os programas neste dispositivo"
+
+msgid "Outputs of programs"
+msgstr "Saídas dos programas"
+
+msgid "Page about the sound"
+msgstr "Página de som"
+
+msgid "Remember"
+msgstr "Lembrar"
+
+msgid "Reset all"
+msgstr "Redefinir tudo"
+
+msgid "Sound of {}"
+msgstr "Som de {}"
+
+msgid "System sound"
+msgstr "Som do sistema"
+
+msgid "Try it in the system settings"
+msgstr "Testar nos ajustes do sistema"
+
+msgid "Until it stops"
+msgstr "Até parar"
+
+msgid "Volume of each program"
+msgstr "Volume de cada programa"
+
+msgid "While it is open"
+msgstr "Enquanto aberto"
+
+msgid "Call, volume 100"
+msgstr "Chamada, volume 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Sem som, fones desconectados"
+
+msgid "A program keeps changing the level"
+msgstr "Um programa fica mudando o nível"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Mudar"

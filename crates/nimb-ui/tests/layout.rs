@@ -19,17 +19,18 @@ use nimb_core::{
 use nimb_ui::{
     AppMessages, Awake, AwakeOptions, BarOptions, BarReading, Calculator, CalculatorOptions,
     Calendar, CalendarAccess, CalendarDay, CalendarLine, CalendarOptions, CalendarSource,
-    CleaningOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown, CountdownMode,
-    CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine, DiskChoice,
-    DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind, Happening,
-    HappeningLine, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media,
-    MessageOptions, MessagesPart, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options,
-    OrderLine, OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, Pressure, ProgramOptions,
-    ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind,
-    Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind,
-    System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart,
-    UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite,
-    WorldHit, WorldOptions, WorldSide,
+    ChangedProgram, CleaningOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
+    CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine,
+    DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
+    Happening, HappeningLine, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem,
+    Media, MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions, NewsBlock,
+    NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind, Pages,
+    Panel, PanelOptions, PastSum, Pressure, ProgramLine, ProgramOptions, ProgramState,
+    QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings,
+    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme,
+    ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem,
+    WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit,
+    WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -105,11 +106,14 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     let output = |index: usize| SoundOutput {
         id: slint::format!("{index}"),
         name: ["Headphones", "Living room, the large loudspeaker by the window"][index % 2].into(),
+        worn: index.is_multiple_of(2),
     };
     let count = if full { 9 } else { 0 };
     controls.set_outputs(ModelRc::from(&*(0..count).map(output).collect::<Vec<_>>()));
     controls.set_output("1".into());
+    controls.set_output_name(output(1).name);
     controls.set_microphone_off(!full);
+    fill_mixer(panel, full, language);
 
     let readouts = panel.global::<Readouts>();
     let show = |visible: bool, text: &str| if visible { text.into() } else { "".into() };
@@ -151,6 +155,40 @@ fn fill(panel: &Panel, content: Content, language: &str) {
     countdown.set_share(0.7);
     countdown.set_sessions(20);
     countdown.set_long_break(180);
+}
+
+/// Full: a program in every state, with the longest names.
+/// Sparse: nothing has played yet, and there is no microphone.
+fn fill_mixer(panel: &Panel, full: bool, language: &str) {
+    let mixer = panel.global::<Mixer>();
+    let name = |text: &str| if language == "xx" { text.repeat(4).into() } else { text.into() };
+    let program = |text: &str, percent, state, output: Option<SoundOutput>| ProgramLine {
+        id: text.into(),
+        name: name(text),
+        icon: Image::from_rgba8(icon([111, 182, 255])),
+        percent,
+        plays: true,
+        state,
+        output: output.unwrap_or_default(),
+        changed: true,
+        ..ProgramLine::default()
+    };
+    let output = |text: &str, worn| SoundOutput { id: text.into(), name: name(text), worn };
+    let programs = [
+        program("Music", 150, MixState::Usual, Some(output("Loudspeaker", false))),
+        program("Meetings", 100, MixState::Call, None),
+        program("Browser", 30, MixState::Lost, Some(output("AirPods Pro", true))),
+        ProgramLine { plays: false, ..program("Player", 100, MixState::Away, None) },
+    ];
+    mixer.set_programs_shown(true);
+    mixer.set_programs(if full { ModelRc::from(programs.clone()) } else { ModelRc::default() });
+    mixer.set_player(if full { programs[0].clone() } else { ProgramLine::default() });
+    mixer.set_changed(full);
+    mixer.set_outputs(ModelRc::from([output("AirPods Pro", true), output("Loudspeaker", false)]));
+    mixer.set_microphone_shown(true);
+    mixer.set_microphone(if full { name("MacBook Air Microphone") } else { "".into() });
+    mixer.set_microphone_levels(full);
+    mixer.set_microphone_level(100);
 }
 
 const PAGES: [(PageKind, &str); 11] = [
@@ -1167,6 +1205,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_wheel(&settings);
     fill_work(&settings);
     fill_computer(&settings);
+    fill_mixer_options(&settings);
     fill_quick(&settings);
     settings.global::<CleaningOptions>().set_available(true);
     fill_program(&settings);
@@ -1216,6 +1255,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 // With three disks.
                 SettingsPage::System => 1.45,
                 SettingsPage::Clipboard => 1.5,
+                // Every choice about programs, and below it those that were changed.
+                SettingsPage::Sound => 1.6,
                 // Every reading, and every limit of them.
                 SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.
@@ -1379,6 +1420,28 @@ fn fill_computer(settings: &Settings) {
         disk("Macintosh HD", DiskKind::Internal, true),
         disk("Samsung T7 with the pictures of all summers", DiskKind::External, true),
         disk("Домашний сервер", DiskKind::Network, false),
+    ]));
+}
+
+/// Everything that there is to choose about programs, with long names.
+fn fill_mixer_options(settings: &Settings) {
+    let page = settings.global::<MixerOptions>();
+    page.set_available(true);
+    page.set_plays_itself(true);
+    page.set_limit(275);
+    page.set_access(MixAccess::Refused);
+    let program = |name: &str, note: &str| ChangedProgram {
+        id: name.into(),
+        name: name.into(),
+        icon: Image::from_rgba8(icon([111, 182, 255])),
+        note: note.into(),
+    };
+    page.set_changed(ModelRc::from([
+        program("Music", "40%"),
+        program(
+            "A video player with a long name, version 2026",
+            "150%, Living room, the large loudspeaker by the window",
+        ),
     ]));
 }
 

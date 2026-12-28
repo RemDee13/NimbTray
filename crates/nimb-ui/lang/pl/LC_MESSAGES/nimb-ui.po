@@ -1299,9 +1299,6 @@ msgstr "W panelu"
 msgid "Microphone"
 msgstr "Mikrofon"
 
-msgid "Choice of the sound output"
-msgstr "Wybór wyjścia dźwięku"
-
 msgid "Cover"
 msgstr "Okładka"
 
@@ -2466,9 +2463,6 @@ msgstr "Ciemny"
 msgid "Shot"
 msgstr "Zrzut"
 
-msgid "Output"
-msgstr "Wyjście"
-
 msgid "Next"
 msgstr "Następny"
 
@@ -2739,3 +2733,91 @@ msgstr "Zakończ po"
 
 msgid "Space 5 times"
 msgstr "Spacja 5 razy"
+
+msgid "Access to the system sound"
+msgstr "Dostęp do dźwięku systemu"
+
+msgid "Also during its calls"
+msgstr "Także podczas rozmów"
+
+msgid "Always"
+msgstr "Zawsze"
+
+msgid "Call"
+msgstr "Rozmowa"
+
+msgid "Changed programs"
+msgstr "Zmienione programy"
+
+msgid "Choose the microphone"
+msgstr "Wybierz mikrofon"
+
+msgid "During a call"
+msgstr "Podczas rozmowy"
+
+msgid "Headphones are gone"
+msgstr "Słuchawki odłączone"
+
+msgid "Hold the level"
+msgstr "Utrzymuj poziom"
+
+msgid "Leave alone"
+msgstr "Nie ruszaj"
+
+msgid "Like everything"
+msgstr "Tak jak wszystko"
+
+msgid "Limit"
+msgstr "Limit"
+
+msgid "Microphone on the sound page"
+msgstr "Mikrofon na stronie dźwięku"
+
+msgid "No access to the sound of programs"
+msgstr "Brak dostępu do dźwięku programów"
+
+msgid "One volume for all programs on this device"
+msgstr "Jedna głośność dla wszystkich programów na tym urządzeniu"
+
+msgid "Outputs of programs"
+msgstr "Wyjścia programów"
+
+msgid "Page about the sound"
+msgstr "Strona dźwięku"
+
+msgid "Remember"
+msgstr "Pamiętaj"
+
+msgid "Reset all"
+msgstr "Wyzeruj wszystko"
+
+msgid "Sound of {}"
+msgstr "Dźwięk: {}"
+
+msgid "System sound"
+msgstr "Dźwięk systemu"
+
+msgid "Try it in the system settings"
+msgstr "Sprawdź w ustawieniach systemu"
+
+msgid "Until it stops"
+msgstr "Dopóki gra"
+
+msgid "Volume of each program"
+msgstr "Głośność każdego programu"
+
+msgid "While it is open"
+msgstr "Dopóki jest otwarty"
+
+msgid "Call, volume 100"
+msgstr "Rozmowa, głośność 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Bez dźwięku, słuchawki odłączone"
+
+msgid "A program keeps changing the level"
+msgstr "Program ciągle zmienia poziom"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Zmieniaj"

@@ -1,0 +1,144 @@
+// What the user can choose about the sound of single programs and the microphone. A part of the
+// settings page about the sound.
+
+import { Theme } from "theme.slint";
+import { IconButton, Icons, TextButton } from "controls.slint";
+import { Choices, Group, Numbers, Row, Section, SwitchRow } from "rows.slint";
+
+export struct ChangedProgram {
+    id: string,
+    name: string,
+    icon: image,
+    // Its level and its device.
+    note: string,
+}
+
+// Whether the system hands over the sound of programs. It never says so before somebody tries.
+export enum MixAccess { unasked, given, refused }
+
+export global MixerOptions {
+    // This system lets us change single programs.
+    in property <bool> available;
+    in property <bool> programs: true;
+    // We play them ourselves. Elsewhere the system does it, and it remembers everything.
+    in property <bool> plays-itself;
+    in property <int> limit: 200;
+    // 0 always, 1 while the program is open, 2 until it is silent.
+    in property <int> remember;
+    in property <bool> in-calls;
+    in property <bool> everywhere-without;
+    in property <MixAccess> access;
+    in property <[ChangedProgram]> changed;
+    in property <bool> microphone: true;
+    in property <bool> holds-microphone;
+
+    callback set-programs(bool);
+    callback pick-limit(int);
+    callback pick-remember(int);
+    callback set-in-calls(bool);
+    callback set-everywhere-without(bool);
+    callback allow();
+    callback forget(string);
+    callback forget-all();
+    callback set-microphone(bool);
+    callback set-holds-microphone(bool);
+}
+
+component ChangedRow inherits Rectangle {
+    in property <ChangedProgram> program;
+    in property <bool> first;
+    height: 40px;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.seam; }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Image { source: root.program.icon; width: 22px; height: 22px; image-fit: contain; }
+        }
+        Text { text: root.program.name; color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 40px; }
+        Text { text: root.program.note; color: Theme.muted; font-size: 12px; vertical-alignment: center; horizontal-alignment: right; overflow: elide; max-width: 220px; }
+        VerticalLayout {
+            alignment: center;
+            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", root.program.name); clicked => { MixerOptions.forget(root.program.id); } }
+        }
+    }
+}
+
+export component MixerSettings inherits VerticalLayout {
+    if MixerOptions.available: Section { text: @tr("Programs"); }
+    if MixerOptions.available: Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Volume of each program");
+            checked: MixerOptions.programs;
+            toggled(on) => { MixerOptions.set-programs(on); }
+        }
+        if MixerOptions.programs && MixerOptions.plays-itself: Row {
+            title: @tr("Limit");
+            Numbers {
+                label: @tr("Limit");
+                options: ["100", "150", "200"];
+                values: [100, 150, 200];
+                unit: "%";
+                value: MixerOptions.limit;
+                minimum: 100;
+                maximum: 400;
+                picked(percent) => { MixerOptions.pick-limit(percent); }
+            }
+        }
+        if MixerOptions.programs && MixerOptions.plays-itself: Row {
+            title: @tr("Remember");
+            Choices {
+                options: [@tr("Always"), @tr("While it is open"), @tr("Until it stops")];
+                current: MixerOptions.remember;
+                picked(index) => { MixerOptions.pick-remember(index); }
+            }
+        }
+        if MixerOptions.programs && MixerOptions.plays-itself: Row {
+            title: @tr("During a call");
+            Choices {
+                options: [@tr("Leave alone"), @tr("state" => "Change")];
+                current: MixerOptions.in-calls ? 1 : 0;
+                picked(index) => { MixerOptions.set-in-calls(index == 1); }
+            }
+        }
+        if MixerOptions.programs && MixerOptions.plays-itself: Row {
+            title: @tr("Headphones are gone");
+            Choices {
+                options: [@tr("No sound"), @tr("Like everything")];
+                current: MixerOptions.everywhere-without ? 1 : 0;
+                picked(index) => { MixerOptions.set-everywhere-without(index == 1); }
+            }
+        }
+        if MixerOptions.programs && MixerOptions.plays-itself && MixerOptions.access != MixAccess.unasked: Row {
+            title: @tr("Access to the system sound");
+            if MixerOptions.access == MixAccess.given: Text { text: @tr("Allowed"); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            if MixerOptions.access == MixAccess.refused: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { MixerOptions.allow(); } }
+        }
+    }
+    if MixerOptions.available && MixerOptions.programs && MixerOptions.changed.length > 0: HorizontalLayout {
+        Section { horizontal-stretch: 1; text: @tr("Changed programs"); }
+        VerticalLayout {
+            alignment: end;
+            padding-bottom: 5px;
+            TextButton { small: true; label: @tr("Reset all"); clicked => { MixerOptions.forget-all(); } }
+        }
+    }
+    if MixerOptions.available && MixerOptions.programs && MixerOptions.changed.length > 0: Group {
+        for program[index] in MixerOptions.changed: ChangedRow { first: index == 0; program: program; }
+    }
+    Section { text: @tr("Microphone"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Hold the level");
+            checked: MixerOptions.holds-microphone;
+            toggled(on) => { MixerOptions.set-holds-microphone(on); }
+        }
+        SwitchRow {
+            title: @tr("Microphone on the sound page");
+            checked: MixerOptions.microphone;
+            toggled(on) => { MixerOptions.set-microphone(on); }
+        }
+    }
+}

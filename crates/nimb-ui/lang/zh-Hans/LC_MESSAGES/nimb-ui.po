@@ -1295,9 +1295,6 @@ msgstr "在面板中"
 msgid "Microphone"
 msgstr "麦克风"
 
-msgid "Choice of the sound output"
-msgstr "声音输出选择"
-
 msgid "Cover"
 msgstr "封面"
 
@@ -2460,9 +2457,6 @@ msgstr "深色"
 msgid "Shot"
 msgstr "截屏"
 
-msgid "Output"
-msgstr "输出"
-
 msgid "Next"
 msgstr "下一首"
 
@@ -2733,3 +2727,91 @@ msgstr "自动结束"
 
 msgid "Space 5 times"
 msgstr "按 5 次空格"
+
+msgid "Access to the system sound"
+msgstr "系统声音访问权限"
+
+msgid "Also during its calls"
+msgstr "通话时也更改"
+
+msgid "Always"
+msgstr "始终"
+
+msgid "Call"
+msgstr "通话中"
+
+msgid "Changed programs"
+msgstr "已更改的程序"
+
+msgid "Choose the microphone"
+msgstr "选择麦克风"
+
+msgid "During a call"
+msgstr "通话期间"
+
+msgid "Headphones are gone"
+msgstr "耳机断开时"
+
+msgid "Hold the level"
+msgstr "保持电平"
+
+msgid "Leave alone"
+msgstr "不更改"
+
+msgid "Like everything"
+msgstr "与整体相同"
+
+msgid "Limit"
+msgstr "上限"
+
+msgid "Microphone on the sound page"
+msgstr "在声音页面显示麦克风"
+
+msgid "No access to the sound of programs"
+msgstr "无法访问程序的声音"
+
+msgid "One volume for all programs on this device"
+msgstr "此设备上所有程序共用一个音量"
+
+msgid "Outputs of programs"
+msgstr "程序的输出设备"
+
+msgid "Page about the sound"
+msgstr "声音页面"
+
+msgid "Remember"
+msgstr "记住"
+
+msgid "Reset all"
+msgstr "全部还原"
+
+msgid "Sound of {}"
+msgstr "{} 的声音"
+
+msgid "System sound"
+msgstr "系统声音"
+
+msgid "Try it in the system settings"
+msgstr "在系统设置中测试"
+
+msgid "Until it stops"
+msgstr "直到停止播放"
+
+msgid "Volume of each program"
+msgstr "每个程序的音量"
+
+msgid "While it is open"
+msgstr "打开期间"
+
+msgid "Call, volume 100"
+msgstr "通话中，音量 100"
+
+msgid "No sound, headphones are gone"
+msgstr "无声，耳机已断开"
+
+msgid "A program keeps changing the level"
+msgstr "有程序不断更改电平"
+
+msgctxt "state"
+msgid "Change"
+msgstr "更改"

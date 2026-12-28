@@ -166,7 +166,8 @@ fn fill_menu(menu: &BarMenu, mood: Mood) {
     controls.set_volume(0.45);
     controls.set_brightness_available(on);
     controls.set_brightness(0.7);
-    let output = |id: &str, name: &str| SoundOutput { id: id.into(), name: name.into() };
+    let output =
+        |id: &str, name: &str| SoundOutput { id: id.into(), name: name.into(), worn: false };
     controls.set_outputs(ModelRc::from([
         output("1", "MacBook Air Speakers"),
         output("2", "Living room and kitchen, everything together"),

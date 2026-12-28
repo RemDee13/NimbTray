@@ -111,12 +111,33 @@ They have a page of their own. The row at the top of the panel shows battery, pr
 
 A disk speed test is a later idea: it writes large files, so it wears the drive.
 
-## Sound (0.1 and 0.2)
+## Sound (0.3)
 
-- Now: master volume, mute and the output device. Beside the volume on Home a button with headphones opens the list of devices, with the volume above it. The button is there only when the computer has more than one output. Works on macOS. The Windows code is type-checked only.
-- The microphone is one of the [quick buttons](#quick-buttons).
-- 0.2: volume per app.
-- Later: output per app, preferred devices, volume above 100%.
+One page: on the left how loud, on the right where. From top to bottom the whole computer, every program and the microphone. The button beside the volume on Home opens it, and so do the quick button "Sound", the radial menu and the sign on the music card, which opens the page of that program. Under the island the same sign puts the level of the program in the place of the track.
+
+**Programs**
+
+- In the list are the programs that play now, the latest one first, then up to eight that have played since NimbTray was started, pale, and then the others that were changed before. While the page is open no line moves. More than three scroll, and more than eight get a search field.
+- **Level:** 0 to 100% as in the program itself, and up to the limit above it, in orange. The limit is 200% at first, and 100, 150, 200 or a typed one up to 400. The slider stays at 100 for a moment. A press on the number types one up to 400, whatever the limit is. A limiter keeps loud parts from cracking.
+- **The sign** turns the sound of the program off, and on again with the level from before.
+- **Device:** a press on it, or the other mouse button on the line, opens the page of the program. "Like everything" follows the whole computer. A computer with one output has no such column.
+- **Reset** puts everything back, and "Put back" takes that back while the page is open.
+- **Keys:** Tab goes through the lines, the arrows change the level by 5, with Shift by 1, digits begin a number, M turns the sound off, Return opens the page, `Esc` goes back.
+- **In a call,** which means while the program uses the microphone, it sounds as it does by itself: taking its sound breaks the echo cancelling of many programs. The line says "Call", and a notification tells why a quiet program is loud. "Also during its calls" on its page, or a switch in the settings, changes that.
+- **Headphones that go while the program plays** leave it silent, with a notification and a button "Turn on". Nobody else should hear what was meant for one pair of ears. The settings can choose "like everything" instead. Any other device that goes sends the program to where everything plays. When the device is back, the program goes there by itself.
+- **Kept:** always, until the program ends, or until it falls silent.
+- A browser is one program for the system, with all of its tabs.
+- **Permission:** macOS asks for "System Audio Recording" after the first change of a program, and never before. While a changed program plays, macOS shows a purple dot in the menu bar. With everything at 100% and no device chosen, nothing is running. A refusal leaves the sound as it is, and the page says so.
+- **macOS 14.4 or later.** Before that the page has no programs.
+- **Windows** changes the level itself and remembers it, up to 100%. Nothing runs in NimbTray, and there is no permission. A change in the volume mixer of Windows shows here as well. The device comes from the interface that this mixer uses. If a version of Windows does not have it, a button opens the mixer. Not tried on a real computer yet.
+- **Not possible:** devices with a microphone of their own, such as a USB headset, cannot play a single program apart, because macOS would then treat us as somebody who listens. The page says "One volume for all programs on this device" when such a device plays everything.
+
+**Microphone**
+
+- Which one the system uses, and its level where it has one. The sign turns it off and on, like the [quick button](#quick-buttons).
+- **Hold the level:** programs for calls turn the microphone down by themselves, and NimbTray turns it back up. If another program changes it more than five times in a minute, NimbTray gives up and says so. Off at first.
+- 100% is all that a microphone gives. More would need a driver, which NimbTray does not install.
+- There is no display of the voice, because it would need the permission for the microphone. "Try it in the system settings" opens the place that has one.
 
 ## Quick buttons
 
@@ -129,7 +150,7 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 | Screen off (macOS) | The displays go dark, the computer works on | |
 | Timer | Starts the chosen time, pauses, goes on. Silences one that rings | 5, 25 or a typed number of minutes up to 180 |
 | Keep awake | On for the usual time, or off | |
-| Sound output | Opens the page with the outputs | |
+| Sound | Opens the [page about the sound](#sound-03) | |
 | Light of the keys (macOS) | A slider in the place of the row | By hand, or by itself where there is a sensor |
 | Dark appearance (macOS) | Light or dark for all programs | |
 | Night Shift (macOS) | On or off, until the hours of the system change it again | How warm |
@@ -256,7 +277,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Notifications:** what to tell about, and the sound.
 - **Timer:** the three modes, the time in large digits, start, pause, one more minute, stop, the quick lengths of the user or a typed number, and the sound at the end.
 - **AI limits:** every service as on the page of the panel, what is left or what is used, and a refresh.
-- **Sound and brightness:** volume, mute, the outputs, brightness, the levels on the capsule and the display of the system.
+- **Sound and brightness:** volume, mute, the outputs, single programs and what was changed about them, the microphone, brightness, the levels on the capsule and the display of the system.
 - **Capsule:** the capsule as it will look, what is on the left and on the right, AI tasks, music, the levels, and how the panel opens.
 - **Radial menu:** the wheel as it will look, quick texts, the tap with four fingers and the shortcut. Its buttons are arranged in the settings window.
 - **Clipboard:** search, the latest entries, of which a press copies one, and how many days they stay.
@@ -330,7 +351,9 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ### Sound and brightness
 
 - **Keys:** the levels on the capsule and the display of the system. **Step of the volume:** the sixteenth of the system, 2% or a typed one up to 25%. It is there only while NimbTray takes the keys.
-- **In the panel:** volume, brightness and the choice of the output, each with a switch. A part that this computer does not have is not drawn, whatever the switch says.
+- **In the panel:** volume, brightness and the page about the sound, each with a switch. A part that this computer does not have is not drawn, whatever the switch says.
+- **Programs:** the switch, and on macOS the permission, the limit, how long a change is kept, what happens in a call and what happens without the headphones. Below it every program that was changed, with a cross, and "Reset all".
+- **Microphone:** its line on the page, and "Hold the level".
 
 ### Music
 

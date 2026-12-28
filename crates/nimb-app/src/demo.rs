@@ -8,9 +8,9 @@ use nimb_limits::{
 };
 use nimb_ui::{
     Awake, Calculator, Clip, Clips, Controls, Countdown, CountdownPhase, DiskLine, Exchange,
-    Island, IslandEvent, IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Notes,
-    Panel, PastSum, Pressure, QuickPanel, Readouts, Rest, ServiceBrief, ServiceCard, ServiceKind,
-    Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System, Usage, World,
+    Island, IslandEvent, IslandRow, ItemKind, LimitWindow, Limits, Media, MessageLine, Mixer,
+    Notes, Panel, PastSum, Pressure, ProgramLine, QuickPanel, Readouts, Rest, ServiceBrief,
+    ServiceCard, ServiceKind, Shelf, ShelfItem, Slot, SlotKind, SoundOutput, System, Usage, World,
 };
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 
@@ -45,13 +45,14 @@ pub fn fill(panel: &Panel, rest: &Rest) {
     controls.set_brightness_available(true);
     controls.set_volume(0.62);
     controls.set_brightness(0.8);
-    let output = |name: &str| SoundOutput { id: name.into(), name: name.into() };
-    controls.set_outputs(ModelRc::from([
-        output("Laptop speakers"),
-        output("Headphones"),
-        output("Living room"),
-    ]));
+    let output =
+        |name: &str| SoundOutput { id: name.into(), name: name.into(), worn: name == "Headphones" };
+    let outputs = [output("Headphones"), output("Laptop speakers"), output("Living room")];
+    controls.set_outputs(ModelRc::from(outputs.clone()));
     controls.set_output("Headphones".into());
+    controls.set_output_name("Headphones".into());
+    controls.set_headphones(true);
+    fill_mixer(panel, rest, outputs);
 
     let quick = panel.global::<QuickPanel>();
     quick.set_microphone("MacBook Air Microphone".into());
@@ -73,6 +74,37 @@ pub fn fill(panel: &Panel, rest: &Rest) {
     fill_usage(panel);
     fill_system(panel);
     fill_pages(panel);
+}
+
+/// The sound of three programs, one of them on another device.
+fn fill_mixer(panel: &Panel, rest: &Rest, outputs: [SoundOutput; 3]) {
+    let program = |name: &str, app: &str, percent| ProgramLine {
+        id: name.into(),
+        name: name.into(),
+        icon: icon(app).unwrap_or_default(),
+        percent,
+        plays: true,
+        ..ProgramLine::default()
+    };
+    let music = ProgramLine {
+        output: outputs[1].clone(),
+        changed: true,
+        ..program("Music", "Music.app", 40)
+    };
+    let programs =
+        [music.clone(), program("Safari", "Safari.app", 100), program("TV", "TV.app", 150)];
+    let mixer = panel.global::<Mixer>();
+    mixer.set_programs_shown(true);
+    mixer.set_programs(ModelRc::from(programs));
+    mixer.set_outputs(ModelRc::from(outputs));
+    mixer.set_changed(true);
+    mixer.set_player(music.clone());
+    mixer.set_program(music.clone());
+    mixer.set_microphone_shown(true);
+    mixer.set_microphone("MacBook Air Microphone".into());
+    mixer.set_microphone_levels(true);
+    mixer.set_microphone_level(70);
+    rest.global::<Mixer>().set_player(music);
 }
 
 /// What a notification of this source looks like.
@@ -113,6 +145,12 @@ pub fn notice(source: Source) -> Notice {
         Source::Microphone => {
             Notice { text: "MacBook Air Microphone".into(), share: Some(0.0), ..empty }
         }
+        Source::Sound => Notice {
+            title: "FaceTime".into(),
+            text: "Call, volume 100".into(),
+            picture: icon("FaceTime.app"),
+            ..empty
+        },
         Source::Focus => Notice { share: Some(1.0), ..empty },
         Source::App => empty,
         Source::Message => Notice {

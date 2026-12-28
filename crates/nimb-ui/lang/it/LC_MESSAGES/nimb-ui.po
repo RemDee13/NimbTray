@@ -1297,9 +1297,6 @@ msgstr "Nel pannello"
 msgid "Microphone"
 msgstr "Microfono"
 
-msgid "Choice of the sound output"
-msgstr "Scelta dell’uscita audio"
-
 msgid "Cover"
 msgstr "Copertina"
 
@@ -2463,9 +2460,6 @@ msgstr "Scuro"
 msgid "Shot"
 msgstr "Istantanea"
 
-msgid "Output"
-msgstr "Uscita"
-
 msgid "Next"
 msgstr "Avanti"
 
@@ -2736,3 +2730,91 @@ msgstr "Termina dopo"
 
 msgid "Space 5 times"
 msgstr "Spazio 5 volte"
+
+msgid "Access to the system sound"
+msgstr "Accesso all’audio di sistema"
+
+msgid "Also during its calls"
+msgstr "Anche durante le chiamate"
+
+msgid "Always"
+msgstr "Sempre"
+
+msgid "Call"
+msgstr "Chiamata"
+
+msgid "Changed programs"
+msgstr "Programmi modificati"
+
+msgid "Choose the microphone"
+msgstr "Scegli il microfono"
+
+msgid "During a call"
+msgstr "Durante una chiamata"
+
+msgid "Headphones are gone"
+msgstr "Cuffie scollegate"
+
+msgid "Hold the level"
+msgstr "Mantieni il livello"
+
+msgid "Leave alone"
+msgstr "Non toccare"
+
+msgid "Like everything"
+msgstr "Come tutto il resto"
+
+msgid "Limit"
+msgstr "Limite"
+
+msgid "Microphone on the sound page"
+msgstr "Microfono nella pagina del suono"
+
+msgid "No access to the sound of programs"
+msgstr "Nessun accesso all’audio dei programmi"
+
+msgid "One volume for all programs on this device"
+msgstr "Un solo volume per tutti i programmi su questo dispositivo"
+
+msgid "Outputs of programs"
+msgstr "Uscite dei programmi"
+
+msgid "Page about the sound"
+msgstr "Pagina del suono"
+
+msgid "Remember"
+msgstr "Ricorda"
+
+msgid "Reset all"
+msgstr "Ripristina tutto"
+
+msgid "Sound of {}"
+msgstr "Audio di {}"
+
+msgid "System sound"
+msgstr "Audio di sistema"
+
+msgid "Try it in the system settings"
+msgstr "Provalo nelle impostazioni di sistema"
+
+msgid "Until it stops"
+msgstr "Finché suona"
+
+msgid "Volume of each program"
+msgstr "Volume di ogni programma"
+
+msgid "While it is open"
+msgstr "Finché è aperto"
+
+msgid "Call, volume 100"
+msgstr "Chiamata, volume 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Nessun suono, cuffie scollegate"
+
+msgid "A program keeps changing the level"
+msgstr "Un programma continua a cambiare il livello"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Modificare"

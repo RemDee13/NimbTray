@@ -31,6 +31,7 @@ mod lid;
 mod limits;
 mod message_options;
 mod messages;
+mod mixer;
 mod modules;
 mod news;
 mod notes;

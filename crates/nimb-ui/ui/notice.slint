@@ -48,6 +48,11 @@ export global Words {
     // Long enough to see how many lines there are.
     out property <string> example: @tr("This is how a notification looks. A longer text takes as many lines as you choose, and the rest can be read in the application that has sent it.");
     out property <string> show: @tr("Show it");
+    // About the sound of a program, or of the microphone.
+    out property <string> in-call: @tr("Call, volume 100");
+    out property <string> without-headphones: @tr("No sound, headphones are gone");
+    out property <string> turn-on: @tr("Turn on");
+    out property <string> level-changes: @tr("A program keeps changing the level");
     public pure function title(notice: NoticeContent) -> string {
         notice.title != "" ? notice.title
             : notice.source == NoticeSource.ai-finished ? @tr("{} is done", Services.name(notice.service))
@@ -79,7 +84,8 @@ export global Words {
             : notice.source == NoticeSource.microphone ? @tr("No microphone found")
             : notice.source == NoticeSource.picture-text && notice.share > 0 ? @tr("Text copied")
             : notice.source == NoticeSource.picture-text && notice.share == 0 ? @tr("No text found")
-            : notice.source == NoticeSource.picture-text ? @tr("Reading the text") : @tr("Notifications")
+            : notice.source == NoticeSource.picture-text ? @tr("Reading the text")
+            : notice.source == NoticeSource.sound ? @tr("Microphone") : @tr("Notifications")
     }
     public pure function text(notice: NoticeContent) -> string {
         notice.source == NoticeSource.microphone && notice.share < 0 && notice.text != "" ? @tr("Turn it off in the app that listens")
@@ -189,6 +195,7 @@ export component Sign inherits Rectangle {
             : root.source == NoticeSource.memory-low ? Icons.stick
             : root.source == NoticeSource.keys ? Icons.speaker
             : root.source == NoticeSource.picture-text ? Icons.scan
+            : root.source == NoticeSource.sound ? Icons.microphone
             : root.source == NoticeSource.app || root.source == NoticeSource.message || root.source == NoticeSource.alert ? Icons.bell
             : root.notice.service == ServiceKind.claude ? Icons.rays
             : root.notice.service == ServiceKind.chat-gpt ? Icons.hexagon : Icons.star;

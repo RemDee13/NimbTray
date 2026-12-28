@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, PressScope, Reading, Typing } from "controls.slint";
-import { Cover, Media, PlayButtons, TrackBar } from "media.slint";
+import { Cover, Media, PlayButtons, PlayerSound, TrackBar } from "media.slint";
 import { Limits, LimitsPage, LimitsRow } from "limits.slint";
 import { Awake, AwakeRow } from "awake.slint";
 import { Calculator, CalculatorIcons, CalculatorPage } from "calculator.slint";
@@ -9,7 +9,9 @@ import { Calendar, CalendarIcons, CalendarPage } from "calendar.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
 import { HomePart } from "panel-options.slint";
 import { QuickPanel, QuickRow } from "quick.slint";
-import { Brightness, Controls, SoundPage, Volume } from "sound.slint";
+import { Mixer, MixPart } from "mixer.slint";
+import { Brightness, Controls, Volume } from "sound.slint";
+import { SoundPage, SoundRoom } from "sound-page.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 import { World, WorldIcons, WorldPage } from "world.slint";
 
@@ -63,6 +65,9 @@ export global Home {
 
 component NowPlaying inherits HorizontalLayout {
     in property <bool> compact;
+    // To the sound of the program that plays.
+    callback tuned();
+    private property <bool> tunable: Media.available && Mixer.player.id != "";
     spacing: root.compact ? 12px : Theme.gap;
     if Media.shows-cover: Cover { width: root.compact ? 44px : 64px; height: 64px; }
     VerticalLayout {
@@ -78,17 +83,29 @@ component NowPlaying inherits HorizontalLayout {
             letter-spacing: -0.2px;
             overflow: elide;
         }
-        if Media.available && Media.artist != "": Text {
-            text: Media.artist;
-            color: Theme.muted;
-            font-size: 13px;
-            overflow: elide;
+        // A narrow sheet has no room beside the buttons.
+        if Media.available && (Media.artist != "" || (root.compact && root.tunable)): HorizontalLayout {
+            spacing: 4px;
+            Text {
+                text: Media.artist;
+                color: Theme.muted;
+                font-size: 13px;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0;
+            }
+            if root.compact && root.tunable: PlayerSound { small: true; clicked => { root.tuned(); } }
         }
         if Media.available && Media.shows-progress && Media.duration != "": TrackBar { }
     }
-    if Media.available && Media.controllable: VerticalLayout {
+    if Media.available && (Media.controllable || (root.tunable && !root.compact)): VerticalLayout {
         alignment: center;
-        PlayButtons { }
+        HorizontalLayout {
+            spacing: 4px;
+            if root.tunable && !root.compact: VerticalLayout { alignment: center; PlayerSound { clicked => { root.tuned(); } } }
+            if Media.controllable: PlayButtons { }
+        }
     }
 }
 
@@ -142,20 +159,25 @@ component HomeLines inherits VerticalLayout {
     in property <bool> compact;
     in property <bool> named;
     callback turned(PageKind);
+    // The page comes first, because it begins with the list.
+    function tuned() {
+        root.turned(PageKind.sound);
+        Mixer.open-program(Mixer.player.id);
+    }
     if root.shown && root.part == HomePart.readings && root.compact: ReadingsColumn { picked => { root.turned(PageKind.system); } }
     if root.shown && root.part == HomePart.readings && !root.compact: HorizontalLayout {
         alignment: start;
         ReadingsRow { picked => { root.turned(PageKind.system); } }
     }
-    if root.shown && root.part == HomePart.music: NowPlaying { compact: root.compact; }
+    if root.shown && root.part == HomePart.music: NowPlaying { compact: root.compact; tuned => { root.tuned(); } }
     if root.shown && root.part == HomePart.levels && !root.stacked: HorizontalLayout {
         spacing: 8px;
-        if Controls.has-sound: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.has-sound: Volume { open-page => { root.turned(PageKind.sound); } }
         if Controls.has-brightness: Brightness { }
     }
     if root.shown && root.part == HomePart.levels && root.stacked: VerticalLayout {
         spacing: 8px;
-        if Controls.has-sound: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.has-sound: Volume { open-page => { root.turned(PageKind.sound); } }
         if Controls.has-brightness: Brightness { }
     }
     if root.shown && root.part == HomePart.quick: QuickRow { }
@@ -170,6 +192,11 @@ component HomeColumn inherits HorizontalLayout {
     in property <bool> shown;
     in property <length> gap;
     callback turned(PageKind);
+    // The page comes first, because it begins with the list.
+    function tuned() {
+        root.turned(PageKind.sound);
+        Mixer.open-program(Mixer.player.id);
+    }
     padding-left: root.gap;
     // They share the row by stretch, so a long title takes nothing from the levels.
     horizontal-stretch: !root.shown ? 0 : root.part == HomePart.music ? 3 : root.part == HomePart.levels ? 2 : 0;
@@ -178,14 +205,14 @@ component HomeColumn inherits HorizontalLayout {
         alignment: center;
         preferred-width: 360px;
         horizontal-stretch: 1;
-        NowPlaying { }
+        NowPlaying { tuned => { root.tuned(); } }
     }
     if root.shown && root.part == HomePart.levels: VerticalLayout {
         alignment: center;
         spacing: 8px;
         preferred-width: 240px;
         horizontal-stretch: 1;
-        if Controls.has-sound: Volume { choose-output => { root.turned(PageKind.sound); } }
+        if Controls.has-sound: Volume { open-page => { root.turned(PageKind.sound); } }
         if Controls.has-brightness: Brightness { }
     }
 }
@@ -283,7 +310,7 @@ component Tabs inherits Rectangle {
                 width: root.wide;
                 icon: Pages.icon(page);
                 label: Pages.name(page);
-                // The outputs belong to the home page.
+                // The sound belongs to the home page.
                 selected: root.page == page || (page == PageKind.home && root.page == PageKind.sound);
                 picked => { root.page = page; }
             }
@@ -292,12 +319,12 @@ component Tabs inherits Rectangle {
 }
 
 // Everything except the home page. As high as that one, so the tabs below stay where they are. Only
-// the map of the world needs more.
+// the map of the world and the sound of several programs need more.
 component StoredPage inherits Rectangle {
     in-out property <PageKind> page;
     in property <bool> compact;
     in property <length> room;
-    height: max(root.page != PageKind.world ? 264px : self.width < 480px ? 480px : self.width < 960px ? 376px : 330px, root.room);
+    height: max(root.page == PageKind.sound ? max(SoundRoom.needed, 264px) : root.page != PageKind.world ? 264px : self.width < 480px ? 480px : self.width < 960px ? 376px : 330px, root.room);
     min-width: 0;
     if root.page == PageKind.limits: LimitsPage { width: 100%; height: 100%; }
     if root.page == PageKind.system: SystemPage { width: 100%; height: 100%; }
@@ -359,7 +386,13 @@ export component Panel inherits Window {
     callback page-changed();
     // Escape was pressed and nothing else wanted it.
     callback dismissed();
-    changed page => { root.page-changed(); }
+    changed page => {
+        // Not on the way to it, because somebody may have asked for a part.
+        if (root.page != PageKind.sound) {
+            Mixer.part = MixPart.list;
+        }
+        root.page-changed();
+    }
     changed content-height => {
         if (root.home) {
             root.home-room = content.preferred-height - content.padding-top - content.padding-bottom;
@@ -391,6 +424,10 @@ export component Panel inherits Window {
         focus-on-click: false;
         key-pressed(event) => {
             if (event.text == Key.Escape) {
+                if (root.page == PageKind.sound && Mixer.part != MixPart.list) {
+                    Mixer.part = MixPart.list;
+                    return accept;
+                }
                 root.dismissed();
                 return accept;
             }

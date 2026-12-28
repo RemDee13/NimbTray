@@ -168,7 +168,7 @@ impl Inner {
     }
 }
 
-fn plays(process: AudioObjectID) -> bool {
+pub(super) fn plays(process: AudioObjectID) -> bool {
     // SAFETY: the property holds a UInt32.
     let playing = unsafe { read::<u32>(process, global(kAudioProcessPropertyIsRunningOutput)) };
     playing.is_ok_and(|playing| playing != 0)
@@ -190,7 +190,7 @@ fn source(process: AudioObjectID) -> Option<Source> {
     Some(Source { app, id })
 }
 
-fn executable(pid: i32) -> Option<PathBuf> {
+pub(super) fn executable(pid: i32) -> Option<PathBuf> {
     let mut buffer = [0_u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
     // SAFETY: the buffer is as large as the call is told, and it writes no more than that.
     let length =
@@ -201,7 +201,7 @@ fn executable(pid: i32) -> Option<PathBuf> {
 
 /// The application that the user knows. Browsers play from helpers deep inside of it. Services
 /// of the system answer to every sound and are nobody's application.
-fn application(executable: &Path) -> Option<PathBuf> {
+pub(super) fn application(executable: &Path) -> Option<PathBuf> {
     if executable.starts_with("/System/Library") {
         return None;
     }

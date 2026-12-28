@@ -44,6 +44,7 @@ The [guide for testers](windows-testing.md) explains the download, the warnings 
 15. In Task Manager, after 5 minutes with the panel closed: note CPU and memory.
 16. The icon is in the notification area. A left click opens the panel, a right click the menu, and every entry works. Its colour suits a light and a dark taskbar.
 17. With two sound outputs, such as speakers and headphones: the button with headphones beside the volume opens the list, and a press on a device moves the sound there.
+    On the same page every program that plays has a line. Its level and its silence are heard at once, and the volume mixer of Windows shows the same. A change there appears here. The device on the right moves only this program, some of them after a pause or a new start. The microphone can be chosen and has a level.
 18. Settings, General: set a shortcut for the panel. It opens and closes the panel from any application. Keys that another application has are marked as taken.
 19. Settings, Radial menu: set a shortcut and add a quick text with two lines. The shortcut opens the menu around the pointer. Emoji opens the emoji window, and the quick text arrives in Notepad and in a messenger without being sent. The arrows, Return and `Esc` work.
 20. World time: the left clock shows the time of the computer and a city of your country. Lisbon, New York and Tokyo show the right time. The first look at the map is not slow. After a change of the time zone in the settings of Windows, the page shows the new one when it is opened again.
@@ -61,6 +62,8 @@ Menu of the icon: at the edge of the display, on a second display, with a menu b
 World time: pointing at the map names the zone, and a press puts its city at the right. A typed time and a typed date move both clocks, dragging the strip as well. A phone number with spaces finds its country. The copied line arrives in a messenger. After a change of the computer's own time zone the left clock follows at the next opening.
 
 Readings in the menu bar: all of them on, both looks, a light and a dark bar. Open an application with many menus until readings leave from the end, and close it again. Unplug the charger and watch the battery for five minutes. A press on every reading opens its page, the second one closes it, the right button opens the menu. Lock the display for a minute: afterwards the numbers go on.
+
+Sound of programs, in a signed package: the first change of a program brings the question of macOS, and the sound goes on meanwhile. Refuse, look at the page, allow. A quiet program, a loud one at 200%, one on another device, a browser with several tabs, Safari. Wireless headphones: a delay, and what happens when they go back into their case. A call in a browser and in a messenger while the music is at 40%. Sleep and wake. End NimbTray while a program is quiet: it is as loud as before.
 
 Radial menu: four fingers in a browser, in a messenger, over a full-screen application and near every edge of the display. Three fingers, five fingers, a swipe and Launchpad's pinch must not open it. Emoji and a quick text go into the field that had the cursor before.
 

@@ -11,6 +11,7 @@ import { MessageOptions, MessagesPart } from "message-options.slint";
 import { News } from "news.slint";
 import { NoticeSettings } from "notice-pages.slint";
 import { NoticeOptions } from "notice-options.slint";
+import { MixAccess, MixerOptions } from "mixer-options.slint";
 import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
 import { HoverTile, IslandPreview, SideRow } from "capsule.slint";
 import { ColourCircle, Colours, RainbowDot } from "colour-wheel.slint";
@@ -576,6 +577,12 @@ component PermissionsPage inherits Sheet {
             allowed: CalendarOptions.access == CalendarAccess.full;
             allow => { CalendarOptions.allow(); }
         }
+        if MixerOptions.plays-itself && MixerOptions.access != MixAccess.unasked: PermissionRow {
+            title: @tr("System sound");
+            note: @tr("Volume of each program");
+            allowed: MixerOptions.access == MixAccess.given;
+            allow => { MixerOptions.allow(); }
+        }
         if ProgramOptions.has-lid: PermissionRow {
             title: @tr("Awake with the lid closed");
             note: @tr("Two commands without a password");
@@ -810,7 +817,7 @@ export component Settings inherits Window {
         },
         {
             page: SettingsPage.sound, icon: Icons.speaker, name: @tr("Sound and brightness"), off: !Options.controls,
-            words: @tr("Volume") + " " + @tr("Microphone") + " " + @tr("Hide the display of the system") + " " + @tr("Step of the volume") + " " + @tr("Choice of the sound output") + " " + @tr("Show on the capsule"),
+            words: @tr("Volume") + " " + @tr("Microphone") + " " + @tr("Hide the display of the system") + " " + @tr("Step of the volume") + " " + @tr("Page about the sound") + " " + @tr("Volume of each program") + " " + @tr("Headphones are gone") + " " + @tr("Hold the level") + " " + @tr("Show on the capsule"),
         },
         {
             page: SettingsPage.music, icon: Icons.note, name: @tr("Music"), off: !Options.music,

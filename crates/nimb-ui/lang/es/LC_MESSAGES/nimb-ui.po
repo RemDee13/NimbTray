@@ -1297,9 +1297,6 @@ msgstr "En el panel"
 msgid "Microphone"
 msgstr "Micrófono"
 
-msgid "Choice of the sound output"
-msgstr "Elección de la salida de sonido"
-
 msgid "Cover"
 msgstr "Carátula"
 
@@ -2463,9 +2460,6 @@ msgstr "Oscuro"
 msgid "Shot"
 msgstr "Captura"
 
-msgid "Output"
-msgstr "Salida"
-
 msgid "Next"
 msgstr "Siguiente"
 
@@ -2736,3 +2730,91 @@ msgstr "Terminar tras"
 
 msgid "Space 5 times"
 msgstr "Espacio 5 veces"
+
+msgid "Access to the system sound"
+msgstr "Acceso al sonido del sistema"
+
+msgid "Also during its calls"
+msgstr "También durante sus llamadas"
+
+msgid "Always"
+msgstr "Siempre"
+
+msgid "Call"
+msgstr "Llamada"
+
+msgid "Changed programs"
+msgstr "Apps modificadas"
+
+msgid "Choose the microphone"
+msgstr "Elegir el micrófono"
+
+msgid "During a call"
+msgstr "Durante una llamada"
+
+msgid "Headphones are gone"
+msgstr "Auriculares desconectados"
+
+msgid "Hold the level"
+msgstr "Mantener el nivel"
+
+msgid "Leave alone"
+msgstr "No tocar"
+
+msgid "Like everything"
+msgstr "Como todo lo demás"
+
+msgid "Limit"
+msgstr "Límite"
+
+msgid "Microphone on the sound page"
+msgstr "Micrófono en la página de sonido"
+
+msgid "No access to the sound of programs"
+msgstr "Sin acceso al sonido de las apps"
+
+msgid "One volume for all programs on this device"
+msgstr "Un solo volumen para todas las apps en este dispositivo"
+
+msgid "Outputs of programs"
+msgstr "Salidas de las apps"
+
+msgid "Page about the sound"
+msgstr "Página de sonido"
+
+msgid "Remember"
+msgstr "Recordar"
+
+msgid "Reset all"
+msgstr "Restablecer todo"
+
+msgid "Sound of {}"
+msgstr "Sonido de {}"
+
+msgid "System sound"
+msgstr "Sonido del sistema"
+
+msgid "Try it in the system settings"
+msgstr "Probarlo en los ajustes del sistema"
+
+msgid "Until it stops"
+msgstr "Hasta que pare"
+
+msgid "Volume of each program"
+msgstr "Volumen de cada app"
+
+msgid "While it is open"
+msgstr "Mientras esté abierta"
+
+msgid "Call, volume 100"
+msgstr "Llamada, volumen 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Sin sonido, auriculares desconectados"
+
+msgid "A program keeps changing the level"
+msgstr "Una app cambia el nivel todo el tiempo"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Cambiar"

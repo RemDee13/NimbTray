@@ -1299,9 +1299,6 @@ msgstr "В шторке"
 msgid "Microphone"
 msgstr "Микрофон"
 
-msgid "Choice of the sound output"
-msgstr "Выбор устройства звука"
-
 msgid "Cover"
 msgstr "Обложка"
 
@@ -2129,9 +2126,6 @@ msgstr "Тёмная"
 msgid "Shot"
 msgstr "Снимок"
 
-msgid "Output"
-msgstr "Выход"
-
 msgid "Next"
 msgstr "Вперёд"
 
@@ -2739,3 +2733,91 @@ msgstr "Закончить через"
 
 msgid "Space 5 times"
 msgstr "Пробел 5 раз"
+
+msgid "Access to the system sound"
+msgstr "Доступ к системному звуку"
+
+msgid "Also during its calls"
+msgstr "Менять и в звонке"
+
+msgid "Always"
+msgstr "Всегда"
+
+msgid "Call"
+msgstr "Звонок"
+
+msgid "Changed programs"
+msgstr "Изменённые программы"
+
+msgid "Choose the microphone"
+msgstr "Выбрать микрофон"
+
+msgid "During a call"
+msgstr "Во время звонка"
+
+msgid "Headphones are gone"
+msgstr "Наушники пропали"
+
+msgid "Hold the level"
+msgstr "Держать уровень"
+
+msgid "Leave alone"
+msgstr "Не трогать"
+
+msgid "Like everything"
+msgstr "Как везде"
+
+msgid "Limit"
+msgstr "Предел"
+
+msgid "Microphone on the sound page"
+msgstr "Микрофон на странице звука"
+
+msgid "No access to the sound of programs"
+msgstr "Нет доступа к звуку программ"
+
+msgid "One volume for all programs on this device"
+msgstr "На этом устройстве громкость у программ общая"
+
+msgid "Outputs of programs"
+msgstr "Устройства программ"
+
+msgid "Page about the sound"
+msgstr "Страница «Звук»"
+
+msgid "Remember"
+msgstr "Запоминать"
+
+msgid "Reset all"
+msgstr "Сбросить все"
+
+msgid "Sound of {}"
+msgstr "Звук: {}"
+
+msgid "System sound"
+msgstr "Системный звук"
+
+msgid "Try it in the system settings"
+msgstr "Проверить в настройках системы"
+
+msgid "Until it stops"
+msgstr "Пока играет"
+
+msgid "Volume of each program"
+msgstr "Громкость каждой программы"
+
+msgid "While it is open"
+msgstr "Пока открыта"
+
+msgid "Call, volume 100"
+msgstr "Звонок, громкость 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Без звука, наушники пропали"
+
+msgid "A program keeps changing the level"
+msgstr "Программа постоянно меняет уровень"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Менять"

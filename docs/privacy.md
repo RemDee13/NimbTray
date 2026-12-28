@@ -37,6 +37,8 @@ These are design rules for every module.
 - That the question about the keys for the volume and the brightness was answered is kept in the data folder as an empty file, so that it does not come again.
 - While the microphones are off, the data folder has a file with their names in the system and the volume from before. It goes when they are turned on, and it says nothing about what anybody hears.
 - The version that ran last is kept in the data folder, so that the news of an update comes only once.
+- What was changed about the sound of a program is kept in the settings file: the identifier of the program, its name, the level and the device. Which other programs have played is known only until NimbTray ends.
+- NimbTray has no access to the microphone. It changes only which one the system uses, its level and its switch.
 - Logs contain no clipboard text, file names, window titles, track names or account details.
 - With the Accessibility permission NimbTray receives only media keys, the fact that a mouse button was pressed, and a few rare events of the system. It does not ask for ordinary keys, so it cannot see what is typed.
 - With the same permission, and only while the tap with four fingers is on, macOS tells NimbTray where fingers are on the trackpad. It looks only for that tap and keeps nothing.
@@ -58,4 +60,4 @@ These are design rules for every module.
 | Calendars | The events on the calendar page and the reminder before them. Asked for only by a press on "Allow" there |
 | Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |
-| System Audio Recording | Per-app volume. Audio is processed in memory and never saved |
+| System Audio Recording | The volume and the device of single programs, on macOS 14.4 or later. Asked for only after the first change of a program. The sound goes through the memory of NimbTray from the program to the device. It is not saved, not logged and not sent, and nothing is taken while every program is as usual |

@@ -1297,9 +1297,6 @@ msgstr "Dans le panneau"
 msgid "Microphone"
 msgstr "Micro"
 
-msgid "Choice of the sound output"
-msgstr "Choix de la sortie audio"
-
 msgid "Cover"
 msgstr "Pochette"
 
@@ -2463,9 +2460,6 @@ msgstr "Sombre"
 msgid "Shot"
 msgstr "Capture"
 
-msgid "Output"
-msgstr "Sortie"
-
 msgid "Next"
 msgstr "Suivant"
 
@@ -2736,3 +2730,91 @@ msgstr "Terminer après"
 
 msgid "Space 5 times"
 msgstr "Espace 5 fois"
+
+msgid "Access to the system sound"
+msgstr "Accès au son du système"
+
+msgid "Also during its calls"
+msgstr "Aussi pendant ses appels"
+
+msgid "Always"
+msgstr "Toujours"
+
+msgid "Call"
+msgstr "Appel"
+
+msgid "Changed programs"
+msgstr "Apps modifiées"
+
+msgid "Choose the microphone"
+msgstr "Choisir le micro"
+
+msgid "During a call"
+msgstr "Pendant un appel"
+
+msgid "Headphones are gone"
+msgstr "Casque déconnecté"
+
+msgid "Hold the level"
+msgstr "Maintenir le niveau"
+
+msgid "Leave alone"
+msgstr "Ne pas toucher"
+
+msgid "Like everything"
+msgstr "Comme tout le reste"
+
+msgid "Limit"
+msgstr "Limite"
+
+msgid "Microphone on the sound page"
+msgstr "Micro sur la page du son"
+
+msgid "No access to the sound of programs"
+msgstr "Pas d’accès au son des apps"
+
+msgid "One volume for all programs on this device"
+msgstr "Un seul volume pour toutes les apps sur cet appareil"
+
+msgid "Outputs of programs"
+msgstr "Sorties des apps"
+
+msgid "Page about the sound"
+msgstr "Page du son"
+
+msgid "Remember"
+msgstr "Mémoriser"
+
+msgid "Reset all"
+msgstr "Tout réinitialiser"
+
+msgid "Sound of {}"
+msgstr "Son de {}"
+
+msgid "System sound"
+msgstr "Son du système"
+
+msgid "Try it in the system settings"
+msgstr "L’essayer dans les réglages du système"
+
+msgid "Until it stops"
+msgstr "Jusqu’à l’arrêt"
+
+msgid "Volume of each program"
+msgstr "Volume de chaque app"
+
+msgid "While it is open"
+msgstr "Tant qu’elle est ouverte"
+
+msgid "Call, volume 100"
+msgstr "Appel, volume 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Pas de son, casque déconnecté"
+
+msgid "A program keeps changing the level"
+msgstr "Une app change sans cesse le niveau"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Changer"

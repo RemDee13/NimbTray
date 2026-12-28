@@ -32,8 +32,8 @@ use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
     Calendar as CalendarPage, Clips as ClipsPage, Controls, Countdown as CountdownPage,
-    Island as IslandPage, LevelKind, Limits as LimitsPage, Live, Media, PageKind, Panel, Readouts,
-    Rest, SettingsPage, SoundOutput,
+    Island as IslandPage, LevelKind, Limits as LimitsPage, Live, Media, Mixer, PageKind, Panel,
+    Readouts, Rest, SettingsPage,
 };
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
@@ -54,6 +54,7 @@ use crate::{
     kept::Kept,
     limits::Limits,
     messages::Messages,
+    mixer::{Mix, sound_output},
     notes::Notes,
     notices::{Action, Button, Notice, Notices, Source},
     readings::Readings,
@@ -162,6 +163,8 @@ pub struct Modules {
     /// Nothing has played for so long that the line is not worth its place.
     idle: Timer,
     pub guard: Rc<Guard>,
+    /// The sound of single programs, and the microphone.
+    pub mix: Rc<Mix>,
     focus: Rc<Focus>,
     pub countdown: Rc<Countdown>,
     pub island: Rc<Island>,
@@ -234,6 +237,7 @@ impl Modules {
             rules: RefCell::default(),
             idle: Timer::default(),
             guard: Rc::default(),
+            mix: Mix::new(panel, rest),
             focus: Rc::default(),
             countdown,
             messages,
@@ -358,6 +362,7 @@ impl Modules {
         self.ask_keys.connect(notices);
         self.messages.connect(notices);
         self.connect_timer(notices);
+        self.mix.connect_notices(notices);
         if let Some(panel) = self.panel.upgrade() {
             self.focus.connect(&panel, notices);
         }
@@ -554,6 +559,7 @@ impl Modules {
                 self.stop_controls(&panel);
             }
         }
+        self.mix.apply(enabled.controls, &settings.mixer);
         self.show_choices(&panel, settings);
         self.readings.apply(enabled.system, settings.system, &settings.disks);
         self.guard.apply(enabled.system, settings.system, &settings.disks);
@@ -573,7 +579,7 @@ impl Modules {
         self.step.set(sound.step);
         controls.set_shows_volume(sound.volume);
         controls.set_shows_brightness(sound.brightness);
-        controls.set_shows_outputs(sound.outputs);
+        controls.set_shows_page(sound.outputs);
         self.each_media(|media| {
             media.set_enabled(settings.modules.music);
             media.set_shows_progress(settings.music.progress);
@@ -809,6 +815,7 @@ impl Modules {
         self.world.set_shown(visible && page == PageKind::World);
         self.calendar.set_shown(visible && page == PageKind::Calendar);
         self.calculator.set_shown(visible && page == PageKind::Calculator);
+        self.mix.set_shown(visible && page == PageKind::Sound);
         if self.readings.set_shown(visible && page == PageKind::System) {
             // Starts again, so the second sample comes as soon as after opening.
             self.refresh.stop();
@@ -944,6 +951,7 @@ impl Modules {
             media.set_artist((&track.artist).into());
             media.set_playing(track.playing);
         }
+        self.mix.set_player(self.player());
         self.follow_silence(&media);
         // The island has windows and values of its own.
         let below = rest.global::<Media>();
@@ -1094,6 +1102,7 @@ impl Modules {
             controls.set_microphone_off(now == Some(&Microphones::Off));
             controls.set_microphone_heard(matches!(now, Some(Microphones::OnlyLeft(_))));
             controls.set_microphone_missing(now == Some(&Microphones::Missing));
+            self.mix.show_microphone();
         }
         // Without it nothing is watched, and a new microphone stays on. Where one has no switch, the
         // others still have to come back.
@@ -1281,7 +1290,7 @@ impl Sound {
 
 /// A player and its helpers are the same application. The one with the track keeps its sound for a
 /// few seconds after a pause.
-fn belongs(process: &str, player: Option<&str>) -> bool {
+pub fn belongs(process: &str, player: Option<&str>) -> bool {
     player.is_some_and(|player| {
         let rest = process.strip_prefix(player);
         rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
@@ -1295,7 +1304,7 @@ fn hides(app: &str, id: &str) -> bool {
     belongs(&id, Some(&app)) || app.strip_suffix(".exe").is_some_and(|name| id.contains(name))
 }
 
-fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+pub fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -1321,14 +1330,16 @@ fn show_position(media: &Media, position: Duration, length: Option<Duration>) {
 fn show_output(panel: &Panel, output: Option<OutputDevice>) {
     let controls = panel.global::<Controls>();
     controls.set_headphones(output.as_ref().is_some_and(|output| is_worn(&output.name)));
-    let id = output.map(|output| output.id.as_str().to_owned()).unwrap_or_default();
-    controls.set_output(id.into());
+    let (id, name) = output.map(|output| (output.id, output.name)).unzip();
+    controls.set_output(id.as_ref().map(DeviceId::as_str).unwrap_or_default().into());
+    controls.set_output_name(name.unwrap_or_default().into());
+    panel.global::<Mixer>().invoke_outdated();
     tell(panel);
 }
 
 /// The system has no word for headphones, only the name of the device. A miss costs nothing but
 /// the right picture.
-fn is_worn(name: &str) -> bool {
+pub fn is_worn(name: &str) -> bool {
     let name = name.to_lowercase();
     ["headphone", "headset", "airpods", "earphone", "buds", "наушник", "гарнитура"]
         .iter()
@@ -1338,12 +1349,10 @@ fn is_worn(name: &str) -> bool {
 fn show_outputs(panel: &Panel, outputs: &[OutputDevice]) {
     let shown: Vec<_> = if audio::switch_support().is_available() { outputs } else { &[] }
         .iter()
-        .map(|output| SoundOutput {
-            id: output.id.as_str().into(),
-            name: output.name.as_str().into(),
-        })
+        .map(sound_output)
         .collect();
     panel.global::<Controls>().set_outputs(ModelRc::from(&*shown));
+    panel.global::<Mixer>().invoke_outdated();
     tell(panel);
 }
 

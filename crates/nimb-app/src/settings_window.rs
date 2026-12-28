@@ -12,6 +12,7 @@ use crate::{
     choices::{self, edit},
     cleaning, computer_options,
     controller::Controller,
+    mixer,
     modules::report,
     picker_options, program_options, quick_options, sign_options, tray, work_options,
     world_options,
@@ -42,6 +43,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     world_options::connect(controller, &window);
     calculator_options::connect(controller, &window);
     computer_options::connect(controller, &window);
+    mixer::connect_options(controller, &window);
     quick_options::connect(controller, &window);
     program_options::connect(controller, &window);
     calendar_options::connect(controller, &window);
@@ -92,6 +94,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
                 show_access(&window);
                 if let Some(controller) = weak.upgrade() {
                     controller.follow_keys();
+                    controller.modules().mix.ask_again();
                 }
             }
         }
@@ -132,6 +135,7 @@ pub fn show_state(controller: &Controller, window: &Settings) {
     work_options::show_state(controller, window);
     calculator_options::show_state(controller, window);
     computer_options::show_state(controller, window);
+    mixer::show_options_state(controller, window);
     program_options::show_state(window);
     calendar_options::show_state(controller, window);
 }
@@ -149,6 +153,7 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     world_options::show(controller, window, settings);
     calculator_options::show(window, settings);
     computer_options::show(window, settings);
+    mixer::show_options(window, &settings.mixer);
     quick_options::show(window, settings, controller.signs());
     program_options::show(window, settings);
     calendar_options::show(window, settings);

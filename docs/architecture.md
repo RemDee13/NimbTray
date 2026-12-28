@@ -24,7 +24,7 @@ crates/
   nimb-shell/      windows: placement, glass, pointer and keyboard, event loop
   nimb-ui/         .slint files, translations, layout matrix test
   nimb-media/      now playing and playback commands
-  nimb-controls/   volume, outputs, brightness, battery, keep awake, the lid
+  nimb-controls/   volume, outputs, sound of single programs, microphone, brightness, battery, keep awake, the lid
   nimb-system/     processor, memory, disk, network, temperatures, files of the time zones
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-pictures/   search for GIFs and pictures, exchange rates, through the curl of the system
@@ -115,6 +115,16 @@ Since macOS 15.4, regular apps cannot read "now playing" data directly. We use t
 - The library of the helper must lie beside the program or in `Contents/Frameworks`. Without it the module only writes one line to the log, so a copied program shows no music.
 
 Applications that never report a track are found with Core Audio: it lists the processes that use sound and announces when one starts or stops. This needs no permission and no polling. Only the path of the application is read, and nothing is stored.
+
+## Sound of single programs
+
+`nimb-core::mixer` decides what every program should sound like: the stored choices, calls, devices that have gone, and the order of the list. It knows no system. `nimb_controls::audio::ProgramMixer` tells which programs there are and gets a list of wishes: level, silence and device. `nimb-app/src/mixer.rs` connects both with the page and the settings.
+
+- **macOS:** the processes of one application are one program. For each changed program there is one muted process tap and one private aggregate device with the output, whose callback applies the level and a limiter. A program that is as usual or in a call has neither of them. While a changed one is silent, both wait and the callback does not run, so that its first moment is not heard at the wrong level. Core Audio runs the callback on its own thread, which allocates nothing and takes no lock.
+- The first use asks for the permission with a tap that mutes nothing, on a queue of its own, because the call waits for the answer of the user. A program is muted only after that.
+- If our process ends in any way, macOS drops the taps, and every program is heard as usual.
+- When a device, its rate or the processes of a program change, the tap is built again.
+- **Windows:** the level belongs to the audio session, and the device to a policy of the system. Both stay without us. What changes elsewhere comes back as an event.
 
 ## Data
 

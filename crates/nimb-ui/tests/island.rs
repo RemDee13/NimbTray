@@ -11,7 +11,8 @@ use std::{
 use nimb_core::layout::{Cutout, Display, ShellStyle, place};
 use nimb_ui::{
     GaugeKind, Island, IslandEvent, IslandRow, LevelKind, LimitWindow, Limits, Media, MessageLine,
-    NoticeContent, NoticeSource, Rest, ServiceBrief, ServiceKind, Slot, SlotKind, Theme,
+    Mixer, NoticeContent, NoticeSource, ProgramLine, Rest, ServiceBrief, ServiceKind, Slot,
+    SlotKind, Theme,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -472,6 +473,39 @@ fn play(stage: &Stage) {
     // The rest of it opens the panel.
     drag(120.0, 120.0, 22.0);
     assert_eq!(place.get(), SlotKind::Music);
+    tune(stage, &drag);
+}
+
+/// The program that plays has a level of its own, which takes the place of the time.
+fn tune(stage: &Stage, drag: &dyn Fn(f32, f32, f32) -> Vec<String>) {
+    let mixer = stage.rest.global::<Mixer>();
+    let told = Rc::new(RefCell::new(Vec::new()));
+    mixer.on_set_percent({
+        let told = told.clone();
+        move |id, percent| told.borrow_mut().push((id.to_string(), percent))
+    });
+    let settle = || {
+        nimb_ui::settle(stage.rest.window());
+        stage.rest.get_details_height()
+    };
+    let before = settle();
+    let program =
+        ProgramLine { id: "music".into(), name: "Music".into(), percent: 100, ..<_>::default() };
+    mixer.set_player(ProgramLine { plays: true, ..program });
+    assert_eq!(settle(), before, "one more button takes no more room");
+    // It stands before the other buttons.
+    drag(272.0, 272.0, 22.0);
+    assert!(mixer.get_tunes());
+    assert!(settle() > before);
+    stage.bright_columns(420.0, HEIGHT + settle(), "music-level");
+    drag(200.0, 200.0, 60.0);
+    let mut changed = told.take();
+    // Nobody has stored it here, so it is told with every movement.
+    changed.dedup();
+    assert_eq!(changed.len(), 1);
+    assert!(changed[0].0 == "music" && (20..90).contains(&changed[0].1), "{changed:?}");
+    drag(272.0, 272.0, 22.0);
+    assert!(!mixer.get_tunes(), "the same button brings the time back");
 }
 
 /// In place of what goes on, with a place to press for every row.

@@ -1295,9 +1295,6 @@ msgstr "ในแผง"
 msgid "Microphone"
 msgstr "ไมโครโฟน"
 
-msgid "Choice of the sound output"
-msgstr "การเลือกเอาต์พุตเสียง"
-
 msgid "Cover"
 msgstr "ปกอัลบั้ม"
 
@@ -2460,9 +2457,6 @@ msgstr "มืด"
 msgid "Shot"
 msgstr "จับภาพ"
 
-msgid "Output"
-msgstr "เอาต์พุต"
-
 msgid "Next"
 msgstr "ถัดไป"
 
@@ -2733,3 +2727,91 @@ msgstr "สิ้นสุดหลังจาก"
 
 msgid "Space 5 times"
 msgstr "กด Space 5 ครั้ง"
+
+msgid "Access to the system sound"
+msgstr "การเข้าถึงเสียงของระบบ"
+
+msgid "Also during its calls"
+msgstr "ปรับระหว่างการโทรด้วย"
+
+msgid "Always"
+msgstr "เสมอ"
+
+msgid "Call"
+msgstr "กำลังโทร"
+
+msgid "Changed programs"
+msgstr "โปรแกรมที่ปรับแล้ว"
+
+msgid "Choose the microphone"
+msgstr "เลือกไมโครโฟน"
+
+msgid "During a call"
+msgstr "ระหว่างการโทร"
+
+msgid "Headphones are gone"
+msgstr "หูฟังหลุดการเชื่อมต่อ"
+
+msgid "Hold the level"
+msgstr "คงระดับไว้"
+
+msgid "Leave alone"
+msgstr "ไม่ต้องปรับ"
+
+msgid "Like everything"
+msgstr "เหมือนทั้งหมด"
+
+msgid "Limit"
+msgstr "ขีดจำกัด"
+
+msgid "Microphone on the sound page"
+msgstr "ไมโครโฟนในหน้าเสียง"
+
+msgid "No access to the sound of programs"
+msgstr "ไม่มีสิทธิ์เข้าถึงเสียงของโปรแกรม"
+
+msgid "One volume for all programs on this device"
+msgstr "อุปกรณ์นี้ใช้ระดับเสียงเดียวกันทุกโปรแกรม"
+
+msgid "Outputs of programs"
+msgstr "เอาต์พุตของโปรแกรม"
+
+msgid "Page about the sound"
+msgstr "หน้าเสียง"
+
+msgid "Remember"
+msgstr "จดจำ"
+
+msgid "Reset all"
+msgstr "รีเซ็ตทั้งหมด"
+
+msgid "Sound of {}"
+msgstr "เสียงของ {}"
+
+msgid "System sound"
+msgstr "เสียงของระบบ"
+
+msgid "Try it in the system settings"
+msgstr "ทดสอบในการตั้งค่าระบบ"
+
+msgid "Until it stops"
+msgstr "จนกว่าจะหยุดเล่น"
+
+msgid "Volume of each program"
+msgstr "ระดับเสียงของแต่ละโปรแกรม"
+
+msgid "While it is open"
+msgstr "ขณะที่เปิดอยู่"
+
+msgid "Call, volume 100"
+msgstr "กำลังโทร ระดับเสียง 100"
+
+msgid "No sound, headphones are gone"
+msgstr "ไม่มีเสียง หูฟังหลุดการเชื่อมต่อ"
+
+msgid "A program keeps changing the level"
+msgstr "มีโปรแกรมเปลี่ยนระดับอยู่เรื่อยๆ"
+
+msgctxt "state"
+msgid "Change"
+msgstr "ปรับ"

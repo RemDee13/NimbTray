@@ -12,6 +12,7 @@ pub mod layout;
 pub mod link;
 pub mod look;
 pub mod messages;
+pub mod mixer;
 pub mod notice;
 pub mod outline;
 pub mod panel;

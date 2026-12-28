@@ -30,7 +30,7 @@ use slint::{
 
 use crate::{
     Backdrop, BackdropKind, BarPress, Caught, DragItem, Drops, Event, KeyPress, Message,
-    Permission, Recorded, Screen, SystemAction,
+    Permission, Recorded, Screen, SoundSettings, SystemAction,
 };
 
 #[cfg(windows)]
@@ -725,6 +725,11 @@ pub fn app_name(_id: &str) -> Option<String> {
     None
 }
 
+/// The path is already what a program is known by.
+pub fn app_path(id: &str) -> Option<PathBuf> {
+    Some(PathBuf::from(id)).filter(|path| path.is_file())
+}
+
 /// Not implemented yet.
 pub fn bundle_name(_app: &Path) -> Option<String> {
     None
@@ -787,6 +792,15 @@ pub fn set_above_shield(window: &slint::Window) {
 /// Nothing needs a permission here.
 pub fn open_permission(_permission: Permission) -> bool {
     false
+}
+
+/// Other systems have a page for each desktop, and no address for it.
+pub fn open_sound_settings(page: SoundSettings) -> bool {
+    let address = match page {
+        SoundSettings::Microphone => "ms-settings:sound",
+        SoundSettings::Programs => "ms-settings:apps-volume",
+    };
+    cfg!(windows) && open_address(address)
 }
 
 /// Takes every kind of address, so it must not get one from outside.

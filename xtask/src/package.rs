@@ -19,12 +19,21 @@ pub const WINDOWS_MINIMUM: &str = "10.0.19045";
 /// The release blocker in docs/performance.md.
 const LARGEST_MB: f64 = 30.0;
 
-/// Why the program asks for the calendars.
-const CALENDARS: &str = "Your events are shown on the calendar page and reminded of in time.";
-const CALENDARS_IN_RUSSIAN: &str =
-    "События показываются на странице календаря, и о них приходит напоминание.";
+/// What macOS shows when it asks for a permission: the key, and why in English and in Russian.
+const QUESTIONS: [(&str, &str, &str); 2] = [
+    (
+        "NSAudioCaptureUsageDescription",
+        "To change the volume of each program. The sound is not kept and never leaves this Mac.",
+        "Чтобы менять громкость каждой программы. Звук не сохраняется и никуда не уходит.",
+    ),
+    (
+        "NSCalendarsFullAccessUsageDescription",
+        "Your events are shown on the calendar page and reminded of in time.",
+        "События показываются на странице календаря, и о них приходит напоминание.",
+    ),
+];
 /// With the hardened runtime macOS refuses the calendars without asking, unless the signature of
-/// the program names them.
+/// the program names them. The sound of programs needs no such thing, only the microphone does.
 const ENTITLEMENTS: &str = "assets/macos/entitlements.plist";
 /// The parts of the application bundle that hold machine code, from the inside out.
 pub const PROGRAMS: [&str; 2] =
@@ -186,12 +195,13 @@ fn bundle(built: &Path, app: &Path) -> Result<()> {
         fs::copy(built.join(name), app.join(program))?;
     }
     let resources = contents.join("Resources");
-    // What macOS shows when it asks for a permission.
-    for (language, calendars) in [("en", CALENDARS), ("ru", CALENDARS_IN_RUSSIAN)] {
+    let english = QUESTIONS.map(|(key, english, _)| (key, english));
+    let russian = QUESTIONS.map(|(key, _, russian)| (key, russian));
+    for (language, questions) in [("en", english), ("ru", russian)] {
         let folder = resources.join(format!("{language}.lproj"));
         fs::create_dir_all(&folder)?;
-        let text = format!("NSCalendarsFullAccessUsageDescription = \"{calendars}\";\n");
-        fs::write(folder.join("InfoPlist.strings"), text)?;
+        let lines = questions.map(|(key, text)| format!("{key} = \"{text}\";\n"));
+        fs::write(folder.join("InfoPlist.strings"), lines.concat())?;
     }
     fs::copy(root().join("assets/icon/nimbtray.icns"), resources.join("NimbTray.icns"))?;
     fs::copy(root().join("LICENSE"), resources.join("LICENSE.txt"))?;
@@ -218,6 +228,9 @@ pub fn sign(app: &Path) -> Result<()> {
 }
 
 fn info_plist() -> String {
+    let questions = QUESTIONS
+        .map(|(key, english, _)| format!("\t<key>{key}</key>\n\t<string>{english}</string>\n"));
+    let questions = questions.concat();
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -257,9 +270,7 @@ fn info_plist() -> String {
 	<string>{MACOS_MINIMUM}</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>{CALENDARS}</string>
-	<key>NSHighResolutionCapable</key>
+{questions}	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright 2026 RemDee13. GPL-3.0-or-later.</string>

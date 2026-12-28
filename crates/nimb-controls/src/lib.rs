@@ -59,6 +59,7 @@ mod tests {
         fn check<T: Send + Sync>() {}
         check::<audio::AudioControl>();
         check::<audio::SourceMonitor>();
+        check::<audio::ProgramMixer>();
         check::<audio::Microphone>();
         check::<brightness::Brightness>();
         check::<battery::PowerMonitor>();

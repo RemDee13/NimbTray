@@ -1295,9 +1295,6 @@ msgstr "In the panel lore"
 msgid "Microphone"
 msgstr "Microphone lor"
 
-msgid "Choice of the sound output"
-msgstr "Choice of the sound output lorem ips"
-
 msgid "Cover"
 msgstr "Cover lor"
 
@@ -2123,9 +2120,6 @@ msgstr "Dark lor"
 msgid "Shot"
 msgstr "Shot lor"
 
-msgid "Output"
-msgstr "Output lor"
-
 msgid "Next"
 msgstr "Next lor"
 
@@ -2733,3 +2727,91 @@ msgstr "End after lor"
 
 msgid "Space 5 times"
 msgstr "Space 5 times lore"
+
+msgid "Access to the system sound"
+msgstr "Access to the system sound lorem ipsu"
+
+msgid "Also during its calls"
+msgstr "Also during its calls lorem ip"
+
+msgid "Always"
+msgstr "Always lor"
+
+msgid "Call"
+msgstr "Call lor"
+
+msgid "Changed programs"
+msgstr "Changed programs loreml"
+
+msgid "Choose the microphone"
+msgstr "Choose the microphone lorem ip"
+
+msgid "During a call"
+msgstr "During a call lorem"
+
+msgid "Headphones are gone"
+msgstr "Headphones are gone lorem i"
+
+msgid "Hold the level"
+msgstr "Hold the level lorem"
+
+msgid "Leave alone"
+msgstr "Leave alone lore"
+
+msgid "Like everything"
+msgstr "Like everything lorem"
+
+msgid "Limit"
+msgstr "Limit lor"
+
+msgid "Microphone on the sound page"
+msgstr "Microphone on the sound page lorem ipsum"
+
+msgid "No access to the sound of programs"
+msgstr "No access to the sound of programs lorem ipsum d"
+
+msgid "One volume for all programs on this device"
+msgstr "One volume for all programs on this device lorem ipsum dolo"
+
+msgid "Outputs of programs"
+msgstr "Outputs of programs lorem i"
+
+msgid "Page about the sound"
+msgstr "Page about the sound lorem i"
+
+msgid "Remember"
+msgstr "Remember lor"
+
+msgid "Reset all"
+msgstr "Reset all lor"
+
+msgid "Sound of {}"
+msgstr "Sound of {} lore"
+
+msgid "System sound"
+msgstr "System sound lore"
+
+msgid "Try it in the system settings"
+msgstr "Try it in the system settings lorem ipsum"
+
+msgid "Until it stops"
+msgstr "Until it stops lorem"
+
+msgid "Volume of each program"
+msgstr "Volume of each program lorem ip"
+
+msgid "While it is open"
+msgstr "While it is open loreml"
+
+msgid "Call, volume 100"
+msgstr "Call, volume 100 loreml"
+
+msgid "No sound, headphones are gone"
+msgstr "No sound, headphones are gone lorem ipsum"
+
+msgid "A program keeps changing the level"
+msgstr "A program keeps changing the level lorem ipsum d"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Change lor"

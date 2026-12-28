@@ -3,6 +3,7 @@
 
 import { Theme } from "theme.slint";
 import { Icon, Icons, Level } from "controls.slint";
+import { DeviceCell } from "mixer.slint";
 import { Choices, Numbers } from "rows.slint";
 import { ItemSign, Tint, WheelItem, WheelKind, WheelWords } from "wheel.slint";
 import { QuickIcons } from "quick-icons.slint";
@@ -51,6 +52,8 @@ export global QuickPanel {
     // The other mouse button on something without details.
     callback open-settings();
     callback edit-sensitivity(float);
+    // To the page about the sound.
+    callback choose-microphone();
     callback edit-keys-light(float);
     callback set-keys-light-automatic(bool);
     callback edit-warmth(float);
@@ -71,7 +74,6 @@ export global QuickPanel {
             : item.kind == WheelKind.screen-off ? @tr("short" => "Screen off")
             : item.kind == WheelKind.screenshot ? @tr("Shot")
             : item.kind == WheelKind.screen-text ? @tr("Grab text")
-            : item.kind == WheelKind.sound-output ? @tr("Output")
             : item.kind == WheelKind.play-pause ? @tr("short" => "Play")
             : item.kind == WheelKind.previous-track ? @tr("Back")
             : item.kind == WheelKind.next-track ? @tr("Next")
@@ -184,7 +186,7 @@ component Details inherits HorizontalLayout {
     spacing: 8px;
     if QuickPanel.kind == WheelKind.microphone && QuickPanel.has-sensitivity: Level {
         icon: Icons.microphone;
-        label: QuickPanel.microphone;
+        label: @tr("Microphone");
         value <=> QuickPanel.sensitivity;
         changed held => { QuickPanel.sensitivity-held = self.held; }
         edited(value) => { QuickPanel.edit-sensitivity(value); }
@@ -206,6 +208,13 @@ component Details inherits HorizontalLayout {
     if QuickPanel.kind == WheelKind.microphone && !QuickPanel.has-sensitivity: Named {
         icon: Icons.microphone;
         text: QuickPanel.microphone != "" ? QuickPanel.microphone : @tr("No microphone found");
+    }
+    if QuickPanel.kind == WheelKind.microphone && QuickPanel.microphone != "": DeviceCell {
+        narrow: !QuickPanel.has-sensitivity || root.width < 420px;
+        icon: Icons.microphone;
+        name: QuickPanel.microphone;
+        label: @tr("Choose the microphone");
+        pressed => { QuickPanel.choose-microphone(); }
     }
     if QuickPanel.kind == WheelKind.keys-light && QuickPanel.keys-light-adapts: VerticalLayout {
         alignment: center;

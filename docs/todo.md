@@ -50,6 +50,8 @@
 - [x] Island: moving it with a long press where there is no camera
 - [ ] Island: volume and brightness after a key, applications that play sound without a track, an icon in the bar. Written, still to be tried on a Mac
 - [ ] Sound without a track on Windows, through its audio sessions
+- [ ] Sound of single programs: written for macOS and Windows. Left is the trial with wireless headphones, a call, sleep and a signed package, and on Windows a first look by somebody
+- [ ] Sound of single programs: keys for the program in front, one program on two devices, a delay in milliseconds for a device
 - [ ] Icon on Linux: needs the library `ksni`, or its own code for the tray protocol
 - [ ] AI limits: alert
 - [ ] AI limits: file activity trace, proof that no credential file is opened

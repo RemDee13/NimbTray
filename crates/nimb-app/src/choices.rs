@@ -419,6 +419,7 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     | NoticeSource::TimerSwitched
                     | NoticeSource::Microphone
                     | NoticeSource::PictureText
+                    | NoticeSource::Sound
                     | NoticeSource::ProcessorHot
                     | NoticeSource::DiskLow
                     | NoticeSource::MemoryLow => {}

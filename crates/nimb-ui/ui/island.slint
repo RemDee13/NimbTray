@@ -8,6 +8,7 @@ import { Clock, Icon, Icons, TextButton, Thumb } from "controls.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Limits, LimitWindow, ServiceBrief } from "limits.slint";
 import { IslandPlayer, Media } from "media.slint";
+import { Mixer } from "mixer.slint";
 import { NoticeContent, Sign as NoticeSign, Words } from "notice.slint";
 import { System } from "system.slint";
 import { Usage } from "usage.slint";
@@ -549,9 +550,15 @@ export component Rest inherits Window {
     changed idle => { root.room-changed(); }
     changed room => { root.room-changed(); }
     changed details-height => { root.room-changed(); }
+    // The place in the track comes back for the next time.
+    changed hanging => {
+        if (!root.hanging) {
+            Mixer.tunes = false;
+        }
+    }
 
     private property <int> lines: Island.events.length + Island.rows.length;
-    private property <length> player-height: root.island && Media.strip ? 64px : 0px;
+    private property <length> player-height: root.island && Media.strip ? (Mixer.tunes ? 80px : 64px) : 0px;
     // The music is enough to look at.
     private property <length> quiet-height: Media.strip ? 0px : 36px;
     private property <length> strips-height: Island.strips.length > 0 ? 28px : 4px;

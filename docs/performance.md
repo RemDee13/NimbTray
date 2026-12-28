@@ -150,7 +150,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Clipboard, macOS only | about 1 s, with tolerance | macOS has no clipboard change event |
 | Island, running clock of an AI question or a countdown | one single-shot timer at the next full second, and after an hour at the next full minute | the digits change |
 | Island, music bars | 240 ms, only while music plays and nothing with a higher place hides them | they move. Reduced motion stops them |
-| Per-app volume on macOS | audio callbacks while in use | the audio passes through the app |
+| Sound of single programs, macOS only | the thread of Core Audio, about 94 times a second, only while a changed program plays | the sound passes through the app |
 | Island, time | one single-shot timer at the next full minute, on the wall clock | the digits change |
 | Island, network or processor | 2 s, or 1 to 10 s if the user wants | the system reports no change of a load |
 | Warning about a full disk, on at first | 10 min | the system has no event for it |
@@ -198,6 +198,8 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
 
 "While these apps are open" and a microphone that is off need no timer. The system tells about applications that open or close and about changes of the sound devices, and the app listens only while there is a list or while the microphone is off.
+
+**The sound of single programs** costs nothing while every program is as usual: no thread, no timer, only the event of the system that a program began or stopped to play, and that only with the function on. Two copies side by side for 40 s, with the panel closed and nothing playing: 0.01 s of processor time with the function, less than that without it, and three threads each. Measured on 2026-12-28 on an M2 with a trial program and one changed program: 0.23 to 0.28% of one core in our process and about 2% more in `coreaudiod`, which is the part of macOS that hands the sound over. Mixing eight programs took 5.5 µs for each part of 10.7 ms. The way through us adds 24 ms. On Windows the system does the work.
 
 The text of a picture is read by a second process of about 75 MB that lives for a second. The first time it takes a minute or two, because macOS prepares its models with one core at work. This happens once, and only after somebody has pressed the button.
 

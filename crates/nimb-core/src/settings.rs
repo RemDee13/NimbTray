@@ -18,6 +18,7 @@ use crate::{
     layout::ShellStyle,
     look::Look,
     messages::Messages,
+    mixer::Mixer,
     notice::Notices,
     panel::{HomePart, PanelRules},
     picker::Picker,
@@ -54,6 +55,7 @@ pub struct Settings {
     pub island: Island,
     pub modules: Modules,
     pub sound: Sound,
+    pub mixer: Mixer,
     pub music: Music,
     pub system: System,
     pub disks: Disks,
@@ -850,6 +852,7 @@ impl Default for Settings {
             island: Island::default(),
             modules: Modules::default(),
             sound: Sound::default(),
+            mixer: Mixer::default(),
             music: Music::default(),
             system: System::default(),
             disks: Disks::default(),
@@ -1124,6 +1127,7 @@ mod tests {
     use super::*;
     use crate::{
         bar::{BarLook, BatteryText, DiskText, Plan, Reading},
+        mixer::{self, Change, Lost, Remember},
         notice::{Animation, Place, Size},
         panel::{FirstPage, OnDisplay},
     };
@@ -1234,6 +1238,24 @@ mod tests {
                 microphone: false,
                 brightness: false,
                 outputs: false,
+            },
+            mixer: Mixer {
+                programs: false,
+                limit: 330,
+                remember: Remember::WhileOpen,
+                in_calls: true,
+                lost: Lost::Everywhere,
+                microphone: false,
+                hold_microphone: true,
+                changed: vec![
+                    Change { percent: 140, ..Change::new("com.example.player", "Player") },
+                    Change {
+                        muted: true,
+                        output: Some(mixer::Place { id: "ears".into(), name: "Headphones".into() }),
+                        in_calls: true,
+                        ..Change::new("com.example.game", "Game")
+                    },
+                ],
             },
             music: Music {
                 cover: false,

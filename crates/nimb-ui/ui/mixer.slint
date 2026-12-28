@@ -1,0 +1,593 @@
+// How loud each program is and where it plays, and the microphone. The parts of the sound page
+// that other places show as well.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, Line, PressScope, Thumb } from "controls.slint";
+
+export struct SoundOutput {
+    id: string,
+    name: string,
+    // By its name, for the sign beside it.
+    worn: bool,
+}
+
+export enum MixState {
+    usual,
+    // It is in a call and sounds as it does by itself, which is what the number says then.
+    call,
+    // Its headphones are gone, and it waits for them without a sound.
+    lost,
+    // Its device is not connected, so it plays where everything does.
+    away
+}
+
+export struct ProgramLine {
+    // Empty for no program at all.
+    id: string,
+    name: string,
+    icon: image,
+    percent: int,
+    muted: bool,
+    plays: bool,
+    state: MixState,
+    // Without a name it plays where everything does.
+    output: SoundOutput,
+    // Also while it is in a call.
+    in-calls: bool,
+    changed: bool,
+}
+
+// What the sound page shows.
+export enum MixPart { list, program, output, microphone }
+
+// Why nothing can be changed.
+export enum MixTrouble { none, refused, device }
+
+export global Mixer {
+    in-out property <MixPart> part;
+    // The system lets us change single programs, and the user wants it.
+    in property <bool> programs-shown;
+    in property <[ProgramLine]> programs;
+    // Too many to look through.
+    in property <bool> searches;
+    in property <MixTrouble> trouble;
+    in property <bool> changed;
+    // Everything was put back a moment ago.
+    in property <bool> can-undo;
+    // The end of the scale, and the most that can be typed.
+    in property <int> limit: 200;
+    in property <int> most: 400;
+    // Devices that a single program can play on. One is no choice.
+    in property <[SoundOutput]> outputs;
+    // Only the system itself can do that.
+    in property <bool> outputs-elsewhere;
+    // It can be left alone while it is in a call.
+    in property <bool> knows-calls: true;
+    // The one on the page, and the one that plays the music.
+    in property <ProgramLine> program;
+    in property <ProgramLine> player;
+    // Under the island, the level of that program instead of the place in the track.
+    in-out property <bool> tunes;
+
+    in property <bool> microphone-shown;
+    // Empty without one.
+    in property <string> microphone;
+    in property <[SoundOutput]> microphones;
+    in property <bool> microphone-worn;
+    // Where it has a level.
+    in property <bool> microphone-levels;
+    in property <int> microphone-level;
+    in property <bool> microphone-off;
+    in property <bool> holds-microphone;
+
+    callback outdated();
+    callback set-percent(string, int);
+    // The hand has let go.
+    callback keep();
+    callback mute(string);
+    callback pick-output(string, string);
+    callback set-in-calls(string, bool);
+    callback reset(string);
+    callback reset-all();
+    callback undo();
+    callback search(string);
+    callback open-program(string);
+    callback open-outputs();
+    callback allow();
+    callback open-settings();
+    callback set-microphone-level(int);
+    callback mute-microphone();
+    callback pick-microphone(string);
+    callback hold-microphone(bool);
+    callback check-microphone();
+
+    // The usual level is at a mark, and what is louder has the rest of the way.
+    pure function mark(limit: int) -> float { limit > 100 ? 0.75 : 1 }
+    public pure function position(percent: int, limit: int) -> float {
+        percent <= 100 || limit <= 100 ? min(percent / 100, 1) * root.mark(limit)
+            : min(0.75 + 0.25 * (percent - 100) / (limit - 100), 1)
+    }
+    pure function near(percent: int) -> int { abs(percent - 100) <= 3 ? 100 : percent }
+    // The hand stays at the mark for a moment.
+    public pure function percent(position: float, limit: int) -> int {
+        limit <= 100 ? round(clamp(position, 0, 1) * 100)
+            : root.near(round(position <= 0.75 ? max(position, 0) / 0.75 * 100 : 100 + (min(position, 1) - 0.75) / 0.25 * (limit - 100)))
+    }
+    public pure function sign(worn: bool) -> string { worn ? Icons.headphones : Icons.speaker }
+}
+
+component MixFace inherits HorizontalLayout {
+    in property <string> icon;
+    in property <image> image;
+    in property <string> label;
+    in property <string> value;
+    in property <color> tone;
+    in property <color> sign-tone: root.tone;
+    in property <color> value-tone: root.tone;
+    in property <bool> dimmed;
+    padding-left: 11px;
+    padding-right: 15px;
+    spacing: 8px;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 24px;
+            height: 24px;
+            if root.icon != "": Icon { commands: root.icon; tone: root.sign-tone; }
+            if root.icon == "": Image {
+                width: 24px;
+                height: 24px;
+                source: root.image;
+                image-fit: contain;
+                opacity: root.dimmed ? 0.4 : 1;
+            }
+        }
+    }
+    Text {
+        text: root.label;
+        color: root.tone;
+        font-size: 13px;
+        font-weight: 500;
+        vertical-alignment: center;
+        overflow: elide;
+        horizontal-stretch: 1;
+        min-width: 0;
+    }
+    Text {
+        text: root.value;
+        color: root.value-tone;
+        font-size: 13px;
+        font-weight: 600;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+        min-width: 28px;
+        horizontal-stretch: 0;
+    }
+}
+
+// Light up to the hand, and orange where it is louder than usual. The sign turns the sound off,
+// and a press on the number types another one.
+export component MixLevel inherits Rectangle {
+    // One of them.
+    in property <string> icon;
+    in property <image> image;
+    in property <string> label;
+    in property <int> percent;
+    in property <int> limit: 100;
+    in property <int> most: root.limit;
+    // Without a sound, whatever the number is.
+    in property <bool> empty;
+    // Stands instead of the number.
+    in property <string> word;
+    in property <bool> warns;
+    in property <bool> faint;
+    in property <bool> fixed;
+    in property <bool> toggles: !root.fixed;
+    out property <bool> held;
+    callback moved(int);
+    callback picked();
+    callback toggled();
+    callback opened();
+    // The keys are here now.
+    callback reached();
+
+    private property <int> wanted;
+    private property <int> shown: root.held ? root.wanted : root.empty ? 0 : root.percent;
+    private property <length> end: root.width * Mixer.position(root.shown, root.limit);
+    private property <length> usual: root.width * Mixer.position(100, root.limit);
+    private property <string> number: root.word != "" && !root.held ? root.word : root.typing ? "" : root.shown;
+    private property <bool> typing;
+    // The key that began it.
+    private property <string> first;
+
+    height: 44px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    border-radius: Theme.inner-radius;
+    background: Theme.trough;
+    clip: true;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.word != "" ? root.word : root.shown;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.limit;
+    accessible-value-step: 5;
+    accessible-action-increment => { root.step(5); }
+    accessible-action-decrement => { root.step(-5); }
+    accessible-action-set-value(text) => { root.type(text); }
+    accessible-action-default => { root.opened(); }
+
+    function go(percent: int) {
+        if (percent != root.percent || root.empty) {
+            root.moved(percent);
+        }
+    }
+    function follow(x: length) {
+        root.wanted = Mixer.percent(x / root.width, root.limit);
+        root.go(root.wanted);
+    }
+    function step(by: int) {
+        if (!root.fixed) {
+            root.go(clamp(root.shown + by, 0, max(root.limit, root.shown)));
+            root.picked();
+        }
+    }
+    function type(text: string) {
+        if (!root.fixed && text.is-float()) {
+            root.go(clamp(round(text.to-float()), 0, root.most));
+            root.picked();
+        }
+    }
+    function begin(key: string) {
+        if (!root.fixed) {
+            root.first = key;
+            root.typing = true;
+        }
+    }
+
+    // What is under the light is not drawn, because the light can be weak.
+    Rectangle {
+        x: root.end;
+        width: root.width - root.end;
+        clip: true;
+        MixFace {
+            x: -root.end;
+            width: root.width;
+            height: root.height;
+            icon: root.icon;
+            image: root.image;
+            label: root.label;
+            value: root.number;
+            tone: root.faint ? Theme.muted : Theme.text;
+            sign-tone: root.warns ? Theme.accent : self.tone;
+            value-tone: root.warns ? Theme.accent : self.tone;
+            dimmed: root.faint || (root.empty && !root.held);
+        }
+    }
+    if root.limit > 100: Rectangle {
+        x: root.usual - 1px;
+        y: root.height - self.height;
+        width: 2px;
+        height: 9px;
+        border-radius: 1px;
+        background: Theme.muted;
+    }
+    Rectangle {
+        x: 0;
+        width: root.end;
+        background: root.faint ? Theme.light.with-alpha(0.55) : Theme.light;
+        clip: true;
+        Rectangle {
+            x: root.usual;
+            width: max(root.end - root.usual, 0px);
+            background: Theme.accent;
+        }
+        MixFace {
+            x: 0;
+            width: root.width;
+            height: root.height;
+            icon: root.icon;
+            image: root.image;
+            label: root.label;
+            value: root.number;
+            tone: Theme.on-light;
+            dimmed: root.faint;
+        }
+    }
+    if scope.has-focus: Rectangle {
+        border-radius: root.border-radius;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: true;
+        changed has-focus => {
+            if (self.has-focus) {
+                root.reached();
+            }
+        }
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+                return reject;
+            }
+            if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                root.step(event.modifiers.shift ? -1 : -5);
+                return accept;
+            }
+            if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                root.step(event.modifiers.shift ? 1 : 5);
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                root.opened();
+                return accept;
+            }
+            // The same key on a Russian keyboard.
+            if (event.text == "m" || event.text == "M" || event.text == "ь" || event.text == "Ь") {
+                if (root.toggles) {
+                    root.toggled();
+                }
+                return accept;
+            }
+            if (event.text != " " && event.text.is-float()) {
+                root.begin(event.text);
+                return accept;
+            }
+            reject
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.right) {
+                    if (event.kind == PointerEventKind.up && self.has-hover) {
+                        root.opened();
+                    }
+                } else if (root.fixed) {
+                    if (event.kind == PointerEventKind.up && self.has-hover) {
+                        root.opened();
+                    }
+                } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    root.wanted = root.shown;
+                    root.held = true;
+                    root.follow(self.mouse-x);
+                } else if (root.held && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel)) {
+                    root.held = false;
+                    root.picked();
+                }
+            }
+            moved => {
+                if (root.held) {
+                    root.follow(self.mouse-x);
+                }
+            }
+        }
+        if !root.fixed && root.word == "": TouchArea {
+            x: parent.width - self.width;
+            width: 52px;
+            mouse-cursor: text;
+            clicked => { root.begin(""); }
+        }
+        if root.toggles: TouchArea {
+            x: 0;
+            width: 42px;
+            mouse-cursor: pointer;
+            clicked => { root.toggled(); }
+        }
+    }
+    if root.typing: Rectangle {
+        x: parent.width - self.width - 7px;
+        width: 48px;
+        height: 28px;
+        border-radius: 8px;
+        border-width: 2px;
+        border-color: Theme.accent;
+        background: Theme.base;
+        field := Line {
+            // The wish is told once, and leaving without one tells nothing.
+            property <bool> done;
+            function finish(takes: bool) {
+                if (!self.done) {
+                    self.done = true;
+                    if (takes) {
+                        root.type(self.text);
+                    }
+                    root.typing = false;
+                }
+            }
+            x: 5px;
+            width: parent.width - 10px;
+            height: 100%;
+            text: "";
+            input-type: InputType.number;
+            font-weight: 600;
+            horizontal-alignment: center;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            init => {
+                self.text = root.first != "" ? root.first : root.shown;
+                self.focus();
+                if (root.first == "") {
+                    self.select-all();
+                } else {
+                    self.set-selection-offsets(9, 9);
+                }
+            }
+            accepted => {
+                self.finish(true);
+                scope.focus();
+            }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    self.finish(false);
+                    scope.focus();
+                    return accept;
+                }
+                reject
+            }
+            changed has-focus => {
+                if (!self.has-focus) {
+                    self.finish(true);
+                }
+            }
+        }
+    }
+}
+
+export component ProgramLevel inherits MixLevel {
+    in property <ProgramLine> program;
+    // Some systems do not give us its picture.
+    icon: root.program.icon.width > 0 ? "" : root.program.muted ? Icons.muted : Icons.speaker;
+    image: root.program.icon;
+    label: root.program.name;
+    percent: root.program.percent;
+    limit: Mixer.limit;
+    most: Mixer.most;
+    empty: root.program.muted || root.program.state == MixState.lost;
+    word: root.program.state == MixState.call ? @tr("Call") : root.program.state == MixState.lost ? @tr("No sound") : "";
+    warns: root.program.state == MixState.lost;
+    faint: Mixer.trouble != MixTrouble.none || !root.program.plays;
+    fixed: Mixer.trouble != MixTrouble.none || root.program.state == MixState.call;
+    moved(percent) => { Mixer.set-percent(root.program.id, percent); }
+    picked => { Mixer.keep(); }
+    toggled => { Mixer.mute(root.program.id); }
+}
+
+export component MicrophoneLevel inherits MixLevel {
+    icon: Mixer.microphone-off ? Icons.microphone-off : Icons.microphone;
+    label: Mixer.microphone == "" ? @tr("No microphone found") : @tr("Microphone");
+    percent: Mixer.microphone-level;
+    empty: Mixer.microphone-off || !Mixer.microphone-levels;
+    word: Mixer.microphone-off ? @tr("Off") : Mixer.microphone-levels ? "" : " ";
+    warns: Mixer.microphone-off;
+    faint: Mixer.microphone == "";
+    // Its level could turn it on, and that needs a press on the sign.
+    fixed: !Mixer.microphone-levels || Mixer.microphone-off;
+    toggles: Mixer.microphone != "";
+    moved(percent) => { Mixer.set-microphone-level(percent); }
+    toggled => { Mixer.mute-microphone(); }
+}
+
+// Where something plays, beside its level. Opens the choice.
+export component DeviceCell inherits Rectangle {
+    in property <string> icon;
+    in property <string> name;
+    in property <string> label;
+    // Nobody has chosen it.
+    in property <bool> faint;
+    in property <bool> warns;
+    // Only the sign has room.
+    in property <bool> narrow;
+    callback pressed();
+    private property <color> tone: root.warns ? Theme.accent : root.faint ? Theme.muted : Theme.text;
+    height: 44px;
+    width: root.narrow ? 44px : 156px;
+    border-radius: Theme.inner-radius;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? Theme.hairline : Theme.trough;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-value: root.name;
+    accessible-action-default => { root.pressed(); }
+    if root.narrow: Icon { commands: root.icon; tone: root.tone; }
+    if !root.narrow: HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 11px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.icon; tone: root.tone; width: 18px; height: 18px; }
+        }
+        Text {
+            text: root.name;
+            color: root.tone;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+        }
+    }
+    scope := PressScope { pressed => { root.pressed(); } }
+}
+
+// One device out of several.
+export component DeviceRow inherits Rectangle {
+    in property <string> icon;
+    in property <string> name;
+    in property <bool> on;
+    callback pressed();
+    private property <length> inset: root.icon == "" ? 14px : 42px;
+    height: 40px;
+    border-radius: Theme.inner-radius;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.on ? Theme.light : scope.hovered ? Theme.trough : transparent;
+    animate background { duration: 120ms * Theme.pace; }
+    accessible-role: list-item;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.pressed(); }
+    if root.icon != "": Icon {
+        x: 13px;
+        commands: root.icon;
+        tone: root.on ? Theme.on-light : Theme.text;
+        width: 18px;
+        height: 18px;
+    }
+    Text {
+        x: root.inset;
+        width: parent.width - root.inset - 38px;
+        height: 100%;
+        text: root.name;
+        color: root.on ? Theme.on-light : Theme.text;
+        font-size: 13px;
+        font-weight: root.on ? 600 : 400;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.on: Icon {
+        x: parent.width - self.width - 12px;
+        commands: Icons.check;
+        tone: Theme.on-light;
+        width: 18px;
+        height: 18px;
+    }
+    scope := PressScope { pressed => { root.pressed(); } }
+}
+
+// Scrolls when there is more than fits. Not with the hand, which holds the levels inside.
+export component Scrolled inherits Rectangle {
+    vertical-stretch: 1;
+    min-height: 0;
+    clip: true;
+    // Brings a part of it into view.
+    public function reveal(y: length, height: length) {
+        if (rows.preferred-height > root.height) {
+            flick.content-y = clamp(flick.content-y, root.height - y - height, -y);
+        }
+    }
+    flick := Flickable {
+        interactive: false;
+        content-height: rows.preferred-height;
+        rows := VerticalLayout {
+            x: 0;
+            // Beside the thumb, when there is one.
+            width: root.width - (flick.content-height > root.height ? 8px : 0px);
+            alignment: start;
+            @children
+        }
+    }
+    Thumb {
+        x: parent.width - self.width;
+        visible-height: root.height;
+        content-height: flick.content-height;
+        content-y: flick.content-y;
+    }
+}

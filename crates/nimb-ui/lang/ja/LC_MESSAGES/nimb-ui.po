@@ -1295,9 +1295,6 @@ msgstr "パネル内"
 msgid "Microphone"
 msgstr "マイク"
 
-msgid "Choice of the sound output"
-msgstr "サウンド出力先の選択"
-
 msgid "Cover"
 msgstr "カバー"
 
@@ -2460,9 +2457,6 @@ msgstr "ダーク"
 msgid "Shot"
 msgstr "キャプチャ"
 
-msgid "Output"
-msgstr "出力"
-
 msgid "Next"
 msgstr "次の曲"
 
@@ -2733,3 +2727,91 @@ msgstr "終了するまで"
 
 msgid "Space 5 times"
 msgstr "スペースを5回"
+
+msgid "Access to the system sound"
+msgstr "システム音声へのアクセス"
+
+msgid "Also during its calls"
+msgstr "通話中も変更する"
+
+msgid "Always"
+msgstr "常に"
+
+msgid "Call"
+msgstr "通話中"
+
+msgid "Changed programs"
+msgstr "変更したプログラム"
+
+msgid "Choose the microphone"
+msgstr "マイクを選択"
+
+msgid "During a call"
+msgstr "通話中の動作"
+
+msgid "Headphones are gone"
+msgstr "ヘッドフォンが外れたとき"
+
+msgid "Hold the level"
+msgstr "レベルを維持"
+
+msgid "Leave alone"
+msgstr "変更しない"
+
+msgid "Like everything"
+msgstr "全体と同じ"
+
+msgid "Limit"
+msgstr "上限"
+
+msgid "Microphone on the sound page"
+msgstr "サウンドページにマイクを表示"
+
+msgid "No access to the sound of programs"
+msgstr "プログラムの音声にアクセスできません"
+
+msgid "One volume for all programs on this device"
+msgstr "このデバイスでは全プログラム共通の音量です"
+
+msgid "Outputs of programs"
+msgstr "プログラムの出力先"
+
+msgid "Page about the sound"
+msgstr "サウンドページ"
+
+msgid "Remember"
+msgstr "記憶する期間"
+
+msgid "Reset all"
+msgstr "すべてリセット"
+
+msgid "Sound of {}"
+msgstr "{} の音声"
+
+msgid "System sound"
+msgstr "システム音声"
+
+msgid "Try it in the system settings"
+msgstr "システム設定で確認"
+
+msgid "Until it stops"
+msgstr "再生が止まるまで"
+
+msgid "Volume of each program"
+msgstr "プログラムごとの音量"
+
+msgid "While it is open"
+msgstr "開いている間"
+
+msgid "Call, volume 100"
+msgstr "通話中、音量 100"
+
+msgid "No sound, headphones are gone"
+msgstr "ヘッドフォンが外れたため無音です"
+
+msgid "A program keeps changing the level"
+msgstr "プログラムがレベルを変え続けています"
+
+msgctxt "state"
+msgid "Change"
+msgstr "変更する"

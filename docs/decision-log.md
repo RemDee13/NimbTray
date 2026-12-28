@@ -47,6 +47,22 @@ Newest first.
 - **Tried before:** asking for the free memory back with `malloc_zone_pressure_relief`. On macOS 27 it returns nothing.
 - **Risk:** Apple does not document the name. A system that does not know it ignores it, and everything is as before.
 
+## 2026-12-28: The sound of every program on one page
+
+- **Wish:** a level for each program, a program in the headphones and another one on the loudspeakers, and a louder microphone, all of it divided as one likes.
+- **Decision:** one page for all of it. On the left how loud, on the right where. It takes the place of the list of outputs, so there is no second page about the sound.
+- **How on macOS:** process taps of Core Audio. The other way is a driver, which needs an administrator, and a mistake in it leaves the whole computer without sound. With a tap, a crash of ours gives the sound back at once. Tried by ending the trial program twice.
+- **What it costs:** the permission "System Audio Recording" and a purple dot of macOS while a changed program plays. The user has agreed to both. The text of the question says that nothing is kept.
+- **One private function,** `responsibility_get_pid_responsible_for_pid`, finds the program for which a process of the system plays. Safari has no line without it.
+- **One private device for each program** instead of one for all on the same output: then a change of one program is not heard in the others.
+- **Devices with a microphone of their own are left out.** A private device that contains one would listen as well, with an orange dot, and wireless headphones would change to the sound of a telephone.
+- **In a call nothing is touched,** unless the user wants it. Other projects report that echo cancelling breaks when somebody else plays the sound of the program.
+- **Lost headphones mean silence.** Sound that jumps to the loudspeakers in front of others cannot be taken back.
+- **No driver for the microphone.** So it cannot be louder than it is. In its place there is the level of the system, and "Hold the level" for programs that turn it down.
+- **Windows** has a level for each program and keeps it, and that is what we change. The device goes through `IAudioPolicyConfigFactory`, which Microsoft does not describe. Its own volume mixer uses it, and other open programs do too. It has changed once, with Windows 11. If it is missing, a button opens the mixer.
+- **Signature:** the hardened runtime needs an entitlement for the microphone and none for the sound of programs. The trial program had this runtime and was asked about like any other, and the service of macOS 27.2 that decides about it names no such entitlement.
+- **Measured** with a trial program on an M2: see [performance.md](performance.md#allowed-background-timers).
+
 ## 2026-12-28: Windows is no longer a beta
 
 - **Context:** the label was there until somebody had tried NimbTray on real hardware. A version before 0.2.0 was tested by hand on a Windows 11 computer, and it works.

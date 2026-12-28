@@ -1299,9 +1299,6 @@ msgstr "У шторці"
 msgid "Microphone"
 msgstr "Мікрофон"
 
-msgid "Choice of the sound output"
-msgstr "Вибір виводу звуку"
-
 msgid "Cover"
 msgstr "Обкладинка"
 
@@ -2466,9 +2463,6 @@ msgstr "Темна"
 msgid "Shot"
 msgstr "Знімок"
 
-msgid "Output"
-msgstr "Вивід"
-
 msgid "Next"
 msgstr "Наступна"
 
@@ -2739,3 +2733,91 @@ msgstr "Завершити через"
 
 msgid "Space 5 times"
 msgstr "Пробіл 5 разів"
+
+msgid "Access to the system sound"
+msgstr "Доступ до системного звуку"
+
+msgid "Also during its calls"
+msgstr "Змінювати й під час дзвінка"
+
+msgid "Always"
+msgstr "Завжди"
+
+msgid "Call"
+msgstr "Дзвінок"
+
+msgid "Changed programs"
+msgstr "Змінені програми"
+
+msgid "Choose the microphone"
+msgstr "Вибрати мікрофон"
+
+msgid "During a call"
+msgstr "Під час дзвінка"
+
+msgid "Headphones are gone"
+msgstr "Навушники зникли"
+
+msgid "Hold the level"
+msgstr "Тримати рівень"
+
+msgid "Leave alone"
+msgstr "Не чіпати"
+
+msgid "Like everything"
+msgstr "Як усюди"
+
+msgid "Limit"
+msgstr "Межа"
+
+msgid "Microphone on the sound page"
+msgstr "Мікрофон на сторінці звуку"
+
+msgid "No access to the sound of programs"
+msgstr "Немає доступу до звуку програм"
+
+msgid "One volume for all programs on this device"
+msgstr "На цьому пристрої гучність у програм спільна"
+
+msgid "Outputs of programs"
+msgstr "Пристрої програм"
+
+msgid "Page about the sound"
+msgstr "Сторінка «Звук»"
+
+msgid "Remember"
+msgstr "Запам’ятовувати"
+
+msgid "Reset all"
+msgstr "Скинути всі"
+
+msgid "Sound of {}"
+msgstr "Звук: {}"
+
+msgid "System sound"
+msgstr "Системний звук"
+
+msgid "Try it in the system settings"
+msgstr "Перевірити в параметрах системи"
+
+msgid "Until it stops"
+msgstr "Поки грає"
+
+msgid "Volume of each program"
+msgstr "Гучність кожної програми"
+
+msgid "While it is open"
+msgstr "Поки відкрита"
+
+msgid "Call, volume 100"
+msgstr "Дзвінок, гучність 100"
+
+msgid "No sound, headphones are gone"
+msgstr "Без звуку, навушники зникли"
+
+msgid "A program keeps changing the level"
+msgstr "Програма постійно змінює рівень"
+
+msgctxt "state"
+msgid "Change"
+msgstr "Змінювати"
