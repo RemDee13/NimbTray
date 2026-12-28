@@ -17,13 +17,15 @@ use windows::{
                 VK_LWIN, VK_MENU, VK_RETURN, VK_SHIFT,
             },
             WindowsAndMessaging::{
-                CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_WNDPROC, GetCursorPos,
-                HWND_MESSAGE, SetWindowLongPtrW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_DISPLAYCHANGE,
-                WM_HOTKEY,
+                CreateWindowExW, DefWindowProcW, DestroyWindow, EnumWindows, GW_OWNER,
+                GWLP_WNDPROC, GetCursorPos, GetForegroundWindow, GetWindow, GetWindowTextLengthW,
+                GetWindowThreadProcessId, HWND_MESSAGE, IsIconic, IsWindowVisible, PostMessageW,
+                SW_RESTORE, SetForegroundWindow, SetWindowLongPtrW, ShowWindow, WINDOW_EX_STYLE,
+                WINDOW_STYLE, WM_CLOSE, WM_DISPLAYCHANGE, WM_HOTKEY,
             },
         },
     },
-    core::{HSTRING, PCWSTR, PWSTR, w},
+    core::{BOOL, HSTRING, PCWSTR, PWSTR, w},
 };
 
 /// The pointer, in pixels of the whole desktop.
@@ -221,4 +223,71 @@ pub fn press_keys(shortcut: &Shortcut) -> bool {
     ];
     let held: Vec<_> = held.iter().filter(|(on, _)| *on).map(|(_, key)| *key).collect();
     send(&press(&held, VIRTUAL_KEY(shortcut.key.windows)))
+}
+
+/// The number of the process whose window is in front.
+pub fn front_process() -> Option<u32> {
+    // SAFETY: a plain system call.
+    owner(unsafe { GetForegroundWindow() })
+}
+
+/// The processes that the user can switch to.
+pub fn processes_with_windows() -> Vec<u32> {
+    let mut processes: Vec<_> = windows().into_iter().map(|(_, process)| process).collect();
+    processes.sort_unstable();
+    processes.dedup();
+    processes
+}
+
+/// Brings a window of this process to the front.
+pub fn bring_forward(process: u32) -> bool {
+    let window = windows().into_iter().find(|(_, owner)| *owner == process);
+    window.is_some_and(|(window, _)| {
+        // SAFETY: plain system calls. The window may be gone by now, and then they do nothing.
+        unsafe {
+            if IsIconic(window).as_bool() {
+                let _ = ShowWindow(window, SW_RESTORE);
+            }
+            SetForegroundWindow(window).as_bool()
+        }
+    })
+}
+
+/// Closes its windows as the user would. It may ask about unsaved work, and stay.
+pub fn ask_to_quit(process: u32) -> bool {
+    let own = windows().into_iter().filter(|(_, owner)| *owner == process);
+    let close = |(window, _): &(HWND, u32)| {
+        // SAFETY: the message has no parameters.
+        unsafe { PostMessageW(Some(*window), WM_CLOSE, WPARAM(0), LPARAM(0)) }.is_ok()
+    };
+    own.filter(close).count() > 0
+}
+
+fn owner(window: HWND) -> Option<u32> {
+    let mut process = 0;
+    // SAFETY: the number is written to a local variable.
+    let thread = unsafe { GetWindowThreadProcessId(window, Some(&raw mut process)) };
+    (thread != 0 && process != 0).then_some(process)
+}
+
+/// Those that have a place in the task bar, the front one first, and their processes.
+fn windows() -> Vec<(HWND, u32)> {
+    unsafe extern "system" fn found(window: HWND, list: LPARAM) -> BOOL {
+        // SAFETY: plain system calls.
+        let shown = unsafe {
+            IsWindowVisible(window).as_bool()
+                && GetWindowTextLengthW(window) > 0
+                // One without an owner is reported as an error.
+                && GetWindow(window, GW_OWNER).is_err()
+        };
+        if shown && let Some(process) = owner(window) {
+            // SAFETY: the list below, which nobody else uses during the call.
+            unsafe { &mut *(list.0 as *mut Vec<(HWND, u32)>) }.push((window, process));
+        }
+        BOOL(1)
+    }
+    let mut list: Vec<(HWND, u32)> = Vec::new();
+    // SAFETY: the list lives longer than the call, which does not return before the last window.
+    let _ = unsafe { EnumWindows(Some(found), LPARAM((&raw mut list) as isize)) };
+    list
 }

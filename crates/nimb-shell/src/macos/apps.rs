@@ -1,8 +1,8 @@
-//! Which applications are open, and which one is in front.
+//! Which applications are open, which one is in front, and who listens to the keys.
 
 use std::{
     path::{Path, PathBuf},
-    ptr::NonNull,
+    ptr::{NonNull, null_mut},
 };
 
 use block2::RcBlock;
@@ -11,6 +11,7 @@ use objc2::{
     runtime::{NSObjectProtocol, ProtocolObject},
 };
 use objc2_app_kit::{
+    NSApplicationActivationOptions, NSApplicationActivationPolicy, NSRunningApplication,
     NSWorkspace, NSWorkspaceDidActivateApplicationNotification,
     NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidTerminateApplicationNotification,
 };
@@ -46,6 +47,76 @@ pub fn open_among(ids: &[String]) -> Vec<String> {
 pub fn front_app() -> Option<PathBuf> {
     let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
     Some(app.bundleURL()?.path()?.to_string().into())
+}
+
+/// The number of its process.
+pub fn front_process() -> Option<u32> {
+    let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+    app.processIdentifier().try_into().ok()
+}
+
+/// The processes that the user can switch to.
+pub fn processes_with_windows() -> Vec<u32> {
+    let running = NSWorkspace::sharedWorkspace().runningApplications();
+    let shown = running
+        .iter()
+        .filter(|app| app.activationPolicy() == NSApplicationActivationPolicy::Regular);
+    shown.filter_map(|app| app.processIdentifier().try_into().ok()).collect()
+}
+
+fn running(process: u32) -> Option<Retained<NSRunningApplication>> {
+    NSRunningApplication::runningApplicationWithProcessIdentifier(process.try_into().ok()?)
+}
+
+/// Brings the windows of this process to the front.
+pub fn bring_forward(process: u32) -> bool {
+    running(process).is_some_and(|app| {
+        app.unhide();
+        app.activateWithOptions(NSApplicationActivationOptions::ActivateAllWindows)
+    })
+}
+
+/// Asks it to end, as its own menu does. It may ask the user about unsaved work, and stay.
+pub fn ask_to_quit(process: u32) -> bool {
+    running(process).is_some_and(|app| app.terminate())
+}
+
+/// Processes that every key or click has to pass before it arrives. One that stands still would
+/// hold all of them up.
+pub fn input_filters() -> Vec<u32> {
+    let mut count = 0;
+    // SAFETY: without a list the call only writes how many there are.
+    unsafe { CGGetEventTapList(0, null_mut(), &raw mut count) };
+    // Some may come between the two calls.
+    let mut taps = vec![EventTap::default(); count as usize + 4];
+    let room = taps.len() as u32;
+    // SAFETY: the list has as much room as the call is told.
+    if unsafe { CGGetEventTapList(room, taps.as_mut_ptr(), &raw mut count) } != 0 {
+        return Vec::new();
+    }
+    taps.truncate(count as usize);
+    // The others only listen, and nobody waits for them.
+    let filters = taps.iter().filter(|tap| tap.enabled && tap.options == 0);
+    filters.filter_map(|tap| tap.owner.try_into().ok()).collect()
+}
+
+/// `CGEventTapInformation`, whose generated form cannot be copied or be empty.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct EventTap {
+    id: u32,
+    point: u32,
+    options: u32,
+    events: u64,
+    owner: libc::pid_t,
+    target: libc::pid_t,
+    enabled: bool,
+    latencies: [f32; 3],
+}
+
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGGetEventTapList(room: u32, taps: *mut EventTap, count: *mut u32) -> i32;
 }
 
 /// Calls back after an application has started or ended, while it lives.
@@ -101,5 +172,22 @@ impl Drop for Observers {
             // SAFETY: the observer comes from the same center and is removed once.
             unsafe { self.center.removeObserver((**observer).as_ref()) };
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_list_of_filters_can_be_read() {
+        // What is in it belongs to the computer of whoever runs this.
+        assert!(input_filters().iter().all(|process| *process > 0));
+        assert_eq!(size_of::<EventTap>(), 48);
+    }
+
+    #[test]
+    fn nobody_has_this_number() {
+        assert!(!bring_forward(u32::MAX) && !ask_to_quit(u32::MAX));
     }
 }

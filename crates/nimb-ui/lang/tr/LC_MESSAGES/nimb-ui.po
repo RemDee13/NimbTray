@@ -2818,3 +2818,255 @@ msgstr "Bir program düzeyi sürekli değiştiriyor"
 msgctxt "state"
 msgid "Change"
 msgstr "Değiştir"
+
+msgid "Load"
+msgstr "Yük"
+
+msgid "Auto relief"
+msgstr "Otomatik hafifletme"
+
+msgid "From a processor load of"
+msgstr "Başlangıç işlemci yükü"
+
+msgid "Slow down to"
+msgstr "Yavaşlatma sınırı"
+
+msgid "Eased"
+msgstr "Tasarruflu"
+
+msgid "Notify"
+msgstr "Bildir"
+
+msgid "Sign on the island"
+msgstr "Adadaki işaret"
+
+msgid "Lasting limits"
+msgstr "Kalıcı sınırlar"
+
+msgid "Speed test"
+msgstr "Hız testi"
+
+msgid "At most"
+msgstr "En fazla"
+
+msgid "{} MB"
+msgstr "{} MB"
+
+msgid "Ask about traffic"
+msgstr "Veri kullanımını sor"
+
+msgid "If it is metered"
+msgstr "Kotalı ağda"
+
+msgid "Speed in"
+msgstr "Hız birimi"
+
+msgid "Mbit/s"
+msgstr "Mbit/sn"
+
+msgid "MB/s"
+msgstr "MB/sn"
+
+msgid "Keep tests"
+msgstr "Saklanan testler"
+
+msgid "What it is enough for"
+msgstr "Neler değerlendirilsin"
+
+msgid "Done"
+msgstr "Tamam"
+
+msgid "{0} of {1}"
+msgstr "{0}/{1}"
+
+msgid "Easing the load"
+msgstr "Yük hafifletiliyor"
+
+msgid "Hotspot"
+msgstr "Erişim noktası"
+
+msgid "Cable"
+msgstr "Kablo"
+
+msgid "Chats and mail"
+msgstr "Sohbet ve e-posta"
+
+msgid "Photos"
+msgstr "Fotoğraflar"
+
+msgid "HD video"
+msgstr "HD video"
+
+msgid "4K video"
+msgstr "4K video"
+
+msgid "Video calls"
+msgstr "Görüntülü aramalar"
+
+msgid "Online games"
+msgstr "Çevrimiçi oyunlar"
+
+msgid "Large files"
+msgstr "Büyük dosyalar"
+
+msgid "Work in the cloud"
+msgstr "Bulutta çalışma"
+
+msgid "1 GB in {} s"
+msgstr "1 GB {} sn"
+
+msgid "1 GB in {} min"
+msgstr "1 GB {} dk"
+
+msgid "1 GB in {} h"
+msgstr "1 GB {} sa"
+
+msgid "Good"
+msgstr "İyi"
+
+msgid "Fair"
+msgstr "İdare eder"
+
+msgid "Poor"
+msgstr "Kötü"
+
+msgid "Download"
+msgstr "İndirme"
+
+msgid "Upload"
+msgstr "Yükleme"
+
+msgid "To the test server"
+msgstr "Test sunucusuna"
+
+msgid "Under load"
+msgstr "Yük altında"
+
+msgid "Jitter"
+msgstr "Jitter"
+
+msgid "Losses"
+msgstr "Kayıplar"
+
+msgid "{} ms"
+msgstr "{} ms"
+
+msgid "{} is needed"
+msgstr "gereken {}"
+
+msgid "up to {} is needed"
+msgstr "gereken en çok {}"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "Latency"
+msgstr "Gecikme"
+
+msgid "not measured"
+msgstr "ölçülmedi"
+
+msgid "Start the speed test"
+msgstr "Hız testini başlat"
+
+msgid "Begin"
+msgstr "Başlat"
+
+msgid "{} s"
+msgstr "{} sn"
+
+msgid "up to {}"
+msgstr "en çok {}"
+
+msgid "All tests"
+msgstr "Tüm testler"
+
+msgid "Earlier"
+msgstr "Önceki"
+
+msgid "Takes up to {}"
+msgstr "En çok {} harcar"
+
+msgid "Megabytes at most"
+msgstr "En fazla megabayt"
+
+msgid "Spent"
+msgstr "Harcanan"
+
+msgid "{0} of {1} s"
+msgstr "{0}/{1} sn"
+
+msgid "Again"
+msgstr "Yeniden"
+
+msgid "The network has changed"
+msgstr "Ağ değişti"
+
+msgid "Stopped"
+msgstr "Durduruldu"
+
+msgid "Earlier tests"
+msgstr "Önceki testler"
+
+msgid "No network"
+msgstr "Ağ yok"
+
+msgid "The server does not answer"
+msgstr "Sunucu yanıt vermiyor"
+
+msgid "No tests yet"
+msgstr "Henüz test yok"
+
+msgid "Give back"
+msgstr "Geri ver"
+
+msgid "up to {}%"
+msgstr "en çok %{}"
+
+msgid "in front"
+msgstr "önde"
+
+msgid "call"
+msgstr "arama"
+
+msgid "sound"
+msgstr "ses"
+
+msgid "input"
+msgstr "giriş"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} oturum"
+msgstr[1] "{n} oturum"
+
+msgid "from {}"
+msgstr "{} içinden"
+
+msgid "by itself"
+msgstr "otomatik"
+
+msgid "Did not work"
+msgstr "Olmadı"
+
+msgid "Ease"
+msgstr "Tasarruflu"
+
+msgid "No limit"
+msgstr "Sınırsız"
+
+msgid "Percent of the processor"
+msgstr "İşlemci yüzdesi"
+
+msgid "Give all back"
+msgstr "Hepsini geri ver"
+
+msgid "Memory {0} of {1} GB"
+msgstr "Bellek {0}/{1} GB"
+
+msgid "{} on the disk"
+msgstr "diskte {}"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "Dokunma"

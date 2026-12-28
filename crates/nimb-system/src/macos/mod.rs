@@ -12,7 +12,7 @@ use std::time::Duration;
 use nimb_core::support::Support;
 
 use crate::rates::{CpuTicks, Link, Ticks};
-use crate::{DiskUse, Group, MemoryPressure, MemoryUse, Temperatures};
+use crate::{DiskUse, Group, MemoryPressure, MemoryUse, Swap, Temperatures};
 use smc::Sensors;
 
 unsafe extern "C" {
@@ -102,6 +102,16 @@ impl Backend {
     }
 
     pub fn memory(&self) -> Option<MemoryUse> {
+        let stats = self.pages()?;
+        Some(MemoryUse {
+            used: used_pages(&stats) * self.page_size?,
+            total: self.memory_total?,
+            pressure: sysctl_by_name::<libc::c_int>(c"kern.memorystatus_vm_pressure_level")
+                .and_then(pressure),
+        })
+    }
+
+    fn pages(&self) -> Option<libc::vm_statistics64> {
         // SAFETY: the struct is made of integers, for which zero is valid.
         let mut stats: libc::vm_statistics64 = unsafe { zeroed() };
         let mut len = libc::HOST_VM_INFO64_COUNT;
@@ -114,15 +124,13 @@ impl Backend {
                 &mut len,
             )
         };
-        if status != libc::KERN_SUCCESS {
-            return None;
-        }
-        Some(MemoryUse {
-            used: used_pages(&stats) * self.page_size?,
-            total: self.memory_total?,
-            pressure: sysctl_by_name::<libc::c_int>(c"kern.memorystatus_vm_pressure_level")
-                .and_then(pressure),
-        })
+        (status == libc::KERN_SUCCESS).then_some(stats)
+    }
+
+    pub fn swap(&self) -> Option<Swap> {
+        let stats = self.pages()?;
+        let used = sysctl_by_name::<libc::xsw_usage>(c"vm.swapusage")?.xsu_used;
+        Some(Swap { used, moved: (stats.swapins + stats.swapouts) * self.page_size? })
     }
 
     /// The system volume shares its free space with the other volumes of the same APFS container,
@@ -218,6 +226,8 @@ unsafe trait Plain {}
 unsafe impl Plain for libc::c_int {}
 // SAFETY: an integer.
 unsafe impl Plain for u64 {}
+// SAFETY: a C struct of integers.
+unsafe impl Plain for libc::xsw_usage {}
 // SAFETY: a C struct of integers and one byte array.
 unsafe impl Plain for libc::ifmibdata {}
 
@@ -253,8 +263,16 @@ fn sysctl_by_name<T: Plain>(name: &CStr) -> Option<T> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_has_moved_never_becomes_less() {
+        let backend = Backend::new();
+        let (before, after) = (backend.swap().unwrap(), backend.swap().unwrap());
+        assert!(after.moved >= before.moved);
+    }
 
     #[test]
     fn used_memory_leaves_out_caches() {

@@ -2774,8 +2774,11 @@ dependencies = [
 name = "nimb-system"
 version = "0.2.0"
 dependencies = [
+ "block2 0.6.2",
+ "dispatch2",
  "libc",
  "nimb-core",
+ "serde_json",
  "windows",
 ]
 

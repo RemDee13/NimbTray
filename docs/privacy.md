@@ -5,7 +5,7 @@ These are design rules for every module.
 - No account, analytics, telemetry or crash upload.
 - Network access happens only in these cases:
   - Update check. **On by default, with a switch in the settings.** At most once a day it downloads one small file from our releases on GitHub. The request contains the address of that file and the name `NimbTray`, and nothing about you or your computer: no version, system, language or identifier. GitHub sees your IP address, as with every download, and publicly counts how often the file was downloaded. Installing an update downloads one more file, whose name contains the system and the processor type. [Details](updates.md#what-goes-out).
-  - Internet speed test, only when you press the button. On macOS Apple's built-in tool runs it.
+  - Internet speed test, only when you press the button. On macOS Apple's built-in tool runs it, and Apple sees your IP address, as with every download. NimbTray sends nothing about you.
   - AI plan limits, only while that module is on. NimbTray starts the service's own tool, and that tool contacts its service with its own sign-in.
   - Exchange rates, only when you calculate with a currency and the stored rates are older than a day. NimbTray downloads one small file with all rates from `open.er-api.com`, the same for everybody. The amounts and the currencies stay on your computer. The service sees your IP address, as with every download.
   - Search for GIFs and pictures. **Off until you turn it on, for each of the two services by itself.** While its tab is open, Giphy or Pexels gets the words that you type there, the language, your key and, as with every download, your IP address. The pictures of the answer come from the same service. NimbTray sends nothing else, and no identifier of its own. Emoji and your own stickers never need the network.
@@ -24,6 +24,8 @@ These are design rules for every module.
 - Entries marked as concealed or transient by password managers are never stored. Apps can be excluded in the settings file. An app is recognised by being in front at the moment of copying.
 - Clipboard history has limits by count, size and age, plus a "clear all" button. Pinned entries stay until they are deleted.
 - Switching the history off keeps what is stored, and the settings then offer to delete it. The age limit still holds: it is applied every time NimbTray starts.
+- The last speed tests are kept in the data folder, 20 at first: the time, the numbers, the traffic, the kind of the network and whether a VPN was on. The name of a Wi-Fi network is neither read nor kept. The page clears them, and 0 in the settings keeps none.
+- The list of programs shows names, load and memory. What a program was started with is not read. The list stays in memory only. The settings keep the names of programs that have a lasting limit or are to be left alone. While a program is held back, a file in the data folder has the numbers of its processes, so that they are given back after a crash.
 - While the computer is kept awake or the timer runs, a small file holds until when, so that it goes on after a restart.
 - To stay awake with the lid closed, macOS needs an administrator once. The system asks for the password itself, and NimbTray never sees it. The permission is a file in `/etc/sudoers.d` for two commands: `pmset -a disablesleep 1` and `pmset -a disablesleep 0`. `sudo rm /etc/sudoers.d/nimbtray-$(id -u)` removes it.
 - The data folder and the files in it can be read only by the current user. Windows gives this access to the folders of a user by itself.

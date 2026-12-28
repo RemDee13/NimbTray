@@ -5,7 +5,7 @@ use std::time::Duration;
 use nimb_core::support::Support;
 
 use crate::rates::{CpuTicks, Link};
-use crate::{DiskUse, Group, MemoryUse, Temperatures};
+use crate::{DiskUse, Group, MemoryUse, Swap, Temperatures};
 
 pub(crate) mod volumes {
     use std::path::Path;
@@ -54,6 +54,10 @@ impl Backend {
     }
 
     pub fn memory(&self) -> Option<MemoryUse> {
+        None
+    }
+
+    pub fn swap(&self) -> Option<Swap> {
         None
     }
 

@@ -32,7 +32,7 @@ use windows::Win32::System::WindowsProgramming::{
 use windows::core::BOOL;
 
 use crate::rates::{CpuTicks, Link, Ticks};
-use crate::{DiskUse, Group, MemoryPressure, MemoryUse, Temperatures};
+use crate::{DiskUse, Group, MemoryPressure, MemoryUse, Swap, Temperatures};
 
 /// The largest number of logical processors in one processor group.
 const GROUP_SIZE: usize = 64;
@@ -92,6 +92,10 @@ impl Backend {
         // SAFETY: the handle stays open until `drop`, and `low` is a live variable.
         unsafe { QueryMemoryResourceNotification(self.low_memory?, &mut low) }.ok()?;
         Some(if low.as_bool() { MemoryPressure::Critical } else { MemoryPressure::Normal })
+    }
+
+    pub fn swap(&self) -> Option<Swap> {
+        None
     }
 
     pub fn disk(&self) -> Option<DiskUse> {

@@ -123,6 +123,24 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
         ("disk", NoticeContent { minutes: 999, ..content(NoticeSource::DiskLow) }),
         ("memory", NoticeContent { share: 1.0, ..content(NoticeSource::MemoryLow) }),
         (
+            "memory with names",
+            NoticeContent {
+                text: "Google Chrome 118 GB, Claude Code 5.1 GB".into(),
+                ..content(NoticeSource::MemoryLow)
+            },
+        ),
+        (
+            "relief",
+            NoticeContent {
+                text: "cargo, rustc".into(),
+                buttons: ModelRc::from([NoticeButton {
+                    label: "Give back".into(),
+                    ..NoticeButton::default()
+                }]),
+                ..content(NoticeSource::Relief)
+            },
+        ),
+        (
             "text",
             NoticeContent {
                 text: "The Lighthouse, open every day".into(),

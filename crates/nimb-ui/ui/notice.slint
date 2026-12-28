@@ -10,6 +10,7 @@ import { Icon, Icons } from "controls.slint";
 import { NoticeSource } from "notice-options.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
 import { QuickIcons } from "quick-icons.slint";
+import { LoadIcons } from "load.slint";
 import { System } from "system.slint";
 
 export struct NoticeButton {
@@ -76,6 +77,7 @@ export global Words {
             : notice.source == NoticeSource.processor-hot ? @tr("Processor is hot")
             : notice.source == NoticeSource.disk-low ? @tr("Disk is almost full")
             : notice.source == NoticeSource.memory-low ? @tr("Memory is running out")
+            : notice.source == NoticeSource.relief ? @tr("Easing the load")
             : notice.source == NoticeSource.focus ? @tr("Focus mode")
             // The others are off, and a program still listens to this one.
             : notice.source == NoticeSource.microphone && notice.share < 0 && notice.text != "" ? @tr("{} hears you", notice.text)
@@ -119,7 +121,7 @@ export global Words {
     }
     // Silent, or not as silent as it should be.
     public pure function marked(notice: NoticeContent) -> bool {
-        root.urgent(notice) || (notice.source == NoticeSource.focus && notice.share > 0)
+        root.urgent(notice) || (notice.source == NoticeSource.focus && notice.share > 0) || notice.source == NoticeSource.relief
             || (notice.source == NoticeSource.microphone && notice.share <= 0)
     }
     // Of another application. Its text can be long.
@@ -193,6 +195,7 @@ export component Sign inherits Rectangle {
             : root.source == NoticeSource.processor-hot ? Icons.heat
             : root.source == NoticeSource.disk-low ? Icons.disk
             : root.source == NoticeSource.memory-low ? Icons.stick
+            : root.source == NoticeSource.relief ? LoadIcons.leaf
             : root.source == NoticeSource.keys ? Icons.speaker
             : root.source == NoticeSource.picture-text ? Icons.scan
             : root.source == NoticeSource.sound ? Icons.microphone

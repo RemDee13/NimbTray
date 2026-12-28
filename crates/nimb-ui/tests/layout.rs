@@ -22,15 +22,16 @@ use nimb_ui::{
     ChangedProgram, CleaningOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine,
     DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
-    Happening, HappeningLine, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem,
-    Media, MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions, NewsBlock,
-    NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind, Pages,
-    Panel, PanelOptions, PastSum, Pressure, ProgramLine, ProgramOptions, ProgramState,
-    QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings,
-    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme,
-    ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem,
-    WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit,
-    WorldOptions, WorldSide,
+    Happening, HappeningLine, HomeLine, HomePart, ItemKind, LimitLine, LimitWindow, Limits,
+    LimitsProblem, Load, LoadLine, LoadReason, Media, MessageOptions, MessagesPart, MixAccess,
+    MixState, Mixer, MixerOptions, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options,
+    OrderLine, OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, Pressure, ProgramLine,
+    ProgramOptions, ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief,
+    ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts,
+    SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber,
+    SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind, UpdateState,
+    Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions,
+    WheelWords, WorkOptions, World, WorldFavourite, WorldHit, WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -191,7 +192,7 @@ fn fill_mixer(panel: &Panel, full: bool, language: &str) {
     mixer.set_microphone_level(100);
 }
 
-const PAGES: [(PageKind, &str); 11] = [
+const PAGES: [(PageKind, &str); 13] = [
     (PageKind::Home, "home"),
     (PageKind::Limits, "limits"),
     (PageKind::System, "system"),
@@ -203,6 +204,8 @@ const PAGES: [(PageKind, &str); 11] = [
     (PageKind::Calendar, "calendar"),
     (PageKind::Calculator, "calculator"),
     (PageKind::Sound, "sound"),
+    (PageKind::Load, "load"),
+    (PageKind::Speed, "speed"),
 ];
 
 /// Full: ordinary readings, a saved one with a problem, and one that is over.
@@ -391,6 +394,116 @@ fn fill_system(panel: &Panel, content: Content, cores: usize) {
     system.set_processor_heat(if full { 104 } else { 0 });
     system.set_graphics_heat(if full { 100 } else { 0 });
     system.set_processor_hot(true);
+    system.set_lists(full);
+    system.set_tests(full);
+}
+
+/// Full: every state of a line, and the longest line is open. Sparse: nothing is known yet.
+fn fill_load(panel: &Panel, content: Content, language: &str) {
+    let load = panel.global::<Load>();
+    let full = content == Content::Full;
+    let long = language == "xx";
+    let name = |text: &str| if long { text.repeat(4).into() } else { text.into() };
+    load.set_available(true);
+    load.set_used(if full { 127.8 } else { 7.5 });
+    load.set_total(if full { 128.0 } else { 8.0 });
+    load.set_swapped(if full { 119.4 } else { 0.0 });
+    load.set_busy(full);
+    load.set_short(full);
+    load.set_relief(full);
+    load.set_relieving(full);
+    load.set_held(if full { 3 } else { 0 });
+    load.set_by_memory(long);
+    let line = |key: &str, share: f32, memory: f32| LoadLine {
+        key: key.into(),
+        name: name(key),
+        share,
+        memory,
+        limit: -1,
+        shares: true,
+        windowed: true,
+        ..LoadLine::default()
+    };
+    let lines = [
+        LoadLine { from: "Claude Code".into(), ..line("cargo", 1.0, 118.0) },
+        LoadLine { limit: 95, lasting: true, ..line("Google Chrome", 0.95, 3.3) },
+        LoadLine { limit: 0, unasked: true, shares: false, ..line("rustc", 0.64, 1.8) },
+        LoadLine { sessions: 21, shares: false, windowed: false, ..line("Claude Code", 0.11, 5.1) },
+        LoadLine { reason: LoadReason::Front, ..line("Claude", 0.05, 1.6) },
+        LoadLine { reason: LoadReason::Call, limit: 25, ..line("Telegram", 0.01, 0.4) },
+        LoadLine { failed: true, ..line("Python", 0.0, 0.05) },
+        LoadLine { name: "macOS".into(), ..line("", 0.1, -1.0) },
+    ];
+    load.set_opened(if full { "Google Chrome".into() } else { "".into() });
+    load.set_lines(match content {
+        Content::Full => ModelRc::from(lines),
+        _ => ModelRc::from([line("Safari", -1.0, 0.9), line("", -1.0, -1.0)]),
+    });
+}
+
+const TASKS: [SpeedTask; 8] = [
+    SpeedTask::Mail,
+    SpeedTask::Photos,
+    SpeedTask::Hd,
+    SpeedTask::Uhd,
+    SpeedTask::Calls,
+    SpeedTask::Games,
+    SpeedTask::Files,
+    SpeedTask::Cloud,
+];
+
+/// A slow line that is good for nothing much, and many tests before it. Every state is in
+/// `the_speed_test_fits_in_every_state`.
+fn fill_speed(panel: &Panel, state: SpeedState, full: bool) {
+    let page = panel.global::<Speed>();
+    let grades = [SpeedGrade::Good, SpeedGrade::Fair, SpeedGrade::Poor];
+    let mark = |(index, task)| SpeedMark { task, grade: grades[index % 3] };
+    let marks: Vec<_> = TASKS.into_iter().enumerate().map(mark).collect();
+    let marks = ModelRc::from(&*marks);
+    page.set_available(true);
+    page.set_state(state);
+    page.set_listing(false);
+    page.set_network(if full { SpeedNetwork::Phone } else { SpeedNetwork::Wifi });
+    page.set_vpn(full);
+    page.set_down(if full { 9999.0 } else { 450.0 });
+    page.set_up(if full { 1024.4 } else { 101.0 });
+    page.set_idle(if full { 1999.0 } else { 54.0 });
+    page.set_loaded(if full { 9999.0 } else { 89.0 });
+    page.set_spent(if full { 9999 } else { 830 });
+    page.set_plan(if full { 9999 } else { 830 });
+    page.set_limit(if full { 9999 } else { 1000 });
+    page.set_seconds(if full { 60 } else { 12 });
+    page.set_elapsed(if full { 59 } else { 6 });
+    page.set_progress(0.55);
+    let wave = |phase: f32| {
+        let wave = |index: u8| 0.7 + 0.3 * (f32::from(index) / 3.0 + phase).sin();
+        ModelRc::from(&*(0..70).map(wave).collect::<Vec<_>>())
+    };
+    page.set_downs(wave(0.0));
+    page.set_ups(wave(2.0));
+    let at = |away| SpeedMoment { away, month: 9, day: 28, time: "14:20".into() };
+    page.set_at(at(if full { 30 } else { 0 }));
+    page.set_file_time(if full { 3540 } else { 18 });
+    page.set_marks(marks.clone());
+    page.set_chosen(if full { 4 } else { 5 });
+    let detail = |number, value, wanted, grade| SpeedDetail { number, value, wanted, grade };
+    page.set_details(ModelRc::from([
+        detail(SpeedNumber::Loaded, 1410.0, 150.0, SpeedGrade::Poor),
+        detail(SpeedNumber::Up, 3.0, 3.8, SpeedGrade::Fair),
+        detail(SpeedNumber::Loss, -1.0, 2.0, SpeedGrade::Nothing),
+    ]));
+    let networks = [SpeedNetwork::Wifi, SpeedNetwork::Phone, SpeedNetwork::Cable];
+    let past = |index: usize| SpeedPast {
+        at: at(index as i32),
+        network: networks[index % 3],
+        vpn: index % 4 == 1,
+        down: if index == 0 { 9999.0 } else { 24.5 },
+        up: 3.1,
+        idle: if index == 2 { -1.0 } else { 1096.0 },
+        loaded: 4100.0,
+        marks: marks.clone(),
+    };
+    page.set_past(ModelRc::from(&*(0..if full { 20 } else { 2 }).map(past).collect::<Vec<_>>()));
 }
 
 /// Full: six weeks and a day with more than fits. Sparse: the question for the permission.
@@ -452,6 +565,9 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
         _ => 8,
     };
     fill_system(panel, content, cores);
+    fill_load(panel, content, language);
+    let state = if content == Content::Full { SpeedState::Done } else { SpeedState::Ready };
+    fill_speed(panel, state, content == Content::Full);
     fill_limits(panel, content, language);
     fill_usage(panel, content, language);
     fill_calendar(panel, content, language);
@@ -846,6 +962,48 @@ fn the_whole_system_page_fits() {
                     &case,
                     &mut problems,
                 );
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn the_speed_test_fits_in_every_state() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    panel.global::<Theme>().set_kind(ThemeKind::Ink);
+    panel.global::<Theme>().set_pace(0.0);
+    panel.set_open(true);
+    panel.show().unwrap();
+    let states = [
+        SpeedState::Ready,
+        SpeedState::Asking,
+        SpeedState::Running,
+        SpeedState::Done,
+        SpeedState::Stopped,
+        SpeedState::Changed,
+        SpeedState::Silent,
+        SpeedState::Offline,
+    ];
+    let mut problems = Vec::new();
+    for language in ["", "ru", "xx", "de", "fr"] {
+        slint::select_bundled_translation(language).unwrap();
+        fill_system(&panel, Content::Full, 8);
+        for (width, columns) in [(341.0, 1), (560.0, 1), (1000.0, 3)] {
+            let cases = states.map(|state| (state, false)).into_iter();
+            for (state, listing) in cases.chain([(SpeedState::Ready, true)]) {
+                fill_speed(&panel, state, !language.is_empty());
+                let page = (PageKind::Speed, page_end(width, columns, PageKind::Speed));
+                panel.global::<Speed>().set_listing(listing);
+                let name = if listing { "Past".into() } else { format!("{state:?}") };
+                let case = format!("test-{width}-{name}-{language}");
+                scroll_through(&panel, &window, (width, columns), page, &[], &case, &mut problems);
+                let needed = panel.get_content_min_width();
+                if needed > width {
+                    problems.push(format!("{case}: content needs {needed} of {width}"));
+                }
             }
         }
     }
@@ -1252,8 +1410,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Capsule => 1.8,
                 // With three displays, seven parts of Home and eleven tabs.
                 SettingsPage::Panel => 2.2,
-                // With three disks.
-                SettingsPage::System => 1.45,
+                // With three disks, both lists of programs and the speed test.
+                SettingsPage::System => 2.6,
                 SettingsPage::Clipboard => 1.5,
                 // Every choice about programs, and below it those that were changed.
                 SettingsPage::Sound => 1.6,
@@ -1421,6 +1579,19 @@ fn fill_computer(settings: &Settings) {
         disk("Samsung T7 with the pictures of all summers", DiskKind::External, true),
         disk("Домашний сервер", DiskKind::Network, false),
     ]));
+    settings.global::<Load>().set_available(true);
+    page.set_relief(true);
+    page.set_relief_limit(33);
+    page.set_spared(ModelRc::from(apps.map(Into::into)));
+    let limit = |name: &str, limit| LimitLine { name: name.into(), limit };
+    page.set_limits(ModelRc::from([limit(apps[0], 0), limit(apps[1], 95)]));
+    settings.global::<Speed>().set_available(true);
+    page.set_speed_seconds(60);
+    page.set_speed_most(9999);
+    page.set_speed_kept(200);
+    let task = |task| TaskChoice { task, on: true };
+    page.set_speed_tasks(ModelRc::from(TASKS.map(task)));
+    page.set_speed_shown(8);
 }
 
 /// Everything that there is to choose about programs, with long names.

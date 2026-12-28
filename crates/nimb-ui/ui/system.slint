@@ -1,7 +1,7 @@
 // What the computer is doing: processor, memory, disk, network and temperatures.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, PressScope, Reading, Thumb } from "controls.slint";
+import { Icon, IconButton, Icons, PressScope, Reading, TextButton, Thumb } from "controls.slint";
 import { Gauge } from "services.slint";
 import { Limits } from "limits.slint";
 import { Label } from "usage.slint";
@@ -32,6 +32,10 @@ export global Readouts {
 // The rest of the page. The percentages of the processor and the memory are in Readouts.
 export global System {
     in property <bool> enabled;
+    // The programs behind the numbers can be shown.
+    in property <bool> lists;
+    // The speed of the internet can be measured.
+    in property <bool> tests;
     // Shares from 0 to 1. The graphs begin with the newest value.
     in property <[float]> cores;
     in property <[float]> load;
@@ -84,7 +88,7 @@ export global System {
 }
 
 // The last minutes in strokes like those of a scale. The newest one is on the right.
-component Graph inherits Rectangle {
+export component Graph inherits Rectangle {
     in property <[float]> values;
     // Hangs from the upper edge.
     in property <bool> hanging;
@@ -133,16 +137,46 @@ component Title inherits HorizontalLayout {
     Reading { value: root.value; label: root.label; }
 }
 
+// Makes a whole group a button. It is the last thing in the group, and lies over the rest.
+component Over inherits Rectangle {
+    in property <length> across;
+    in property <length> down;
+    callback pressed();
+    height: 0px;
+    scope := PressScope {
+        y: -root.down;
+        width: root.across;
+        height: root.down;
+        pressed => { root.pressed(); }
+    }
+    if scope.has-focus: Rectangle {
+        x: -6px;
+        y: -root.down - 4px;
+        width: root.across + 12px;
+        height: root.down + 8px;
+        border-width: 2px;
+        border-radius: 9px;
+        border-color: Theme.accent;
+    }
+}
+
 component Processor inherits Group {
     in property <length> graph-height;
+    callback pressed();
+    accessible-role: button;
+    accessible-enabled: System.lists;
     accessible-label: @tr("Processor") + " " + Readouts.processor;
+    accessible-action-default => { root.pressed(); }
     spacing: 8px;
     Title { value: Readouts.processor; label: @tr("Processor"); }
-    HorizontalLayout {
-        height: root.graph-height;
-        spacing: 16px;
-        Graph { horizontal-stretch: 1; min-width: 0; values: System.load; }
-        if System.cores.length > 0: Cores { }
+    VerticalLayout {
+        HorizontalLayout {
+            height: root.graph-height;
+            spacing: 16px;
+            Graph { horizontal-stretch: 1; min-width: 0; values: System.load; }
+            if System.cores.length > 0: Cores { }
+        }
+        if System.lists: Over { across: root.width; down: root.height; pressed => { root.pressed(); } }
     }
 }
 
@@ -170,6 +204,10 @@ component Store inherits Group {
 }
 
 component Memory inherits Store {
+    callback pressed();
+    accessible-role: button;
+    accessible-enabled: System.lists;
+    accessible-action-default => { root.pressed(); }
     value: Readouts.memory;
     label: @tr("Memory");
     share: System.memory-used / max(0.001, System.memory-total);
@@ -178,6 +216,7 @@ component Memory inherits Store {
         : System.pressure == Pressure.raised ? @tr("raised pressure")
         : System.pressure == Pressure.high ? @tr("high pressure") : "";
     short: System.pressure == Pressure.high;
+    if System.lists: Over { across: root.width; down: root.height; pressed => { root.pressed(); } }
 }
 
 component Disk inherits Store {
@@ -191,24 +230,7 @@ component Disk inherits Store {
     accessible-role: button;
     accessible-action-default => { System.open-disk(0); }
     // Over the whole of it, and not one of its lines.
-    Rectangle {
-        height: 0px;
-        scope := PressScope {
-            y: -root.height;
-            width: root.width;
-            height: root.height;
-            pressed => { System.open-disk(0); }
-        }
-        if scope.has-focus: Rectangle {
-            x: -6px;
-            y: -root.height - 4px;
-            width: root.width + 12px;
-            height: root.height + 8px;
-            border-width: 2px;
-            border-radius: 9px;
-            border-color: Theme.accent;
-        }
-    }
+    Over { across: root.width; down: root.height; pressed => { System.open-disk(0); } }
 }
 
 // One of several.
@@ -297,12 +319,17 @@ component Rate inherits HorizontalLayout {
 }
 
 component Network inherits Group {
+    callback test();
     accessible-label: @tr("Network") + ", " + @tr("download") + " " + System.rate(System.download)
         + ", " + @tr("upload") + " " + System.rate(System.upload);
     spacing: 8px;
     HorizontalLayout {
         Rate { icon: Icons.down; bytes: System.download; }
         Rate { icon: Icons.up; bytes: System.upload; }
+    }
+    if System.tests: HorizontalLayout {
+        alignment: start;
+        TextButton { small: true; label: @tr("Speed test"); clicked => { root.test(); } }
     }
     // What goes up is above the middle, what comes down is below it.
     VerticalLayout {
@@ -338,6 +365,8 @@ component Column inherits VerticalLayout {
     in property <bool> stores;
     in property <bool> network;
     in property <bool> temperatures;
+    callback load(bool);
+    callback test();
     preferred-width: 100px;
     min-width: 0;
     horizontal-stretch: 1;
@@ -346,8 +375,9 @@ component Column inherits VerticalLayout {
     if root.processor && Readouts.processor != "": Processor {
         // Alone in its column it ends where the disk beside it does.
         graph-height: root.network || root.stores ? 72px : 116px;
+        pressed => { root.load(false); }
     }
-    if root.stores && System.memory-total > 0: Memory { }
+    if root.stores && System.memory-total > 0: Memory { pressed => { root.load(true); } }
     if root.stores && System.disks.length == 1 && !System.disks[0].leaves: Disk { disk: System.disks[0]; }
     if root.stores && (System.disks.length > 1 || (System.disks.length == 1 && System.disks[0].leaves)): VerticalLayout {
         spacing: 16px;
@@ -357,11 +387,15 @@ component Column inherits VerticalLayout {
             ejected => { System.eject-disk(index); }
         }
     }
-    if root.network && System.network: Network { }
+    if root.network && System.network: Network { test => { root.test(); } }
     if root.temperatures && (System.processor-heat != 0 || System.graphics-heat != 0): Temperatures { }
 }
 
 export component SystemPage inherits Rectangle {
+    // The programs, by the processor or by the memory.
+    callback load(bool);
+    // The page of the speed test.
+    callback test();
     private property <bool> empty: Readouts.processor == "" && System.memory-total == 0 && System.disks.length == 0 && !System.network
         && System.processor-heat == 0 && System.graphics-heat == 0;
     if root.empty: Text {
@@ -388,9 +422,11 @@ export component SystemPage inherits Rectangle {
                 stores: root.columns == 1;
                 network: root.columns < 3;
                 temperatures: root.columns == 1;
+                load(by-memory) => { root.load(by-memory); }
+                test => { root.test(); }
             }
-            if root.columns > 1: Column { stores: true; temperatures: root.columns == 2; }
-            if root.columns > 2: Column { network: true; temperatures: true; }
+            if root.columns > 1: Column { stores: true; temperatures: root.columns == 2; load(by-memory) => { root.load(by-memory); } }
+            if root.columns > 2: Column { network: true; temperatures: true; test => { root.test(); } }
         }
     }
     Thumb {

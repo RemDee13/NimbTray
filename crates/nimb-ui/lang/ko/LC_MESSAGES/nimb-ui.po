@@ -2815,3 +2815,254 @@ msgstr "프로그램이 레벨을 계속 바꿈"
 msgctxt "state"
 msgid "Change"
 msgstr "변경하기"
+
+msgid "Load"
+msgstr "부하"
+
+msgid "Auto relief"
+msgstr "자동 완화"
+
+msgid "From a processor load of"
+msgstr "시작할 프로세서 부하"
+
+msgid "Slow down to"
+msgstr "감속 한도"
+
+msgid "Eased"
+msgstr "절약"
+
+msgid "Notify"
+msgstr "알림"
+
+msgid "Sign on the island"
+msgstr "아일랜드 표시"
+
+msgid "Lasting limits"
+msgstr "상시 한도"
+
+msgid "Speed test"
+msgstr "속도 테스트"
+
+msgid "At most"
+msgstr "최대"
+
+msgid "{} MB"
+msgstr "{}MB"
+
+msgid "Ask about traffic"
+msgstr "데이터 사용 확인"
+
+msgid "If it is metered"
+msgstr "종량제일 때"
+
+msgid "Speed in"
+msgstr "속도 단위"
+
+msgid "Mbit/s"
+msgstr "Mbps"
+
+msgid "MB/s"
+msgstr "MB/초"
+
+msgid "Keep tests"
+msgstr "보관할 테스트"
+
+msgid "What it is enough for"
+msgstr "평가할 항목"
+
+msgid "Done"
+msgstr "완료"
+
+msgid "{0} of {1}"
+msgstr "{1}개 중 {0}개"
+
+msgid "Easing the load"
+msgstr "부하 완화 중"
+
+msgid "Hotspot"
+msgstr "핫스팟"
+
+msgid "Cable"
+msgstr "유선"
+
+msgid "Chats and mail"
+msgstr "채팅과 메일"
+
+msgid "Photos"
+msgstr "사진"
+
+msgid "HD video"
+msgstr "HD 영상"
+
+msgid "4K video"
+msgstr "4K 영상"
+
+msgid "Video calls"
+msgstr "영상 통화"
+
+msgid "Online games"
+msgstr "온라인 게임"
+
+msgid "Large files"
+msgstr "큰 파일"
+
+msgid "Work in the cloud"
+msgstr "클라우드 작업"
+
+msgid "1 GB in {} s"
+msgstr "1GB에 {}초"
+
+msgid "1 GB in {} min"
+msgstr "1GB에 {}분"
+
+msgid "1 GB in {} h"
+msgstr "1GB에 {}시간"
+
+msgid "Good"
+msgstr "좋음"
+
+msgid "Fair"
+msgstr "보통"
+
+msgid "Poor"
+msgstr "나쁨"
+
+msgid "Download"
+msgstr "다운로드"
+
+msgid "Upload"
+msgstr "업로드"
+
+msgid "To the test server"
+msgstr "테스트 서버까지"
+
+msgid "Under load"
+msgstr "부하 시"
+
+msgid "Jitter"
+msgstr "지터"
+
+msgid "Losses"
+msgstr "손실"
+
+msgid "{} ms"
+msgstr "{}ms"
+
+msgid "{} is needed"
+msgstr "{} 필요"
+
+msgid "up to {} is needed"
+msgstr "{} 이하 필요"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "Latency"
+msgstr "지연"
+
+msgid "not measured"
+msgstr "측정 안 됨"
+
+msgid "Start the speed test"
+msgstr "속도 테스트 시작"
+
+msgid "Begin"
+msgstr "시작"
+
+msgid "{} s"
+msgstr "{}초"
+
+msgid "up to {}"
+msgstr "최대 {}"
+
+msgid "All tests"
+msgstr "모든 테스트"
+
+msgid "Earlier"
+msgstr "이전"
+
+msgid "Takes up to {}"
+msgstr "최대 {} 사용"
+
+msgid "Megabytes at most"
+msgstr "최대 메가바이트"
+
+msgid "Spent"
+msgstr "사용량"
+
+msgid "{0} of {1} s"
+msgstr "{1}초 중 {0}초"
+
+msgid "Again"
+msgstr "다시"
+
+msgid "The network has changed"
+msgstr "네트워크가 바뀜"
+
+msgid "Stopped"
+msgstr "중단됨"
+
+msgid "Earlier tests"
+msgstr "이전 테스트"
+
+msgid "No network"
+msgstr "네트워크 없음"
+
+msgid "The server does not answer"
+msgstr "서버가 응답하지 않음"
+
+msgid "No tests yet"
+msgstr "아직 테스트 없음"
+
+msgid "Give back"
+msgstr "되돌리기"
+
+msgid "up to {}%"
+msgstr "최대 {}%"
+
+msgid "in front"
+msgstr "맨 앞"
+
+msgid "call"
+msgstr "통화"
+
+msgid "sound"
+msgstr "소리"
+
+msgid "input"
+msgstr "입력"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "세션 {n}개"
+
+msgid "from {}"
+msgstr "{}에서"
+
+msgid "by itself"
+msgstr "자동"
+
+msgid "Did not work"
+msgstr "실패"
+
+msgid "Ease"
+msgstr "절약"
+
+msgid "No limit"
+msgstr "한도 없음"
+
+msgid "Percent of the processor"
+msgstr "프로세서 비율"
+
+msgid "Give all back"
+msgstr "모두 되돌리기"
+
+msgid "Memory {0} of {1} GB"
+msgstr "메모리 {0}/{1}GB"
+
+msgid "{} on the disk"
+msgstr "디스크에 {}"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "제외"

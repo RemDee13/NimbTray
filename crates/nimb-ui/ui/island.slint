@@ -4,6 +4,7 @@
 
 import { Theme } from "theme.slint";
 import { AwakeMark } from "awake.slint";
+import { LoadIcons } from "load.slint";
 import { Clock, Icon, Icons, TextButton, Thumb } from "controls.slint";
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { Limits, LimitWindow, ServiceBrief } from "limits.slint";
@@ -501,6 +502,8 @@ export component Rest inherits Window {
     // The details hang below.
     in property <bool> detailed;
     in property <bool> awake;
+    // Programs are held back, because the computer had too much to do.
+    in property <bool> relieving;
     // The user has turned the microphones off.
     in property <bool> microphone-off;
     // No camera holds the island, so a long press takes it off its place.
@@ -526,7 +529,7 @@ export component Rest inherits Window {
     // As wide as they will be, because a text needs more lines when there is less room.
     in property <length> details-width: 420px;
     // Nobody would miss it now.
-    out property <bool> idle: !root.active && !root.levelled && !root.awake && !root.microphone-off;
+    out property <bool> idle: !root.active && !root.levelled && !root.awake && !root.relieving && !root.microphone-off;
     private property <[Slot]> seen-signs: Island.signs;
     private property <Slot> seen-left: Island.left;
     private property <Slot> seen-right: Island.right;
@@ -546,6 +549,7 @@ export component Rest inherits Window {
     changed seen-volume => { root.look-changed(); }
     changed seen-brightness => { root.look-changed(); }
     changed awake => { root.look-changed(); }
+    changed relieving => { root.look-changed(); }
     changed microphone-off => { root.look-changed(); }
     changed idle => { root.room-changed(); }
     changed room => { root.room-changed(); }
@@ -642,6 +646,10 @@ export component Rest inherits Window {
             if root.awake && root.island && !(root.active && Island.signs[0].kind == SlotKind.awake): VerticalLayout {
                 alignment: center;
                 AwakeMark { width: 14px; height: 14px; }
+            }
+            if root.relieving && root.island: VerticalLayout {
+                alignment: center;
+                Icon { commands: LoadIcons.leaf; tone: Theme.accent; width: 14px; height: 14px; }
             }
             if root.microphone-off && root.island: VerticalLayout {
                 alignment: center;

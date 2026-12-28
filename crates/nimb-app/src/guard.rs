@@ -17,6 +17,7 @@ use slint::{Timer, TimerMode};
 
 use crate::{
     disks::{is_system, limit_of, wanted},
+    load::Load,
     notices::{Action, Notice, Notices, Source},
     readings::{heat_text, room},
 };
@@ -32,6 +33,7 @@ const COOLED: f32 = 10.0;
 pub struct Guard {
     notices: RefCell<Weak<Notices>>,
     open: RefCell<Option<Action>>,
+    load: RefCell<Weak<Load>>,
     choices: Cell<Option<Choices>>,
     disk_choices: RefCell<DiskChoices>,
     disks: RefCell<Disks>,
@@ -42,9 +44,10 @@ pub struct Guard {
 }
 
 impl Guard {
-    /// `open` shows the page with the readings.
-    pub fn connect(&self, notices: &Rc<Notices>, open: Action) {
+    /// `open` shows the page with the readings. `load` knows who has the memory.
+    pub fn connect(&self, notices: &Rc<Notices>, open: Action, load: &Rc<Load>) {
         self.notices.replace(Rc::downgrade(notices));
+        self.load.replace(Rc::downgrade(load));
         self.open.replace(Some(open));
     }
 
@@ -94,8 +97,15 @@ impl Guard {
                 && let Some(memory) = sampler.memory()
                 && seen.memory(memory.pressure)
             {
+                let load = self.load.borrow().upgrade();
+                let text = load.as_ref().map(|load| load.largest(2)).unwrap_or_default();
                 let share = memory.used as f32 / memory.total.max(1) as f32;
-                found.push(Notice { share: Some(share), ..Notice::new(Source::MemoryLow) });
+                found.push(Notice {
+                    share: text.is_empty().then_some(share),
+                    action: load.filter(|_| !text.is_empty()).and_then(|load| load.open(true)),
+                    text,
+                    ..Notice::new(Source::MemoryLow)
+                });
             }
             if choices.warn_hot
                 && let Some(heat) = sampler.temperatures().cpu
@@ -108,7 +118,8 @@ impl Guard {
         self.seen.set(seen);
         let Some(notices) = self.notices.borrow().upgrade() else { return };
         for notice in found {
-            notices.show(Notice { action: self.open.borrow().clone(), ..notice });
+            let action = notice.action.clone().or_else(|| self.open.borrow().clone());
+            notices.show(Notice { action, ..notice });
         }
     }
 

@@ -758,7 +758,8 @@ fn page_of(source: Source) -> PageKind {
         | Source::BatteryFull
         | Source::ProcessorHot
         | Source::DiskLow
-        | Source::MemoryLow => PageKind::System,
+        | Source::MemoryLow
+        | Source::Relief => PageKind::System,
         _ => PageKind::Home,
     }
 }

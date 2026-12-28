@@ -2818,3 +2818,255 @@ msgstr "Una app cambia el nivel todo el tiempo"
 msgctxt "state"
 msgid "Change"
 msgstr "Cambiar"
+
+msgid "Load"
+msgstr "Carga"
+
+msgid "Auto relief"
+msgstr "Alivio automático"
+
+msgid "From a processor load of"
+msgstr "Desde una carga del procesador de"
+
+msgid "Slow down to"
+msgstr "Frenar a"
+
+msgid "Eased"
+msgstr "Ahorro"
+
+msgid "Notify"
+msgstr "Notificar"
+
+msgid "Sign on the island"
+msgstr "Señal en la isla"
+
+msgid "Lasting limits"
+msgstr "Límites permanentes"
+
+msgid "Speed test"
+msgstr "Test de velocidad"
+
+msgid "At most"
+msgstr "Como máximo"
+
+msgid "{} MB"
+msgstr "{} MB"
+
+msgid "Ask about traffic"
+msgstr "Preguntar por los datos"
+
+msgid "If it is metered"
+msgstr "En red de uso medido"
+
+msgid "Speed in"
+msgstr "Velocidad en"
+
+msgid "Mbit/s"
+msgstr "Mbit/s"
+
+msgid "MB/s"
+msgstr "MB/s"
+
+msgid "Keep tests"
+msgstr "Guardar tests"
+
+msgid "What it is enough for"
+msgstr "Qué valorar"
+
+msgid "Done"
+msgstr "Listo"
+
+msgid "{0} of {1}"
+msgstr "{0} de {1}"
+
+msgid "Easing the load"
+msgstr "Aliviando la carga"
+
+msgid "Hotspot"
+msgstr "Punto de acceso"
+
+msgid "Cable"
+msgstr "Cable"
+
+msgid "Chats and mail"
+msgstr "Chats y correo"
+
+msgid "Photos"
+msgstr "Fotos"
+
+msgid "HD video"
+msgstr "Vídeo HD"
+
+msgid "4K video"
+msgstr "Vídeo 4K"
+
+msgid "Video calls"
+msgstr "Videollamadas"
+
+msgid "Online games"
+msgstr "Juegos en línea"
+
+msgid "Large files"
+msgstr "Archivos grandes"
+
+msgid "Work in the cloud"
+msgstr "Trabajo en la nube"
+
+msgid "1 GB in {} s"
+msgstr "1 GB en {} s"
+
+msgid "1 GB in {} min"
+msgstr "1 GB en {} min"
+
+msgid "1 GB in {} h"
+msgstr "1 GB en {} h"
+
+msgid "Good"
+msgstr "Bien"
+
+msgid "Fair"
+msgstr "Regular"
+
+msgid "Poor"
+msgstr "Mal"
+
+msgid "Download"
+msgstr "Bajada"
+
+msgid "Upload"
+msgstr "Subida"
+
+msgid "To the test server"
+msgstr "Al servidor del test"
+
+msgid "Under load"
+msgstr "Con carga"
+
+msgid "Jitter"
+msgstr "Jitter"
+
+msgid "Losses"
+msgstr "Pérdidas"
+
+msgid "{} ms"
+msgstr "{} ms"
+
+msgid "{} is needed"
+msgstr "hace falta {}"
+
+msgid "up to {} is needed"
+msgstr "hace falta hasta {}"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "Latency"
+msgstr "Latencia"
+
+msgid "not measured"
+msgstr "sin medir"
+
+msgid "Start the speed test"
+msgstr "Iniciar el test de velocidad"
+
+msgid "Begin"
+msgstr "Iniciar"
+
+msgid "{} s"
+msgstr "{} s"
+
+msgid "up to {}"
+msgstr "hasta {}"
+
+msgid "All tests"
+msgstr "Todos los tests"
+
+msgid "Earlier"
+msgstr "Antes"
+
+msgid "Takes up to {}"
+msgstr "Gasta hasta {}"
+
+msgid "Megabytes at most"
+msgstr "Megabytes como máximo"
+
+msgid "Spent"
+msgstr "Gastado"
+
+msgid "{0} of {1} s"
+msgstr "{0} de {1} s"
+
+msgid "Again"
+msgstr "Otra vez"
+
+msgid "The network has changed"
+msgstr "La red ha cambiado"
+
+msgid "Stopped"
+msgstr "Detenido"
+
+msgid "Earlier tests"
+msgstr "Tests anteriores"
+
+msgid "No network"
+msgstr "Sin red"
+
+msgid "The server does not answer"
+msgstr "El servidor no responde"
+
+msgid "No tests yet"
+msgstr "Aún no hay tests"
+
+msgid "Give back"
+msgstr "Soltar"
+
+msgid "up to {}%"
+msgstr "hasta {}%"
+
+msgid "in front"
+msgstr "delante"
+
+msgid "call"
+msgstr "llamada"
+
+msgid "sound"
+msgstr "sonido"
+
+msgid "input"
+msgstr "entrada"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} sesión"
+msgstr[1] "{n} sesiones"
+
+msgid "from {}"
+msgstr "de {}"
+
+msgid "by itself"
+msgstr "automático"
+
+msgid "Did not work"
+msgstr "No ha funcionado"
+
+msgid "Ease"
+msgstr "Ahorro"
+
+msgid "No limit"
+msgstr "Sin límite"
+
+msgid "Percent of the processor"
+msgstr "Porcentaje del procesador"
+
+msgid "Give all back"
+msgstr "Soltar todo"
+
+msgid "Memory {0} of {1} GB"
+msgstr "Memoria {0} de {1} GB"
+
+msgid "{} on the disk"
+msgstr "{} en el disco"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "No tocar"

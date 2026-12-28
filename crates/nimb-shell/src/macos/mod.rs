@@ -52,7 +52,10 @@ use slint::PlatformError;
 use crate::{Backdrop, BackdropKind, DragItem, Event, Permission, SoundSettings};
 
 pub use administrator::run_as_administrator;
-pub use apps::{AppWatch, FOLLOWS_APPS, FrontWatch, bundle_id, front_app, open_among};
+pub use apps::{
+    AppWatch, FOLLOWS_APPS, FrontWatch, ask_to_quit, bring_forward, bundle_id, front_app,
+    front_process, input_filters, open_among, processes_with_windows,
+};
 pub use banner::{
     FADES_WINDOWS, QuietWatch, SEES_FULL_SCREEN, is_covered, is_quiet, is_unseen, play_sound,
     prepare_banner, set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen,

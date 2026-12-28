@@ -165,7 +165,14 @@
 ## 0.2 decisions needed
 
 - [ ] Speed test provider for Windows and Linux
-- [ ] Speed test: detect metered and low-data connections
+- [x] Speed test on macOS: live numbers, grades, earlier tests, a limit for the traffic, metered networks. Tried on a real Wi-Fi network, also that the limit stops it
+- [ ] Speed test: through a VPN, on a hotspot of a phone and in the mode that saves data
+- [x] Load: list of programs, limits, auto relief, a second process that gives everything back
+- [x] Load: tried live on a program of our own. 5% of eight cores were 40% of one, eased it ran on the small cores, and after `kill -9` of NimbTray and after a normal end it was free again
+- [ ] Load: auto relief in daily work, it was only tried in tests
+- [ ] Load: a real hang of the computer with auto relief on
+- [ ] Load: a full pause, sessions of Claude Code without work, a percentage on Windows, Linux
+- [ ] Load on Windows by a person
 
 ## Before 0.1
 

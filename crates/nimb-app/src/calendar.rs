@@ -977,7 +977,7 @@ fn count(count: usize) -> i32 {
     count.try_into().unwrap_or(i32::MAX)
 }
 
-fn seconds() -> i64 {
+pub fn seconds() -> i64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
     since.as_secs().try_into().unwrap_or(i64::MAX)
 }

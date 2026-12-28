@@ -13,12 +13,16 @@ use nimb_core::support::Support;
 use objc2_core_audio::{
     AudioObjectID, kAudioHardwarePropertyProcessObjectList, kAudioProcessPropertyBundleID,
     kAudioProcessPropertyDevices, kAudioProcessPropertyIsRunning,
-    kAudioProcessPropertyIsRunningOutput, kAudioProcessPropertyPID,
+    kAudioProcessPropertyIsRunningInput, kAudioProcessPropertyIsRunningOutput,
+    kAudioProcessPropertyPID,
 };
 use objc2_core_foundation::{CFArray, CFBundle, CFDictionary, CFRetained, CFString, CFType, CFURL};
 
 use super::{Listener, SYSTEM, global, objects, read, read_string};
-use crate::{Callback, Result, audio::Source};
+use crate::{
+    Callback, Result,
+    audio::{SoundUser, Source},
+};
 
 /// There is no announcement of the output alone. One of these two always comes with it.
 const ANNOUNCED: [u32; 2] = [kAudioProcessPropertyIsRunning, kAudioProcessPropertyDevices];
@@ -168,10 +172,30 @@ impl Inner {
     }
 }
 
+pub(in crate::audio) fn users() -> Vec<SoundUser> {
+    let objects = objects(global(kAudioHardwarePropertyProcessObjectList)).unwrap_or_default();
+    let user = |object: &AudioObjectID| {
+        // Most of them do neither, and one question is enough for that.
+        if !is_set(*object, kAudioProcessPropertyIsRunning) {
+            return None;
+        }
+        // SAFETY: the property holds a pid_t.
+        let pid = unsafe { read::<i32>(*object, global(kAudioProcessPropertyPID)) }.ok()?;
+        let plays = plays(*object);
+        let listens = is_set(*object, kAudioProcessPropertyIsRunningInput);
+        Some(SoundUser { process: pid.try_into().ok()?, plays, listens })
+    };
+    objects.iter().filter_map(user).collect()
+}
+
 pub(super) fn plays(process: AudioObjectID) -> bool {
-    // SAFETY: the property holds a UInt32.
-    let playing = unsafe { read::<u32>(process, global(kAudioProcessPropertyIsRunningOutput)) };
-    playing.is_ok_and(|playing| playing != 0)
+    is_set(process, kAudioProcessPropertyIsRunningOutput)
+}
+
+/// Only for properties that are yes or no.
+fn is_set(process: AudioObjectID, selector: u32) -> bool {
+    // SAFETY: these properties hold a UInt32.
+    unsafe { read::<u32>(process, global(selector)) }.is_ok_and(|value| value != 0)
 }
 
 fn source(process: AudioObjectID) -> Option<Source> {
@@ -256,6 +280,13 @@ mod tests {
         assert_eq!(app("/usr/bin/afplay"), None);
         let service = "/System/Library/CoreServices/Siri.app/Contents/MacOS/Siri";
         assert_eq!(app(service), None);
+    }
+
+    #[test]
+    fn whoever_uses_the_sound_does_something_with_it() {
+        // This one does nothing with it, and the others belong to whoever runs the test.
+        let own = std::process::id();
+        assert!(users().iter().all(|user| user.process != own && (user.plays || user.listens)));
     }
 
     #[test]

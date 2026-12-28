@@ -2815,3 +2815,254 @@ msgstr "A program keeps changing the level lorem ipsum d"
 msgctxt "state"
 msgid "Change"
 msgstr "Change lor"
+
+msgid "Load"
+msgstr "Load lo"
+
+msgid "Auto relief"
+msgstr "Auto relief lore"
+
+msgid "From a processor load of"
+msgstr "From a processor load of lorem ipsu"
+
+msgid "Slow down to"
+msgstr "Slow down to lorem"
+
+msgid "Eased"
+msgstr "Eased lo"
+
+msgid "Notify"
+msgstr "Notify lo"
+
+msgid "Sign on the island"
+msgstr "Sign on the island lorem i"
+
+msgid "Lasting limits"
+msgstr "Lasting limits lorem"
+
+msgid "Speed test"
+msgstr "Speed test lore"
+
+msgid "At most"
+msgstr "At most lor"
+
+msgid "{} MB"
+msgstr "{} MB l"
+
+msgid "Ask about traffic"
+msgstr "Ask about traffic lorem i"
+
+msgid "If it is metered"
+msgstr "If it is metered lorem"
+
+msgid "Speed in"
+msgstr "Speed in lor"
+
+msgid "Mbit/s"
+msgstr "Mbit/s lo"
+
+msgid "MB/s"
+msgstr "MB/s lo"
+
+msgid "Keep tests"
+msgstr "Keep tests lore"
+
+msgid "What it is enough for"
+msgstr "What it is enough for lorem ip"
+
+msgid "Done"
+msgstr "Done lo"
+
+msgid "{0} of {1}"
+msgstr "{0} of {1} lo"
+
+msgid "Easing the load"
+msgstr "Easing the load lorem"
+
+msgid "Hotspot"
+msgstr "Hotspot lor"
+
+msgid "Cable"
+msgstr "Cable lo"
+
+msgid "Chats and mail"
+msgstr "Chats and mail lorem"
+
+msgid "Photos"
+msgstr "Photos lo"
+
+msgid "HD video"
+msgstr "HD video lor"
+
+msgid "4K video"
+msgstr "4K video lor"
+
+msgid "Video calls"
+msgstr "Video calls lore"
+
+msgid "Online games"
+msgstr "Online games lorem"
+
+msgid "Large files"
+msgstr "Large files lore"
+
+msgid "Work in the cloud"
+msgstr "Work in the cloud lorem i"
+
+msgid "1 GB in {} s"
+msgstr "1 GB in {} s lore"
+
+msgid "1 GB in {} min"
+msgstr "1 GB in {} min lorem"
+
+msgid "1 GB in {} h"
+msgstr "1 GB in {} h lore"
+
+msgid "Good"
+msgstr "Good lo"
+
+msgid "Fair"
+msgstr "Fair lo"
+
+msgid "Poor"
+msgstr "Poor lo"
+
+msgid "Download"
+msgstr "Download lor"
+
+msgid "Upload"
+msgstr "Upload lo"
+
+msgid "To the test server"
+msgstr "To the test server lorem i"
+
+msgid "Under load"
+msgstr "Under load lore"
+
+msgid "Jitter"
+msgstr "Jitter lo"
+
+msgid "Losses"
+msgstr "Losses lo"
+
+msgid "{} ms"
+msgstr "{} ms l"
+
+msgid "{} is needed"
+msgstr "{} is needed lore"
+
+msgid "up to {} is needed"
+msgstr "up to {} is needed lorem"
+
+msgid "ms"
+msgstr "ms l"
+
+msgid "Latency"
+msgstr "Latency lor"
+
+msgid "not measured"
+msgstr "not measured lorem"
+
+msgid "Start the speed test"
+msgstr "Start the speed test lorem ip"
+
+msgid "Begin"
+msgstr "Begin lo"
+
+msgid "{} s"
+msgstr "{} s l"
+
+msgid "up to {}"
+msgstr "up to {} lo"
+
+msgid "All tests"
+msgstr "All tests lore"
+
+msgid "Earlier"
+msgstr "Earlier lor"
+
+msgid "Takes up to {}"
+msgstr "Takes up to {} lorem"
+
+msgid "Megabytes at most"
+msgstr "Megabytes at most lorem i"
+
+msgid "Spent"
+msgstr "Spent lo"
+
+msgid "{0} of {1} s"
+msgstr "{0} of {1} s lo"
+
+msgid "Again"
+msgstr "Again lo"
+
+msgid "The network has changed"
+msgstr "The network has changed lorem ips"
+
+msgid "Stopped"
+msgstr "Stopped lor"
+
+msgid "Earlier tests"
+msgstr "Earlier tests lorem"
+
+msgid "No network"
+msgstr "No network lore"
+
+msgid "The server does not answer"
+msgstr "The server does not answer lorem ipsu"
+
+msgid "No tests yet"
+msgstr "No tests yet lorem"
+
+msgid "Give back"
+msgstr "Give back lore"
+
+msgid "up to {}%"
+msgstr "up to {}% lor"
+
+msgid "in front"
+msgstr "in front lor"
+
+msgid "call"
+msgstr "call lo"
+
+msgid "sound"
+msgstr "sound lo"
+
+msgid "input"
+msgstr "input lo"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} sessions lore"
+
+msgid "from {}"
+msgstr "from {} lo"
+
+msgid "by itself"
+msgstr "by itself lore"
+
+msgid "Did not work"
+msgstr "Did not work lorem"
+
+msgid "Ease"
+msgstr "Ease lo"
+
+msgid "No limit"
+msgstr "No limit lor"
+
+msgid "Percent of the processor"
+msgstr "Percent of the processor lorem ipsu"
+
+msgid "Give all back"
+msgstr "Give all back lorem"
+
+msgid "Memory {0} of {1} GB"
+msgstr "Memory {0} of {1} GB lorem"
+
+msgid "{} on the disk"
+msgstr "{} on the disk lorem"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "Leave alone lore"

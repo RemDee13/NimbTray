@@ -53,7 +53,11 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 |---|---|---|---|---|
 | CPU, memory, disk, network | ✅ | ✅ not tried | ✅ | none |
 | Temperatures | ⚠️ private sensors, best effort | ❌ no driver-free API that covers most PCs | ✅ hwmon | none |
-| Internet speed test | ✅ built-in `networkQuality` | ⚠️ provider not chosen | ⚠️ provider not chosen | none |
+| Internet speed test | ✅ built-in `networkQuality`, the kind of the network from the Network library | ⚠️ provider not chosen | ⚠️ provider not chosen | none |
+| Programs with their load and memory | ✅ `proc_pid_rusage`, `proc_pidinfo`, own processes only | ✅ not tried | ❌ not done yet | none |
+| Ease a program | ⚠️ `setpriority` with the background class, described by Apple only for `taskpolicy` | ✅ EcoQoS, not tried | ❌ not done yet | none |
+| A percentage for a program | ✅ `SIGSTOP` and `SIGCONT`, not for programs from a terminal | ❌ not done yet, a job object could do it | ❌ not done yet | none |
+| Auto relief | ✅ | ✅ not tried | ❌ not done yet | none |
 | Volume of single programs | ⚠️ Core Audio process taps, 14.4+ | ✅ audio sessions, up to 100%, not tried | ✅ PipeWire, not done yet | System Audio Recording on macOS |
 | Device of single programs | ⚠️ the same, not on devices with a microphone of their own | ⚠️ undocumented `IAudioPolicyConfigFactory`, not tried. Without it a button opens the mixer of Windows | ✅ PipeWire, not done yet | the same |
 | Output switcher | ✅ | ⚠️ undocumented policy interface, not tried | ✅ | none |

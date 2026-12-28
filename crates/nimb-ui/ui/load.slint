@@ -1,0 +1,427 @@
+// Which programs keep the computer busy, and how to hold one of them back.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, NumberField, PressScope, Switch, TextButton, Thumb } from "controls.slint";
+import { Gauge } from "services.slint";
+import { Limits } from "limits.slint";
+import { Choices } from "rows.slint";
+import { System } from "system.slint";
+
+export global LoadIcons {
+    out property <string> leaf: "M20.6 3.9 C9.6 4.4 4.5 9 4.2 19.3 L5.7 19.7 C6 18.9 6.4 18.1 6.9 17.3 C16.4 19.9 20.7 14.4 20.6 3.9 Z M19 5.6 C18.7 13.7 15.2 17.1 7.9 15.8 C9.6 13.6 11.6 12 14.4 10.5 L13.7 9.1 C10.5 10.8 8.1 12.7 6.2 15.2 C7.4 9 11.2 6.2 19 5.6 Z";
+    out property <string> terminal: "M4 5 H20 V19 H4 Z M5.5 6.5 V17.5 H18.5 V6.5 Z M7.3 9.4 L8.4 8.3 L12.1 12 L8.4 15.7 L7.3 14.6 L9.9 12 Z M12.5 14.2 H16.5 V15.7 H12.5 Z";
+    out property <string> lock: "M7 10.5 V8 A5 5 0 0 1 17 8 V10.5 H18.5 V20 H5.5 V10.5 Z M8.6 10.5 H15.4 V8 A3.4 3.4 0 0 0 8.6 8 Z";
+}
+
+// Why a program is left alone.
+export enum LoadReason { nothing, front, call, sound, input, untouchable }
+
+export struct LoadLine {
+    // Empty for the system itself.
+    key: string,
+    name: string,
+    icon: image,
+    pictured: bool,
+    // Of the whole processor, from 0 to 1, and gigabytes. Below 0 while nothing is known.
+    share: float,
+    memory: float,
+    // The program that has started it.
+    from: string,
+    // How many sessions of it run, where that is worth a word.
+    sessions: int,
+    // Percent of the whole processor, 0 after everybody else, below 0 without a limit.
+    limit: int,
+    // The limit comes back whenever the program does.
+    lasting: bool,
+    // NimbTray has done it by itself.
+    unasked: bool,
+    failed: bool,
+    reason: LoadReason,
+    // It can get a percentage.
+    shares: bool,
+    windowed: bool,
+}
+
+export global Load {
+    // Programs can be listed here.
+    in property <bool> available;
+    in property <[LoadLine]> lines;
+    // Gigabytes.
+    in property <float> used;
+    in property <float> total;
+    in property <float> swapped;
+    in property <bool> busy;
+    // The computer waits for its own memory.
+    in property <bool> short;
+    // The mode is on, and it holds something back now.
+    in property <bool> relief;
+    in property <bool> relieving;
+    // How many programs have a limit.
+    in property <int> held;
+    in-out property <bool> by-memory;
+    // The line that shows its choices.
+    in-out property <string> opened;
+    out property <string> give-back-name: @tr("Give back");
+    callback sorted();
+    // The pointer is over the list, so nothing may move below it.
+    callback touched(bool);
+    callback limit(string, int, bool);
+    callback give-back(string);
+    callback give-all-back();
+    callback show(string);
+    callback quit(string);
+    callback set-relief(bool);
+    callback set-up();
+    // The second process has ended. The number says which one.
+    callback ended(int);
+
+    public pure function limit-name(limit: int) -> string {
+        limit == 0 ? @tr("Eased") : @tr("up to {}%", limit)
+    }
+    public pure function percent(share: float) -> string {
+        share < 0 ? "–" : round(share * 100) + "%"
+    }
+    public pure function size(gigabytes: float) -> string {
+        gigabytes < 0 ? "–" : gigabytes < 0.095 ? @tr("{} MB", round(gigabytes * 1000)) : System.size(gigabytes)
+    }
+}
+
+component Small inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    vertical-alignment: center;
+    overflow: elide;
+    min-width: 0;
+}
+
+component Caption inherits Rectangle {
+    in property <string> text;
+    in property <bool> chosen;
+    callback pressed();
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.pressed(); }
+    Small {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        horizontal-alignment: right;
+        color: root.chosen ? Theme.text : Theme.muted;
+        font-weight: root.chosen ? 600 : 400;
+    }
+    scope := PressScope { pressed => { root.pressed(); } }
+    if scope.has-focus: Rectangle {
+        x: -4px;
+        width: parent.width + 8px;
+        border-width: 2px;
+        border-radius: 6px;
+        border-color: Theme.accent;
+    }
+}
+
+// The widths that the captions and the lines share.
+global Columns {
+    out property <length> share: 44px;
+    out property <length> memory: 60px;
+    out property <length> meter: 74px;
+}
+
+// Only for what has a window. Closing asks the program, which asks about what is not saved.
+component WindowButtons inherits HorizontalLayout {
+    in property <string> key;
+    spacing: 8px;
+    VerticalLayout { alignment: center; TextButton { small: true; label: @tr("Show it"); clicked => { Load.show(root.key); } } }
+    VerticalLayout { alignment: center; TextButton { small: true; label: @tr("Close"); clicked => { Load.quit(root.key); } } }
+}
+
+component Line inherits Rectangle {
+    in property <LoadLine> line;
+    in property <bool> first;
+    in property <bool> open;
+    in property <bool> roomy;
+    callback pressed();
+    callback hovered(bool);
+    private property <bool> system: root.line.key == "";
+    private property <bool> limited: root.line.limit >= 0;
+    private property <bool> heavy: root.first && (Load.by-memory ? Load.short : Load.busy) && !root.limited;
+    private property <bool> locked: root.line.reason != LoadReason.nothing;
+    private property <string> why: root.line.reason == LoadReason.front ? @tr("in front")
+        : root.line.reason == LoadReason.call ? @tr("call")
+        : root.line.reason == LoadReason.sound ? @tr("sound")
+        : root.line.reason == LoadReason.input ? @tr("input") : "";
+    private property <string> note: root.line.sessions > 0 ? @tr("{n} session" | "{n} sessions" % root.line.sessions)
+        : root.line.from != "" ? @tr("from {}", root.line.from) : "";
+    private property <bool> chooses: !root.system && root.line.reason != LoadReason.untouchable;
+    border-radius: 12px;
+    background: root.open ? Theme.surface : scope.hovered && root.chooses ? Theme.surface : transparent;
+    VerticalLayout {
+        padding-left: 8px;
+        padding-right: 5px;
+        head := Rectangle {
+            height: 34px;
+            accessible-role: button;
+            accessible-label: root.line.name + ", " + @tr("Processor") + " " + Load.percent(root.line.share) + ", " + @tr("Memory") + " " + Load.size(root.line.memory)
+                + (root.limited ? ", " + Load.limit-name(root.line.limit) : "");
+            accessible-expandable: root.chooses;
+            accessible-expanded: root.open;
+            accessible-action-default => { root.pressed(); }
+            scope := PressScope {
+                enabled: root.chooses;
+                pressed => { root.pressed(); }
+                changed hovered => { root.hovered(self.hovered); }
+            }
+            if scope.has-focus: Rectangle {
+                x: -5px;
+                y: 1px;
+                width: parent.width + 7px;
+                height: parent.height - 2px;
+                border-width: 2px;
+                border-radius: 9px;
+                border-color: Theme.accent;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 6px;
+                        background: root.line.pictured ? transparent : Theme.trough;
+                        if root.line.pictured: Image { width: 100%; height: 100%; source: root.line.icon; accessible-role: none; }
+                        if !root.line.pictured: Icon { commands: root.system ? Icons.chip : LoadIcons.terminal; width: 16px; height: 16px; }
+                    }
+                }
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    min-width: 0;
+                    spacing: 8px;
+                    alignment: start;
+                    Text {
+                        text: root.line.name;
+                        color: Theme.text;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        min-width: 0;
+                    }
+                    if root.limited: HorizontalLayout {
+                        spacing: 4px;
+                        min-width: 14px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon { commands: LoadIcons.leaf; tone: root.locked ? Theme.muted : Theme.accent; width: 14px; height: 14px; }
+                        }
+                        if root.roomy || root.why == "": Small { text: Load.limit-name(root.line.limit); color: root.locked ? Theme.muted : Theme.text; }
+                        if root.line.unasked && root.roomy: Small { text: @tr("by itself"); }
+                    }
+                    if root.line.failed: Small { text: @tr("Did not work"); color: Theme.accent; }
+                    if root.why != "": Small { text: root.why; }
+                    if root.why == "" && !root.limited && !root.line.failed && root.note != "" && (root.roomy || root.line.sessions > 0): Small { text: root.note; }
+                }
+                if root.limited && !root.open: VerticalLayout {
+                    alignment: center;
+                    if root.roomy: TextButton { small: true; label: Load.give-back-name; clicked => { Load.give-back(root.line.key); } }
+                    if !root.roomy: IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: Load.give-back-name; clicked => { Load.give-back(root.line.key); } }
+                }
+                if root.heavy && root.chooses && !root.locked && !root.open: VerticalLayout {
+                    alignment: center;
+                    TextButton { small: true; prominent: true; label: @tr("Ease"); clicked => { Load.limit(root.line.key, 0, false); } }
+                }
+                if root.locked && !root.limited && (Load.busy || Load.short || Load.relieving): VerticalLayout {
+                    alignment: center;
+                    Icon { commands: LoadIcons.lock; tone: Theme.muted; width: 14px; height: 14px; }
+                }
+                if root.roomy: VerticalLayout {
+                    alignment: center;
+                    Gauge {
+                        width: Columns.meter;
+                        height: 9px;
+                        kind: Limits.gauge;
+                        share: clamp(root.line.share, 0, 1);
+                        tint: root.heavy && !Load.by-memory ? Theme.accent : Theme.light;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text {
+                        width: Columns.share;
+                        text: Load.percent(root.line.share);
+                        color: root.heavy && !Load.by-memory ? Theme.accent : Theme.text;
+                        font-size: 13px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        width: Columns.memory;
+                        text: Load.size(root.line.memory);
+                        color: root.heavy && Load.by-memory ? Theme.accent : root.line.memory < 0 ? Theme.muted : Theme.text;
+                        font-size: 13px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+        if root.open: VerticalLayout {
+            padding-top: 4px;
+            padding-bottom: 10px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 8px;
+                Choices {
+                    horizontal-stretch: 1;
+                    max-width: self.preferred-width;
+                    preferred-width: root.roomy ? (root.line.shares ? 300px : 200px) : 1000px;
+                    wide: true;
+                    options: root.line.shares ? [@tr("No limit"), @tr("Eased"), "25%", "50%"] : [@tr("No limit"), @tr("Eased")];
+                    current: root.line.limit < 0 ? 0 : root.line.limit == 0 ? 1 : !root.line.shares ? -1 : root.line.limit == 25 ? 2 : root.line.limit == 50 ? 3 : -1;
+                    picked(index) => {
+                        Load.limit(root.line.key, index == 0 ? -1 : index == 1 ? 0 : index == 2 ? 25 : 50, root.line.lasting);
+                    }
+                }
+                if root.line.shares: NumberField {
+                    width: 46px;
+                    height: 29px;
+                    label: @tr("Percent of the processor");
+                    value: root.line.limit;
+                    minimum: 5;
+                    maximum: 95;
+                    patient: true;
+                    idle: root.line.limit <= 0 || root.line.limit == 25 || root.line.limit == 50;
+                    picked(percent) => { Load.limit(root.line.key, percent, root.line.lasting); }
+                }
+                if root.line.shares: Small { text: "%"; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    Choices {
+                        enabled: root.limited;
+                        options: [@tr("Now"), @tr("Always")];
+                        current: root.line.lasting ? 1 : 0;
+                        picked(index) => { Load.limit(root.line.key, root.line.limit, index == 1); }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; min-width: 0; }
+                if root.line.windowed && root.roomy: WindowButtons { key: root.line.key; }
+            }
+            if root.line.windowed && !root.roomy: HorizontalLayout {
+                alignment: start;
+                WindowButtons { key: root.line.key; }
+            }
+        }
+    }
+}
+
+export component LoadPage inherits VerticalLayout {
+    callback back();
+    private property <bool> roomy: self.width >= 520px;
+    // The head of the page, when there is room for all of it.
+    private property <bool> named: self.width >= 430px;
+    spacing: 4px;
+    HorizontalLayout {
+        height: 32px;
+        spacing: 8px;
+        IconButton { icon: Icons.previous-item; label: @tr("System"); clicked => { root.back(); } }
+        Text {
+            text: @tr("Load");
+            color: Theme.text;
+            font-size: 15px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0;
+        }
+        if Load.held > 1: VerticalLayout {
+            alignment: center;
+            TextButton { small: true; label: @tr("Give all back"); clicked => { Load.give-all-back(); } }
+        }
+        if root.named: Small { text: @tr("Auto relief"); font-size: 13px; }
+        VerticalLayout {
+            alignment: center;
+            Switch { label: @tr("Auto relief"); checked: Load.relief; toggled(on) => { Load.set-relief(on); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton { small: true; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { Load.set-up(); } }
+        }
+    }
+    HorizontalLayout {
+        height: 22px;
+        padding-right: 13px;
+        spacing: 6px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            min-width: 0;
+            alignment: start;
+            if Load.total > 0: Small {
+                text: root.roomy ? @tr("Memory {0} of {1} GB", System.digits(Load.used), System.digits(Load.total)) : @tr("{0} of {1} GB", System.digits(Load.used), System.digits(Load.total));
+                color: !root.roomy && Load.short ? Theme.accent : Theme.muted;
+            }
+            if Load.total > 0 && Load.swapped >= 0.05 && root.roomy: Small {
+                text: ", " + @tr("{} on the disk", System.size(Load.swapped));
+                color: Load.short ? Theme.accent : Theme.muted;
+            }
+        }
+        Caption {
+            width: 78px;
+            text: @tr("Processor");
+            chosen: !Load.by-memory;
+            pressed => { Load.by-memory = false; Load.sorted(); }
+        }
+        Caption {
+            width: Columns.memory;
+            text: @tr("Memory");
+            chosen: Load.by-memory;
+            pressed => { Load.by-memory = true; Load.sorted(); }
+        }
+    }
+    list := Rectangle {
+        vertical-stretch: 1;
+        min-height: 0;
+        flick := Flickable {
+            // The surface of a line reaches a little further than its words.
+            x: -8px;
+            width: list.width;
+            height: 100%;
+            content-height: max(rows.preferred-height, self.height);
+            rows := VerticalLayout {
+                x: 0;
+                y: 0;
+                width: flick.width;
+                height: self.preferred-height;
+                for line[index] in Load.lines: Line {
+                    line: line;
+                    first: index == 0;
+                    open: line.key != "" && Load.opened == line.key;
+                    roomy: root.roomy;
+                    pressed => { Load.opened = self.open ? "" : line.key; }
+                    hovered(on) => {
+                        // The next line may tell it before this one does.
+                        if (on) {
+                            root.over = index;
+                        } else if (root.over == index) {
+                            root.over = -1;
+                        }
+                    }
+                }
+            }
+        }
+        Thumb {
+            x: parent.width - self.width;
+            visible-height: list.height;
+            content-height: flick.content-height;
+            content-y: flick.content-y;
+        }
+    }
+    private property <int> over: -1;
+    private property <bool> touched: root.over >= 0;
+    changed touched => { Load.touched(root.touched); }
+}

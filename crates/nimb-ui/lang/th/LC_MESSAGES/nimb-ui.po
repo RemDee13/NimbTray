@@ -2815,3 +2815,254 @@ msgstr "มีโปรแกรมเปลี่ยนระดับอยู
 msgctxt "state"
 msgid "Change"
 msgstr "ปรับ"
+
+msgid "Load"
+msgstr "ภาระงาน"
+
+msgid "Auto relief"
+msgstr "ลดภาระอัตโนมัติ"
+
+msgid "From a processor load of"
+msgstr "เริ่มเมื่อโปรเซสเซอร์ถึง"
+
+msgid "Slow down to"
+msgstr "ชะลอเหลือ"
+
+msgid "Eased"
+msgstr "ประหยัด"
+
+msgid "Notify"
+msgstr "แจ้งเตือน"
+
+msgid "Sign on the island"
+msgstr "สัญลักษณ์บนไอส์แลนด์"
+
+msgid "Lasting limits"
+msgstr "ขีดจำกัดถาวร"
+
+msgid "Speed test"
+msgstr "ทดสอบความเร็ว"
+
+msgid "At most"
+msgstr "ไม่เกิน"
+
+msgid "{} MB"
+msgstr "{} MB"
+
+msgid "Ask about traffic"
+msgstr "ถามเรื่องปริมาณข้อมูล"
+
+msgid "If it is metered"
+msgstr "เมื่อเน็ตจำกัด"
+
+msgid "Speed in"
+msgstr "หน่วยความเร็ว"
+
+msgid "Mbit/s"
+msgstr "Mbit/วิ"
+
+msgid "MB/s"
+msgstr "MB/วิ"
+
+msgid "Keep tests"
+msgstr "เก็บผลทดสอบ"
+
+msgid "What it is enough for"
+msgstr "สิ่งที่ประเมิน"
+
+msgid "Done"
+msgstr "เสร็จ"
+
+msgid "{0} of {1}"
+msgstr "{0} จาก {1}"
+
+msgid "Easing the load"
+msgstr "กำลังลดภาระ"
+
+msgid "Hotspot"
+msgstr "ฮอตสปอต"
+
+msgid "Cable"
+msgstr "สายเคเบิล"
+
+msgid "Chats and mail"
+msgstr "แชตและอีเมล"
+
+msgid "Photos"
+msgstr "รูปภาพ"
+
+msgid "HD video"
+msgstr "วิดีโอ HD"
+
+msgid "4K video"
+msgstr "วิดีโอ 4K"
+
+msgid "Video calls"
+msgstr "วิดีโอคอล"
+
+msgid "Online games"
+msgstr "เกมออนไลน์"
+
+msgid "Large files"
+msgstr "ไฟล์ใหญ่"
+
+msgid "Work in the cloud"
+msgstr "งานบนคลาวด์"
+
+msgid "1 GB in {} s"
+msgstr "1 GB ใน {} วิ"
+
+msgid "1 GB in {} min"
+msgstr "1 GB ใน {} นาที"
+
+msgid "1 GB in {} h"
+msgstr "1 GB ใน {} ชม."
+
+msgid "Good"
+msgstr "ดี"
+
+msgid "Fair"
+msgstr "พอใช้"
+
+msgid "Poor"
+msgstr "แย่"
+
+msgid "Download"
+msgstr "ดาวน์โหลด"
+
+msgid "Upload"
+msgstr "อัปโหลด"
+
+msgid "To the test server"
+msgstr "ถึงเซิร์ฟเวอร์ทดสอบ"
+
+msgid "Under load"
+msgstr "ขณะมีภาระ"
+
+msgid "Jitter"
+msgstr "จิตเตอร์"
+
+msgid "Losses"
+msgstr "สูญหาย"
+
+msgid "{} ms"
+msgstr "{} ms"
+
+msgid "{} is needed"
+msgstr "ต้องได้ {}"
+
+msgid "up to {} is needed"
+msgstr "ต้องไม่เกิน {}"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "Latency"
+msgstr "ความหน่วง"
+
+msgid "not measured"
+msgstr "ไม่ได้วัด"
+
+msgid "Start the speed test"
+msgstr "เริ่มทดสอบความเร็ว"
+
+msgid "Begin"
+msgstr "เริ่ม"
+
+msgid "{} s"
+msgstr "{} วิ"
+
+msgid "up to {}"
+msgstr "ไม่เกิน {}"
+
+msgid "All tests"
+msgstr "ผลทดสอบทั้งหมด"
+
+msgid "Earlier"
+msgstr "ก่อนหน้า"
+
+msgid "Takes up to {}"
+msgstr "ใช้ไม่เกิน {}"
+
+msgid "Megabytes at most"
+msgstr "เมกะไบต์สูงสุด"
+
+msgid "Spent"
+msgstr "ใช้ไป"
+
+msgid "{0} of {1} s"
+msgstr "{0} จาก {1} วิ"
+
+msgid "Again"
+msgstr "อีกครั้ง"
+
+msgid "The network has changed"
+msgstr "เครือข่ายเปลี่ยนไป"
+
+msgid "Stopped"
+msgstr "หยุดแล้ว"
+
+msgid "Earlier tests"
+msgstr "ผลทดสอบก่อนหน้า"
+
+msgid "No network"
+msgstr "ไม่มีเครือข่าย"
+
+msgid "The server does not answer"
+msgstr "เซิร์ฟเวอร์ไม่ตอบ"
+
+msgid "No tests yet"
+msgstr "ยังไม่มีผลทดสอบ"
+
+msgid "Give back"
+msgstr "คืนค่า"
+
+msgid "up to {}%"
+msgstr "ไม่เกิน {}%"
+
+msgid "in front"
+msgstr "อยู่หน้าสุด"
+
+msgid "call"
+msgstr "การโทร"
+
+msgid "sound"
+msgstr "เสียง"
+
+msgid "input"
+msgstr "อินพุต"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} เซสชัน"
+
+msgid "from {}"
+msgstr "จาก {}"
+
+msgid "by itself"
+msgstr "อัตโนมัติ"
+
+msgid "Did not work"
+msgstr "ไม่สำเร็จ"
+
+msgid "Ease"
+msgstr "ประหยัด"
+
+msgid "No limit"
+msgstr "ไม่จำกัด"
+
+msgid "Percent of the processor"
+msgstr "เปอร์เซ็นต์ของโปรเซสเซอร์"
+
+msgid "Give all back"
+msgstr "คืนค่าทั้งหมด"
+
+msgid "Memory {0} of {1} GB"
+msgstr "หน่วยความจำ {0} จาก {1} GB"
+
+msgid "{} on the disk"
+msgstr "{} บนดิสก์"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "ไม่ต้องยุ่ง"

@@ -1,0 +1,786 @@
+// The speed of the internet, and what it is enough for.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, NumberField, PressScope, TextButton, Thumb } from "controls.slint";
+import { Choices } from "rows.slint";
+import { Graph, System } from "system.slint";
+import { Usage } from "usage.slint";
+
+export enum SpeedState { ready, asking, running, done, stopped, silent, offline, changed }
+export enum SpeedNetwork { other, wifi, cable, phone }
+export enum SpeedGrade { nothing, good, fair, poor }
+export enum SpeedTask { mail, photos, hd, uhd, calls, games, files, cloud }
+export enum SpeedNumber { down, up, idle, loaded, jitter, loss }
+
+export struct SpeedMark {
+    task: SpeedTask,
+    grade: SpeedGrade,
+}
+
+// One number of a grade, and what it should have been.
+export struct SpeedDetail {
+    number: SpeedNumber,
+    // Below 0 if it was not measured.
+    value: float,
+    wanted: float,
+    grade: SpeedGrade,
+}
+
+export struct SpeedMoment {
+    // Days ago. Further back the date says more.
+    away: int,
+    month: int,
+    day: int,
+    time: string,
+}
+
+export struct SpeedPast {
+    at: SpeedMoment,
+    network: SpeedNetwork,
+    vpn: bool,
+    // As in Speed.
+    down: float,
+    up: float,
+    idle: float,
+    loaded: float,
+    marks: [SpeedMark],
+}
+
+export global Speed {
+    // This computer can measure it.
+    in property <bool> available;
+    in property <SpeedState> state;
+    in property <SpeedNetwork> network;
+    in property <bool> vpn;
+    // Megabits per second, and milliseconds. Below 0 while nothing is known.
+    in property <float> down: -1;
+    in property <float> up: -1;
+    in property <float> idle: -1;
+    in property <float> loaded: -1;
+    // Megabytes that were needed, and that the next test will need at most.
+    in property <int> spent;
+    in property <int> plan;
+    in property <int> seconds;
+    in property <int> elapsed;
+    // The part of the time that is over, from 0 to 1.
+    in property <float> progress;
+    // From 0 to 1, the newest value first.
+    in property <[float]> downs;
+    in property <[float]> ups;
+    in property <SpeedMoment> at;
+    in property <[SpeedMark]> marks;
+    // The grade that is explained, or -1.
+    in property <int> chosen: -1;
+    in property <[SpeedDetail]> details;
+    // Seconds for one gigabyte.
+    in property <int> file-time;
+    in property <[SpeedPast]> past;
+    // The result is one of those, and does not come from the test that has just ended.
+    in property <bool> recalled;
+    // The list of all tests is in front, or leads to the result.
+    in-out property <bool> listing;
+    in-out property <bool> listed;
+    in property <int> limit: 1000;
+    in property <bool> bytes;
+    callback start();
+    // The user has read how much it takes.
+    callback confirm();
+    callback cancel();
+    callback stop();
+    callback choose(int);
+    callback open-past(int);
+    callback leave-past();
+    callback remove-past(int);
+    callback clear-past();
+    callback pick-limit(int);
+    callback set-up();
+    // The test, or the network, has something new. Comes from another thread.
+    callback news();
+
+    public pure function unit() -> string { root.bytes ? @tr("MB/s") : @tr("Mbit/s") }
+    public pure function rate(megabits: float) -> string {
+        megabits < 0 ? "–" : System.digits(root.bytes ? megabits / 8 : megabits)
+    }
+    public pure function whole(milliseconds: float) -> string {
+        milliseconds < 0 ? "–" : round(milliseconds)
+    }
+    public pure function traffic(megabytes: int) -> string {
+        megabytes < 1000 ? @tr("{} MB", megabytes) : @tr("{} GB", System.digits(megabytes / 1000))
+    }
+    public pure function moment(at: SpeedMoment) -> string {
+        at.away == 0 ? @tr("Today, {}", at.time) : at.away == 1 ? @tr("Yesterday, {}", at.time)
+            : Usage.date(at.month, at.day) + ", " + at.time
+    }
+    public pure function short-moment(at: SpeedMoment) -> string {
+        at.away == 0 ? at.time : Usage.date(at.month, at.day)
+    }
+    public pure function network-icon(network: SpeedNetwork) -> string {
+        network == SpeedNetwork.wifi ? SpeedIcons.wifi : network == SpeedNetwork.phone ? SpeedIcons.phone : SpeedIcons.cable
+    }
+    public pure function network-name(network: SpeedNetwork) -> string {
+        network == SpeedNetwork.wifi ? "Wi-Fi" : network == SpeedNetwork.phone ? @tr("Hotspot")
+            : network == SpeedNetwork.cable ? @tr("Cable") : @tr("Network")
+    }
+    public pure function task-name(task: SpeedTask) -> string {
+        task == SpeedTask.mail ? @tr("Chats and mail") : task == SpeedTask.photos ? @tr("Photos")
+            : task == SpeedTask.hd ? @tr("HD video") : task == SpeedTask.uhd ? @tr("4K video")
+            : task == SpeedTask.calls ? @tr("Video calls") : task == SpeedTask.games ? @tr("Online games")
+            : task == SpeedTask.files ? @tr("Large files") : @tr("Work in the cloud")
+    }
+    public pure function task-icon(task: SpeedTask) -> string {
+        task == SpeedTask.mail ? SpeedIcons.mail : task == SpeedTask.photos ? SpeedIcons.photo
+            : task == SpeedTask.hd || task == SpeedTask.uhd ? SpeedIcons.video
+            : task == SpeedTask.calls ? SpeedIcons.camera : task == SpeedTask.games ? SpeedIcons.game
+            : task == SpeedTask.files ? SpeedIcons.box : SpeedIcons.cloud
+    }
+    public pure function word(mark: SpeedMark) -> string {
+        mark.task == SpeedTask.files && root.file-time < 100 ? @tr("1 GB in {} s", root.file-time)
+            : mark.task == SpeedTask.files && root.file-time < 6000 ? @tr("1 GB in {} min", round(root.file-time / 60))
+            : mark.task == SpeedTask.files ? @tr("1 GB in {} h", round(root.file-time / 3600))
+            : mark.grade == SpeedGrade.good ? @tr("Good") : mark.grade == SpeedGrade.fair ? @tr("Fair") : @tr("Poor")
+    }
+    public pure function number-name(number: SpeedNumber) -> string {
+        number == SpeedNumber.down ? @tr("Download") : number == SpeedNumber.up ? @tr("Upload")
+            : number == SpeedNumber.idle ? @tr("To the test server") : number == SpeedNumber.loaded ? @tr("Under load")
+            : number == SpeedNumber.jitter ? @tr("Jitter") : @tr("Losses")
+    }
+    public pure function is-speed(number: SpeedNumber) -> bool { number == SpeedNumber.down || number == SpeedNumber.up }
+    public pure function with-unit(number: SpeedNumber, value: float) -> string {
+        root.is-speed(number) ? root.rate(value) + " " + root.unit() : number == SpeedNumber.loss ? System.digits(value) + "%" : @tr("{} ms", round(value))
+    }
+    public pure function wanted(detail: SpeedDetail) -> string {
+        root.is-speed(detail.number) ? @tr("{} is needed", root.rate(detail.wanted)) : @tr("up to {} is needed", round(detail.wanted))
+    }
+}
+
+// Drawn with a line, on a grid of 24.
+export global SpeedIcons {
+    out property <string> wifi: "M3 9.5 A13 13 0 0 1 21 9.5 M6.2 13 A8.4 8.4 0 0 1 17.8 13 M9.4 16.4 A3.8 3.8 0 0 1 14.6 16.4 M12 19.3 V19.8";
+    out property <string> no-wifi: "M3 9.5 A13 13 0 0 1 9 5.8 M14.5 5.6 A13 13 0 0 1 21 9.5 M6.2 13 A8.4 8.4 0 0 1 10 10.6 M15.6 11.4 A8.4 8.4 0 0 1 17.8 13 M12 19.3 V19.8 M4.5 3.5 L19.5 20.5";
+    out property <string> phone: "M8 3.5 H16 V20.5 H8 Z M11 17.5 H13";
+    out property <string> cable: "M5 4.5 H19 V13.5 H5 Z M12 13.5 V19.5 M7.5 19.5 H16.5 M9 8 V10 M12 8 V10 M15 8 V10";
+    out property <string> mail: "M3.5 6 H20.5 V18 H3.5 Z M4 6.5 L12 13 L20 6.5";
+    out property <string> photo: "M4 5 H20 V19 H4 Z M4.5 16.5 L9.5 11.5 L13.5 15.5 L15.8 13.3 L19.5 16.8 M15.2 8.7 V9.3";
+    out property <string> video: "M4 5.5 H20 V18.5 H4 Z M10.4 9.3 L15 12 L10.4 14.7 Z";
+    out property <string> camera: "M4 7 H15 V17 H4 Z M15.5 11 L20 8.3 V15.7 L15.5 13";
+    out property <string> game: "M7.5 7.5 H16.5 A5 5 0 0 1 21.3 13.5 L20.6 16.6 A2.2 2.2 0 0 1 16.8 17.4 L14.8 15 H9.2 L7.2 17.4 A2.2 2.2 0 0 1 3.4 16.6 L2.7 13.5 A5 5 0 0 1 7.5 7.5 Z M8 9.8 V12.6 M6.6 11.2 H9.4 M15.6 10.2 V10.7 M17.4 12 V12.5";
+    out property <string> box: "M4 8 L12 4 L20 8 V16.5 L12 20.5 L4 16.5 Z M4.4 8.3 L12 12 L19.6 8.3 M12 12 V20";
+    out property <string> cloud: "M7 18.5 H17 A3.8 3.8 0 0 0 17.6 11 A5.6 5.6 0 0 0 6.9 9.9 A4.4 4.4 0 0 0 7 18.5 Z";
+    out property <string> trash: "M4.5 6.5 H19.5 M9.5 6.5 V4 H14.5 V6.5 M6.5 6.5 L7.4 20 H16.6 L17.5 6.5 M10.4 10 V16.5 M13.6 10 V16.5";
+}
+
+component Drawn inherits Path {
+    in property <color> tone: Theme.text;
+    in property <float> size: 18;
+    width: root.size * 1px;
+    height: root.size * 1px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: root.tone;
+    stroke-width: 1.4px;
+    stroke-line-cap: round;
+}
+
+component Small inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    vertical-alignment: center;
+    overflow: elide;
+    min-width: 0;
+}
+
+component Head inherits HorizontalLayout {
+    in property <string> title: @tr("Speed test");
+    callback back();
+    height: 32px;
+    spacing: 8px;
+    IconButton { icon: Icons.previous-item; label: @tr("Back"); clicked => { root.back(); } }
+    Text {
+        text: root.title;
+        color: Theme.text;
+        font-size: 15px;
+        font-weight: 600;
+        vertical-alignment: center;
+        overflow: elide;
+        horizontal-stretch: 1;
+        min-width: 0;
+    }
+    @children
+    VerticalLayout {
+        alignment: center;
+        IconButton { small: true; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { Speed.set-up(); } }
+    }
+}
+
+component VpnMark inherits Rectangle {
+    width: word.preferred-width + 10px;
+    height: 17px;
+    border-radius: 5px;
+    background: Theme.trough;
+    word := Text { text: "VPN"; color: Theme.text; font-size: 11px; }
+}
+
+// The kind of the line that is measured.
+component Line inherits HorizontalLayout {
+    in property <SpeedNetwork> network: Speed.network;
+    in property <bool> vpn: Speed.vpn;
+    in property <string> text;
+    spacing: 6px;
+    VerticalLayout { alignment: center; Drawn { commands: Speed.network-icon(root.network); tone: Theme.muted; size: 16; } }
+    if root.vpn: VerticalLayout { alignment: center; VpnMark { } }
+    if root.text != "": Small { text: root.text; }
+}
+
+component Number inherits VerticalLayout {
+    in property <string> value;
+    in property <string> unit;
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> bad;
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    accessible-role: groupbox;
+    accessible-label: root.label + " " + root.value + " " + root.unit;
+    HorizontalLayout {
+        height: 28px;
+        alignment: start;
+        spacing: 5px;
+        Text { text: root.value; color: root.bad ? Theme.accent : Theme.text; font-size: 25px; font-weight: 600; vertical-alignment: bottom; }
+        VerticalLayout { padding-bottom: 3px; alignment: end; Small { text: root.unit; } }
+    }
+    HorizontalLayout {
+        height: 17px;
+        alignment: start;
+        spacing: 3px;
+        if root.icon != "": VerticalLayout { alignment: center; Icon { commands: root.icon; tone: Theme.muted; width: 14px; height: 14px; } }
+        Small { text: root.label; }
+    }
+}
+
+component Down inherits Number { value: Speed.rate(Speed.down); unit: Speed.unit(); label: @tr("Download"); icon: Icons.down; }
+component Up inherits Number { value: Speed.rate(Speed.up); unit: Speed.unit(); label: @tr("Upload"); icon: Icons.up; }
+component Idle inherits Number { value: Speed.whole(Speed.idle); unit: @tr("ms"); label: @tr("Latency"); bad: Speed.idle > 80; }
+component Loaded inherits Number { value: Speed.whole(Speed.loaded); unit: @tr("ms"); label: @tr("Under load"); bad: Speed.loaded > 300; }
+
+// Full, half or crossed out, so that it can be told without the colour.
+component Dot inherits Rectangle {
+    in property <SpeedGrade> grade;
+    width: 16px;
+    height: 16px;
+    if root.grade == SpeedGrade.good: Rectangle {
+        border-radius: 8px;
+        background: Theme.light;
+        Icon { commands: Icons.check; tone: Theme.on-light; width: 14px; height: 14px; }
+    }
+    if root.grade == SpeedGrade.fair: Rectangle {
+        border-radius: 8px;
+        border-width: 1.5px;
+        border-color: Theme.muted;
+        Path {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 100%;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            commands: "M8 0.8 A7.2 7.2 0 0 0 8 15.2 Z";
+            fill: Theme.muted;
+        }
+    }
+    if root.grade == SpeedGrade.poor: Rectangle {
+        border-radius: 8px;
+        border-width: 1.5px;
+        border-color: Theme.accent;
+        Icon { commands: Icons.cross; tone: Theme.accent; width: 10px; height: 10px; }
+    }
+}
+
+component MarkRow inherits Rectangle {
+    in property <SpeedMark> mark;
+    in property <bool> chosen;
+    callback pressed();
+    height: 30px;
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    accessible-role: button;
+    accessible-label: Speed.task-name(root.mark.task) + ", " + Speed.word(root.mark);
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.pressed(); }
+    Rectangle {
+        x: -8px;
+        width: parent.width + 16px;
+        height: 100%;
+        border-radius: 9px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: root.chosen || scope.hovered ? Theme.surface : transparent;
+    }
+    HorizontalLayout {
+        spacing: 9px;
+        VerticalLayout { alignment: center; Drawn { commands: Speed.task-icon(root.mark.task); tone: Theme.muted; } }
+        Text {
+            text: Speed.task-name(root.mark.task);
+            color: Theme.text;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0;
+        }
+        Text {
+            text: Speed.word(root.mark);
+            color: root.mark.grade == SpeedGrade.good ? Theme.text : root.mark.grade == SpeedGrade.poor ? Theme.accent : Theme.muted;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        VerticalLayout { alignment: center; Dot { grade: root.mark.grade; } }
+    }
+    scope := PressScope { pressed => { root.pressed(); } }
+}
+
+component Marks inherits VerticalLayout {
+    in property <int> from;
+    in property <int> to;
+    preferred-width: 80px;
+    min-width: 0;
+    horizontal-stretch: 1;
+    alignment: start;
+    for mark[index] in Speed.marks: VerticalLayout {
+        if index >= root.from && index < root.to: MarkRow {
+            mark: mark;
+            chosen: Speed.chosen == index;
+            pressed => { Speed.choose(Speed.chosen == index ? -1 : index); }
+        }
+    }
+}
+
+component Detail inherits HorizontalLayout {
+    in property <SpeedDetail> detail;
+    private property <bool> known: root.detail.value >= 0;
+    spacing: 5px;
+    min-width: 0;
+    Small { text: Speed.number-name(root.detail.number); }
+    if root.known: Text {
+        text: Speed.with-unit(root.detail.number, root.detail.value);
+        color: root.detail.grade == SpeedGrade.poor ? Theme.accent : Theme.text;
+        font-size: 12px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    if root.known && root.detail.grade != SpeedGrade.good: Small { text: Speed.wanted(root.detail); }
+    if !root.known: Small { text: @tr("not measured"); }
+}
+
+// Which numbers have led to the grade.
+component Details inherits Rectangle {
+    // All in one line, or two, or each in its own.
+    in property <bool> wide;
+    in property <bool> roomy;
+    border-radius: 9px;
+    background: Theme.surface;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 16px;
+        VerticalLayout {
+            padding-top: 5px;
+            padding-bottom: 5px;
+            horizontal-stretch: 1;
+            min-width: 0;
+            spacing: 2px;
+            if root.roomy: HorizontalLayout {
+                spacing: 18px;
+                alignment: start;
+                for detail[index] in Speed.details: HorizontalLayout {
+                    if root.wide || index < 2: Detail { detail: detail; }
+                }
+            }
+            if root.roomy && !root.wide && Speed.details.length > 2: HorizontalLayout {
+                alignment: start;
+                Detail { detail: Speed.details[2]; }
+            }
+            if !root.roomy: VerticalLayout {
+                spacing: 3px;
+                for detail in Speed.details: HorizontalLayout { alignment: start; Detail { detail: detail; } }
+            }
+        }
+    }
+}
+
+component ListLink inherits Rectangle {
+    callback pressed();
+    height: 30px;
+    accessible-role: button;
+    accessible-label: @tr("All tests");
+    accessible-action-default => { root.pressed(); }
+    HorizontalLayout {
+        Small { text: @tr("All tests"); horizontal-stretch: 1; }
+        VerticalLayout { alignment: center; Icon { commands: Icons.next-item; tone: Theme.muted; width: 14px; height: 14px; } }
+    }
+    scope := PressScope { pressed => { root.pressed(); } }
+    if scope.has-focus: Rectangle { x: -4px; width: parent.width + 8px; border-width: 2px; border-radius: 7px; border-color: Theme.accent; }
+}
+
+global Widths {
+    out property <length> speed: 48px;
+    out property <length> time: 62px;
+    out property <length> loaded: 84px;
+    out property <length> marks: 78px;
+}
+
+component PastHead inherits HorizontalLayout {
+    in property <bool> brief;
+    in property <bool> roomy;
+    height: 24px;
+    spacing: 8px;
+    Small { text: root.brief ? @tr("Earlier") : ""; horizontal-stretch: 1; }
+    Rectangle { width: Widths.speed; Icon { x: parent.width - 16px; commands: Icons.down; tone: Theme.muted; width: 14px; height: 14px; } }
+    Rectangle { width: Widths.speed; Icon { x: parent.width - 16px; commands: Icons.up; tone: Theme.muted; width: 14px; height: 14px; } }
+    Small { width: Widths.time; text: @tr("Latency"); horizontal-alignment: right; }
+    if root.roomy: Small { width: Widths.loaded; text: @tr("Under load"); horizontal-alignment: right; }
+    if root.roomy: Rectangle { width: Widths.marks; }
+}
+
+component Bin inherits Rectangle {
+    callback pressed();
+    out property <bool> hovered: scope.hovered;
+    out property <bool> focused: scope.has-focus;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: scope.hovered ? Theme.trough : transparent;
+    accessible-role: button;
+    accessible-label: @tr("Delete");
+    accessible-action-default => { root.pressed(); }
+    Drawn { commands: SpeedIcons.trash; size: 16; }
+    scope := PressScope { pressed => { root.pressed(); } }
+}
+
+component PastRow inherits Rectangle {
+    in property <SpeedPast> past;
+    // Only the time of today, and only the date of another day.
+    in property <bool> short;
+    in property <bool> brief;
+    in property <bool> roomy;
+    // Only then it can be removed.
+    in property <bool> removable;
+    callback opened();
+    callback removed();
+    height: root.brief ? 32px : 34px;
+    accessible-role: button;
+    accessible-label: Speed.moment(root.past.at) + ", " + @tr("Download") + " " + Speed.rate(root.past.down) + ", " + @tr("Upload") + " " + Speed.rate(root.past.up);
+    accessible-action-default => { root.opened(); }
+    Rectangle {
+        x: -8px;
+        width: parent.width + 16px;
+        border-radius: 9px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: scope.hovered ? Theme.surface : transparent;
+    }
+    scope := PressScope { pressed => { root.opened(); } }
+    HorizontalLayout {
+        spacing: 8px;
+        if !root.brief: VerticalLayout { alignment: center; Drawn { commands: Speed.network-icon(root.past.network); tone: Theme.muted; size: 16; } }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            min-width: 0;
+            alignment: start;
+            spacing: 8px;
+            Text { text: root.short ? Speed.short-moment(root.past.at) : Speed.moment(root.past.at); color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; min-width: 0; }
+            if root.past.vpn && !root.brief: VerticalLayout { alignment: center; VpnMark { } }
+        }
+        Text { width: Widths.speed; text: Speed.rate(root.past.down); color: Theme.text; font-size: 13px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        Text { width: Widths.speed; text: Speed.rate(root.past.up); color: Theme.text; font-size: 13px; font-weight: 600; horizontal-alignment: right; vertical-alignment: center; }
+        Text { width: Widths.time; text: root.past.idle < 0 ? "–" : @tr("{} ms", round(root.past.idle)); color: Theme.text; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+        if root.roomy: Text { width: Widths.loaded; text: root.past.loaded < 0 ? "–" : @tr("{} ms", round(root.past.loaded)); color: Theme.text; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+        if root.roomy: Rectangle {
+            width: Widths.marks;
+            if !scope.hovered && !bin.hovered: HorizontalLayout {
+                alignment: end;
+                spacing: 3px;
+                for mark in root.past.marks: VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 6px;
+                        height: mark.grade == SpeedGrade.good ? 14px : mark.grade == SpeedGrade.fair ? 9px : 4px;
+                        border-radius: 2px;
+                        background: mark.grade == SpeedGrade.good ? Theme.light : mark.grade == SpeedGrade.fair ? Theme.muted : Theme.accent;
+                    }
+                }
+            }
+        }
+        if !root.roomy && !root.brief: Rectangle { width: 22px; }
+    }
+    bin := Bin {
+        visible: !root.brief && (!root.roomy || scope.hovered || self.hovered || self.focused);
+        x: root.width - self.width;
+        y: (root.height - self.height) / 2;
+        pressed => { root.removed(); }
+    }
+}
+
+component Ready inherits HorizontalLayout {
+    callback list();
+    in property <bool> wide;
+    in property <bool> roomy;
+    spacing: 28px;
+    VerticalLayout {
+        preferred-width: 80px;
+        min-width: 0;
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 14px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 108px;
+                height: 108px;
+                border-radius: 54px;
+                background: Theme.light;
+                border-width: scope.has-focus ? 3px : 0px;
+                border-color: Theme.accent;
+                accessible-role: button;
+                accessible-label: @tr("Start the speed test");
+                accessible-action-default => { Speed.start(); }
+                Text { width: parent.width - 16px; text: @tr("Begin"); color: Theme.on-light; font-size: 17px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+                scope := PressScope { pressed => { Speed.start(); } }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 6px;
+            Line { }
+            Text { text: Speed.network-name(Speed.network); color: Theme.text; font-size: 13px; vertical-alignment: center; }
+            Small { text: @tr("{} s", Speed.seconds) + ", " + @tr("up to {}", Speed.traffic(Speed.plan)); }
+        }
+    }
+    if root.roomy && Speed.past.length > 0: VerticalLayout {
+        preferred-width: 80px;
+        min-width: 0;
+        horizontal-stretch: 1;
+        alignment: start;
+        PastHead { brief: true; }
+        for past[index] in Speed.past: VerticalLayout {
+            if index < 4: PastRow { past: past; brief: true; short: !root.wide; opened => { Speed.listed = false; Speed.open-past(index); } }
+        }
+        ListLink { pressed => { root.list(); } }
+    }
+}
+
+component Asking inherits VerticalLayout {
+    in property <bool> roomy;
+    alignment: center;
+    spacing: 14px;
+    HorizontalLayout {
+        alignment: center;
+        spacing: 10px;
+        VerticalLayout { alignment: center; Drawn { commands: Speed.network-icon(Speed.network); size: 22; } }
+        Text { text: @tr("Takes up to {}", Speed.traffic(Speed.plan)); color: Theme.text; font-size: 17px; font-weight: 600; vertical-alignment: center; overflow: elide; min-width: 0; }
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        TextButton { prominent: true; label: @tr("Begin"); clicked => { Speed.confirm(); } }
+        TextButton { label: @tr("Cancel"); clicked => { Speed.cancel(); } }
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        if root.roomy: Small { text: @tr("At most"); }
+        Choices {
+            options: [@tr("{} MB", 300), @tr("{} GB", 1)];
+            current: Speed.limit == 300 ? 0 : Speed.limit == 1000 ? 1 : -1;
+            picked(index) => { Speed.pick-limit(index == 0 ? 300 : 1000); }
+        }
+        NumberField {
+            height: 29px;
+            label: @tr("Megabytes at most");
+            value: Speed.limit;
+            minimum: 20;
+            maximum: 9999;
+            patient: true;
+            idle: Speed.limit == 300 || Speed.limit == 1000;
+            picked(megabytes) => { Speed.pick-limit(megabytes); }
+        }
+        Small { text: @tr("MB"); }
+    }
+}
+
+component Running inherits VerticalLayout {
+    in property <bool> roomy;
+    alignment: start;
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 28px;
+        for part in 2: VerticalLayout {
+            preferred-width: 80px;
+            min-width: 0;
+            horizontal-stretch: 1;
+            spacing: 10px;
+            if part == 0: Down { }
+            if part == 1: Up { }
+            Graph { height: 62px; values: part == 0 ? Speed.downs : Speed.ups; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 28px;
+        Loaded { bad: false; }
+        Number { value: Speed.spent; unit: @tr("MB"); label: @tr("Spent"); }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.trough;
+                accessible-role: progress-indicator;
+                accessible-value: round(Speed.progress * 100) + "%";
+                Rectangle { x: 0; width: parent.width * clamp(Speed.progress, 0, 1); border-radius: 2px; background: Theme.light; }
+            }
+        }
+        Small { text: @tr("{0} of {1} s", Speed.elapsed, Speed.seconds); }
+    }
+}
+
+component Numbers inherits VerticalLayout {
+    in property <bool> roomy;
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 16px;
+        Down { }
+        Up { }
+        if root.roomy: Idle { }
+        if root.roomy: Loaded { }
+    }
+    if !root.roomy: HorizontalLayout {
+        spacing: 16px;
+        Idle { }
+        Loaded { }
+    }
+}
+
+component Done inherits VerticalLayout {
+    in property <bool> wide;
+    in property <bool> roomy;
+    private property <int> half: root.roomy ? ceil(Speed.marks.length / 2) : 100;
+    alignment: start;
+    spacing: 6px;
+    Numbers { roomy: root.roomy; }
+    HorizontalLayout {
+        spacing: 36px;
+        padding-left: 1px;
+        Marks { from: 0; to: root.half; }
+        if root.roomy: Marks { from: root.half; to: 100; }
+    }
+    if Speed.chosen >= 0: Details { wide: root.wide; roomy: root.roomy; }
+}
+
+// Nothing to show but why.
+component Trouble inherits VerticalLayout {
+    in property <string> text;
+    in property <string> icon;
+    alignment: center;
+    spacing: 14px;
+    HorizontalLayout { alignment: center; Drawn { commands: root.icon; tone: Theme.muted; size: 32; } }
+    Text { text: root.text; color: Theme.text; font-size: 17px; font-weight: 600; horizontal-alignment: center; overflow: elide; min-width: 0; }
+    HorizontalLayout { alignment: center; TextButton { label: @tr("Again"); clicked => { Speed.start(); } } }
+}
+
+component Stopped inherits VerticalLayout {
+    alignment: start;
+    spacing: 18px;
+    padding-top: 12px;
+    HorizontalLayout { spacing: 16px; Down { } Up { } }
+    HorizontalLayout {
+        Small { text: (Speed.state == SpeedState.changed ? @tr("The network has changed") : @tr("Stopped")) + ", " + Speed.traffic(Speed.spent); horizontal-stretch: 1; }
+        TextButton { small: true; label: @tr("Again"); clicked => { Speed.start(); } }
+    }
+}
+
+export component SpeedPage inherits VerticalLayout {
+    callback back();
+    private property <bool> roomy: self.width >= 480px;
+    private property <bool> wide: self.width >= 760px;
+    spacing: 8px;
+    if !Speed.listing: Head {
+        back => {
+            if (Speed.recalled && Speed.state == SpeedState.done) {
+                Speed.listing = Speed.listed;
+                Speed.leave-past();
+            } else {
+                root.back();
+            }
+        }
+        if Speed.state == SpeedState.done: Line {
+            text: (Speed.at.away == 0 ? Speed.at.time : Speed.moment(Speed.at)) + (root.roomy ? ", " + Speed.traffic(Speed.spent) : "");
+        }
+        if Speed.state == SpeedState.running && Speed.vpn: Line { }
+        if Speed.state == SpeedState.done: VerticalLayout { alignment: center; TextButton { small: true; label: @tr("Again"); clicked => { Speed.start(); } } }
+        if Speed.state == SpeedState.running: VerticalLayout { alignment: center; TextButton { small: true; label: @tr("Stop"); clicked => { Speed.stop(); } } }
+        if !root.roomy && Speed.past.length > 0 && Speed.state == SpeedState.ready: VerticalLayout { alignment: center; TextButton { small: true; label: @tr("Earlier"); clicked => { Speed.listing = true; } } }
+    }
+    if Speed.listing: Head {
+        title: @tr("Earlier tests");
+        back => { Speed.listing = false; }
+        if Speed.past.length > 0: VerticalLayout { alignment: center; TextButton { small: true; label: @tr("Clear"); clicked => { Speed.clear-past(); } } }
+    }
+    if Speed.listing && Speed.past.length > 0: VerticalLayout { padding-right: 13px; PastHead { roomy: root.roomy; } }
+    area := Rectangle {
+        vertical-stretch: 1;
+        min-height: 0;
+        flick := Flickable {
+            // Surfaces reach a little further than the words.
+            x: -8px;
+            width: area.width;
+            height: 100%;
+            content-height: max(self.height, Speed.listing ? list.preferred-height : body.preferred-height);
+            body := VerticalLayout {
+                x: 8px;
+                y: 0;
+                width: flick.width - 21px;
+                height: max(self.preferred-height, flick.height);
+                visible: !Speed.listing;
+                if !Speed.listing && Speed.state == SpeedState.ready: Ready { wide: root.wide; roomy: root.roomy; list => { Speed.listing = true; } }
+                if !Speed.listing && Speed.state == SpeedState.asking: Asking { roomy: root.roomy; }
+                if !Speed.listing && Speed.state == SpeedState.running: Running { roomy: root.roomy; }
+                if !Speed.listing && Speed.state == SpeedState.done: Done { wide: root.wide; roomy: root.roomy; }
+                if !Speed.listing && (Speed.state == SpeedState.stopped || Speed.state == SpeedState.changed): Stopped { }
+                if !Speed.listing && Speed.state == SpeedState.offline: Trouble { text: @tr("No network"); icon: SpeedIcons.no-wifi; }
+                if !Speed.listing && Speed.state == SpeedState.silent: Trouble { text: @tr("The server does not answer"); icon: SpeedIcons.cloud; }
+            }
+            list := VerticalLayout {
+                x: 8px;
+                y: 0;
+                width: flick.width - 21px;
+                height: self.preferred-height;
+                visible: Speed.listing;
+                if Speed.listing && Speed.past.length == 0: Small { height: 60px; text: @tr("No tests yet"); }
+                for past[index] in Speed.listing ? Speed.past : []: PastRow {
+                    past: past;
+                    roomy: root.roomy;
+                    opened => {
+                        Speed.listed = true;
+                        Speed.listing = false;
+                        Speed.open-past(index);
+                    }
+                    removed => { Speed.remove-past(index); }
+                }
+            }
+        }
+        Thumb {
+            x: parent.width - self.width;
+            visible-height: area.height;
+            content-height: flick.content-height;
+            content-y: flick.content-y;
+        }
+    }
+}

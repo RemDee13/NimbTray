@@ -129,7 +129,11 @@ pub fn notice(source: Source) -> Notice {
         Source::Keys => Notice { buttons: vec![more(0)], ..empty },
         Source::ProcessorHot => Notice { text: "97 °C".into(), ..empty },
         Source::DiskLow => Notice { minutes: Some(24), ..empty },
-        Source::MemoryLow => Notice { share: Some(0.94), ..empty },
+        Source::MemoryLow => Notice { text: "Browser 3.3 GB, Claude Code 2.9 GB".into(), ..empty },
+        Source::Relief => {
+            let back = Button { label: "Give back".into(), minutes: 0, run: Rc::new(|| {}) };
+            Notice { text: "cargo, rustc".into(), buttons: vec![back], ..empty }
+        }
         Source::AwakeSwitched => Notice { share: Some(1.0), ..empty },
         Source::TimerSwitched => Notice { share: Some(1.0), minutes: Some(25), ..empty },
         Source::PictureText => {

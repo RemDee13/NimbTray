@@ -388,6 +388,34 @@ pub fn front_app() -> Option<PathBuf> {
     None
 }
 
+#[cfg(windows)]
+pub use win::{ask_to_quit, bring_forward, front_process, processes_with_windows};
+
+#[cfg(not(windows))]
+pub fn front_process() -> Option<u32> {
+    None
+}
+
+#[cfg(not(windows))]
+pub fn processes_with_windows() -> Vec<u32> {
+    Vec::new()
+}
+
+#[cfg(not(windows))]
+pub fn bring_forward(_process: u32) -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+pub fn ask_to_quit(_process: u32) -> bool {
+    false
+}
+
+/// No other system tells who listens to the keys.
+pub fn input_filters() -> Vec<u32> {
+    Vec::new()
+}
+
 pub struct FrontWatch;
 
 impl FrontWatch {

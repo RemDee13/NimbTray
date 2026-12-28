@@ -71,7 +71,7 @@ mod tests {
         assert!(history.is_empty());
         assert_eq!(history.latest(), None);
         assert_eq!(history.max(), None);
-        assert_eq!(values(&history), []);
+        assert!(values(&history).is_empty());
     }
 
     #[test]

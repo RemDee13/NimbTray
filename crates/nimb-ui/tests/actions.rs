@@ -1,11 +1,12 @@
 //! Moves a pointer over the pages and checks that each press does what the user expects.
 #![allow(clippy::unwrap_used)]
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use nimb_ui::{
-    Clip, Clips, ItemKind, LimitWindow, Limits, LimitsProblem, Notes, PageKind, Panel, Readouts,
-    ServiceBrief, ServiceCard, Shelf, ShelfItem, System, Theme, Typing, Usage,
+    Clip, Clips, ItemKind, LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadReason, Notes,
+    PageKind, Panel, Readouts, ServiceBrief, ServiceCard, Shelf, ShelfItem, Speed, SpeedGrade,
+    SpeedMark, SpeedPast, SpeedState, SpeedTask, System, Theme, Typing, Usage,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, PlatformError, SharedString,
@@ -398,4 +399,172 @@ fn readings_lead_to_their_page() {
         pointer.click(x as f32, 32.0);
     }
     assert_eq!(panel.get_page(), PageKind::Home);
+}
+
+/// Presses everywhere on a page, and starts each time from the same state.
+fn press_everywhere(panel: &Panel, log: &Log, prepare: impl Fn()) -> BTreeSet<String> {
+    let pointer = Pointer(panel);
+    for y in (20..330).step_by(9) {
+        for x in (12..630).step_by(11) {
+            prepare();
+            pointer.click(x as f32, y as f32);
+        }
+    }
+    // The pointer must not stay over something.
+    pointer.move_to(1.0, 1.0);
+    log.take().into_iter().collect()
+}
+
+fn expect(done: &BTreeSet<String>, wanted: &[&str]) {
+    for wanted in wanted {
+        assert!(done.contains(*wanted), "no place for `{wanted}` among {done:#?}");
+    }
+}
+
+#[test]
+fn the_list_of_programs_holds_them_back() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    panel.global::<System>().set_enabled(true);
+    panel.set_columns(2);
+    panel.set_open(true);
+    panel.show().unwrap();
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
+    let load = panel.global::<Load>();
+    load.set_available(true);
+    load.set_total(8.0);
+    load.set_held(2);
+    let line = |key: &str| LoadLine {
+        key: key.into(),
+        name: key.into(),
+        share: 0.5,
+        memory: 1.0,
+        limit: -1,
+        shares: true,
+        windowed: true,
+        ..LoadLine::default()
+    };
+    load.set_lines(ModelRc::from([
+        line("cargo"),
+        LoadLine { limit: 25, ..line("Notes") },
+        LoadLine { reason: LoadReason::Untouchable, ..line("Finder") },
+    ]));
+    let log = Log::default();
+    let note = |name: &'static str| {
+        let log = log.clone();
+        move |key: SharedString| log.borrow_mut().push(format!("{name} {key}"))
+    };
+    load.on_give_back(note("give back"));
+    load.on_show(note("show"));
+    load.on_quit(note("quit"));
+    load.on_limit({
+        let log = log.clone();
+        move |key, limit, lasting| log.borrow_mut().push(format!("{key} {limit} {lasting}"))
+    });
+    load.on_give_all_back({
+        let log = log.clone();
+        move || log.borrow_mut().push("give all back".into())
+    });
+
+    let opened = |open: &'static str| {
+        let load = panel.global::<Load>();
+        press_everywhere(&panel, &log, || {
+            let now = load.get_opened();
+            if now != open {
+                log.borrow_mut().push(format!("opened {now}"));
+            }
+            panel.set_page(PageKind::Load);
+            load.set_opened(open.into());
+        })
+    };
+    let done = opened("");
+    expect(&done, &["opened cargo", "opened Notes", "give back Notes", "give all back"]);
+    assert!(!done.contains("opened Finder"), "nothing can be done with it");
+    let done = opened("cargo");
+    let choices = ["cargo -1 false", "cargo 0 false", "cargo 25 false", "cargo 50 false"];
+    expect(&done, &choices);
+    expect(&done, &["show cargo", "quit cargo"]);
+    assert!(!done.contains("cargo -1 true"), "nothing lasts without a limit");
+    // The same limit, but from now on whenever it runs.
+    expect(&opened("Notes"), &["Notes 25 true"]);
+
+    panel.set_page(PageKind::Load);
+    Pointer(&panel).key(Key::Escape);
+    assert_eq!(panel.get_page(), PageKind::System);
+}
+
+#[test]
+fn the_speed_test_answers_to_presses() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    let system = panel.global::<System>();
+    system.set_enabled(true);
+    system.set_network(true);
+    system.set_tests(true);
+    panel.set_columns(2);
+    panel.set_open(true);
+    panel.show().unwrap();
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
+    let speed = panel.global::<Speed>();
+    let past = SpeedPast { down: 24.0, up: 3.0, idle: 96.0, loaded: 400.0, ..SpeedPast::default() };
+    speed.set_past(ModelRc::from([past.clone(), past]));
+    let mark = |task| SpeedMark { task, grade: SpeedGrade::Good };
+    speed.set_marks(ModelRc::from([mark(SpeedTask::Mail), mark(SpeedTask::Games)]));
+    let log = Log::default();
+    let simple = |name: &'static str| {
+        let log = log.clone();
+        move || log.borrow_mut().push(name.into())
+    };
+    let index = |name: &'static str| {
+        let log = log.clone();
+        move |index: i32| log.borrow_mut().push(format!("{name} {index}"))
+    };
+    speed.on_start(simple("start"));
+    speed.on_confirm(simple("confirm"));
+    speed.on_cancel(simple("cancel"));
+    speed.on_stop(simple("stop"));
+    speed.on_clear_past(simple("clear"));
+    speed.on_leave_past(simple("leave"));
+    speed.on_choose(index("choose"));
+    speed.on_open_past(index("open"));
+    speed.on_remove_past(index("remove"));
+    speed.on_pick_limit(index("limit"));
+
+    let pages = press_everywhere(&panel, &log, || {
+        if panel.get_page() == PageKind::Speed {
+            log.borrow_mut().push("speed".into());
+        }
+        panel.set_page(PageKind::System);
+    });
+    expect(&pages, &["speed"]);
+
+    let presses = |state, listing, recalled| {
+        press_everywhere(&panel, &log, || {
+            let speed = panel.global::<Speed>();
+            if speed.get_listing() != listing {
+                log.borrow_mut().push(format!("listing {}", speed.get_listing()));
+            }
+            if panel.get_page() == PageKind::System {
+                log.borrow_mut().push("system".into());
+            }
+            panel.set_page(PageKind::Speed);
+            speed.set_state(state);
+            speed.set_listing(listing);
+            speed.set_recalled(recalled);
+        })
+    };
+    let ready = presses(SpeedState::Ready, false, false);
+    expect(&ready, &["start", "open 0", "open 1", "listing true", "system"]);
+    let asking = presses(SpeedState::Asking, false, false);
+    expect(&asking, &["confirm", "cancel", "limit 300", "limit 1000"]);
+    expect(&presses(SpeedState::Running, false, false), &["stop"]);
+    let done = presses(SpeedState::Done, false, false);
+    expect(&done, &["start", "choose 0", "choose 1", "system"]);
+    assert!(!done.contains("leave"));
+    expect(&presses(SpeedState::Done, false, true), &["leave"]);
+    expect(&presses(SpeedState::Silent, false, false), &["start"]);
+    let list = presses(SpeedState::Ready, true, false);
+    expect(&list, &["open 0", "remove 0", "remove 1", "clear", "listing false"]);
 }

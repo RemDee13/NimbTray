@@ -2821,3 +2821,256 @@ msgstr "Програма постійно змінює рівень"
 msgctxt "state"
 msgid "Change"
 msgstr "Змінювати"
+
+msgid "Load"
+msgstr "Навантаження"
+
+msgid "Auto relief"
+msgstr "Авторозвантаження"
+
+msgid "From a processor load of"
+msgstr "Починати від завантаження процесора"
+
+msgid "Slow down to"
+msgstr "Сповільнювати"
+
+msgid "Eased"
+msgstr "Ощадно"
+
+msgid "Notify"
+msgstr "Сповіщати"
+
+msgid "Sign on the island"
+msgstr "Знак на острівці"
+
+msgid "Lasting limits"
+msgstr "Постійні ліміти"
+
+msgid "Speed test"
+msgstr "Тест швидкості"
+
+msgid "At most"
+msgstr "Не більше"
+
+msgid "{} MB"
+msgstr "{} МБ"
+
+msgid "Ask about traffic"
+msgstr "Питати про трафік"
+
+msgid "If it is metered"
+msgstr "У мережі з лімітом"
+
+msgid "Speed in"
+msgstr "Швидкість у"
+
+msgid "Mbit/s"
+msgstr "Мбіт/с"
+
+msgid "MB/s"
+msgstr "МБ/с"
+
+msgid "Keep tests"
+msgstr "Зберігати тестів"
+
+msgid "What it is enough for"
+msgstr "Що оцінювати"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "{0} of {1}"
+msgstr "{0} з {1}"
+
+msgid "Easing the load"
+msgstr "Розвантажую"
+
+msgid "Hotspot"
+msgstr "Точка доступу"
+
+msgid "Cable"
+msgstr "Кабель"
+
+msgid "Chats and mail"
+msgstr "Листування і пошта"
+
+msgid "Photos"
+msgstr "Фото"
+
+msgid "HD video"
+msgstr "Відео HD"
+
+msgid "4K video"
+msgstr "Відео 4K"
+
+msgid "Video calls"
+msgstr "Відеодзвінки"
+
+msgid "Online games"
+msgstr "Ігри в мережі"
+
+msgid "Large files"
+msgstr "Великі файли"
+
+msgid "Work in the cloud"
+msgstr "Робота у хмарі"
+
+msgid "1 GB in {} s"
+msgstr "1 ГБ за {} с"
+
+msgid "1 GB in {} min"
+msgstr "1 ГБ за {} хв"
+
+msgid "1 GB in {} h"
+msgstr "1 ГБ за {} год"
+
+msgid "Good"
+msgstr "Добре"
+
+msgid "Fair"
+msgstr "Терпимо"
+
+msgid "Poor"
+msgstr "Погано"
+
+msgid "Download"
+msgstr "Завантаження"
+
+msgid "Upload"
+msgstr "Віддача"
+
+msgid "To the test server"
+msgstr "До сервера тесту"
+
+msgid "Under load"
+msgstr "Під навантаженням"
+
+msgid "Jitter"
+msgstr "Джитер"
+
+msgid "Losses"
+msgstr "Втрати"
+
+msgid "{} ms"
+msgstr "{} мс"
+
+msgid "{} is needed"
+msgstr "потрібно {}"
+
+msgid "up to {} is needed"
+msgstr "потрібно до {}"
+
+msgid "ms"
+msgstr "мс"
+
+msgid "Latency"
+msgstr "Затримка"
+
+msgid "not measured"
+msgstr "не виміряно"
+
+msgid "Start the speed test"
+msgstr "Почати тест швидкості"
+
+msgid "Begin"
+msgstr "Почати"
+
+msgid "{} s"
+msgstr "{} с"
+
+msgid "up to {}"
+msgstr "до {}"
+
+msgid "All tests"
+msgstr "Уся історія"
+
+msgid "Earlier"
+msgstr "Раніше"
+
+msgid "Takes up to {}"
+msgstr "Піде до {}"
+
+msgid "Megabytes at most"
+msgstr "Не більше мегабайтів"
+
+msgid "Spent"
+msgstr "Витрачено"
+
+msgid "{0} of {1} s"
+msgstr "{0} з {1} с"
+
+msgid "Again"
+msgstr "Ще раз"
+
+msgid "The network has changed"
+msgstr "Мережа змінилася"
+
+msgid "Stopped"
+msgstr "Зупинено"
+
+msgid "Earlier tests"
+msgstr "Минулі тести"
+
+msgid "No network"
+msgstr "Немає мережі"
+
+msgid "The server does not answer"
+msgstr "Сервер не відповів"
+
+msgid "No tests yet"
+msgstr "Тестів ще не було"
+
+msgid "Give back"
+msgstr "Повернути"
+
+msgid "up to {}%"
+msgstr "до {}%"
+
+msgid "in front"
+msgstr "попереду"
+
+msgid "call"
+msgstr "дзвінок"
+
+msgid "sound"
+msgstr "звук"
+
+msgid "input"
+msgstr "введення"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} сесія"
+msgstr[1] "{n} сесії"
+msgstr[2] "{n} сесій"
+
+msgid "from {}"
+msgstr "з {}"
+
+msgid "by itself"
+msgstr "авто"
+
+msgid "Did not work"
+msgstr "Не вдалося"
+
+msgid "Ease"
+msgstr "Ощадно"
+
+msgid "No limit"
+msgstr "Без ліміту"
+
+msgid "Percent of the processor"
+msgstr "Відсоток процесора"
+
+msgid "Give all back"
+msgstr "Повернути все"
+
+msgid "Memory {0} of {1} GB"
+msgstr "Пам’ять {0} з {1} ГБ"
+
+msgid "{} on the disk"
+msgstr "на диску {}"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "Не чіпати"

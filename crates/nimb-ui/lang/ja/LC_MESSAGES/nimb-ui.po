@@ -2815,3 +2815,254 @@ msgstr "プログラムがレベルを変え続けています"
 msgctxt "state"
 msgid "Change"
 msgstr "変更する"
+
+msgid "Load"
+msgstr "負荷"
+
+msgid "Auto relief"
+msgstr "自動で軽減"
+
+msgid "From a processor load of"
+msgstr "開始するプロセッサ負荷"
+
+msgid "Slow down to"
+msgstr "減速の上限"
+
+msgid "Eased"
+msgstr "節約"
+
+msgid "Notify"
+msgstr "通知する"
+
+msgid "Sign on the island"
+msgstr "アイランドの印"
+
+msgid "Lasting limits"
+msgstr "常時の上限"
+
+msgid "Speed test"
+msgstr "速度テスト"
+
+msgid "At most"
+msgstr "最大"
+
+msgid "{} MB"
+msgstr "{} MB"
+
+msgid "Ask about traffic"
+msgstr "通信量の確認"
+
+msgid "If it is metered"
+msgstr "従量制のとき"
+
+msgid "Speed in"
+msgstr "速度の単位"
+
+msgid "Mbit/s"
+msgstr "Mbps"
+
+msgid "MB/s"
+msgstr "MB/秒"
+
+msgid "Keep tests"
+msgstr "保存するテスト"
+
+msgid "What it is enough for"
+msgstr "評価する項目"
+
+msgid "Done"
+msgstr "完了"
+
+msgid "{0} of {1}"
+msgstr "{1}件中{0}件"
+
+msgid "Easing the load"
+msgstr "負荷を軽減中"
+
+msgid "Hotspot"
+msgstr "テザリング"
+
+msgid "Cable"
+msgstr "有線"
+
+msgid "Chats and mail"
+msgstr "チャットとメール"
+
+msgid "Photos"
+msgstr "写真"
+
+msgid "HD video"
+msgstr "HD動画"
+
+msgid "4K video"
+msgstr "4K動画"
+
+msgid "Video calls"
+msgstr "ビデオ通話"
+
+msgid "Online games"
+msgstr "オンラインゲーム"
+
+msgid "Large files"
+msgstr "大きなファイル"
+
+msgid "Work in the cloud"
+msgstr "クラウド作業"
+
+msgid "1 GB in {} s"
+msgstr "1 GBを{}秒"
+
+msgid "1 GB in {} min"
+msgstr "1 GBを{}分"
+
+msgid "1 GB in {} h"
+msgstr "1 GBを{}時間"
+
+msgid "Good"
+msgstr "良い"
+
+msgid "Fair"
+msgstr "まずまず"
+
+msgid "Poor"
+msgstr "悪い"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "Upload"
+msgstr "アップロード"
+
+msgid "To the test server"
+msgstr "テストサーバーまで"
+
+msgid "Under load"
+msgstr "負荷時"
+
+msgid "Jitter"
+msgstr "ジッター"
+
+msgid "Losses"
+msgstr "パケット損失"
+
+msgid "{} ms"
+msgstr "{} ms"
+
+msgid "{} is needed"
+msgstr "必要 {}"
+
+msgid "up to {} is needed"
+msgstr "必要 {}以下"
+
+msgid "ms"
+msgstr "ms"
+
+msgid "Latency"
+msgstr "遅延"
+
+msgid "not measured"
+msgstr "未測定"
+
+msgid "Start the speed test"
+msgstr "速度テストを開始"
+
+msgid "Begin"
+msgstr "開始"
+
+msgid "{} s"
+msgstr "{}秒"
+
+msgid "up to {}"
+msgstr "最大{}"
+
+msgid "All tests"
+msgstr "すべてのテスト"
+
+msgid "Earlier"
+msgstr "以前"
+
+msgid "Takes up to {}"
+msgstr "最大{}を使用"
+
+msgid "Megabytes at most"
+msgstr "最大メガバイト"
+
+msgid "Spent"
+msgstr "使用量"
+
+msgid "{0} of {1} s"
+msgstr "{1}秒中{0}秒"
+
+msgid "Again"
+msgstr "もう一度"
+
+msgid "The network has changed"
+msgstr "ネットワークが変わりました"
+
+msgid "Stopped"
+msgstr "停止しました"
+
+msgid "Earlier tests"
+msgstr "以前のテスト"
+
+msgid "No network"
+msgstr "ネットワークなし"
+
+msgid "The server does not answer"
+msgstr "サーバーが応答しません"
+
+msgid "No tests yet"
+msgstr "テストはまだありません"
+
+msgid "Give back"
+msgstr "戻す"
+
+msgid "up to {}%"
+msgstr "最大{}%"
+
+msgid "in front"
+msgstr "最前面"
+
+msgid "call"
+msgstr "通話"
+
+msgid "sound"
+msgstr "音声"
+
+msgid "input"
+msgstr "入力"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n}セッション"
+
+msgid "from {}"
+msgstr "{}から"
+
+msgid "by itself"
+msgstr "自動"
+
+msgid "Did not work"
+msgstr "失敗しました"
+
+msgid "Ease"
+msgstr "節約"
+
+msgid "No limit"
+msgstr "上限なし"
+
+msgid "Percent of the processor"
+msgstr "プロセッサの割合"
+
+msgid "Give all back"
+msgstr "すべて戻す"
+
+msgid "Memory {0} of {1} GB"
+msgstr "メモリ {0} / {1} GB"
+
+msgid "{} on the disk"
+msgstr "ディスクに{}"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "対象外"

@@ -2815,3 +2815,254 @@ msgstr "有程序不断更改电平"
 msgctxt "state"
 msgid "Change"
 msgstr "更改"
+
+msgid "Load"
+msgstr "负载"
+
+msgid "Auto relief"
+msgstr "自动减负"
+
+msgid "From a processor load of"
+msgstr "处理器负载达到"
+
+msgid "Slow down to"
+msgstr "减速到"
+
+msgid "Eased"
+msgstr "节能"
+
+msgid "Notify"
+msgstr "通知"
+
+msgid "Sign on the island"
+msgstr "小岛上的标志"
+
+msgid "Lasting limits"
+msgstr "长期限制"
+
+msgid "Speed test"
+msgstr "网速测试"
+
+msgid "At most"
+msgstr "最多"
+
+msgid "{} MB"
+msgstr "{} MB"
+
+msgid "Ask about traffic"
+msgstr "流量询问"
+
+msgid "If it is metered"
+msgstr "按流量计费时"
+
+msgid "Speed in"
+msgstr "速度单位"
+
+msgid "Mbit/s"
+msgstr "Mbps"
+
+msgid "MB/s"
+msgstr "MB/秒"
+
+msgid "Keep tests"
+msgstr "保留测试"
+
+msgid "What it is enough for"
+msgstr "评估项目"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "{0} of {1}"
+msgstr "{0}/{1}"
+
+msgid "Easing the load"
+msgstr "正在减负"
+
+msgid "Hotspot"
+msgstr "热点"
+
+msgid "Cable"
+msgstr "网线"
+
+msgid "Chats and mail"
+msgstr "聊天和邮件"
+
+msgid "Photos"
+msgstr "照片"
+
+msgid "HD video"
+msgstr "高清视频"
+
+msgid "4K video"
+msgstr "4K 视频"
+
+msgid "Video calls"
+msgstr "视频通话"
+
+msgid "Online games"
+msgstr "网络游戏"
+
+msgid "Large files"
+msgstr "大文件"
+
+msgid "Work in the cloud"
+msgstr "云端工作"
+
+msgid "1 GB in {} s"
+msgstr "1 GB 需 {} 秒"
+
+msgid "1 GB in {} min"
+msgstr "1 GB 需 {} 分钟"
+
+msgid "1 GB in {} h"
+msgstr "1 GB 需 {} 小时"
+
+msgid "Good"
+msgstr "好"
+
+msgid "Fair"
+msgstr "一般"
+
+msgid "Poor"
+msgstr "差"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "To the test server"
+msgstr "到测试服务器"
+
+msgid "Under load"
+msgstr "负载时"
+
+msgid "Jitter"
+msgstr "抖动"
+
+msgid "Losses"
+msgstr "丢包"
+
+msgid "{} ms"
+msgstr "{} 毫秒"
+
+msgid "{} is needed"
+msgstr "需要 {}"
+
+msgid "up to {} is needed"
+msgstr "需要不超过 {}"
+
+msgid "ms"
+msgstr "毫秒"
+
+msgid "Latency"
+msgstr "延迟"
+
+msgid "not measured"
+msgstr "未测量"
+
+msgid "Start the speed test"
+msgstr "开始网速测试"
+
+msgid "Begin"
+msgstr "开始"
+
+msgid "{} s"
+msgstr "{} 秒"
+
+msgid "up to {}"
+msgstr "最多 {}"
+
+msgid "All tests"
+msgstr "全部测试"
+
+msgid "Earlier"
+msgstr "更早"
+
+msgid "Takes up to {}"
+msgstr "最多使用 {}"
+
+msgid "Megabytes at most"
+msgstr "最多兆字节"
+
+msgid "Spent"
+msgstr "已用流量"
+
+msgid "{0} of {1} s"
+msgstr "{0}/{1} 秒"
+
+msgid "Again"
+msgstr "再测一次"
+
+msgid "The network has changed"
+msgstr "网络已改变"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Earlier tests"
+msgstr "以前的测试"
+
+msgid "No network"
+msgstr "没有网络"
+
+msgid "The server does not answer"
+msgstr "服务器没有响应"
+
+msgid "No tests yet"
+msgstr "还没有测试"
+
+msgid "Give back"
+msgstr "恢复"
+
+msgid "up to {}%"
+msgstr "最多 {}%"
+
+msgid "in front"
+msgstr "最前面"
+
+msgid "call"
+msgstr "通话"
+
+msgid "sound"
+msgstr "声音"
+
+msgid "input"
+msgstr "输入"
+
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} 个会话"
+
+msgid "from {}"
+msgstr "来自 {}"
+
+msgid "by itself"
+msgstr "自动"
+
+msgid "Did not work"
+msgstr "没有成功"
+
+msgid "Ease"
+msgstr "节能"
+
+msgid "No limit"
+msgstr "无限制"
+
+msgid "Percent of the processor"
+msgstr "处理器百分比"
+
+msgid "Give all back"
+msgstr "全部恢复"
+
+msgid "Memory {0} of {1} GB"
+msgstr "内存 {0} / {1} GB"
+
+msgid "{} on the disk"
+msgstr "磁盘上 {}"
+
+msgctxt "programs"
+msgid "Leave alone"
+msgstr "不要限制"

@@ -1,6 +1,7 @@
 // What the user can choose about the sound, the music and the readings of the computer. Only in
 // the settings window.
 
+import { SpeedTask } from "speed.slint";
 import { DiskKind } from "system.slint";
 
 export struct DiskChoice {
@@ -11,11 +12,26 @@ export struct DiskChoice {
     on: bool,
 }
 
+// A program that is held back whenever it runs.
+export struct LimitLine {
+    name: string,
+    // See LoadLine.
+    limit: int,
+}
+
+// Something that the speed test tells about.
+export struct TaskChoice {
+    task: SpeedTask,
+    on: bool,
+}
+
 export enum ComputerSwitch {
     volume, brightness, outputs,
     cover, progress, under-island,
     processor, memory, disk, network, temperatures,
-    warn-hot, warn-disk, warn-memory, network-disks
+    warn-hot, warn-disk, warn-memory, network-disks,
+    relief, relief-notice, relief-sign,
+    speed-asks, speed-bytes
 }
 
 export global ComputerOptions {
@@ -68,4 +84,32 @@ export global ComputerOptions {
     callback pick-refresh(int);
     callback pick-hot(int);
     callback pick-low-disk(int);
+
+    in property <bool> relief;
+    // Percent of the processor, and the limit for the programs, where 0 is only eased.
+    in property <int> relief-start: 85;
+    in property <int> relief-limit;
+    in property <bool> relief-notice: true;
+    in property <bool> relief-sign: true;
+    in property <[string]> spared;
+    in property <[LimitLine]> limits;
+    callback pick-relief-start(int);
+    callback pick-relief-limit(int);
+    callback choose-spared();
+    callback type-spared(string);
+    callback remove-spared(int);
+    callback remove-limit(int);
+
+    // Of the speed test. Seconds, megabytes and how many of them are kept.
+    in property <int> speed-seconds: 12;
+    in property <int> speed-most: 1000;
+    in property <bool> speed-asks;
+    in property <bool> speed-bytes;
+    in property <int> speed-kept: 20;
+    in property <[TaskChoice]> speed-tasks;
+    in property <int> speed-shown;
+    callback pick-speed-seconds(int);
+    callback pick-speed-most(int);
+    callback pick-speed-kept(int);
+    callback show-task(SpeedTask, bool);
 }

@@ -53,12 +53,14 @@ use crate::{
     island::Island,
     kept::Kept,
     limits::Limits,
+    load::Load,
     messages::Messages,
     mixer::{Mix, sound_output},
     notes::Notes,
     notices::{Action, Button, Notice, Notices, Source},
     readings::Readings,
     shelf::Shelf,
+    speed::Speed,
     usage::Usage,
     world::World,
 };
@@ -165,6 +167,8 @@ pub struct Modules {
     pub guard: Rc<Guard>,
     /// The sound of single programs, and the microphone.
     pub mix: Rc<Mix>,
+    pub load: Rc<Load>,
+    pub speed: Rc<Speed>,
     focus: Rc<Focus>,
     pub countdown: Rc<Countdown>,
     pub island: Rc<Island>,
@@ -238,6 +242,8 @@ impl Modules {
             idle: Timer::default(),
             guard: Rc::default(),
             mix: Mix::new(panel, rest),
+            load: Load::new(panel, rest, folder.clone()),
+            speed: Speed::new(panel, folder.clone()),
             focus: Rc::default(),
             countdown,
             messages,
@@ -361,6 +367,7 @@ impl Modules {
         self.alerts.connect(notices);
         self.ask_keys.connect(notices);
         self.messages.connect(notices);
+        self.load.connect_notices(notices);
         self.connect_timer(notices);
         self.mix.connect_notices(notices);
         if let Some(panel) = self.panel.upgrade() {
@@ -529,6 +536,8 @@ impl Modules {
             PageKind::Home => false,
             PageKind::Limits => !enabled.limits,
             PageKind::System => !enabled.system,
+            PageKind::Load => !enabled.system || !nimb_system::programs::LISTS,
+            PageKind::Speed => !enabled.system || !nimb_system::speed::TESTS,
             PageKind::Timer => !enabled.timer,
             PageKind::Clipboard => !enabled.clipboard,
             PageKind::Shelf => !enabled.shelf,
@@ -563,6 +572,8 @@ impl Modules {
         self.show_choices(&panel, settings);
         self.readings.apply(enabled.system, settings.system, &settings.disks);
         self.guard.apply(enabled.system, settings.system, &settings.disks);
+        self.load.apply(enabled.system, &settings.load, settings.system.refresh);
+        self.speed.apply(enabled.system, &settings.speed);
         self.focus.apply(&panel, &settings.notices);
         self.follow_clock();
         let island = &settings.island;
@@ -816,6 +827,8 @@ impl Modules {
         self.calendar.set_shown(visible && page == PageKind::Calendar);
         self.calculator.set_shown(visible && page == PageKind::Calculator);
         self.mix.set_shown(visible && page == PageKind::Sound);
+        self.load.set_shown(visible && page == PageKind::Load);
+        self.speed.set_shown(visible && page == PageKind::Speed);
         if self.readings.set_shown(visible && page == PageKind::System) {
             // Starts again, so the second sample comes as soon as after opening.
             self.refresh.stop();

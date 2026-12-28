@@ -30,10 +30,10 @@ use nimb_shell::{
     Backdrop, BackdropKind, BarPress, DragItem, Event, HotKey, PointerWatch, QuietWatch,
 };
 use nimb_ui::{
-    Awake, Calculator, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live,
+    Awake, Calculator, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live, Load,
     Notes as NotesPage, NoticeWords, Options as SettingsOptions, PageKind, Pages, Panel,
     PasteProblem, PickerTab, Rest, Settings as SettingsWindow, SettingsPage, Shelf, SlotKind,
-    Theme, Tray, Typing,
+    Speed, SpeedState, Theme, Tray, Typing,
 };
 use nimb_update::handover;
 use slint::{Color, ComponentHandle, Image, Model, ModelRc, PlatformError, Timer, TimerMode};
@@ -264,7 +264,22 @@ impl Controller {
         this.notices.on_coming(move || with(&weak, Self::go_to_notices));
         let weak = Rc::downgrade(&this);
         let open = move || with(&weak, |this| this.open_page(PageKind::System));
-        this.modules.guard.connect(&this.notices, Rc::new(open));
+        this.modules.guard.connect(&this.notices, Rc::new(open), &this.modules.load);
+        let weak = Rc::downgrade(&this);
+        this.modules.load.on_edit(move |change| {
+            with(&weak, |this| this.edit_settings(|settings| change(&mut settings.load)));
+        });
+        let weak = Rc::downgrade(&this);
+        this.modules.speed.on_edit(move |change| {
+            with(&weak, |this| this.edit_settings(|settings| change(&mut settings.speed)));
+        });
+        let weak = Rc::downgrade(&this);
+        this.modules.load.on_open(move |by_memory| {
+            with(&weak, |this| {
+                this.panel.global::<Load>().set_by_memory(by_memory);
+                this.open_page(PageKind::Load);
+            });
+        });
         let weak = Rc::downgrade(&this);
         let open = move || with(&weak, |this| this.open_page(PageKind::Calendar));
         this.modules.connect_calendar(&this.notices, Rc::new(open));
@@ -289,6 +304,17 @@ impl Controller {
         this.rest.show()?;
         // Some systems know the displays only from a window that is there.
         let weak = Rc::downgrade(&this);
+        if options.test_speed {
+            let panel = this.panel.as_weak();
+            Timer::single_shot(Duration::from_secs(2), move || {
+                let Some(panel) = panel.upgrade() else { return };
+                let speed = panel.global::<Speed>();
+                speed.invoke_start();
+                if speed.get_state() == SpeedState::Asking {
+                    speed.invoke_confirm();
+                }
+            });
+        }
         nimb_shell::once_there(&this.rest, {
             let weak = weak.clone();
             move |_| {
@@ -450,6 +476,12 @@ impl Controller {
         }));
         self.panel.global::<Limits>().on_set_up(on(|this| {
             this.leave_for_settings(Some(SettingsPage::Limits));
+        }));
+        self.panel.global::<Load>().on_set_up(on(|this| {
+            this.leave_for_settings(Some(SettingsPage::System));
+        }));
+        self.panel.global::<Speed>().on_set_up(on(|this| {
+            this.leave_for_settings(Some(SettingsPage::System));
         }));
         self.panel.global::<Calendar>().on_set_up(on(|this| {
             this.leave_for_settings(Some(SettingsPage::Calendar));
@@ -1144,9 +1176,14 @@ impl Controller {
         let _ = self.panel.hide();
         let hides = self.settings.borrow().island.hide_full_screen;
         nimb_shell::set_over_full_screen(self.panel.window(), !hides);
-        // This page has no tab of its own, so nobody would expect it the next time.
-        if self.panel.get_page() == PageKind::Sound || self.begins_at_home() {
+        // Pages without a tab of their own are not expected the next time.
+        let page = self.panel.get_page();
+        if page == PageKind::Speed && self.modules.speed.is_wanted() {
+            // It goes on, or its result has not been seen.
+        } else if page == PageKind::Sound || self.begins_at_home() {
             self.panel.set_page(PageKind::Home);
+        } else if matches!(page, PageKind::Load | PageKind::Speed) {
+            self.panel.set_page(PageKind::System);
         }
         self.typing.set(false);
         self.install_update();

@@ -6,9 +6,12 @@
 
 mod disks;
 mod history;
+pub mod holder;
 #[cfg(any(windows, all(test, target_os = "macos")))]
 mod icu;
+pub mod programs;
 mod rates;
+pub mod speed;
 pub mod zones;
 
 #[cfg(target_os = "macos")]
@@ -56,6 +59,15 @@ pub struct MemoryUse {
     pub used: u64,
     pub total: u64,
     pub pressure: Option<MemoryPressure>,
+}
+
+/// Memory that did not fit, in bytes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Swap {
+    /// What is on the disk now.
+    pub used: u64,
+    /// Everything that has gone there and come back since the computer was started.
+    pub moved: u64,
 }
 
 /// How hard the system has to work to find free memory.
@@ -126,6 +138,11 @@ impl Sampler {
     /// One reading by itself. The rates of the samples do not notice it.
     pub fn memory(&self) -> Option<MemoryUse> {
         self.backend.memory()
+    }
+
+    /// `None` where the system does not tell.
+    pub fn swap(&self) -> Option<Swap> {
+        self.backend.swap()
     }
 
     /// The disk of the system. For the others see [`Disks`].

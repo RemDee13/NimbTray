@@ -185,6 +185,9 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Page of the readings, after a disk could not be taken out | one single-shot timer of 4 s | the same |
 | Calendar, the reminder | one single-shot timer on the wall clock for the next event, none while there is none | it has to come in time, also after the computer slept |
 | Island on the display with the pointer | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
+| Auto relief, off at first, and lasting limits | 5 s: the load of the processor and the state of the memory. The programs are read only when one has to be found | the system reports no change of a load |
+| List of programs, only while it is in front | as often as the page of the readings | the numbers have to be current |
+| A program with a percentage | 100 ms in the second process, 500 ms while the program needs less than it may have | the pauses are what holds it back |
 | Readings in the menu bar, macOS only | one single-shot timer, every 2 s or 1 to 60 s, only while a measured reading is on. For a running clock beside the icon, its next change | the numbers have to be current. Off after the installation, and it stops while the display sleeps or is locked |
 | Readings in the menu bar, after their width, their place or the application in front has changed | one single-shot timer of 300 ms | macOS hides an item without room and sends nothing about it |
 | Timer and pomodoro | one single-shot timer on the wall clock for the next end, then one 10 min after the last | it has to ring, also after the computer slept, and then be forgotten |
@@ -213,6 +216,8 @@ After an answer of an AI tool that took place with the panel closed, the tool of
 
 While the panel is open on Home or on the page of the timer, and the timer, a pomodoro or the stopwatch runs, its digits are refreshed once a second, just after each full second. On other pages and in a closed panel this refresh stops.
 
+While a program is held back, a second process of our own program waits on a pipe until the app ends or wants something else. Without a percentage it has no timer. With one it took 4 MB and 0.1% of a core on 2026-12-28, and a lasting limit for a program that does not run cost the app itself another 0.1%.
+
 While "Keep awake" holds the lid on macOS, a second process of our own program waits on a pipe until the app ends. It has no timer, used 0.01 s of processor time to start and takes 2.6 MB. After a crash it sleeps once for 30 s before it takes the setting back.
 
 The notifications of other applications have a thread of their own, because the program that shows them answers slowly and would hold the interface. It sleeps until that program says that its window has changed. An own sound for them starts `osascript` for about 0.3 s when it is chosen and once more when NimbTray ends, never for a single notification.
@@ -226,6 +231,8 @@ Tried on 2026-12-26 with a development build and only Keep awake and the timer o
 ## Short-lived helpers
 
 AI limits and the speed test start another program, read its answer and stop it. On 2026-12-26 Codex took 1 to 2 s and up to 138 MB of resident memory, Antigravity 3 to 4 s and up to 198 MB, Claude Code 5 to 8 s and up to 176 MB. Such helpers are not part of the closed-panel budget, so they must not stay running: one at a time, always with a timeout. See the [reading rules](ai-limits.md#reading-rules).
+
+The speed test of macOS runs for 12 s or as long as the user has chosen, and only after a press. NimbTray reads its numbers five times a second on a thread that ends with it. On 2026-12-28 a test of 6 s took 342 MB of traffic on a line with 469 Mbit/s, and the tool up to 70 MB of memory.
 
 The exchange rates need the `curl` of the system too, at most once a day and only when somebody calculates with a currency. The answer has 3 KB.
 

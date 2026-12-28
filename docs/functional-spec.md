@@ -98,16 +98,69 @@ They have a page of their own. The row at the top of the panel shows battery, pr
 - A disk in the network is asked every 30 seconds on a thread of its own, because one that has gone can keep a program waiting for a minute.
 - Orange means that something runs out: the highest memory pressure, a disk with less than 10% and less than 25 GB free, a temperature from 95 °C. Who chooses other numbers for the warnings moves the colour too. The reasons are in the [decision log](decision-log.md).
 - **Warnings:** a notification when a disk has less room than the chosen number, when the processor is hotter than the chosen one, and when the memory runs out. A press on it opens the page. It names the disk. A disk that is not the one of the system is full at a tenth of its size at most, so a small stick does not complain all the time. Only the one for the disks is on at first, because a look every 10 minutes is enough for it. What is true already at the start is not told: it is no news.
-- Later: apps using the most processor time or memory.
+- The notification that the memory runs out names the two programs that have most of it, and a press on it opens the list below, sorted by the memory.
 
-## Internet speed test (0.2)
+### Load (0.3, macOS and Windows)
 
-- Runs only when the user presses the button. Can be cancelled.
-- Shows download and upload in Mbit/s, delay in ms and the time of the test.
-- macOS: the built-in `networkQuality -c -M 12`. Tried by hand on 2026-12-26: it finished in 12 s and returned all the values.
-- Windows and Linux: provider not chosen. It needs a decision, because it adds a network service.
+A press on the processor or the memory opens the list of programs in place of the page. The arrow and Esc lead back.
 
-**It uses a lot of data.** That one run transferred about 830 MB on a fast connection. The first run explains this and asks. On a connection the system marks as metered or low-data, it asks every time.
+- **A line** has the icon, the name, the share of the processor and the memory. 100% is the whole processor, as at the top of the panel. A press on a heading sorts by it. While the pointer is over the list, the lines keep their places.
+- **What belongs together is one line.** Processes from the package of an application are part of it. What an application has started outside itself, such as a build, has a line of its own that says from whom it comes. Sessions of Claude Code are counted in one line.
+- **macOS** is the last line. It is what is left of the load, without a number for its memory, because processes of the system cannot be read without an administrator.
+- **Orange** means the same as on the page: 85% of the processor or what the user has chosen, and the highest pressure of the memory.
+
+A press on a line opens what can be done with the program:
+
+| Choice | What it does |
+|---|---|
+| No limit | Nothing holds it back |
+| Ease | The background class of the system: small cores, and the disk and the network after the others |
+| 25%, 50% or a typed number from 5 to 95 | Short pauses, ten times a second. On macOS only |
+| Now or Always | Until the program ends, or whenever it runs |
+| Show, Close | Brings its window to the front, or asks it to close. It can still ask about unsaved work. Nothing is ever forced to end |
+
+- **A program gets its speed back by itself** while it is in front, plays sound, listens to the microphone or stands in the way of the keys and the mouse. The line has a lock and says why. The limit comes back afterwards.
+- A program from a terminal gets no percentage, because a pause would take the terminal away from it.
+- Never held back: the system and what is in its folders, Finder, Dock, input methods, and NimbTray.
+- "Give all back" ends every limit at once.
+
+**Auto relief** is off at first. It holds programs in the background back while the computer has too much to do.
+
+- **It begins** when the processor was at 85% or the chosen load for 10 seconds, or when more than 64 MB a second go from the memory to the disk and back. While the system says that memory is short, 16 MB are enough. That memory is short alone means little: on a small computer it always is.
+- **It takes** the heaviest program in the background, then the next one, until the load is 15 points below the start. It only eases, or uses the percentage that the user has chosen.
+- **It lets go** when the load was 25 points below the start for half a minute, but not in the first 15 seconds. A program that the user gives back is left alone for an hour.
+- **What is seen:** one notification with "Give back", at most every 10 minutes, a leaf on the island, and a mark on each line.
+- **Leave alone** is a list of programs that it never touches.
+
+**Whatever happens, everything goes back.** A second process of NimbTray holds the limits and waits for the end of the first one. If that ends, crashes or is replaced by an update, it takes everything back and ends too. If both are killed, a file names what was held, and the next start takes it back.
+
+## Internet speed test (0.3, macOS)
+
+- It runs only after a press on "Speed test" on the page with the readings, and can be stopped. A closed panel does not stop it, and the page is open with the result when somebody looks.
+- macOS: the built-in `networkQuality`. It fills the line in both directions at once and asks for answers meanwhile. Windows and Linux: not chosen yet.
+- **While it runs:** both speeds with a graph, the latency under load, what it has used, the time. There are no grades yet, because the speeds still grow.
+- **Afterwards:** download, upload, latency without load, latency under load, and what this is enough for.
+
+**It uses a lot of data,** up to 1 GB in 12 seconds on a fast line. The first run says so and asks. On a line that the system marks as expensive or as one to save data on, it asks every time, and always if the user wants. The limit is real: NimbTray counts the bytes of the network and stops the test. From the last test in the same kind of network it chooses a length that fits. Other programs use the network meanwhile, and their bytes count too until the end.
+
+**Grades.** Good, fair or poor, the worst number decides. A press on a line says which number that was. ↓ and ↑ are Mbit/s, "loaded" is the latency under load.
+
+| For | Good | Fair | Where the numbers come from |
+|---|---|---|---|
+| Chats and mail | ↓ 1, ↑ 0.5, loaded to 500 ms | ↓ 0.2, ↑ 0.1 | our estimate: a mail of 1 MB in 8 s |
+| Photos | ↓ 10, ↑ 5 | ↓ 2, ↑ 1 | a photo of 4 MB comes in 3 s and goes in 6 s |
+| HD video | ↓ 10 | ↓ 5 | [Netflix](https://help.netflix.com/en/node/306) and [YouTube](https://support.google.com/youtube/answer/78358) want 5, twice as much is good, because nobody is alone in the network |
+| 4K video | ↓ 40 | ↓ 15 | Netflix 15, YouTube 20 |
+| Video calls | ↓ 3, ↑ 3.8, loaded to 150 ms, jitter to 40 ms, losses to 2% | ↓ 0.6, ↑ 1, to 300 ms, jitter to 100 ms | Zoom for the [speed](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060748) and the [quality](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0070504). 300 and 100 ms are our estimate |
+| Online games | latency to 40 ms, loaded to 100 ms, losses to 1% | to 80 ms, loaded to 200 ms | [NVIDIA](https://www.nvidia.com/en-us/geforce-now/system-reqs/) for the latency, our estimate under load |
+| Large files | 1 GB in 2 minutes, ↓ 67 | in 10 minutes, ↓ 14 | arithmetic. The line shows the time itself |
+| Work in the cloud | ↓ 10, ↑ 10, loaded to 150 ms | ↓ 3, ↑ 3, to 300 ms | our estimate |
+
+- The latency is the one to the nearest server of the test, and not to the server of a game. The line says so.
+- Lost packets are not measured by the tool of macOS. The line says so, and the grade comes from the other numbers.
+- **Earlier tests:** the last 20 with date, kind of network, the numbers and small bars for the grades. A press shows the grades of that day. Each can be deleted, or all.
+- **Without a result:** "No network", which leaves by itself, "The server does not answer", and "The network has changed", which stops the test.
+- With a VPN the way through it is measured, and a mark says so.
 
 A disk speed test is a later idea: it writes large files, so it wears the drive.
 
@@ -368,6 +421,8 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Disks:** a switch for each disk that is there, and one for all in the network. A disk that was hidden and is not there now stays in the list, so it can be shown again.
 - **Degrees** in °C or °F. A limit that was set moves along. **Read every** 1, 2, 5 or a typed number of seconds up to 10. It is also how often the capsule looks at the load and the network.
 - **Warn:** see [readings](#readings-02-first-part-works-now).
+- **Load:** auto relief, the load from which it begins (70, 85 or a typed number from 40 to 98%), what it does (eased, 50% or a typed number), its notification, its sign on the island, programs to leave alone, and the lasting limits, each with a button that removes it.
+- **Speed test:** its length (8, 12, 20 or a typed number of seconds from 5 to 60), how much it may take (300 MB, 1 GB or a typed number), when it asks, Mbit/s or MB/s, how many tests are kept (20, 50, a typed number, 0 for none), and a switch for each grade.
 
 ### Cleaning mode
 

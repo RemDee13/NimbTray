@@ -1,13 +1,16 @@
 // Pages of the settings window about the sound, the music and the readings of the computer.
 
 import { ComputerOptions, ComputerSwitch } from "computer-options.slint";
-import { Icons, Switch, TextButton } from "controls.slint";
+import { IconButton, Icons, Switch, TextButton } from "controls.slint";
+import { Load } from "load.slint";
 import { MixerSettings } from "mixer-options.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { Options, SettingsPage } from "options.slint";
 import { AppList, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { ShortcutOf, ShortcutRow, Shortcuts } from "shortcut.slint";
+import { Speed } from "speed.slint";
 import { System } from "system.slint";
+import { Theme } from "theme.slint";
 
 component PartRow inherits SwitchRow {
     in property <ComputerSwitch> part;
@@ -165,6 +168,8 @@ component WarnRow inherits Row {
 }
 
 export component SystemSettings inherits Sheet {
+    // The list of what the speed test tells about is open.
+    private property <bool> tasks;
     Title {
         text: @tr("System");
         note: @tr("Processor, memory, disk, network, temperatures");
@@ -248,6 +253,145 @@ export component SystemSettings inherits Sheet {
             title: @tr("Memory is running out");
             part: ComputerSwitch.warn-memory;
             checked: ComputerOptions.warn-memory;
+        }
+    }
+    if Options.system && Load.available: Section { text: @tr("Load"); }
+    if Options.system && Load.available: Group {
+        PartRow { first: true; title: @tr("Auto relief"); part: ComputerSwitch.relief; checked: ComputerOptions.relief; }
+        if ComputerOptions.relief: Row {
+            title: @tr("From a processor load of");
+            Numbers {
+                label: @tr("From a processor load of");
+                options: ["70%", "85%"];
+                values: [70, 85];
+                unit: "%";
+                value: ComputerOptions.relief-start;
+                minimum: 40;
+                maximum: 98;
+                patient: true;
+                picked(percent) => { ComputerOptions.pick-relief-start(percent); }
+            }
+        }
+        if ComputerOptions.relief: Row {
+            title: @tr("Slow down to");
+            Numbers {
+                label: @tr("Slow down to");
+                options: [@tr("Eased"), "50%"];
+                values: [0, 50];
+                unit: "%";
+                value: ComputerOptions.relief-limit;
+                minimum: 5;
+                maximum: 95;
+                patient: true;
+                picked(percent) => { ComputerOptions.pick-relief-limit(percent); }
+            }
+        }
+        if ComputerOptions.relief: PartRow {
+            title: @tr("Notify");
+            note: ComputerOptions.relief-notice && !NoticeOptions.on ? @tr("Notifications are off") : "";
+            part: ComputerSwitch.relief-notice;
+            checked: ComputerOptions.relief-notice;
+        }
+        if ComputerOptions.relief: PartRow { title: @tr("Sign on the island"); part: ComputerSwitch.relief-sign; checked: ComputerOptions.relief-sign; }
+    }
+    if Options.system && Load.available && ComputerOptions.relief: Section { text: @tr("programs" => "Leave alone"); }
+    if Options.system && Load.available && ComputerOptions.relief: Group {
+        AppList {
+            first: true;
+            apps: ComputerOptions.spared;
+            chooses: ComputerOptions.chooses-apps;
+            choose => { ComputerOptions.choose-spared(); }
+            typed(name) => { ComputerOptions.type-spared(name); }
+            removed(index) => { ComputerOptions.remove-spared(index); }
+        }
+    }
+    if Options.system && Load.available && ComputerOptions.limits.length > 0: Section { text: @tr("Lasting limits"); }
+    if Options.system && Load.available && ComputerOptions.limits.length > 0: Group {
+        for line[index] in ComputerOptions.limits: Row {
+            first: index == 0;
+            title: line.name;
+            Text { text: Load.limit-name(line.limit); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            IconButton {
+                small: true;
+                icon: Icons.cross;
+                tone: Theme.muted;
+                label: @tr("Remove {}", line.name);
+                clicked => { ComputerOptions.remove-limit(index); }
+            }
+        }
+    }
+    if Options.system && Speed.available: Section { text: @tr("Speed test"); }
+    if Options.system && Speed.available: Group {
+        Row {
+            first: true;
+            title: @tr("Length");
+            Numbers {
+                label: @tr("Length");
+                options: ["8", "12", "20"];
+                values: [8, 12, 20];
+                unit: @tr("s");
+                value: ComputerOptions.speed-seconds;
+                minimum: 5;
+                maximum: 60;
+                patient: true;
+                picked(seconds) => { ComputerOptions.pick-speed-seconds(seconds); }
+            }
+        }
+        Row {
+            title: @tr("At most");
+            Numbers {
+                label: @tr("At most");
+                options: [@tr("{} MB", 300), @tr("{} GB", 1)];
+                values: [300, 1000];
+                unit: @tr("MB");
+                value: ComputerOptions.speed-most;
+                minimum: 20;
+                maximum: 9999;
+                patient: true;
+                picked(megabytes) => { ComputerOptions.pick-speed-most(megabytes); }
+            }
+        }
+        Row {
+            title: @tr("Ask about traffic");
+            Choices {
+                options: [@tr("Always"), @tr("If it is metered")];
+                current: ComputerOptions.speed-asks ? 0 : 1;
+                picked(index) => { ComputerOptions.set(ComputerSwitch.speed-asks, index == 0); }
+            }
+        }
+        Row {
+            title: @tr("Speed in");
+            Choices {
+                options: [@tr("Mbit/s"), @tr("MB/s")];
+                current: ComputerOptions.speed-bytes ? 1 : 0;
+                picked(index) => { ComputerOptions.set(ComputerSwitch.speed-bytes, index == 1); }
+            }
+        }
+        Row {
+            title: @tr("Keep tests");
+            Numbers {
+                label: @tr("Keep tests");
+                options: ["20", "50"];
+                values: [20, 50];
+                value: ComputerOptions.speed-kept;
+                minimum: 0;
+                maximum: 200;
+                patient: true;
+                picked(tests) => { ComputerOptions.pick-speed-kept(tests); }
+            }
+        }
+        Row {
+            title: @tr("What it is enough for");
+            TextButton {
+                small: true;
+                label: root.tasks ? @tr("Done") : @tr("{0} of {1}", ComputerOptions.speed-shown, ComputerOptions.speed-tasks.length);
+                clicked => { root.tasks = !root.tasks; }
+            }
+        }
+        for choice in root.tasks ? ComputerOptions.speed-tasks : []: SwitchRow {
+            title: Speed.task-name(choice.task);
+            checked: choice.on;
+            toggled(on) => { ComputerOptions.show-task(choice.task, on); }
         }
     }
 }

@@ -230,6 +230,7 @@ impl Rules for Source {
                 | Self::ProcessorHot
                 | Self::DiskLow
                 | Self::MemoryLow
+                | Self::Relief
                 | Self::AwakeSwitched
                 | Self::TimerSwitched
                 | Self::Microphone

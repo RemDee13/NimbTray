@@ -6,21 +6,32 @@ use std::{
     time::Duration,
 };
 
-use nimb_core::settings::Settings as Stored;
-use nimb_system::{Disks, Group, Sampler};
-use nimb_ui::{ComputerOptions, ComputerSwitch as Switch, DiskChoice, DiskKind, Settings};
+use nimb_core::{
+    load::{self, Always},
+    settings::Settings as Stored,
+    speed::{self, Task},
+};
+use nimb_system::{Disks, Group, Sampler, programs, speed::TESTS};
+use nimb_ui::{
+    ComputerOptions, ComputerSwitch as Switch, DiskChoice, DiskKind, LimitLine, Load, Settings,
+    Speed, TaskChoice,
+};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer};
 
 use crate::{
     choices::{APPLICATIONS, edit, number},
     controller::Controller,
     disks::kind,
+    load::name_of,
+    speed::name as task_name,
     work_options::app_id,
 };
 
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<ComputerOptions>();
     page.set_chooses_apps(nimb_shell::CHOOSES_FILES);
+    window.global::<Load>().set_available(programs::LISTS);
+    window.global::<Speed>().set_available(TESTS);
     let sampler = Sampler::new();
     page.set_temperatures_available(sampler.support(Group::CpuTemperature).is_available());
     let weak = Rc::downgrade(controller);
@@ -47,6 +58,8 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     page.on_pick_hot(change(|settings| &mut settings.system.hot));
     page.on_pick_low_disk(change(|settings| &mut settings.system.low_disk));
     connect_players(&page, &weak);
+    connect_load(&page, &weak);
+    connect_speed(&page, &weak);
     // Later, because the row still handles the press.
     page.on_allow_disk(move |name, on| {
         let weak = weak.clone();
@@ -74,6 +87,11 @@ fn field(settings: &mut Stored, switch: Switch) -> &mut bool {
         Switch::WarnDisk => &mut system.warn_disk,
         Switch::WarnMemory => &mut system.warn_memory,
         Switch::NetworkDisks => &mut settings.disks.network,
+        Switch::Relief => &mut settings.load.relief,
+        Switch::ReliefNotice => &mut settings.load.notify,
+        Switch::ReliefSign => &mut settings.load.sign,
+        Switch::SpeedAsks => &mut settings.speed.always_asks,
+        Switch::SpeedBytes => &mut settings.speed.bytes,
     }
 }
 
@@ -177,6 +195,105 @@ pub fn show(window: &Settings, settings: &Stored) {
     page.set_warn_memory(system.warn_memory);
     page.set_network_disks(settings.disks.network);
     page.set_disks(ModelRc::from(&*disks(settings)));
+    let load = &settings.load;
+    page.set_relief(load.relief);
+    page.set_relief_start(number(load.start));
+    page.set_relief_limit(number(load.slow.into()));
+    page.set_relief_notice(load.notify);
+    page.set_relief_sign(load.sign);
+    let spared: Vec<SharedString> = load.spared.iter().map(|key| name_of(key).into()).collect();
+    page.set_spared(ModelRc::from(&*spared));
+    let line = |always: &Always| LimitLine {
+        name: name_of(&always.program).into(),
+        limit: number(always.limit.into()),
+    };
+    page.set_limits(ModelRc::from(&*load.always.iter().map(line).collect::<Vec<_>>()));
+    let speed = &settings.speed;
+    page.set_speed_seconds(number(speed.seconds));
+    page.set_speed_most(number(speed.most));
+    page.set_speed_asks(speed.always_asks);
+    page.set_speed_bytes(speed.bytes);
+    page.set_speed_kept(number(speed.kept));
+    let task = |task: Task| TaskChoice { task: task_name(task), on: !speed.hidden.contains(&task) };
+    page.set_speed_tasks(ModelRc::from(Task::ALL.map(task).as_slice()));
+    page.set_speed_shown(number(speed.tasks().count() as u32));
+}
+
+fn connect_speed(page: &ComputerOptions, weak: &Weak<Controller>) {
+    let pick = |field: fn(&mut speed::Choices) -> &mut u32| {
+        let weak = weak.clone();
+        move |number: i32| {
+            if let Ok(number) = number.try_into() {
+                edit(&weak, |settings| *field(&mut settings.speed) = number);
+            }
+        }
+    };
+    page.on_pick_speed_seconds(pick(|choices| &mut choices.seconds));
+    page.on_pick_speed_most(pick(|choices| &mut choices.most));
+    page.on_pick_speed_kept(pick(|choices| &mut choices.kept));
+    let weak = weak.clone();
+    // Later, because the switch still handles the press.
+    page.on_show_task(move |name, on| {
+        let weak = weak.clone();
+        Timer::single_shot(Duration::ZERO, move || {
+            if let Some(task) = Task::ALL.into_iter().find(|task| task_name(*task) == name) {
+                edit(&weak, |settings| settings.speed.set_shown(task, on));
+            }
+        });
+    });
+}
+
+fn connect_load(page: &ComputerOptions, weak: &Weak<Controller>) {
+    let pick = |field: fn(&mut load::Choices, u32)| {
+        let weak = weak.clone();
+        move |number: i32| {
+            if let Ok(number) = number.try_into() {
+                edit(&weak, |settings| field(&mut settings.load, number));
+            }
+        }
+    };
+    page.on_pick_relief_start(pick(|choices, percent| choices.start = percent));
+    page.on_pick_relief_limit(pick(|choices, percent| choices.slow = percent.into()));
+    page.on_choose_spared({
+        let weak = weak.clone();
+        move || {
+            let weak = weak.clone();
+            nimb_shell::choose_file(Path::new(APPLICATIONS), move |path| {
+                edit(&weak, |settings| settings.load.spare(&path.to_string_lossy()));
+            });
+        }
+    });
+    // Later, because the row that goes is still handling the press.
+    page.on_type_spared({
+        let weak = weak.clone();
+        move |name| {
+            let weak = weak.clone();
+            Timer::single_shot(Duration::ZERO, move || {
+                edit(&weak, |settings| settings.load.spare(&name));
+            });
+        }
+    });
+    let remove = |remove: fn(&mut load::Choices, usize)| {
+        let weak = weak.clone();
+        move |index: i32| {
+            let weak = weak.clone();
+            Timer::single_shot(Duration::ZERO, move || {
+                if let Ok(index) = index.try_into() {
+                    edit(&weak, |settings| remove(&mut settings.load, index));
+                }
+            });
+        }
+    };
+    page.on_remove_spared(remove(|choices, index| {
+        if index < choices.spared.len() {
+            choices.spared.remove(index);
+        }
+    }));
+    page.on_remove_limit(remove(|choices, index| {
+        if index < choices.always.len() {
+            choices.always.remove(index);
+        }
+    }));
 }
 
 /// What is plugged in, and what is hidden and may come back.

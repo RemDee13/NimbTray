@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound] [--calculate TEXT] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--clean SECONDS] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--clean SECONDS] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -40,6 +40,8 @@ pub struct Options {
     pub page: PageKind,
     /// Typed into the calculator at launch.
     pub calculate: String,
+    /// Measure the line after launch, as if the button had been pressed.
+    pub test_speed: bool,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
     /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
@@ -123,6 +125,7 @@ impl Options {
                     options.sample_calendar = Some(parse_calendar(&value()?)?);
                 }
                 "--calculate" => options.calculate = value()?,
+                "--test-speed" => options.test_speed = true,
                 UPDATE => options.update = true,
                 handover::ARGUMENT => options.after_update = true,
                 "--private-clipboard" => options.board = Board::Private(value()?),
@@ -154,9 +157,11 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "calendar" => Ok(PageKind::Calendar),
         "calculator" => Ok(PageKind::Calculator),
         "sound" => Ok(PageKind::Sound),
+        "load" => Ok(PageKind::Load),
+        "speed" => Ok(PageKind::Speed),
         other => Err(format!(
             "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes, \
-             calendar, calculator, world or sound"
+             calendar, calculator, world, sound, load or speed"
         )),
     }
 }
@@ -183,6 +188,7 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "hot" => Ok(NoticeSource::ProcessorHot),
         "disk" => Ok(NoticeSource::DiskLow),
         "memory" => Ok(NoticeSource::MemoryLow),
+        "relief" => Ok(NoticeSource::Relief),
         "awake-switched" => Ok(NoticeSource::AwakeSwitched),
         "timer-switched" => Ok(NoticeSource::TimerSwitched),
         "microphone" => Ok(NoticeSource::Microphone),

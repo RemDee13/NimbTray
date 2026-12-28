@@ -49,6 +49,7 @@ pub use imp::{EJECTS, eject};
 pub use imp::{READS_TEXT, read_text};
 pub use imp::{SHIELDS, set_above_shield};
 pub use imp::{app_path, open_sound_settings};
+pub use imp::{ask_to_quit, bring_forward, front_process, input_filters, processes_with_windows};
 
 pub use imp::{LOCKS, focus_is_on, lock_screen, open_system_keys, press_system_keys, system_keys};
 

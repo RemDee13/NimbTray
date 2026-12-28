@@ -11,6 +11,25 @@ Newest first.
 - **Five presses with at most a second between them,** and a key that is held counts once. A cloth presses many keys at a time and slowly.
 - **It ends by itself** after 10 minutes, on the lock and after sleep, so nobody has to know the way out.
 - **No new permission, library or private function.**
+## 2026-12-28: Programs can be held back
+
+- **Context:** a computer with little memory hung during long builds, and a person who works beside a build has nothing to slow it down with. macOS shows who is to blame, and offers only to end it.
+- **Decision:** NimbTray may change the priority of other programs, after a press or while "Auto relief" is on. It never ends or fully pauses one, and everything can be taken back.
+- **How:** `setpriority` with the background class of macOS, and EcoQoS on Windows. Apple describes the class for other processes only for the command `taskpolicy`, which stays in reserve and is not used now. On small programs of our own a calculation took 5 to 15 times as long, and a small build about 4 times.
+- **A percentage** is kept with `SIGSTOP` and `SIGCONT`, ten times a second. Two processes that should get 100% of a core together got 98%. A program from a terminal is left out: after a pause the shell took the terminal away, and the trial failed.
+- **A second process** holds the limits, because a program that is paused when we crash would hang. After `kill -9` of the owner, a paused process went on after 3 ms.
+- **Children** that were born while their parent was held back keep the class when the parent is given back. macOS marks such processes, so each of them is found and given back too.
+- **Not on by default:** changing other programs is a decision of the user.
+- **When it begins,** measured on a MacBook with 8 GB. During a build the processor was at 94 to 100% for 25 s, so its load is enough. In a jam of the memory it was at 36 to 60% only, 160 to 280 MB a second went to the disk and back, and the system called the memory short for moments. So a lot of swapping counts alone. Short peaks up to 115 MB a second also happen in daily work, and are over at the second look.
+- **Not checked:** auto relief itself in such a jam. It was not switched on, because it would have held back the programs of the user.
+
+## 2026-12-28: The speed test of macOS, and grades instead of megabits
+
+- **Decision:** the built-in `networkQuality`. It needs no service, no account and no library. Apple sees the IP address, as with every download.
+- **Live numbers** go only to a terminal, so NimbTray gives it one of its own. The result comes as a file.
+- **Grades** say what the line is enough for, because few people know what 24 Mbit/s mean. The limits and where they come from are in the [specification](functional-spec.md#internet-speed-test-03-macos).
+- **Expensive networks:** the Network library of macOS tells about them, about a VPN and about a change of the network, without a permission. The name of a Wi-Fi network would need the permission for the location, so only the kind is kept.
+- **Windows and Linux:** Cloudflare is the first choice. Its module is open, but nothing says whether other programs may use its servers. NimbTray asks before it connects. M-Lab publishes the full IP address of everybody for ever, so it is out. The service of Ookla is licensed for personal use only.
 
 ## 2026-12-28: The readings stay as they are while the menu bar is away
 

@@ -422,7 +422,8 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     | NoticeSource::Sound
                     | NoticeSource::ProcessorHot
                     | NoticeSource::DiskLow
-                    | NoticeSource::MemoryLow => {}
+                    | NoticeSource::MemoryLow
+                    | NoticeSource::Relief => {}
                 }
             });
         }

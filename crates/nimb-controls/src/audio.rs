@@ -212,6 +212,21 @@ pub fn sources_support() -> Support {
     sources::support()
 }
 
+/// What a process does with the sound of the computer now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SoundUser {
+    pub process: u32,
+    pub plays: bool,
+    /// It uses a microphone.
+    pub listens: bool,
+}
+
+/// Every process that plays or listens at this moment, also helpers of browsers. Empty where the
+/// system does not tell.
+pub fn sound_users() -> Vec<SoundUser> {
+    sources::users()
+}
+
 /// Tells which applications are playing sound, also those that never say what they play.
 pub struct SourceMonitor(#[allow(dead_code)] sources::Backend);
 

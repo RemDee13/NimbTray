@@ -29,6 +29,7 @@ mod island;
 mod kept;
 mod lid;
 mod limits;
+mod load;
 mod message_options;
 mod messages;
 mod mixer;
@@ -50,6 +51,7 @@ mod settings_window;
 mod shelf;
 mod sign_options;
 mod signs;
+mod speed;
 mod sticker_tab;
 mod switches;
 mod tray;
@@ -81,7 +83,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
     let arguments = || std::env::args().skip(1);
-    if let Some(done) = lid::helper(arguments()).or_else(|| reading::helper(arguments())) {
+    let done = lid::helper(arguments())
+        .or_else(|| reading::helper(arguments()))
+        .or_else(|| load::helper(arguments()));
+    if let Some(done) = done {
         return if done { Ok(()) } else { Err("it did not work".into()) };
     }
     let options = Options::parse(std::env::args().skip(1))?;

@@ -7,15 +7,17 @@ import { Calculator, CalculatorIcons, CalculatorPage } from "calculator.slint";
 import { Countdown, CountdownIcons, CountdownRow, TimerPage } from "countdown.slint";
 import { Calendar, CalendarIcons, CalendarPage } from "calendar.slint";
 import { ClipboardPage, Clips, Notes, NotesPage, Shelf, ShelfPage } from "pages.slint";
+import { Load, LoadPage } from "load.slint";
 import { HomePart } from "panel-options.slint";
 import { QuickPanel, QuickRow } from "quick.slint";
 import { Mixer, MixPart } from "mixer.slint";
 import { Brightness, Controls, Volume } from "sound.slint";
 import { SoundPage, SoundRoom } from "sound-page.slint";
+import { SpeedPage } from "speed.slint";
 import { Readouts, System, SystemPage } from "system.slint";
 import { World, WorldIcons, WorldPage } from "world.slint";
 
-export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, calendar, calculator, world, sound }
+export enum PageKind { home, limits, system, timer, clipboard, shelf, notes, calendar, calculator, world, sound, load, speed }
 
 // What the user wants to see on the home page. No line leaves a gap when it has nothing to show.
 export global Home {
@@ -110,8 +112,8 @@ component NowPlaying inherits HorizontalLayout {
 }
 
 component BatteryReading inherits Reading { value: Readouts.battery; label: @tr("Battery"); }
-component ProcessorReading inherits Reading { value: Readouts.processor; label: @tr("Processor"); }
-component MemoryReading inherits Reading { value: Readouts.memory; label: @tr("Memory"); }
+component ProcessorReading inherits Reading { value: Readouts.processor; label: @tr("Processor"); tone: Load.busy ? Theme.accent : Theme.text; }
+component MemoryReading inherits Reading { value: Readouts.memory; label: @tr("Memory"); tone: Load.short ? Theme.accent : Theme.text; }
 
 // A press on the short view opens the page with everything.
 component Readings inherits Rectangle {
@@ -310,8 +312,9 @@ component Tabs inherits Rectangle {
                 width: root.wide;
                 icon: Pages.icon(page);
                 label: Pages.name(page);
-                // The sound belongs to the home page.
-                selected: root.page == page || (page == PageKind.home && root.page == PageKind.sound);
+                // These pages have no tab of their own.
+                selected: root.page == page || (page == PageKind.home && root.page == PageKind.sound)
+                    || (page == PageKind.system && (root.page == PageKind.load || root.page == PageKind.speed));
                 picked => { root.page = page; }
             }
         }
@@ -327,7 +330,17 @@ component StoredPage inherits Rectangle {
     height: max(root.page == PageKind.sound ? max(SoundRoom.needed, 264px) : root.page != PageKind.world ? 264px : self.width < 480px ? 480px : self.width < 960px ? 376px : 330px, root.room);
     min-width: 0;
     if root.page == PageKind.limits: LimitsPage { width: 100%; height: 100%; }
-    if root.page == PageKind.system: SystemPage { width: 100%; height: 100%; }
+    if root.page == PageKind.system: SystemPage {
+        width: 100%;
+        height: 100%;
+        load(by-memory) => {
+            Load.by-memory = by-memory;
+            root.page = PageKind.load;
+        }
+        test => { root.page = PageKind.speed; }
+    }
+    if root.page == PageKind.speed: SpeedPage { width: 100%; height: 100%; back => { root.page = PageKind.system; } }
+    if root.page == PageKind.load: LoadPage { width: 100%; height: 100%; back => { root.page = PageKind.system; } }
     if root.page == PageKind.timer: TimerPage { width: 100%; height: 100%; }
     if root.page == PageKind.clipboard: ClipboardPage { width: 100%; height: 100%; }
     if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
@@ -426,6 +439,11 @@ export component Panel inherits Window {
             if (event.text == Key.Escape) {
                 if (root.page == PageKind.sound && Mixer.part != MixPart.list) {
                     Mixer.part = MixPart.list;
+                    return accept;
+                }
+                // A page behind another one leads back to it first.
+                if (root.page == PageKind.load || root.page == PageKind.speed) {
+                    root.page = PageKind.system;
                     return accept;
                 }
                 root.dismissed();
