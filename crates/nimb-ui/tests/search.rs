@@ -742,10 +742,10 @@ fn every_language_can_be_picked() {
     hands.show("translate вода", &[translation("água"), languages(&ALL, 19)]);
     let bottom = hands.search.get_high() - FOOT - 8.0;
     let third = (hands.search.get_wide() - 32.0) / 3.0;
-    for index in 0..ALL.len() {
+    for (index, language) in ALL.iter().enumerate() {
         let x = 16.0 + third * ((index % 3) as f32 + 0.5);
         let y = bottom - 31.0 * (9 - index / 3) as f32 + 12.0;
-        assert_eq!(hands.press(x, y), [Said::Language(index as i32)], "{}", ALL[index]);
+        assert_eq!(hands.press(x, y), [Said::Language(index as i32)], "{language}");
     }
 }
 

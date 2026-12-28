@@ -135,7 +135,7 @@ pub fn release(orders: &[Order]) {
 
 /// The whole life of the second process. `folder` holds its list.
 pub fn hold(folder: &Path) -> io::Result<()> {
-    #[cfg(unix)]
+    #[cfg(target_os = "macos")]
     for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
         // SAFETY: no handler of ours runs. A signal to all processes with our name ends the app,
         // and then this one has work to do.
