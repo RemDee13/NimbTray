@@ -17,7 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-1b1d21" alt="License: GPL-3.0-or-later"></a>
 </p>
 
-**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to the notifications of all your apps, music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. It is written in Rust without a web engine. With the panel closed, version 0.1.0 used 25 MB of memory and about 0.05% of one processor core.
+**NimbTray is a free, open-source panel that drops down from the top edge of your screen.** It shows how much of your Claude, ChatGPT and Gemini plan is left and when it resets, what Claude Code and Codex have used, next to the notifications of all your apps, music, volume, brightness, system readings, clipboard history, a file shelf, notes and a switch that keeps the computer awake. A press of Option and Space opens a search for files, applications, sums and translations. It is written in Rust without a web engine. With the panel closed, version 0.1.0 used 25 MB of memory and about 0.05% of one processor core.
 
 [See it](#see-it) · [Features](#features) · [AI limits](#claude-chatgpt-and-gemini-limits) · [Performance](#light-by-design) · [Install](#install) · [FAQ](#faq) · [Roadmap](docs/roadmap.md)
 
@@ -31,6 +31,10 @@
   <tr>
     <td width="50%"><img src="assets/readme/messages.png" alt="The latest notifications below the notch: a message from Anna, an answer of Claude and a mail, with what is left of three AI plans in one line above them"><br><b>Notifications.</b> Point at the notch and see the latest ones. A press opens the place they came from.</td>
     <td width="50%"><img src="assets/readme/banner.png" alt="A message and a call as small drops of dark glass, with the icon of the app, a name and a text. The call has the buttons Decline and Answer"><br><b>Banners.</b> They come out of the notch instead of the corner of the screen.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="assets/readme/search.png" alt="Search window: the word pineapple has found a picture and a video with the minute in which it can be seen"><br><b>Search.</b> Option and Space: files, applications, sums, and what is on your pictures and videos.</td>
+    <td width="50%"><img src="assets/readme/translation.png" alt="Search window: translate hello to Greek, with the answer in large letters and buttons to listen to it and to copy it"><br><b>Translation.</b> In the same window, on your computer, without an account.</td>
   </tr>
   <tr>
     <td width="50%"><img src="assets/readme/usage.png" alt="AI page, usage: bars for seven days, the amount of one day at API prices, and the projects being worked on right now"><br><b>AI usage.</b> What Claude Code and Codex have used, and what they work on now.</td>
@@ -53,6 +57,10 @@
     <td width="50%"><img src="assets/readme/bar.png" alt="The icon in the menu bar with readings beside it: processor, memory, temperature, battery and network, as signs with numbers and in two lines"><br><b>Menu bar.</b> Readings beside the icon on a Mac, as many as you like. Off at first.</td>
   </tr>
   <tr>
+    <td width="50%"><img src="assets/readme/sound.png" alt="Sound page: a slider for every program that plays, the microphone with its level, and the devices"><br><b>Sound.</b> A volume and a device for every program, and the level of the microphone.</td>
+    <td width="50%"><img src="assets/readme/speed.png" alt="Speed test: download, upload and latency, and what the connection is enough for"><br><b>Speed test.</b> How fast the internet is, and what it is enough for. On a Mac.</td>
+  </tr>
+  <tr>
     <td width="50%"><img src="assets/readme/wheel.png" alt="Radial menu around the pointer with emoji, a new note, keep awake, a timer, quick texts and the panel"><br><b>Radial menu.</b> Four fingers on the trackpad of a Mac, or a shortcut.</td>
     <td width="50%"><img src="assets/readme/settings.png" alt="Settings window, page Appearance: themes, accent colour, panel style, and sliders for the size of the panel and the transparency of the glass"><br><b>Settings.</b> One page for each function, with a search.</td>
   </tr>
@@ -65,13 +73,17 @@ The pictures show the real interface with sample data. The background is drawn, 
 | Module | What it does |
 |---|---|
 | **Live island** | What is going on now, in the notch: AI at work, music, a timer, keep awake. At rest the time, the battery or other values of your choice, or nothing at all. The order is yours, and with several displays so is the choice of those that have one |
+| **Search** | A window of its own with Option and Space: files by name, text in documents, applications, sums, money, the time in cities, every setting of NimbTray, and quick questions to Wikipedia. On a Mac also what is on pictures and in videos, with the minute, found on your computer and never sent. Written for Windows too, not tried there yet |
+| **Translation** | "translate hello to Greek" in the search window. macOS 26 does it by itself in 27 languages, and 57 can be downloaded, also for older versions of macOS and for Windows. The text never leaves your computer |
 | **Radial menu** | Around the pointer: emoji, quick texts, apps, web pages, shortcuts and functions of NimbTray, all of your choice |
 | **Quick buttons** | One row on Home: microphone, sound output, timer, keep awake, screen off, light of the keys, dark appearance, Night Shift, lock, screenshot, and your own programs. Right-click for the details |
 | **AI plan limits** | Claude, ChatGPT and Gemini: percentage left, reset time, and a warning when the plan runs out early |
 | **AI usage** | Claude Code and Codex: amounts at API prices, current work, models, projects and 13 weeks of activity |
 | **Now playing** | Track, cover, play, pause, skip and a line for the place in the track, for any player the system knows. Also under the notch, on hover |
 | **Volume and brightness** | Sliders in the panel, and a choice of the sound output. On macOS the island can take the place of the system's own display |
+| **Sound of single apps** | A volume for every program, up to 200% on macOS 14.4 or newer, a device of its own, and a switch that holds the level of the microphone |
 | **System** | Battery, processor, memory, disk, network and temperatures, sampled only while the panel is open |
+| **Speed test and greedy apps** | On a Mac the speed of the internet and what it is enough for. Which programs load the computer, and a button that holds one back |
 | **Menu bar readings** | On macOS beside the icon: processor, memory, temperature, battery, network, disk, AI limits, timer. Off at first |
 | **Calendar** | On macOS the events of all your calendars, to read, create and change. Holidays of 245 countries and territories, days of your own, and a reminder that joins the call |
 | **Calculator and converter** | "100 thousand baht in dollars", "15% of 4200 + 380", "6 feet 2 inches in cm". 166 currencies and 13 kinds of units |
@@ -79,13 +91,14 @@ The pictures show the real interface with sample data. The background is drawn, 
 | **Text from screen** | On macOS: draw a rectangle over any picture, video or window, and its text is on the clipboard. Read on your computer, never sent |
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
 | **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Pauses on a low battery until there is power |
+| **Cleaning mode** | The keyboard and the trackpad do nothing and the displays go dark while you wipe them. Five presses of the space bar end it |
 | **Notifications** | On macOS those of all apps, in the notch instead of the corner: a small drop of glass when one comes, and a list on hover. Looks, length of the text, sound and quiet hours are yours to choose, also for a single app. AI answers, AI limits, the timer, keep awake and the battery come the same way |
 | **Clipboard history** | Text, links, images and files, with search and pins |
 | **File shelf** | Files, links and text at hand, dropped in or pasted with ⌘V or Ctrl+V |
 | **Notes** | Tabs, autosave, plain files |
 | **Shortcuts** | Your own keys for the panel, keep awake, the timer, the clipboard and a new note |
 
-This is the state on macOS. **Planned:** volume for single apps, window layouts, screenshots and a launcher.
+This is the state on macOS. **Planned:** window layouts and screenshots.
 
 Every module has a switch. A module that is off runs no threads, timers or helpers. System limits are listed in the [feature table](docs/features.md).
 
@@ -179,7 +192,7 @@ cargo run --release -p nimb-app
 
 ### What is NimbTray?
 
-A small desktop panel at the top edge of the screen, around the MacBook notch if there is one. It opens on click or hover and holds AI plan limits, AI usage, music, sound, system readings, clipboard history, files and notes.
+A small desktop panel at the top edge of the screen, around the MacBook notch if there is one. It opens on click or hover and holds AI plan limits, AI usage, music, sound, system readings, clipboard history, files and notes. A search window with Option and Space belongs to it.
 
 ### Is NimbTray free?
 
@@ -208,6 +221,14 @@ It is designed to: a small capsule takes the place of the notch. So far it has b
 ### Can I see my Mac notifications in the notch?
 
 Yes. NimbTray takes the banners of macOS off the screen and shows them in the notch, whatever app they come from. Notification Center still keeps them all. It needs the Accessibility permission. The texts are kept in memory only, for a day unless you choose otherwise, and never leave your computer. An app whose banners are off in the system settings stays silent here too. It is one switch if you prefer the banners of macOS.
+
+### Can it translate without an account or the internet?
+
+Yes. Type "translate hello to Greek" into the search window. macOS 26 and newer translates between 27 languages by itself. 57 languages can be downloaded once, 26 to 90 MB each, also on older versions of macOS and on Windows, and then work offline. They are the models of [Firefox Translations](https://github.com/mozilla/firefox-translations-models).
+
+### Can it find what is on my pictures?
+
+On a Mac, yes. After you have pressed Start, NimbTray looks at the pictures and videos in the folders you choose, and then "pineapple" finds the picture, and the video with the minute. It happens on your computer while you are away, and nothing is sent.
 
 ### Can it keep a MacBook awake with the lid closed?
 

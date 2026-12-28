@@ -8,7 +8,7 @@
 
 # NimbTray
 
-**A free panel that drops down from the top edge of your screen.** What is left of your Claude, ChatGPT and Gemini plans, music, volume, timers, clipboard history, notes and the state of your computer, one click away. Written in Rust, without Electron, and open source.
+**A free panel that drops down from the top edge of your screen.** What is left of your Claude, ChatGPT and Gemini plans, a search for everything on your computer, translations, music, volume, timers, clipboard history, notes and the state of your computer, one click away. Written in Rust, without Electron, and open source.
 
 ## Try it
 
@@ -37,6 +37,10 @@ nimbtray
 
 <table>
   <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/search.png" alt="Search window: the word pineapple has found a picture and a video with the minute in which it can be seen"><br><b>Search.</b> Files, applications, sums, and what is on your pictures and videos.</td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/translation.png" alt="Search window: translate hello to Greek, with the answer in large letters and buttons to listen to it and to copy it"><br><b>Translation.</b> In the same window, on your computer.</td>
+  </tr>
+  <tr>
     <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/limits.png" alt="AI page: what is left of the Claude, ChatGPT and Gemini plans, with reset times"><br><b>AI limits.</b> What is left of each plan and when it resets.</td>
     <td width="50%"><img src="https://raw.githubusercontent.com/RemDee13/NimbTray/main/assets/readme/usage.png" alt="AI page, usage: bars for seven days and the amount of one day at API prices"><br><b>AI usage.</b> What Claude Code and Codex have used, at API prices.</td>
   </tr>
@@ -46,7 +50,7 @@ nimbtray
   </tr>
 </table>
 
-There is also a timer with pomodoro, a switch that keeps the computer awake, a shelf for files and a page for notes. On a Mac the notifications of all apps can come out of the notch, and a radial menu opens around the pointer. [Everything it does](https://github.com/RemDee13/NimbTray#features).
+There is also a volume for every single program, a timer with pomodoro, a switch that keeps the computer awake, a shelf for files and a page for notes. On a Mac the notifications of all apps can come out of the notch, and a radial menu opens around the pointer. [Everything it does](https://github.com/RemDee13/NimbTray#features).
 
 The pictures show the real interface on macOS with sample data.
 
@@ -62,7 +66,7 @@ Node.js 18 or newer is needed for the command only. The program itself does not 
 
 ## What gets installed
 
-- **No install script,** and nothing is downloaded later. npm fetches this small package and the one with the program for your system.
+- **No install script,** and nothing is downloaded later unless you press for it, such as a language for translations. npm fetches this small package and the one with the program for your system.
 - **No Node.js in the background.** The command starts the program and ends.
 - **Built in the open.** GitHub builds and publishes every version, and npm shows the commit it came from.
 - **No account, telemetry or cloud.** Once a day NimbTray asks GitHub for a new version, and you can turn that off. [Privacy](https://github.com/RemDee13/NimbTray/blob/main/docs/privacy.md).

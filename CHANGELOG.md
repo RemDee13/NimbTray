@@ -2,6 +2,29 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.3.0
+
+### Added
+
+- Search in a window of its own with Option and Space, on Windows Ctrl, Alt and Space: sums, money, the time in cities, applications, and every page, setting and button of NimbTray. On Windows nobody has tried it yet
+- Files by their name and text in documents, with the words around what was found, the page of a PDF, and filters for files, pictures, videos and text
+- On a Mac, pictures and videos by what is on them: "pineapple" finds the picture, and the video with the minute. Text on pictures and in videos is found too. Everything stays on your computer
+- A preview in the search window with ⌘Y: documents, pictures, and videos with marks where your word can be seen
+- Translations in the search window: "translate hello to Thai", "привет по-испански". They are made on your computer and can be copied, inserted and listened to
+- 57 languages for them that can be downloaded, also for older versions of macOS and for Windows. Nothing is downloaded without your press, and one language takes 26 to 90 MB
+- Quick questions such as "how old is Keanu Reeves" or "distance to the Moon": Return asks Wikipedia. Google and Duck.ai are one press away, without an account
+- Every answer in the search has a button that copies it and leaves the window open. ⌘C does the same
+- Sound: a volume for every program, up to 200% on macOS 14.4 or newer or up to a limit that you type, and up to 100% on Windows. A program can play on a device of its own
+- The microphone on the same page: which one, its level, and a switch that holds the level when a program changes it
+- Internet speed test on a Mac: live numbers, what the line is enough for, earlier tests and a limit for the traffic
+- Which programs load the processor and the memory, and a button that holds one back. "Auto relief" does it by itself while the computer has too much to do
+- Cleaning mode: the keyboard, the trackpad and the mouse do nothing and the displays go dark, so that you can wipe them. Five presses of the space bar end it. On Windows nobody has tried it yet
+
+### Fixed
+
+- The readings in the menu bar stay as they are in full screen
+- The warning about memory names the programs that have most of it
+
 ## 0.2.0
 
 ### Added
