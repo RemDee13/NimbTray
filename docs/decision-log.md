@@ -9,7 +9,13 @@ Newest first.
 - **A program and not a library:** with the hardened runtime macOS refused our library in a trial, because it takes only those of Apple or of the same registered developer. The entitlement that switches this check off would open the whole program to foreign code.
 - **Which language it is:** the system says what it thinks of the letters. Alone, it took "привет" for Bulgarian, so the language of the interface and the ones used last count more. Its own hints do that too, but with 80 languages they gave another answer in one of five starts, so NimbTray does the weighing.
 - **Without a translator in the system** a row opens Google Translate, DeepL, Yandex or an own address. Nothing goes there without a press.
-- **Later:** the models of Firefox for other systems and 33 more languages, after a trial. NLLB is not an option, because its licence forbids commercial use.
+- **Later:** the models of Firefox for other systems and 32 more languages, if the trial below leads to a decision. NLLB is not an option, because its licence forbids commercial use.
+- **Trial of the models of Firefox, 2026-12-29, Apple M2, no decision yet.** `fxtranslate` 0.5.1 (MPL-2.0) runs them in Rust, so the C++ engine is not needed.
+  - Its `portable` feature is the one to take. The fast one needs C++, does not ask the processor what it can do (the M1 lacks the instructions it uses), and did not compile without the AVX2 flag, which the compiler of Microsoft spells differently.
+  - Russian to Greek through English, portable: 3 to 4 ms a word, 24 ms for two short sentences, 23 MB of memory without the word lists. The fast one is about twice as fast and takes 2.6 to 4 times the memory.
+  - 30 common words: Greek to English 29 right, Russian to English 28, where the translator of macOS had 29. The word lists that belong to the models made single words worse, so they are left out.
+  - Text has to be cut into sentences with a limit, because the time grows faster than the length. Unknown letters come out as codes such as `<0xF0>` and have to be joined again.
+  - Two directions of a language take 25 to 88 MB to download, all 57 languages 2.4 GB. The servers of Mozilla are meant for Firefox, so the files would need a place of our own.
 
 ## 2026-12-28: The cleaning mode blocks with a tap and darkens with a window
 

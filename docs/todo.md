@@ -129,7 +129,8 @@
 - [ ] GIFs and pictures: search with real keys of Giphy and Pexels
 - [x] Search: its window, sums, applications, files, what is on pictures and videos, questions to Wikipedia
 - [x] Search: translations by macOS 26 and newer, with the browser for everything else
-- [ ] Translations: a trial of the models of Firefox for Windows, Linux, older versions of macOS and 33 more languages: speed, memory, a build on Windows. Then a decision
+- [x] Translations: a trial of the models of Firefox on an Apple M2, see the [decision log](decision-log.md)
+- [ ] Translations: decide about the models of Firefox for Windows, Linux, older versions of macOS and 32 more languages. Not measured yet: a real Windows computer, a real Intel processor
 - [ ] Translations by a person: inserting into other programs, listening, "Download", macOS 15, Windows
 - [ ] Search by a person: Option and Space while another application wants them, typing, "Allow", Full Disk Access, and a real album looked at while nobody is there
 - [ ] Search: a video that opens at the found moment in IINA, VLC and mpv
