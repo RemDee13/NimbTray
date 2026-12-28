@@ -16,7 +16,7 @@ use nimb_ui::{
     SearchRow, SearchState, SearchTab, SearchTile, SearchView, SearchWindow, Theme, ThemeKind,
 };
 use slint::{
-    ComponentHandle, Image, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
+    ComponentHandle, Image, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
     Rgba8Pixel, SharedPixelBuffer, SharedString,
     platform::{
         Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
@@ -88,6 +88,8 @@ enum Said {
     Language(i32),
     NextLanguage(i32),
     Spread,
+    Turn(bool),
+    Stop,
 }
 
 struct Hands {
@@ -272,6 +274,7 @@ fn tiles(names: &[&str]) -> ModelRc<SearchTile> {
         picture: if index == 1 { Image::default() } else { picture() },
         name: SharedString::from(*name),
         place: (index as f32 + 0.5) / names.len() as f32,
+        size: 0,
     };
     ModelRc::from(names.iter().enumerate().map(tile).collect::<Vec<_>>().as_slice())
 }
@@ -369,22 +372,93 @@ fn no_translation(kind: SearchKind, title: &str) -> SearchRow {
     SearchRow { kind, act, other, speaks: false, note: "".into(), ..translation(title) }
 }
 
-/// The system lacks a language, and the browser has it.
-fn elsewhere() -> Vec<SearchRow> {
-    let row = |kind, title: &str, note: &str| SearchRow {
+/// All languages, with those in front that are here or that are not.
+fn all_languages(shows_away: bool) -> SearchRow {
+    let sizes = if shows_away { [26, 122, 47] } else { [0; 3] };
+    let tile = |(index, name): (usize, &&str)| SearchTile {
+        name: SharedString::from(*name),
+        size: sizes[index % 3],
+        ..SearchTile::default()
+    };
+    SearchRow {
+        tiles: ModelRc::new(ALL.iter().enumerate().map(tile).collect::<slint::VecModel<_>>()),
+        ready: 28,
+        away: 31,
+        shows_away,
+        ..languages(&ALL, 19)
+    }
+}
+
+/// A row about languages that are not here.
+fn away(kind: SearchKind) -> SearchRow {
+    let row = SearchRow {
         line: SearchLine::Item,
-        title: title.into(),
-        note: note.into(),
+        title: "russian".into(),
+        text: "portuguese (Brazil)".into(),
         kind,
+        count: 80,
         act: SearchAct::Open,
+        other: SearchAct::Web,
         ..SearchRow::default()
     };
-    vec![
-        row(SearchKind::Download, "Portuguese (Brazil)", ""),
-        row(SearchKind::Translator, "Google", "Russian → Portuguese (Brazil)"),
-        languages(&FEW, 0),
-    ]
+    match kind {
+        SearchKind::Download => {
+            SearchRow { note: "Russian → Portuguese (Brazil)".into(), text: "".into(), ..row }
+        }
+        SearchKind::NotTranslated => {
+            SearchRow { note: "Russian → Portuguese (Brazil)".into(), ..row }
+        }
+        SearchKind::CutOff => SearchRow { other: SearchAct::Nothing, ..row },
+        SearchKind::NoRoom => SearchRow { seen: 20, ..row },
+        SearchKind::Loading | SearchKind::Waiting => SearchRow {
+            line: SearchLine::Loading,
+            title: "Russian".into(),
+            seen: 37,
+            share: 0.46,
+            act: SearchAct::Nothing,
+            ..row
+        },
+        _ => row,
+    }
 }
+
+/// The browser can do it, too.
+fn elsewhere(note: &str) -> SearchRow {
+    SearchRow {
+        line: SearchLine::Item,
+        title: "Google".into(),
+        note: note.into(),
+        kind: SearchKind::Translator,
+        act: SearchAct::Open,
+        ..SearchRow::default()
+    }
+}
+
+/// What the window shows while a language is not here.
+fn without(kind: SearchKind) -> Vec<SearchRow> {
+    let mut rows = vec![away(kind)];
+    let stopped = matches!(kind, SearchKind::CutOff | SearchKind::NoRoom | SearchKind::NotLoaded);
+    if kind != SearchKind::CutOff {
+        rows.push(elsewhere(""));
+    }
+    if !stopped {
+        let mut few = tiles(&FEW).iter().collect::<Vec<_>>();
+        few[0].size = 26;
+        few[3].size = 47;
+        rows.push(SearchRow { tiles: ModelRc::from(few.as_slice()), ..languages(&FEW, 0) });
+    }
+    rows
+}
+
+const WITHOUT: [SearchKind; 7] = [
+    SearchKind::Download,
+    SearchKind::Loading,
+    SearchKind::Waiting,
+    SearchKind::CutOff,
+    SearchKind::NoRoom,
+    SearchKind::NotLoaded,
+    SearchKind::NotTranslated,
+];
 
 fn tabs() -> ModelRc<SearchTab> {
     let tab = |filter, count| SearchTab { filter, count };
@@ -437,6 +511,11 @@ impl Hands {
         search.on_pick_language(say(Said::Language));
         search.on_next_language(say(Said::NextLanguage));
         search.on_spread_languages(plain(Said::Spread));
+        search.on_stop_loading(plain(Said::Stop));
+        search.on_turn_languages({
+            let said = said.clone();
+            move |away| said.borrow_mut().push(Said::Turn(away))
+        });
         search.on_dragged(say(Said::Dragged));
         search.on_next_filter(say(Said::Next));
         search.on_pick_filter({
@@ -478,6 +557,8 @@ impl Hands {
         self.search.set_query(query.into());
         self.search.invoke_go_to_end();
         self.search.set_rows(ModelRc::from(rows));
+        let has_languages = rows.iter().any(|row| row.line == SearchLine::Languages);
+        self.search.set_has_languages(has_languages);
         let first = rows.iter().position(|row| row.line != SearchLine::Caption);
         self.search.set_chosen(first.map_or(-1, |index| index as i32));
         self.settle();
@@ -665,6 +746,49 @@ fn every_language_can_be_picked() {
         let x = 16.0 + third * ((index % 3) as f32 + 0.5);
         let y = bottom - 31.0 * (9 - index / 3) as f32 + 12.0;
         assert_eq!(hands.press(x, y), [Said::Language(index as i32)], "{}", ALL[index]);
+    }
+}
+
+#[test]
+fn the_languages_that_are_not_here_have_a_tab() {
+    start();
+    let hands = Hands::new();
+    hands.search.set_translates(true);
+    hands.show("translate вода", &[translation("água"), all_languages(false)]);
+    let bottom = hands.search.get_high() - FOOT - 8.0;
+    let table = bottom - 9.0 * 31.0;
+    let tabs = table - 39.0 + 14.0;
+    assert_eq!(hands.press(40.0, tabs), [Said::Turn(false)]);
+    let mut pressed = Vec::new();
+    for x in (20..300).step_by(8) {
+        pressed.extend(hands.press(x as f32, tabs));
+    }
+    pressed.dedup();
+    assert_eq!(pressed, [Said::Turn(false), Said::Turn(true)]);
+    assert_eq!(hands.press(40.0, table + 12.0), [Said::Language(0)]);
+}
+
+#[test]
+fn a_download_can_be_stopped_and_tried_again() {
+    start();
+    let hands = Hands::new();
+    hands.search.set_translates(true);
+    let right = hands.search.get_wide() - 34.0;
+    let rows = without(SearchKind::Download);
+    hands.show("translate вода", &rows);
+    assert_eq!(hands.press(60.0, TOP + ROW / 2.0), [Said::Pressed(0, false)]);
+    assert_eq!(hands.press(60.0, TOP + ROW * 1.5), [Said::Pressed(1, false)]);
+    assert_eq!(hands.with_command(Key::Return), [Said::Pressed(0, true)]);
+    hands.show("translate вода", &without(SearchKind::Loading));
+    assert_eq!(hands.press(right, TOP + 26.0), [Said::Stop]);
+    hands.show("translate вода", &without(SearchKind::Waiting));
+    assert_eq!(hands.press(right, TOP + 26.0), [Said::Stop]);
+    for kind in [SearchKind::CutOff, SearchKind::NoRoom, SearchKind::NotLoaded] {
+        let rows = without(kind);
+        hands.show("translate вода", &rows);
+        assert_eq!(hands.press(right, TOP + ROW / 2.0), [Said::Pressed(0, false)], "{kind:?}");
+        let high = TOP + ROW * rows.len() as f32 + 8.0;
+        assert_eq!(hands.search.get_high(), high, "nothing below it, {kind:?}");
     }
 }
 
@@ -912,8 +1036,14 @@ fn everything_looks_right() {
             let same = no_translation(SearchKind::Same, "вода");
             hands.show("translate вода", &[same, languages(&FEW, 2)]);
             hands.save(&format!("same-{name}"));
-            hands.show("translate вода", &elsewhere());
+            hands.show("translate вода", &[elsewhere("Russian → Georgian"), languages(&FEW, 0)]);
             hands.save(&format!("elsewhere-{name}"));
+            hands.show("translate вода", &[translation("água"), all_languages(true)]);
+            hands.save(&format!("to-download-{name}"));
+            for kind in WITHOUT {
+                hands.show("translate вода", &without(kind));
+                hands.save(&format!("{kind:?}-{name}"));
+            }
             hands.search.set_translates(false);
 
             hands.show("how old is Keanu Reeves", &internet(SearchKind::Ask));

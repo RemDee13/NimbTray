@@ -493,7 +493,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Display:** the one with the pointer or the main one.
 - **Groups:** which ones, their order and how many rows each has.
 - **Questions:** Wikipedia when Return is pressed, at once or never. The search engine and the assistant.
-- **Translation:** on or off, the language if the text names none, whether Return copies or inserts, and who translates in the browser: Google, DeepL, Yandex or an own address with `%l` for the language and `%s` for the text.
+- **Translation** has a page of its own: on or off, the languages that are here and that can be downloaded, the language if the text names none, whether Return copies or inserts, and who translates in the browser: Google, DeepL, Yandex or an own address with `%l` for the language and `%s` for the text.
 - **What was opened** can be remembered or not, and cleared.
 - **Files and pictures** have a page of their own: the folders for files, pictures and videos, other disks one by one, what is left out, when to look and how often in a video, the limit for the base, and the button that deletes it.
 
@@ -761,12 +761,16 @@ On Windows Control stands for Command. A row can be dragged into another applica
 
 - **What can be typed:** `переведи "привет" на бразильский`, `привет по-испански`, `translate hello to spanish`, `hello in thai`, `how do you say thanks in Portuguese`. Quotation marks are not needed. Brazilian is the Portuguese of Brazil, and Mexican the Spanish of Mexico.
 - **Without a language** a foreign text goes into the language of NimbTray, and a text in that language into the one from the settings: the one used last, or a fixed one. English at first.
-- **What stands there:** the translation in large letters, from which language to which, a button that reads it aloud if the system has a voice, and a button that copies it. Below are four languages and "More" with all of them. Tab goes through them.
+- **What stands there:** the translation in large letters, from which language to which, a button that reads it aloud if the system has a voice, and a button that copies it. Below are four languages and "More" with all of them, those that are here and those that can be downloaded. Tab goes through the four.
 - **Return** copies the translation and closes the window, or inserts it, as chosen in the settings. Command and Return does the other one. Without Accessibility an insertion copies too, and the system asks for the permission.
 - It begins 0.3 s after the last letter. The first translation of a window takes up to 5 s, because the system wakes up. Return before that waits for it.
 - "Translate 100 dollars into euros" is still a sum.
-- **macOS 26 and newer** translates by itself, on the computer and without a network, between 27 languages. One that is not on the computer yet has a row "Download" that opens the system settings.
-- **All other languages, older versions of macOS, Windows and Linux** get a row that opens the translator in the browser with the text in it.
+- **On the computer** it is done by macOS 26 and newer, between 27 languages, and by languages that can be downloaded, 57 of them, also on older versions of macOS and on Windows. The text never leaves the computer. How it works is in [translation.md](translation.md).
+- **A language that is not here** has a row "Download Greek" with its size. Nothing is downloaded without that press. If both languages are missing, one press gets both. The row then shows how far it is and a cross that stops it, and the translation comes by itself when the language is there. Below is a row that opens the browser meanwhile.
+- **The window may be closed** while a language is on its way. A notification says that it is there, and a press on it opens the search with the same text.
+- **If it does not work,** the row says why: no internet, not enough space with the numbers, or the download failed. The first and the last can be tried again, and the second opens the storage settings of the system.
+- **A language that nobody has here,** and everything on Linux, gets a row that opens the translator in the browser with the text in it.
+- **The page "Translation" in the settings** has all of it: the rules, the downloaded languages with their sizes, "Update" if a newer version of the program knows a newer file, "Delete", and the list of those that can be downloaded, with a field that finds them.
 - **Not possible yet:** several meanings of one word, and the letters of another script written in Latin ones.
 
 ### Files

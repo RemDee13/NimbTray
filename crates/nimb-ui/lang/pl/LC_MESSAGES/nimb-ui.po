@@ -3310,14 +3310,8 @@ msgstr "Tłumaczę…"
 msgid "The same language"
 msgstr "Ten sam język"
 
-msgid "macOS settings"
-msgstr "Ustawienia macOS"
-
 msgid "Translate with {}"
 msgstr "Przetłumacz w {}"
-
-msgid "Download: {}"
-msgstr "Pobierz: {}"
 
 msgid "Insert"
 msgstr "Wstaw"
@@ -3328,9 +3322,6 @@ msgstr "Inny język"
 msgid "Translation"
 msgstr "Tłumaczenie"
 
-msgid "Translate in the search"
-msgstr "Tłumacz w wyszukiwarce"
-
 msgid "If no language is named"
 msgstr "Gdy nie podano języka"
 
@@ -3339,3 +3330,71 @@ msgstr "Ostatnio używany"
 
 msgid "Other languages in the browser"
 msgstr "Inne języki w przeglądarce"
+
+msgid "Can be downloaded"
+msgstr "Do pobrania"
+
+msgid "{} is downloaded"
+msgstr "{}: pobrano"
+
+msgid "{} and {} are downloaded"
+msgstr "{} i {}: pobrano"
+
+msgid "{} is not downloaded"
+msgstr "{}: nie pobrano"
+
+msgid "{} and {} are not downloaded"
+msgstr "{} i {}: nie pobrano"
+
+msgid "Not enough space on the disk"
+msgstr "Za mało miejsca na dysku"
+
+msgid "{} MB needed, {} MB free"
+msgstr "Potrzeba {} MB, wolne {} MB"
+
+msgid "The download failed"
+msgstr "Nie udało się pobrać"
+
+msgid "{} of {} MB"
+msgstr "{} z {} MB"
+
+msgctxt "download"
+msgid "Waiting"
+msgstr "Czeka"
+
+msgid "Free up space"
+msgstr "Zwolnij miejsce"
+
+msgctxt "a language"
+msgid "Update"
+msgstr "Aktualizuj"
+
+msgctxt "a language"
+msgid "Download"
+msgstr "Pobierz"
+
+msgid "macOS languages"
+msgstr "Języki macOS"
+
+msgid "Downloaded, {} MB"
+msgstr "Pobrane, {} MB"
+
+msgid "Language downloaded"
+msgstr "Pobrano język"
+
+msgid "Download {} and {}"
+msgstr "Pobierz: {} i {}"
+
+msgid "Download {}"
+msgstr "Pobierz: {}"
+
+msgid "The translation failed"
+msgstr "Nie udało się przetłumaczyć"
+
+msgctxt "languages"
+msgid "Ready {}"
+msgstr "Gotowe {}"
+
+msgctxt "languages"
+msgid "Download {}"
+msgstr "Do pobrania {}"

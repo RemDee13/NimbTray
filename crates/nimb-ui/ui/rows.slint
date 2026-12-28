@@ -486,3 +486,51 @@ export component Section inherits VerticalLayout {
     padding-bottom: root.tight ? 5px : 7px;
     Text { text: root.text; color: Theme.muted; font-size: 12px; font-weight: 500; overflow: elide; min-width: 0; }
 }
+
+// An address of the user, instead of one of the ready ones.
+export component OwnAddress inherits Rectangle {
+    in property <string> label;
+    in property <string> form: "https://…%s";
+    in property <string> kept;
+    callback typed(string) -> bool;
+    private property <bool> wrong;
+    width: 150px;
+    height: 29px;
+    border-radius: 9px;
+    border-width: root.wrong || field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    clip: true;
+    if field.text == "": Text {
+        x: 10px;
+        width: parent.width - 20px;
+        text: root.form;
+        color: Theme.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    field := Line {
+        x: 10px;
+        width: parent.width - 20px;
+        height: 100%;
+        font-size: 12px;
+        text: root.kept;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.wrong = false; }
+        accepted => { root.keep(); }
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.keep();
+            }
+        }
+    }
+    property <string> now: root.kept;
+    changed now => { field.text = root.kept; }
+    function keep() {
+        if (field.text != root.kept) {
+            root.wrong = !root.typed(field.text);
+        }
+    }
+}

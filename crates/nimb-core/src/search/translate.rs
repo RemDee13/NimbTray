@@ -54,18 +54,19 @@ impl Translate {
     }
 
     /// The languages below a translation: the one that is there, those of last time, and then the
-    /// ones that most people learn.
-    pub fn offered(&self, to: &str, from: &str) -> Vec<String> {
+    /// ones that most people learn. What still has to be downloaded comes last.
+    pub fn offered(&self, to: &str, from: &str, is_ready: impl Fn(&str) -> bool) -> Vec<String> {
         let mut offered = vec![to.to_owned()];
-        let others = self.recent.iter().map(String::as_str).chain(FIRST.iter().copied());
-        for language in others {
-            if offered.len() == SHOWN {
-                break;
-            }
-            if !same(language, from) && !offered.iter().any(|known| same(known, language)) {
-                offered.push(language.to_owned());
+        let mut others: Vec<&str> = Vec::new();
+        for language in self.recent.iter().map(String::as_str).chain(FIRST.iter().copied()) {
+            let is_new = [from, to].iter().chain(&others).all(|known| !same(known, language));
+            if is_new {
+                others.push(language);
             }
         }
+        // Those that are equal keep their order.
+        others.sort_by_key(|language| !is_ready(language));
+        offered.extend(others.into_iter().take(SHOWN - 1).map(str::to_owned));
         offered
     }
 }
@@ -173,7 +174,7 @@ const TONGUES: &[Tongue] = &[
     tongue("es-MX", &["мексиканск"], &["mexican spanish", "mexican"]),
     tongue("en-GB", &["британск"], &["british english", "british"]),
     tongue("en-US", &["американск"], &["american english", "american"]),
-    // The rest is for the browser.
+    // The rest can be downloaded, or it is for the browser.
     tongue("af", &[], &["afrikaans", "африкаанс"]),
     tongue("sq", &["албанск"], &["albanian"]),
     tongue("am", &["амхарск"], &["amharic"]),
@@ -229,15 +230,16 @@ const TONGUES: &[Tongue] = &[
     tongue("te", &[], &["telugu", "телугу"]),
     tongue("tk", &["туркменск"], &["turkmen"]),
     tongue("ur", &[], &["urdu", "урду"]),
+    tongue("ug", &["уйгурск"], &["uyghur"]),
     tongue("uz", &["узбекск"], &["uzbek"]),
     tongue("cy", &["валлийск"], &["welsh"]),
     tongue("yi", &[], &["yiddish", "идиш"]),
 ];
-/// So many of them are translated without the browser.
+/// So many of them are translated by macOS.
 const OF_SYSTEM: usize = 27;
 
-/// Those that the user can choose from a list.
-pub fn listed() -> impl Iterator<Item = &'static str> {
+/// Those that macOS translates, without the ones that differ only by a country.
+pub fn of_system() -> impl Iterator<Item = &'static str> {
     TONGUES[..OF_SYSTEM].iter().map(|tongue| tongue.code)
 }
 
@@ -259,13 +261,18 @@ pub fn same(one: &str, other: &str) -> bool {
 }
 
 /// For a guess at the language of a text: those that can be translated, with the likely ones
-/// first, and the others.
-pub fn guesses(home: &str, recent: &[String]) -> (Vec<&'static str>, Vec<&'static str>) {
+/// first, and the others. `ready` were downloaded.
+pub fn guesses(
+    home: &str,
+    recent: &[String],
+    ready: &[String],
+) -> (Vec<&'static str>, Vec<&'static str>) {
     let base = |code: &'static str| if code.starts_with("zh") { code } else { plain(code) };
     let mut likely = Vec::new();
     let known = |code: &str| TONGUES.iter().map(|tongue| tongue.code).find(|own| same(own, code));
-    let first = [home, "en"].into_iter().chain(recent.iter().map(String::as_str));
-    for code in first.filter_map(known).chain(listed()).map(base) {
+    let used = recent.iter().chain(ready).map(String::as_str);
+    let first = [home, "en"].into_iter().chain(used);
+    for code in first.filter_map(known).chain(of_system()).map(base) {
         if !likely.contains(&code) {
             likely.push(code);
         }
@@ -685,8 +692,11 @@ mod tests {
         rules.to = Some("de".to_owned());
         assert_eq!(rules.target("ru", "ru"), "de");
         assert_eq!(rules.target("de", "de"), "th", "the same language would be no translation");
-        assert_eq!(rules.offered("pt-BR", "ru"), ["pt-BR", "th", "en", "es"]);
-        assert_eq!(rules.offered("ka", "en"), ["ka", "th", "pt-BR", "es"]);
+        let all = |_: &str| true;
+        assert_eq!(rules.offered("pt-BR", "ru", all), ["pt-BR", "th", "en", "es"]);
+        assert_eq!(rules.offered("ka", "en", all), ["ka", "th", "pt-BR", "es"]);
+        let some = |code: &str| ["en", "fr", "pt-BR"].contains(&code);
+        assert_eq!(rules.offered("th", "ru", some), ["th", "pt-BR", "en", "fr"]);
     }
 
     #[test]
@@ -699,8 +709,9 @@ mod tests {
 
     #[test]
     fn a_guess_begins_with_the_language_of_the_user() {
-        let (likely, others) = guesses("ru", &["pt-BR".to_owned(), "ka".to_owned()]);
-        assert_eq!(likely[..4], ["ru", "en", "pt", "ka"]);
+        let (likely, others) =
+            guesses("ru", &["pt-BR".to_owned(), "ka".to_owned()], &["cs".to_owned()]);
+        assert_eq!(likely[..5], ["ru", "en", "pt", "ka", "cs"]);
         assert!(likely.contains(&"zh-Hant") && !likely.contains(&"pt-BR"));
         assert!(others.contains(&"el") && !others.contains(&"ka") && !others.contains(&"en"));
     }
@@ -747,7 +758,7 @@ mod tests {
         codes.sort_unstable();
         codes.dedup();
         assert_eq!(codes.len(), TONGUES.len());
-        assert_eq!(listed().last(), Some("zh-Hant"));
+        assert_eq!(of_system().last(), Some("zh-Hant"));
         assert_eq!(english_name("pt-BR").as_deref(), Some("Brazilian portuguese"));
         assert_eq!(english_name("pt").as_deref(), Some("Brazilian portuguese"));
         assert_eq!(english_name("xx"), None);

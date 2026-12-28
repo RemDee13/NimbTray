@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details] [--clean SECONDS] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--languages-from ADDRESS] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details] [--clean SECONDS] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -47,6 +47,9 @@ pub struct Options {
     pub test_speed: bool,
     /// What stands in the search window that `--show search` opens.
     pub find: String,
+    /// Where the languages for translations come from, instead of the usual place. The checksums
+    /// stay the same.
+    pub languages_from: Option<String>,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
     /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
@@ -135,6 +138,7 @@ impl Options {
                 "--calculate" => options.calculate = value()?,
                 "--test-speed" => options.test_speed = true,
                 "--find" => options.find = value()?,
+                "--languages-from" => options.languages_from = Some(value()?),
                 UPDATE => options.update = true,
                 handover::ARGUMENT => options.after_update = true,
                 "--private-clipboard" => options.board = Board::Private(value()?),
@@ -203,12 +207,13 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "microphone" => Ok(NoticeSource::Microphone),
         "focus" => Ok(NoticeSource::Focus),
         "sound" => Ok(NoticeSource::Sound),
+        "language" => Ok(NoticeSource::Language),
         "message" => Ok(NoticeSource::Message),
         "call" => Ok(NoticeSource::Alert),
         "preview" => Ok(NoticeSource::App),
         other => Err(format!(
             "unknown notification `{other}`, expected ai, limit, reset, timer, event, awake, \
-             battery-low, battery-full, microphone, focus, sound, keys, message, call or preview"
+             battery-low, battery-full, microphone, focus, sound, language, keys, message, call or preview"
         )),
     }
 }

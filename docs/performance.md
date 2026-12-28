@@ -146,6 +146,8 @@ Nothing comes while no finger is on the trackpad. The menu of the icon and the r
 | Translation, the first one after a while | 4 to 5 s, the system wakes up |
 | Translation, the next ones | 0.2 to 0.4 s for a word, 0.5 to 1 s for a sentence |
 | The helper for translations, only while the window is open and only after the first one | 8 MB, 0.24 s of processor time for three translations, nothing while it waits |
+| A downloaded language, Russian to Greek through English, once it is loaded | 3 to 4 ms for a word, 24 ms for two short sentences |
+| The process for downloaded languages, only while the window is open and only if one is needed | 23 MB with four models, nothing while it waits |
 | The second process, 8 pictures and 2 videos of 12 and 80 s | 4.5 s, 2.1 s of processor time, 131 MB at the peak |
 
 - The first picture of all takes a minute or two, or more on a busy computer, because macOS prepares its model for text. A new version of the program does not need it again. A process that has to end in the middle of it does not blame the picture.

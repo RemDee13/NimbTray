@@ -54,6 +54,15 @@ export global Words {
     out property <string> without-headphones: @tr("No sound, headphones are gone");
     out property <string> turn-on: @tr("Turn on");
     out property <string> level-changes: @tr("A program keeps changing the level");
+    // About a language for translations, or two of them, and why one did not come.
+    public pure function came(language: string, other: string) -> string {
+        other == "" ? @tr("{} is downloaded", language) : @tr("{} and {} are downloaded", language, other)
+    }
+    public pure function did-not-come(language: string, other: string) -> string {
+        other == "" ? @tr("{} is not downloaded", language) : @tr("{} and {} are not downloaded", language, other)
+    }
+    out property <string> no-internet: @tr("No internet");
+    out property <string> no-room: @tr("Not enough space on the disk");
     public pure function title(notice: NoticeContent) -> string {
         notice.title != "" ? notice.title
             : notice.source == NoticeSource.ai-finished ? @tr("{} is done", Services.name(notice.service))
@@ -198,6 +207,7 @@ export component Sign inherits Rectangle {
             : root.source == NoticeSource.relief ? LoadIcons.leaf
             : root.source == NoticeSource.keys ? Icons.speaker
             : root.source == NoticeSource.picture-text ? Icons.scan
+            : root.source == NoticeSource.language ? Icons.get
             : root.source == NoticeSource.sound ? Icons.microphone
             : root.source == NoticeSource.app || root.source == NoticeSource.message || root.source == NoticeSource.alert ? Icons.bell
             : root.notice.service == ServiceKind.claude ? Icons.rays

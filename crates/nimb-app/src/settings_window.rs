@@ -14,14 +14,14 @@ use crate::{
     controller::Controller,
     mixer,
     modules::report,
-    picker_options, program_options, quick_options, search_options, sign_options, tray,
-    work_options, world_options,
+    picker_options, program_options, quick_options, search_options, sign_options,
+    translation_options, tray, work_options, world_options,
 };
 
 /// The width is that of settings.slint.
 const WIDTH: f64 = 760.0;
 /// The upper one shows every page of the list. Below it, the list scrolls.
-const HEIGHTS: (f64, f64) = (560.0, 850.0);
+const HEIGHTS: (f64, f64) = (560.0, 875.0);
 /// Left for the dock or the taskbar, and for some air.
 const AROUND: f64 = 120.0;
 const DONATE: &str = "https://buymeacoffee.com/remdee13";
@@ -38,6 +38,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     bar_options::connect(controller, &window);
     picker_options::connect(controller, &window);
     search_options::connect(controller, &window);
+    translation_options::connect(controller, &window);
     sign_options::connect(controller, &window);
     controller.signs().tidy(&controller.settings().wheel);
     work_options::connect(controller, &window);
@@ -134,6 +135,7 @@ pub fn show_state(controller: &Controller, window: &Settings) {
     choices::show_state(controller, window);
     picker_options::show_state(controller, window);
     search_options::show_state(controller, window);
+    translation_options::show_languages(controller, window);
     work_options::show_state(controller, window);
     calculator_options::show_state(controller, window);
     computer_options::show_state(controller, window);
@@ -152,6 +154,7 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     bar_options::show(window, settings);
     picker_options::show(window, settings);
     search_options::show(window, settings);
+    translation_options::show(controller, window, settings);
     work_options::show(window, settings);
     world_options::show(controller, window, settings);
     calculator_options::show(window, settings);

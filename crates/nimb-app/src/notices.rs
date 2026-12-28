@@ -222,6 +222,7 @@ impl Rules for Source {
                 Self::BatteryLow => choices.battery_low,
                 Self::BatteryFull => choices.battery_full,
                 Self::Focus => choices.focus,
+                Self::Language => choices.language,
                 Self::Keys
                 | Self::App
                 | Self::Message

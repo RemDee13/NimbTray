@@ -162,6 +162,7 @@ component OwnSources inherits VerticalLayout {
             maximum: 100;
             picked(percent) => { NoticeOptions.pick-full(percent); }
         }
+        if NoticeOptions.gets-languages: SourceRow { icon: Icons.get; title: @tr("Language downloaded"); source: NoticeSource.language; checked: NoticeOptions.language; }
         if NoticeOptions.sees-focus: LevelRow {
             icon: QuickIcons.moon;
             title: @tr("Focus mode");

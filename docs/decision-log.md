@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-29: Languages can be downloaded, with the models of Firefox
+
+- **Context:** macOS 26 translates between 27 languages, older versions of macOS and Windows not at all, and nothing should cost money or need an account.
+- **Decision:** the models of Firefox Translations, run by `fxtranslate` in a second process. 57 languages, each one downloaded only after a press. The trial is described in the entry below.
+- **The system comes first** where it can do it, for each half of the way through English. Its words are a little better, and nothing has to be downloaded.
+- **The files lie in a release of this repository,** not on the servers of Mozilla, which are meant for Firefox. Their sums are compiled into the program, so another file is refused wherever it comes from.
+- **Packed with gzip** and not with zstd as Mozilla does, because gzip needs no other library. They get 2 to 20% larger.
+- **Left out:** a choice between models, a folder for them, a limit for the speed, and Linux, where the search window has not been tried yet.
+
 ## 2026-12-29: Translations come from macOS, through a small Swift program
 
 - **Context:** the search window should answer "translate hello to Thai" without a key, an account or a cost. macOS has a translator on the computer, and since version 26 it works without a window, but only Swift can call it.
@@ -9,8 +18,8 @@ Newest first.
 - **A program and not a library:** with the hardened runtime macOS refused our library in a trial, because it takes only those of Apple or of the same registered developer. The entitlement that switches this check off would open the whole program to foreign code.
 - **Which language it is:** the system says what it thinks of the letters. Alone, it took "привет" for Bulgarian, so the language of the interface and the ones used last count more. Its own hints do that too, but with 80 languages they gave another answer in one of five starts, so NimbTray does the weighing.
 - **Without a translator in the system** a row opens Google Translate, DeepL, Yandex or an own address. Nothing goes there without a press.
-- **Later:** the models of Firefox for other systems and 32 more languages, if the trial below leads to a decision. NLLB is not an option, because its licence forbids commercial use.
-- **Trial of the models of Firefox, 2026-12-29, Apple M2, no decision yet.** `fxtranslate` 0.5.1 (MPL-2.0) runs them in Rust, so the C++ engine is not needed.
+- **For the other languages** see the entry above. NLLB is not an option, because its licence forbids commercial use.
+- **Trial of the models of Firefox, 2026-12-29, Apple M2.** `fxtranslate` 0.5.1 (MPL-2.0) runs them in Rust, so the C++ engine is not needed.
   - Its `portable` feature is the one to take. The fast one needs C++, does not ask the processor what it can do (the M1 lacks the instructions it uses), and did not compile without the AVX2 flag, which the compiler of Microsoft spells differently.
   - Russian to Greek through English, portable: 3 to 4 ms a word, 24 ms for two short sentences, 23 MB of memory without the word lists. The fast one is about twice as fast and takes 2.6 to 4 times the memory.
   - 30 common words: Greek to English 29 right, Russian to English 28, where the translator of macOS had 29. The word lists that belong to the models made single words worse, so they are left out.

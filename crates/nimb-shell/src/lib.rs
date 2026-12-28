@@ -76,6 +76,15 @@ pub fn open_languages() -> bool {
     }
 }
 
+/// Opens the page of the system that shows what takes the room on the disk. False on other systems.
+pub fn open_storage() -> bool {
+    if cfg!(target_os = "macos") {
+        imp::open_address("x-apple.systempreferences:com.apple.settings.Storage")
+    } else {
+        cfg!(windows) && imp::open_address("ms-settings:storagesense")
+    }
+}
+
 /// What became of a disk that should go.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ejected {

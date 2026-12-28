@@ -6,8 +6,8 @@ use std::process::{Command, Output};
 use std::{env, fs, thread};
 
 const HELPER: &str = "nimbtray-translate";
-/// The first system that translates without a window. An older one never starts the program.
-const SINCE: &str = "26.0";
+/// The oldest system of the application. The program itself asks for what came later.
+const SINCE: &str = "14.0";
 /// Both, as the media helper is, so that one file fits every package.
 const PROCESSORS: [&str; 2] = ["arm64", "x86_64"];
 
@@ -57,6 +57,8 @@ fn compiler(root: &Path, processor: &str, part: &Path) -> Command {
     // Keeps the builder's folder names out of the binary.
     swift.arg("-file-prefix-map").arg(format!("{}=.", root.display()));
     swift.args(["-Xlinker", "-x"]);
+    // An older system starts it without this part.
+    swift.args(["-Xlinker", "-weak_framework", "-Xlinker", "Translation"]);
     swift.arg(root.join("helper/translate.swift")).arg("-o").arg(part);
     // The application is for older systems too, and its limit would be taken for this program.
     swift.env_remove("MACOSX_DEPLOYMENT_TARGET");

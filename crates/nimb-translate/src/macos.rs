@@ -2,51 +2,25 @@
 
 use std::{
     env,
-    io::{BufRead, BufReader, Write},
-    mem,
     path::{Path, PathBuf},
-    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    process::Command,
+    sync::LazyLock,
 };
 
 use objc2_foundation::{NSLocale, NSOperatingSystemVersion, NSProcessInfo, NSString};
 use serde_json::{Value, json};
 
-use crate::Answer;
+use crate::{Reply, process::Process};
 
 const HELPER: &str = "nimbtray-translate";
-const SINCE: NSOperatingSystemVersion =
+/// From here on the system translates. The helper also knows languages and voices before that.
+const TRANSLATES: NSOperatingSystemVersion =
     NSOperatingSystemVersion { majorVersion: 26, minorVersion: 0, patchVersion: 0 };
 
-/// The program while it runs. The child has a lock of its own, so that it can be ended while
-/// somebody waits for an answer.
-#[derive(Debug)]
-struct Helper {
-    child: Mutex<Child>,
-    pipes: Mutex<(ChildStdin, BufReader<ChildStdout>)>,
-}
-
 #[derive(Debug, Default)]
-enum State {
-    #[default]
-    Waits,
-    Runs(Arc<Helper>),
-    /// Nobody wants an answer any more, so nothing starts again.
-    Ended,
-}
-
-#[derive(Debug, Default)]
-pub struct Session(Mutex<State>);
-
-/// A thread that has failed leaves nothing half done here.
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
+pub struct Session(Process);
 
 fn path() -> Option<PathBuf> {
-    if !NSProcessInfo::processInfo().isOperatingSystemAtLeastVersion(SINCE) {
-        return None;
-    }
     let program = env::current_exe().and_then(|path| path.canonicalize()).ok()?;
     candidates(&program).into_iter().find(|path| path.exists())
 }
@@ -69,73 +43,38 @@ fn candidates(program: &Path) -> Vec<PathBuf> {
     folders.into_iter().map(|folder| folder.join(HELPER)).collect()
 }
 
-impl Helper {
-    fn start(path: &Path) -> Option<Self> {
-        let mut command = Command::new(path);
-        // It needs nothing from the surroundings of this program.
-        command.env_clear().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
-        let mut child = command.spawn().ok()?;
-        let pipes = child.stdin.take().zip(child.stdout.take().map(BufReader::new))?;
-        Some(Self { child: Mutex::new(child), pipes: Mutex::new(pipes) })
-    }
-
-    fn ask(&self, wish: &Value) -> Option<Value> {
-        let (input, output) = &mut *lock(&self.pipes);
-        writeln!(input, "{wish}").ok()?;
-        input.flush().ok()?;
-        let mut line = String::new();
-        output.read_line(&mut line).ok()?;
-        serde_json::from_str(&line).ok()
-    }
-
-    fn end(&self) {
-        let mut child = lock(&self.child);
-        // It may have ended by itself.
-        let _ = child.kill();
-        let _ = child.wait();
-    }
-}
-
 impl Session {
-    fn helper(&self) -> Option<Arc<Helper>> {
-        let mut state = lock(&self.0);
-        match &*state {
-            State::Runs(helper) => Some(helper.clone()),
-            State::Ended => None,
-            State::Waits => {
-                let helper = Arc::new(Helper::start(&path()?)?);
-                *state = State::Runs(helper.clone());
-                Some(helper)
-            }
-        }
-    }
-
-    /// The answer as the helper gives it: what became of the wish, and a text.
     fn ask(&self, wish: &Value) -> Option<(String, String)> {
-        let helper = self.helper()?;
-        let Some(answer) = helper.ask(wish) else {
-            // It is gone, and the next wish starts another one.
-            let mut state = lock(&self.0);
-            if matches!(&*state, State::Runs(other) if Arc::ptr_eq(other, &helper)) {
-                *state = State::Waits;
-            }
-            drop(state);
-            helper.end();
-            return None;
-        };
-        let text = |key: &str| answer.get(key)?.as_str().map(str::to_owned);
-        Some((text("state")?, text("text")?))
+        self.0.ask(|| path().map(Command::new), wish)
     }
 
-    pub fn translate(&self, text: &str, from: &str, to: &str) -> Answer {
-        let wish = json!({ "what": "translate", "text": text, "from": from, "to": to });
-        let Some((state, text)) = self.ask(&wish) else { return Answer::Failed };
-        match &*state {
-            "done" => Answer::Done(text),
-            "missing" => Answer::Missing,
-            "unknown" => Answer::Unknown,
-            _ => Answer::Failed,
+    pub fn translate(&self, text: &str, from: &str, to: &str) -> Reply {
+        if !translates() {
+            return Reply::Cannot;
         }
+        let wish = json!({ "what": "translate", "text": text, "from": from, "to": to });
+        let Some((state, text)) = self.ask(&wish) else { return Reply::Failed };
+        match &*state {
+            "done" => Reply::Done(text),
+            "unknown" => Reply::Cannot,
+            _ => Reply::Failed,
+        }
+    }
+
+    /// Whether both languages are here.
+    pub fn can(&self, from: &str, to: &str) -> bool {
+        let answer = self.ask(&json!({ "what": "can", "from": from, "to": to }));
+        translates() && answer.is_some_and(|(state, _)| state == "done")
+    }
+
+    /// Those of the languages that are here.
+    pub fn ready(&self, languages: &[&str]) -> Vec<String> {
+        if !translates() {
+            return Vec::new();
+        }
+        let answer = self.ask(&json!({ "what": "ready", "likely": languages }));
+        let list = answer.map(|(_, list)| list).unwrap_or_default();
+        list.split_whitespace().map(str::to_owned).collect()
     }
 
     pub fn detect(&self, text: &str, likely: &[&str], others: &[&str]) -> Option<String> {
@@ -155,22 +94,15 @@ impl Session {
     }
 
     pub fn end(&self) {
-        let state = mem::replace(&mut *lock(&self.0), State::Ended);
-        if let State::Runs(helper) = state {
-            helper.end();
-        }
+        self.0.end();
     }
 }
 
-/// Nobody ends a session that fails, and a helper must not outlive it.
-impl Drop for Session {
-    fn drop(&mut self) {
-        self.end();
-    }
-}
-
-pub fn is_available() -> bool {
-    path().is_some()
+pub fn translates() -> bool {
+    static TRANSLATES_HERE: LazyLock<bool> = LazyLock::new(|| {
+        NSProcessInfo::processInfo().isOperatingSystemAtLeastVersion(TRANSLATES) && path().is_some()
+    });
+    *TRANSLATES_HERE
 }
 
 pub fn name(language: &str, shown_in: &str) -> Option<String> {
@@ -184,6 +116,7 @@ pub fn name(language: &str, shown_in: &str) -> Option<String> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use std::{
+        sync::Arc,
         thread,
         time::{Duration, Instant},
     };
@@ -208,7 +141,7 @@ mod tests {
 
     #[test]
     fn the_language_of_a_word_is_found() {
-        if !is_available() {
+        if path().is_none() {
             return;
         }
         let session = Session::default();
@@ -230,24 +163,15 @@ mod tests {
             assert_eq!(of(text, ["ru", "en"]).as_deref(), Some(language), "{text}");
         }
         assert_eq!(of("chat", ["en", "es"]).as_deref(), Some("en"));
-        assert_eq!(session.translate("привет", "ru", "el"), Answer::Unknown);
-    }
-
-    #[test]
-    fn a_helper_that_is_gone_is_started_again() {
-        if !is_available() {
-            return;
-        }
-        // It ends without an answer.
-        let broken = Arc::new(Helper::start(Path::new("/usr/bin/true")).unwrap());
-        let session = Session(Mutex::new(State::Runs(broken)));
-        assert_eq!(session.translate("привет", "ru", "en"), Answer::Failed);
-        assert_eq!(session.detect("привет", &["ru", "en"], &[]).as_deref(), Some("ru"));
+        // No version of the system knows Greek.
+        assert_eq!(session.translate("привет", "ru", "el"), Reply::Cannot);
+        assert!(!session.can("en", "el"));
+        assert!(!session.ready(&["ru", "el"]).contains(&"el".to_owned()));
     }
 
     #[test]
     fn nothing_starts_after_the_end() {
-        if !is_available() {
+        if path().is_none() {
             return;
         }
         let session = Arc::new(Session::default());
@@ -262,7 +186,7 @@ mod tests {
         thread::sleep(Duration::from_millis(300));
         session.end();
         asks.join().unwrap();
-        assert!(matches!(&*lock(&session.0), State::Ended));
+        assert!(session.0.has_ended());
         assert_eq!(session.detect("привет", &["ru", "en"], &[]), None);
     }
 
@@ -271,7 +195,7 @@ mod tests {
     #[ignore = "translates with the languages of this computer"]
     fn a_word_is_translated() {
         let session = Session::default();
-        assert_eq!(session.translate("привет", "ru", "pt-BR"), Answer::Done("olá".to_owned()));
+        assert_eq!(session.translate("привет", "ru", "pt-BR"), Reply::Done("olá".to_owned()));
         assert!(session.speaks("pt-BR") && !session.speaks("ka"));
         // Without a sound.
         assert!(session.say("olá, tudo bem?", "pt-BR", 0.0));

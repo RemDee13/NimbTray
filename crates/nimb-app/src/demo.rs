@@ -92,7 +92,7 @@ fn fill_mixer(panel: &Panel, rest: &Rest, outputs: [SoundOutput; 3]) {
         ..program("Music", "Music.app", 40)
     };
     let programs =
-        [music.clone(), program("Safari", "Safari.app", 100), program("TV", "TV.app", 150)];
+        [music.clone(), program("Podcasts", "Podcasts.app", 100), program("TV", "TV.app", 150)];
     let mixer = panel.global::<Mixer>();
     mixer.set_programs_shown(true);
     mixer.set_programs(ModelRc::from(programs));
@@ -156,6 +156,11 @@ pub fn notice(source: Source) -> Notice {
             ..empty
         },
         Source::Focus => Notice { share: Some(1.0), ..empty },
+        Source::Language => Notice {
+            title: "Greek is downloaded".into(),
+            text: "translate hello to greek".into(),
+            ..empty
+        },
         Source::App => empty,
         Source::Message => Notice {
             title: "Anna".into(),

@@ -10,7 +10,7 @@ use std::{
 use nimb_core::{
     search::{
         Assistant, Choice, Display, Engine, Group, MOST_ROWS, Questions, Search as Rules, When,
-        files::Place, is_address, translate::Browser,
+        files::Place, is_address,
     },
     settings::Settings as Stored,
 };
@@ -22,11 +22,10 @@ use slint::{ComponentHandle, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{
     choices::{edit, number},
-    controller::{Controller, spoken},
+    controller::Controller,
     disks::is_system,
     modules::report,
     quick::follow,
-    search::translator,
 };
 
 const APPLICATIONS: &str = "/Applications";
@@ -51,10 +50,6 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
         None => page.invoke_nobody(),
     });
     page.set_assistants(ModelRc::new(assistants.collect::<VecModel<_>>()));
-    let translators = Browser::READY.iter().filter_map(Browser::name).map(SharedString::from);
-    page.set_translators(ModelRc::new(translators.collect::<VecModel<_>>()));
-    page.set_inserts_available(nimb_shell::TYPES);
-    page.set_languages(ModelRc::new(VecModel::<SharedString>::default()));
 
     let weak = Rc::downgrade(controller);
     let switch = |apply: fn(&mut Stored, bool)| {
@@ -110,42 +105,6 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
             })
         }
     });
-    page.on_set_translate(switch(|settings, on| settings.search.translate.on = on));
-    page.on_set_inserts(switch(|settings, on| settings.search.translate.inserts = on));
-    page.on_pick_language({
-        let weak = weak.clone();
-        move |index| {
-            edit(&weak, |settings| {
-                let all = translator::listed(translator::home(spoken(settings.language)));
-                // Above them stands the one that was used last.
-                let language = usize::try_from(index - 1).ok().and_then(|index| all.get(index));
-                settings.search.translate.to = language.map(|(code, _)| (*code).to_owned());
-            });
-        }
-    });
-    page.on_pick_translator(rules(|rules, index| {
-        if let Some(browser) = one_of(&Browser::READY, index) {
-            rules.translate.browser = browser;
-        }
-    }));
-    page.on_type_translator({
-        let weak = weak.clone();
-        move |address| {
-            let address = address.trim();
-            if !address.is_empty() && !Browser::takes(address) {
-                return false;
-            }
-            edit(&weak, |settings| {
-                let browser = &mut settings.search.translate.browser;
-                if !address.is_empty() {
-                    *browser = Browser::Own(address.to_owned());
-                } else if matches!(browser, Browser::Own(_)) {
-                    *browser = Browser::default();
-                }
-            });
-            true
-        }
-    });
     connect_groups(&page, &weak);
     page.on_forget({
         let (weak, window) = (weak.clone(), window.as_weak());
@@ -160,7 +119,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     connect_looking(&page, &weak);
 }
 
-fn one_of<T: Clone>(ready: &[T], index: i32) -> Option<T> {
+pub fn one_of<T: Clone>(ready: &[T], index: i32) -> Option<T> {
     usize::try_from(index).ok().and_then(|index| ready.get(index).cloned())
 }
 
@@ -443,19 +402,6 @@ pub fn show(window: &Settings, settings: &Stored) {
         _ => SharedString::default(),
     });
     page.set_remember(rules.remember);
-    let translate = &rules.translate;
-    page.set_translate(translate.on);
-    page.set_inserts(translate.inserts);
-    page.set_translator(place(Browser::READY.iter().position(|one| *one == translate.browser)));
-    page.set_own_translator(match &translate.browser {
-        Browser::Own(form) => form.into(),
-        _ => SharedString::default(),
-    });
-    let languages = translator::listed(translator::home(spoken(settings.language)));
-    let chosen = |to: &String| languages.iter().position(|(code, _)| code == to);
-    page.set_language(place(translate.to.as_ref().and_then(chosen)) + 1);
-    let names = languages.into_iter().map(|(_, name)| name.into()).collect();
-    follow(&page.get_languages(), names);
     let line = |line: nimb_core::search::GroupLine| {
         let group = shown_group(line.group);
         OrderLine {

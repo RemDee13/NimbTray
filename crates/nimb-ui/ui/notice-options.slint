@@ -1,6 +1,6 @@
 // What the user can choose about notifications.
 
-export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, event, keep-awake-ended, battery-low, battery-full, keys, app, awake-switched, timer-switched, microphone, processor-hot, disk-low, memory-low, message, alert, focus, picture-text, sound, relief }
+export enum NoticeSource { ai-finished, limit-almost-used, limit-reset, timer, event, keep-awake-ended, battery-low, battery-full, keys, app, awake-switched, timer-switched, microphone, processor-hot, disk-low, memory-low, message, alert, focus, picture-text, sound, relief, language }
 
 // In the settings window and in the menu under the icon.
 export global NoticeOptions {
@@ -29,6 +29,9 @@ export global NoticeOptions {
     in property <bool> focus;
     in property <int> focus-stay: 4;
     in property <bool> focus-sound;
+    // A language for translations has come, where this computer can get one.
+    in property <bool> gets-languages;
+    in property <bool> language: true;
     // An answer that took longer, in minutes.
     in property <int> ai-after: 1;
     // Percent.

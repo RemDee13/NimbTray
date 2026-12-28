@@ -258,7 +258,7 @@ pub fn video_row(shown: &Shown, today: Moment, picture: Image) -> SearchRow {
     let tile = |second: &u32| SearchTile {
         name: clock(*second).into(),
         place: *second as f32 / length as f32,
-        picture: Image::default(),
+        ..SearchTile::default()
     };
     let tiles: Vec<_> = starts(shown).iter().map(tile).collect();
     let row = SearchRow {
@@ -291,7 +291,11 @@ pub fn pictures_row(shown: &[Shown], pictures: Vec<Image>) -> SearchRow {
         .zip(pictures)
         .map(|(shown, picture)| {
             let name = shown.file.path.file_name().unwrap_or_default();
-            SearchTile { picture, name: name.to_string_lossy().as_ref().into(), place: 0.0 }
+            SearchTile {
+                picture,
+                name: name.to_string_lossy().as_ref().into(),
+                ..SearchTile::default()
+            }
         })
         .collect();
     SearchRow {

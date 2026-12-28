@@ -25,6 +25,10 @@ pub(crate) mod volumes {
         None
     }
 
+    pub fn free(_folder: &Path) -> Option<u64> {
+        None
+    }
+
     impl Volumes {
         pub fn list(&mut self) -> Vec<Disk> {
             Vec::new()

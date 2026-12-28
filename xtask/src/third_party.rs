@@ -23,6 +23,8 @@ const ACCEPTED: &[(&str, &str)] = &[
     ("BSL-1.0", "boost software license - version 1.0"),
     ("Unicode-3.0", "unicode license v3"),
     ("Apache-2.0", "terms and conditions for use, reproduction, and distribution"),
+    // Unless a file says "Incompatible With Secondary Licenses", which none of ours does.
+    ("MPL-2.0", "mozilla public license version 2.0"),
     (GPL, "gnu general public license"),
 ];
 /// Its text is our own `LICENSE`, so it is not repeated.
@@ -106,6 +108,8 @@ The interface is made with [Slint](https://slint.dev), copyright SixtyFPS GmbH, 
 | Cities with their positions and time zones from [GeoNames](https://www.geonames.org), shortened, partly with names of our own | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | macOS, Windows |
 | Outlines of the land from [Natural Earth](https://www.naturalearthdata.com), simplified | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) | macOS, Windows |
 | Microsoft C runtime, linked by the compiler | System library as defined in section 1 of the GPL | Windows |
+
+The languages that can be downloaded for translations are not in the program. They are models of [Firefox Translations](https://github.com/mozilla/firefox-translations-models) by Mozilla, under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 
 ## Crates
 

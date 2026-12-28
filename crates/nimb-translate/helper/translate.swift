@@ -9,11 +9,11 @@
 import AVFAudio
 import Foundation
 import NaturalLanguage
-import Synchronization
 import Translation
+import os
 
 private struct Wish: Decodable {
-    enum What: String, Decodable { case translate, detect, speaks, say }
+    enum What: String, Decodable { case translate, can, ready, detect, speaks, say }
     let what: What
     var text = ""
     var from = ""
@@ -26,8 +26,7 @@ private struct Wish: Decodable {
 private struct Answer: Encodable {
     enum State: String, Encodable {
         case done
-        /// The system knows both languages, but one of them is not on this computer yet.
-        case missing
+        /// The system does not know a language, or it is not on this computer.
         case unknown
         case failed
     }
@@ -42,7 +41,7 @@ private let mostSessions = 4
 
 /// Keeps an answer until the thread that waits for it has seen it.
 private final class Box<Value: Sendable>: Sendable {
-    private let value = Mutex<Value?>(nil)
+    private let value = OSAllocatedUnfairLock<Value?>(initialState: nil)
     func put(_ new: Value) { value.withLock { $0 = new } }
     func get() -> Value? { value.withLock { $0 } }
 }
@@ -60,6 +59,13 @@ private func wait<Value: Sendable>(_ work: @escaping @Sendable () async -> Value
     return box.get()
 }
 
+@available(macOS 26, *)
+private func isInstalled(_ from: String, _ to: String) async -> Bool {
+    let (from, to) = (Locale.Language(identifier: from), Locale.Language(identifier: to))
+    return await LanguageAvailability().status(from: from, to: to) == .installed
+}
+
+@available(macOS 26, *)
 private actor Translator {
     static let shared = Translator()
     /// The latest pair is the last one.
@@ -72,15 +78,9 @@ private actor Translator {
         if let known = sessions.firstIndex(where: { $0.pair == pair }) {
             session = sessions.remove(at: known).session
         } else {
+            guard await isInstalled(from, to) else { return Answer(state: .unknown) }
             let source = Locale.Language(identifier: from)
-            let target = Locale.Language(identifier: to)
-            switch await LanguageAvailability().status(from: source, to: target) {
-            case .installed: break
-            case .supported: return Answer(state: .missing)
-            case .unsupported: return Answer(state: .unknown)
-            @unknown default: return Answer(state: .failed)
-            }
-            session = TranslationSession(installedSource: source, target: target)
+            session = TranslationSession(installedSource: source, target: .init(identifier: to))
         }
         do {
             let answer = try await session.translate(text).targetText
@@ -133,11 +133,26 @@ private final class Speaker {
 }
 
 private func answer(_ wish: Wish, _ speaker: inout Speaker?) -> Answer {
+    let (text, from, to, languages) = (wish.text, wish.from, wish.to, wish.likely)
     switch wish.what {
     case .translate:
-        let (text, from, to) = (wish.text, wish.from, wish.to)
+        guard #available(macOS 26, *) else { return Answer(state: .unknown) }
         let answer = wait { await Translator.shared.translate(text, from: from, to: to) }
         return answer ?? Answer(state: .failed)
+    case .can:
+        guard #available(macOS 26, *) else { return Answer(state: .unknown) }
+        let can = wait { await isInstalled(from, to) } ?? false
+        return Answer(state: can ? .done : .unknown)
+    case .ready:
+        guard #available(macOS 26, *) else { return Answer(state: .done) }
+        let ready = wait {
+            var ready: [String] = []
+            for language in languages where await isInstalled(language, "en") {
+                ready.append(language)
+            }
+            return ready
+        }
+        return Answer(state: .done, text: (ready ?? []).joined(separator: " "))
     case .detect:
         let language = detect(wish.text, likely: wish.likely, others: wish.others)
         return Answer(state: language.isEmpty ? .unknown : .done, text: language)

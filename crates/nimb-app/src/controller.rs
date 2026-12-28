@@ -47,6 +47,7 @@ use crate::{
     countdown::State,
     demo,
     hotkeys::HotKeys,
+    languages::Languages,
     looking::Looking,
     messages, mixer,
     modules::{self, COPIED_DELAY, MenuView, Modules},
@@ -60,7 +61,7 @@ use crate::{
     search::Search,
     search_options, settings_window,
     signs::Signs,
-    tray,
+    translation_options, tray,
     updates::Updates,
     wheel::{KEYBOARD_DELAY, Wheel},
 };
@@ -107,6 +108,7 @@ pub struct Controller {
     cleaner: Cleaner,
     search: Search,
     looking: Looking,
+    languages: Languages,
     signs: Signs,
     keys: HotKeys,
     updates: Updates,
@@ -197,6 +199,7 @@ impl Controller {
         let search = Search::new(folder.clone().filter(|_| !options.demo), board.clone());
         let own = |folder: &Option<PathBuf>| folder.clone().filter(|_| !options.demo);
         let looking = Looking::new(own(&options.data_dir), own(&options.content_dir));
+        let languages = Languages::new(own(&options.data_dir), options.languages_from.clone());
         let update_folder = options.data_dir.clone().filter(|_| !options.demo);
         let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
@@ -226,6 +229,7 @@ impl Controller {
             cleaner: Cleaner::default(),
             search,
             looking,
+            languages,
             signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
             updates,
@@ -487,6 +491,23 @@ impl Controller {
             search_options::show_looking(self, window);
         }
         self.search.show_looking(self);
+    }
+
+    pub fn languages(&self) -> &Languages {
+        &self.languages
+    }
+
+    /// The open windows show which languages are here, and how far the others are.
+    pub fn show_languages(&self) {
+        if let Some(window) = &*self.settings_window.borrow() {
+            translation_options::show_languages(self, window);
+        }
+        self.search.show_languages(self);
+    }
+
+    pub fn shows_settings_page(&self, page: SettingsPage) -> bool {
+        let window = self.settings_window.borrow();
+        window.as_ref().is_some_and(|window| window.get_page() == page)
     }
 
     pub fn speaks_russian(&self) -> bool {

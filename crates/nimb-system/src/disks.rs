@@ -63,6 +63,11 @@ impl Disks {
     }
 }
 
+/// Bytes that are free where this folder is, which has to exist.
+pub fn free_space(folder: &Path) -> Option<u64> {
+    volumes::free(folder)
+}
+
 #[derive(Default)]
 struct Servers {
     busy: bool,

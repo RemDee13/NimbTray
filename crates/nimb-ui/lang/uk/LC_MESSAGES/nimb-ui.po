@@ -3310,14 +3310,8 @@ msgstr "Перекладаю…"
 msgid "The same language"
 msgstr "Та сама мова"
 
-msgid "macOS settings"
-msgstr "Параметри macOS"
-
 msgid "Translate with {}"
 msgstr "Перекласти через {}"
-
-msgid "Download: {}"
-msgstr "Завантажити: {}"
 
 msgid "Insert"
 msgstr "Вставити"
@@ -3328,9 +3322,6 @@ msgstr "Інша мова"
 msgid "Translation"
 msgstr "Переклад"
 
-msgid "Translate in the search"
-msgstr "Перекладати в пошуку"
-
 msgid "If no language is named"
 msgstr "Якщо мову не названо"
 
@@ -3339,3 +3330,71 @@ msgstr "Остання вибрана"
 
 msgid "Other languages in the browser"
 msgstr "Решта мов у браузері"
+
+msgid "Can be downloaded"
+msgstr "Можна завантажити"
+
+msgid "{} is downloaded"
+msgstr "{}: завантажено"
+
+msgid "{} and {} are downloaded"
+msgstr "{} і {}: завантажено"
+
+msgid "{} is not downloaded"
+msgstr "{}: не завантажено"
+
+msgid "{} and {} are not downloaded"
+msgstr "{} і {}: не завантажено"
+
+msgid "Not enough space on the disk"
+msgstr "Замало місця на диску"
+
+msgid "{} MB needed, {} MB free"
+msgstr "Потрібно {} МБ, вільно {} МБ"
+
+msgid "The download failed"
+msgstr "Не вдалося завантажити"
+
+msgid "{} of {} MB"
+msgstr "{} з {} МБ"
+
+msgctxt "download"
+msgid "Waiting"
+msgstr "Чекає"
+
+msgid "Free up space"
+msgstr "Звільнити місце"
+
+msgctxt "a language"
+msgid "Update"
+msgstr "Оновити"
+
+msgctxt "a language"
+msgid "Download"
+msgstr "Завантажити"
+
+msgid "macOS languages"
+msgstr "Мови macOS"
+
+msgid "Downloaded, {} MB"
+msgstr "Завантажені, {} МБ"
+
+msgid "Language downloaded"
+msgstr "Мову завантажено"
+
+msgid "Download {} and {}"
+msgstr "Завантажити: {} і {}"
+
+msgid "Download {}"
+msgstr "Завантажити: {}"
+
+msgid "The translation failed"
+msgstr "Не вдалося перекласти"
+
+msgctxt "languages"
+msgid "Ready {}"
+msgstr "Готові {}"
+
+msgctxt "languages"
+msgid "Download {}"
+msgstr "Завантажити {}"

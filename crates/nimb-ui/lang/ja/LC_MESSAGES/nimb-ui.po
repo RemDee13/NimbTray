@@ -3302,14 +3302,8 @@ msgstr "翻訳中…"
 msgid "The same language"
 msgstr "同じ言語です"
 
-msgid "macOS settings"
-msgstr "macOS の設定"
-
 msgid "Translate with {}"
 msgstr "{} で翻訳"
-
-msgid "Download: {}"
-msgstr "ダウンロード: {}"
 
 msgid "Insert"
 msgstr "挿入"
@@ -3320,9 +3314,6 @@ msgstr "別の言語"
 msgid "Translation"
 msgstr "翻訳"
 
-msgid "Translate in the search"
-msgstr "検索で翻訳する"
-
 msgid "If no language is named"
 msgstr "言語の指定がないとき"
 
@@ -3331,3 +3322,71 @@ msgstr "最後に使った言語"
 
 msgid "Other languages in the browser"
 msgstr "その他の言語はブラウザで"
+
+msgid "Can be downloaded"
+msgstr "ダウンロードできる言語"
+
+msgid "{} is downloaded"
+msgstr "{}をダウンロードしました"
+
+msgid "{} and {} are downloaded"
+msgstr "{}と{}をダウンロードしました"
+
+msgid "{} is not downloaded"
+msgstr "{}をダウンロードできませんでした"
+
+msgid "{} and {} are not downloaded"
+msgstr "{}と{}をダウンロードできませんでした"
+
+msgid "Not enough space on the disk"
+msgstr "ディスクの空き容量が足りません"
+
+msgid "{} MB needed, {} MB free"
+msgstr "必要{} MB、空き{} MB"
+
+msgid "The download failed"
+msgstr "ダウンロードできませんでした"
+
+msgid "{} of {} MB"
+msgstr "{} / {} MB"
+
+msgctxt "download"
+msgid "Waiting"
+msgstr "待機中"
+
+msgid "Free up space"
+msgstr "空きを増やす"
+
+msgctxt "a language"
+msgid "Update"
+msgstr "更新"
+
+msgctxt "a language"
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "macOS languages"
+msgstr "macOSの言語"
+
+msgid "Downloaded, {} MB"
+msgstr "ダウンロード済み、{} MB"
+
+msgid "Language downloaded"
+msgstr "言語のダウンロード完了"
+
+msgid "Download {} and {}"
+msgstr "{}と{}をダウンロード"
+
+msgid "Download {}"
+msgstr "{}をダウンロード"
+
+msgid "The translation failed"
+msgstr "翻訳できませんでした"
+
+msgctxt "languages"
+msgid "Ready {}"
+msgstr "使用可能 {}"
+
+msgctxt "languages"
+msgid "Download {}"
+msgstr "ダウンロード {}"

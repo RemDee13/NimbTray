@@ -3306,14 +3306,8 @@ msgstr "Çevriliyor…"
 msgid "The same language"
 msgstr "Aynı dil"
 
-msgid "macOS settings"
-msgstr "macOS ayarları"
-
 msgid "Translate with {}"
 msgstr "{} ile çevir"
-
-msgid "Download: {}"
-msgstr "İndir: {}"
 
 msgid "Insert"
 msgstr "Ekle"
@@ -3324,9 +3318,6 @@ msgstr "Başka dil"
 msgid "Translation"
 msgstr "Çeviri"
 
-msgid "Translate in the search"
-msgstr "Aramada çevir"
-
 msgid "If no language is named"
 msgstr "Dil belirtilmezse"
 
@@ -3335,3 +3326,71 @@ msgstr "Son kullanılan"
 
 msgid "Other languages in the browser"
 msgstr "Diğer diller tarayıcıda"
+
+msgid "Can be downloaded"
+msgstr "İndirilebilir"
+
+msgid "{} is downloaded"
+msgstr "{} indirildi"
+
+msgid "{} and {} are downloaded"
+msgstr "{} ve {} indirildi"
+
+msgid "{} is not downloaded"
+msgstr "{} indirilemedi"
+
+msgid "{} and {} are not downloaded"
+msgstr "{} ve {} indirilemedi"
+
+msgid "Not enough space on the disk"
+msgstr "Diskte yeterli yer yok"
+
+msgid "{} MB needed, {} MB free"
+msgstr "{} MB gerekli, {} MB boş"
+
+msgid "The download failed"
+msgstr "İndirilemedi"
+
+msgid "{} of {} MB"
+msgstr "{} / {} MB"
+
+msgctxt "download"
+msgid "Waiting"
+msgstr "Bekliyor"
+
+msgid "Free up space"
+msgstr "Yer aç"
+
+msgctxt "a language"
+msgid "Update"
+msgstr "Güncelle"
+
+msgctxt "a language"
+msgid "Download"
+msgstr "İndir"
+
+msgid "macOS languages"
+msgstr "macOS dilleri"
+
+msgid "Downloaded, {} MB"
+msgstr "İndirilenler, {} MB"
+
+msgid "Language downloaded"
+msgstr "Dil indirildi"
+
+msgid "Download {} and {}"
+msgstr "İndir: {} ve {}"
+
+msgid "Download {}"
+msgstr "İndir: {}"
+
+msgid "The translation failed"
+msgstr "Çevrilemedi"
+
+msgctxt "languages"
+msgid "Ready {}"
+msgstr "Hazır {}"
+
+msgctxt "languages"
+msgid "Download {}"
+msgstr "İndir {}"

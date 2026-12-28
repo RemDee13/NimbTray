@@ -88,6 +88,12 @@ pub fn room(folder: &[u16]) -> Option<DiskUse> {
     (total > 0).then(|| DiskUse { used: total.saturating_sub(free), total })
 }
 
+/// Bytes that are free where this folder is.
+pub fn free(folder: &Path) -> Option<u64> {
+    let folder: Vec<u16> = folder.as_os_str().encode_wide().chain([0]).collect();
+    room(&folder).map(|room| room.total - room.used)
+}
+
 /// `Data (D:)`, as the file manager writes it.
 fn label(root: &[u16]) -> Option<String> {
     let mut label = [0; 261];

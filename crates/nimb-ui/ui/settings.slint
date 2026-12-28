@@ -30,6 +30,7 @@ import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { PickerOptions, PickerSettings } from "picker-options.slint";
 import { LookingSettings, SearchOptions, SearchSettings } from "search-options.slint";
+import { TranslationSettings } from "translation-options.slint";
 import { Updates, UpdateState } from "updates.slint";
 import { WorldSettings } from "world-options.slint";
 
@@ -651,7 +652,7 @@ component SideItem inherits Rectangle {
     in property <bool> selected;
     callback picked();
     private property <color> tone: root.selected ? Theme.on-light : Theme.text;
-    height: 25px;
+    height: 24px;
     border-radius: 8px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
@@ -713,7 +714,7 @@ component SideGroup inherits VerticalLayout {
             }
         }
         visible: self.shown;
-        height: self.shown ? 25px : 0px;
+        height: self.shown ? 24px : 0px;
         if entry.shown: SideItem {
             link: link;
             selected: root.current == link.page;
@@ -903,6 +904,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.bar: BarSettings { }
                         if root.page == SettingsPage.search: SearchSettings { }
                         if root.page == SettingsPage.looking: LookingSettings { }
+                        if root.page == SettingsPage.translation: TranslationSettings { }
                         if root.page == SettingsPage.shortcuts: ShortcutsPage { }
                         if root.page == SettingsPage.permissions: PermissionsPage { }
                         if root.page == SettingsPage.awake: AwakeSettings { }

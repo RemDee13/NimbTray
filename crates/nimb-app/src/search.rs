@@ -13,7 +13,7 @@ pub use files::folders;
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
-    fs,
+    fs, mem,
     path::{Path, PathBuf},
     rc::{Rc, Weak},
     sync::mpsc::{self, Receiver, Sender},
@@ -62,6 +62,7 @@ use crate::{
     calculator::Reply,
     calendar,
     controller::{Controller, later, spoken},
+    languages::Languages,
     looking::BASE,
     modules::report,
     quick, search_options,
@@ -129,6 +130,8 @@ struct Open {
     sender: Sender<Incoming>,
     asked: Option<Asked>,
     translator: Translator,
+    /// The system was asked for its languages, which it can lose at any time.
+    knows_ready: bool,
     /// What is left of "translate 100 dollars into euros", which is a sum.
     sum: Option<String>,
     running: Vec<PathBuf>,
@@ -164,6 +167,8 @@ enum Incoming {
     /// The base knows now that a picture shows something else.
     Corrected,
     Translated(Outcome),
+    /// The languages of the system that are on this computer.
+    Ready(Vec<String>),
     /// Whether the system can read this language aloud.
     Voice(String, bool),
 }
@@ -207,8 +212,14 @@ enum Thing {
     Translation(String),
     /// It is not there yet.
     Translating,
-    /// The system has a page where it gets more languages.
-    Download,
+    /// Nothing came of it, and here is the address where the browser translates.
+    Again(String),
+    /// Gets these languages, or opens the browser. Without an address it cannot help either.
+    Download(Vec<&'static str>, String),
+    /// They are on their way.
+    Loading(String),
+    /// There is no room for them on the disk.
+    NoRoom(String),
     File(PathBuf, State),
     /// Beside each other in one row.
     Pictures(Vec<(PathBuf, State)>),
@@ -262,7 +273,10 @@ impl Thing {
             | Self::Article(..)
             | Self::Translation(_)
             | Self::Translating
-            | Self::Download
+            | Self::Again(_)
+            | Self::Download(..)
+            | Self::Loading(_)
+            | Self::NoRoom(_)
             | Self::Allow(_)
             | Self::Look
             | Self::Pictures(_) => return None,
@@ -346,7 +360,11 @@ impl Search {
             incoming,
             sender,
             asked: None,
-            translator: Translator::new(spoken(controller.settings().language)),
+            translator: Translator::new(
+                spoken(controller.settings().language),
+                controller.languages().store().clone(),
+            ),
+            knows_ready: false,
             sum: None,
             running: nimb_shell::running_programs(),
             own: own(controller, &window),
@@ -370,6 +388,7 @@ impl Search {
         controller.modules().calculator.welcome(move || {
             later(&weak, |controller| controller.search().refresh(controller));
         });
+        controller.languages().forget_troubles();
         self.hide.stop();
         self.open.replace(Some(open));
 
@@ -441,6 +460,33 @@ impl Search {
         });
     }
 
+    /// Opens the window with a text in it.
+    pub fn open_with(&self, controller: &Rc<Controller>, text: &str) {
+        if !self.is_open() {
+            report("open the search", self.show(controller));
+        }
+        self.find(controller, text, false);
+    }
+
+    /// A language is on its way, or there.
+    pub fn show_languages(&self, controller: &Controller) {
+        self.change(|open| {
+            if open.translator.try_again(controller.languages()) {
+                open.translate(controller);
+            }
+            if open.translator.is_on() {
+                open.fill(controller);
+            }
+        });
+    }
+
+    /// Whether the user sees what becomes of these languages.
+    pub fn waits_for(&self, languages: &[&str]) -> bool {
+        let open = self.open.borrow();
+        let missing = open.as_ref().and_then(|open| open.translator.missing());
+        missing.is_some_and(|codes| codes.iter().any(|code| languages.contains(code)))
+    }
+
     fn arrive(&self, controller: &Rc<Controller>) {
         let (mut press, mut preview) = (None, None);
         self.change(|open| {
@@ -464,7 +510,7 @@ impl Search {
                 }
                 Ok(Incoming::Translated(outcome)) => {
                     let rules = controller.settings().search.translate.clone();
-                    if !open.translator.arrive(outcome, &rules) {
+                    if !open.translator.arrive(outcome, &rules, controller.languages()) {
                         // Nobody has pressed Return for a page in the browser.
                         open.waits = None;
                     }
@@ -472,6 +518,13 @@ impl Search {
                         open.translate(controller);
                     }
                     open.look_for_voice();
+                    open.look_for_languages();
+                }
+                Ok(Incoming::Ready(ready)) => {
+                    if controller.languages().hear_system(ready) {
+                        let rules = controller.settings().search.translate.clone();
+                        open.translator.sort(&rules, controller.languages());
+                    }
                 }
                 Ok(Incoming::Voice(language, speaks)) => open.translator.speaks(language, speaks),
                 Err(_) => return,
@@ -515,6 +568,10 @@ impl Search {
                         | Thing::Fact(..)
                         | Thing::Article(..)
                         | Thing::Translation(_)
+                        | Thing::Again(_)
+                        | Thing::Download(..)
+                        | Thing::Loading(_)
+                        | Thing::NoRoom(_)
                 )
             );
             let is_early = !open.is_ready() && !open.steered && !answers;
@@ -537,7 +594,9 @@ impl Search {
             self.remember(controller, &thing);
             return self.show_preview(controller, index);
         }
-        if controller.shows_samples() {
+        // A download stays in the folder of the sample.
+        let inside = !other && matches!(thing, Thing::Download(..) | Thing::Again(_));
+        if controller.shows_samples() && !inside {
             return println!("a sample opens nothing: {thing:?}");
         }
         if thing == Thing::Ask && !other {
@@ -645,11 +704,11 @@ impl Search {
     fn change_language(
         &self,
         controller: &Controller,
-        change: impl FnOnce(&mut Translator, &translate::Translate),
+        change: impl FnOnce(&mut Translator, &translate::Translate, &Languages),
     ) {
         let rules = controller.settings().search.translate.clone();
         self.change(|open| {
-            change(&mut open.translator, &rules);
+            change(&mut open.translator, &rules, controller.languages());
             open.waits = None;
             open.translate(controller);
             open.fill(controller);
@@ -727,14 +786,28 @@ impl Search {
                     }))
                 }
             }
-            Thing::Download => {
-                if !nimb_shell::open_languages() {
+            Thing::Again(address)
+            | Thing::Download(_, address)
+            | Thing::Loading(address)
+            | Thing::NoRoom(address)
+                if other && !address.is_empty() =>
+            {
+                open_address(&address);
+                None
+            }
+            // The window stays and shows how far it is.
+            Thing::Download(languages, _) => {
+                return controller.languages().get(controller, &languages, &query);
+            }
+            Thing::Again(_) => return self.change(|open| open.translate_again(controller)),
+            Thing::NoRoom(_) => {
+                if !nimb_shell::open_storage() {
                     eprintln!("cannot open the settings of the system");
                 }
                 None
             }
             // It cannot be copied before it is there.
-            Thing::Sum(Reply::Waits) | Thing::Translating => return,
+            Thing::Sum(Reply::Waits) | Thing::Translating | Thing::Loading(_) => return,
             Thing::Sum(Reply::Answer(text)) => {
                 controller.modules().calculator.keep(&query);
                 self.copy(Content::text(text));
@@ -1086,7 +1159,7 @@ impl Open {
             wish => (None, wish),
         };
         self.sum = sum;
-        self.translator.wants(wish, &rules.translate);
+        self.translator.wants(wish, &rules.translate, controller.languages());
         if !self.translator.is_on() {
             controller.search().soon.stop();
         } else if self.translator.works() {
@@ -1101,14 +1174,34 @@ impl Open {
         let Some(request) = self.translator.next() else { return };
         let session = self.translator.session();
         let rules = controller.settings().search.translate.clone();
-        if !self.translator.works() {
-            let outcome = translator::work(&session, &request, &rules, self.translator.home());
-            self.translator.arrive(outcome, &rules);
+        let (home, languages) = (self.translator.home().to_owned(), controller.languages());
+        let ready: Vec<_> = languages.installed().iter().map(|one| one.code.clone()).collect();
+        let work = move || translator::work(&session, &request, &rules, &home, &ready);
+        if self.translator.works() {
+            let work = move || Incoming::Translated(work());
+            look(&self.window, &self.sender, "translate", work);
+        } else {
+            let rules = &controller.settings().search.translate;
+            self.translator.arrive(work(), rules, languages);
+        }
+    }
+
+    /// The same text once more.
+    fn translate_again(&mut self, controller: &Controller) {
+        self.translator.forget();
+        self.translate(controller);
+        self.fill(controller);
+    }
+
+    /// Asks the system once which of its languages are here. It comes after the first translation,
+    /// because it takes half a second.
+    fn look_for_languages(&mut self) {
+        if !nimb_translate::has_system() || mem::replace(&mut self.knows_ready, true) {
             return;
         }
-        let home = self.translator.home().to_owned();
-        look(&self.window, &self.sender, "translate", move || {
-            Incoming::Translated(translator::work(&session, &request, &rules, &home))
+        let session = self.translator.session();
+        look(&self.window, &self.sender, "languages", move || {
+            Incoming::Ready(translator::of_system(&session))
         });
     }
 
@@ -1144,7 +1237,8 @@ impl Open {
                 let all = self.files.filter == Filter::All;
                 let mut lines = Vec::new();
                 if all {
-                    lines.extend(self.translator.lines(&controller.settings().search.translate));
+                    let rules = &controller.settings().search.translate;
+                    lines.extend(self.translator.lines(rules, controller.languages()));
                 }
                 if all && lines.is_empty() {
                     lines.extend(self.answer());
@@ -1177,6 +1271,8 @@ impl Open {
         let has_tabs = wanted.is_some() && self.files.is_on() && !is_wish;
         let tabs = if has_tabs { self.files.tabs() } else { vec![] };
         self.window.set_translates(self.translator.is_on());
+        let is_languages = |(row, _): &Line| row.line == SearchLine::Languages;
+        self.window.set_has_languages(lines.iter().any(is_languages));
         let filter = tabs.iter().zip(Filter::ALL).find(|(_, own)| *own == self.files.filter);
         self.window.set_filter(filter.map(|(tab, _)| tab.filter).unwrap_or_default());
         self.window.set_tabs(ModelRc::new(VecModel::from(tabs)));
@@ -1645,7 +1741,10 @@ impl Open {
             }
             Thing::Sum(Reply::Waits)
             | Thing::Translating
-            | Thing::Download
+            | Thing::Again(_)
+            | Thing::Download(..)
+            | Thing::Loading(_)
+            | Thing::NoRoom(_)
             | Thing::Ask
             | Thing::Allow(_)
             | Thing::Look => return None,
@@ -1964,16 +2063,31 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
     window.on_say_row(act_on(&weak, |controller, _| controller.search().say(controller)));
     window.on_pick_language(act_on(&weak, |controller, index| {
         if let Ok(index) = index.try_into() {
-            let pick = |own: &mut Translator, rules: &_| own.pick(index, rules);
+            let pick = |own: &mut Translator, rules: &_, all: &_| own.pick(index, rules, all);
             controller.search().change_language(controller, pick);
         }
     }));
     window.on_next_language(act_on(&weak, |controller, step| {
-        let next = |own: &mut Translator, rules: &_| own.step(step, rules);
+        let next = |own: &mut Translator, rules: &_, all: &_| own.step(step, rules, all);
         controller.search().change_language(controller, next);
     }));
     window.on_spread_languages(act(|controller| {
-        controller.search().change_language(controller, |own, _| own.spread());
+        controller.search().change_language(controller, |own, _, _| own.spread());
+    }));
+    window.on_turn_languages({
+        let weak = weak.clone();
+        move |away| {
+            later(&weak, move |controller| {
+                controller.search().change_language(controller, |own, _, _| own.turn(away));
+            });
+        }
+    });
+    window.on_stop_loading(act(|controller| {
+        let open = controller.search().open.borrow();
+        let missing = open.as_ref().and_then(|open| open.translator.missing());
+        let missing = missing.map(<[_]>::to_vec).unwrap_or_default();
+        drop(open);
+        controller.languages().stop(controller, &missing);
     }));
     window.on_copy_path(act(|controller| controller.search().copy_chosen(controller, true)));
     window.on_pick_filter({

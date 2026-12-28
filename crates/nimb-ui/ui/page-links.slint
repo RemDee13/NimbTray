@@ -18,6 +18,7 @@ import { QuickOptions } from "quick-options.slint";
 import { SearchOptions } from "search-options.slint";
 import { Shortcuts } from "shortcut.slint";
 import { WheelOptions } from "wheel-options.slint";
+import { TranslationOptions } from "translation-options.slint";
 import { WorldIcons } from "world.slint";
 import { WorldOptions } from "world-options.slint";
 
@@ -58,6 +59,10 @@ export global PageLinks {
         {
             page: SettingsPage.looking, icon: Icons.file, name: @tr("Files in the search"), off: !SearchOptions.enabled || !SearchOptions.files,
             words: @tr("Disk access") + "\n" + @tr("Where to look") + "\n" + @tr("Never show") + "\n" + @tr("In documents") + "\n" + @tr("Text on pictures") + "\n" + @tr("What is on pictures and videos") + "\n" + @tr("Keep the computer awake on the charger"),
+        },
+        {
+            page: SettingsPage.translation, icon: Icons.translate, name: @tr("Translation"), off: !SearchOptions.enabled || !TranslationOptions.enabled,
+            words: @tr("If no language is named") + "\n" + @tr("On Return") + "\n" + @tr("Other languages in the browser") + "\n" + @tr("Can be downloaded"),
         },
         {
             page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,

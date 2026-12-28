@@ -384,6 +384,7 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
         move |on| edit(&weak, |settings| settings.notices.sound = on)
     });
     options.set_sees_focus(nimb_shell::SEES_FOCUS);
+    options.set_gets_languages(nimb_translate::is_available());
     options.on_pick_focus_stay({
         let weak = weak.clone();
         move |seconds| {
@@ -411,6 +412,7 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     NoticeSource::BatteryLow => notices.battery_low = on,
                     NoticeSource::BatteryFull => notices.battery_full = on,
                     NoticeSource::Focus => notices.focus = on,
+                    NoticeSource::Language => notices.language = on,
                     NoticeSource::Keys
                     | NoticeSource::App
                     | NoticeSource::Message
@@ -857,6 +859,7 @@ fn show_notices(window: &impl Choices, settings: &Stored) {
     options.set_battery_low(notices.battery_low);
     options.set_battery_full(notices.battery_full);
     options.set_focus(notices.focus);
+    options.set_language(notices.language);
     options.set_focus_stay(number(notices.focus_stay));
     options.set_focus_sound(notices.focus_sound);
     options.set_ai_after(number(notices.ai_after));

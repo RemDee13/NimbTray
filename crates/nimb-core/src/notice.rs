@@ -68,6 +68,8 @@ pub struct Notices {
     /// Seconds. 0 means until it is pressed.
     pub focus_stay: u32,
     pub focus_sound: bool,
+    /// A language for translations has come, or it did not.
+    pub language: bool,
     /// Answers that took fewer minutes are not told, because the user is still there.
     pub ai_after: u32,
     /// Percent of the charge.
@@ -141,6 +143,7 @@ impl Default for Notices {
             focus: false,
             focus_stay: 4,
             focus_sound: false,
+            language: true,
             ai_after: 1,
             low_battery: 20,
             // Many computers stop there to spare the battery.

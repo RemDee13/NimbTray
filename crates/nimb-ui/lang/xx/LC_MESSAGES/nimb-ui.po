@@ -3302,14 +3302,8 @@ msgstr "Translating… lore"
 msgid "The same language"
 msgstr "The same language lorem"
 
-msgid "macOS settings"
-msgstr "macOS settings lorem"
-
 msgid "Translate with {}"
 msgstr "Translate with {} lorem"
-
-msgid "Download: {}"
-msgstr "Download: {} lore"
 
 msgid "Insert"
 msgstr "Insert lor"
@@ -3320,9 +3314,6 @@ msgstr "Another language lorem"
 msgid "Translation"
 msgstr "Translation lor"
 
-msgid "Translate in the search"
-msgstr "Translate in the search lorem ip"
-
 msgid "If no language is named"
 msgstr "If no language is named lorem ip"
 
@@ -3331,3 +3322,71 @@ msgstr "The last one used lorem"
 
 msgid "Other languages in the browser"
 msgstr "Other languages in the browser lorem ipsum"
+
+msgid "Can be downloaded"
+msgstr "Can be downloaded lorem"
+
+msgid "{} is downloaded"
+msgstr "{} is downloaded lorem"
+
+msgid "{} and {} are downloaded"
+msgstr "{} and {} are downloaded lorem ips"
+
+msgid "{} is not downloaded"
+msgstr "{} is not downloaded lorem i"
+
+msgid "{} and {} are not downloaded"
+msgstr "{} and {} are not downloaded lorem ipsu"
+
+msgid "Not enough space on the disk"
+msgstr "Not enough space on the disk lorem ipsu"
+
+msgid "{} MB needed, {} MB free"
+msgstr "{} MB needed, {} MB free lorem ips"
+
+msgid "The download failed"
+msgstr "The download failed lorem i"
+
+msgid "{} of {} MB"
+msgstr "{} of {} MB lor"
+
+msgctxt "download"
+msgid "Waiting"
+msgstr "Waiting lor"
+
+msgid "Free up space"
+msgstr "Free up space lore"
+
+msgctxt "a language"
+msgid "Update"
+msgstr "Update lor"
+
+msgctxt "a language"
+msgid "Download"
+msgstr "Download lor"
+
+msgid "macOS languages"
+msgstr "macOS languages lorem"
+
+msgid "Downloaded, {} MB"
+msgstr "Downloaded, {} MB lorem"
+
+msgid "Language downloaded"
+msgstr "Language downloaded lorem i"
+
+msgid "Download {} and {}"
+msgstr "Download {} and {} lorem"
+
+msgid "Download {}"
+msgstr "Download {} lor"
+
+msgid "The translation failed"
+msgstr "The translation failed lorem ip"
+
+msgctxt "languages"
+msgid "Ready {}"
+msgstr "Ready {} lor"
+
+msgctxt "languages"
+msgid "Download {}"
+msgstr "Download {} lor"

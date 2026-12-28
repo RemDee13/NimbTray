@@ -10,9 +10,14 @@ publish.workspace = true
 [lints]
 workspace = true
 
-[target.'cfg(target_os = "macos")'.dependencies]
-serde_json = { version = "1", default-features = false, features = ["std"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSLocale", "NSProcessInfo", "NSString"] }
-
-[target.'cfg(windows)'.dependencies]
+[dependencies]
+flate2 = "1"
+# Read before it was added, see docs/translation.md. Another version has to be read again.
+# "portable" needs no C++ compiler and works on every processor.
+fxtranslate = { version = "=0.5.1", default-features = false, features = ["lean-embed", "mmap", "portable"] }
+nimb-core.workspace = true
 nimb-system.workspace = true
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSLocale", "NSProcessInfo", "NSString"] }

@@ -22,17 +22,18 @@ use nimb_ui::{
     ChangedProgram, CleaningOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine,
     DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
-    Happening, HappeningLine, HomeLine, HomePart, ItemKind, LimitLine, LimitWindow, Limits,
-    LimitsProblem, Load, LoadLine, LoadReason, LookState, Media, MessageOptions, MessagesPart,
-    MixAccess, MixState, Mixer, MixerOptions, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions,
-    Options, OrderLine, OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, Pressure,
-    ProgramLine, ProgramOptions, ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, SearchDisk,
-    SearchGroup, SearchOptions, SearchPlace, ServiceBrief, ServiceCard, ServiceKind, Settings,
-    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, Speed, SpeedDetail,
-    SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber, SpeedPast, SpeedState,
-    SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind, UpdateState, Updates, Usage,
-    UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords,
-    WorkOptions, World, WorldFavourite, WorldHit, WorldOptions, WorldSide,
+    Happening, HappeningLine, HomeLine, HomePart, ItemKind, LanguageLine, LanguageState, LimitLine,
+    LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadReason, LookState, Media,
+    MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions, NewsBlock, NewsKind,
+    NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind, Pages, Panel,
+    PanelOptions, PastSum, Pressure, ProgramLine, ProgramOptions, ProgramState, QuickOptions,
+    Readouts, SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions, SearchPlace, ServiceBrief,
+    ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts,
+    SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber,
+    SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind,
+    TranslationOptions, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork,
+    WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit,
+    WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -1124,6 +1125,7 @@ fn fill_program(settings: &Settings) {
     page.set_lines(ModelRc::from(lines.map(line)));
     let notices = settings.global::<NoticeOptions>();
     notices.set_sees_focus(true);
+    notices.set_gets_languages(true);
     notices.set_focus(true);
     notices.set_focus_stay(600);
     notices.set_battery(true);
@@ -1371,6 +1373,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_calendar_options(&settings);
     fill_calculator_options(&settings);
     fill_search(&settings);
+    fill_translation(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
     let others = Language::ALL.map(Language::code).into_iter();
@@ -1421,8 +1424,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.
                 SettingsPage::About => 1.6,
-                // The keys, every group, the translation and the pages in the browser.
-                SettingsPage::Search => 1.7,
+                // The keys, every group and the pages in the browser.
+                SettingsPage::Search => 1.5,
                 // With folders of their own for pictures and videos.
                 SettingsPage::Looking => 2.4,
                 _ if language == "xx" => 1.35,
@@ -1457,10 +1460,6 @@ fn fill_search(settings: &Settings) {
     page.set_engines(ModelRc::from(["Google", "DuckDuckGo"].map(Into::into)));
     page.set_assistants(ModelRc::from(["Duck.ai", "ChatGPT", ""].map(Into::into)));
     page.set_has_remembered(true);
-    page.set_languages(ModelRc::from(["English", "Portuguese (Brazil)"].map(Into::into)));
-    page.set_language(2);
-    page.set_inserts_available(true);
-    page.set_translators(ModelRc::from(["Google", "DeepL", "Yandex"].map(Into::into)));
     let groups = [
         SearchGroup::Programs,
         SearchGroup::Own,
@@ -1503,6 +1502,39 @@ fn fill_search(settings: &Settings) {
     page.set_seen_pictures(4830);
     page.set_seen_videos(12);
     page.set_size(38);
+}
+
+/// Two languages that are here, and the others in every state.
+fn fill_translation(settings: &Settings) {
+    let page = settings.global::<TranslationOptions>();
+    page.set_languages(ModelRc::from(["English", "Portuguese (Brazil)"].map(Into::into)));
+    page.set_language(2);
+    page.set_inserts_available(true);
+    page.set_translators(ModelRc::from(["Google", "DeepL", "Yandex"].map(Into::into)));
+    page.set_of_system(25);
+    let line = |name: &str, size, state| LanguageLine {
+        code: name.into(),
+        name: name.into(),
+        size,
+        state,
+        seen: 29,
+        share: 0.63,
+        ..LanguageLine::default()
+    };
+    page.set_here(ModelRc::from([
+        line("Greek", 36, LanguageState::Rests),
+        LanguageLine { old: true, ..line("Norwegian Bokmål", 65, LanguageState::Rests) },
+    ]));
+    page.set_here_size(101);
+    page.set_away(ModelRc::from([
+        line("Azerbaijani", 47, LanguageState::Rests),
+        line("Bulgarian", 46, LanguageState::Loading),
+        line("Chinese, Traditional", 106, LanguageState::Waiting),
+        line("Croatian", 46, LanguageState::CutOff),
+        line("Estonian", 118, LanguageState::NoRoom),
+        line("Latvian", 37, LanguageState::NotLoaded),
+        line("Serbian", 47, LanguageState::Rests),
+    ]));
 }
 
 /// More currencies than most people have, and a search that has found some.

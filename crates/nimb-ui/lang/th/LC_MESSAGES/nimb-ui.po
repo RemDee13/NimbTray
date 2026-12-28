@@ -3302,14 +3302,8 @@ msgstr "กำลังแปล…"
 msgid "The same language"
 msgstr "ภาษาเดียวกัน"
 
-msgid "macOS settings"
-msgstr "การตั้งค่า macOS"
-
 msgid "Translate with {}"
 msgstr "แปลด้วย {}"
-
-msgid "Download: {}"
-msgstr "ดาวน์โหลด: {}"
 
 msgid "Insert"
 msgstr "แทรก"
@@ -3320,9 +3314,6 @@ msgstr "ภาษาอื่น"
 msgid "Translation"
 msgstr "การแปล"
 
-msgid "Translate in the search"
-msgstr "แปลในการค้นหา"
-
 msgid "If no language is named"
 msgstr "ถ้าไม่ได้ระบุภาษา"
 
@@ -3331,3 +3322,71 @@ msgstr "ภาษาที่ใช้ล่าสุด"
 
 msgid "Other languages in the browser"
 msgstr "ภาษาอื่นในเบราว์เซอร์"
+
+msgid "Can be downloaded"
+msgstr "ดาวน์โหลดได้"
+
+msgid "{} is downloaded"
+msgstr "ดาวน์โหลด{}แล้ว"
+
+msgid "{} and {} are downloaded"
+msgstr "ดาวน์โหลด{}และ{}แล้ว"
+
+msgid "{} is not downloaded"
+msgstr "ไม่ได้ดาวน์โหลด{}"
+
+msgid "{} and {} are not downloaded"
+msgstr "ไม่ได้ดาวน์โหลด{}และ{}"
+
+msgid "Not enough space on the disk"
+msgstr "พื้นที่ดิสก์ไม่พอ"
+
+msgid "{} MB needed, {} MB free"
+msgstr "ต้องใช้ {} MB ว่าง {} MB"
+
+msgid "The download failed"
+msgstr "ดาวน์โหลดไม่สำเร็จ"
+
+msgid "{} of {} MB"
+msgstr "{} จาก {} MB"
+
+msgctxt "download"
+msgid "Waiting"
+msgstr "รอ"
+
+msgid "Free up space"
+msgstr "เพิ่มพื้นที่ว่าง"
+
+msgctxt "a language"
+msgid "Update"
+msgstr "อัปเดต"
+
+msgctxt "a language"
+msgid "Download"
+msgstr "ดาวน์โหลด"
+
+msgid "macOS languages"
+msgstr "ภาษาของ macOS"
+
+msgid "Downloaded, {} MB"
+msgstr "ดาวน์โหลดแล้ว {} MB"
+
+msgid "Language downloaded"
+msgstr "ดาวน์โหลดภาษาแล้ว"
+
+msgid "Download {} and {}"
+msgstr "ดาวน์โหลด{}และ{}"
+
+msgid "Download {}"
+msgstr "ดาวน์โหลด{}"
+
+msgid "The translation failed"
+msgstr "แปลไม่สำเร็จ"
+
+msgctxt "languages"
+msgid "Ready {}"
+msgstr "พร้อมใช้ {}"
+
+msgctxt "languages"
+msgid "Download {}"
+msgstr "ดาวน์โหลด {}"

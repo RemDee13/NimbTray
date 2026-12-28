@@ -1,10 +1,10 @@
 // The pages about the search window: what it shows, and where it looks for files.
 
 import { Theme } from "theme.slint";
-import { Icons, Line, Switch, TextButton } from "controls.slint";
+import { Icons, Switch, TextButton } from "controls.slint";
 import { OrderLine, OrderList } from "order.slint";
 import { SearchGroup } from "search.slint";
-import { CarefulRow, Choices, Dropdown, Group, ListLine, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { CarefulRow, Choices, Group, ListLine, Numbers, OwnAddress, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 
 // A folder that the search looks into, or a disk that can be one of them.
@@ -43,16 +43,6 @@ export global SearchOptions {
     in property <[string]> assistants;
     in property <int> assistant;
     in property <string> own-assistant;
-    in property <bool> translate: true;
-    // For a text in the language of the user. The first one in the list is the last one used.
-    in property <[string]> languages;
-    in property <int> language;
-    // The system lets this program type into other ones.
-    in property <bool> inserts-available;
-    in property <bool> inserts;
-    in property <[string]> translators;
-    in property <int> translator;
-    in property <string> own-translator;
     in property <bool> remember: true;
     in property <bool> has-remembered;
     callback set-enabled(bool);
@@ -69,11 +59,6 @@ export global SearchOptions {
     callback type-engine(string) -> bool;
     callback pick-assistant(int);
     callback type-assistant(string) -> bool;
-    callback set-translate(bool);
-    callback pick-language(int);
-    callback set-inserts(bool);
-    callback pick-translator(int);
-    callback type-translator(string) -> bool;
     callback set-remember(bool);
     callback forget();
 
@@ -194,54 +179,6 @@ component Seen inherits Rectangle {
     }
 }
 
-// An address of the user, instead of one of the ready ones.
-component OwnAddress inherits Rectangle {
-    in property <string> label;
-    in property <string> form: "https://…%s";
-    in property <string> kept;
-    callback typed(string) -> bool;
-    private property <bool> wrong;
-    width: 150px;
-    height: 29px;
-    border-radius: 9px;
-    border-width: root.wrong || field.has-focus ? 2px : 0px;
-    border-color: Theme.accent;
-    background: Theme.trough;
-    clip: true;
-    if field.text == "": Text {
-        x: 10px;
-        width: parent.width - 20px;
-        text: root.form;
-        color: Theme.muted;
-        font-size: 12px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-    field := Line {
-        x: 10px;
-        width: parent.width - 20px;
-        height: 100%;
-        font-size: 12px;
-        text: root.kept;
-        accessible-role: text-input;
-        accessible-label: root.label;
-        edited => { root.wrong = false; }
-        accepted => { root.keep(); }
-        changed has-focus => {
-            if (!self.has-focus) {
-                root.keep();
-            }
-        }
-    }
-    property <string> now: root.kept;
-    changed now => { field.text = root.kept; }
-    function keep() {
-        if (field.text != root.kept) {
-            root.wrong = !root.typed(field.text);
-        }
-    }
-}
-
 export component SearchSettings inherits Sheet {
     Title {
         text: @tr("page" => "Search");
@@ -282,50 +219,6 @@ export component SearchSettings inherits Sheet {
             moved(from, to) => { SearchOptions.move-group(from, to); }
             toggled(index, on) => { SearchOptions.set-group(index, on); }
             counted(index, rows) => { SearchOptions.set-group-rows(index, rows); }
-        }
-    }
-    Section { text: @tr("Translation"); }
-    Group {
-        SwitchRow {
-            first: true;
-            title: @tr("Translate in the search");
-            checked: SearchOptions.translate;
-            toggled(on) => { SearchOptions.set-translate(on); }
-        }
-        if SearchOptions.translate: Row {
-            title: @tr("If no language is named");
-            Dropdown {
-                label: @tr("If no language is named");
-                first: @tr("The last one used");
-                options: SearchOptions.languages;
-                current: SearchOptions.language;
-                picked(index) => { SearchOptions.pick-language(index); }
-            }
-        }
-        if SearchOptions.translate && SearchOptions.inserts-available: Row {
-            title: @tr("On Return");
-            Choices {
-                options: [@tr("Copy"), @tr("Insert")];
-                current: SearchOptions.inserts ? 1 : 0;
-                picked(index) => { SearchOptions.set-inserts(index == 1); }
-            }
-        }
-        if SearchOptions.translate: Row {
-            title: @tr("Other languages in the browser");
-            HorizontalLayout {
-                spacing: 7px;
-                Choices {
-                    options: SearchOptions.translators;
-                    current: SearchOptions.translator;
-                    picked(index) => { SearchOptions.pick-translator(index); }
-                }
-                OwnAddress {
-                    label: @tr("Other languages in the browser");
-                    form: "https://…%l…%s";
-                    kept: SearchOptions.own-translator;
-                    typed(address) => { SearchOptions.type-translator(address) }
-                }
-            }
         }
     }
     Section { text: @tr("Internet"); }

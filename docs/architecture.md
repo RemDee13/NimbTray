@@ -13,7 +13,7 @@ flowchart TD
     A <--> D[(settings.toml)]
 ```
 
-One process and one UI thread. Module crates may own background threads that sleep until the system reports a change. On macOS the music module also runs one helper process. The search window starts one with the first translation and ends it when it closes. AI limits start short-lived helpers and stop them after the answer, and count usage on a thread that lives only while the page is in front, and the speed test will do the same.
+One process and one UI thread. Module crates may own background threads that sleep until the system reports a change. On macOS the music module also runs one helper process. The search window starts one or two with the first translation and ends them when it closes. AI limits start short-lived helpers and stop them after the answer, and count usage on a thread that lives only while the page is in front, and the speed test will do the same.
 
 ## Workspace
 
@@ -29,7 +29,7 @@ crates/
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-pictures/   search for GIFs and pictures, exchange rates, through the curl of the system
   nimb-search/     names of files, the index of the system, what is on pictures and videos, questions to Wikipedia
-  nimb-translate/  translations of the system and its voices, through a small Swift program
+  nimb-translate/  translations and voices of the system through a small Swift program, languages that can be downloaded
   nimb-calendar/   calendars of the system behind a trait, invented ones for tests, holidays
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
   nimb-update/     signed updates: check, download, replacing the app, way back
@@ -117,6 +117,10 @@ Since macOS 15.4, regular apps cannot read "now playing" data directly. We use t
 - The library of the helper must lie beside the program or in `Contents/Frameworks`. Without it the module only writes one line to the log, so a copied program shows no music.
 
 Applications that never report a track are found with Core Audio: it lists the processes that use sound and announces when one starts or stops. This needs no permission and no polling. Only the path of the application is read, and nothing is stored.
+
+## Downloaded languages
+
+Greek, and everything on Windows and older versions of macOS, is translated by models that the user downloads. They run in a second process of NimbTray while the search window is open. See [translation.md](translation.md).
 
 ## macOS translation
 

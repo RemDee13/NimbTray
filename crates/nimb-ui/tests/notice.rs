@@ -194,6 +194,14 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
             },
         ),
         (
+            "language",
+            NoticeContent {
+                title: "Greek is downloaded".into(),
+                text: "translate hello to greek".into(),
+                ..content(NoticeSource::Language)
+            },
+        ),
+        (
             "level",
             NoticeContent {
                 text: "A program keeps changing the level".into(),

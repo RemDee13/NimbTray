@@ -3302,14 +3302,8 @@ msgstr "번역 중…"
 msgid "The same language"
 msgstr "같은 언어"
 
-msgid "macOS settings"
-msgstr "macOS 설정"
-
 msgid "Translate with {}"
 msgstr "{}에서 번역"
-
-msgid "Download: {}"
-msgstr "다운로드: {}"
 
 msgid "Insert"
 msgstr "삽입"
@@ -3320,9 +3314,6 @@ msgstr "다른 언어"
 msgid "Translation"
 msgstr "번역"
 
-msgid "Translate in the search"
-msgstr "검색에서 번역"
-
 msgid "If no language is named"
 msgstr "언어를 말하지 않으면"
 
@@ -3331,3 +3322,71 @@ msgstr "마지막으로 사용한 언어"
 
 msgid "Other languages in the browser"
 msgstr "다른 언어는 브라우저에서"
+
+msgid "Can be downloaded"
+msgstr "다운로드할 수 있는 언어"
+
+msgid "{} is downloaded"
+msgstr "{} 다운로드됨"
+
+msgid "{} and {} are downloaded"
+msgstr "{}, {} 다운로드됨"
+
+msgid "{} is not downloaded"
+msgstr "{} 다운로드 실패"
+
+msgid "{} and {} are not downloaded"
+msgstr "{}, {} 다운로드 실패"
+
+msgid "Not enough space on the disk"
+msgstr "디스크 공간이 부족합니다"
+
+msgid "{} MB needed, {} MB free"
+msgstr "{} MB 필요, {} MB 남음"
+
+msgid "The download failed"
+msgstr "다운로드하지 못했습니다"
+
+msgid "{} of {} MB"
+msgstr "{} / {} MB"
+
+msgctxt "download"
+msgid "Waiting"
+msgstr "대기 중"
+
+msgid "Free up space"
+msgstr "공간 확보"
+
+msgctxt "a language"
+msgid "Update"
+msgstr "업데이트"
+
+msgctxt "a language"
+msgid "Download"
+msgstr "다운로드"
+
+msgid "macOS languages"
+msgstr "macOS 언어"
+
+msgid "Downloaded, {} MB"
+msgstr "다운로드됨, {} MB"
+
+msgid "Language downloaded"
+msgstr "언어 다운로드됨"
+
+msgid "Download {} and {}"
+msgstr "{}, {} 다운로드"
+
+msgid "Download {}"
+msgstr "{} 다운로드"
+
+msgid "The translation failed"
+msgstr "번역하지 못했습니다"
+
+msgctxt "languages"
+msgid "Ready {}"
+msgstr "사용 가능 {}"
+
+msgctxt "languages"
+msgid "Download {}"
+msgstr "다운로드 {}"

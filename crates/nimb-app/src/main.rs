@@ -27,6 +27,7 @@ mod guard;
 mod hotkeys;
 mod island;
 mod kept;
+mod languages;
 mod lid;
 mod limits;
 mod load;
@@ -57,6 +58,7 @@ mod signs;
 mod speed;
 mod sticker_tab;
 mod switches;
+mod translation_options;
 mod tray;
 mod updates;
 mod usage;
@@ -89,7 +91,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let done = lid::helper(arguments())
         .or_else(|| reading::helper(arguments()))
         .or_else(|| load::helper(arguments()))
-        .or_else(|| looking::helper(arguments()));
+        .or_else(|| looking::helper(arguments()))
+        .or_else(|| nimb_translate::helper(arguments()));
     if let Some(done) = done {
         return if done { Ok(()) } else { Err("it did not work".into()) };
     }

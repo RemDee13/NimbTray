@@ -72,6 +72,12 @@ pub fn ask(path: &Path) -> Option<Answer> {
     room(&stats(&path)?).map(Answer)
 }
 
+/// Bytes that are free where this folder is.
+pub fn free(folder: &Path) -> Option<u64> {
+    let path = CString::new(folder.as_os_str().as_bytes()).ok()?;
+    room(&stats(&path)?).map(|room| room.total - room.used)
+}
+
 impl Volumes {
     pub fn list(&mut self) -> Vec<Disk> {
         let mounts = mounts();

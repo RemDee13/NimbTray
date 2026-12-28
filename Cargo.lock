@@ -1383,6 +1383,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fxtranslate"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6685923b31c98917c0033e92a0a8f37bda5a7dfb8b55a6bf75e43f9bca044da8"
+dependencies = [
+ "cc",
+ "memmap2",
+]
+
+[[package]]
 name = "gethostname"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2815,6 +2825,9 @@ dependencies = [
 name = "nimb-translate"
 version = "0.2.0"
 dependencies = [
+ "flate2",
+ "fxtranslate",
+ "nimb-core",
  "nimb-system",
  "objc2-foundation 0.3.2",
  "serde_json",
