@@ -135,7 +135,7 @@ pub enum KeyAction {
 }
 
 impl KeyAction {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Panel,
         Self::Search,
         Self::Wheel,
@@ -1541,18 +1541,20 @@ mod tests {
     fn the_same_keys_do_one_thing() {
         let mut settings = Settings::default();
         let keys = |text: &str| Some(text.parse().unwrap());
-        for (index, action) in KeyAction::ALL.into_iter().enumerate() {
-            settings.set_keys(action, keys(&format!("ctrl+{index}")));
+        let with_letters = || KeyAction::ALL.into_iter().zip('a'..='z');
+        assert_eq!(with_letters().count(), KeyAction::ALL.len(), "a letter for each");
+        for (action, letter) in with_letters() {
+            settings.set_keys(action, keys(&format!("ctrl+{letter}")));
         }
-        for (index, action) in KeyAction::ALL.into_iter().enumerate() {
-            assert_eq!(settings.keys(action), keys(&format!("ctrl+{index}")), "{action:?}");
+        for (action, letter) in with_letters() {
+            assert_eq!(settings.keys(action), keys(&format!("ctrl+{letter}")), "{action:?}");
         }
-        settings.set_keys(KeyAction::Note, keys("ctrl+0"));
-        assert_eq!(settings.keys(KeyAction::Note), keys("ctrl+0"));
+        settings.set_keys(KeyAction::Note, keys("ctrl+a"));
+        assert_eq!(settings.keys(KeyAction::Note), keys("ctrl+a"));
         assert_eq!(settings.keys(KeyAction::Panel), None, "the note has them now");
         settings.set_keys(KeyAction::Note, None);
         assert_eq!(settings.keys(KeyAction::Note), None);
-        assert_eq!(settings.keys(KeyAction::Search), keys("ctrl+1"));
+        assert_eq!(settings.keys(KeyAction::Search), keys("ctrl+b"));
     }
 
     #[test]

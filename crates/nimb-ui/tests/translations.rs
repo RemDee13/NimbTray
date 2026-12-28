@@ -26,11 +26,11 @@ fn all_texts_are_translated() {
     for file in fs::read_dir(root.join("ui")).unwrap() {
         let mut source = fs::read_to_string(file.unwrap().path()).unwrap();
         // The same text can have another translation where there is little room, in a row that
-        // says how something is, as the name of a sound, a month or a page, in a date, or for
-        // the room a thing takes.
+        // says how something is, as the name of a sound, a month or a page, in a date, for the
+        // room a thing takes, or for a program that nobody holds back.
         for context in [
             "short", "state", "sound", "month", "long", "reminder", "date", "column", "space",
-            "page",
+            "page", "programs",
         ] {
             source = source.replace(&format!("@tr(\"{context}\" => \""), "@tr(\"");
         }

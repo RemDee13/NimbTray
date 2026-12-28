@@ -726,7 +726,8 @@ mod tests {
         let city = |id| Places::get().find(id).unwrap();
         let there = world.elsewhere(city("JP Tokyo")).unwrap();
         assert_eq!((there.name.as_str(), there.ahead.as_str()), ("Tokyo, Japan", "+2"));
-        assert_eq!(there.time.len(), 5, "{}", there.time);
+        let (hours, minutes) = there.time.split_once(':').unwrap();
+        assert!(hours.parse::<u32>().unwrap() < 24 && minutes.len() == 2, "{}", there.time);
         assert!((0..=1).contains(&there.days));
         let own = world.elsewhere(city("TH Bangkok")).unwrap();
         assert_eq!((own.days, own.ahead.as_str()), (0, ""));

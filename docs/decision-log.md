@@ -112,6 +112,8 @@ Newest first.
 - **Windows** has a level for each program and keeps it, and that is what we change. The device goes through `IAudioPolicyConfigFactory`, which Microsoft does not describe. Its own volume mixer uses it, and other open programs do too. It has changed once, with Windows 11. If it is missing, a button opens the mixer.
 - **Signature:** the hardened runtime needs an entitlement for the microphone and none for the sound of programs. The trial program had this runtime and was asked about like any other, and the service of macOS 27.2 that decides about it names no such entitlement.
 - **Measured** with a trial program on an M2: see [performance.md](performance.md#allowed-background-timers).
+- **Heard in NimbTray** on 2026-12-28, by a person, on an M2 with macOS 27.2 and in a package of its own with the hardened runtime: a program at 20% and at 200%, both clean. Speech at 50% in wireless headphones, with lips that fit. One program on the loudspeakers while the rest stayed in the headphones. The end of NimbTray while a program was at 20%: as loud as before at once.
+- **Not seen yet:** a video stopped by itself when the headphones went into their case, so nobody knows how the silence after lost headphones works live. No call was made. Safari, sleep and a refused permission were not tried.
 
 ## 2026-12-28: Windows is no longer a beta
 

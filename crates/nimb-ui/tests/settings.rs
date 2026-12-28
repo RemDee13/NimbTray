@@ -1156,6 +1156,27 @@ fn the_search_finds_a_page_by_what_is_on_it() {
     assert_eq!(settings.get_page(), SettingsPage::About, "nothing is found, nothing happens");
 }
 
+/// On a small display the list is longer than the window.
+#[test]
+fn the_page_that_opens_is_in_sight_in_the_list() {
+    let hands = Hands::new(SettingsPage::Calculator);
+    let settings = &hands.settings;
+    // Its line is the last one above "About", so a press there changes nothing only if it is seen.
+    let last = (SIDE / 2, SIZE.1 as i32 - 41 - 20);
+    hands.press(last);
+    assert_eq!(settings.get_page(), SettingsPage::Calculator);
+    for page in [SettingsPage::General, SettingsPage::Calculator] {
+        settings.set_page(page);
+        nimb_ui::settle(settings.window());
+    }
+    hands.press(last);
+    assert_eq!(settings.get_page(), SettingsPage::Calculator);
+    settings.set_page(SettingsPage::General);
+    nimb_ui::settle(settings.window());
+    hands.press((SIDE / 2, 90));
+    assert_ne!(settings.get_page(), SettingsPage::Notices, "the list is back at its beginning");
+}
+
 #[test]
 fn the_search_knows_no_case_and_no_order() {
     assert!(nimb_ui::matches("Clipboard Forget entries after", "forget CLIP"));
