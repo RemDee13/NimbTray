@@ -2712,3 +2712,24 @@ msgstr "屏幕文字"
 
 msgid "Grab text"
 msgstr "取文字"
+
+msgid "Cleaning"
+msgstr "清洁"
+
+msgid "Cleaning mode"
+msgstr "清洁模式"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "擦拭键盘、触控板和屏幕"
+
+msgid "Dark screen"
+msgstr "黑屏"
+
+msgid "Dark again after"
+msgstr "再次变暗"
+
+msgid "End after"
+msgstr "自动结束"
+
+msgid "Space 5 times"
+msgstr "按 5 次空格"

@@ -2715,3 +2715,24 @@ msgstr "Ekrandaki metin"
 
 msgid "Grab text"
 msgstr "Metin al"
+
+msgid "Cleaning"
+msgstr "Temizlik"
+
+msgid "Cleaning mode"
+msgstr "Temizlik modu"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "Klavyeyi, izleme dörtgenini ve ekranı silin"
+
+msgid "Dark screen"
+msgstr "Karanlık ekran"
+
+msgid "Dark again after"
+msgstr "Yeniden kararma süresi"
+
+msgid "End after"
+msgstr "Bitiş süresi"
+
+msgid "Space 5 times"
+msgstr "5 kez boşluk"

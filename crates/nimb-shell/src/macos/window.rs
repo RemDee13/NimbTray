@@ -37,7 +37,7 @@ use slint::{
 };
 
 use super::{
-    backdrop::NativeBackdrop, bubbles::NativeBubbles, drag, drops::NativeDrops, follow,
+    backdrop::NativeBackdrop, bubbles::NativeBubbles, drag, drops::NativeDrops, follow, shield,
     view::SurfaceView,
 };
 use crate::{Backdrop, DragItem, Drops, Event, Screen};
@@ -356,6 +356,10 @@ impl PanelWindow {
 
     pub(super) fn set_above_panels(&self, above: bool) {
         self.panel.setLevel(if above { NSStatusWindowLevel + 2 } else { NSNormalWindowLevel });
+    }
+
+    pub(super) fn set_above_shield(&self) {
+        self.panel.setLevel(shield::level() + 1);
     }
 
     pub(super) fn set_drops(&self, drops: Option<Drops>) {

@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound] [--calculate TEXT] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound] [--calculate TEXT] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--clean SECONDS] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -45,6 +45,8 @@ pub struct Options {
     /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
     /// screen.
     pub show: Option<Popup>,
+    /// Begin the cleaning mode after launch, and end it after so many seconds in any case.
+    pub clean: Option<u32>,
     /// Fill the panel with sample data.
     pub demo: bool,
     /// Invented calendars instead of those of the user.
@@ -98,6 +100,11 @@ impl Options {
                             ));
                         }
                     });
+                }
+                "--clean" => {
+                    let seconds = value()?.parse();
+                    options.clean =
+                        Some(seconds.map_err(|error| format!("bad --clean value: {error}"))?);
                 }
                 "--demo" => options.demo = true,
                 "--no-camera" => options.no_camera = true,

@@ -2712,3 +2712,24 @@ msgstr "화면의 텍스트"
 
 msgid "Grab text"
 msgstr "텍스트"
+
+msgid "Cleaning"
+msgstr "청소"
+
+msgid "Cleaning mode"
+msgstr "청소 모드"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "키보드, 트랙패드, 화면 닦기"
+
+msgid "Dark screen"
+msgstr "어두운 화면"
+
+msgid "Dark again after"
+msgstr "다시 어두워지기까지"
+
+msgid "End after"
+msgstr "종료까지"
+
+msgid "Space 5 times"
+msgstr "스페이스 5번"

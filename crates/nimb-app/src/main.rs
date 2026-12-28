@@ -12,6 +12,7 @@ mod calculator_options;
 mod calendar;
 mod calendar_options;
 mod choices;
+mod cleaning;
 mod clips;
 mod colours;
 mod computer_options;

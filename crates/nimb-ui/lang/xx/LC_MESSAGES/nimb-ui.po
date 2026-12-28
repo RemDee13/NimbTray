@@ -2712,3 +2712,24 @@ msgstr "Text from screen lorem"
 
 msgid "Grab text"
 msgstr "Grab text lo"
+
+msgid "Cleaning"
+msgstr "Cleaning lor"
+
+msgid "Cleaning mode"
+msgstr "Cleaning mode lore"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "Wipe the keyboard, the trackpad and the screen lorem ipsum dolor"
+
+msgid "Dark screen"
+msgstr "Dark screen lor"
+
+msgid "Dark again after"
+msgstr "Dark again after lorem"
+
+msgid "End after"
+msgstr "End after lor"
+
+msgid "Space 5 times"
+msgstr "Space 5 times lore"

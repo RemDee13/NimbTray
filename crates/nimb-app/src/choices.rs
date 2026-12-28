@@ -597,6 +597,7 @@ pub fn show_shortcuts(
             KeyAction::Note => shortcuts.set_note(row),
             KeyAction::Microphone => shortcuts.set_microphone(row),
             KeyAction::ScreenText => shortcuts.set_screen_text(row),
+            KeyAction::Cleaning => shortcuts.set_cleaning(row),
         }
     }
 }

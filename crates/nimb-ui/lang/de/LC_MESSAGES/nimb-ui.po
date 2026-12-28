@@ -2715,3 +2715,24 @@ msgstr "Text vom Bildschirm"
 
 msgid "Grab text"
 msgstr "Text holen"
+
+msgid "Cleaning"
+msgstr "Reinigung"
+
+msgid "Cleaning mode"
+msgstr "Reinigungsmodus"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "Tastatur, Trackpad und Bildschirm abwischen"
+
+msgid "Dark screen"
+msgstr "Dunkler Bildschirm"
+
+msgid "Dark again after"
+msgstr "Wieder dunkel nach"
+
+msgid "End after"
+msgstr "Beenden nach"
+
+msgid "Space 5 times"
+msgstr "5-mal Leertaste"

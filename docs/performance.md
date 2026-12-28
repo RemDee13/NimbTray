@@ -191,6 +191,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Timer, after its end | 4 s until somebody looks, 5 min at most, only with the sound on | the sound comes again |
 | Window for emoji, after a picture was inserted | one single-shot timer of 1.5 s | the clipboard gets back what it held |
 | Window for stickers, after a press beside it | 60 ms, only until the button of the mouse is let go | a picture may be dragged from there, and then the window stays |
+| Cleaning mode, only while it is on | one single-shot timer for its next change, and one look each second whether the block still holds | it has to go dark, to end by itself, and to end when the screen is locked |
 | Calculator, after a result was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
 | Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 

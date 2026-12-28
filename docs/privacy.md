@@ -31,6 +31,7 @@ These are design rules for every module.
 - Pasting on the shelf reads the clipboard once, at the moment of the press. It does not need the clipboard history. Copies that are marked as passwords are refused.
 - The text of a picture is read by macOS on this computer. The picture goes to a second process of NimbTray that ends with the answer, not into a file and not into the network. The text is not logged.
 - "Text from screen" gets its picture from the cross of macOS, over the clipboard. It is not kept in the clipboard history, and NimbTray has no permission to record the screen.
+- The cleaning mode takes every key before other programs get it, only while it is on. It looks at one thing, whether the key is the space bar. No key is kept, logged or sent.
 - The shelf opens only `http` and `https` addresses. Any other address is kept as text with its full form visible, because opening it could start a program or change a setting. A press copies it.
 - The donation button opens a web page in the browser, and only when it is pressed. NimbTray does not learn whether somebody has donated.
 - That the question about the keys for the volume and the brightness was answered is kept in the data folder as an empty file, so that it does not come again.
@@ -53,7 +54,7 @@ These are design rules for every module.
 | Permission | Used by |
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on. The shelf, only when something is pasted there |
-| Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu, inserting emoji, GIFs, pictures and stickers, seeing in the menu bar whether a Focus mode is on (off at first, reads only the names that the items have for programs), the quick buttons for a screenshot, the lock and "Do Not Disturb". Later window layouts and paste as plain text |
+| Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu, inserting emoji, GIFs, pictures and stickers, seeing in the menu bar whether a Focus mode is on (off at first, reads only the names that the items have for programs), the quick buttons for a screenshot, the lock and "Do Not Disturb", the cleaning mode. Later window layouts and paste as plain text |
 | Calendars | The events on the calendar page and the reminder before them. Asked for only by a press on "Allow" there |
 | Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |

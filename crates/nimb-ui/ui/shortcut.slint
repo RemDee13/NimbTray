@@ -4,7 +4,7 @@ import { Theme } from "theme.slint";
 import { Icons, IconButton, PressScope } from "controls.slint";
 import { Row } from "rows.slint";
 
-export enum ShortcutOf { nothing, item, panel, wheel, picker, awake, timer, clipboard, note, microphone, screen-text }
+export enum ShortcutOf { nothing, item, panel, wheel, picker, awake, timer, clipboard, note, microphone, screen-text, cleaning }
 
 export struct ShortcutKeys {
     // As the system writes them, or empty.
@@ -26,6 +26,7 @@ export global Shortcuts {
     in property <ShortcutKeys> note;
     in property <ShortcutKeys> microphone;
     in property <ShortcutKeys> screen-text;
+    in property <ShortcutKeys> cleaning;
     // What the next keys are for.
     in property <ShortcutOf> recording;
     callback record(ShortcutOf);
@@ -38,7 +39,8 @@ export global Shortcuts {
             : action == ShortcutOf.timer ? root.timer
             : action == ShortcutOf.clipboard ? root.clipboard
             : action == ShortcutOf.note ? root.note
-            : action == ShortcutOf.screen-text ? root.screen-text : root.microphone
+            : action == ShortcutOf.screen-text ? root.screen-text
+            : action == ShortcutOf.cleaning ? root.cleaning : root.microphone
     }
 }
 

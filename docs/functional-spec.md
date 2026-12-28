@@ -136,15 +136,33 @@ A disk speed test is a later idea: it writes large files, so it wears the drive.
 | Screenshot (macOS) | A picture as the keys of the system take it | An area, a window or the whole screen, into the clipboard or a file |
 | Text from screen (macOS) | The cross of the system. The text of the area goes into the clipboard, and a notification shows its first line | |
 | Lock (macOS) | The entry "Lock Screen" of the menu with the apple | |
+| Cleaning (macOS, Windows) | Begins the [cleaning mode](#cleaning-mode) | |
 | Focus mode (macOS) | "Do Not Disturb" on or off | |
 | Emoji, quick texts, play, back, next | As on the [radial menu](#radial-menu-01) | |
 | A program or a file of the user | Opens it | |
 
-- **Screenshot, lock and Focus mode need Accessibility.** Without it a press opens the page "Permissions". Screen Recording is never asked for, because macOS takes the picture itself.
+- **Screenshot, lock, cleaning and Focus mode need Accessibility** on macOS. Without it a press opens the page "Permissions". Screen Recording is never asked for, because macOS takes the picture itself.
 - **Keys of the system can be changed or turned off.** NimbTray reads them before every press. Where the ones for the chosen picture are off, the press opens the settings of macOS for them. Without any of them there is no button.
 - **The button for a Focus mode is there only after the user has given "Turn Do Not Disturb on/off" keys** in the settings of macOS, because it has none at first. It is light while any mode is on. Other modes, and for how long, cannot be chosen.
 - The first six that work here are on. A function that is off, or that this computer does not have, has no button.
 - All of them are on the radial menu too. There the light of the keys goes off and comes back.
+
+## Cleaning mode
+
+For wiping the keyboard, the trackpad and the screen without pressing anything by accident.
+
+1. **Start** with the quick button, the radial menu, a shortcut or the button on its page in the settings. The panel closes, and from this moment no key, click or gesture reaches a program: also not the volume, the brightness, the keys that switch between programs, a mouse or a second keyboard.
+2. **A card for two seconds** in the middle of the display with the pointer: "Space 5 times" and five marks. Then all displays go black, with the menu bar, and there is no pointer.
+3. **The first press of anything** shows the desktop again, behind the card. Everything is still blocked.
+4. **Five presses of the space bar in a row** end it. Each lights a mark. Another key, or more than a second between two presses, begins again, and holding the space bar counts once. So a cloth does not end it.
+5. **After 5 seconds** without a press it is dark again.
+
+- **Afterwards everything is as before:** the same program in front, the same layout of the keyboard, Caps Lock as it was. What was held down at the beginning or at the end does not stay down in a program.
+- **Nobody is locked out.** It ends by itself after 10 minutes, for a space bar that is broken. It ends with the program, because the system takes the block away with it, and when the screen is locked, the computer sleeps or the lid is closed. The brightness is not touched: the black is a window.
+- **Without Accessibility** on macOS it does not begin, and the page "Permissions" opens. Half a block would be worse than none.
+- **Several displays** are all dark, also one that is plugged in meanwhile.
+- **Music and calls go on.** Notifications and the bell of the timer wait and come afterwards.
+- **What cannot be blocked:** on macOS the power button with Touch ID, which locks the screen and so ends the mode. On Windows Ctrl+Alt+Del, the power button and perhaps gestures with three fingers. Nobody has tried it on Windows yet.
 
 ## Displays
 
@@ -246,7 +264,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time. At the bottom "About".
+- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System, Cleaning mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -327,6 +345,14 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Disks:** a switch for each disk that is there, and one for all in the network. A disk that was hidden and is not there now stays in the list, so it can be shown again.
 - **Degrees** in °C or °F. A limit that was set moves along. **Read every** 1, 2, 5 or a typed number of seconds up to 10. It is also how often the capsule looks at the load and the network.
 - **Warn:** see [readings](#readings-02-first-part-works-now).
+
+### Cleaning mode
+
+- **Start** begins it at once.
+- **Dark screen,** on at first. Without it the card stands in front of the desktop.
+- **Dark again after** 3, 5, 10 or a typed number of seconds up to 60, 5 at first.
+- **End after** 5, 10, 30 or a typed number of minutes up to 180, or never. 10 at first.
+- **The shortcut,** none at first.
 
 ### AI limits
 

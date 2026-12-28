@@ -10,7 +10,7 @@ use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 use crate::{
     bar_options, calculator_options, calendar_options,
     choices::{self, edit},
-    computer_options,
+    cleaning, computer_options,
     controller::Controller,
     modules::report,
     picker_options, program_options, quick_options, sign_options, tray, work_options,
@@ -20,7 +20,7 @@ use crate::{
 /// The width is that of settings.slint.
 const WIDTH: f64 = 760.0;
 /// The upper one shows every page of the list. Below it, the list scrolls.
-const HEIGHTS: (f64, f64) = (560.0, 780.0);
+const HEIGHTS: (f64, f64) = (560.0, 800.0);
 /// Left for the dock or the taskbar, and for some air.
 const AROUND: f64 = 120.0;
 const DONATE: &str = "https://buymeacoffee.com/remdee13";
@@ -45,6 +45,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     quick_options::connect(controller, &window);
     program_options::connect(controller, &window);
     calendar_options::connect(controller, &window);
+    cleaning::connect(controller, &window);
 
     let options = window.global::<Options>();
     nimb_ui::connect_search(&options);
@@ -151,4 +152,5 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     quick_options::show(window, settings, controller.signs());
     program_options::show(window, settings);
     calendar_options::show(window, settings);
+    cleaning::show(window, settings);
 }

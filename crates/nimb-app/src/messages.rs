@@ -517,7 +517,7 @@ impl Messages {
         }
         let alert = message.stays && !message.locked;
         // An ordinary one that has to wait is no news later. It is in the list.
-        let waits = quiet != Quiet::No && !rule.urgent && !alert;
+        let waits = quiet != Quiet::No && !rule.urgent && !alert && !notices.is_held();
         if rule.show == Show::List || message.locked || waits {
             return;
         }

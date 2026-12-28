@@ -39,6 +39,9 @@ mod win;
 #[cfg(windows)]
 #[path = "win_files.rs"]
 mod win_files;
+#[cfg(windows)]
+#[path = "win_shield.rs"]
+mod win_shield;
 
 const OPENER: &str = if cfg!(windows) { "explorer" } else { "xdg-open" };
 
@@ -743,6 +746,42 @@ pub const READS_TEXT: bool = false;
 
 pub fn read_text(_picture: &[u8], _language: Option<&str>) -> Option<Vec<Line>> {
     None
+}
+
+/// Whether [`Shield`] works.
+pub const SHIELDS: bool = cfg!(windows);
+
+#[cfg(windows)]
+pub use win_shield::Shield;
+
+#[cfg(not(windows))]
+pub struct Shield;
+
+#[cfg(not(windows))]
+impl Shield {
+    pub fn new(_on_press: Box<dyn Fn(nimb_core::cleaning::Press)>) -> Option<Self> {
+        None
+    }
+
+    pub fn darken(&self, _black: f64, _takes: Duration) {}
+
+    pub fn cover_displays(&self) {}
+
+    pub fn is_touched(&self) -> bool {
+        false
+    }
+
+    pub fn holds(&self) -> bool {
+        false
+    }
+}
+
+/// Lets a window appear in front of the shield. It has to be there, see [`once_there`].
+pub fn set_above_shield(window: &slint::Window) {
+    #[cfg(windows)]
+    window.with_winit_window(win_shield::raise);
+    #[cfg(not(windows))]
+    let _ = window;
 }
 
 /// Nothing needs a permission here.

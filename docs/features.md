@@ -36,6 +36,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Dark appearance with a button | ⚠️ private `SLSSetAppearanceThemeLegacy` in SkyLight, the state was read, not changed yet | ❌ not done yet | ❌ not done yet | none |
 | Night Shift with a button | ⚠️ private `CBBlueLightClient` in CoreBrightness, read on a real Mac, not changed yet | ❌ not done yet | ❌ not done yet | none |
 | Screenshot with a button | ✅ presses the keys of the system, not tried by a person | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
+| Cleaning mode: no key, click or gesture reaches a program, and the displays are black | ✅ event tap, except for the power button | ✅ low-level hooks, except for Ctrl+Alt+Del, not tried | Later | Accessibility on macOS |
 | Lock with a button | ✅ the entry in the menu with the apple, not tried by a person | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
 | Do Not Disturb with a button | ⚠️ only with keys that the user has chosen for it in macOS, not tried by a person | ❌ | ❌ | Accessibility on macOS |
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |

@@ -7,14 +7,14 @@ use objc2_app_kit::{NSEvent, NSEventModifierFlags};
 use objc2_core_foundation::{CFBoolean, CFDictionary, CFString};
 use objc2_core_graphics::CGEvent;
 
-use super::tap::Tap;
+use super::tap::{Tap, one};
 use crate::{KeyPress, LevelKey};
 
 /// `NX_SYSDEFINED`: media keys, and a few rare events of the system.
-const SYSTEM_DEFINED: u32 = 14;
+pub(super) const SYSTEM_DEFINED: u32 = 14;
 /// `NX_SUBTYPE_AUX_CONTROL_BUTTONS`
-const MEDIA_KEYS: i16 = 8;
-const PRESSED: isize = 0x0A;
+pub(super) const MEDIA_KEYS: i16 = 8;
+pub(super) const PRESSED: isize = 0x0A;
 
 // SAFETY: the declarations match `AXUIElement.h`. Both functions may be called at any time.
 #[link(name = "ApplicationServices", kind = "framework")]
@@ -46,7 +46,7 @@ impl LevelKeys {
     pub fn new(on_press: Box<dyn Fn(KeyPress) -> bool>) -> Option<Self> {
         // The key that was taken last. Its release belongs to us as well.
         let last = Cell::new(None);
-        let tap = Tap::new(SYSTEM_DEFINED, false, move |kind, event| {
+        let tap = Tap::new(one(SYSTEM_DEFINED), false, move |kind, event| {
             match (kind.0 == SYSTEM_DEFINED).then(|| read(event)).flatten() {
                 Some((press, true)) => {
                     let taken = on_press(press);

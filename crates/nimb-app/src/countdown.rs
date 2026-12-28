@@ -300,6 +300,9 @@ pub struct Countdown {
     watched: Cell<bool>,
     refresh: Timer,
     ringing: Timer,
+    /// Nobody can stop it now, so it rings later.
+    held: Cell<bool>,
+    missed: Cell<bool>,
     changed: RefCell<Vec<Listener<State>>>,
     ended: RefCell<Option<Listener<Part>>>,
     /// Rings in the place of the system. False if the system has to do it.
@@ -321,6 +324,8 @@ impl Countdown {
             watched: Cell::new(false),
             refresh: Timer::default(),
             ringing: Timer::default(),
+            held: Cell::new(false),
+            missed: Cell::new(false),
             changed: RefCell::default(),
             ended: RefCell::default(),
             bell: RefCell::default(),
@@ -567,9 +572,20 @@ impl Countdown {
         }
     }
 
+    /// It is silent until this ends, and then it rings if it wanted to.
+    pub fn hold(self: &Rc<Self>, held: bool) {
+        self.held.set(held);
+        if !held && self.missed.take() {
+            self.ring();
+        }
+    }
+
     /// Once if something else follows, the row is in sight or the notification does not wait for
     /// anybody either. Otherwise until somebody looks.
     fn ring(self: &Rc<Self>) {
+        if self.held.get() {
+            return self.missed.set(true);
+        }
         let bell = || self.bell.borrow().as_ref().is_some_and(|bell| bell());
         let rang =
             self.choices().sound && (bell() || report("play a sound", sound::play()).is_some());

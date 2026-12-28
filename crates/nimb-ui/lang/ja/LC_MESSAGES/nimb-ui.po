@@ -2712,3 +2712,24 @@ msgstr "画面の文字"
 
 msgid "Grab text"
 msgstr "文字取得"
+
+msgid "Cleaning"
+msgstr "クリーニング"
+
+msgid "Cleaning mode"
+msgstr "クリーニングモード"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "キーボード、トラックパッド、画面を拭く"
+
+msgid "Dark screen"
+msgstr "画面を暗くする"
+
+msgid "Dark again after"
+msgstr "再び暗くするまで"
+
+msgid "End after"
+msgstr "終了するまで"
+
+msgid "Space 5 times"
+msgstr "スペースを5回"

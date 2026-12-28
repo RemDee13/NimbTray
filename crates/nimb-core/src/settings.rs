@@ -12,6 +12,7 @@ use crate::{
     bar::Bar,
     calc,
     calendar::Calendar,
+    cleaning::Cleaning,
     files,
     language::Language,
     layout::ShellStyle,
@@ -59,6 +60,7 @@ pub struct Settings {
     pub limits: Limits,
     pub clipboard: Clipboard,
     pub screen_text: ScreenText,
+    pub cleaning: Cleaning,
     pub shelf: Shelf,
     pub notes: Notes,
     pub calculator: calc::Choices,
@@ -99,6 +101,8 @@ pub struct Shortcuts {
     pub microphone: Option<Shortcut>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub screen_text: Option<Shortcut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cleaning: Option<Shortcut>,
 }
 
 /// What keys can do.
@@ -115,10 +119,12 @@ pub enum KeyAction {
     Microphone,
     /// The text of a part of the screen.
     ScreenText,
+    /// Keys and trackpad do nothing, and the displays are dark.
+    Cleaning,
 }
 
 impl KeyAction {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Panel,
         Self::Wheel,
         Self::Picker,
@@ -128,6 +134,7 @@ impl KeyAction {
         Self::Note,
         Self::Microphone,
         Self::ScreenText,
+        Self::Cleaning,
     ];
 }
 
@@ -849,6 +856,7 @@ impl Default for Settings {
             limits: Limits::default(),
             clipboard: Clipboard::default(),
             screen_text: ScreenText::default(),
+            cleaning: Cleaning::default(),
             shelf: Shelf::default(),
             notes: Notes::default(),
             calculator: calc::Choices::default(),
@@ -929,6 +937,7 @@ impl Settings {
             KeyAction::Note => self.shortcuts.note,
             KeyAction::Microphone => self.shortcuts.microphone,
             KeyAction::ScreenText => self.shortcuts.screen_text,
+            KeyAction::Cleaning => self.shortcuts.cleaning,
         }
     }
 
@@ -943,6 +952,7 @@ impl Settings {
             KeyAction::Note => &mut self.shortcuts.note,
             KeyAction::Microphone => &mut self.shortcuts.microphone,
             KeyAction::ScreenText => &mut self.shortcuts.screen_text,
+            KeyAction::Cleaning => &mut self.shortcuts.cleaning,
         }
     }
 
@@ -1253,6 +1263,7 @@ mod tests {
                 breaks: crate::screen_text::Breaks::Join,
                 language: Some("ru-RU".into()),
             },
+            cleaning: Cleaning { dark: false, dark_again: 12, end_after: 0 },
             clipboard: Clipboard {
                 keep_days: 7,
                 max_entries: 1000,

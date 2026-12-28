@@ -35,6 +35,7 @@ impl HotKeys {
             let runs = match action {
                 KeyAction::Wheel => settings.modules.wheel,
                 KeyAction::ScreenText => settings.modules.screen_text && nimb_shell::READS_TEXT,
+                KeyAction::Cleaning => nimb_shell::SHIELDS,
                 _ => true,
             };
             settings.keys(action).filter(|_| runs)

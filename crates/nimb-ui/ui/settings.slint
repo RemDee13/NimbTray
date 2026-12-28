@@ -5,6 +5,7 @@ import { CalendarOptions, CalendarSettings } from "calendar-options.slint";
 import { Theme, ThemeKind } from "theme.slint";
 import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { BarOptions, BarSettings } from "bar-options.slint";
+import { CleaningOptions, CleaningSettings } from "cleaning.slint";
 import { CountdownOptions, CountdownSettings } from "countdown.slint";
 import { MessageOptions, MessagesPart } from "message-options.slint";
 import { News } from "news.slint";
@@ -538,6 +539,7 @@ component ShortcutsPage inherits Sheet {
         ShortcutRow { icon: Icons.page; title: @tr("New note"); of: ShortcutOf.note; }
         if Shortcuts.microphone-available: ShortcutRow { icon: Icons.microphone; title: @tr("Microphone: on and off"); of: ShortcutOf.microphone; }
         if WorkOptions.reads-available && WorkOptions.reads: ShortcutRow { icon: Icons.scan; title: @tr("Text from screen"); of: ShortcutOf.screen-text; }
+        if CleaningOptions.available: ShortcutRow { icon: QuickIcons.wipe; title: @tr("Cleaning mode"); of: ShortcutOf.cleaning; }
     }
 }
 
@@ -818,6 +820,10 @@ export component Settings inherits Window {
             page: SettingsPage.system, icon: Icons.chip, name: @tr("System"), off: !Options.system,
             words: @tr("Processor, memory, disk, network, temperatures") + " " + @tr("Degrees") + " " + @tr("Read every") + " " + @tr("Disks") + " " + @tr("Disks in the network") + " " + @tr("Less room on the disk than") + " " + @tr("Memory is running out"),
         },
+        {
+            page: SettingsPage.cleaning, icon: QuickIcons.wipe, name: @tr("Cleaning mode"), hidden: !CleaningOptions.available,
+            words: @tr("Wipe the keyboard, the trackpad and the screen") + " " + @tr("Dark screen") + " " + @tr("Keyboard shortcut"),
+        },
     ];
     private property <[PageLink]> work: [
         {
@@ -1003,6 +1009,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.sound: SoundSettings { }
                         if root.page == SettingsPage.music: MusicSettings { }
                         if root.page == SettingsPage.system: SystemSettings { }
+                        if root.page == SettingsPage.cleaning: CleaningSettings { }
                         if root.page == SettingsPage.wheel: WheelSettings { }
                         if root.page == SettingsPage.picker: PickerSettings { }
                         if root.page == SettingsPage.clipboard: ClipboardSettings { }

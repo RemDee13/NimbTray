@@ -293,6 +293,8 @@ pub enum Item {
     /// The text of a part of the screen, on the clipboard.
     ScreenText,
     Lock,
+    /// Keys and trackpad do nothing, and the displays are dark.
+    Cleaning,
     /// Warmer colours in the evening.
     NightShift,
     /// More buttons, in the place of the wheel.
@@ -307,7 +309,7 @@ pub enum Item {
 
 impl Item {
     /// Everything that needs no further choice.
-    pub const PLAIN: [Self; 28] = [
+    pub const PLAIN: [Self; 29] = [
         Self::Emoji,
         Self::Gifs,
         Self::Photos,
@@ -335,6 +337,7 @@ impl Item {
         Self::Screenshot,
         Self::ScreenText,
         Self::Lock,
+        Self::Cleaning,
         Self::NightShift,
     ];
     /// What a folder for music begins with. The first one is at the top.
@@ -380,6 +383,7 @@ impl Item {
             Self::Screenshot => "screenshot",
             Self::ScreenText => "screen-text",
             Self::Lock => "lock",
+            Self::Cleaning => "cleaning",
             Self::NightShift => "night-shift",
             Self::Folder(_) => "folder",
             Self::Open(_) => "open",

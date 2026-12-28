@@ -18,18 +18,18 @@ use nimb_core::{
 };
 use nimb_ui::{
     AppMessages, Awake, AwakeOptions, BarOptions, BarReading, Calculator, CalculatorOptions,
-    Calendar, CalendarAccess, CalendarDay, CalendarLine, CalendarOptions, CalendarSource, Clip,
-    Clips, CodeKind, ComputerOptions, Controls, Countdown, CountdownMode, CountdownOptions,
-    CountdownPart, CountdownPhase, CountryLine, CurrencyLine, DiskChoice, DiskKind, DiskLine,
-    DiskState, DisplayLine, Exchange, FileNote, GaugeKind, Happening, HappeningLine, HomeLine,
-    HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media, MessageOptions, MessagesPart,
-    NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind,
-    Pages, Panel, PanelOptions, PastSum, Pressure, ProgramOptions, ProgramState, QuickOptions,
-    Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage,
-    Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind, System, Theme, ThemeKind,
-    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
-    WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit, WorldOptions,
-    WorldSide,
+    Calendar, CalendarAccess, CalendarDay, CalendarLine, CalendarOptions, CalendarSource,
+    CleaningOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown, CountdownMode,
+    CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine, DiskChoice,
+    DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind, Happening,
+    HappeningLine, HomeLine, HomePart, ItemKind, LimitWindow, Limits, LimitsProblem, Media,
+    MessageOptions, MessagesPart, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options,
+    OrderLine, OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, Pressure, ProgramOptions,
+    ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief, ServiceCard, ServiceKind,
+    Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, StyleKind,
+    System, Theme, ThemeKind, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart,
+    UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite,
+    WorldHit, WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -1168,6 +1168,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_work(&settings);
     fill_computer(&settings);
     fill_quick(&settings);
+    settings.global::<CleaningOptions>().set_available(true);
     fill_program(&settings);
     fill_calendar_options(&settings);
     fill_calculator_options(&settings);
@@ -1197,8 +1198,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
             let list = settings.get_list_min_height();
             // Of the window on a large display. On a smaller one the list scrolls.
-            if list > 780.0 {
-                problems.push(format!("{case}: the list needs {list} of 780"));
+            if list > 800.0 {
+                problems.push(format!("{case}: the list needs {list} of 800"));
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
@@ -1206,8 +1207,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             // The made-up long words take more lines, most of all in the wider font of Windows.
             let limit = match page {
                 SettingsPage::Notices => 2.6,
-                // All seventeen buttons, and most of them are on no computer at once.
-                SettingsPage::Quick => 1.9,
+                // All eighteen buttons, and most of them are on no computer at once.
+                SettingsPage::Quick => 1.95,
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
                 // With three displays, seven parts of Home and eleven tabs.
@@ -1394,6 +1395,7 @@ fn fill_quick(settings: &Settings) {
         WheelKind::ScreenText,
         WheelKind::Lock,
         WheelKind::NightShift,
+        WheelKind::Cleaning,
         WheelKind::Timer,
         WheelKind::Awake,
         WheelKind::SoundOutput,

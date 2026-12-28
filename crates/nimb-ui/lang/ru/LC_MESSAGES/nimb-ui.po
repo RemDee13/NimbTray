@@ -2718,3 +2718,24 @@ msgstr "Текст с экрана"
 
 msgid "Grab text"
 msgstr "С экрана"
+
+msgid "Cleaning"
+msgstr "Очистка"
+
+msgid "Cleaning mode"
+msgstr "Режим очистки"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "Протереть клавиатуру, тачпад и экран"
+
+msgid "Dark screen"
+msgstr "Тёмный экран"
+
+msgid "Dark again after"
+msgstr "Снова темнеет через"
+
+msgid "End after"
+msgstr "Закончить через"
+
+msgid "Space 5 times"
+msgstr "Пробел 5 раз"

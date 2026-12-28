@@ -144,6 +144,8 @@
 - [ ] Quick buttons: turn the display off by a person, and change the level of the microphone
 - [ ] Quick buttons: change the light of the keys, the dark look and Night Shift, lock the screen and take each kind of picture, by a person
 - [ ] Quick buttons: "Do Not Disturb" after giving it keys in macOS
+- [x] Cleaning mode on macOS and Windows: block, black displays, card, settings, shortcut
+- [ ] Cleaning mode: with two displays, with a real cloth, and on Windows
 - [x] Text of a picture in the clipboard history and on the shelf
 - [ ] Text from screen: built, to be tried by a person
 - [ ] Text of pictures on Windows, with the reader of the system

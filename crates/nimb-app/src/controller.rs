@@ -43,6 +43,7 @@ use crate::{
     bar_menu::{Menu, SAME_PRESS},
     calendar,
     choices::{self, gauge_kind, theme_kind},
+    cleaning::Cleaner,
     countdown::State,
     demo,
     hotkeys::HotKeys,
@@ -99,6 +100,7 @@ pub struct Controller {
     live: Cell<bool>,
     wheel: Wheel,
     picker: Picker,
+    cleaner: Cleaner,
     signs: Signs,
     keys: HotKeys,
     updates: Updates,
@@ -210,6 +212,7 @@ impl Controller {
             live: Cell::new(false),
             wheel: Wheel::default(),
             picker,
+            cleaner: Cleaner::default(),
             signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
             updates,
@@ -297,6 +300,7 @@ impl Controller {
         });
         let samples = options.notices.clone();
         let update = options.update;
+        let clean = options.clean;
         let waiting = options.data_dir.clone().filter(|_| options.after_update);
         Timer::single_shot(MODULE_DELAY, move || {
             with(&weak, |this| {
@@ -312,6 +316,9 @@ impl Controller {
                 }
                 this.look_for_news();
                 this.modules.ask_at_start();
+                if let Some(seconds) = clean {
+                    this.clean_for(Duration::from_secs(seconds.into()));
+                }
                 samples.iter().for_each(|source| this.notices.show(demo::notice(*source)));
                 if update {
                     this.updates.check_and_install();
@@ -327,6 +334,12 @@ impl Controller {
             this.open_settings(Some(page));
         }
         Ok(this)
+    }
+
+    fn clean_for(self: &Rc<Self>, length: Duration) {
+        self.cleaner.start(self);
+        let weak = Rc::downgrade(self);
+        Timer::single_shot(length, move || with(&weak, |this| this.cleaner.end(this)));
     }
 
     fn show_sample(self: &Rc<Self>) {
@@ -399,6 +412,10 @@ impl Controller {
 
     pub fn picker(&self) -> &Picker {
         &self.picker
+    }
+
+    pub fn cleaner(&self) -> &Cleaner {
+        &self.cleaner
     }
 
     pub fn speaks_russian(&self) -> bool {
@@ -581,12 +598,14 @@ impl Controller {
                 this.place_panel();
             }
             this.notices.refresh();
+            this.cleaner.displays_changed(this);
             if !this.demo {
                 this.modules.display_changed();
             }
             this.follow_live();
         }));
         nimb_shell::on_terminate(on(|this| {
+            this.cleaner.end(this);
             this.save();
             this.modules.free_microphone();
             this.modules.awake.leave();
@@ -899,6 +918,7 @@ impl Controller {
                 self.dismiss();
                 reading::take_from_screen(self, wait);
             }
+            KeyAction::Cleaning => self.cleaner.start(self),
         }
     }
 

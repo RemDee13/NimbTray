@@ -11,9 +11,9 @@ mod imp;
 mod imp;
 mod login;
 
-use std::{path::PathBuf, rc::Rc};
+use std::{path::PathBuf, rc::Rc, time::Duration};
 
-use nimb_core::{layout::Rect, quick::Shot, shortcut::Shortcut};
+use nimb_core::{cleaning::Press, layout::Rect, quick::Shot, shortcut::Shortcut};
 
 pub use imp::{
     FADES_WINDOWS, QuietWatch, is_covered, is_quiet, play_sound, prepare_banner, set_drops,
@@ -47,6 +47,7 @@ pub use imp::{
 };
 pub use imp::{EJECTS, eject};
 pub use imp::{READS_TEXT, read_text};
+pub use imp::{SHIELDS, set_above_shield};
 
 pub use imp::{LOCKS, focus_is_on, lock_screen, open_system_keys, press_system_keys, system_keys};
 
@@ -204,6 +205,39 @@ impl MessageWatch {
 /// left the notifications of the system beside the displays, and this brings them back.
 pub fn mend_messages() {
     imp::mend_messages();
+}
+
+/// Takes everything that is pressed before any program gets it, and covers all displays with black,
+/// while it lives. Nothing on this computer changes for good, so a sudden end leaves nothing
+/// behind.
+pub struct Shield(imp::Shield);
+
+impl Shield {
+    /// `on_press` runs on the main thread. It must not drop the shield. `None` without
+    /// [`Permission::Keys`], or if the system refuses.
+    pub fn new(on_press: impl Fn(Press) + 'static) -> Option<Self> {
+        imp::Shield::new(Box::new(on_press)).map(Self)
+    }
+
+    /// How black the displays are, from 0 to 1.
+    pub fn darken(&self, black: f64, takes: Duration) {
+        self.0.darken(black, takes);
+    }
+
+    /// Call it when a display was added or changed.
+    pub fn cover_displays(&self) {
+        self.0.cover_displays();
+    }
+
+    /// Whether something is held down that no program has seen go down.
+    pub fn is_touched(&self) -> bool {
+        self.0.is_touched()
+    }
+
+    /// Whether the keys are still taken and somebody can see the displays. Otherwise drop it.
+    pub fn holds(&self) -> bool {
+        self.0.holds()
+    }
 }
 
 /// A display, for windows that belong to a place on it and not to the island.

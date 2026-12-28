@@ -2718,3 +2718,24 @@ msgstr "Текст з екрана"
 
 msgid "Grab text"
 msgstr "З екрана"
+
+msgid "Cleaning"
+msgstr "Очищення"
+
+msgid "Cleaning mode"
+msgstr "Режим очищення"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "Протерти клавіатуру, трекпад і екран"
+
+msgid "Dark screen"
+msgstr "Темний екран"
+
+msgid "Dark again after"
+msgstr "Знову темніє через"
+
+msgid "End after"
+msgstr "Завершити через"
+
+msgid "Space 5 times"
+msgstr "Пробіл 5 разів"

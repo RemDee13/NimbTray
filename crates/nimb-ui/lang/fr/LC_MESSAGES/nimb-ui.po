@@ -2715,3 +2715,24 @@ msgstr "Texte de l’écran"
 
 msgid "Grab text"
 msgstr "Extraire"
+
+msgid "Cleaning"
+msgstr "Nettoyage"
+
+msgid "Cleaning mode"
+msgstr "Mode nettoyage"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "Essuyer le clavier, le trackpad et l’écran"
+
+msgid "Dark screen"
+msgstr "Écran noir"
+
+msgid "Dark again after"
+msgstr "S’assombrit de nouveau après"
+
+msgid "End after"
+msgstr "Terminer après"
+
+msgid "Space 5 times"
+msgstr "Espace 5 fois"

@@ -11,7 +11,7 @@ use objc2::msg_send;
 use objc2_app_kit::{NSEvent, NSTouch, NSTouchPhase};
 use slint::{Timer, TimerMode};
 
-use super::tap::Tap;
+use super::tap::{Tap, one};
 
 /// `NSEventTypeGesture`: comes while fingers are on the trackpad, and says where they are.
 const GESTURE: u32 = 29;
@@ -36,7 +36,7 @@ impl FingerWatch {
         let watch = Rc::new(Watch::default());
         let weak = Rc::downgrade(&watch);
         let fingers = RefCell::new(FourFingers::default());
-        let tap = Tap::new(GESTURE, true, move |kind, event| {
+        let tap = Tap::new(one(GESTURE), true, move |kind, event| {
             let event = (kind.0 == GESTURE).then(|| NSEvent::eventWithCGEvent(event)).flatten();
             if let Some(event) = event
                 && let Some(down) = down(&event)

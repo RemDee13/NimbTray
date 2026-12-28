@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2026-12-28: The cleaning mode blocks with a tap and darkens with a window
+
+- **Decision:** an event tap on macOS and two low-level hooks on Windows take everything that is pressed, only while the mode is on. The system removes both with the process, so a crash gives the keyboard back.
+- **Black windows, not the brightness and not a sleeping display.** A brightness of zero would stay after a crash, and a display that sleeps comes back with a lock. On macOS the black is one layer in one colour, so it needs no picture as large as the display, and the system itself does the fade.
+- **NimbTray takes the front** for that time. Only the application in front may hide the pointer and keep macOS from switching to another one, and a field for a password hides its keys from a tap.
+- **Presses and releases stay together:** what went down before goes up for the program that has seen it, and what was taken is let go before the mode ends.
+- **Five presses with at most a second between them,** and a key that is held counts once. A cloth presses many keys at a time and slowly.
+- **It ends by itself** after 10 minutes, on the lock and after sleep, so nobody has to know the way out.
+- **No new permission, library or private function.**
+
 ## 2026-12-28: The readings stay as they are while the menu bar is away
 
 - **Context:** in full screen the readings folded up one after the other and unfolded slowly when the bar came down. NimbTray took "cannot be seen" for "has too little room".

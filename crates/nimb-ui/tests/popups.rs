@@ -10,13 +10,13 @@ use std::{
     rc::Rc,
 };
 
-use nimb_core::{look::Colour, wheel::COLOURS};
+use nimb_core::{language::Language, look::Colour, wheel::COLOURS};
 use nimb_ui::{
-    Awake, AwakeOptions, BarMenu, Clip, Clips, Controls, Countdown, CountdownMode, CountdownPart,
-    CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, MessageOptions, NoticeOptions,
-    Options, ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts, SlotKind,
-    SoundOutput, StyleKind, Theme, ThemeKind, Tint, UpdateState, Updates, Wheel, WheelItem,
-    WheelKind, WheelOptions,
+    Awake, AwakeOptions, BarMenu, Cleaning, Clip, Clips, Controls, Countdown, CountdownMode,
+    CountdownPart, CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, MessageOptions,
+    NoticeOptions, Options, ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts,
+    SlotKind, SoundOutput, StyleKind, Theme, ThemeKind, Tint, UpdateState, Updates, Wheel,
+    WheelItem, WheelKind, WheelOptions,
 };
 use slint::{
     Color, ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
@@ -438,6 +438,61 @@ fn the_wheel_answers_to_a_direction() {
             }
         }
     }
+}
+
+#[test]
+fn the_card_of_the_cleaning_mode_counts() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let card = Cleaning::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    card.global::<Theme>().set_pace(0.0);
+    let pressed = Rc::new(RefCell::new(Vec::new()));
+    card.on_pressed({
+        let pressed = pressed.clone();
+        move |space, held| pressed.borrow_mut().push((space, held))
+    });
+    card.show().unwrap();
+    card.set_lit(true);
+    // The pixels in the colour of a mark that is lit.
+    let lit = || {
+        let (.., pixels) = draw(&window);
+        pixels.iter().filter(|pixel| pixel.r > 230 && pixel.b < 100).count()
+    };
+    for language in Language::ALL.map(Language::code).into_iter().chain(["", "xx"]) {
+        slint::select_bundled_translation(language).unwrap();
+        nimb_ui::settle(card.window());
+        let (width, height) = (card.get_wide(), card.get_high());
+        assert!((250.0..=480.0).contains(&width), "{language}: {width} wide");
+        resize(&window, width, height);
+        let mut before = None;
+        for spaces in [0, 3, 5] {
+            card.set_spaces(spaces);
+            let now = lit();
+            assert!(before.is_none_or(|before| now > before), "{language}: {spaces} marks");
+            assert_eq!(now == 0, spaces == 0, "{language}: {spaces} marks");
+            before = Some(now);
+            save(&window, &format!("cleaning-{spaces}-{language}"));
+        }
+    }
+
+    // It is there for what the shield has missed.
+    card.invoke_take_keys();
+    for text in [" ", "a"] {
+        let text: SharedString = text.into();
+        for event in [
+            WindowEvent::KeyPressed { text: text.clone() },
+            WindowEvent::KeyPressRepeated { text: text.clone() },
+            WindowEvent::KeyReleased { text },
+        ] {
+            card.window().dispatch_event_with_result(event).unwrap();
+        }
+    }
+    assert_eq!(pressed.take(), [(true, false), (true, true), (false, false), (false, true)]);
+
+    card.set_lit(false);
+    let (.., pixels) = draw(&window);
+    let first = pixels[0];
+    assert!(pixels.iter().all(|pixel| *pixel == first), "nothing is left of it in the dark");
 }
 
 /// How much light a colour gives, as the guidelines for accessibility count it.

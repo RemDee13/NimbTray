@@ -3,6 +3,7 @@
 pub mod bar;
 pub mod calc;
 pub mod calendar;
+pub mod cleaning;
 pub mod emoji;
 pub mod files;
 pub mod icons;

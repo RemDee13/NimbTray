@@ -278,6 +278,8 @@ pub struct Notices {
     all: Cell<bool>,
     /// The list below the island can be seen.
     listed: Cell<bool>,
+    /// The displays are dark, so everything waits.
+    held: Cell<bool>,
     /// The list is out now, in the place of a banner.
     hanging: Cell<bool>,
     listener: RefCell<Option<Listener>>,
@@ -316,6 +318,7 @@ impl Notices {
             lines: Cell::new(1),
             all: Cell::default(),
             listed: Cell::default(),
+            held: Cell::default(),
             hanging: Cell::default(),
             listener: RefCell::default(),
             coming: RefCell::default(),
@@ -536,7 +539,7 @@ impl Notices {
     fn go_on(self: &Rc<Self>) {
         self.quiet.take();
         self.morning.take();
-        if !self.queue.borrow().is_waiting() {
+        if self.held.get() || !self.queue.borrow().is_waiting() {
             return;
         }
         let quiet = self.quiet();
@@ -559,10 +562,20 @@ impl Notices {
         }
     }
 
+    /// Nothing comes until this ends, and then it does.
+    pub fn hold(self: &Rc<Self>, held: bool) {
+        self.held.set(held);
+        self.come_back();
+    }
+
+    pub fn is_held(&self) -> bool {
+        self.held.get()
+    }
+
     /// Who may come now.
     pub fn quiet(&self) -> Quiet {
         let full_screen = self.choices.borrow().quiet_full_screen;
-        if self.quiet_for().is_some() || nimb_shell::is_quiet(false) {
+        if self.held.get() || self.quiet_for().is_some() || nimb_shell::is_quiet(false) {
             Quiet::Always
         } else if full_screen && nimb_shell::is_quiet(true) {
             Quiet::FullScreen

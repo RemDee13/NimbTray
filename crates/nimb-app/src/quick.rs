@@ -48,6 +48,7 @@ pub fn can_do(item: &Item) -> bool {
         // Elsewhere the system has its own window, and only for emoji.
         Item::Gifs | Item::Photos | Item::Stickers => nimb_shell::DRAWS_EMOJI,
         Item::ScreenText => nimb_shell::READS_TEXT,
+        Item::Cleaning => nimb_shell::SHIELDS,
         _ => function(item).is_none_or(|function| Computer::default().has(function)),
     }
 }
@@ -194,7 +195,9 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
     let modules = controller.modules();
     match item {
         // A sample must not change anything on the computer.
-        Item::Microphone | Item::ScreenOff | Item::ScreenText if controller.is_sample() => {
+        Item::Microphone | Item::ScreenOff | Item::ScreenText | Item::Cleaning
+            if controller.is_sample() =>
+        {
             tell_of_sample()
         }
         _ if function(item).is_some() && controller.is_sample() => tell_of_sample(),
@@ -210,6 +213,10 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
             controller.dismiss();
             reading::take_from_screen(controller, PANEL_GONE);
         }
+        // Later, because the button that was pressed still has the pointer.
+        Item::Cleaning => later(&Rc::downgrade(controller), |controller| {
+            controller.cleaner().start(controller);
+        }),
         Item::SoundOutput => controller.open_page(PageKind::Sound),
         Item::Timer => match modules.countdown.state() {
             State::Idle => {

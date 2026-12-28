@@ -2712,3 +2712,24 @@ msgstr "ข้อความจากหน้าจอ"
 
 msgid "Grab text"
 msgstr "ดึงข้อความ"
+
+msgid "Cleaning"
+msgstr "ทำความสะอาด"
+
+msgid "Cleaning mode"
+msgstr "โหมดทำความสะอาด"
+
+msgid "Wipe the keyboard, the trackpad and the screen"
+msgstr "เช็ดแป้นพิมพ์ แทร็คแพด และหน้าจอ"
+
+msgid "Dark screen"
+msgstr "หน้าจอมืด"
+
+msgid "Dark again after"
+msgstr "มืดอีกครั้งหลังจาก"
+
+msgid "End after"
+msgstr "สิ้นสุดหลังจาก"
+
+msgid "Space 5 times"
+msgstr "กด Space 5 ครั้ง"

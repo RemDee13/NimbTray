@@ -1,0 +1,135 @@
+// The cleaning mode: the card in front of the dark displays, and the page in the settings window.
+
+import { Theme } from "theme.slint";
+import { Icon, TextButton } from "controls.slint";
+import { QuickIcons } from "quick-icons.slint";
+import { Group, Numbers, Row, Sheet, SwitchRow, Title } from "rows.slint";
+import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+
+export global CleaningOptions {
+    in property <bool> available;
+    in property <bool> dark: true;
+    // Seconds.
+    in property <int> dark-again: 5;
+    // Minutes. 0 means never.
+    in property <int> end-after: 10;
+    callback start();
+    callback set-dark(bool);
+    callback pick-dark-again(int);
+    callback pick-end-after(int);
+}
+
+// Always dark, because it stands on black.
+export component Cleaning inherits Window {
+    in property <bool> lit;
+    // How many of the five there are.
+    in property <int> spaces;
+    out property <length> wide: max(250px, words.preferred-width + 60px);
+    out property <length> high: 112px;
+    // A key that has come here in spite of the shield.
+    callback pressed(bool, bool);
+    public function take-keys() { scope.focus(); }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: root.wide;
+    height: root.high;
+
+    scope := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            root.pressed(event.text == " ", event.repeat);
+            accept
+        }
+    }
+    Rectangle {
+        opacity: root.lit ? 1 : 0;
+        animate opacity { duration: 220ms * Theme.pace; easing: ease-out; }
+        border-radius: 26px;
+        border-width: 1px;
+        border-color: #ffffff2b;
+        background: @linear-gradient(180deg, #050506 0%, #111316 100%);
+        VerticalLayout {
+            alignment: center;
+            spacing: 15px;
+            words := HorizontalLayout {
+                alignment: center;
+                spacing: 9px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon { commands: QuickIcons.wipe; tone: white; width: 19px; height: 19px; }
+                }
+                Text {
+                    text: @tr("Space 5 times");
+                    color: white;
+                    font-size: 16px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: 9px;
+                for index in 5: Rectangle {
+                    width: 30px;
+                    height: 9px;
+                    border-radius: 4.5px;
+                    background: index < root.spaces ? Theme.accent-on-dark : #ffffff2b;
+                    animate background { duration: 120ms * Theme.pace; }
+                }
+            }
+        }
+    }
+}
+
+export component CleaningSettings inherits Sheet {
+    HorizontalLayout {
+        spacing: 16px;
+        Title {
+            horizontal-stretch: 1;
+            text: @tr("Cleaning mode");
+            note: @tr("Wipe the keyboard, the trackpad and the screen");
+        }
+        VerticalLayout {
+            alignment: center;
+            padding-bottom: 10px;
+            TextButton { prominent: true; label: @tr("Start"); clicked => { CleaningOptions.start(); } }
+        }
+    }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Dark screen");
+            checked: CleaningOptions.dark;
+            toggled(on) => { CleaningOptions.set-dark(on); }
+        }
+        if CleaningOptions.dark: Row {
+            title: @tr("Dark again after");
+            Numbers {
+                label: @tr("Dark again after");
+                options: ["3", "5", "10"];
+                values: [3, 5, 10];
+                unit: @tr("s");
+                value: CleaningOptions.dark-again;
+                maximum: 60;
+                picked(seconds) => { CleaningOptions.pick-dark-again(seconds); }
+            }
+        }
+        Row {
+            title: @tr("End after");
+            Numbers {
+                label: @tr("End after");
+                options: ["5", "10", "30", @tr("Never")];
+                values: [5, 10, 30, 0];
+                unit: @tr("min");
+                value: CleaningOptions.end-after;
+                maximum: 180;
+                picked(minutes) => { CleaningOptions.pick-end-after(minutes); }
+            }
+        }
+        if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.cleaning; }
+    }
+}

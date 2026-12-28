@@ -20,6 +20,11 @@ struct Handler {
     tap: Cell<Option<NonNull<CFMachPort>>>,
 }
 
+/// The bit of one type of events.
+pub(super) const fn one(kind: u32) -> u64 {
+    1 << kind
+}
+
 /// Works while it lives.
 pub(super) struct Tap {
     tap: CFRetained<CFMachPort>,
@@ -29,11 +34,11 @@ pub(super) struct Tap {
 }
 
 impl Tap {
-    /// `kind` is the number of one type of events. `None` without the permission. Call it on the
-    /// main thread, where `on_event` runs as well. With `listen` its answer has no effect, and
-    /// the system does not wait for it.
+    /// `kinds` has a bit for every type of events, see [`one`]. `None` without the permission. Call
+    /// it on the main thread, where `on_event` runs as well. With `listen` its answer has no
+    /// effect, and the system does not wait for it.
     pub(super) fn new(
-        kind: u32,
+        kinds: u64,
         listen: bool,
         on_event: impl Fn(CGEventType, &CGEvent) -> bool + 'static,
     ) -> Option<Self> {
@@ -53,7 +58,7 @@ impl Tap {
                 CGEventTapLocation::SessionEventTap,
                 CGEventTapPlacement::HeadInsertEventTap,
                 options,
-                1 << kind,
+                kinds,
                 Some(arrived),
                 handler.as_ptr().cast(),
             )
