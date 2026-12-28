@@ -2,6 +2,19 @@
 
 Newest first.
 
+## 2026-12-29: macOS may not end the application on its own
+
+- **What happened:** on macOS 27.2 the application was gone half a minute after the user had taken a text from the screen. There was no crash. The log of the system shows `linkd`, the service behind Siri and Shortcuts: it had looked up the running application on its own account, let go of it, and after 30 s sent it the event "quit", as it does with applications that it has opened itself in the background.
+- **Decision:** the application asks who has sent the event. A program from `/usr/libexec` is refused, because only services of the system live there. The user, a script, the settings of macOS, a restart and a signal end it as before.
+- **Checked** with a tool that sends the same event: refused from a folder that stood for that of the services, obeyed from another one, and `kill` works. A real request of `linkd` cannot be provoked, so that one was not seen.
+
+## 2026-12-29: Reading a text gets ready before it is needed
+
+- **What happened:** the first reading took about a minute, and the user took it for broken. Vision builds four models for the chip and keeps them in the caches of the program, until the next version of macOS. Some are built only when a picture needs them, so the wait came back with a later one.
+- **Tried:** the graphics processor, the processor alone and the live text of VisionKit. The first two still build the models for the Neural Engine. The third keeps them in a process of the system, but was as slow at its first time and needs a part in Swift.
+- **Decision:** 20 s after the start a process reads two tiny pictures that need all four. This replaces the rule that nothing is prepared before somebody uses it: one minute of one core for each version of macOS is a fair price for a function that answers at once. While the user draws the rectangle, another process loads the models, so only the reading itself is left.
+- **It can hang:** twice in nine such first readings Vision waited for itself and never came back. The process that asks gives the picture to another one then.
+
 ## 2026-12-29: Languages can be downloaded, with the models of Firefox
 
 - **Context:** macOS 26 translates between 27 languages, older versions of macOS and Windows not at all, and nothing should cost money or need an account.
@@ -229,7 +242,7 @@ Newest first.
 - **Decision:** a button on a picture in the clipboard history and on the shelf copies its text. The reading is done by Vision, which is a part of macOS, through `objc2-vision` (Zlib, Apache-2.0 or MIT, the same project as the other bindings).
 - **Why not a library of our own:** its models are tens of megabytes to download, and it reads worse. Vision knows 29 languages and works without the network.
 - **A process of its own:** Vision keeps 40 to 75 MB in the memory of the process that uses it, also when it has nothing to do. So a copy of the program reads one picture and ends. The picture goes there through a pipe and never into a file.
-- **The first time** macOS prepares its models for this program. That took 88 s on a MacBook Air M2, once, and a new version of the program does not need it again. After that a picture takes about a second. Running on the processor alone did not avoid it. A notification says so while it lasts, and nothing is prepared before somebody uses it.
+- **The first time** macOS prepares its models for this program. That took 88 s on a MacBook Air M2, once, and a new version of the program does not need it again. After that a picture takes about a second. Running on the processor alone did not avoid it. A notification says so while it lasts, and nothing is prepared before somebody uses it (since 2026-12-29 it is prepared after the start).
 - **Lines:** what stands side by side becomes one line, as in a table. With "Join into paragraphs" a gap, another size of the letters or a mark of a list begins a new paragraph, and a word that was divided is put together.
 - **Text from the screen:** the user draws a rectangle with the cross of macOS, which NimbTray starts by pressing the keys of the system for "Copy picture of selected area". So it needs no permission to record the screen, only the one for keys. The picture comes over the clipboard, does not enter the history, and what was there before is brought back before the reading begins.
 - **What the system does not tell:** nobody hears that the user has pressed Escape. So while the cross is there, NimbTray looks at the clipboard, the mouse button and the Escape key every 50 ms. It stops with the picture, with Escape, 3 s after a release without a picture, and after 60 s without a press.

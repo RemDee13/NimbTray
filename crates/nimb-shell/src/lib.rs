@@ -49,7 +49,7 @@ pub use imp::{
 };
 pub use imp::{Document, PLAYS_VIDEOS, Player, SHOWS_DOCUMENTS, app_for, video_frame};
 pub use imp::{EJECTS, eject};
-pub use imp::{READS_TEXT, read_languages, read_text};
+pub use imp::{READS_TEXT, prepare_text, read_languages, read_text};
 pub use imp::{SHIELDS, set_above_shield};
 pub use imp::{app_path, open_sound_settings};
 pub use imp::{ask_to_quit, bring_forward, front_process, input_filters, processes_with_windows};

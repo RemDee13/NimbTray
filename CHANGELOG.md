@@ -22,6 +22,8 @@ The app shows these lines under "About" and once after an update. The Russian te
 
 ### Fixed
 
+- NimbTray no longer closes by itself on a Mac. A service of macOS looked something up in it and then asked it to quit, as if nobody was using it
+- Text from screen is there right after you let go. The minute that macOS takes to get ready for it passes in the background, and a reading that hangs is started again
 - The readings in the menu bar stay as they are in full screen
 - The warning about memory names the programs that have most of it
 

@@ -1086,6 +1086,10 @@ impl Controller {
         self.reading.start(self, picture, &self.settings.borrow().screen_text);
     }
 
+    pub fn take_text_from_screen(self: &Rc<Self>) {
+        self.reading.take_from_screen(self, &self.settings.borrow().screen_text);
+    }
+
     /// Leads to the text that was just copied. Nothing without a history.
     pub fn show_copies(self: &Rc<Self>) -> Vec<Button> {
         if !self.settings.borrow().modules.clipboard {
@@ -2121,6 +2125,8 @@ impl Controller {
         }
         let settings = self.settings.borrow().clone();
         self.modules.apply(&settings);
+        let reads = settings.modules.screen_text && nimb_shell::READS_TEXT;
+        self.reading.follow(reads, &settings.screen_text);
         self.wheel.apply(self, &settings);
         self.follow_shortcuts();
         self.looking.apply(self, &settings);

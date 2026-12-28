@@ -30,7 +30,10 @@ use slint::{
     platform::{Clipboard, EventLoopProxy, Platform, WindowAdapter},
 };
 
-use super::window::{self, PanelWindow};
+use super::{
+    quit::Delegate,
+    window::{self, PanelWindow},
+};
 
 /// Far enough away to mean "never".
 const IDLE_SECONDS: f64 = 1.0e9;
@@ -73,6 +76,7 @@ impl Platform for MacPlatform {
             )
         };
         let signals = SIGNALS.map(end_by_signal);
+        let _delegate = Delegate::set(mtm);
         NSApplication::sharedApplication(mtm).run();
         signals.iter().for_each(|source| source.cancel());
         // SAFETY: the token comes from the same notification center.

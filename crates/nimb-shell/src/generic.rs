@@ -880,6 +880,8 @@ pub fn eject(_path: &Path, _device: bool, on_answer: impl FnOnce(crate::Ejected)
 /// Not implemented yet.
 pub const READS_TEXT: bool = false;
 
+pub fn prepare_text(_language: Option<&str>) {}
+
 pub fn read_text(_picture: &[u8], _language: Option<&str>) -> Option<Vec<Line>> {
     None
 }

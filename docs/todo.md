@@ -162,7 +162,8 @@
 - [x] Cleaning mode on macOS and Windows: block, black displays, card, settings, shortcut
 - [ ] Cleaning mode: with two displays, with a real cloth, and on Windows
 - [x] Text of a picture in the clipboard history and on the shelf
-- [ ] Text from screen: built, to be tried by a person
+- [x] Text from screen: tried on 2026-12-29, slow the first time. Now it gets ready in the background, and a reading that hangs is replaced
+- [ ] Text from screen: once more by a person, with 0.3.0
 - [ ] Text of pictures on Windows, with the reader of the system
 - [x] Disks: names, room, taking one out. Tried on 2026-12-28 with a disk image: a free one goes, a busy one says so
 - [ ] Disks: a real external one, one of the network, and disks on Windows

@@ -207,6 +207,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Place in the track | 1 s, only while the panel is open or the details hang below the island | the time runs |
 | Shelf, after a paste that found nothing | one single-shot timer of 2.5 s | the words leave again |
 | Text of a picture, while it is being read | one single-shot timer of 1.5 s | if it takes longer, the user is told |
+| Text of a picture, macOS only, after the start and after another language was chosen for it | one single-shot timer of 20 s | the system gets ready for reading when the start is over |
 | Page of the readings, after a disk could not be taken out | one single-shot timer of 4 s | the same |
 | Calendar, the reminder | one single-shot timer on the wall clock for the next event, none while there is none | it has to come in time, also after the computer slept |
 | Island on the display with the pointer | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
@@ -233,7 +234,9 @@ Any new entry needs a line here and a note in the [decision log](decision-log.md
 
 **The sound of single programs** costs nothing while every program is as usual: no thread, no timer, only the event of the system that a program began or stopped to play, and that only with the function on. Two copies side by side for 40 s, with the panel closed and nothing playing: 0.01 s of processor time with the function, less than that without it, and three threads each. Measured on 2026-12-28 on an M2 with a trial program and one changed program: 0.23 to 0.28% of one core in our process and about 2% more in `coreaudiod`, which is the part of macOS that hands the sound over. Mixing eight programs took 5.5 µs for each part of 10.7 ms. The way through us adds 24 ms. On Windows the system does the work.
 
-The text of a picture is read by a second process of about 75 MB that lives for a second. The first time it takes a minute or two, because macOS prepares its models with one core at work. This happens once, and only after somebody has pressed the button.
+The text of a picture is read by a second process of about 75 MB that lives for a second. Before the first reading macOS builds its models, with one core at work: 69 s on an M2 on 2026-12-29. It keeps them for this program until the next version of macOS, also through updates of NimbTray. So 20 s after each start a process of that kind reads two tiny pictures of our own and ends. When the models are there, this takes 0.2 s of processor time or less. It does not run while the function is off.
+
+"Text from screen" starts that process together with the cross, so it loads while the user draws. The text of a small area was there 0.16 to 0.35 s after the picture on the same M2, and of a full screen of 44 lines after 0.5 s. Now and then Vision never finishes, seen twice in nine readings that had to build the models. Another process gets the picture then, after 3 s, or after a minute while the models may still be missing.
 
 Pictures and videos are looked at for the search by another process of that kind, of about 130 MB at the peak and with the lowest priority of the system. It begins only after "Start", on the charger and when nobody is at the computer, and ends at the first key or when nothing is left.
 
