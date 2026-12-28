@@ -450,7 +450,12 @@ mod tests {
         assert!(fake.is("SleepDisabled"));
         // But one that we have left behind goes.
         fake.write(LOCK, "1");
-        assert!(is_left_over(&fake.0));
+        // A program that another test starts at this moment has the lock too, until it runs.
+        let deadline = Instant::now() + PATIENCE;
+        while !is_left_over(&fake.0) {
+            assert!(Instant::now() < deadline, "nobody holds it any more");
+            thread::yield_now();
+        }
         assert_eq!(fake.keep(&b"s"[..], NONE), [HELD]);
         assert!(!fake.is("SleepDisabled") && !is_left_over(&fake.0));
     }
