@@ -3074,3 +3074,232 @@ msgstr "на диске {}"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "Не трогать"
+
+msgid "Found for “{}”"
+msgstr "Нашлось по «{}»"
+
+msgid "{} more"
+msgstr "ещё {}"
+
+msgid "today"
+msgstr "сегодня"
+
+msgid "tomorrow"
+msgstr "завтра"
+
+msgid "yesterday"
+msgstr "вчера"
+
+msgid "Show in folder"
+msgstr "Показать в папке"
+
+msgid "Open the calculator"
+msgstr "Открыть калькулятор"
+
+msgid "Open the world time"
+msgstr "Открыть мировое время"
+
+msgid "Wikidata"
+msgstr "Викиданные"
+
+msgid "Wikipedia"
+msgstr "Википедия"
+
+msgid "Wikipedia article"
+msgstr "Статья в Википедии"
+
+msgid "No internet"
+msgstr "Нет интернета"
+
+msgid "Look it up on the internet"
+msgstr "Узнать в интернете"
+
+msgid "Search with {}"
+msgstr "Искать в {}"
+
+msgid "Ask {}"
+msgstr "Спросить {}"
+
+msgid "Open the article"
+msgstr "Открыть статью"
+
+msgid "Add a folder"
+msgstr "Добавить папку"
+
+msgid "Another folder"
+msgstr "Другая папка"
+
+msgid "Ask"
+msgstr "Спросить"
+
+msgid "At once"
+msgstr "Сразу"
+
+msgid "Base, only on this computer"
+msgstr "База, только на этом компьютере"
+
+msgid "Disk access"
+msgstr "Доступ к диску"
+
+msgid "Display"
+msgstr "Экран"
+
+msgid "Everywhere"
+msgstr "Везде"
+
+msgid "Files in the search"
+msgstr "Файлы в поиске"
+
+msgid "Folder or app"
+msgstr "Папка или программа"
+
+msgid "Forget all pictures and videos"
+msgstr "Забыть все картинки и видео"
+
+msgid "In documents"
+msgstr "В документах"
+
+msgid "Internet"
+msgstr "Интернет"
+
+msgid "Keep the computer awake on the charger"
+msgstr "Не давать компьютеру спать на зарядке"
+
+msgid "Look at a video every"
+msgstr "Смотреть видео каждые"
+
+msgid "Look now"
+msgstr "Смотреть сейчас"
+
+msgid "No access"
+msgstr "Нет доступа"
+
+msgid "Nobody"
+msgstr "Никого"
+
+msgid "Nobody is here after"
+msgstr "Меня нет, если прошло"
+
+msgid "On Return"
+msgstr "По Return"
+
+msgid "Only for NimbTray"
+msgstr "Только для NimbTray"
+
+msgid "Passwords and keys"
+msgstr "Пароли и ключи"
+
+msgid "Questions to Wikipedia"
+msgstr "Вопросы к Википедии"
+
+msgid "Remember what was opened"
+msgstr "Запоминать, что открывали"
+
+msgid "Search in"
+msgstr "Искать в"
+
+msgid "Set up the search for files"
+msgstr "Настроить поиск по файлам"
+
+msgid "Some folders"
+msgstr "Выбранные папки"
+
+msgid "Sums, currencies and time"
+msgstr "Счёт, валюты и время"
+
+msgid "Text on pictures"
+msgstr "Текст на картинках"
+
+msgid "The base is full"
+msgstr "База заполнена"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "Файлы останутся. Просмотр начнётся заново."
+
+msgid "Things and text in videos"
+msgstr "Предметы и текст в видео"
+
+msgid "Things and text on pictures"
+msgstr "Предметы и текст на картинках"
+
+msgid "Videos"
+msgstr "Видео"
+
+msgid "What is on pictures and videos"
+msgstr "Что на картинках и видео"
+
+msgid "What it shows, in this order"
+msgstr "Что показывать, в таком порядке"
+
+msgid "When it looks"
+msgstr "Когда смотреть"
+
+msgid "Where to look"
+msgstr "Где искать"
+
+msgid "Without it, no text in documents"
+msgstr "Без него нет текста в документах"
+
+msgid "Without me"
+msgstr "Без меня"
+
+msgid "Without me, on the charger"
+msgstr "Без меня, на зарядке"
+
+msgid "always"
+msgstr "всегда"
+
+msgid "page {}"
+msgstr "страница {}"
+
+msgid "{} MB now"
+msgstr "сейчас {} МБ"
+
+msgid "{} opens with these keys too"
+msgstr "{} открывается теми же клавишами"
+
+msgid "Not started"
+msgstr "Не начато"
+
+msgid "Looking at them"
+msgstr "Идёт просмотр"
+
+msgid "Everything is looked at"
+msgstr "Всё просмотрено"
+
+msgid "You are at the computer"
+msgstr "Вы за компьютером"
+
+msgid "No charger"
+msgstr "Нет зарядки"
+
+msgid "The computer is hot"
+msgstr "Компьютер горячий"
+
+msgid "{} of {}"
+msgstr "{} из {}"
+
+msgid "Another time"
+msgstr "Другое время"
+
+msgid "Look at pictures and videos now"
+msgstr "Просмотреть картинки и видео сейчас"
+
+msgid "Open at {}"
+msgstr "Открыть с {}"
+
+msgid "Space"
+msgstr "Пробел"
+
+msgid "This is not “{}”"
+msgstr "Это не «{}»"
+
+msgid "No language to read text with"
+msgstr "Нет языка для чтения текста"
+
+msgid "Quick look"
+msgstr "Просмотр"
+
+msgctxt "page"
+msgid "Search"
+msgstr "Поиск"

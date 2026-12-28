@@ -3066,3 +3066,232 @@ msgstr "{} on the disk lorem"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "Leave alone lore"
+
+msgid "Found for “{}”"
+msgstr "Found for “{}” lorem"
+
+msgid "{} more"
+msgstr "{} more lorem"
+
+msgid "today"
+msgstr "today lorem"
+
+msgid "tomorrow"
+msgstr "tomorrow lorem"
+
+msgid "yesterday"
+msgstr "yesterday lorem"
+
+msgid "Show in folder"
+msgstr "Show in folder lorem"
+
+msgid "Open the calculator"
+msgstr "Open the calculator lorem ipsum"
+
+msgid "Open the world time"
+msgstr "Open the world time lorem ipsum"
+
+msgid "Wikidata"
+msgstr "Wikidata lorem"
+
+msgid "Wikipedia"
+msgstr "Wikipedia lorem"
+
+msgid "Wikipedia article"
+msgstr "Wikipedia article lorem"
+
+msgid "No internet"
+msgstr "No internet lorem"
+
+msgid "Look it up on the internet"
+msgstr "Look it up on the internet lorem ipsum"
+
+msgid "Search with {}"
+msgstr "Search with {} lorem"
+
+msgid "Ask {}"
+msgstr "Ask {} lorem"
+
+msgid "Open the article"
+msgstr "Open the article lorem"
+
+msgid "Add a folder"
+msgstr "Add a folder lorem"
+
+msgid "Another folder"
+msgstr "Another folder lorem"
+
+msgid "Ask"
+msgstr "Ask lorem"
+
+msgid "At once"
+msgstr "At once lorem"
+
+msgid "Base, only on this computer"
+msgstr "Base, only on this computer lorem ipsum"
+
+msgid "Disk access"
+msgstr "Disk access lorem"
+
+msgid "Display"
+msgstr "Display lorem"
+
+msgid "Everywhere"
+msgstr "Everywhere lorem"
+
+msgid "Files in the search"
+msgstr "Files in the search lorem ipsum"
+
+msgid "Folder or app"
+msgstr "Folder or app lorem"
+
+msgid "Forget all pictures and videos"
+msgstr "Forget all pictures and videos lorem ipsum"
+
+msgid "In documents"
+msgstr "In documents lorem"
+
+msgid "Internet"
+msgstr "Internet lorem"
+
+msgid "Keep the computer awake on the charger"
+msgstr "Keep the computer awake on the charger lorem ipsum dolor"
+
+msgid "Look at a video every"
+msgstr "Look at a video every lorem ipsum"
+
+msgid "Look now"
+msgstr "Look now lorem"
+
+msgid "No access"
+msgstr "No access lorem"
+
+msgid "Nobody"
+msgstr "Nobody lorem"
+
+msgid "Nobody is here after"
+msgstr "Nobody is here after lorem ipsum"
+
+msgid "On Return"
+msgstr "On Return lorem"
+
+msgid "Only for NimbTray"
+msgstr "Only for NimbTray lorem"
+
+msgid "Passwords and keys"
+msgstr "Passwords and keys lorem ipsum"
+
+msgid "Questions to Wikipedia"
+msgstr "Questions to Wikipedia lorem ipsum"
+
+msgid "Remember what was opened"
+msgstr "Remember what was opened lorem ipsum"
+
+msgid "Search in"
+msgstr "Search in lorem"
+
+msgid "Set up the search for files"
+msgstr "Set up the search for files lorem ipsum"
+
+msgid "Some folders"
+msgstr "Some folders lorem"
+
+msgid "Sums, currencies and time"
+msgstr "Sums, currencies and time lorem ipsum"
+
+msgid "Text on pictures"
+msgstr "Text on pictures lorem"
+
+msgid "The base is full"
+msgstr "The base is full lorem"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "The files stay. Looking at them begins again. lorem ipsum dolor"
+
+msgid "Things and text in videos"
+msgstr "Things and text in videos lorem ipsum"
+
+msgid "Things and text on pictures"
+msgstr "Things and text on pictures lorem ipsum"
+
+msgid "Videos"
+msgstr "Videos lorem"
+
+msgid "What is on pictures and videos"
+msgstr "What is on pictures and videos lorem ipsum"
+
+msgid "What it shows, in this order"
+msgstr "What it shows, in this order lorem ipsum"
+
+msgid "When it looks"
+msgstr "When it looks lorem"
+
+msgid "Where to look"
+msgstr "Where to look lorem"
+
+msgid "Without it, no text in documents"
+msgstr "Without it, no text in documents lorem ipsum"
+
+msgid "Without me"
+msgstr "Without me lorem"
+
+msgid "Without me, on the charger"
+msgstr "Without me, on the charger lorem ipsum"
+
+msgid "always"
+msgstr "always lorem"
+
+msgid "page {}"
+msgstr "page {} lorem"
+
+msgid "{} MB now"
+msgstr "{} MB now lorem"
+
+msgid "{} opens with these keys too"
+msgstr "{} opens with these keys too lorem ipsum"
+
+msgid "Not started"
+msgstr "Not started lorem"
+
+msgid "Looking at them"
+msgstr "Looking at them lorem"
+
+msgid "Everything is looked at"
+msgstr "Everything is looked at lorem ipsum"
+
+msgid "You are at the computer"
+msgstr "You are at the computer lorem ipsum"
+
+msgid "No charger"
+msgstr "No charger lorem"
+
+msgid "The computer is hot"
+msgstr "The computer is hot lorem ipsum"
+
+msgid "{} of {}"
+msgstr "{} of {} lorem"
+
+msgid "Another time"
+msgstr "Another time lorem"
+
+msgid "Look at pictures and videos now"
+msgstr "Look at pictures and videos now lorem ipsum"
+
+msgid "Open at {}"
+msgstr "Open at {} lorem"
+
+msgid "Space"
+msgstr "Space lorem"
+
+msgid "This is not “{}”"
+msgstr "This is not “{}” lorem"
+
+msgid "No language to read text with"
+msgstr "No language to read text with lorem ipsum"
+
+msgid "Quick look"
+msgstr "Quick look lorem"
+
+msgctxt "page"
+msgid "Search"
+msgstr "Search lorem"

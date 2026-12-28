@@ -1,0 +1,76 @@
+[package]
+name = "nimb-search"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nimb-core.workspace = true
+nimb-pictures.workspace = true
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-av-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "AVAsset",
+    "AVAssetImageGenerator",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+    "objc2-core-media",
+] }
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-core-media = { version = "0.3", default-features = false, features = ["std", "CMTime"] }
+# Only the index of the system. The rest would bring more crates.
+objc2-core-services = { version = "0.3", default-features = false, features = [
+    "std",
+    "MDItem",
+    "MDQuery",
+    "Metadata",
+] }
+objc2-foundation = "0.3"
+objc2-pdf-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "PDFDocument",
+    "PDFPage",
+    "PDFSelection",
+    "objc2-app-kit",
+] }
+objc2-vision = { version = "0.3", default-features = false, features = [
+    "std",
+    "VNClassifyImageRequest",
+    "VNObservation",
+    "VNRecognizeTextRequest",
+    "VNRequest",
+    "VNRequestHandler",
+    "VNTypes",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", default-features = false, features = [
+    "std",
+    "Foundation",
+    "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage",
+    "Storage_Streams",
+    "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Variant",
+] }
+# Waits for the answers of Windows. Already a dependency of `windows`.
+windows-future = { version = "0.3", default-features = false, features = ["std"] }

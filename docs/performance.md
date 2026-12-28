@@ -128,6 +128,26 @@ Nothing comes while no finger is on the trackpad. The menu of the icon and the r
 - The window, its lists, its pictures and its threads exist only while it is open. One thread reads the pictures of the tiles in sight. The tabs for GIFs and pictures have a second one that asks the service, and one more while a GIF moves under the pointer. All of them sleep until they are asked and end with the tab.
 - At most 60 pictures of the internet are kept in memory.
 
+### Search
+
+2026-12-28, the same computer, `measure` build, copies side by side beside the screen, busy compiling.
+
+| Metric | Result |
+|---|---|
+| Memory, everything closed, 22 s after the start | 17 MB |
+| Memory, empty window | 23 MB |
+| Memory, window with results and small pictures | 40 to 45 MB |
+| Memory, preview of a video | 41 MB |
+| Window with results that nobody touches | 0.07 to 0.11 s of processor time in 10 s |
+| Names of 102,040 files | 1.6 s for the first look, 8.7 MB on the disk. Later 14 ms to open them and 11 ms to see that nothing is new |
+| A search in those names | 12 to 28 ms |
+| A search in 10,000 pictures with 60,000 texts of 260 letters | 0.06 s, and 1.2 s for a word that is on every one of them |
+| Those pictures on the disk | 38 MB |
+| The second process, 8 pictures and 2 videos of 12 and 80 s | 4.5 s, 2.1 s of processor time, 131 MB at the peak |
+
+- The first picture of all takes a minute or two, or more on a busy computer, because macOS prepares its model for text. A new version of the program does not need it again. A process that has to end in the middle of it does not blame the picture.
+- The window, its three threads and its pictures exist only while it is open.
+
 ## Budgets
 
 | Metric | Target | Release blocker |
@@ -196,6 +216,9 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Window for stickers, after a press beside it | 60 ms, only until the button of the mouse is let go | a picture may be dragged from there, and then the window stays |
 | Cleaning mode, only while it is on | one single-shot timer for its next change, and one look each second whether the block still holds | it has to go dark, to end by itself, and to end when the screen is locked |
 | Calculator, after a result was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
+| Search, looking at pictures and videos, only while something is unseen and only after "Start" | one single-shot timer until nobody has touched the computer for 5 min | the system does not tell when somebody has gone |
+| Search, the time of a video in its preview | 200 ms, only while it plays | the time runs |
+| Search, after something was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
 | Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).
@@ -205,6 +228,8 @@ Any new entry needs a line here and a note in the [decision log](decision-log.md
 **The sound of single programs** costs nothing while every program is as usual: no thread, no timer, only the event of the system that a program began or stopped to play, and that only with the function on. Two copies side by side for 40 s, with the panel closed and nothing playing: 0.01 s of processor time with the function, less than that without it, and three threads each. Measured on 2026-12-28 on an M2 with a trial program and one changed program: 0.23 to 0.28% of one core in our process and about 2% more in `coreaudiod`, which is the part of macOS that hands the sound over. Mixing eight programs took 5.5 µs for each part of 10.7 ms. The way through us adds 24 ms. On Windows the system does the work.
 
 The text of a picture is read by a second process of about 75 MB that lives for a second. The first time it takes a minute or two, because macOS prepares its models with one core at work. This happens once, and only after somebody has pressed the button.
+
+Pictures and videos are looked at for the search by another process of that kind, of about 130 MB at the peak and with the lowest priority of the system. It begins only after "Start", on the charger and when nobody is at the computer, and ends at the first key or when nothing is left.
 
 "Text from screen" looks every 50 ms whether the picture has come, only while the user has the cross of the system, for a minute at most.
 

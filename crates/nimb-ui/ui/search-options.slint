@@ -1,0 +1,545 @@
+// The pages about the search window: what it shows, and where it looks for files.
+
+import { Theme } from "theme.slint";
+import { Icons, Line, Switch, TextButton } from "controls.slint";
+import { OrderLine, OrderList } from "order.slint";
+import { SearchGroup } from "search.slint";
+import { CarefulRow, Choices, Group, ListLine, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+
+// A folder that the search looks into, or a disk that can be one of them.
+export struct SearchPlace {
+    name: string,
+    // The system keeps it closed.
+    closed: bool,
+}
+
+export struct SearchDisk {
+    name: string,
+    on: bool,
+}
+
+// How far the search has come with pictures and videos. It waits because the user is here, because
+// there is no charger, or because the computer is hot.
+export enum LookState { off, waits, here, battery, hot, looks, full, done }
+
+export global SearchOptions {
+    in property <bool> enabled: true;
+    // Whether the system can give the keys to one application only.
+    in property <bool> alone-available;
+    in property <bool> alone: true;
+    // Other applications that open with the same keys.
+    in property <string> rival;
+    in property <bool> on-main;
+    // The order is that of the window.
+    in property <[OrderLine]> groups;
+    in property <bool> answers: true;
+    in property <bool> questions: true;
+    in property <bool> at-once;
+    in property <[string]> engines;
+    in property <int> engine;
+    in property <string> own-engine;
+    // The last one is nobody.
+    in property <[string]> assistants;
+    in property <int> assistant;
+    in property <string> own-assistant;
+    in property <bool> remember: true;
+    in property <bool> has-remembered;
+    callback set-enabled(bool);
+    callback set-alone(bool);
+    callback set-on-main(bool);
+    callback move-group(int, int);
+    callback set-group(int, bool);
+    callback set-group-rows(int, int);
+    callback set-answers(bool);
+    callback set-questions(bool);
+    callback set-at-once(bool);
+    callback pick-engine(int);
+    // False if a browser could not open it.
+    callback type-engine(string) -> bool;
+    callback pick-assistant(int);
+    callback type-assistant(string) -> bool;
+    callback set-remember(bool);
+    callback forget();
+
+    in property <bool> files;
+    // The system has a permission for the whole disk.
+    in property <bool> disk-available;
+    in property <bool> disk-allowed;
+    in property <bool> chooses-folders;
+    in property <[SearchPlace]> places;
+    in property <[SearchDisk]> disks;
+    // Folders and applications that are never found.
+    in property <[string]> left-out;
+    callback set-files(bool);
+    callback allow-disk();
+    callback allow-folders();
+    // The system has asked the user, and the answers may be other ones now.
+    callback look-again();
+    callback add-place();
+    callback remove-place(int);
+    callback set-disk(int, bool);
+    callback leave-out();
+    callback take-back(int);
+
+    // Whether this computer knows what is on a picture, and what is written there.
+    in property <bool> sees-things;
+    in property <bool> sees-text;
+    in property <bool> sees-videos;
+    // The system has what it needs to read. Windows wants a part for the language of the user.
+    in property <bool> reads: true;
+    in property <bool> pictures: true;
+    in property <bool> only-some-pictures;
+    in property <[string]> picture-places;
+    in property <bool> videos: true;
+    in property <bool> only-some-videos;
+    in property <[string]> video-places;
+    in property <int> step: 2;
+    // Without the user and on the charger, without the user, at once.
+    in property <int> when;
+    in property <int> away: 5;
+    in property <bool> awake: true;
+    in property <int> limit: 500;
+    callback set-pictures(bool);
+    callback set-only-some-pictures(bool);
+    callback add-picture-place();
+    callback remove-picture-place(int);
+    callback set-videos(bool);
+    callback set-only-some-videos(bool);
+    callback add-video-place();
+    callback remove-video-place(int);
+    callback pick-step(int);
+    callback pick-when(int);
+    callback pick-away(int);
+    callback set-awake(bool);
+    callback pick-limit(int);
+
+    in property <LookState> state;
+    in property <int> picture-count;
+    in property <int> video-count;
+    in property <int> seen-pictures;
+    in property <int> seen-videos;
+    // Of the base on the disk, in megabytes.
+    in property <int> size;
+    callback look-now();
+    callback get-language();
+    callback pause();
+    callback erase();
+
+    public pure function group-name(group: SearchGroup) -> string {
+        group == SearchGroup.programs ? @tr("Programs") : group == SearchGroup.own ? "NimbTray"
+            : group == SearchGroup.videos ? @tr("Videos") : group == SearchGroup.pictures ? @tr("Pictures")
+            : group == SearchGroup.files ? @tr("Files") : @tr("In documents")
+    }
+    public pure function group-icon(group: SearchGroup) -> string {
+        group == SearchGroup.programs ? Icons.home : group == SearchGroup.own ? Icons.panel
+            : group == SearchGroup.videos ? "M3.5 7 H15 V10.6 L20.5 7.4 V16.6 L15 13.4 V17 H3.5 Z" : group == SearchGroup.pictures ? Icons.picture
+            : group == SearchGroup.files ? Icons.file : Icons.lines
+    }
+    public pure function nobody() -> string { @tr("Nobody") }
+    public pure function look-title() -> string {
+        root.state == LookState.off ? @tr("Not started") : root.state == LookState.looks ? @tr("Looking at them")
+            : root.state == LookState.full ? @tr("The base is full") : root.state == LookState.done ? @tr("Everything is looked at") : @tr("Pause")
+    }
+    public pure function look-note() -> string {
+        root.state == LookState.here ? @tr("You are at the computer") : root.state == LookState.battery ? @tr("No charger")
+            : root.state == LookState.hot ? @tr("The computer is hot") : ""
+    }
+}
+
+// How many of all were looked at.
+component Seen inherits Rectangle {
+    in property <string> title;
+    in property <int> seen;
+    in property <int> count;
+    private property <float> part: root.count == 0 ? 1 : min(1, root.seen / root.count);
+    // Large numbers are easier to read in groups of three.
+    pure function long(number: int) -> string {
+        number < 1000 ? number : floor(number / 1000) + "\u{202f}" + (mod(number, 1000) < 10 ? "00" : mod(number, 1000) < 100 ? "0" : "") + mod(number, 1000)
+    }
+    accessible-role: progress-indicator;
+    accessible-label: root.title;
+    accessible-value: root.long(root.seen) + " / " + root.long(root.count);
+    Rectangle { y: 0; height: 1px; background: Theme.seam; }
+    VerticalLayout {
+        padding-top: 10px;
+        padding-bottom: 11px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text { text: root.title; color: Theme.text; font-size: 13px; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+            Text { text: @tr("{} of {}", root.long(root.seen), root.long(root.count)); color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        }
+        Rectangle {
+            height: 5px;
+            border-radius: 2.5px;
+            background: Theme.trough;
+            Rectangle { x: 0; width: max(root.seen > 0 ? 5px : 0px, parent.width * root.part); border-radius: 2.5px; background: Theme.light; }
+        }
+    }
+}
+
+// An address of the user, instead of one of the ready ones.
+component OwnAddress inherits Rectangle {
+    in property <string> label;
+    in property <string> kept;
+    callback typed(string) -> bool;
+    private property <bool> wrong;
+    width: 150px;
+    height: 29px;
+    border-radius: 9px;
+    border-width: root.wrong || field.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    clip: true;
+    if field.text == "": Text {
+        x: 10px;
+        width: parent.width - 20px;
+        text: "https://…%s";
+        color: Theme.muted;
+        font-size: 12px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    field := Line {
+        x: 10px;
+        width: parent.width - 20px;
+        height: 100%;
+        font-size: 12px;
+        text: root.kept;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.wrong = false; }
+        accepted => { root.keep(); }
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.keep();
+            }
+        }
+    }
+    property <string> now: root.kept;
+    changed now => { field.text = root.kept; }
+    function keep() {
+        if (field.text != root.kept) {
+            root.wrong = !root.typed(field.text);
+        }
+    }
+}
+
+export component SearchSettings inherits Sheet {
+    Title {
+        text: @tr("page" => "Search");
+        switchable: true;
+        checked: SearchOptions.enabled;
+        toggled(on) => { SearchOptions.set-enabled(on); }
+    }
+    Group {
+        if Shortcuts.available: ShortcutRow { first: true; title: @tr("Keyboard shortcut"); of: ShortcutOf.search; }
+        if SearchOptions.rival != "": Row {
+            title: @tr("{} opens with these keys too", SearchOptions.rival);
+        }
+        if SearchOptions.alone-available: SwitchRow {
+            title: @tr("Only for NimbTray");
+            checked: SearchOptions.alone;
+            toggled(on) => { SearchOptions.set-alone(on); }
+        }
+        Row {
+            title: @tr("Display");
+            Choices {
+                options: [@tr("With the pointer"), @tr("Main")];
+                current: SearchOptions.on-main ? 1 : 0;
+                picked(index) => { SearchOptions.set-on-main(index == 1); }
+            }
+        }
+    }
+    Section { text: @tr("What it shows, in this order"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Sums, currencies and time");
+            checked: SearchOptions.answers;
+            toggled(on) => { SearchOptions.set-answers(on); }
+        }
+        Rectangle { height: 1px; background: Theme.seam; }
+        OrderList {
+            lines: SearchOptions.groups;
+            moved(from, to) => { SearchOptions.move-group(from, to); }
+            toggled(index, on) => { SearchOptions.set-group(index, on); }
+            counted(index, rows) => { SearchOptions.set-group-rows(index, rows); }
+        }
+    }
+    Section { text: @tr("Internet"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Questions to Wikipedia");
+            HorizontalLayout {
+                spacing: 10px;
+                if SearchOptions.questions: Choices {
+                    options: [@tr("On Return"), @tr("At once")];
+                    current: SearchOptions.at-once ? 1 : 0;
+                    picked(index) => { SearchOptions.set-at-once(index == 1); }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Switch {
+                        label: @tr("Questions to Wikipedia");
+                        checked: SearchOptions.questions;
+                        toggled(on) => { SearchOptions.set-questions(on); }
+                    }
+                }
+            }
+        }
+        Row {
+            title: @tr("Search in");
+            HorizontalLayout {
+                spacing: 7px;
+                Choices {
+                    options: SearchOptions.engines;
+                    current: SearchOptions.engine;
+                    picked(index) => { SearchOptions.pick-engine(index); }
+                }
+                OwnAddress {
+                    label: @tr("Search in");
+                    kept: SearchOptions.own-engine;
+                    typed(address) => { SearchOptions.type-engine(address) }
+                }
+            }
+        }
+        Row {
+            title: @tr("Ask");
+            HorizontalLayout {
+                spacing: 7px;
+                Choices {
+                    options: SearchOptions.assistants;
+                    current: SearchOptions.assistant;
+                    picked(index) => { SearchOptions.pick-assistant(index); }
+                }
+                OwnAddress {
+                    label: @tr("Ask");
+                    kept: SearchOptions.own-assistant;
+                    typed(address) => { SearchOptions.type-assistant(address) }
+                }
+            }
+        }
+    }
+    Section { text: @tr("Memory"); }
+    Group {
+        SwitchRow {
+            first: true;
+            title: @tr("Remember what was opened");
+            checked: SearchOptions.remember;
+            toggled(on) => { SearchOptions.set-remember(on); }
+        }
+        if SearchOptions.has-remembered: Row {
+            title: @tr("Recent");
+            TextButton { small: true; label: @tr("Clear"); clicked => { SearchOptions.forget(); } }
+        }
+    }
+}
+
+component PlaceList inherits VerticalLayout {
+    in property <[string]> places;
+    callback add();
+    callback removed(int);
+    for place[index] in root.places: ListLine { name: place; remove => { root.removed(index); } }
+    if SearchOptions.chooses-folders: HorizontalLayout {
+        padding-bottom: 8px;
+        alignment: end;
+        TextButton { small: true; label: @tr("Add a folder"); clicked => { root.add(); } }
+    }
+}
+
+export component LookingSettings inherits Sheet {
+    Title {
+        text: @tr("Files in the search");
+        switchable: true;
+        checked: SearchOptions.files;
+        toggled(on) => { SearchOptions.set-files(on); }
+    }
+    if SearchOptions.disk-available: Group {
+        Row {
+            first: true;
+            title: @tr("Disk access");
+            note: SearchOptions.disk-allowed ? "" : @tr("Without it, no text in documents");
+            if SearchOptions.disk-allowed: Text { text: @tr("Allowed"); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            if !SearchOptions.disk-allowed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { SearchOptions.allow-disk(); } }
+        }
+    }
+    Section { text: @tr("Where to look"); }
+    Group {
+        for place[index] in SearchOptions.places: Row {
+            first: index == 0;
+            icon: Icons.folder;
+            title: place.name;
+            note: place.closed ? @tr("No access") : "";
+            warning: true;
+            HorizontalLayout {
+                spacing: 6px;
+                if place.closed: TextButton { small: true; label: @tr("Allow"); clicked => { SearchOptions.allow-folders(); } }
+                TextButton { small: true; label: @tr("Remove"); clicked => { SearchOptions.remove-place(index); } }
+            }
+        }
+        for disk[index] in SearchOptions.disks: SwitchRow {
+            icon: Icons.disk;
+            title: disk.name;
+            checked: disk.on;
+            toggled(on) => { SearchOptions.set-disk(index, on); }
+        }
+        if SearchOptions.chooses-folders: Row {
+            first: SearchOptions.places.length == 0 && SearchOptions.disks.length == 0;
+            title: @tr("Another folder");
+            TextButton { small: true; label: @tr("Choose"); clicked => { SearchOptions.add-place(); } }
+        }
+    }
+    Section { text: @tr("Never show"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Passwords and keys");
+            Text { text: @tr("always"); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+        }
+        for name[index] in SearchOptions.left-out: Row {
+            title: name;
+            TextButton { small: true; label: @tr("Remove"); clicked => { SearchOptions.take-back(index); } }
+        }
+        if SearchOptions.chooses-folders: Row {
+            title: @tr("Folder or app");
+            TextButton { small: true; label: @tr("Choose"); clicked => { SearchOptions.leave-out(); } }
+        }
+    }
+    if SearchOptions.sees-things || SearchOptions.sees-text: VerticalLayout {
+        Section { text: @tr("What is on pictures and videos"); }
+        Group {
+            Row {
+                first: true;
+                title: SearchOptions.sees-things ? @tr("Things and text on pictures") : @tr("Text on pictures");
+                HorizontalLayout {
+                    spacing: 10px;
+                    if SearchOptions.pictures: Choices {
+                        options: [@tr("Everywhere"), @tr("Some folders")];
+                        current: SearchOptions.only-some-pictures ? 1 : 0;
+                        picked(index) => { SearchOptions.set-only-some-pictures(index == 1); }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            label: @tr("Things and text on pictures");
+                            checked: SearchOptions.pictures;
+                            toggled(on) => { SearchOptions.set-pictures(on); }
+                        }
+                    }
+                }
+            }
+            if SearchOptions.pictures && SearchOptions.only-some-pictures: PlaceList {
+                places: SearchOptions.picture-places;
+                add => { SearchOptions.add-picture-place(); }
+                removed(index) => { SearchOptions.remove-picture-place(index); }
+            }
+            if SearchOptions.sees-videos: Row {
+                title: @tr("Things and text in videos");
+                HorizontalLayout {
+                    spacing: 10px;
+                    if SearchOptions.videos: Choices {
+                        options: [@tr("Everywhere"), @tr("Some folders")];
+                        current: SearchOptions.only-some-videos ? 1 : 0;
+                        picked(index) => { SearchOptions.set-only-some-videos(index == 1); }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Switch {
+                            label: @tr("Things and text in videos");
+                            checked: SearchOptions.videos;
+                            toggled(on) => { SearchOptions.set-videos(on); }
+                        }
+                    }
+                }
+            }
+            if SearchOptions.sees-videos && SearchOptions.videos && SearchOptions.only-some-videos: PlaceList {
+                places: SearchOptions.video-places;
+                add => { SearchOptions.add-video-place(); }
+                removed(index) => { SearchOptions.remove-video-place(index); }
+            }
+            if SearchOptions.sees-videos && SearchOptions.videos: Row {
+                title: @tr("Look at a video every");
+                Numbers {
+                    label: @tr("Look at a video every");
+                    options: ["1", "2", "5", "10"];
+                    values: [1, 2, 5, 10];
+                    unit: @tr("s");
+                    value: SearchOptions.step;
+                    maximum: 60;
+                    picked(seconds) => { SearchOptions.pick-step(seconds); }
+                }
+            }
+        }
+        Section { text: @tr("When it looks"); }
+        Group {
+            Row {
+                first: true;
+                title: @tr("Look");
+                Choices {
+                    options: [@tr("Without me, on the charger"), @tr("Without me"), @tr("At once")];
+                    current: SearchOptions.when;
+                    picked(index) => { SearchOptions.pick-when(index); }
+                }
+            }
+            if SearchOptions.when < 2: Row {
+                title: @tr("Nobody is here after");
+                Numbers {
+                    label: @tr("Nobody is here after");
+                    options: ["3", "5", "10"];
+                    values: [3, 5, 10];
+                    unit: @tr("min");
+                    value: SearchOptions.away;
+                    maximum: 120;
+                    picked(minutes) => { SearchOptions.pick-away(minutes); }
+                }
+            }
+            SwitchRow {
+                title: @tr("Keep the computer awake on the charger");
+                checked: SearchOptions.awake;
+                toggled(on) => { SearchOptions.set-awake(on); }
+            }
+        }
+        Section { text: @tr("Base, only on this computer"); }
+        Group {
+            if !SearchOptions.reads: Row {
+                first: true;
+                title: @tr("No language to read text with");
+                TextButton { small: true; prominent: true; label: @tr("Install"); clicked => { SearchOptions.get-language(); } }
+            }
+            if SearchOptions.reads: Row {
+                first: true;
+                title: SearchOptions.look-title();
+                note: SearchOptions.look-note();
+                if SearchOptions.state == LookState.off: TextButton { small: true; prominent: true; label: @tr("Start"); clicked => { SearchOptions.look-now(); } }
+                if SearchOptions.state == LookState.waits || SearchOptions.state == LookState.here || SearchOptions.state == LookState.battery: TextButton { small: true; label: @tr("Look now"); clicked => { SearchOptions.look-now(); } }
+                if SearchOptions.state == LookState.looks: TextButton { small: true; label: @tr("Pause"); clicked => { SearchOptions.pause(); } }
+            }
+            if SearchOptions.pictures: Seen { title: @tr("Pictures"); seen: SearchOptions.seen-pictures; count: SearchOptions.picture-count; }
+            if SearchOptions.videos && SearchOptions.sees-videos: Seen { title: @tr("Videos"); seen: SearchOptions.seen-videos; count: SearchOptions.video-count; }
+            Row {
+                title: @tr("At most");
+                note: @tr("{} MB now", SearchOptions.size);
+                Numbers {
+                    label: @tr("At most");
+                    options: ["200", "500", "1000"];
+                    values: [200, 500, 1000];
+                    unit: @tr("MB");
+                    value: SearchOptions.limit;
+                    minimum: 50;
+                    maximum: 9999;
+                    patient: true;
+                    picked(megabytes) => { SearchOptions.pick-limit(megabytes); }
+                }
+            }
+            CarefulRow {
+                title: @tr("Forget all pictures and videos");
+                action: @tr("Delete");
+                warning: @tr("The files stay. Looking at them begins again.");
+                confirmed => { SearchOptions.erase(); }
+            }
+        }
+    }
+}

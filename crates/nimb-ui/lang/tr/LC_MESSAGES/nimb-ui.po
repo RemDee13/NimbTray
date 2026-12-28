@@ -3070,3 +3070,232 @@ msgstr "diskte {}"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "Dokunma"
+
+msgid "Found for “{}”"
+msgstr "“{}” için bulundu"
+
+msgid "{} more"
+msgstr "{} tane daha"
+
+msgid "today"
+msgstr "bugün"
+
+msgid "tomorrow"
+msgstr "yarın"
+
+msgid "yesterday"
+msgstr "dün"
+
+msgid "Show in folder"
+msgstr "Klasörde göster"
+
+msgid "Open the calculator"
+msgstr "Hesap makinesini aç"
+
+msgid "Open the world time"
+msgstr "Dünya saatini aç"
+
+msgid "Wikidata"
+msgstr "Vikiveri"
+
+msgid "Wikipedia"
+msgstr "Vikipedi"
+
+msgid "Wikipedia article"
+msgstr "Vikipedi maddesi"
+
+msgid "No internet"
+msgstr "İnternet yok"
+
+msgid "Look it up on the internet"
+msgstr "İnternetten öğren"
+
+msgid "Search with {}"
+msgstr "{} ile ara"
+
+msgid "Ask {}"
+msgstr "{} uygulamasına sor"
+
+msgid "Open the article"
+msgstr "Maddeyi aç"
+
+msgid "Add a folder"
+msgstr "Klasör ekle"
+
+msgid "Another folder"
+msgstr "Başka klasör"
+
+msgid "Ask"
+msgstr "Sor"
+
+msgid "At once"
+msgstr "Hemen"
+
+msgid "Base, only on this computer"
+msgstr "Veritabanı, yalnızca bu bilgisayarda"
+
+msgid "Disk access"
+msgstr "Disk erişimi"
+
+msgid "Display"
+msgstr "Ekran"
+
+msgid "Everywhere"
+msgstr "Her yerde"
+
+msgid "Files in the search"
+msgstr "Aramadaki dosyalar"
+
+msgid "Folder or app"
+msgstr "Klasör veya uygulama"
+
+msgid "Forget all pictures and videos"
+msgstr "Tüm resim ve videoları unut"
+
+msgid "In documents"
+msgstr "Belgelerde"
+
+msgid "Internet"
+msgstr "İnternet"
+
+msgid "Keep the computer awake on the charger"
+msgstr "Şarjdayken bilgisayarı uyanık tut"
+
+msgid "Look at a video every"
+msgstr "Videoya bakma aralığı"
+
+msgid "Look now"
+msgstr "Şimdi bak"
+
+msgid "No access"
+msgstr "Erişim yok"
+
+msgid "Nobody"
+msgstr "Hiç kimse"
+
+msgid "Nobody is here after"
+msgstr "Kimse yok sayılma süresi"
+
+msgid "On Return"
+msgstr "Return ile"
+
+msgid "Only for NimbTray"
+msgstr "Yalnızca NimbTray için"
+
+msgid "Passwords and keys"
+msgstr "Parolalar ve anahtarlar"
+
+msgid "Questions to Wikipedia"
+msgstr "Vikipedi’ye sorular"
+
+msgid "Remember what was opened"
+msgstr "Açılanları hatırla"
+
+msgid "Search in"
+msgstr "Şurada ara"
+
+msgid "Set up the search for files"
+msgstr "Dosya aramasını ayarla"
+
+msgid "Some folders"
+msgstr "Bazı klasörler"
+
+msgid "Sums, currencies and time"
+msgstr "Hesaplar, para birimleri ve saat"
+
+msgid "Text on pictures"
+msgstr "Resimlerdeki metin"
+
+msgid "The base is full"
+msgstr "Veritabanı dolu"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "Dosyalar kalır. Bakma işlemi baştan başlar."
+
+msgid "Things and text in videos"
+msgstr "Videolardaki nesneler ve metin"
+
+msgid "Things and text on pictures"
+msgstr "Resimlerdeki nesneler ve metin"
+
+msgid "Videos"
+msgstr "Videolar"
+
+msgid "What is on pictures and videos"
+msgstr "Resim ve videolarda ne var"
+
+msgid "What it shows, in this order"
+msgstr "Gösterilenler, bu sırayla"
+
+msgid "When it looks"
+msgstr "Ne zaman bakılır"
+
+msgid "Where to look"
+msgstr "Nerede aranır"
+
+msgid "Without it, no text in documents"
+msgstr "Olmadan belgelerdeki metin aranmaz"
+
+msgid "Without me"
+msgstr "Ben yokken"
+
+msgid "Without me, on the charger"
+msgstr "Ben yokken, şarjda"
+
+msgid "always"
+msgstr "her zaman"
+
+msgid "page {}"
+msgstr "sayfa {}"
+
+msgid "{} MB now"
+msgstr "şu anda {} MB"
+
+msgid "{} opens with these keys too"
+msgstr "{} de bu tuşlarla açılır"
+
+msgid "Not started"
+msgstr "Başlamadı"
+
+msgid "Looking at them"
+msgstr "Bakılıyor"
+
+msgid "Everything is looked at"
+msgstr "Hepsine bakıldı"
+
+msgid "You are at the computer"
+msgstr "Bilgisayar başındasınız"
+
+msgid "No charger"
+msgstr "Şarj aleti yok"
+
+msgid "The computer is hot"
+msgstr "Bilgisayar ısındı"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Another time"
+msgstr "Başka an"
+
+msgid "Look at pictures and videos now"
+msgstr "Resim ve videolara şimdi bak"
+
+msgid "Open at {}"
+msgstr "{} anından aç"
+
+msgid "Space"
+msgstr "Boşluk"
+
+msgid "This is not “{}”"
+msgstr "Bu “{}” değil"
+
+msgid "No language to read text with"
+msgstr "Metin okuyacak dil yok"
+
+msgid "Quick look"
+msgstr "Hızlı bakış"
+
+msgctxt "page"
+msgid "Search"
+msgstr "Arama"

@@ -16,7 +16,11 @@ pub const CHOOSES_FILES: bool = true;
 
 /// Applications are files as well. Starts in `folder`. Nothing is called when the user cancels.
 pub fn choose_file(folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
-    choose(folder, false, on_chosen);
+    choose(folder, false, true, on_chosen);
+}
+
+pub fn choose_folder(folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
+    choose(folder, false, false, on_chosen);
 }
 
 /// A program for the command line. They live in folders that the system hides.
@@ -24,13 +28,13 @@ pub fn choose_program(on_chosen: impl Fn(PathBuf) + 'static) {
     let own = std::env::home_dir().map(|home| home.join(".local/bin"));
     let folders = own.into_iter().chain(["/opt/homebrew/bin".into(), "/usr/local/bin".into()]);
     let folder = folders.into_iter().find(|folder| folder.is_dir()).unwrap_or_else(|| "/".into());
-    choose(&folder, true, on_chosen);
+    choose(&folder, true, true, on_chosen);
 }
 
-fn choose(folder: &Path, hidden: bool, on_chosen: impl Fn(PathBuf) + 'static) {
+fn choose(folder: &Path, hidden: bool, files: bool, on_chosen: impl Fn(PathBuf) + 'static) {
     let Some(mtm) = MainThreadMarker::new() else { return };
     let panel = NSOpenPanel::openPanel(mtm);
-    panel.setCanChooseFiles(true);
+    panel.setCanChooseFiles(files);
     panel.setCanChooseDirectories(true);
     panel.setAllowsMultipleSelection(false);
     panel.setShowsHiddenFiles(hidden);

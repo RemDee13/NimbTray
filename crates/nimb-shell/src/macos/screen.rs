@@ -42,6 +42,12 @@ pub(super) fn screen_at(mtm: MainThreadMarker, point: NSPoint) -> Option<Retaine
     NSScreen::screens(mtm).iter().find(holds).or_else(|| NSScreen::mainScreen(mtm))
 }
 
+/// The display with the menu bar.
+pub fn main_screen(_window: &slint::Window) -> Option<Screen> {
+    let screens = NSScreen::screens(MainThreadMarker::new()?);
+    Some(Screen::of(&*screens.firstObject()?))
+}
+
 /// Where all windows are that have one of these numbers under this key. Needs no permission.
 pub(super) fn areas(option: CGWindowListOption, key: &CFString, numbers: &[i32]) -> Vec<CGRect> {
     let Some(windows) = CGWindowListCopyWindowInfo(option, 0) else {

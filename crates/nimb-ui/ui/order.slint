@@ -1,7 +1,7 @@
 // Lines that the user puts in the order that suits them, each with a switch.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, Switch } from "controls.slint";
+import { Icon, IconButton, Icons, NumberField, Switch } from "controls.slint";
 import { Choices } from "rows.slint";
 
 export struct OrderLine {
@@ -21,6 +21,9 @@ export struct OrderLine {
     fixed: bool,
     // The choices come with a switch.
     switchable: bool,
+    // How many of something, if that can be chosen.
+    count: int,
+    most: int,
 }
 
 component OrderFace inherits Rectangle {
@@ -28,6 +31,7 @@ component OrderFace inherits Rectangle {
     in property <bool> grabbed;
     callback toggled(bool);
     callback picked(int);
+    callback counted(int);
     callback removed();
     HorizontalLayout {
         spacing: 10px;
@@ -63,6 +67,17 @@ component OrderFace inherits Rectangle {
             alignment: center;
             Choices { options: root.line.options; current: root.line.current; picked(index) => { root.picked(index); } }
         }
+        if root.line.count > 0: VerticalLayout {
+            alignment: center;
+            NumberField {
+                width: 40px;
+                height: 28px;
+                label: root.line.title;
+                value: root.line.count;
+                maximum: root.line.most;
+                picked(count) => { root.counted(count); }
+            }
+        }
         if !root.line.fixed && (root.line.options.length == 0 || root.line.switchable): VerticalLayout {
             alignment: center;
             Switch { label: root.line.title; checked: root.line.checked; toggled(on) => { root.toggled(on); } }
@@ -76,6 +91,7 @@ export component OrderList inherits Rectangle {
     callback moved(int, int);
     callback toggled(int, bool);
     callback picked(int, int);
+    callback counted(int, int);
     callback removed(int);
     private property <length> step: 42px;
     private property <int> last: root.lines.length - 1;

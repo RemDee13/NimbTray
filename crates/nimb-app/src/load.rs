@@ -60,6 +60,8 @@ pub struct Load {
     notices: RefCell<Weak<Notices>>,
     edit: RefCell<Option<Edit>>,
     open: RefCell<Option<Open>>,
+    /// The relief has begun to hold something back.
+    relieves: RefCell<Option<Rc<dyn Fn()>>>,
     choices: RefCell<Choices>,
     enabled: Cell<bool>,
     /// The page is in front, perhaps before the module has begun.
@@ -144,6 +146,7 @@ impl Load {
             notices: RefCell::default(),
             edit: RefCell::default(),
             open: RefCell::default(),
+            relieves: RefCell::default(),
             choices: RefCell::default(),
             enabled: Cell::new(false),
             in_front: Cell::new(false),
@@ -172,6 +175,10 @@ impl Load {
 
     pub fn on_open(&self, open: impl Fn(bool) + 'static) {
         self.open.replace(Some(Rc::new(open)));
+    }
+
+    pub fn on_relief(&self, relieves: impl Fn() + 'static) {
+        self.relieves.replace(Some(Rc::new(relieves)));
     }
 
     fn connect(self: &Rc<Self>, panel: &Panel) {
@@ -479,6 +486,10 @@ impl Load {
         }
         drop(state);
         self.obey();
+        let relieves = self.relieves.borrow().clone().filter(|_| !started.is_empty());
+        if let Some(relieves) = relieves {
+            relieves();
+        }
         self.tell(started);
         self.show();
         self.follow();

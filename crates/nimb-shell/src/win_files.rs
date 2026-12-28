@@ -16,7 +16,8 @@ use windows::{
             CoTaskMemFree, CoUninitialize,
         },
         UI::Shell::{
-            FOS_FORCEFILESYSTEM, FileOpenDialog, FileSaveDialog, IFileDialog, SIGDN_FILESYSPATH,
+            FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog, IFileDialog,
+            SIGDN_FILESYSPATH,
         },
     },
     core::{HSTRING, Result},
@@ -29,22 +30,34 @@ thread_local! {
     static ASKED: RefCell<(u64, Option<OnChosen>)> = const { RefCell::new((0, None)) };
 }
 
+/// What the window is for.
+enum Wish {
+    File,
+    Folder,
+    /// Of a new file with this name.
+    Place(String),
+}
+
 pub fn choose_file(on_chosen: impl Fn(PathBuf) + 'static) {
-    ask(None, Box::new(on_chosen));
+    ask(Wish::File, Box::new(on_chosen));
+}
+
+pub fn choose_folder(on_chosen: impl Fn(PathBuf) + 'static) {
+    ask(Wish::Folder, Box::new(on_chosen));
 }
 
 pub fn save_file(name: &str, on_chosen: impl Fn(PathBuf) + 'static) {
-    ask(Some(name.to_owned()), Box::new(on_chosen));
+    ask(Wish::Place(name.to_owned()), Box::new(on_chosen));
 }
 
-fn ask(new_name: Option<String>, on_chosen: OnChosen) {
+fn ask(wish: Wish, on_chosen: OnChosen) {
     let number = ASKED.with_borrow_mut(|(number, asked)| {
         *number += 1;
         *asked = Some(on_chosen);
         *number
     });
     let work = move || {
-        let chosen = show(new_name.as_deref());
+        let chosen = show(&wish);
         // Fails only when the event loop has ended.
         let _ = slint::invoke_from_event_loop(move || {
             let on_chosen =
@@ -63,24 +76,25 @@ fn ask(new_name: Option<String>, on_chosen: OnChosen) {
     }
 }
 
-fn show(new_name: Option<&str>) -> Option<PathBuf> {
+fn show(wish: &Wish) -> Option<PathBuf> {
     // SAFETY: this thread is new, and it leaves COM below, after its last object is gone.
     unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok().ok()?;
-    let chosen = pick(new_name);
+    let chosen = pick(wish);
     // SAFETY: belongs to the successful call above.
     unsafe { CoUninitialize() };
     // Also an error when the user cancels.
     chosen.ok()
 }
 
-fn pick(new_name: Option<&str>) -> Result<PathBuf> {
-    let class = if new_name.is_some() { &FileSaveDialog } else { &FileOpenDialog };
+fn pick(wish: &Wish) -> Result<PathBuf> {
+    let class = if let Wish::Place(_) = wish { &FileSaveDialog } else { &FileOpenDialog };
+    let kind = if let Wish::Folder = wish { FOS_PICKFOLDERS } else { FOS_FORCEFILESYSTEM };
     // SAFETY: COM is ready on this thread. Every string lives longer than the call that gets it,
     // and the path is copied before its memory is given back.
     unsafe {
         let dialog: IFileDialog = CoCreateInstance(class, None, CLSCTX_INPROC_SERVER)?;
-        dialog.SetOptions(dialog.GetOptions()? | FOS_FORCEFILESYSTEM)?;
-        if let Some(name) = new_name {
+        dialog.SetOptions(dialog.GetOptions()? | FOS_FORCEFILESYSTEM | kind)?;
+        if let Wish::Place(name) = wish {
             dialog.SetFileName(&HSTRING::from(name))?;
             // Otherwise a name that the user types would have no ending.
             if let Some(ending) = Path::new(name).extension() {

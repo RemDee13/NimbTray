@@ -20,12 +20,16 @@ const DIRECT_OBJECT: u32 = code(*b"----");
 const HOT_KEY_ID: u32 = code(*b"hkid");
 const OURS: u32 = code(*b"Nimb");
 
+/// Nobody else hears about the keys, and nobody else can take them any more.
+const EXCLUSIVE: u32 = 1;
 const COMMAND: u32 = 0x0100;
 const SHIFT: u32 = 0x0200;
 const OPTION: u32 = 0x0800;
 const CONTROL: u32 = 0x1000;
 
 pub const HAS_SHORTCUTS: bool = true;
+/// Whether an application can have its keys alone.
+pub const KEEPS_KEYS: bool = true;
 
 const ESCAPE: u16 = 53;
 const BACKSPACE: u16 = 51;
@@ -92,8 +96,9 @@ pub struct HotKey {
 }
 
 impl HotKey {
-    /// `None` when another application has these keys.
-    pub fn new(shortcut: &Shortcut, action: Rc<dyn Fn()>) -> Option<Self> {
+    /// `None` when another application has these keys `alone`. Without that wish the system gives
+    /// the same keys to everybody who asks, and all of them hear about a press.
+    pub fn new(shortcut: &Shortcut, alone: bool, action: Rc<dyn Fn()>) -> Option<Self> {
         if !install() {
             return None;
         }
@@ -114,7 +119,7 @@ impl HotKey {
                 modifiers,
                 HotKeyId { signature: OURS, id },
                 GetApplicationEventTarget(),
-                0,
+                if alone { EXCLUSIVE } else { 0 },
                 &raw mut key,
             )
         };

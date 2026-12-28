@@ -10,6 +10,7 @@ mod imp;
 #[path = "generic.rs"]
 mod imp;
 mod login;
+mod places;
 
 use std::{path::PathBuf, rc::Rc, time::Duration};
 
@@ -32,32 +33,42 @@ pub use imp::{BarItem, HOLDS_READINGS, is_unseen};
 
 pub use imp::{
     AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, FrontWatch, PointerWatch, aim, bundle_id, front_app,
-    monitors, once_there, open_among, pin, pointer_monitor, unpin,
+    monitors, once_there, open_among, pin, pointer_monitor, programs, running_programs, unpin,
 };
 
 pub use imp::{
     CATCHES_MESSAGES, CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS,
-    KeyRecorder, TYPES, choose_file, choose_pictures, choose_program, move_bubble, place_on,
-    play_tune, pointer, press_keys, save_file, set_bubbles, tunes, type_text,
+    KEEPS_KEYS, KeyRecorder, TYPES, choose_file, choose_folder, choose_pictures, choose_program,
+    main_screen, move_bubble, place_on, play_tune, pointer, press_keys, save_file, set_bubbles,
+    tunes, type_text,
 };
 
 pub use imp::{
     DRAWS_EMOJI, EmojiFont, FocusWatch, READS_PICTURES, SEES_FOCUS, animate, cover, escape_pressed,
     press_state, show_file, throw_away,
 };
+pub use imp::{Document, PLAYS_VIDEOS, Player, SHOWS_DOCUMENTS, app_for, video_frame};
 pub use imp::{EJECTS, eject};
-pub use imp::{READS_TEXT, read_text};
+pub use imp::{READS_TEXT, read_languages, read_text};
 pub use imp::{SHIELDS, set_above_shield};
 pub use imp::{app_path, open_sound_settings};
 pub use imp::{ask_to_quit, bring_forward, front_process, input_filters, processes_with_windows};
+pub use imp::{display_off, is_hot, step_back, untouched, watch_dark};
 
 pub use imp::{LOCKS, focus_is_on, lock_screen, open_system_keys, press_system_keys, system_keys};
+
+pub use places::{GUARDS_FOLDERS, folder_name, is_guarded, path_of, sees_whole_disk};
 
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].
 pub fn open_link(link: &str) -> bool {
     nimb_core::link::is_web(link) && imp::open_address(link)
+}
+
+/// Opens the page where Windows gets what it needs to read a language. False on other systems.
+pub fn open_languages() -> bool {
+    cfg!(windows) && imp::open_address("ms-settings:regionlanguage")
 }
 
 /// What became of a disk that should go.
@@ -98,6 +109,10 @@ pub enum Permission {
     Calendars,
     /// Hearing what other programs play, which is the way to change how loud they are.
     SystemSound,
+    /// Folders such as Documents, one by one.
+    Folders,
+    /// Everything on the disk at once.
+    WholeDisk,
 }
 
 /// A page of the system about the sound.
@@ -283,8 +298,22 @@ pub struct HotKey(#[allow(dead_code, reason = "stops when it is dropped")] imp::
 impl HotKey {
     /// `None` when another application has the keys, or when the system offers no such keys.
     pub fn new(shortcut: &Shortcut, action: impl Fn() + 'static) -> Option<Self> {
-        imp::HotKey::new(shortcut, Rc::new(action)).map(Self)
+        imp::HotKey::new(shortcut, false, Rc::new(action)).map(Self)
     }
+
+    /// The same, and no other application hears about the keys while it lives.
+    pub fn alone(shortcut: &Shortcut, action: impl Fn() + 'static) -> Option<Self> {
+        imp::HotKey::new(shortcut, true, Rc::new(action)).map(Self)
+    }
+}
+
+/// An application that the user can open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Program {
+    /// For [`open_file`] and [`file_icon`].
+    pub path: PathBuf,
+    /// In the language of the system.
+    pub name: String,
 }
 
 /// What the user has pressed while a shortcut is being chosen, see [`KeyRecorder`].

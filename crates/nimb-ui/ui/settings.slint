@@ -1,38 +1,36 @@
 // The settings window: a list of pages on the left and one of them on the right.
 
-import { CalendarAccess, CalendarIcons } from "calendar.slint";
+import { CalendarAccess } from "calendar.slint";
 import { CalendarOptions, CalendarSettings } from "calendar-options.slint";
 import { Theme, ThemeKind } from "theme.slint";
 import { AwakeOptions, AwakeSettings } from "awake.slint";
-import { BarOptions, BarSettings } from "bar-options.slint";
+import { BarSettings } from "bar-options.slint";
 import { CleaningOptions, CleaningSettings } from "cleaning.slint";
-import { CountdownOptions, CountdownSettings } from "countdown.slint";
+import { CountdownSettings } from "countdown.slint";
 import { MessageOptions, MessagesPart } from "message-options.slint";
 import { News } from "news.slint";
 import { NoticeSettings } from "notice-pages.slint";
-import { NoticeOptions } from "notice-options.slint";
 import { MixAccess, MixerOptions } from "mixer-options.slint";
 import { MusicSettings, SoundSettings, SystemSettings } from "computer-pages.slint";
 import { HoverTile, IslandPreview, SideRow } from "capsule.slint";
 import { ColourCircle, Colours, RainbowDot } from "colour-wheel.slint";
 import { ColourDot, Icon, IconButton, Icons, Line, NumberField, PressScope, Slider, Switch, TextButton, Thumb, WordField } from "controls.slint";
-import { CalculatorIcons } from "calculator.slint";
-import { CalculatorOptions, CalculatorSettings } from "calculator-options.slint";
+import { CalculatorSettings } from "calculator-options.slint";
 import { ClipboardSettings, LimitsSettings, NotesSettings, ShelfSettings } from "function-pages.slint";
 import { WorkOptions } from "work-options.slint";
 import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
+import { PageLinks } from "page-links.slint";
 import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
-import { QuickIcons } from "quick-icons.slint";
-import { QuickOptions, QuickSettings } from "quick-options.slint";
+import { QuickSettings } from "quick-options.slint";
 import { FileNote, ProgramOptions, ProgramSwitch } from "program-options.slint";
 import { CarefulRow, Choices, Dropdown, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { PickerOptions, PickerSettings } from "picker-options.slint";
+import { LookingSettings, SearchOptions, SearchSettings } from "search-options.slint";
 import { Updates, UpdateState } from "updates.slint";
-import { WorldIcons } from "world.slint";
-import { WorldOptions, WorldSettings } from "world-options.slint";
+import { WorldSettings } from "world-options.slint";
 
 // A small desktop with the panel below its top edge.
 component Scene inherits Rectangle {
@@ -532,6 +530,7 @@ component ShortcutsPage inherits Sheet {
     Title { text: @tr("Shortcuts"); note: @tr("Work in every application"); }
     Group {
         ShortcutRow { first: true; icon: Icons.panel; title: @tr("Panel"); of: ShortcutOf.panel; }
+        if SearchOptions.enabled: ShortcutRow { icon: Icons.lens; title: @tr("page" => "Search"); of: ShortcutOf.search; }
         if WheelOptions.available: ShortcutRow { icon: Icons.wheel; title: @tr("Radial menu"); of: ShortcutOf.wheel; }
         if PickerOptions.available: ShortcutRow { icon: Icons.smile; title: @tr("Emoji"); of: ShortcutOf.picker; }
         if !AwakeOptions.unavailable: ShortcutRow { icon: Icons.cup; title: @tr("Keep awake: on and off"); of: ShortcutOf.awake; }
@@ -772,105 +771,10 @@ export component Settings inherits Window {
         CalendarOptions.look(root.page == SettingsPage.calendar);
     }
 
-    private property <[PageLink]> program: [
-        {
-            page: SettingsPage.general, icon: Icons.gear, name: @tr("General"),
-            words: @tr("Language") + " " + @tr("Start with the system") + " " + @tr("Icon in the menu bar") + " " + @tr("Updates") + " " + @tr("Update automatically") + " " + @tr("Save to a file") + " " + @tr("Load from a file") + " " + @tr("Reset"),
-        },
-        {
-            page: SettingsPage.appearance, icon: Icons.sun, name: @tr("Appearance"),
-            words: @tr("Theme") + " " + @tr("Panel style") + " " + @tr("Night glass") + " " + @tr("Day glass") + " " + @tr("Ink") + " " + @tr("Paper") + " " + @tr("Change with the system") + " " + @tr("Accent colour") + " " + @tr("Colour wheel") + " " + @tr("Panel size") + " " + @tr("Glass transparency") + " " + @tr("Animations"),
-        },
-        {
-            page: SettingsPage.panel, icon: Icons.panel, name: @tr("Panel"),
-            words: @tr("Open the panel") + " " + @tr("On hover") + " " + @tr("On click") + " " + @tr("Pause before it opens") + " " + @tr("Displays") + " " + @tr("Where the island is") + " " + @tr("Close when the pointer leaves") + " " + @tr("Home") + " " + @tr("Tabs, in this order"),
-        },
-        {
-            page: SettingsPage.quick, icon: QuickIcons.buttons, name: @tr("Quick buttons"), off: !QuickOptions.on,
-            words: @tr("Microphone") + " " + @tr("Screenshot") + " " + @tr("Timer") + " " + @tr("Captions under the buttons") + " " + @tr("In a row") + " " + @tr("Add an app"),
-        },
-        {
-            page: SettingsPage.capsule, icon: Icons.capsule, name: @tr("Capsule"),
-            words: @tr("Island") + " " + @tr("Hide while nothing goes on") + " " + @tr("Hide in full screen apps") + " " + @tr("Under the pointer") + " " + @tr("Notifications") + " " + @tr("Charger connected") + " " + @tr("AI tasks") + " " + @tr("Place") + " " + @tr("Time") + " " + @tr("Battery") + " " + @tr("Network") + " " + @tr("Processor") + " " + @tr("Memory"),
-        },
-        {
-            page: SettingsPage.bar, icon: Icons.bar, name: @tr("Menu bar"), off: !BarOptions.on, hidden: !BarOptions.available,
-            words: @tr("Processor") + " " + @tr("Memory") + " " + @tr("Temperature") + " " + @tr("Battery") + " " + @tr("Time left") + " " + @tr("Network") + " " + @tr("Disk") + " " + @tr("AI limits") + " " + @tr("Timer") + " " + @tr("Keep awake") + " " + @tr("Look") + " " + @tr("Read every"),
-        },
-        {
-            page: SettingsPage.notices, icon: Icons.bell, name: @tr("Notifications"), off: !NoticeOptions.on && !(MessageOptions.available && MessageOptions.on),
-            words: @tr("Tell about") + " " + @tr("Sound") + " " + @tr("Show in the island instead of the standard ones") + " " + @tr("Lines of text") + " " + @tr("List in the island") + " " + @tr("Programs") + " " + @tr("Place") + " " + @tr("Animation") + " " + @tr("Battery is low") + " " + @tr("AI is done") + " " + @tr("Do not disturb") + " " + @tr("In full screen apps") + " " + @tr("At certain hours"),
-        },
-        {
-            page: SettingsPage.shortcuts, icon: Icons.keyboard, name: @tr("Shortcuts"), hidden: !Shortcuts.available,
-            words: @tr("Keyboard shortcut") + " " + @tr("Panel") + " " + @tr("Radial menu") + " " + @tr("New note") + " " + @tr("Microphone: on and off") + " " + @tr("Text from screen"),
-        },
-        {
-            page: SettingsPage.permissions, icon: Icons.check, name: @tr("Permissions"),
-            words: @tr("Allow") + " " + @tr("Accessibility") + " " + @tr("Reading the clipboard") + " " + @tr("Awake with the lid closed") + " " + @tr("Start with the system"),
-        },
-    ];
-    private property <[PageLink]> computer: [
-        {
-            page: SettingsPage.awake, icon: Icons.cup, name: @tr("Keep awake"), hidden: AwakeOptions.unavailable,
-            words: @tr("Display may turn off") + " " + @tr("Awake with the lid closed") + " " + @tr("Stop on low battery") + " " + @tr("While AI works") + " " + @tr("While a second display is connected") + " " + @tr("While these apps are open"),
-        },
-        {
-            page: SettingsPage.sound, icon: Icons.speaker, name: @tr("Sound and brightness"), off: !Options.controls,
-            words: @tr("Volume") + " " + @tr("Microphone") + " " + @tr("Hide the display of the system") + " " + @tr("Step of the volume") + " " + @tr("Page about the sound") + " " + @tr("Volume of each program") + " " + @tr("Headphones are gone") + " " + @tr("Hold the level") + " " + @tr("Show on the capsule"),
-        },
-        {
-            page: SettingsPage.music, icon: Icons.note, name: @tr("Music"), off: !Options.music,
-            words: @tr("Show on the capsule") + " " + @tr("Cover") + " " + @tr("Progress of the track") + " " + @tr("Buttons under the island") + " " + @tr("Beside the pause") + " " + @tr("Hide after a pause of") + " " + @tr("Never show music from"),
-        },
-        {
-            page: SettingsPage.system, icon: Icons.chip, name: @tr("System"), off: !Options.system,
-            words: @tr("Processor, memory, disk, network, temperatures") + " " + @tr("Degrees") + " " + @tr("Read every") + " " + @tr("Disks") + " " + @tr("Disks in the network") + " " + @tr("Less room on the disk than") + " " + @tr("Memory is running out"),
-        },
-        {
-            page: SettingsPage.cleaning, icon: QuickIcons.wipe, name: @tr("Cleaning mode"), hidden: !CleaningOptions.available,
-            words: @tr("Wipe the keyboard, the trackpad and the screen") + " " + @tr("Dark screen") + " " + @tr("Keyboard shortcut"),
-        },
-    ];
-    private property <[PageLink]> work: [
-        {
-            page: SettingsPage.limits, icon: Icons.gauge, name: @tr("AI limits"), off: !Options.limits,
-            words: "Claude ChatGPT Gemini Codex " + @tr("Services") + " " + @tr("Gauges") + " " + @tr("Usage") + " " + @tr("Programs"),
-        },
-        {
-            page: SettingsPage.timer, icon: Icons.clock, name: @tr("Timer"), off: !CountdownOptions.enabled,
-            words: @tr("Pomodoro") + " " + @tr("Focus") + " " + @tr("Break") + " " + @tr("Sound at the end") + " " + @tr("Stopwatch"),
-        },
-        {
-            page: SettingsPage.wheel, icon: Icons.wheel, name: @tr("Radial menu"), off: !WheelOptions.enabled, hidden: !WheelOptions.available,
-            words: @tr("Quick texts") + " " + @tr("Tap with four fingers") + " " + @tr("Emoji") + " " + @tr("Buttons") + " " + @tr("Keyboard shortcut"),
-        },
-        {
-            page: SettingsPage.picker, icon: Icons.smile, name: @tr("Emoji and GIFs"), hidden: !PickerOptions.available,
-            words: @tr("Skin tone") + " " + @tr("Close after a choice") + " " + @tr("Recent") + " " + @tr("Keyboard shortcut"),
-        },
-        {
-            page: SettingsPage.clipboard, icon: Icons.clipboard, name: @tr("Clipboard"), off: !Options.clipboard,
-            words: @tr("Clipboard history") + " " + @tr("Forget entries after") + " " + @tr("Privacy") + " " + @tr("Clear the history") + " " + @tr("Text in pictures") + " " + @tr("Text from screen"),
-        },
-        { page: SettingsPage.shelf, icon: Icons.tray, name: @tr("Shelf"), off: !Options.shelf, words: @tr("Files, links and texts to pick up later") + " " + @tr("A press on a link") },
-        { page: SettingsPage.notes, icon: Icons.page, name: @tr("Notes"), off: !Options.notes, words: @tr("Short texts, saved as you type") },
-        {
-            page: SettingsPage.world, icon: WorldIcons.globe, name: @tr("World time"), off: !Options.world, hidden: !WorldOptions.available,
-            words: @tr("Time zones, phone codes and times for calls") + " " + @tr("Own place") + " " + @tr("Working hours") + " " + @tr("Favourites"),
-        },
-        {
-            page: SettingsPage.calendar, icon: CalendarIcons.calendar, name: @tr("Calendar"), off: !Options.calendar,
-            words: @tr("First day of the week") + " " + @tr("Remind before an event") + " " + @tr("Calendars") + " " + @tr("Holidays") + " " + @tr("Add a country") + " " + @tr("Own days"),
-        },
-        {
-            page: SettingsPage.calculator, icon: CalculatorIcons.calculator, name: @tr("Calculator"), off: !CalculatorOptions.enabled,
-            words: @tr("Favourite currencies") + " " + @tr("Converter") + " " + @tr("Exchange rates") + " " + @tr("Places after the point") + " " + @tr("Last calculations"),
-        },
-    ];
-    private property <[PageLink]> rest: [
-        { page: SettingsPage.about, icon: Icons.info, name: @tr("About"), words: @tr("Buy me a coffee") + " " + @tr("Version {}", Options.version) },
-    ];
+    private property <[PageLink]> program: PageLinks.program;
+    private property <[PageLink]> computer: PageLinks.computer;
+    private property <[PageLink]> work: PageLinks.work;
+    private property <[PageLink]> rest: PageLinks.rest;
 
     // Takes the cursor out of a field, so that it hands over what was typed.
     public function finish-typing() {
@@ -996,6 +900,8 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.quick: QuickSettings { }
                         if root.page == SettingsPage.capsule: CapsulePage { }
                         if root.page == SettingsPage.bar: BarSettings { }
+                        if root.page == SettingsPage.search: SearchSettings { }
+                        if root.page == SettingsPage.looking: LookingSettings { }
                         if root.page == SettingsPage.shortcuts: ShortcutsPage { }
                         if root.page == SettingsPage.permissions: PermissionsPage { }
                         if root.page == SettingsPage.awake: AwakeSettings { }

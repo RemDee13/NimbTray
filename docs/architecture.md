@@ -28,6 +28,7 @@ crates/
   nimb-system/     processor, memory, disk, network, temperatures, files of the time zones
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-pictures/   search for GIFs and pictures, exchange rates, through the curl of the system
+  nimb-search/     names of files, the index of the system, what is on pictures and videos, questions to Wikipedia
   nimb-calendar/   calendars of the system behind a trait, invented ones for tests, holidays
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
   nimb-update/     signed updates: check, download, replacing the app, way back

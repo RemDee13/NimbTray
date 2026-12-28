@@ -30,6 +30,7 @@ mod kept;
 mod lid;
 mod limits;
 mod load;
+mod looking;
 mod message_options;
 mod messages;
 mod mixer;
@@ -47,6 +48,8 @@ mod quick_options;
 mod reading;
 mod readings;
 mod recent;
+mod search;
+mod search_options;
 mod settings_window;
 mod shelf;
 mod sign_options;
@@ -85,7 +88,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let arguments = || std::env::args().skip(1);
     let done = lid::helper(arguments())
         .or_else(|| reading::helper(arguments()))
-        .or_else(|| load::helper(arguments()));
+        .or_else(|| load::helper(arguments()))
+        .or_else(|| looking::helper(arguments()));
     if let Some(done) = done {
         return if done { Ok(()) } else { Err("it did not work".into()) };
     }

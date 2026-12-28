@@ -11,5 +11,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+rust-stemmers = "2"
 serde = { version = "1", features = ["derive"] }
 toml = { version = "1", default-features = false, features = ["parse", "display", "serde", "std"] }

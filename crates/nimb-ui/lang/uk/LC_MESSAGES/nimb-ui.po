@@ -3074,3 +3074,232 @@ msgstr "на диску {}"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "Не чіпати"
+
+msgid "Found for “{}”"
+msgstr "Знайдено за «{}»"
+
+msgid "{} more"
+msgstr "ще {}"
+
+msgid "today"
+msgstr "сьогодні"
+
+msgid "tomorrow"
+msgstr "завтра"
+
+msgid "yesterday"
+msgstr "вчора"
+
+msgid "Show in folder"
+msgstr "Показати в папці"
+
+msgid "Open the calculator"
+msgstr "Відкрити калькулятор"
+
+msgid "Open the world time"
+msgstr "Відкрити світовий час"
+
+msgid "Wikidata"
+msgstr "Вікідані"
+
+msgid "Wikipedia"
+msgstr "Вікіпедія"
+
+msgid "Wikipedia article"
+msgstr "Стаття у Вікіпедії"
+
+msgid "No internet"
+msgstr "Немає інтернету"
+
+msgid "Look it up on the internet"
+msgstr "Дізнатися в інтернеті"
+
+msgid "Search with {}"
+msgstr "Шукати в {}"
+
+msgid "Ask {}"
+msgstr "Запитати {}"
+
+msgid "Open the article"
+msgstr "Відкрити статтю"
+
+msgid "Add a folder"
+msgstr "Додати папку"
+
+msgid "Another folder"
+msgstr "Інша папка"
+
+msgid "Ask"
+msgstr "Запитати"
+
+msgid "At once"
+msgstr "Одразу"
+
+msgid "Base, only on this computer"
+msgstr "База, лише на цьому комп’ютері"
+
+msgid "Disk access"
+msgstr "Доступ до диска"
+
+msgid "Display"
+msgstr "Екран"
+
+msgid "Everywhere"
+msgstr "Усюди"
+
+msgid "Files in the search"
+msgstr "Файли в пошуку"
+
+msgid "Folder or app"
+msgstr "Папка або програма"
+
+msgid "Forget all pictures and videos"
+msgstr "Забути всі зображення та відео"
+
+msgid "In documents"
+msgstr "У документах"
+
+msgid "Internet"
+msgstr "Інтернет"
+
+msgid "Keep the computer awake on the charger"
+msgstr "Не давати комп’ютеру спати на зарядці"
+
+msgid "Look at a video every"
+msgstr "Дивитися відео кожні"
+
+msgid "Look now"
+msgstr "Дивитися зараз"
+
+msgid "No access"
+msgstr "Немає доступу"
+
+msgid "Nobody"
+msgstr "Нікого"
+
+msgid "Nobody is here after"
+msgstr "Мене немає, якщо минуло"
+
+msgid "On Return"
+msgstr "За Return"
+
+msgid "Only for NimbTray"
+msgstr "Лише для NimbTray"
+
+msgid "Passwords and keys"
+msgstr "Паролі та ключі"
+
+msgid "Questions to Wikipedia"
+msgstr "Запитання до Вікіпедії"
+
+msgid "Remember what was opened"
+msgstr "Запам’ятовувати відкрите"
+
+msgid "Search in"
+msgstr "Шукати в"
+
+msgid "Set up the search for files"
+msgstr "Налаштувати пошук файлів"
+
+msgid "Some folders"
+msgstr "Вибрані папки"
+
+msgid "Sums, currencies and time"
+msgstr "Обчислення, валюти й час"
+
+msgid "Text on pictures"
+msgstr "Текст на зображеннях"
+
+msgid "The base is full"
+msgstr "База заповнена"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "Файли залишаться. Перегляд почнеться знову."
+
+msgid "Things and text in videos"
+msgstr "Предмети й текст у відео"
+
+msgid "Things and text on pictures"
+msgstr "Предмети й текст на зображеннях"
+
+msgid "Videos"
+msgstr "Відео"
+
+msgid "What is on pictures and videos"
+msgstr "Що на зображеннях і відео"
+
+msgid "What it shows, in this order"
+msgstr "Що показувати, у такому порядку"
+
+msgid "When it looks"
+msgstr "Коли дивитися"
+
+msgid "Where to look"
+msgstr "Де шукати"
+
+msgid "Without it, no text in documents"
+msgstr "Без нього немає тексту в документах"
+
+msgid "Without me"
+msgstr "Без мене"
+
+msgid "Without me, on the charger"
+msgstr "Без мене, на зарядці"
+
+msgid "always"
+msgstr "завжди"
+
+msgid "page {}"
+msgstr "сторінка {}"
+
+msgid "{} MB now"
+msgstr "зараз {} МБ"
+
+msgid "{} opens with these keys too"
+msgstr "{} відкривається тими самими клавішами"
+
+msgid "Not started"
+msgstr "Не розпочато"
+
+msgid "Looking at them"
+msgstr "Триває перегляд"
+
+msgid "Everything is looked at"
+msgstr "Усе переглянуто"
+
+msgid "You are at the computer"
+msgstr "Ви за комп’ютером"
+
+msgid "No charger"
+msgstr "Немає зарядки"
+
+msgid "The computer is hot"
+msgstr "Комп’ютер гарячий"
+
+msgid "{} of {}"
+msgstr "{} з {}"
+
+msgid "Another time"
+msgstr "Інший час"
+
+msgid "Look at pictures and videos now"
+msgstr "Переглянути зображення й відео зараз"
+
+msgid "Open at {}"
+msgstr "Відкрити з {}"
+
+msgid "Space"
+msgstr "Пробіл"
+
+msgid "This is not “{}”"
+msgstr "Це не «{}»"
+
+msgid "No language to read text with"
+msgstr "Немає мови для читання тексту"
+
+msgid "Quick look"
+msgstr "Швидкий перегляд"
+
+msgctxt "page"
+msgid "Search"
+msgstr "Пошук"

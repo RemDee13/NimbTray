@@ -1,0 +1,1305 @@
+# What a picture can show, by the names that macOS gives to it: name|Russian words|more English ones.
+# The name itself is an English word too.
+abacus|счёты
+accordion|аккордеон, гармонь, баян
+acorn|жёлудь
+acrobat|акробат
+adult|взрослый, человек|person, man, woman
+adult_cat|кошка, кот
+agriculture|сельское хозяйство, поле
+aircraft|самолёт, авиация
+airplane|самолёт|plane
+airport|аэропорт
+airshow|авиашоу
+alley|переулок
+alligator_crocodile|крокодил, аллигатор
+almond|миндаль
+ambulance|скорая помощь, скорая
+amusement_park|парк развлечений, аттракционы
+anchovy|анчоус
+angelfish|рыба-ангел, скалярия
+animal|животное, зверь
+ant|муравей
+antipasti|антипасти, закуска
+anvil|наковальня
+apartment|квартира, многоэтажка|flat
+apple|яблоко
+appliance|бытовая техника
+apricot|абрикос
+apron|фартук
+aquarium|аквариум
+arachnid|паук
+arch|арка
+archery|стрельба из лука, лучник
+arena|арена
+armchair|кресло
+art|искусство
+arthropods|насекомое, членистоногое
+artichoke|артишок
+arugula|руккола
+asparagus|спаржа
+athletics|лёгкая атлетика
+atm|банкомат|cash machine
+atv|квадроцикл|quad bike
+auditorium|зрительный зал, аудитория
+aurora|северное сияние, полярное сияние|northern lights
+australian_shepherd|австралийская овчарка, собака
+automobile|машина, автомобиль, авто|car
+avocado|авокадо
+axe|топор
+baby|младенец, малыш, ребёнок
+backgammon|нарды
+backhoe|экскаватор
+backpack|рюкзак
+bacon|бекон
+badminton|бадминтон
+bag|сумка, пакет
+bagel|бублик, бейгл
+baked_goods|выпечка
+baklava|пахлава
+balcony|балкон
+ball|мяч, шар
+ballet|балет
+ballet_dancer|балерина
+ballgames|игра с мячом
+balloon|воздушный шарик, шарик
+balloon_hotair|воздушный шар|hot air balloon
+banana|банан
+banner|баннер, растяжка
+bar|бар
+barbell|штанга
+barge|баржа
+barn|амбар, сарай
+barnacle|морской жёлудь
+barracuda|барракуда
+barrel|бочка
+baseball|бейсбол
+baseball_bat|бейсбольная бита, бита
+baseball_hat|бейсболка, кепка|cap
+basenji|басенджи, собака
+basket_container|корзина
+basketball|баскетбол
+basset|бассет, собака
+bath|ванна
+bathrobe|халат
+bathroom|ванная, туалет
+bathroom_faucet|кран, смеситель|tap
+bathroom_room|ванная комната, ванная, туалет
+beach|пляж
+beagle|бигль, собака
+bean|фасоль, бобы
+beanie|шапка
+bear|медведь
+bed|кровать, постель
+bedding|постельное бельё
+bedroom|спальня
+bee|пчела
+beef|говядина
+beehive|улей
+beekeeping|пасека, пчеловод
+beer|пиво
+beet|свёкла|beetroot
+begonia|бегония, цветок
+bell|колокол, колокольчик
+bell_pepper|болгарский перец, перец
+belltower|колокольня
+bellydance|танец живота
+bench|скамейка, лавочка
+bernese_mountain|бернский зенненхунд, собака
+berry|ягода
+bib|слюнявчик, нагрудник
+bichon|бишон, болонка, собака
+bicycle|велосипед|bike
+billboards|рекламный щит, билборд
+billiards|бильярд
+binoculars|бинокль
+bird|птица
+birdhouse|скворечник
+birthday_cake|торт, торт на день рождения, праздничный торт
+biryani|бирьяни, плов
+biscotti|бискотти, печенье
+biscuit|печенье
+bison|бизон, зубр
+blackberry|ежевика
+bleachers|трибуна
+blender|блендер
+blizzard|метель, вьюга
+blocks|кубики
+blossom|цветение, цветок
+blue_sky|голубое небо, синее небо, небо
+blueberry|черника, голубика
+boar|кабан
+board_game|настольная игра, настолка
+boat|лодка, катер
+boathouse|лодочный сарай
+bobcat|рысь
+bodyboard|бодиборд
+bongo_drum|бонго, барабан
+bonsai|бонсай
+book|книга
+bookshelf|книжная полка, книжный шкаф
+boot|сапог, ботинок
+bottle|бутылка
+bouquet|букет
+bowl|миска, чаша
+bowling|боулинг
+bowtie|бабочка, галстук-бабочка|bow tie
+boxing|бокс
+branch|ветка, ветвь
+brass_music|духовой инструмент
+bread|хлеб
+breakdancing|брейк-данс
+brick|кирпич
+brick_oven|печь, дровяная печь
+bride|невеста
+bridesmaid|подружка невесты
+bridge|мост
+briefcase|портфель
+broccoli|брокколи
+broom|метла, веник
+brownie|брауни
+bruschetta|брускетта
+bubble_tea|бабл-ти, чай с шариками
+bucket|ведро
+building|здание, дом
+bulldog|бульдог, собака
+bulldozer|бульдозер
+bullfighting|коррида
+bungee|банджи, тарзанка
+burrito|буррито
+bus|автобус
+butter|масло
+butterfly|бабочка
+cabinet|шкафчик, тумба
+cableway|канатная дорога, фуникулёр|cable car
+cactus|кактус
+cage|клетка
+cake|торт, пирожное, кекс
+cake_regular|торт
+cakestand|подставка для торта
+calculator|калькулятор
+calendar|календарь
+caliper|штангенциркуль
+camel|верблюд
+camera|фотоаппарат, камера
+camping|кемпинг, поход
+candle|свеча, свечка
+candlestick|подсвечник
+candy|конфета, сладости|sweets
+candy_cane|леденец
+candy_other|конфета, сладости
+canine|собака, пёс
+canoe|каноэ
+cantaloupe|дыня
+canyon|каньон
+caprese|капрезе, салат
+car|машина, автомобиль, авто
+car_seat|автокресло, детское кресло
+caramel|карамель
+cardboard_box|коробка, картонная коробка
+carnation|гвоздика, цветок
+carnival|карнавал
+carousel|карусель|merry-go-round
+carrot|морковь, морковка
+cart|тележка
+carton|упаковка, пакет
+cashew|кешью
+casino|казино
+casserole|запеканка
+cassette|кассета
+castle|замок, крепость
+cat|кошка, кот
+caterpillar|гусеница
+cauliflower|цветная капуста
+cave|пещера
+cd|диск, компакт-диск
+celebration|праздник, вечеринка|party
+celery|сельдерей
+celestial_body|небесное тело, планета, звезда
+celestial_body_other|небесное тело, планета, звезда
+cellar|подвал, погреб
+cello|виолончель
+centipede|сороконожка
+cephalopod|осьминог, кальмар|octopus, squid
+cereal|хлопья, каша
+ceremony|церемония
+cetacean|кит, дельфин
+chainsaw|бензопила
+chair|стул
+chair_other|стул
+chairlift|подъёмник, канатный подъёмник
+chaise|шезлонг
+chalkboard|доска, школьная доска|blackboard
+chameleon|хамелеон
+chandelier|люстра
+chart|график, диаграмма|graph
+checkbook|чековая книжка
+cheerleading|чирлидинг, черлидерша
+cheese|сыр
+cheesecake|чизкейк
+cheetah|гепард
+cherry|вишня, черешня
+chess|шахматы
+chestnut|каштан
+chewing_gum|жвачка, жевательная резинка
+chihuahua|чихуахуа, собака
+child|ребёнок, дети|kid
+chimney|труба, дымоход
+chinchilla|шиншилла
+chives|зелёный лук, лук
+chocolate|шоколад
+chocolate_chip|шоколадная крошка
+chopsticks|палочки для еды, палочки
+christmas_decoration|ёлочная игрушка, новогоднее украшение
+christmas_tree|новогодняя ёлка, ёлка
+chrysanthemum|хризантема, цветок
+cigar|сигара
+cigarette|сигарета
+cilantro|кинза|coriander
+circuit_board|печатная плата, микросхема
+circus|цирк
+citrus_fruit|цитрус, апельсин, лимон
+cityscape|город, вид города|city
+clam|моллюск, ракушка
+clarinet|кларнет
+classroom|класс, учебный класс
+cliff|скала, обрыв
+cloak|плащ, мантия
+clock|часы
+clock_tower|часовая башня, башня с часами
+closet|гардероб, шкаф|wardrobe
+clothesline|бельевая верёвка
+clothespin|прищепка
+clothing|одежда|clothes
+cloudy|облачно, облако, облака, туча|cloud
+clover|клевер
+clown|клоун
+clownfish|рыба-клоун
+cockatoo|какаду, попугай
+cocktail|коктейль
+coconut|кокос
+coffee|кофе
+coffee_bean|кофейное зерно, кофе
+coin|монета
+coleslaw|капустный салат, салат
+collie|колли, собака
+compass|компас
+computer|компьютер
+computer_keyboard|клавиатура
+computer_monitor|монитор, экран
+computer_mouse|мышка, компьютерная мышь
+computer_tower|системный блок
+concert|концерт
+conch|ракушка
+condiment|соус, приправа|sauce
+conference|конференция
+consumer_electronics|электроника, техника
+container|контейнер, ёмкость
+convertible|кабриолет
+conveyance|транспорт
+cookie|печенье
+cookware|посуда, кастрюля
+coral_reef|коралловый риф, коралл
+cord|провод, шнур, кабель|cable
+corgi|корги, собака
+corkscrew|штопор
+corn|кукуруза
+cornflower|василёк
+cosmetic_tool|косметика, макияж|makeup
+costume|костюм, маскарадный костюм
+cougar|пума|puma
+coupon|купон
+cow|корова
+cowboy_hat|ковбойская шляпа, шляпа
+coyote_wolf|волк, койот
+crab|краб
+cranberry|клюква
+crane_construction|кран, строительный кран
+crate|ящик
+credit_card|банковская карта, кредитная карта, карта
+creek|ручей
+crepe|блин, блинчик|pancake
+crib|детская кроватка, кроватка
+cricket_sport|крикет
+croissant|круассан
+crosswalk|пешеходный переход, зебра
+crowd|толпа
+cruise_ship|круизный лайнер, лайнер, корабль
+crutch|костыль
+cubicle|офис, рабочее место
+cucumber|огурец
+cup|чашка, кружка
+cupcake|капкейк, кекс
+currency|деньги, валюта|money
+curry|карри
+curtain|штора, занавеска
+cutting_board|разделочная доска
+cycling|велоспорт, велосипедист
+dachshund|такса, собака
+daffodil|нарцисс, цветок
+dahlia|георгин, цветок
+daikon|дайкон, редька
+daisy|ромашка, цветок
+dalmatian|далматин, собака
+dam|плотина, дамба
+dancing|танец, танцы|dance
+dandelion|одуванчик
+dartboard|дартс
+dashboard|приборная панель
+daytime|день
+decanter|графин
+deck|терраса, палуба
+decoration|украшение
+decorative_plant|комнатное растение, растение|houseplant
+deejay|диджей|dj
+deer|олень
+desert|пустыня
+desk|письменный стол, стол
+dessert|десерт
+diagram|схема, диаграмма
+dial|циферблат
+diaper|подгузник, памперс
+dice|игральные кости, кубик
+dill|укроп
+dining_room|столовая
+dinosaur|динозавр
+diorama|диорама, макет
+dirt_road|грунтовая дорога, дорога
+disco_ball|диско-шар
+dishwasher|посудомойка, посудомоечная машина
+diskette|дискета
+diving|дайвинг, ныряние, прыжок в воду
+doberman|доберман, собака
+dock|причал, пристань
+document|документ, бумага
+dog|собака, пёс
+doll|кукла
+dolphin|дельфин
+dome|купол
+domicile|дом, жильё|house
+domino|домино
+donkey|осёл, ослик
+donut|пончик|doughnut
+door|дверь
+dove|голубь
+dragon_parade|танец дракона, дракон
+dragonfly|стрекоза
+dressage|выездка, конный спорт
+drink|напиток
+drinking_glass|стакан, бокал
+driveway|подъездная дорожка
+drone_machine|дрон, квадрокоптер
+drum|барабан
+dumbbell|гантель
+dumpling|пельмени, вареники, клёцки
+durian|дуриан
+eagle|орёл
+earmuffs|меховые наушники
+easel|мольберт
+easter_egg|пасхальное яйцо, крашеное яйцо
+edamame|эдамаме, соевые бобы
+egg|яйцо
+eggplant|баклажан|aubergine
+electric_fan|вентилятор
+elephant|слон
+elevator|лифт|lift
+elk|лось, олень
+embers|угли
+engine_vehicle|двигатель, мотор
+entertainer|артист
+envelope|конверт
+equestrian|конный спорт, всадник, наездник
+escalator|эскалатор
+eucalyptus_tree|эвкалипт
+evergreen|ель, хвойное дерево, сосна|pine, fir
+extinguisher|огнетушитель
+eyeglasses|очки|glasses
+fairground|ярмарка, аттракционы
+falafel|фалафель
+farm|ферма
+fedora|шляпа
+feline|кошка, кот, кошачьи
+fence|забор, ограда
+fencing_sport|фехтование
+ferns|папоротник
+ferret|хорёк
+ferris_wheel|колесо обозрения, чёртово колесо
+fig|инжир
+figurine|статуэтка, фигурка
+fire|огонь, пожар, костёр
+firecracker|петарда, хлопушка
+fireplace|камин
+firetruck|пожарная машина
+fireworks|фейерверк, салют
+fish|рыба
+fishbowl|аквариум
+fishing|рыбалка, рыбак
+fishtank|аквариум
+flag|флаг
+flagpole|флагшток
+flame|пламя, огонь
+flamingo|фламинго
+flan|флан, пудинг
+flashlight|фонарик|torch
+flipchart|флипчарт
+flipper|ласты
+flower|цветок, цветы
+flower_arrangement|композиция из цветов, букет
+flute|флейта
+folding_chair|складной стул
+foliage|листва, листья|leaves
+fondue|фондю
+food|еда, пища, блюдо
+foosball|настольный футбол, кикер
+football|американский футбол
+footwear|обувь
+forest|лес
+fork|вилка
+forklift|погрузчик
+formula_one_car|формула-1, болид
+fountain|фонтан
+fox|лиса
+frame|рамка, рама
+fried_chicken|жареная курица, курица
+fried_egg|яичница, глазунья
+fries|картошка фри, картофель фри
+frisbee|фрисби
+frog|лягушка
+frozen|лёд, замёрзший
+frozen_dessert|мороженое
+fruit|фрукт, фрукты
+fruitcake|кекс
+furniture|мебель
+gamepad|геймпад, джойстик|controller
+games|игра, игры
+garage|гараж
+garden|сад, огород
+gargoyle|горгулья
+garlic|чеснок
+gas_mask|противогаз
+gastropod|улитка, слизень
+gazebo|беседка
+gears|шестерёнка
+gecko|геккон
+gerbil|песчанка
+german_shepherd|немецкая овчарка, овчарка, собака
+geyser|гейзер
+gift|подарок|present
+gift_card|подарочная карта
+gingerbread|пряник, имбирный пряник
+giraffe|жираф
+glacier|ледник
+glove|перчатка
+glove_other|перчатка
+go_kart|картинг, карт
+goat|коза, козёл
+goggles|защитные очки
+goldfish|золотая рыбка
+golf|гольф
+golf_ball|мяч для гольфа
+golf_club|клюшка для гольфа
+golf_course|поле для гольфа
+gown|вечернее платье, платье|dress
+graduation|выпускной
+graffiti|граффити
+grain|зерно, крупа
+grand_prix|гран-при, гонки
+grape|виноград
+grapefruit|грейпфрут
+grass|трава
+grater|тёрка
+grave|могила, кладбище|cemetery
+green_beans|стручковая фасоль
+greenhouse|теплица, оранжерея
+greyhound|грейхаунд, борзая, собака
+grill|гриль, мангал|barbecue
+grilled_chicken|курица гриль, курица
+groom|жених
+guacamole|гуакамоле
+guava|гуава
+guitar|гитара
+gull|чайка|seagull
+guppy|гуппи
+gymnastics|гимнастика
+gyoza|гёдза, пельмени
+habanero|острый перец
+ham|ветчина
+hamburger|гамбургер, бургер|burger
+hammer|молоток
+hammock|гамак
+hamster|хомяк
+handwriting|рукописный текст, почерк, рукопись
+hangar|ангар
+hangglider|дельтаплан
+harbour|гавань, порт|harbor
+hardhat|каска
+harp|арфа
+hat|шляпа, шапка
+haze|дымка, туман|fog
+headgear|головной убор
+headphones|наушники
+health_club|спортзал, фитнес|gym
+hedgehog|ёж, ёжик
+helicopter|вертолёт
+helmet|шлем
+henna|хна, мехенди
+herb|зелень, трава
+heron|цапля
+high_chair|детский стульчик
+high_heel|туфли на каблуках, каблук, туфли
+hiking|поход, треккинг
+hill|холм
+hippopotamus|бегемот, гиппопотам
+hockey|хоккей
+holly|остролист
+honey|мёд
+honeydew|дыня
+hoodie|худи, толстовка
+hookah|кальян
+horse|лошадь, конь
+horseshoe|подкова
+hospital|больница
+hotdog|хот-дог
+hound|гончая, собака
+hourglass|песочные часы
+house_single|дом, частный дом
+houseboat|плавучий дом
+housewares|посуда, утварь
+hula|хула, гавайский танец
+hummingbird|колибри
+hummus|хумус
+hunting|охота
+hurdle|барьер, бег с барьерами
+husky|хаски, собака
+hydrant|гидрант, пожарный кран
+hyena|гиена
+ice|лёд
+ice_cream|мороженое
+ice_skates|коньки
+ice_skating|катание на коньках, фигурное катание, каток
+iceberg|айсберг
+igloo|иглу
+iguana|игуана
+illustrations|рисунок, иллюстрация|drawing
+insect|насекомое
+interior_room|комната, интерьер
+interior_shop|магазин|store
+irish_wolfhound|ирландский волкодав, собака
+iron_clothing|утюг
+island|остров
+ivy|плющ
+jack_o_lantern|тыква, хэллоуин|halloween
+jack_russell_terrier|джек-рассел, терьер, собака
+jacket|куртка, пиджак
+jacuzzi|джакузи
+jalapeno|халапеньо, острый перец
+jar|банка
+jeans|джинсы
+jeep|джип, внедорожник
+jello|желе
+jelly|джем, варенье, желе|jam
+jellyfish|медуза
+jetski|гидроцикл, водный мотоцикл
+jewelry|украшение, ювелирное украшение, кольцо, серьги|ring
+jigsaw|пазл
+jockey_horse|жокей, скачки
+joystick|джойстик
+jug|кувшин
+juggling|жонглирование
+juice|сок
+juicer|соковыжималка
+jungle|джунгли
+kangaroo|кенгуру
+karaoke|караоке
+kayak|каяк, байдарка
+kebab|шашлык, кебаб
+keg|кег, бочонок
+kettle|чайник
+keypad|кнопочная панель, клавиши
+kickboxing|кикбоксинг
+kilt|килт
+kimono|кимоно
+kitchen|кухня
+kitchen_countertop|столешница
+kitchen_faucet|кухонный кран, кран
+kitchen_oven|духовка, плита
+kitchen_room|кухня
+kitchen_sink|раковина, мойка
+kite|воздушный змей
+kiteboarding|кайтсёрфинг, кайт
+kitten|котёнок
+kiwi|киви
+knife|нож
+koala|коала
+kohlrabi|кольраби
+koi|карп кои, карп
+lab_coat|белый халат
+ladle|половник
+ladybug|божья коровка|ladybird
+lake|озеро
+lamp|лампа, светильник
+lamppost|уличный фонарь, фонарь
+land|земля, суша
+lantern|фонарь
+laptop|ноутбук
+laundry_machine|стиральная машина, стиралка
+lava|лава
+leash|поводок
+leek|лук-порей
+lemon|лимон
+lemongrass|лемонграсс
+lemur|лемур
+leopard|леопард
+leotard|купальник для гимнастики
+lettuce|салат, листья салата
+library|библиотека
+license_plate|номерной знак, номер машины, номера|number plate
+lifejacket|спасательный жилет
+lifesaver|спасательный круг
+light|свет
+light_bulb|лампочка
+lighter|зажигалка
+lighthouse|маяк
+lightning|молния
+lily|лилия, цветок
+lime|лайм
+limousine|лимузин
+lion|лев
+lionfish|рыба-лев, крылатка
+liquid|жидкость
+liquor|алкоголь, крепкий напиток, водка, виски
+living_room|гостиная, зал
+lizard|ящерица
+llama|лама
+loafer|лоферы, туфли
+lobster|лобстер, омар
+lollipop|леденец, чупа-чупс
+luggage|багаж
+lychee|личи
+lynx|рысь
+macadamia|макадамия
+machine|механизм, станок
+mackerel|скумбрия
+magazine|журнал
+mailbox|почтовый ящик
+malamute|маламут, собака
+malinois|малинуа, овчарка, собака
+mallet|киянка, молоток
+mammal|млекопитающее
+mandarine|мандарин
+mango|манго
+mangosteen|мангостин
+mangrove|мангры
+manhole|люк
+map|карта
+maple_tree|клён
+margarita|маргарита, коктейль
+marigold|бархатцы, цветок
+marshmallow|маршмеллоу, зефир
+marsupial|сумчатое
+martial_arts|боевые искусства, карате, дзюдо|karate
+martini|мартини
+mask|маска
+mast|мачта
+mastiff|мастиф, собака
+matches|спички
+material|материал
+matzo|маца
+measuring_tape|рулетка, сантиметр
+meat|мясо
+meatball|тефтели, фрикадельки
+medal|медаль
+media|носитель
+medicine|лекарство, таблетки|pills
+megalith|мегалит
+megaphone|мегафон, рупор
+melon|дыня
+microphone|микрофон
+microscope|микроскоп
+microwave|микроволновка, микроволновая печь
+military_uniform|военная форма, солдат|soldier
+milkshake|молочный коктейль
+millipede|многоножка
+mistletoe|омела
+mitten|варежка, рукавица
+moccasin|мокасины
+mojito|мохито
+mollusk|моллюск
+money|деньги, купюра
+monitor_lizard|варан
+monorail|монорельс
+monument|памятник, монумент
+moon|луна, месяц
+moose|лось
+mop|швабра
+moss|мох
+moth|мотылёк, моль
+motocross|мотокросс
+motorcycle|мотоцикл|motorbike
+motorhome|автодом, дом на колёсах|camper
+motorsport|автоспорт, гонки
+mountain|гора, горы
+mousetrap|мышеловка
+mower|газонокосилка
+muffin|маффин, кекс
+mug|кружка
+museum|музей
+mushroom|гриб, грибы
+music|музыка
+musical_instrument|музыкальный инструмент
+mussel|мидии
+mustard|горчица
+naan|наан, лепёшка
+nachos|начос
+nascar|гонки, наскар
+necktie|галстук|tie
+nectarine|нектарин
+nest|гнездо
+newfoundland|ньюфаундленд, собака
+newspaper|газета
+night_sky|ночное небо, звёзды|stars
+nightclub|ночной клуб, клуб
+nut|орех, орехи
+oak_tree|дуб
+oar|весло
+oatmeal|овсянка, каша|porridge
+obelisk|обелиск
+ocean|океан, море|sea
+office_supplies|канцелярия
+omelet|омлет
+onion|лук
+optical_equipment|оптика
+oranges|апельсин, апельсины|orange
+orchard|фруктовый сад, сад
+orchestra|оркестр
+orchid|орхидея
+organ_instrument|орган
+origami|оригами
+ostrich|страус
+otter|выдра
+outdoor|на улице, природа|nature
+oven|духовка, печь
+owl|сова, филин
+oyster|устрицы
+pacifier|соска, пустышка
+paella|паэлья
+paintball|пейнтбол
+paintbrush|кисть, кисточка
+painting|картина, живопись
+palm_tree|пальма
+pan|сковорода, сковородка
+pancake|блины, оладьи, панкейк
+panda|панда
+papaya|папайя
+paper_bag|бумажный пакет
+parachute|парашют
+parade|парад
+parakeet|волнистый попугай, попугай
+parasailing|парасейлинг
+park|парк
+parking_lot|парковка, стоянка
+parrot|попугай
+passionfruit|маракуйя
+passport|паспорт
+pasta|паста, макароны
+pastry|выпечка, пирожное, слойка
+path|тропинка, дорожка
+patio|патио, терраса
+payphone|телефон-автомат, таксофон
+pea|горох, горошек
+peach|персик
+peacock|павлин
+peanut|арахис
+pear|груша
+pecan|пекан
+pelican|пеликан
+pen|ручка
+penguin|пингвин
+people|люди, человек|person
+pepper_veggie|перец
+pepperoni|пепперони, колбаса
+peregrine|сокол|falcon
+performance|выступление, представление
+pergola|пергола, беседка
+persimmon|хурма
+petunia|петуния, цветок
+phone|телефон, смартфон
+piano|пианино, рояль, фортепиано
+pickle|солёный огурец, соленья
+pie|пирог
+pier|пирс, причал
+pierogi|вареники, пироги
+pig|свинья, поросёнок
+pigeon|голубь
+piggybank|копилка
+pillow|подушка
+pineapple|ананас
+ping_pong|настольный теннис, пинг-понг|table tennis
+pipe|трубка, труба
+pistachio|фисташки
+pita|пита, лаваш
+pitbull|питбуль, собака
+pizza|пицца
+plant|растение
+plate|тарелка
+play_card|игральные карты, карты
+playground|детская площадка
+pliers|плоскогубцы, пассатижи
+plum|слива
+podium|трибуна, подиум
+poinsettia|пуансеттия, цветок
+poker|покер
+pole|столб, шест
+police_car|полицейская машина, полиция
+polka_dots|горошек
+polo|поло
+pomegranate|гранат
+pomeranian|шпиц, померанский шпиц, собака
+poncho|пончо
+poodle|пудель, собака
+pool|бассейн
+popcorn|попкорн
+popsicle|фруктовый лёд, мороженое
+porch|крыльцо
+porcupine|дикобраз
+portal|портал
+porthole|иллюминатор
+pot_cooking|кастрюля
+potato|картошка, картофель
+poultry|птица, курица|chicken
+power_saw|электропила, пила
+prairie_dog|луговая собачка
+pretzel|крендель
+printed_page|печатный текст, страница, текст|text
+printer|принтер
+propeller|пропеллер, винт
+puck|шайба
+pudding|пудинг
+puffer_fish|рыба фугу, иглобрюх
+puffin|тупик
+pug|мопс, собака
+pulley|блок, шкив
+pumpkin|тыква
+puppet|марионетка, кукла
+purse|дамская сумка, сумочка|handbag
+putt|гольф
+puzzles|пазл, головоломка
+pylon|опора, лэп
+pyramid|пирамида
+pyrotechnics|пиротехника, фейерверк
+python|питон, змея
+quesadilla|кесадилья
+quinoa|киноа
+rabbit|кролик, заяц|bunny
+raccoon|енот
+racquet|ракетка|racket
+radish|редис, редиска
+rafting|рафтинг, сплав
+railroad|железная дорога, рельсы|railway
+rainbow|радуга
+rake|грабли
+rambutan|рамбутан
+ramen|рамен, лапша|noodles
+rangoli|ранголи
+raptor|хищная птица
+raspberry|малина
+rat|крыса
+ratchet|трещотка
+rattlesnake|гремучая змея, змея
+raven|ворон, ворона|crow
+raw_glass|стекло
+receipt|чек, квитанция
+record|пластинка, виниловая пластинка|vinyl
+recreation|отдых
+red_envelope|красный конверт
+red_wine|красное вино, вино
+refrigerator|холодильник|fridge
+reptile|рептилия, пресмыкающееся
+restaurant|ресторан, кафе|cafe
+retriever|ретривер, лабрадор, собака|labrador
+rhinoceros|носорог
+rhubarb|ревень
+rice|рис
+rice_field|рисовое поле
+rickshaw|рикша
+ridgeback|риджбек, собака
+rim|колёсный диск, диск
+rink|каток
+risotto|ризотто
+river|река
+road|дорога
+road_other|дорога
+road_safety_equipment|дорожный конус, ограждение|traffic cone
+rock_climbing|скалолазание, альпинизм
+rocket|ракета
+rocks|камни, скалы, камень|stones
+rodent|грызун, мышь|mouse
+rodeo|родео
+roe|икра|caviar
+rollercoaster|американские горки
+rollerskates|роликовые коньки, ролики
+rollerskating|катание на роликах, ролики
+rolling_pin|скалка
+roof|крыша
+rope|верёвка, канат
+rose|роза
+rosemary|розмарин
+rotisserie|вертел
+rottweiler|ротвейлер, собака
+roulette|рулетка
+rowboat|гребная лодка, лодка
+rugby|регби
+ruins|руины, развалины
+sack|мешок
+saddle|седло
+safety_vest|жилет, светоотражающий жилет
+sailboat|парусник, яхта
+saint_bernard|сенбернар, собака
+salad|салат
+salami|салями, колбаса
+salmon|лосось, сёмга
+samba|самба
+samosa|самоса
+sand|песок
+sand_dune|дюна, бархан
+sandal|сандалии, босоножки
+sandcastle|замок из песка
+sandpiper|кулик
+sandwich|бутерброд, сэндвич
+sangria|сангрия
+santa_claus|дед мороз, санта-клаус
+sardine|сардина
+sari|сари
+satay|сатай, шашлычок
+sauerkraut|квашеная капуста
+sausage|сосиска, колбаса, сарделька
+saxophone|саксофон
+scallop|гребешок, морской гребешок
+scarab|скарабей, жук|beetle
+scarecrow|пугало
+scarf|шарф
+schnauzer|шнауцер, собака
+scissors|ножницы
+scone|булочка
+scooter|самокат, скутер, мопед
+scoreboard|табло
+scorpion|скорпион
+scrambled_eggs|омлет, яичница
+screenshot|снимок экрана, скриншот
+screwdriver|отвёртка
+scuba|акваланг, дайвинг
+seabass|сибас
+seafood|морепродукты
+seahorse|морской конёк
+seal|тюлень
+sealion|морской лев
+seashell|ракушка
+seasonings|приправа, специи
+seat|сиденье, место
+seaweed|водоросли
+seed|семена, семечки
+seesaw|качели, балансир
+semi_truck|фура, грузовик
+sequoia|секвойя
+sesame|кунжут
+setter|сеттер, собака
+sewing|шитьё, швейная машина
+shark|акула
+shawarma|шаурма, шаверма
+shed|сарай
+sheep|овца, баран|lamb
+sheepdog|овчарка, собака
+shellfish|моллюски, ракообразные
+shellfish_prepared|морепродукты, креветки|shrimp
+shipyard|верфь
+shoes|обувь, туфли, ботинки
+shopping_cart|тележка, корзина из магазина
+shore|берег
+shower|душ
+shrub|куст|bush
+sidewalk|тротуар
+sign|вывеска, знак, табличка
+silo|силос, элеватор
+singer|певец, певица
+skateboard|скейтборд, скейт
+skateboarding|скейтбординг, скейт
+skatepark|скейт-парк
+skating|катание, коньки
+skeleton|скелет
+ski_boot|лыжные ботинки
+ski_equipment|лыжи|ski
+skiing|лыжи, лыжник
+skull|череп
+skunk|скунс
+sky|небо
+skydiving|прыжок с парашютом, парашютист
+skyscraper|небоскрёб
+sled|санки, сани
+sledding|катание на санках, санки
+slide_toy|горка
+smokestack|дымовая труба, труба
+smoking_item|курение, сигарета
+smoothie|смузи
+snail|улитка
+snake|змея
+snake_other|змея
+snapdragon|львиный зев, цветок
+snapper|луциан, рыба
+sneaker|кроссовки, кеды
+snorkeling|снорклинг, маска и трубка
+snow|снег
+snowball|снежок
+snowboard|сноуборд
+snowboarding|сноубординг, сноубордист
+snowman|снеговик
+snowmobile|снегоход
+snowshoe|снегоступы
+soccer|футбол|football
+sock|носок, носки
+soda|газировка, лимонад|coke
+sofa|диван|couch
+softball|софтбол
+solar_panel|солнечная батарея, солнечная панель
+sombrero|сомбреро, шляпа
+souffle|суфле
+soup|суп
+souvlaki|сувлаки, шашлык
+spaghetti|спагетти, макароны
+spaniel|спаниель, собака
+spareribs|рёбрышки, свиные рёбра
+sparkler|бенгальский огонь
+sparkling_wine|шампанское, игристое вино|champagne
+sparrow|воробей
+spatula|лопатка
+speakers_music|колонка, колонки
+speedboat|катер, моторная лодка
+spice|специи, пряности
+spider|паук
+spiderweb|паутина
+spinach|шпинат
+spoon|ложка
+sport|спорт
+sports_equipment|спортивный инвентарь
+sportscar|спортивная машина, спорткар
+spotlight|прожектор
+springroll|спринг-ролл
+sprinkler|разбрызгиватель, полив
+squash_sport|сквош
+squirrel|белка
+stadium|стадион
+stained_glass|витраж
+stairs|лестница, ступени
+starfish|морская звезда
+starfruit|карамбола
+statue|статуя
+steak|стейк
+steamer_cookware|пароварка
+stereo|магнитофон, стереосистема
+stethoscope|стетоскоп
+sticky_note|стикер, записка
+stingray|скат
+stir_fry|вок, жареные овощи
+stool|табуретка
+stopwatch|секундомер
+storefront|витрина, магазин|shop
+stork|аист
+storm|шторм, буря
+stove|плита, печка
+straw_drinking|соломинка, трубочка
+straw_hay|солома, сено
+strawberry|клубника, земляника
+street|улица
+street_sign|дорожный знак, указатель
+streetcar|трамвай
+stretcher|носилки
+string_instrument|струнный инструмент
+stroller|коляска|pram
+structure|сооружение, постройка
+strudel|штрудель
+stuffed_animals|мягкая игрушка, плюшевая игрушка|teddy bear
+submarine_water|подводная лодка
+sugar_cube|кусковой сахар, сахар
+suit|костюм
+suitcase|чемодан
+sumo|сумо
+sun|солнце
+sunbathing|загорать, загар
+sundial|солнечные часы
+sunfish|рыба-луна
+sunflower|подсолнух, подсолнечник
+sunflower_seeds|семечки
+sunglasses|солнечные очки, тёмные очки, очки
+sunhat|шляпа от солнца, панама
+sunset_sunrise|закат, рассвет, восход|dawn, dusk
+surfboard|доска для сёрфинга
+surfing|сёрфинг, сёрфер
+sushi|суши, роллы
+suv|внедорожник, джип
+swan|лебедь
+swimming|плавание, пловец
+swimsuit|купальник, плавки
+swing_playground|качели
+swivel_chair|офисное кресло, кресло
+sword|меч, сабля
+swordfish|рыба-меч
+syringe|шприц
+tabbouleh|табуле, салат
+table|стол
+tableware|посуда
+tachometer|тахометр, спидометр|speedometer
+taco|тако
+taffy|ириска
+tambourine|бубен
+tapas|тапас
+tapioca_pearls|тапиока
+taro|таро
+tattoo|татуировка, тату
+tea_drink|чай
+teapot|заварочный чайник, чайник
+teen|подросток
+telescope|телескоп
+television|телевизор|tv
+tempura|темпура
+tennis|теннис
+tent|палатка
+tequila|текила
+teriyaki|терияки
+terrarium|террариум
+terrier|терьер, собака
+textile|ткань, текстиль
+theater|театр, кинотеатр|cinema
+thermometer|термометр, градусник
+thermos|термос
+thermostat|термостат
+thunderstorm|гроза
+tiara|диадема, корона
+ticket|билет
+tiger|тигр
+timepiece|часы
+tiramisu|тирамису
+tire|шина, покрышка|tyre
+toad|жаба
+toaster|тостер
+toaster_oven|мини-печь
+toilet_seat|унитаз, туалет|toilet
+tomato|помидор, томат
+tool|инструмент
+toolbox|ящик с инструментами
+tornado|торнадо, смерч
+tortilla|тортилья, лепёшка
+tortoise|черепаха
+toucan|тукан
+tower|башня
+toy|игрушка
+track_rail|рельсы, железнодорожный путь
+tractor|трактор
+traffic_light|светофор
+trail|тропа
+train|поезд
+train_real|поезд, электричка
+train_station|вокзал, железнодорожная станция
+train_toy|игрушечный поезд, игрушечная железная дорога
+trampoline|батут
+tramway|трамвай|tram
+trash_can|мусорка, урна, мусорный бак|bin
+treadmill|беговая дорожка
+tree|дерево
+tricycle|трёхколёсный велосипед
+tripod|штатив, тренога
+trombone|тромбон
+trophy|кубок, трофей
+trout|форель
+truck|грузовик|lorry
+trumpet|труба
+tuba|туба
+tulip|тюльпан
+tuna|тунец
+tunnel|тоннель, туннель
+turmeric|куркума
+turntable|проигрыватель, вертушка
+turtle|черепаха
+tuxedo|смокинг
+typewriter|печатная машинка
+ukulele|укулеле
+umbrella|зонт, зонтик
+underwater|под водой, подводный
+ungulates|копытное
+urchin|морской ёж
+utensil|столовые приборы|cutlery
+vacuum|пылесос
+van|фургон, микроавтобус
+vase|ваза
+vegetable|овощ, овощи
+vegetation|растительность, зелень
+vehicle|транспорт, машина
+vehicle_toy|игрушечная машинка, машинка
+videogame|видеоигра, компьютерная игра
+vineyard|виноградник
+violin|скрипка
+vizsla|выжла, собака
+volcano|вулкан
+volleyball|волейбол
+vulture|гриф, стервятник
+waffle|вафля, вафли
+wagon|повозка, телега
+wakeboarding|вейкбординг
+wallet|кошелёк, бумажник
+walrus|морж
+warship|военный корабль
+wasabi|васаби
+washbasin|раковина, умывальник
+watch|наручные часы, часы
+water|вода
+water_body|водоём, озеро, река, море
+watercraft|судно, лодка, корабль|ship
+waterfall|водопад
+watering_can|лейка
+watermelon|арбуз
+watermill|водяная мельница
+waterpolo|водное поло
+watersport|водный спорт
+waterways|канал, река
+wedding|свадьба
+wedding_cake|свадебный торт, торт
+wedding_dress|свадебное платье, платье
+weight_scale|весы
+weimaraner|веймаранер, собака
+wetland|болото
+wetsuit|гидрокостюм
+whale|кит
+wheat|пшеница, колос
+wheel|колесо
+wheelbarrow|тачка
+wheelchair|инвалидная коляска
+whisk|венчик
+white_bread|белый хлеб, хлеб
+white_wine|белое вино, вино
+whiteboard|маркерная доска, доска
+willow|ива
+winch|лебёдка
+wind_turbine|ветрогенератор, ветряк
+windmill|мельница, ветряная мельница
+window|окно
+windsurfing|виндсёрфинг
+wine|вино
+wine_bottle|бутылка вина, вино
+winter_sport|зимний спорт
+wonton|вонтон, пельмени
+wood_natural|древесина, бревно|log
+wood_processed|дерево, доски|planks
+woodpecker|дятел
+woodwind|деревянный духовой инструмент
+workout|тренировка, упражнение|exercise
+worm|червяк, червь
+wreath|венок
+wrench|гаечный ключ|spanner
+wrestling|борьба
+xylophone|ксилофон
+yacht|яхта
+yarn|пряжа, нитки, вязание|knitting
+yoga|йога
+yogurt|йогурт
+yolk|желток
+zebra|зебра
+zoo|зоопарк
+zucchini|кабачок, цукини|courgette

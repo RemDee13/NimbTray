@@ -37,6 +37,8 @@ use crate::{
 #[path = "win.rs"]
 mod win;
 #[cfg(windows)]
+mod win_apps;
+#[cfg(windows)]
 #[path = "win_files.rs"]
 mod win_files;
 #[cfg(windows)]
@@ -105,6 +107,76 @@ pub fn animate(
     _show: impl FnMut(SharedPixelBuffer<Rgba8Pixel>, Duration) -> bool,
 ) -> bool {
     false
+}
+
+/// Not implemented yet.
+pub const PLAYS_VIDEOS: bool = false;
+
+pub fn video_frame(
+    _path: &Path,
+    _second: f64,
+    _size: (u32, u32),
+    _radius: f64,
+) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    None
+}
+
+/// Not implemented yet, so there is never one.
+pub enum Player {}
+
+impl Player {
+    pub fn new(_window: &slint::Window, _path: &Path) -> Option<Self> {
+        None
+    }
+
+    pub fn place(&self, _rect: Rect, _radius: f64) {
+        match *self {}
+    }
+
+    pub fn play(&self, _on: bool) {
+        match *self {}
+    }
+
+    pub fn set_muted(&self, _muted: bool) {
+        match *self {}
+    }
+
+    pub fn is_playing(&self) -> bool {
+        match *self {}
+    }
+
+    pub fn seek(&self, _second: f64) {
+        match *self {}
+    }
+
+    pub fn time(&self) -> f64 {
+        match *self {}
+    }
+
+    pub fn length(&self) -> Option<f64> {
+        match *self {}
+    }
+}
+
+/// Not implemented yet.
+pub const SHOWS_DOCUMENTS: bool = false;
+
+/// Not implemented yet, so there is never one.
+pub enum Document {}
+
+impl Document {
+    pub fn new(_window: &slint::Window, _path: &Path) -> Option<Self> {
+        None
+    }
+
+    pub fn place(&self, _rect: Rect, _radius: f64) {
+        match *self {}
+    }
+}
+
+/// Not implemented yet.
+pub fn app_for(_path: &Path) -> Option<PathBuf> {
+    None
 }
 
 /// Not implemented yet.
@@ -376,6 +448,20 @@ pub fn open_among(_ids: &[String]) -> Vec<String> {
     Vec::new()
 }
 
+#[cfg(windows)]
+pub use win_apps::programs;
+
+/// Not implemented yet.
+#[cfg(not(windows))]
+pub fn programs() -> Vec<crate::Program> {
+    Vec::new()
+}
+
+/// Not implemented yet.
+pub fn running_programs() -> Vec<PathBuf> {
+    Vec::new()
+}
+
 pub struct AppWatch;
 
 impl AppWatch {
@@ -428,14 +514,22 @@ impl FrontWatch {
 pub fn pointer(window: &slint::Window) -> Option<(Screen, f64, f64)> {
     window.with_winit_window(|window| {
         let (monitor, (x, y)) = under_pointer(window)?;
-        let scale = monitor.scale_factor();
-        let size = monitor.size().to_logical::<f64>(scale);
-        let origin = (f64::from(monitor.position().x), f64::from(monitor.position().y));
-        let screen =
-            Screen { width: size.width, height: size.height, top_inset: 0.0, origin, scale };
-        let along = |place: i32, origin: f64| (f64::from(place) - origin) / scale;
-        Some((screen, along(x, origin.0), along(y, origin.1)))
+        let screen = screen_of(&monitor);
+        let along = |place: i32, origin: f64| (f64::from(place) - origin) / screen.scale;
+        Some((screen, along(x, screen.origin.0), along(y, screen.origin.1)))
     })?
+}
+
+/// The main display. `window` has to be visible.
+pub fn main_screen(window: &slint::Window) -> Option<Screen> {
+    window.with_winit_window(|window| Some(screen_of(&window.primary_monitor()?)))?
+}
+
+fn screen_of(monitor: &MonitorHandle) -> Screen {
+    let scale = monitor.scale_factor();
+    let size = monitor.size().to_logical::<f64>(scale);
+    let origin = (f64::from(monitor.position().x), f64::from(monitor.position().y));
+    Screen { width: size.width, height: size.height, top_inset: 0.0, origin, scale }
 }
 
 /// The icon and its menu belong to the interface here, and there is no room beside it.
@@ -462,6 +556,8 @@ pub fn place_on(window: &slint::Window, screen: &Screen, rect: Rect) {
 }
 
 pub const HAS_SHORTCUTS: bool = cfg!(windows);
+/// Windows gives keys to one application only, whether it asks for that or not.
+pub const KEEPS_KEYS: bool = false;
 
 #[cfg(windows)]
 pub use win::HotKey;
@@ -471,7 +567,7 @@ pub struct HotKey;
 
 #[cfg(not(windows))]
 impl HotKey {
-    pub fn new(_shortcut: &Shortcut, _action: Rc<dyn Fn()>) -> Option<Self> {
+    pub fn new(_shortcut: &Shortcut, _alone: bool, _action: Rc<dyn Fn()>) -> Option<Self> {
         None
     }
 }
@@ -663,6 +759,13 @@ pub fn choose_file(_folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
     let _ = on_chosen;
 }
 
+pub fn choose_folder(_folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
+    #[cfg(windows)]
+    win_files::choose_folder(on_chosen);
+    #[cfg(not(windows))]
+    let _ = on_chosen;
+}
+
 pub fn choose_program(on_chosen: impl Fn(PathBuf) + 'static) {
     choose_file(Path::new(""), on_chosen);
 }
@@ -817,6 +920,10 @@ pub fn set_above_shield(window: &slint::Window) {
     let _ = window;
 }
 
+pub fn read_languages() -> Vec<&'static str> {
+    Vec::new()
+}
+
 /// Nothing needs a permission here.
 pub fn open_permission(_permission: Permission) -> bool {
     false
@@ -848,6 +955,35 @@ pub fn on_display_change(callback: impl Fn() + 'static) {
     win::watch_displays(Rc::new(callback));
     #[cfg(not(windows))]
     drop(callback);
+}
+
+/// How long nobody has touched a key or the mouse.
+pub fn untouched() -> Option<std::time::Duration> {
+    #[cfg(windows)]
+    return win::untouched();
+    #[cfg(not(windows))]
+    None
+}
+
+/// This system tells it only to windows of a session, so the time without a key has to do.
+pub fn display_off() -> bool {
+    false
+}
+
+/// It is not known here. The system slows the computer down by itself.
+pub fn is_hot() -> bool {
+    false
+}
+
+/// Never calls back, see [`display_off`].
+pub fn watch_dark(_callback: impl Fn() + 'static) -> QuietWatch {
+    QuietWatch(slint::Timer::default())
+}
+
+/// Lets everything else on the computer go first, for the rest of this process.
+pub fn step_back() {
+    #[cfg(windows)]
+    win::step_back();
 }
 
 /// Nothing needs it on this system.

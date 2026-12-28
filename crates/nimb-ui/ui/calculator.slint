@@ -132,7 +132,7 @@ component Answer inherits Rectangle {
     }
 }
 
-component RateLine inherits Text {
+export component RateLine inherits Text {
     text: Calculator.waiting ? (Calculator.loading ? @tr("Loading the rates") : @tr("No connection"))
         : Calculator.rate == "" ? "" : Calculator.rate + ", " + Calculator.date();
     color: Calculator.old && !Calculator.waiting ? Theme.accent : Theme.muted;

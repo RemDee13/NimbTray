@@ -23,15 +23,16 @@ use nimb_ui::{
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine,
     DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
     Happening, HappeningLine, HomeLine, HomePart, ItemKind, LimitLine, LimitWindow, Limits,
-    LimitsProblem, Load, LoadLine, LoadReason, Media, MessageOptions, MessagesPart, MixAccess,
-    MixState, Mixer, MixerOptions, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options,
-    OrderLine, OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, Pressure, ProgramLine,
-    ProgramOptions, ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, ServiceBrief,
-    ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts,
-    SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber,
-    SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind, UpdateState,
-    Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions,
-    WheelWords, WorkOptions, World, WorldFavourite, WorldHit, WorldOptions, WorldSide,
+    LimitsProblem, Load, LoadLine, LoadReason, LookState, Media, MessageOptions, MessagesPart,
+    MixAccess, MixState, Mixer, MixerOptions, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions,
+    Options, OrderLine, OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, Pressure,
+    ProgramLine, ProgramOptions, ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, SearchDisk,
+    SearchGroup, SearchOptions, SearchPlace, ServiceBrief, ServiceCard, ServiceKind, Settings,
+    SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput, Speed, SpeedDetail,
+    SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber, SpeedPast, SpeedState,
+    SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind, UpdateState, Updates, Usage,
+    UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords,
+    WorkOptions, World, WorldFavourite, WorldHit, WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -1369,6 +1370,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_program(&settings);
     fill_calendar_options(&settings);
     fill_calculator_options(&settings);
+    fill_search(&settings);
     nimb_ui::connect_search(&options);
     let (width, height) = (760.0, 660.0);
     let others = Language::ALL.map(Language::code).into_iter();
@@ -1395,8 +1397,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
             let list = settings.get_list_min_height();
             // Of the window on a large display. On a smaller one the list scrolls.
-            if list > 800.0 {
-                problems.push(format!("{case}: the list needs {list} of 800"));
+            if list > 850.0 {
+                problems.push(format!("{case}: the list needs {list} of 850"));
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
@@ -1419,6 +1421,9 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.
                 SettingsPage::About => 1.6,
+                SettingsPage::Search => 1.35,
+                // With folders of their own for pictures and videos.
+                SettingsPage::Looking => 2.4,
                 _ if language == "xx" => 1.35,
                 _ => 1.25,
             };
@@ -1441,6 +1446,58 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
         }
     }
+}
+
+/// Every folder and disk that somebody may have, and a base that is still growing.
+fn fill_search(settings: &Settings) {
+    let page = settings.global::<SearchOptions>();
+    page.set_alone_available(true);
+    page.set_rival("ChatGPT".into());
+    page.set_engines(ModelRc::from(["Google", "DuckDuckGo"].map(Into::into)));
+    page.set_assistants(ModelRc::from(["Duck.ai", "ChatGPT", ""].map(Into::into)));
+    page.set_has_remembered(true);
+    let groups = [
+        SearchGroup::Programs,
+        SearchGroup::Own,
+        SearchGroup::Videos,
+        SearchGroup::Pictures,
+        SearchGroup::Files,
+        SearchGroup::Text,
+    ];
+    let line = |group| OrderLine {
+        icon: page.invoke_group_icon(group),
+        title: page.invoke_group_name(group),
+        checked: group != SearchGroup::Own,
+        count: 5,
+        most: 9,
+        ..OrderLine::default()
+    };
+    page.set_groups(ModelRc::from(groups.map(line)));
+    page.set_files(true);
+    page.set_disk_available(true);
+    page.set_chooses_folders(true);
+    let place = |name: &str, closed| SearchPlace { name: name.into(), closed };
+    page.set_places(ModelRc::from([
+        place("Desktop", true),
+        place("Documents", true),
+        place("Downloads", false),
+        place("Pictures", false),
+        place("A folder with a very long name of the user", false),
+    ]));
+    let disk = |name: &str, on| SearchDisk { name: name.into(), on };
+    page.set_disks(ModelRc::from([disk("Archive", true), disk("USB", false)]));
+    page.set_left_out(ModelRc::from(["Old work", "Chess"].map(Into::into)));
+    page.set_sees_things(true);
+    page.set_sees_text(true);
+    page.set_sees_videos(true);
+    page.set_only_some_videos(true);
+    page.set_video_places(ModelRc::from(["Movies", "Downloads"].map(Into::into)));
+    page.set_state(LookState::Looks);
+    page.set_picture_count(12480);
+    page.set_video_count(312);
+    page.set_seen_pictures(4830);
+    page.set_seen_videos(12);
+    page.set_size(38);
 }
 
 /// More currencies than most people have, and a search that has found some.

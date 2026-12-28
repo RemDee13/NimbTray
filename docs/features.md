@@ -86,13 +86,25 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 | Time in two places, map of the zones, search | ✅ | ❌ needs time zone data of its own, see the [decision](decision-log.md#2026-12-28-world-time-reads-the-time-zone-files-of-the-system) | ✅ same files as on macOS, not run | none |
 | Country of a phone number | ✅ | ❌ with the page | ✅ not run | none |
 
-## Windows, capture, search (0.4)
+## Search
+
+| Feature | macOS | Windows | Linux (0.5) | Permission |
+|---|---|---|---|---|
+| Window: sums, time, pages and buttons of NimbTray | ✅ | ✅ not run there yet | ✅ not run | none |
+| Applications | ✅ | ✅ not run there yet | ❌ not done yet | none |
+| Questions to Wikipedia and Wikidata | ✅ | ✅ not run there yet | ✅ not run | none |
+| Files by their name | ✅ | ✅ not run there yet | ✅ not run | the folders on macOS |
+| Text in documents | ✅ index of the system | ✅ index of the system, not run there yet | ❌ | Full Disk Access on macOS |
+| Text on pictures | ✅ Vision | ✅ OCR of the system, not run there yet | ❌ | the folders on macOS |
+| Things on pictures, things and text in videos | ✅ Vision and AVFoundation | ❌ things need a model | ❌ | the folders on macOS |
+| Preview of a document or a video | ✅ Quick Look and AVFoundation | ❌ not yet | ❌ | none |
+
+## Windows, capture (0.4)
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
 | Window layouts | ✅ Accessibility API | ✅ Win32 | ⚠️ X11 only, ❌ on Wayland | Accessibility on macOS |
 | Screenshot: area, window, screen | ✅ ScreenCaptureKit | ✅ Windows Graphics Capture | ⚠️ desktop portal | Screen Recording on macOS |
-| Launcher: apps, commands | ✅ | ✅ | ✅ | none |
 
 v1 screenshots save to a file or the clipboard, with a simple crop. An annotation editor comes later.
 

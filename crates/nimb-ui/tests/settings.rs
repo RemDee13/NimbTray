@@ -1086,6 +1086,7 @@ fn keys_are_recorded_for_every_action() {
         *asked.borrow(),
         [
             ShortcutOf::Panel,
+            ShortcutOf::Search,
             ShortcutOf::Wheel,
             ShortcutOf::Awake,
             ShortcutOf::Timer,

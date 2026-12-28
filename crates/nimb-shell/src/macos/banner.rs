@@ -16,7 +16,7 @@ use objc2_app_kit::{
 };
 use objc2_core_foundation::CFURL;
 use objc2_core_graphics::{CGDisplayIsAsleep, CGDisplayIsInMirrorSet, CGMainDisplayID};
-use objc2_foundation::{NSNotification, NSNotificationCenter};
+use objc2_foundation::{NSNotification, NSNotificationCenter, NSNotificationName};
 
 use super::{screen::has_desktop, window};
 use crate::Drops;
@@ -142,6 +142,20 @@ type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
 
 /// Watches while it lives.
 pub struct QuietWatch(Vec<(Retained<NSNotificationCenter>, Observer)>);
+
+/// Calls back when this happens to the whole session of the user.
+pub(super) fn observe_workspace(
+    name: &'static NSNotificationName,
+    callback: impl Fn() + 'static,
+) -> QuietWatch {
+    let block = RcBlock::new(move |_: NonNull<NSNotification>| callback());
+    let center = NSWorkspace::sharedWorkspace().notificationCenter();
+    // SAFETY: AppKit posts it on the main thread, where the callback was made.
+    let observer = unsafe {
+        center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &block)
+    };
+    QuietWatch(vec![(center, observer)])
+}
 
 /// Calls back whenever [`is_quiet`] or [`is_covered`] may have changed. Events only, nothing is
 /// asked regularly.

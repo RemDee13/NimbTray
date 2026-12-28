@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji] [--clean SECONDS] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details] [--clean SECONDS] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -21,6 +21,9 @@ pub enum Popup {
     Menu,
     Wheel,
     Emoji,
+    Search,
+    /// The first file that the search finds, shown in its window.
+    Preview,
     /// What hangs below the island.
     Details,
 }
@@ -42,6 +45,8 @@ pub struct Options {
     pub calculate: String,
     /// Measure the line after launch, as if the button had been pressed.
     pub test_speed: bool,
+    /// What stands in the search window that `--show search` opens.
+    pub find: String,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
     /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
@@ -95,10 +100,13 @@ impl Options {
                         "menu" => Popup::Menu,
                         "wheel" => Popup::Wheel,
                         "emoji" => Popup::Emoji,
+                        "search" => Popup::Search,
+                        "preview" => Popup::Preview,
                         "details" => Popup::Details,
                         other => {
                             return Err(format!(
-                                "unknown value `{other}`, expected menu, wheel, emoji or details"
+                                "unknown value `{other}`, expected menu, wheel, emoji, search, \
+                                 preview or details"
                             ));
                         }
                     });
@@ -126,6 +134,7 @@ impl Options {
                 }
                 "--calculate" => options.calculate = value()?,
                 "--test-speed" => options.test_speed = true,
+                "--find" => options.find = value()?,
                 UPDATE => options.update = true,
                 handover::ARGUMENT => options.after_update = true,
                 "--private-clipboard" => options.board = Board::Private(value()?),

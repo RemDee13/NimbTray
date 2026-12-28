@@ -20,6 +20,7 @@ pub mod panel;
 pub mod picker;
 pub mod quick;
 pub mod screen_text;
+pub mod search;
 pub mod settings;
 pub mod shortcut;
 pub mod speed;

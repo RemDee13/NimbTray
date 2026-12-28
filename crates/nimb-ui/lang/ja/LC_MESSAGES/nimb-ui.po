@@ -3066,3 +3066,232 @@ msgstr "ディスクに{}"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "対象外"
+
+msgid "Found for “{}”"
+msgstr "「{}」の結果"
+
+msgid "{} more"
+msgstr "他 {} 件"
+
+msgid "today"
+msgstr "今日"
+
+msgid "tomorrow"
+msgstr "明日"
+
+msgid "yesterday"
+msgstr "昨日"
+
+msgid "Show in folder"
+msgstr "フォルダに表示"
+
+msgid "Open the calculator"
+msgstr "計算機を開く"
+
+msgid "Open the world time"
+msgstr "世界時間を開く"
+
+msgid "Wikidata"
+msgstr "ウィキデータ"
+
+msgid "Wikipedia"
+msgstr "ウィキペディア"
+
+msgid "Wikipedia article"
+msgstr "ウィキペディアの記事"
+
+msgid "No internet"
+msgstr "インターネット接続なし"
+
+msgid "Look it up on the internet"
+msgstr "インターネットで調べる"
+
+msgid "Search with {}"
+msgstr "{} で検索"
+
+msgid "Ask {}"
+msgstr "{} に質問"
+
+msgid "Open the article"
+msgstr "記事を開く"
+
+msgid "Add a folder"
+msgstr "フォルダを追加"
+
+msgid "Another folder"
+msgstr "別のフォルダ"
+
+msgid "Ask"
+msgstr "質問先"
+
+msgid "At once"
+msgstr "すぐに"
+
+msgid "Base, only on this computer"
+msgstr "データベース（このコンピュータのみ）"
+
+msgid "Disk access"
+msgstr "ディスクへのアクセス"
+
+msgid "Display"
+msgstr "ディスプレイ"
+
+msgid "Everywhere"
+msgstr "すべての場所"
+
+msgid "Files in the search"
+msgstr "検索するファイル"
+
+msgid "Folder or app"
+msgstr "フォルダまたはアプリ"
+
+msgid "Forget all pictures and videos"
+msgstr "すべての画像とビデオを忘れる"
+
+msgid "In documents"
+msgstr "書類の中"
+
+msgid "Internet"
+msgstr "インターネット"
+
+msgid "Keep the computer awake on the charger"
+msgstr "充電中はスリープしない"
+
+msgid "Look at a video every"
+msgstr "ビデオを見る間隔"
+
+msgid "Look now"
+msgstr "今すぐ見る"
+
+msgid "No access"
+msgstr "アクセスできません"
+
+msgid "Nobody"
+msgstr "なし"
+
+msgid "Nobody is here after"
+msgstr "不在とみなすまで"
+
+msgid "On Return"
+msgstr "Return キーで"
+
+msgid "Only for NimbTray"
+msgstr "NimbTray だけが使う"
+
+msgid "Passwords and keys"
+msgstr "パスワードと鍵"
+
+msgid "Questions to Wikipedia"
+msgstr "Wikipedia への質問"
+
+msgid "Remember what was opened"
+msgstr "開いたものを記憶"
+
+msgid "Search in"
+msgstr "検索エンジン"
+
+msgid "Set up the search for files"
+msgstr "ファイル検索を設定"
+
+msgid "Some folders"
+msgstr "一部のフォルダ"
+
+msgid "Sums, currencies and time"
+msgstr "計算、通貨、時刻"
+
+msgid "Text on pictures"
+msgstr "画像内の文字"
+
+msgid "The base is full"
+msgstr "データベースがいっぱいです"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "ファイルは残ります。確認は最初からやり直します。"
+
+msgid "Things and text in videos"
+msgstr "ビデオ内の物と文字"
+
+msgid "Things and text on pictures"
+msgstr "画像内の物と文字"
+
+msgid "Videos"
+msgstr "ビデオ"
+
+msgid "What is on pictures and videos"
+msgstr "画像とビデオの内容"
+
+msgid "What it shows, in this order"
+msgstr "表示する内容と順序"
+
+msgid "When it looks"
+msgstr "確認するタイミング"
+
+msgid "Where to look"
+msgstr "検索する場所"
+
+msgid "Without it, no text in documents"
+msgstr "ないと書類内の文字は検索できません"
+
+msgid "Without me"
+msgstr "不在のとき"
+
+msgid "Without me, on the charger"
+msgstr "不在で充電中のとき"
+
+msgid "always"
+msgstr "常に"
+
+msgid "page {}"
+msgstr "{} ページ"
+
+msgid "{} MB now"
+msgstr "現在 {} MB"
+
+msgid "{} opens with these keys too"
+msgstr "{} も同じキーで開きます"
+
+msgid "Not started"
+msgstr "未開始"
+
+msgid "Looking at them"
+msgstr "確認中"
+
+msgid "Everything is looked at"
+msgstr "すべて確認済み"
+
+msgid "You are at the computer"
+msgstr "コンピュータを使用中です"
+
+msgid "No charger"
+msgstr "充電器なし"
+
+msgid "The computer is hot"
+msgstr "コンピュータが熱くなっています"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Another time"
+msgstr "別の時間"
+
+msgid "Look at pictures and videos now"
+msgstr "写真とビデオを今すぐ確認"
+
+msgid "Open at {}"
+msgstr "{} から開く"
+
+msgid "Space"
+msgstr "スペース"
+
+msgid "This is not “{}”"
+msgstr "「{}」ではない"
+
+msgid "No language to read text with"
+msgstr "テキストを読み取る言語がありません"
+
+msgid "Quick look"
+msgstr "クイックルック"
+
+msgctxt "page"
+msgid "Search"
+msgstr "検索"

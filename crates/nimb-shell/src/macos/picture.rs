@@ -174,7 +174,7 @@ fn size(image: &CGImage) -> (usize, usize) {
 }
 
 /// Draws the middle of a picture over the whole area.
-fn fill(
+pub(super) fn fill(
     image: &CGImage,
     (width, height): (u32, u32),
     radius: f64,

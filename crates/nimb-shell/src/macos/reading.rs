@@ -20,7 +20,7 @@ pub fn read_text(picture: &[u8], language: Option<&str>) -> Option<Vec<Line>> {
         request.setAutomaticallyDetectsLanguage(language.is_none());
         let languages: Vec<_> = match language {
             Some(language) => vec![NSString::from_str(language)],
-            None => own_languages().into_iter().map(NSString::from_str).collect(),
+            None => read_languages().into_iter().map(NSString::from_str).collect(),
         };
         if !languages.is_empty() {
             request.setRecognitionLanguages(&NSArray::from_retained_slice(&languages));
@@ -53,7 +53,7 @@ pub fn read_text(picture: &[u8], language: Option<&str>) -> Option<Vec<Line>> {
 
 /// The languages of the user, as far as they can be read. They come first when the text is too
 /// short to tell its language.
-fn own_languages() -> Vec<&'static str> {
+pub fn read_languages() -> Vec<&'static str> {
     let mut languages = Vec::new();
     for wanted in NSLocale::preferredLanguages().iter().map(|language| language.to_string()) {
         let known = LANGUAGES.iter().map(|(code, _)| *code);

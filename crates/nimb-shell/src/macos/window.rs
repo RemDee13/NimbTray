@@ -17,7 +17,8 @@ use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent,
     NSEventMask, NSNormalWindowLevel, NSPanel, NSRunningApplication, NSScreen, NSStatusWindowLevel,
-    NSView, NSWindowCollectionBehavior, NSWindowStyleMask, NSWindowTitleVisibility, NSWorkspace,
+    NSView, NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
+    NSWindowTitleVisibility, NSWorkspace,
 };
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{
@@ -395,6 +396,19 @@ impl PanelWindow {
         if let Some(native) = &*self.bubbles.borrow() {
             native.update(self.container.bounds(), index, rect, radius);
         }
+    }
+
+    /// Puts a view between the glass and the interface, and returns the one that holds both.
+    pub(super) fn lay_below(&self, view: &NSView) -> Retained<NSView> {
+        let order = NSWindowOrderingMode::Below;
+        self.container.addSubview_positioned_relativeTo(view, order, Some(&self.surface));
+        self.container.clone()
+    }
+
+    /// The same above the interface.
+    pub(super) fn lay_above(&self, view: &NSView) -> Retained<NSView> {
+        self.container.addSubview(view);
+        self.container.clone()
     }
 
     fn set_dark(&self, dark: bool) {

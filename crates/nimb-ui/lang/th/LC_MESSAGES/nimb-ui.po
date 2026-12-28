@@ -3066,3 +3066,232 @@ msgstr "{} บนดิสก์"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "ไม่ต้องยุ่ง"
+
+msgid "Found for “{}”"
+msgstr "พบสำหรับ “{}”"
+
+msgid "{} more"
+msgstr "อีก {}"
+
+msgid "today"
+msgstr "วันนี้"
+
+msgid "tomorrow"
+msgstr "พรุ่งนี้"
+
+msgid "yesterday"
+msgstr "เมื่อวาน"
+
+msgid "Show in folder"
+msgstr "แสดงในโฟลเดอร์"
+
+msgid "Open the calculator"
+msgstr "เปิดเครื่องคิดเลข"
+
+msgid "Open the world time"
+msgstr "เปิดเวลาโลก"
+
+msgid "Wikidata"
+msgstr "วิกิสนเทศ"
+
+msgid "Wikipedia"
+msgstr "วิกิพีเดีย"
+
+msgid "Wikipedia article"
+msgstr "บทความวิกิพีเดีย"
+
+msgid "No internet"
+msgstr "ไม่มีอินเทอร์เน็ต"
+
+msgid "Look it up on the internet"
+msgstr "ค้นหาคำตอบในอินเทอร์เน็ต"
+
+msgid "Search with {}"
+msgstr "ค้นหาด้วย {}"
+
+msgid "Ask {}"
+msgstr "ถาม {}"
+
+msgid "Open the article"
+msgstr "เปิดบทความ"
+
+msgid "Add a folder"
+msgstr "เพิ่มโฟลเดอร์"
+
+msgid "Another folder"
+msgstr "โฟลเดอร์อื่น"
+
+msgid "Ask"
+msgstr "ถาม"
+
+msgid "At once"
+msgstr "ทันที"
+
+msgid "Base, only on this computer"
+msgstr "ฐานข้อมูล เฉพาะในเครื่องนี้"
+
+msgid "Disk access"
+msgstr "การเข้าถึงดิสก์"
+
+msgid "Display"
+msgstr "จอภาพ"
+
+msgid "Everywhere"
+msgstr "ทุกที่"
+
+msgid "Files in the search"
+msgstr "ไฟล์ในการค้นหา"
+
+msgid "Folder or app"
+msgstr "โฟลเดอร์หรือแอป"
+
+msgid "Forget all pictures and videos"
+msgstr "ลืมรูปภาพและวิดีโอทั้งหมด"
+
+msgid "In documents"
+msgstr "ในเอกสาร"
+
+msgid "Internet"
+msgstr "อินเทอร์เน็ต"
+
+msgid "Keep the computer awake on the charger"
+msgstr "ไม่ให้เครื่องหลับขณะชาร์จ"
+
+msgid "Look at a video every"
+msgstr "ดูวิดีโอทุก"
+
+msgid "Look now"
+msgstr "ดูตอนนี้"
+
+msgid "No access"
+msgstr "ไม่มีสิทธิ์เข้าถึง"
+
+msgid "Nobody"
+msgstr "ไม่มี"
+
+msgid "Nobody is here after"
+msgstr "ถือว่าไม่อยู่หลังจาก"
+
+msgid "On Return"
+msgstr "เมื่อกด Return"
+
+msgid "Only for NimbTray"
+msgstr "สำหรับ NimbTray เท่านั้น"
+
+msgid "Passwords and keys"
+msgstr "รหัสผ่านและคีย์"
+
+msgid "Questions to Wikipedia"
+msgstr "คำถามถึงวิกิพีเดีย"
+
+msgid "Remember what was opened"
+msgstr "จำสิ่งที่เคยเปิด"
+
+msgid "Search in"
+msgstr "ค้นหาใน"
+
+msgid "Set up the search for files"
+msgstr "ตั้งค่าการค้นหาไฟล์"
+
+msgid "Some folders"
+msgstr "บางโฟลเดอร์"
+
+msgid "Sums, currencies and time"
+msgstr "คำนวณ สกุลเงิน และเวลา"
+
+msgid "Text on pictures"
+msgstr "ข้อความในรูปภาพ"
+
+msgid "The base is full"
+msgstr "ฐานข้อมูลเต็มแล้ว"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "ไฟล์ยังอยู่ การดูจะเริ่มใหม่ทั้งหมด"
+
+msgid "Things and text in videos"
+msgstr "สิ่งของและข้อความในวิดีโอ"
+
+msgid "Things and text on pictures"
+msgstr "สิ่งของและข้อความในรูปภาพ"
+
+msgid "Videos"
+msgstr "วิดีโอ"
+
+msgid "What is on pictures and videos"
+msgstr "สิ่งที่อยู่ในรูปภาพและวิดีโอ"
+
+msgid "What it shows, in this order"
+msgstr "สิ่งที่แสดง ตามลำดับนี้"
+
+msgid "When it looks"
+msgstr "เวลาที่ดู"
+
+msgid "Where to look"
+msgstr "ค้นหาที่ไหน"
+
+msgid "Without it, no text in documents"
+msgstr "หากไม่มี จะค้นข้อความในเอกสารไม่ได้"
+
+msgid "Without me"
+msgstr "ตอนฉันไม่อยู่"
+
+msgid "Without me, on the charger"
+msgstr "ตอนฉันไม่อยู่และชาร์จอยู่"
+
+msgid "always"
+msgstr "เสมอ"
+
+msgid "page {}"
+msgstr "หน้า {}"
+
+msgid "{} MB now"
+msgstr "ขณะนี้ {} MB"
+
+msgid "{} opens with these keys too"
+msgstr "{} ก็เปิดด้วยปุ่มเดียวกัน"
+
+msgid "Not started"
+msgstr "ยังไม่เริ่ม"
+
+msgid "Looking at them"
+msgstr "กำลังดู"
+
+msgid "Everything is looked at"
+msgstr "ดูครบแล้ว"
+
+msgid "You are at the computer"
+msgstr "คุณกำลังใช้คอมพิวเตอร์"
+
+msgid "No charger"
+msgstr "ไม่ได้ชาร์จ"
+
+msgid "The computer is hot"
+msgstr "คอมพิวเตอร์ร้อน"
+
+msgid "{} of {}"
+msgstr "{} จาก {}"
+
+msgid "Another time"
+msgstr "เวลาอื่น"
+
+msgid "Look at pictures and videos now"
+msgstr "ดูรูปภาพและวิดีโอตอนนี้"
+
+msgid "Open at {}"
+msgstr "เปิดที่ {}"
+
+msgid "Space"
+msgstr "เว้นวรรค"
+
+msgid "This is not “{}”"
+msgstr "นี่ไม่ใช่ “{}”"
+
+msgid "No language to read text with"
+msgstr "ไม่มีภาษาสำหรับอ่านข้อความ"
+
+msgid "Quick look"
+msgstr "ดูด่วน"
+
+msgctxt "page"
+msgid "Search"
+msgstr "การค้นหา"

@@ -16,6 +16,8 @@ use crate::controller::{Controller, later};
 struct Registered {
     action: KeyAction,
     keys: Shortcut,
+    /// No other application gets them.
+    alone: bool,
     /// `None` means that another application has the keys.
     held: Option<HotKey>,
 }
@@ -33,6 +35,7 @@ impl HotKeys {
         }
         let wanted = |action| {
             let runs = match action {
+                KeyAction::Search => settings.modules.search,
                 KeyAction::Wheel => settings.modules.wheel,
                 KeyAction::ScreenText => settings.modules.screen_text && nimb_shell::READS_TEXT,
                 KeyAction::Cleaning => nimb_shell::SHIELDS,
@@ -40,20 +43,28 @@ impl HotKeys {
             };
             settings.keys(action).filter(|_| runs)
         };
+        // A copy for a picture must not take the keys away from the program that the user works with.
+        let alone = |action| {
+            action == KeyAction::Search && settings.search.alone && !controller.is_sample()
+        };
         let mut registered = self.registered.borrow_mut();
         // The old ones go first, because one may want the keys that another had. Keys that another
         // application had can be free by now, so they are tried again.
-        registered.retain(|now| now.held.is_some() && wanted(now.action) == Some(now.keys));
+        registered.retain(|now| {
+            now.held.is_some()
+                && wanted(now.action) == Some(now.keys)
+                && now.alone == alone(now.action)
+        });
         for action in KeyAction::ALL {
             let Some(keys) = wanted(action) else { continue };
             if registered.iter().any(|now| now.action == action) {
                 continue;
             }
             let weak = Rc::downgrade(controller);
-            let held = HotKey::new(&keys, move || {
-                later(&weak, move |controller| controller.act(action));
-            });
-            registered.push(Registered { action, keys, held });
+            let press = move || later(&weak, move |controller| controller.act(action));
+            let alone = alone(action);
+            let held = if alone { HotKey::alone(&keys, press) } else { HotKey::new(&keys, press) };
+            registered.push(Registered { action, keys, alone, held });
         }
     }
 

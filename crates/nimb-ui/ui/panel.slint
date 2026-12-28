@@ -278,7 +278,9 @@ export global Pages {
             : page == PageKind.notes ? Icons.page
             : page == PageKind.calendar ? CalendarIcons.calendar
             : page == PageKind.calculator ? CalculatorIcons.calculator
-            : page == PageKind.world ? WorldIcons.globe : Icons.home
+            : page == PageKind.world ? WorldIcons.globe
+            : page == PageKind.load ? Icons.chip
+            : page == PageKind.speed ? Icons.down : Icons.home
     }
     public pure function name(page: PageKind) -> string {
         page == PageKind.limits ? @tr("AI limits")
@@ -289,7 +291,9 @@ export global Pages {
             : page == PageKind.notes ? @tr("Notes")
             : page == PageKind.calendar ? @tr("Calendar")
             : page == PageKind.calculator ? @tr("Calculator")
-            : page == PageKind.world ? @tr("World time") : @tr("Home")
+            : page == PageKind.world ? @tr("World time")
+            : page == PageKind.load ? @tr("Load")
+            : page == PageKind.speed ? @tr("Speed test") : @tr("Home")
     }
 }
 

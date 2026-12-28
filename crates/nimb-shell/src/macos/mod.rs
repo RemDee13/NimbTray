@@ -6,6 +6,7 @@ mod banner;
 mod bar;
 mod bubbles;
 mod chooser;
+mod document;
 mod drag;
 mod drops;
 mod eject;
@@ -17,6 +18,7 @@ mod hotkey;
 mod keys;
 mod messages;
 mod picture;
+mod presence;
 mod reading;
 mod screen;
 mod shield;
@@ -25,6 +27,7 @@ mod tap;
 mod touch;
 mod tune;
 mod typing;
+mod video;
 mod view;
 mod window;
 
@@ -54,7 +57,7 @@ use crate::{Backdrop, BackdropKind, DragItem, Event, Permission, SoundSettings};
 pub use administrator::run_as_administrator;
 pub use apps::{
     AppWatch, FOLLOWS_APPS, FrontWatch, ask_to_quit, bring_forward, bundle_id, front_app,
-    front_process, input_filters, open_among, processes_with_windows,
+    front_process, input_filters, open_among, processes_with_windows, programs, running_programs,
 };
 pub use banner::{
     FADES_WINDOWS, QuietWatch, SEES_FULL_SCREEN, is_covered, is_quiet, is_unseen, play_sound,
@@ -62,24 +65,29 @@ pub use banner::{
     watch_quiet,
 };
 pub use bar::{BarItem, HOLDS_READINGS};
-pub use chooser::{CHOOSES_FILES, choose_file, choose_pictures, choose_program, save_file};
+pub use chooser::{
+    CHOOSES_FILES, choose_file, choose_folder, choose_pictures, choose_program, save_file,
+};
+pub use document::{Document, SHOWS_DOCUMENTS};
 pub use eject::{EJECTS, eject};
 pub use emoji::{DRAWS_EMOJI, EmojiFont};
 pub use focus::{FocusWatch, SEES_FOCUS, focus_is_on};
 pub use follow::{
     FOLLOWS_POINTER, PointerWatch, aim, monitors, once_there, pin, pointer_monitor, unpin,
 };
-pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
+pub use hotkey::{HAS_SHORTCUTS, HotKey, KEEPS_KEYS, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use messages::{CATCHES_MESSAGES, MessageWatch, mend_messages};
 pub use picture::{READS_PICTURES, animate, cover, file_icon, thumbnail};
-pub use reading::{READS_TEXT, read_text};
-pub use screen::{place_on, pointer};
+pub use presence::{display_off, is_hot, step_back, untouched, watch_dark};
+pub use reading::{READS_TEXT, read_languages, read_text};
+pub use screen::{main_screen, place_on, pointer};
 pub use shield::{SHIELDS, Shield, set_above_shield};
 pub use system_keys::{LOCKS, lock_screen, open_system_keys, press_system_keys, system_keys};
 pub use touch::{FEELS_FINGERS, FingerWatch};
 pub use tune::{play_tune, tunes};
 pub use typing::{TYPES, press_keys, type_text};
+pub use video::{PLAYS_VIDEOS, Player, video_frame};
 
 /// Height of the window buttons, which sit on top of the content.
 pub const TITLE_BAR: f64 = 28.0;
@@ -234,6 +242,12 @@ pub fn open_file(path: &Path) -> bool {
     NSWorkspace::sharedWorkspace().openURL(&drag::file_url(path))
 }
 
+/// The application that opens this file, as a folder.
+pub fn app_for(path: &Path) -> Option<PathBuf> {
+    let app = NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&drag::file_url(path))?;
+    app.to_file_path()
+}
+
 /// Moves a file or a folder to the trash, from where the user can bring it back.
 pub fn throw_away(path: &Path) -> bool {
     let files = NSFileManager::defaultManager();
@@ -269,6 +283,8 @@ pub fn open_permission(permission: Permission) -> bool {
         Permission::Keys => "Privacy_Accessibility",
         Permission::Calendars => "Privacy_Calendars",
         Permission::SystemSound => "Privacy_AudioCapture",
+        Permission::Folders => "Privacy_FilesAndFolders",
+        Permission::WholeDisk => "Privacy_AllFiles",
     };
     open_address(&format!(
         "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?{page}"

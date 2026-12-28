@@ -113,7 +113,18 @@ impl std::error::Error for Problem {}
 /// One small file from an address that belongs to this program, such as the exchange rates. Nothing
 /// is sent but the question itself.
 pub fn download(address: &str, limit: u64) -> Result<Vec<u8>, Problem> {
-    let answer = fetch::ask("=https", address, None, limit, &|_| true)?;
+    download_with(address, None, limit)
+}
+
+/// The same with one line more in the head of the question, as `Name: value`. A test may have its
+/// server on this computer.
+pub fn download_as(header: &str, address: &str, limit: u64) -> Result<Vec<u8>, Problem> {
+    download_with(address, Some(header), limit)
+}
+
+fn download_with(address: &str, header: Option<&str>, limit: u64) -> Result<Vec<u8>, Problem> {
+    let protocol = if address.starts_with("http://127.0.0.1:") { "=http" } else { "=https" };
+    let answer = fetch::ask(protocol, address, header, limit, &|_| true)?;
     if answer.status == 200 {
         Ok(answer.body)
     } else {

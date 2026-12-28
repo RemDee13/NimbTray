@@ -1,7 +1,7 @@
 //! What Windows offers beyond the window backend: the pointer, keys that work everywhere, and
 //! typing into the application in front.
 
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use nimb_core::shortcut::Shortcut;
 use windows::{
@@ -9,12 +9,16 @@ use windows::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
         Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME},
         Graphics::Gdi::{DISPLAY_DEVICEW, EnumDisplayDevicesW},
+        System::{
+            SystemInformation::GetTickCount,
+            Threading::{GetCurrentProcess, IDLE_PRIORITY_CLASS, SetPriorityClass},
+        },
         UI::{
             Input::KeyboardAndMouse::{
-                HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
-                KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
-                MOD_WIN, RegisterHotKey, SendInput, UnregisterHotKey, VIRTUAL_KEY, VK_CONTROL,
-                VK_LWIN, VK_MENU, VK_RETURN, VK_SHIFT,
+                GetLastInputInfo, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD,
+                KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO,
+                MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput,
+                UnregisterHotKey, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RETURN, VK_SHIFT,
             },
             WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, EnumWindows, GW_OWNER,
@@ -47,6 +51,26 @@ pub fn pointer() -> Option<(i32, i32)> {
     // SAFETY: the result is written to a local variable.
     unsafe { GetCursorPos(&raw mut point) }.ok()?;
     Some((point.x, point.y))
+}
+
+/// How long nobody has touched a key or the mouse.
+pub fn untouched() -> Option<Duration> {
+    let mut last =
+        LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, ..LASTINPUTINFO::default() };
+    // SAFETY: the result is written to a local variable that knows its size.
+    unsafe { GetLastInputInfo(&raw mut last) }.ok().ok()?;
+    // SAFETY: the function takes nothing. Both clocks begin again after 49 days.
+    let now = unsafe { GetTickCount() };
+    Some(Duration::from_millis(now.wrapping_sub(last.dwTime).into()))
+}
+
+/// Lets everything else on the computer go first, for the rest of this process.
+pub fn step_back() {
+    // SAFETY: the handle always stands for this process, and needs no closing.
+    let done = unsafe { SetPriorityClass(GetCurrentProcess(), IDLE_PRIORITY_CLASS) };
+    if let Err(error) = done {
+        eprintln!("cannot step back: {error}");
+    }
 }
 
 /// The first language that the user has chosen for windows and menus, such as `ru-RU`.
@@ -84,7 +108,8 @@ const ID: i32 = 1;
 pub struct HotKey(HWND);
 
 impl HotKey {
-    pub fn new(shortcut: &Shortcut, action: Rc<dyn Fn()>) -> Option<Self> {
+    /// The system gives the same keys to nobody else, whether or not that is wanted.
+    pub fn new(shortcut: &Shortcut, _alone: bool, action: Rc<dyn Fn()>) -> Option<Self> {
         // SAFETY: the class exists in every process, and the name may be missing.
         let window = unsafe {
             CreateWindowExW(

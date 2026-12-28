@@ -18,6 +18,7 @@ nimb-core = { path = "crates/nimb-core" }
 nimb-limits = { path = "crates/nimb-limits" }
 nimb-media = { path = "crates/nimb-media" }
 nimb-pictures = { path = "crates/nimb-pictures" }
+nimb-search = { path = "crates/nimb-search" }
 nimb-shell = { path = "crates/nimb-shell" }
 nimb-system = { path = "crates/nimb-system" }
 nimb-ui = { path = "crates/nimb-ui" }

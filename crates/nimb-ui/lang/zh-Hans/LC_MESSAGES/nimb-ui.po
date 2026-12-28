@@ -3066,3 +3066,232 @@ msgstr "磁盘上 {}"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "不要限制"
+
+msgid "Found for “{}”"
+msgstr "“{}”的结果"
+
+msgid "{} more"
+msgstr "还有 {} 项"
+
+msgid "today"
+msgstr "今天"
+
+msgid "tomorrow"
+msgstr "明天"
+
+msgid "yesterday"
+msgstr "昨天"
+
+msgid "Show in folder"
+msgstr "在文件夹中显示"
+
+msgid "Open the calculator"
+msgstr "打开计算器"
+
+msgid "Open the world time"
+msgstr "打开世界时间"
+
+msgid "Wikidata"
+msgstr "维基数据"
+
+msgid "Wikipedia"
+msgstr "维基百科"
+
+msgid "Wikipedia article"
+msgstr "维基百科条目"
+
+msgid "No internet"
+msgstr "没有网络"
+
+msgid "Look it up on the internet"
+msgstr "上网查询"
+
+msgid "Search with {}"
+msgstr "用 {} 搜索"
+
+msgid "Ask {}"
+msgstr "询问 {}"
+
+msgid "Open the article"
+msgstr "打开条目"
+
+msgid "Add a folder"
+msgstr "添加文件夹"
+
+msgid "Another folder"
+msgstr "其他文件夹"
+
+msgid "Ask"
+msgstr "询问"
+
+msgid "At once"
+msgstr "立即"
+
+msgid "Base, only on this computer"
+msgstr "数据库，仅在此电脑上"
+
+msgid "Disk access"
+msgstr "磁盘访问"
+
+msgid "Display"
+msgstr "显示器"
+
+msgid "Everywhere"
+msgstr "所有位置"
+
+msgid "Files in the search"
+msgstr "搜索中的文件"
+
+msgid "Folder or app"
+msgstr "文件夹或应用"
+
+msgid "Forget all pictures and videos"
+msgstr "忘记所有图片和视频"
+
+msgid "In documents"
+msgstr "文档中"
+
+msgid "Internet"
+msgstr "互联网"
+
+msgid "Keep the computer awake on the charger"
+msgstr "充电时保持电脑唤醒"
+
+msgid "Look at a video every"
+msgstr "查看视频的间隔"
+
+msgid "Look now"
+msgstr "立即查看"
+
+msgid "No access"
+msgstr "无法访问"
+
+msgid "Nobody"
+msgstr "无"
+
+msgid "Nobody is here after"
+msgstr "视为离开的时间"
+
+msgid "On Return"
+msgstr "按回车时"
+
+msgid "Only for NimbTray"
+msgstr "仅供 NimbTray 使用"
+
+msgid "Passwords and keys"
+msgstr "密码和密钥"
+
+msgid "Questions to Wikipedia"
+msgstr "向维基百科提问"
+
+msgid "Remember what was opened"
+msgstr "记住打开过的内容"
+
+msgid "Search in"
+msgstr "搜索引擎"
+
+msgid "Set up the search for files"
+msgstr "设置文件搜索"
+
+msgid "Some folders"
+msgstr "部分文件夹"
+
+msgid "Sums, currencies and time"
+msgstr "计算、货币和时间"
+
+msgid "Text on pictures"
+msgstr "图片中的文字"
+
+msgid "The base is full"
+msgstr "数据库已满"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "文件会保留。将重新开始查看。"
+
+msgid "Things and text in videos"
+msgstr "视频中的物体和文字"
+
+msgid "Things and text on pictures"
+msgstr "图片中的物体和文字"
+
+msgid "Videos"
+msgstr "视频"
+
+msgid "What is on pictures and videos"
+msgstr "图片和视频的内容"
+
+msgid "What it shows, in this order"
+msgstr "显示内容及顺序"
+
+msgid "When it looks"
+msgstr "何时查看"
+
+msgid "Where to look"
+msgstr "搜索位置"
+
+msgid "Without it, no text in documents"
+msgstr "没有它就无法搜索文档内的文字"
+
+msgid "Without me"
+msgstr "我离开时"
+
+msgid "Without me, on the charger"
+msgstr "我离开且充电时"
+
+msgid "always"
+msgstr "始终"
+
+msgid "page {}"
+msgstr "第 {} 页"
+
+msgid "{} MB now"
+msgstr "当前 {} MB"
+
+msgid "{} opens with these keys too"
+msgstr "{} 也使用这组按键"
+
+msgid "Not started"
+msgstr "未开始"
+
+msgid "Looking at them"
+msgstr "正在查看"
+
+msgid "Everything is looked at"
+msgstr "已全部查看"
+
+msgid "You are at the computer"
+msgstr "你正在使用电脑"
+
+msgid "No charger"
+msgstr "未接充电器"
+
+msgid "The computer is hot"
+msgstr "电脑过热"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Another time"
+msgstr "其他时间"
+
+msgid "Look at pictures and videos now"
+msgstr "立即查看图片和视频"
+
+msgid "Open at {}"
+msgstr "从 {} 打开"
+
+msgid "Space"
+msgstr "空格"
+
+msgid "This is not “{}”"
+msgstr "这不是“{}”"
+
+msgid "No language to read text with"
+msgstr "没有可用于识别文字的语言"
+
+msgid "Quick look"
+msgstr "快速查看"
+
+msgctxt "page"
+msgid "Search"
+msgstr "搜索"

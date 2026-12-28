@@ -591,6 +591,7 @@ pub fn show_shortcuts(
         let row = ShortcutKeys { keys: keys.unwrap_or_default().into(), taken: is_taken(action) };
         match action {
             KeyAction::Panel => shortcuts.set_panel(row),
+            KeyAction::Search => shortcuts.set_search(row),
             KeyAction::Wheel => shortcuts.set_wheel(row),
             KeyAction::Picker => shortcuts.set_picker(row),
             KeyAction::Awake => shortcuts.set_awake(row),

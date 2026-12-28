@@ -11,6 +11,7 @@ Newest first.
 - **Five presses with at most a second between them,** and a key that is held counts once. A cloth presses many keys at a time and slowly.
 - **It ends by itself** after 10 minutes, on the lock and after sleep, so nobody has to know the way out.
 - **No new permission, library or private function.**
+
 ## 2026-12-28: Programs can be held back
 
 - **Context:** a computer with little memory hung during long builds, and a person who works beside a build has nothing to slow it down with. macOS shows who is to blame, and offers only to end it.
@@ -30,6 +31,36 @@ Newest first.
 - **Grades** say what the line is enough for, because few people know what 24 Mbit/s mean. The limits and where they come from are in the [specification](functional-spec.md#internet-speed-test-03-macos).
 - **Expensive networks:** the Network library of macOS tells about them, about a VPN and about a change of the network, without a permission. The name of a Wi-Fi network would need the permission for the location, so only the kind is kept.
 - **Windows and Linux:** Cloudflare is the first choice. Its module is open, but nothing says whether other programs may use its servers. NimbTray asks before it connects. M-Lab publishes the full IP address of everybody for ever, so it is out. The service of Ookla is licensed for personal use only.
+
+## 2026-12-28: The search asks macOS what is on a picture
+
+- **Decision:** the things and the text on pictures and in videos come from Vision, which is a part of macOS. NimbTray brings only the Russian names for its 1303 things.
+- **Reason:** nothing has to be downloaded, and in our own trial it found a pineapple in a video at the right seconds. A model that understands whole sentences would be 135 to 215 MB. It can come later, also for Windows, as a download that the user asks for.
+- **Six parts and the whole:** a small thing is lost in a large picture. Looking at six parts as well takes 45 ms, not 16.
+- **A second process** looks at them, with the lowest priority. Its memory goes back with it, and a broken file ends only that process. The file is then skipped.
+- **When:** on the charger, while nobody is there, and only after "Start". One single-shot timer waits for that, and only while something is unseen. The computer stays awake for it on the charger, which can be switched off.
+- **Dependencies:** `objc2-av-foundation`, `objc2-core-media`, `objc2-core-services`, `objc2-pdf-kit` and `objc2-quick-look-ui`, the bindings of the same family that we have for the rest of macOS, and `rust-stemmers`, so that "pineapples" finds "pineapple".
+
+## 2026-12-28: Two sources for files
+
+- **Context:** the index of macOS knows the text of documents, but a new file only after 7 to 10 minutes. It says nothing about folders that are closed to us, not even that they are.
+- **Decision:** the names in the chosen folders are kept in a base of our own, and the text and everything else comes from the index. The rows show which folders are closed.
+- **No timer and no watching:** the dates of the folders are compared when the window opens. 11,200 folders take 12 to 15 ms.
+- **Not used:** the journal of changes of macOS. Reading one day of it takes longer than 15 seconds.
+
+## 2026-12-28: The search takes its keys for itself alone
+
+- **Context:** Option and Space are the usual keys of several other applications. macOS gives them to everybody who asks, so one press opens two windows, and nobody is told.
+- **Decision:** NimbTray asks for the keys of the search exclusively. Then only it hears them. If another application has done the same, macOS refuses, and the settings say so. All other shortcuts stay as they were.
+- **The space that does not break a line** is typed with Option and Space. It stays on Option, Shift and Space.
+- **Windows:** Control, Alt and Space, because Alt and Space open the menu of a window there.
+
+## 2026-12-28: Questions go to Wikipedia, without a key
+
+- **Decision:** facts come from Wikidata, everything else is the beginning of an article. The question is taken apart by our own list of Russian and English words, because Wikipedia does not understand whole questions.
+- **When:** after Return. Only the words and the name of the program with the address of this repository go out, the same for everybody.
+- **Not chosen:** a paid search needs a key. The model of macOS does not speak Russian. A small model of our own makes numbers up.
+- **For the rest** there are two rows that open the browser. Duck.ai is the first assistant because it needs no account.
 
 ## 2026-12-28: The readings stay as they are while the menu bar is away
 

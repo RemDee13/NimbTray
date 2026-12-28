@@ -1,0 +1,775 @@
+//! The search window.
+//!
+//! Set `NIMB_SNAPSHOT_DIR` to also save a picture of each case.
+#![allow(clippy::unwrap_used)]
+
+use std::{
+    cell::RefCell,
+    fs,
+    path::Path,
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+use nimb_ui::{
+    Calculator, Exchange, SearchAct, SearchDay, SearchFilter, SearchGroup, SearchKind, SearchLine,
+    SearchRow, SearchState, SearchTab, SearchTile, SearchView, SearchWindow, Theme, ThemeKind,
+};
+use slint::{
+    ComponentHandle, Image, LogicalPosition, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
+    Rgba8Pixel, SharedPixelBuffer, SharedString,
+    platform::{
+        Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
+        software_renderer::{
+            MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
+        },
+    },
+};
+
+const LANGUAGES: [&str; 3] = ["", "ru", "xx"];
+const THEMES: [(ThemeKind, &str); 4] = [
+    (ThemeKind::NightGlass, "night"),
+    (ThemeKind::DayGlass, "day"),
+    (ThemeKind::Ink, "ink"),
+    (ThemeKind::Paper, "paper"),
+];
+const SCALE: f32 = 2.0;
+const GEAR: &str = "M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z";
+const TOP: f32 = 58.0;
+const ROW: f32 = 44.0;
+const CAPTION: f32 = 28.0;
+/// Slint says Command so on macOS.
+const COMMAND: Key = Key::Control;
+
+thread_local! {
+    static WINDOW: RefCell<Option<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(None) };
+    static START: Instant = Instant::now();
+}
+
+struct TestPlatform;
+
+impl Platform for TestPlatform {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+        WINDOW.set(Some(window.clone()));
+        Ok(window)
+    }
+
+    fn duration_since_start(&self) -> Duration {
+        START.with(Instant::elapsed)
+    }
+}
+
+/// What the window has asked for.
+#[derive(Debug, Clone, PartialEq)]
+enum Said {
+    Edited(String),
+    Pressed(i32, bool),
+    Nth(i32),
+    Step(i32),
+    Dragged(i32),
+    Copy,
+    Path,
+    Filter(SearchFilter),
+    Next(i32),
+    Dismissed,
+    Settings,
+    Tile(i32),
+    Picked(i32, i32),
+    Preview(i32),
+    Rows,
+    Play,
+    Place(i32),
+    Doubted(i32, i32),
+    Wrong,
+}
+
+struct Hands {
+    search: SearchWindow,
+    window: Rc<MinimalSoftwareWindow>,
+    said: Rc<RefCell<Vec<Said>>>,
+}
+
+fn picture() -> Image {
+    let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(60, 60);
+    pixels.make_mut_slice().fill(Rgba8Pixel { r: 60, g: 130, b: 230, a: 255 });
+    Image::from_rgba8_premultiplied(pixels)
+}
+
+fn caption(group: SearchGroup, more: i32) -> SearchRow {
+    SearchRow { line: SearchLine::Caption, group, more, ..SearchRow::default() }
+}
+
+fn program(title: &str) -> SearchRow {
+    SearchRow {
+        line: SearchLine::Item,
+        title: title.into(),
+        kind: SearchKind::Program,
+        picture: picture(),
+        running: title.len() > 6,
+        act: SearchAct::Open,
+        other: SearchAct::Folder,
+        ..SearchRow::default()
+    }
+}
+
+fn own(title: &str, note: &str, kind: SearchKind) -> SearchRow {
+    SearchRow {
+        line: SearchLine::Item,
+        title: title.into(),
+        note: note.into(),
+        kind,
+        sign: GEAR.into(),
+        act: SearchAct::Open,
+        ..SearchRow::default()
+    }
+}
+
+fn found() -> Vec<SearchRow> {
+    vec![
+        program("Safari"),
+        caption(SearchGroup::Programs, 12),
+        program("Preview"),
+        program("A program with a name that nobody could ever read to its very end in a window"),
+        caption(SearchGroup::Own, 0),
+        own("Keep awake", "", SearchKind::Button),
+        own("Accent colour", "Appearance", SearchKind::Setting),
+        own("Notes", "", SearchKind::Page),
+    ]
+}
+
+fn sum() -> SearchRow {
+    SearchRow {
+        line: SearchLine::Sum,
+        act: SearchAct::Copy,
+        other: SearchAct::Calculator,
+        ..SearchRow::default()
+    }
+}
+
+fn time() -> SearchRow {
+    SearchRow {
+        line: SearchLine::Fact,
+        title: "20:42".into(),
+        note: "Tokyo, Japan".into(),
+        day: SearchDay::Today,
+        ahead: "+6".into(),
+        act: SearchAct::Copy,
+        other: SearchAct::World,
+        ..SearchRow::default()
+    }
+}
+
+/// The question, the search engine and somebody to ask.
+fn internet(kind: SearchKind) -> Vec<SearchRow> {
+    let row = |kind, title: &str, other| SearchRow {
+        line: SearchLine::Item,
+        title: title.into(),
+        kind,
+        act: SearchAct::Open,
+        other,
+        ..SearchRow::default()
+    };
+    vec![
+        row(kind, "", SearchAct::Web),
+        row(SearchKind::Engine, "Google", SearchAct::Nothing),
+        row(SearchKind::Assistant, "Duck.ai", SearchAct::Nothing),
+    ]
+}
+
+fn answer() -> Vec<SearchRow> {
+    vec![
+        SearchRow {
+            line: SearchLine::Fact,
+            title: "62 years".into(),
+            note: "born September 2, 1964".into(),
+            kind: SearchKind::Data,
+            act: SearchAct::Copy,
+            other: SearchAct::Article,
+            ..SearchRow::default()
+        },
+        SearchRow {
+            line: SearchLine::Item,
+            title: "Keanu Reeves".into(),
+            kind: SearchKind::Article,
+            act: SearchAct::Article,
+            other: SearchAct::Copy,
+            ..SearchRow::default()
+        },
+    ]
+}
+
+fn article() -> SearchRow {
+    SearchRow {
+        line: SearchLine::Article,
+        title: "Diffuse sky radiation".into(),
+        text: "Diffuse sky radiation is solar radiation reaching the Earth’s surface after having \
+               been scattered from the direct solar beam by molecules or particulates in the \
+               atmosphere. It is also called sky radiation, the determinative process for changing \
+               the colors of the sky."
+            .into(),
+        kind: SearchKind::Wikipedia,
+        act: SearchAct::Article,
+        other: SearchAct::Copy,
+        ..SearchRow::default()
+    }
+}
+
+fn file(title: &str, note: &str) -> SearchRow {
+    SearchRow {
+        line: SearchLine::Item,
+        title: title.into(),
+        note: note.into(),
+        kind: SearchKind::File,
+        date_day: 14,
+        date_month: 3,
+        picture: picture(),
+        act: SearchAct::Open,
+        other: SearchAct::Folder,
+        ..SearchRow::default()
+    }
+}
+
+/// Everything that a row about files can be.
+fn files() -> Vec<SearchRow> {
+    let closed = |kind, note: &str| SearchRow {
+        line: SearchLine::Item,
+        kind,
+        title: note.into(),
+        act: SearchAct::Allow,
+        ..SearchRow::default()
+    };
+    let long = "A very long name of a file about the lease of a flat by the sea in 2025.pages";
+    vec![
+        caption(SearchGroup::Files, 57),
+        file("Lease agreement.pdf", "Documents"),
+        SearchRow { state: SearchState::Cloud, date_year: 2024, ..file("Lease.docx", "iCloud") },
+        SearchRow { state: SearchState::Away, ..file(long, "Archive ▸ 2025 ▸ Flats") },
+        caption(SearchGroup::Text, 0),
+        SearchRow {
+            kind: SearchKind::Text,
+            page: 12,
+            before: "The parties sign this ".into(),
+            found: "lease".into(),
+            after: " for the term of eleven months, and nobody pays before the keys are there."
+                .into(),
+            ..file("Flat.pdf", "Documents")
+        },
+        closed(SearchKind::Closed, "Desktop, Documents, Downloads"),
+        closed(SearchKind::Disk, ""),
+        SearchRow { act: SearchAct::Open, ..closed(SearchKind::Offer, "") },
+    ]
+}
+
+fn tiles(names: &[&str]) -> ModelRc<SearchTile> {
+    let tile = |(index, name): (usize, &&str)| SearchTile {
+        picture: if index == 1 { Image::default() } else { picture() },
+        name: SharedString::from(*name),
+        place: (index as f32 + 0.5) / names.len() as f32,
+    };
+    ModelRc::from(names.iter().enumerate().map(tile).collect::<Vec<_>>().as_slice())
+}
+
+fn video(title: &str, times: &[&str]) -> SearchRow {
+    SearchRow {
+        line: SearchLine::Video,
+        minutes: 48,
+        tiles: tiles(times),
+        doubtful: true,
+        previews: true,
+        ..file(title, "Films")
+    }
+}
+
+/// What the computer has seen.
+fn seen() -> Vec<SearchRow> {
+    vec![
+        caption(SearchGroup::Videos, 0),
+        video("Holiday in the south.mp4", &["12:34", "14:02", "31:10", "40:05", "44:44", "47:00"]),
+        SearchRow {
+            before: "Deposit: ".into(),
+            found: "45 000".into(),
+            after: " for two months, and the rest on the day when the keys are there".into(),
+            ..video("A call about the flat.mov", &["1:04:18"])
+        },
+        caption(SearchGroup::Pictures, 7),
+        SearchRow {
+            line: SearchLine::Pictures,
+            tiles: tiles(&["one.jpg", "two.jpg", "three.png", "four.heic", "five.jpg"]),
+            doubtful: true,
+            previews: true,
+            act: SearchAct::Open,
+            other: SearchAct::Folder,
+            ..SearchRow::default()
+        },
+    ]
+}
+
+fn tabs() -> ModelRc<SearchTab> {
+    let tab = |filter, count| SearchTab { filter, count };
+    ModelRc::from([
+        tab(SearchFilter::All, 0),
+        tab(SearchFilter::Files, 58),
+        tab(SearchFilter::Pictures, 12),
+        tab(SearchFilter::Videos, 0),
+        tab(SearchFilter::Text, 1),
+    ])
+}
+
+impl Hands {
+    fn new() -> Self {
+        let search = SearchWindow::new().unwrap();
+        let window = WINDOW.take().unwrap();
+        search.global::<Theme>().set_pace(0.0);
+        let said = Rc::new(RefCell::new(Vec::new()));
+        let plain = |what: Said| {
+            let said = said.clone();
+            move || said.borrow_mut().push(what.clone())
+        };
+        search.on_copy(plain(Said::Copy));
+        search.on_copy_path(plain(Said::Path));
+        search.on_dismissed(plain(Said::Dismissed));
+        search.on_open_settings(plain(Said::Settings));
+        let say = |what: fn(i32) -> Said| {
+            let said = said.clone();
+            move |number| said.borrow_mut().push(what(number))
+        };
+        search.on_play_pressed(plain(Said::Play));
+        search.on_end_preview(plain(Said::Rows));
+        search.on_is_wrong(plain(Said::Wrong));
+        let two = |what: fn(i32, i32) -> Said| {
+            let said = said.clone();
+            move |one, other| said.borrow_mut().push(what(one, other))
+        };
+        search.on_pick_tile(two(Said::Picked));
+        search.on_doubted(two(Said::Doubted));
+        search.on_seeked({
+            let said = said.clone();
+            move |place| said.borrow_mut().push(Said::Place((place * 100.0).round() as i32))
+        });
+        search.on_step_tile(say(Said::Tile));
+        search.on_show_preview(say(Said::Preview));
+        search.on_step(say(Said::Step));
+        search.on_pressed_nth(say(Said::Nth));
+        search.on_dragged(say(Said::Dragged));
+        search.on_next_filter(say(Said::Next));
+        search.on_pick_filter({
+            let said = said.clone();
+            move |filter| said.borrow_mut().push(Said::Filter(filter))
+        });
+        search.on_pressed({
+            let said = said.clone();
+            move |index, other| said.borrow_mut().push(Said::Pressed(index, other))
+        });
+        search.on_edited({
+            let (said, search) = (said.clone(), search.as_weak());
+            move || said.borrow_mut().push(Said::Edited(search.unwrap().get_query().into()))
+        });
+        let scale = WindowEvent::ScaleFactorChanged { scale_factor: SCALE };
+        search.window().dispatch_event_with_result(scale).unwrap();
+        let this = Self { search, window, said };
+        this.settle();
+        this.search.show().unwrap();
+        this.send(WindowEvent::WindowActiveChanged(true));
+        this.search.set_open(true);
+        this.search.invoke_begin();
+        this.settle();
+        this
+    }
+
+    /// Gives the window the height that it asks for, as the program does.
+    fn settle(&self) {
+        for _ in 0..3 {
+            nimb_ui::settle(self.search.window());
+            slint::platform::update_timers_and_animations();
+            let size = LogicalSize::new(self.search.get_wide(), self.search.get_high());
+            self.window.window().set_size(size);
+            self.draw();
+        }
+    }
+
+    fn show(&self, query: &str, rows: &[SearchRow]) {
+        self.search.set_query(query.into());
+        self.search.invoke_go_to_end();
+        self.search.set_rows(ModelRc::from(rows));
+        let first = rows.iter().position(|row| row.line != SearchLine::Caption);
+        self.search.set_chosen(first.map_or(-1, |index| index as i32));
+        self.settle();
+        self.said.take();
+    }
+
+    fn draw(&self) -> Vec<Rgb8Pixel> {
+        self.draw_on(Rgb8Pixel::default())
+    }
+
+    fn draw_on<T: TargetPixel>(&self, nothing: T) -> Vec<T> {
+        let size = self.window.window().size();
+        let mut pixels = vec![nothing; (size.width * size.height) as usize];
+        self.window.request_redraw();
+        self.window.draw_if_needed(|renderer| {
+            renderer.render(&mut pixels, size.width as usize);
+        });
+        pixels
+    }
+
+    fn send(&self, event: WindowEvent) {
+        self.search.window().dispatch_event_with_result(event).unwrap();
+    }
+
+    fn key(&self, text: impl Into<SharedString>) -> Vec<Said> {
+        let text = text.into();
+        self.send(WindowEvent::KeyPressed { text: text.clone() });
+        self.send(WindowEvent::KeyReleased { text });
+        self.said.take()
+    }
+
+    fn with_command(&self, text: impl Into<SharedString>) -> Vec<Said> {
+        self.send(WindowEvent::KeyPressed { text: COMMAND.into() });
+        let said = self.key(text);
+        self.send(WindowEvent::KeyReleased { text: COMMAND.into() });
+        said
+    }
+
+    fn press(&self, x: f32, y: f32) -> Vec<Said> {
+        self.press_with(PointerEventButton::Left, x, y)
+    }
+
+    fn press_with(&self, button: PointerEventButton, x: f32, y: f32) -> Vec<Said> {
+        let position = LogicalPosition::new(x, y);
+        self.send(WindowEvent::PointerMoved { position });
+        self.send(WindowEvent::PointerPressed { position, button });
+        self.send(WindowEvent::PointerReleased { position, button });
+        self.said.take()
+    }
+
+    fn save(&self, name: &str) {
+        let Some(folder) = std::env::var_os("NIMB_SNAPSHOT_DIR") else { return };
+        let (size, pixels) = (self.window.window().size(), self.draw());
+        let mut file = format!("P6 {} {} 255\n", size.width, size.height).into_bytes();
+        file.extend(pixels.iter().flat_map(|pixel| [pixel.r, pixel.g, pixel.b]));
+        fs::write(Path::new(&folder).join(format!("search-{name}.ppm")), file).unwrap();
+    }
+}
+
+fn start() {
+    // Every test runs on its own thread, and so does the platform.
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+}
+
+#[test]
+fn the_window_is_as_high_as_what_it_shows() {
+    start();
+    let hands = Hands::new();
+    assert_eq!(hands.search.get_high(), TOP, "one line and nothing else");
+    hands.show("nothing", &[caption(SearchGroup::Nothing, 0)]);
+    assert_eq!(hands.search.get_high(), TOP + CAPTION + 8.0, "it says that there is nothing");
+
+    // Without a second thing to do there is no line at the lower edge.
+    hands.show("notes", &[own("Notes", "", SearchKind::Page)]);
+    assert_eq!(hands.search.get_high(), TOP + ROW + 8.0);
+    hands.show("safari", &[program("Safari")]);
+    assert_eq!(hands.search.get_high(), TOP + ROW + 8.0 + 41.0);
+
+    let many: Vec<_> = (0..40).map(|index| program(&format!("Program {index}"))).collect();
+    hands.show("program", &many);
+    assert_eq!(hands.search.get_high(), hands.search.get_most_high());
+}
+
+#[test]
+fn every_key_does_its_thing() {
+    start();
+    let hands = Hands::new();
+    assert_eq!(hands.key("s"), [Said::Edited("s".into())]);
+    assert_eq!(hands.key(Key::Return), [Said::Pressed(-1, false)], "it may still come");
+    hands.show("s", &found());
+    assert_eq!(hands.key(Key::DownArrow), [Said::Step(1)]);
+    assert_eq!(hands.key(Key::UpArrow), [Said::Step(-1)]);
+    assert_eq!(hands.key(Key::Return), [Said::Pressed(0, false)]);
+    assert_eq!(hands.with_command(Key::Return), [Said::Pressed(0, true)]);
+    assert_eq!(hands.with_command("3"), [Said::Nth(2)]);
+    assert_eq!(hands.with_command(","), [Said::Settings]);
+    assert_eq!(hands.with_command("c"), [Said::Copy]);
+    assert_eq!(hands.key(Key::Tab), [Said::Next(1)]);
+    assert_eq!(hands.key("a"), [Said::Edited("sa".into())], "the cursor stays in the field");
+    // The first Escape takes the text away, and the second one the window.
+    assert_eq!(hands.key(Key::Escape), [Said::Edited("".into())]);
+    assert_eq!(hands.key(Key::Escape), [Said::Dismissed]);
+}
+
+#[test]
+fn a_selected_text_is_copied_by_the_field() {
+    start();
+    let hands = Hands::new();
+    hands.show("safari", &found());
+    hands.search.invoke_select_all();
+    assert_eq!(hands.with_command("c"), []);
+}
+
+#[test]
+fn a_press_opens_the_row_under_it() {
+    start();
+    let hands = Hands::new();
+    hands.show("a", &found());
+    let middle = hands.search.get_wide() / 2.0;
+    assert_eq!(hands.press(middle, TOP + ROW / 2.0), [Said::Pressed(0, false)]);
+    assert_eq!(hands.press(middle, TOP + ROW + CAPTION / 2.0), [], "a caption does nothing");
+    let third = TOP + ROW + CAPTION + ROW * 1.5;
+    assert_eq!(hands.press(middle, third), [Said::Pressed(3, false)]);
+}
+
+#[test]
+fn a_row_can_be_pulled_out() {
+    start();
+    let hands = Hands::new();
+    hands.show("a", &found());
+    let (x, y) = (200.0, TOP + ROW / 2.0);
+    let button = PointerEventButton::Left;
+    let at = |x| LogicalPosition::new(x, y);
+    hands.send(WindowEvent::PointerMoved { position: at(x) });
+    hands.send(WindowEvent::PointerPressed { position: at(x), button });
+    hands.send(WindowEvent::PointerMoved { position: at(x + 3.0) });
+    assert_eq!(hands.said.take(), [], "a hand is never quite still");
+    hands.send(WindowEvent::PointerMoved { position: at(x + 20.0) });
+    hands.send(WindowEvent::PointerMoved { position: at(x + 40.0) });
+    hands.send(WindowEvent::PointerReleased { position: at(x + 40.0), button });
+    assert_eq!(hands.said.take(), [Said::Dragged(0)], "once, and it does not open");
+}
+
+#[test]
+fn the_tabs_choose_what_is_shown() {
+    start();
+    let hands = Hands::new();
+    hands.show("lease", &files());
+    let before = hands.search.get_high();
+    hands.search.set_tabs(tabs());
+    hands.settle();
+    assert_eq!(hands.search.get_high(), before + 34.0);
+    assert_eq!(hands.press(30.0, 68.0), [Said::Filter(SearchFilter::All)]);
+    assert_eq!(hands.press(70.0, 68.0), [Said::Filter(SearchFilter::Files)]);
+    assert_eq!(hands.key(Key::Tab), [Said::Next(1)]);
+    assert_eq!(hands.key(Key::Backtab), [Said::Next(-1)]);
+}
+
+#[test]
+fn the_path_has_keys_of_its_own() {
+    start();
+    let hands = Hands::new();
+    hands.show("lease", &files());
+    // A Mac writes another letter with Option.
+    for letter in ["c", "ç", "с", "≠"] {
+        hands.send(WindowEvent::KeyPressed { text: Key::Alt.into() });
+        assert_eq!(hands.with_command(letter), [Said::Path], "{letter}");
+        hands.send(WindowEvent::KeyReleased { text: Key::Alt.into() });
+    }
+    hands.send(WindowEvent::KeyPressed { text: Key::Shift.into() });
+    assert_eq!(hands.with_command("C"), [Said::Path]);
+    hands.send(WindowEvent::KeyReleased { text: Key::Shift.into() });
+    assert_eq!(hands.with_command("c"), [Said::Copy]);
+}
+
+#[test]
+fn what_was_found_stays_whole_in_a_long_line() {
+    start();
+    let hands = Hands::new();
+    let width = hands.window.window().size().width as usize;
+    // From the upper edge of the row to the lower one, as far as the word goes.
+    let word = |after: &str| -> Vec<Rgb8Pixel> {
+        let found = SearchRow { found: "agreement".into(), after: after.into(), ..file("a", "") };
+        hands.show("agreement", &[found]);
+        let (left, right) = (62.0 * SCALE, 110.0 * SCALE);
+        let lines = (TOP * SCALE) as usize..((TOP + ROW) * SCALE) as usize;
+        let pixels = hands.draw();
+        let part = |line| &pixels[line * width + left as usize..line * width + right as usize];
+        lines.flat_map(part).copied().collect()
+    };
+    assert!(word(" for") == word(&" for a very long time".repeat(20)));
+}
+
+#[test]
+fn a_file_that_is_away_shakes_its_row_and_stops() {
+    start();
+    let hands = Hands::new();
+    hands.show("lease", &files());
+    let still = hands.draw();
+    hands.search.invoke_refuse();
+    nimb_ui::settle(hands.search.window());
+    slint::platform::update_timers_and_animations();
+    assert_ne!(still, hands.draw(), "it stands aside");
+    let end = Instant::now() + Duration::from_secs(5);
+    while still != hands.draw() {
+        assert!(Instant::now() < end, "it never stops");
+        std::thread::sleep(Duration::from_millis(20));
+        slint::platform::update_timers_and_animations();
+    }
+}
+
+#[test]
+fn a_time_and_a_picture_can_be_chosen() {
+    start();
+    let hands = Hands::new();
+    hands.show("ананас", &seen());
+    assert_eq!(hands.key(Key::RightArrow), [Said::Tile(1)]);
+    assert_eq!(hands.key(Key::LeftArrow), [], "there is none before the first, so it is the text");
+    assert_eq!(hands.key(Key::RightArrow), [], "the cursor was inside the word");
+    assert_eq!(hands.key(Key::RightArrow), [Said::Tile(1)]);
+    hands.search.set_tile(2);
+    assert_eq!(hands.key(Key::LeftArrow), [Said::Tile(-1)]);
+    // The other video has one time only.
+    hands.search.set_tile(0);
+    hands.search.set_chosen(2);
+    assert_eq!(hands.key(Key::RightArrow), []);
+
+    let (first, second) = (20.0 + 57.0, 20.0 + 121.5 + 57.0);
+    let y = TOP + CAPTION + 66.0 * 2.0 + CAPTION + 44.0;
+    assert_eq!(hands.press(first, y), [Said::Picked(4, 0), Said::Pressed(4, false)]);
+    let right = PointerEventButton::Right;
+    assert_eq!(hands.press_with(right, second, y), [Said::Doubted(4, 1)], "and it does not open");
+    let film = TOP + CAPTION + 33.0;
+    assert_eq!(hands.press_with(right, second, film), [Said::Doubted(1, 0)]);
+    hands.search.set_doubts(true);
+    hands.settle();
+    let foot = hands.search.get_high() - 20.0;
+    assert_eq!(hands.press(60.0, foot), [Said::Wrong]);
+}
+
+#[test]
+fn a_video_is_shown_in_the_window() {
+    start();
+    let hands = Hands::new();
+    hands.show("ананас", &seen());
+    for letter in ["y", "н"] {
+        assert_eq!(hands.with_command(letter), [Said::Preview(1)], "{letter}");
+    }
+    hands.search.set_preview(video("Holiday in the south.mp4", &["12:34", "14:02", "31:10"]));
+    hands.search.set_view(SearchView::Video);
+    hands.settle();
+    let (x, y) = (hands.search.get_stage_x(), hands.search.get_stage_y());
+    let (wide, high) = (hands.search.get_stage_wide(), hands.search.get_stage_high());
+    assert_eq!((x, y, wide, high), (16.0, TOP, hands.search.get_wide() - 32.0, 300.0));
+    // The program behind the window shines through where the video will be, and only there.
+    let size = hands.window.window().size();
+    let pixels = hands.draw_on(PremultipliedRgbaColor::default());
+    let at =
+        |x: f32, y: f32| pixels[(y * SCALE) as usize * size.width as usize + (x * SCALE) as usize];
+    assert_eq!(at(x + wide / 2.0, y + 60.0).alpha, 0);
+    assert_ne!(at(x + wide / 2.0, y - 10.0).alpha, 0);
+    assert_ne!(at(x + 0.5, y + 0.5).alpha, 0, "its corners are round");
+    assert_ne!(at(4.0, y + 60.0).alpha, 0);
+
+    assert_eq!(hands.key(" "), [Said::Play]);
+    assert_eq!(hands.key(Key::RightArrow), [Said::Tile(1)]);
+    assert_eq!(hands.key(Key::LeftArrow), [Said::Tile(-1)]);
+    assert_eq!(hands.key(Key::Escape), [Said::Rows]);
+    assert_eq!(hands.with_command("y"), [Said::Rows]);
+    assert_eq!(hands.press(x + wide / 2.0, y + 60.0), [Said::Play]);
+    assert_eq!(hands.press(x + 160.0, y + high + 70.0), [Said::Picked(-1, 1)]);
+    let Said::Place(place) = hands.press(x + wide / 2.0, y + high - 29.0)[0] else {
+        panic!("the line shows the place")
+    };
+    assert!((40..60).contains(&place), "{place}");
+}
+
+#[test]
+fn the_chosen_row_can_be_seen() {
+    start();
+    let hands = Hands::new();
+    let many: Vec<_> = (0..40).map(|index| program(&format!("Program {index}"))).collect();
+    hands.show("program", &many);
+    let before = hands.draw();
+    hands.search.set_chosen(30);
+    hands.settle();
+    assert_ne!(before, hands.draw());
+    // It has come to the lower edge of the list.
+    let y = hands.search.get_high() - 41.0 - ROW / 2.0;
+    assert_eq!(hands.press(200.0, y), [Said::Pressed(30, false)]);
+    hands.search.set_chosen(0);
+    hands.settle();
+    assert_eq!(hands.press(200.0, TOP + ROW / 2.0), [Said::Pressed(0, false)]);
+}
+
+#[test]
+fn everything_looks_right() {
+    start();
+    for language in LANGUAGES {
+        let hands = Hands::new();
+        slint::select_bundled_translation(language).unwrap();
+        let page = hands.search.global::<Calculator>();
+        for (theme, name) in THEMES {
+            hands.search.global::<Theme>().set_kind(theme);
+            hands.search.global::<Theme>().set_fill_opacity(1.0);
+            let name = format!("{name}-{}", if language.is_empty() { "en" } else { language });
+            hands.show("", &[]);
+            hands.save(&format!("empty-{name}"));
+            hands.show("a", &found());
+            hands.save(&format!("found-{name}"));
+            let mut rows = vec![caption(SearchGroup::Nothing, 0)];
+            rows.extend(internet(SearchKind::Ask));
+            hands.show("no such thing", &rows);
+            hands.save(&format!("nothing-{name}"));
+            hands.search.set_tabs(tabs());
+            hands.show("lease", &files());
+            hands.save(&format!("files-{name}"));
+            hands.show("pineapple", &seen());
+            hands.save(&format!("seen-{name}"));
+            hands.search.set_doubts(true);
+            hands.save(&format!("doubts-{name}"));
+            hands.search.set_doubts(false);
+            hands.search.set_chosen(4);
+            hands.search.set_tile(2);
+            hands.settle();
+            hands.save(&format!("pictures-{name}"));
+            let times = ["12:34", "14:02", "31:10", "40:05", "44:44", "47:00"];
+            hands.search.set_preview(video("Holiday in the south.mp4", &times));
+            hands.search.set_time("31:10".into());
+            hands.search.set_length("48:12".into());
+            hands.search.set_place(0.62);
+            hands.search.set_opens_at_time(true);
+            hands.search.set_view(SearchView::Video);
+            hands.settle();
+            hands.save(&format!("video-{name}"));
+            hands.search.set_view(SearchView::Document);
+            hands.settle();
+            hands.save(&format!("document-{name}"));
+            hands.search.set_view(SearchView::Rows);
+            hands.search.set_tile(0);
+            hands.search.set_tabs(ModelRc::default());
+            hands.show("time in Tokyo", &[time()]);
+            hands.save(&format!("time-{name}"));
+
+            hands.show("how old is Keanu Reeves", &internet(SearchKind::Ask));
+            hands.save(&format!("question-{name}"));
+            hands.show("how old is Keanu Reeves", &internet(SearchKind::Offline));
+            hands.save(&format!("offline-{name}"));
+            let mut rows = answer();
+            rows.extend(internet(SearchKind::Ask).split_off(1));
+            hands.show("how old is Keanu Reeves", &rows);
+            hands.save(&format!("answer-{name}"));
+            let mut rows = vec![article()];
+            rows.extend(answer().split_off(1));
+            rows.extend(internet(SearchKind::Ask).split_off(1));
+            hands.show("why is the sky blue", &rows);
+            hands.save(&format!("article-{name}"));
+
+            page.set_result("1 010".into());
+            page.set_rate("".into());
+            page.set_others(ModelRc::default());
+            hands.show("15% of 4200 + 380", &[sum()]);
+            hands.save(&format!("sum-{name}"));
+            page.set_result("2 947.10 $".into());
+            page.set_rate("1 ฿ = 0.0295 $".into());
+            page.set_month(12);
+            page.set_day(27);
+            page.set_others(ModelRc::from([
+                Exchange { name: "Euro".into(), amount: "2 755.80 €".into() },
+                Exchange { name: "Rouble".into(), amount: "243 725.50 ₽".into() },
+                Exchange { name: "Yuan".into(), amount: "19 728.10 ¥".into() },
+            ]));
+            hands.show("100000 baht in dollars", &[sum()]);
+            hands.save(&format!("money-{name}"));
+        }
+        let retyped = SearchRow { title: "safari".into(), ..caption(SearchGroup::Retyped, 0) };
+        let rows = [retyped, program("Safari"), caption(SearchGroup::Recent, 0), program("Mail")];
+        hands.show("ыфафкш", &rows);
+        hands.save(&format!("retyped-{}", if language.is_empty() { "en" } else { language }));
+    }
+}

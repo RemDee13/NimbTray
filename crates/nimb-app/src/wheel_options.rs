@@ -289,6 +289,7 @@ pub fn address(text: &str) -> Option<Item> {
 fn key_action(of: ShortcutOf) -> Option<KeyAction> {
     Some(match of {
         ShortcutOf::Panel => KeyAction::Panel,
+        ShortcutOf::Search => KeyAction::Search,
         ShortcutOf::Wheel => KeyAction::Wheel,
         ShortcutOf::Picker => KeyAction::Picker,
         ShortcutOf::Awake => KeyAction::Awake,

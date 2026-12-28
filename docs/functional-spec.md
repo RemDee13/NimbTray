@@ -338,7 +338,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System, Cleaning mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time. At the bottom "About".
+- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System, Cleaning mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time, Search. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -487,6 +487,15 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Last calculations** can be switched off, which keeps nothing new, and cleared.
 - **Exchange rates** leads to the page of those who publish them.
 
+### Search
+
+- **Keys** to open it, and on macOS whether other applications may have the same ones.
+- **Display:** the one with the pointer or the main one.
+- **Groups:** which ones, their order and how many rows each has.
+- **Questions:** Wikipedia when Return is pressed, at once or never. The search engine and the assistant.
+- **What was opened** can be remembered or not, and cleared.
+- **Files and pictures** have a page of their own: the folders for files, pictures and videos, other disks one by one, what is left out, when to look and how often in a video, the limit for the base, and the button that deletes it.
+
 ## Radial menu (0.1)
 
 Works on macOS. The Windows code is type-checked only.
@@ -519,7 +528,7 @@ Works on macOS. Windows does not have it yet.
 
 ## Shortcuts (0.1)
 
-- On the page "Shortcuts" of the settings, all empty at first. A press on the field records the next keys. Escape leaves it as it was, and the cross removes the shortcut. Keys that are given to a second action leave the first one.
+- On the page "Shortcuts" of the settings, all empty at first but the one of the search. A press on the field records the next keys. Escape leaves it as it was, and the cross removes the shortcut. Keys that are given to a second action leave the first one.
 
 | Keys for | A press |
 |---|---|
@@ -530,11 +539,13 @@ Works on macOS. Windows does not have it yet.
 | Clipboard | Opens the history with the cursor in its search. A second press closes it. A history that is off opens its settings instead, because only the user decides that copies are kept |
 | New note | Opens a new note with the cursor in its text |
 | Microphone | Turns all microphones off, or on again |
+| Search | Opens its window or closes it. Option and Space at first, on Windows Control, Alt and Space |
 
 - Keep awake, the timer and the microphone answer with a short notification without a sound. The one of the microphone names it. It comes after a press on the quick button as well, because nothing else on the screen would show what happened.
 - **Microphone** (macOS): all of them, because an application can use another one than the system does. While they are off, the island has a sign, a new microphone goes off too, and if another application turns one on, the sign goes and a notification says so. Quitting NimbTray turns them on again. An update or a crash does not: the new start knows what was turned off, shows the sign and can put everything back as it was. If one of them cannot be turned off, the others are turned on again, because nobody may believe that nobody hears.
 - **An iPhone nearby** is a microphone of the Mac as well, and it has no switch. It hears only while a program has chosen it, so it does not keep the others from being off. If the system itself uses it, the microphone of the Mac takes its place until everything is on again. If a program listens to it all the same, the sign goes, the button is an orange microphone without a line through it, and a notification says which one hears the user and that only the other program can turn it off.
-- A shortcut needs Control, Option or Command, or has to be a function key. If another application holds the keys, the row says so.
+- A shortcut needs Control, Option or Command, or has to be a function key.
+- **Taken keys:** Windows says so, and the row shows it. macOS gives the same keys to two applications without a word, and both hear them. Only the search takes its keys for itself alone, because many applications want Option and Space. It can be told to share them, and the row says if another application has taken them in the same way.
 
 ## Start with the system (0.1)
 
@@ -712,9 +723,61 @@ On Windows and Linux the page has the holidays and the own days. There are no ev
 - **Rates** come from [Exchange Rate API](https://www.exchangerate-api.com), once a day at most and only when somebody calculates with a currency. Without a connection the last ones are used with their day. See [privacy](privacy.md).
 - Switched off, there is no tab, and nothing is read or downloaded.
 
-## Windows, capture, search (0.4)
+## Search
 
-- Window layouts by hotkey. Screenshot of an area, window or screen. Launcher, which can use the calculator.
+One field in the upper third of the display, with Option and Space, or Control, Alt and Space on Windows. The same keys, Escape in an empty field or a press beside it close the window, and the application below is in front again. The window exists only while it is open.
+
+- **At once,** while somebody types: sums, units and money with the [calculator](#calculator-and-converter), the time in cities, applications, the pages, settings and buttons of NimbTray, files by their name, text in documents, pictures and videos by what they show.
+- **The arrow down in an empty field** shows what was opened from here the last time. It can be switched off and cleared.
+- **What comes later stands below** the chosen row, so nothing jumps away under the finger. Without a touch of the arrows the best answer is chosen.
+- **Filters** for files, pictures, videos and text, each with its number. Tab goes through them.
+- **The other keyboard layout:** if nothing was found for `fyfyfc`, the same keys are tried as Russian ones, and the window says what it has looked for.
+
+| Keys | What they do |
+|---|---|
+| Return | Opens the row. An answer is copied |
+| Command and Return | Shows the file in its folder. After a sum it opens the calculator with it |
+| Command and Y | Shows a document, a picture or a video in the window |
+| Left and right | The next picture, or another time of a video, when the cursor is at the end of the text |
+| Command and C | Copies the file or the found text |
+| Option, Command and C | Copies the path. Control, Shift and C on Windows |
+| Command and a number | Opens that row |
+| Command and comma | Settings of the search |
+| Escape | Takes the text away, then closes the window |
+
+On Windows Control stands for Command. A row can be dragged into another application.
+
+### Questions
+
+- "How old is Keanu Reeves", "расстояние до Луны", "capital of Australia": Return asks Wikipedia and Wikidata, and the answer stands in the window after a second or two. It knows ages, heights, distances from the Earth, populations, capitals, areas, lengths, depths, years, and who has written, made or leads something.
+- Another question, such as "why is the sky blue", brings the beginning of the article that fits best.
+- **A search engine always stands below,** and with a question an assistant too. They open in the browser with the question in the field already. Google and Duck.ai at first, which need no account. Others can be chosen, or an own address with `%s` in the place of the question.
+- No key, no account and nothing to set up. Weather, news and prices are for the browser.
+- What goes out is described in [privacy.md](privacy.md).
+
+### Files
+
+- **Names** in the chosen folders: the desktop, documents, downloads, pictures and films at first. A new file is found at once, and also by a part in the middle of its name.
+- **Text in documents** and files elsewhere come from the index of the system, which knows a new file after some minutes. The row shows the words around what was found, and the page of a PDF.
+- **Folders that macOS keeps closed** are one row with "Allow". Nothing asks for them before that press. "Disk access" opens all at once, and the text of all documents needs it.
+- **A file in the cloud** is found by its name only. Nothing is downloaded before it is opened. A file on a disk that is not connected is grey.
+- Keys, key chains, password databases and the folders of password managers never appear.
+
+### Pictures and videos
+
+Works on macOS 14 and newer, without a download. On Windows it is only the text on pictures, read by the system in the languages that are installed there, and nobody has run that yet.
+
+- **"Pineapple"** finds the pictures and videos with a pineapple, and for a video the times. There are 1303 things with English and Russian names. **Text** on pictures and in videos is found as well, in the languages that the system reads.
+- **Looking at them** is the work of a second process, and only after "Start" was pressed. It works on the charger while nobody has touched the computer for five minutes or the display is off, and stops at the first key. The settings show how far it is and why it waits. It can also be started at once.
+- **A video** gets a look every two seconds. A frame that is almost the last one is skipped, and neighbours become one time.
+- **Return on a video** opens IINA, VLC or mpv at that time if one of them is the application for it. Any other application would begin at the start, so the window plays the video itself, with the space bar, the found times and marks for them. Return there opens the application.
+- **This is not a pineapple:** the right button says so, and the file is not found by that word any more.
+- MKV, WebM, WMV and FLV are found by their name only, because macOS cannot open them.
+- **Not possible yet:** whole sentences such as "a red car by the sea", what is said in a video, and the library of Photos.
+
+## Windows, capture (0.4)
+
+- Window layouts by hotkey. Screenshot of an area, window or screen.
 - A new screenshot waits on the island for a few seconds and can be dragged straight into another app.
 - Later: annotation, text and QR code recognition, colour picker, screen recording, camera check before a call.
 - Later: more [quick buttons](#quick-buttons), such as empty trash and eject drives.

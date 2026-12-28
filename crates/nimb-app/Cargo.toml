@@ -22,6 +22,7 @@ nimb-core.workspace = true
 nimb-limits.workspace = true
 nimb-media.workspace = true
 nimb-pictures.workspace = true
+nimb-search.workspace = true
 nimb-shell.workspace = true
 nimb-system.workspace = true
 nimb-ui.workspace = true

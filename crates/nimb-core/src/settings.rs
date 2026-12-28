@@ -25,6 +25,7 @@ use crate::{
     picker::Picker,
     quick::QuickButtons,
     screen_text::ScreenText,
+    search::Search,
     shortcut::Shortcut,
     speed,
     theme::Theme,
@@ -76,6 +77,8 @@ pub struct Settings {
     pub messages: Messages,
     pub wheel: Wheel,
     pub picker: Picker,
+    /// The window that finds things.
+    pub search: Search,
     pub world: World,
     pub calendar: Calendar,
     pub updates: Updates,
@@ -127,11 +130,14 @@ pub enum KeyAction {
     ScreenText,
     /// Keys and trackpad do nothing, and the displays are dark.
     Cleaning,
+    /// The search window.
+    Search,
 }
 
 impl KeyAction {
     pub const ALL: [Self; 10] = [
         Self::Panel,
+        Self::Search,
         Self::Wheel,
         Self::Picker,
         Self::Awake,
@@ -365,6 +371,8 @@ pub struct Modules {
     pub screen_text: bool,
     /// The time in other places.
     pub world: bool,
+    /// The window that finds things on this computer and answers questions.
+    pub search: bool,
 }
 
 impl Default for Modules {
@@ -384,6 +392,7 @@ impl Default for Modules {
             wheel: true,
             screen_text: true,
             world: true,
+            search: true,
         }
     }
 }
@@ -875,6 +884,7 @@ impl Default for Settings {
             messages: Messages::default(),
             wheel: Wheel::default(),
             picker: Picker::default(),
+            search: Search::default(),
             world: World::default(),
             calendar: Calendar::default(),
             updates: Updates::default(),
@@ -947,6 +957,7 @@ impl Settings {
             KeyAction::Microphone => self.shortcuts.microphone,
             KeyAction::ScreenText => self.shortcuts.screen_text,
             KeyAction::Cleaning => self.shortcuts.cleaning,
+            KeyAction::Search => self.search.shortcut,
         }
     }
 
@@ -962,6 +973,7 @@ impl Settings {
             KeyAction::Microphone => &mut self.shortcuts.microphone,
             KeyAction::ScreenText => &mut self.shortcuts.screen_text,
             KeyAction::Cleaning => &mut self.shortcuts.cleaning,
+            KeyAction::Search => &mut self.search.shortcut,
         }
     }
 
@@ -1540,7 +1552,7 @@ mod tests {
         assert_eq!(settings.keys(KeyAction::Panel), None, "the note has them now");
         settings.set_keys(KeyAction::Note, None);
         assert_eq!(settings.keys(KeyAction::Note), None);
-        assert_eq!(settings.keys(KeyAction::Wheel), keys("ctrl+1"));
+        assert_eq!(settings.keys(KeyAction::Search), keys("ctrl+1"));
     }
 
     #[test]

@@ -19,6 +19,8 @@ use objc2_foundation::{
     NSBundle, NSNotification, NSNotificationCenter, NSNotificationName, NSString,
 };
 
+use crate::Program;
+
 /// The system tells when an application starts or ends.
 pub const FOLLOWS_APPS: bool = true;
 
@@ -41,6 +43,46 @@ pub fn open_among(ids: &[String]) -> Vec<String> {
         .map(|id| id.to_string())
         .collect();
     ids.iter().filter(|id| open.contains(id)).cloned().collect()
+}
+
+/// Where the user finds applications. The one with the windows of the system has its own place.
+const PROGRAMS: [&str; 3] =
+    ["/Applications", "/System/Applications", "/System/Library/CoreServices/Applications"];
+const FINDER: &str = "/System/Library/CoreServices/Finder.app";
+/// Folders of a manufacturer, such as the one with the utilities, and one more in them.
+const DEEPEST: u32 = 2;
+
+/// Every application that the user can open. It reads some folders, so call it on another thread.
+pub fn programs() -> Vec<Program> {
+    let own = std::env::home_dir().map(|home| home.join("Applications"));
+    let folders = PROGRAMS.iter().map(PathBuf::from).chain(own);
+    let mut found = vec![PathBuf::from(FINDER)];
+    for folder in folders {
+        collect(&folder, DEEPEST, &mut found);
+    }
+    let named = |path: PathBuf| Some(Program { name: super::bundle_name(&path)?, path });
+    found.into_iter().filter_map(named).collect()
+}
+
+fn collect(folder: &Path, deep: u32, found: &mut Vec<PathBuf>) {
+    // A folder that is missing or closed has nothing to show.
+    let Ok(entries) = std::fs::read_dir(folder) else { return };
+    for path in entries.flatten().map(|entry| entry.path()) {
+        if path.extension().is_some_and(|extension| extension == "app") {
+            found.push(path);
+        } else if deep > 0 && path.is_dir() {
+            collect(&path, deep - 1, found);
+        }
+    }
+}
+
+/// Where the applications are that are open and have windows.
+pub fn running_programs() -> Vec<PathBuf> {
+    let running = NSWorkspace::sharedWorkspace().runningApplications();
+    let seen = running
+        .iter()
+        .filter(|app| app.activationPolicy() == NSApplicationActivationPolicy::Regular);
+    seen.filter_map(|app| Some(app.bundleURL()?.path()?.to_string().into())).collect()
 }
 
 /// Where the application is that has the keyboard.
@@ -189,5 +231,17 @@ mod tests {
     #[test]
     fn nobody_has_this_number() {
         assert!(!bring_forward(u32::MAX) && !ask_to_quit(u32::MAX));
+    }
+
+    #[test]
+    fn the_applications_of_the_system_are_found() {
+        let programs = programs();
+        let calculator = Path::new("/System/Applications/Calculator.app");
+        let found = programs.iter().find(|program| program.path == calculator);
+        assert!(found.is_some_and(|program| !program.name.is_empty()), "{programs:?}");
+        assert!(programs.iter().any(|program| program.path.ends_with("Finder.app")));
+        // Those inside of another one belong to it.
+        let inside = |program: &Program| program.path.to_string_lossy().matches(".app").count() > 1;
+        assert!(!programs.iter().any(inside), "{programs:?}");
     }
 }

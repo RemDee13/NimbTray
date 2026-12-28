@@ -47,6 +47,7 @@ use crate::{
     countdown::State,
     demo,
     hotkeys::HotKeys,
+    looking::Looking,
     messages, mixer,
     modules::{self, COPIED_DELAY, MenuView, Modules},
     news,
@@ -56,7 +57,8 @@ use crate::{
     pictures::Pictures,
     program_options, quick,
     reading::{self, Picture, Reading},
-    settings_window,
+    search::Search,
+    search_options, settings_window,
     signs::Signs,
     tray,
     updates::Updates,
@@ -79,6 +81,8 @@ const SLIDER_MARGIN: f64 = 28.0;
 const COVER_PAUSE: Duration = Duration::from_millis(600);
 /// The pointer often crosses the island on its way to a menu.
 const DETAILS_DELAY: Duration = Duration::from_millis(300);
+/// The old version may still hold the keys right after an update.
+const KEYS_AGAIN: Duration = Duration::from_secs(1);
 /// Lets the first frame appear before the modules start talking to the system.
 const MODULE_DELAY: Duration = Duration::from_millis(50);
 /// How often to try to read the settings, and how long to wait in between.
@@ -101,6 +105,8 @@ pub struct Controller {
     wheel: Wheel,
     picker: Picker,
     cleaner: Cleaner,
+    search: Search,
+    looking: Looking,
     signs: Signs,
     keys: HotKeys,
     updates: Updates,
@@ -120,6 +126,8 @@ pub struct Controller {
     covered: Cell<bool>,
     shift: f64,
     popup: Option<Popup>,
+    /// For the search window among them.
+    find: String,
     keep_open: bool,
     /// Sample data is shown, so nothing on this computer is read or changed.
     demo: bool,
@@ -186,6 +194,9 @@ impl Controller {
         let rest = Rest::new()?;
         let (folder, board) = (options.content_dir.clone(), options.board.clone());
         let picker = Picker::new(folder.clone().filter(|_| !options.demo), board.clone());
+        let search = Search::new(folder.clone().filter(|_| !options.demo), board.clone());
+        let own = |folder: &Option<PathBuf>| folder.clone().filter(|_| !options.demo);
+        let looking = Looking::new(own(&options.data_dir), own(&options.content_dir));
         let update_folder = options.data_dir.clone().filter(|_| !options.demo);
         let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
@@ -213,6 +224,8 @@ impl Controller {
             wheel: Wheel::default(),
             picker,
             cleaner: Cleaner::default(),
+            search,
+            looking,
             signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
             updates,
@@ -224,6 +237,7 @@ impl Controller {
             covered: Cell::new(false),
             shift: options.shift,
             popup: options.show,
+            find: options.find.clone(),
             keep_open: options.keep_open,
             demo: options.demo,
             open: Cell::new(false),
@@ -272,6 +286,11 @@ impl Controller {
         let weak = Rc::downgrade(&this);
         this.modules.speed.on_edit(move |change| {
             with(&weak, |this| this.edit_settings(|settings| change(&mut settings.speed)));
+        });
+        let weak = Rc::downgrade(&this);
+        // Later, because the settings may be on their way to the modules.
+        this.modules.load.on_relief(move || {
+            later(&weak, |this| this.looking.make_room(this));
         });
         let weak = Rc::downgrade(&this);
         this.modules.load.on_open(move |by_memory| {
@@ -339,6 +358,12 @@ impl Controller {
                 // Everything runs. From now on the old version does not come back any more.
                 if let Some(folder) = &waiting {
                     modules::report("answer the old version", handover::confirm(folder));
+                    // It may have had the keys of the search until now.
+                    if this.is_taken(KeyAction::Search) {
+                        let weak = Rc::downgrade(this);
+                        let again = move || with(&weak, |this| this.follow_shortcuts());
+                        Timer::single_shot(KEYS_AGAIN, again);
+                    }
                 }
                 this.look_for_news();
                 this.modules.ask_at_start();
@@ -378,6 +403,10 @@ impl Controller {
             }
             (Popup::Wheel, _) => self.wheel.open(self, false),
             (Popup::Emoji, _) => self.picker.toggle(self, PickerTab::Emoji),
+            (Popup::Search | Popup::Preview, _) => {
+                self.search.toggle(self);
+                self.search.find(self, &self.find, matches!(popup, Popup::Preview));
+            }
             (Popup::Details, _) => {
                 self.grown.set(true);
                 self.show_details();
@@ -442,6 +471,22 @@ impl Controller {
 
     pub fn cleaner(&self) -> &Cleaner {
         &self.cleaner
+    }
+
+    pub fn search(&self) -> &Search {
+        &self.search
+    }
+
+    pub fn looking(&self) -> &Looking {
+        &self.looking
+    }
+
+    /// The open windows show how far the looking has come.
+    pub fn show_looking(&self) {
+        if let Some(window) = &*self.settings_window.borrow() {
+            search_options::show_looking(self, window);
+        }
+        self.search.show_looking(self);
     }
 
     pub fn speaks_russian(&self) -> bool {
@@ -939,6 +984,7 @@ impl Controller {
     pub fn act(self: &Rc<Self>, action: KeyAction) {
         match action {
             KeyAction::Panel => self.toggle_by_keys(),
+            KeyAction::Search => self.search.toggle(self),
             KeyAction::Wheel => self.wheel.toggle(self, true),
             KeyAction::Picker => self.picker.toggle(self, PickerTab::Emoji),
             KeyAction::Awake => self.switch_awake(),
@@ -1781,6 +1827,7 @@ impl Controller {
             || self.menu.is_open()
             || self.wheel.is_open()
             || self.picker.is_open()
+            || self.search.is_open()
             || self.settings_window.borrow().is_some()
             // They would be on again, and the user may be in a call.
             || self.modules.is_microphone_off()
@@ -1799,6 +1846,7 @@ impl Controller {
         self.menu.hide();
         self.wheel.hide();
         self.picker.hide();
+        self.search.hide(self);
         // Hiding a window that is already hidden is harmless.
         let _ = self.settings_window.take().map(|window| window.hide());
         let _ = self.panel.hide();
@@ -2054,6 +2102,7 @@ impl Controller {
         self.modules.apply(&settings);
         self.wheel.apply(self, &settings);
         self.follow_shortcuts();
+        self.looking.apply(self, &settings);
         self.updates.apply(settings.updates);
         self.show_updates();
         nimb_shell::accept_drags(self.rest.window(), self.opens_on_drag());

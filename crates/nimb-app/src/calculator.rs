@@ -21,7 +21,7 @@ use nimb_core::{
     files,
 };
 use nimb_ui::{Calculator as Page, Exchange, Panel, PastSum, Side, UnitChoice};
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode};
 
 use crate::modules::{report, tell};
 
@@ -41,6 +41,11 @@ const AFTER_SUCCESS: Duration = Duration::from_secs(3600);
 /// Seconds after which the date of the rates stands out.
 const OLD: u64 = 3 * 86_400;
 const COPIED_FOR: Duration = Duration::from_millis(1200);
+/// Other currencies beside an answer in the search window.
+const MOST_OTHERS: usize = 3;
+
+/// What the search window calculates with, and what it does with new rates.
+type Guest = (Rc<Desk>, Rc<dyn Fn()>);
 
 pub struct Sums {
     panel: slint::Weak<Panel>,
@@ -54,6 +59,8 @@ pub struct Sums {
     choices: RefCell<Choices>,
     /// Everything that is there only while the page is in front.
     desk: RefCell<Option<Rc<Desk>>>,
+    /// The same for the search window.
+    guest: RefCell<Option<Guest>>,
     history: RefCell<History>,
     answer: Cell<Option<Answer>>,
     converter: RefCell<Converter>,
@@ -68,6 +75,21 @@ struct Desk {
     book: Book,
     /// Read when the first currency comes.
     rates: OnceCell<Option<Rates>>,
+}
+
+impl Desk {
+    fn new() -> Rc<Self> {
+        Rc::new(Self { book: Book::new(), rates: OnceCell::new() })
+    }
+}
+
+/// What the search window gets for a text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reply {
+    /// As it goes to the clipboard.
+    Answer(String),
+    /// The rates are missing.
+    Waits,
 }
 
 /// The two fields below. Units are kept by their codes.
@@ -100,6 +122,7 @@ impl Sums {
             russian: Cell::new(false),
             choices: RefCell::default(),
             desk: RefCell::default(),
+            guest: RefCell::default(),
             history: RefCell::default(),
             answer: Cell::default(),
             converter: RefCell::new(Converter::new(Kind::Currency)),
@@ -202,7 +225,7 @@ impl Sums {
             return;
         }
         if works {
-            self.desk.replace(Some(Rc::new(Desk { book: Book::new(), rates: OnceCell::new() })));
+            self.desk.replace(Some(Desk::new()));
             self.history.replace(self.stored_history());
             self.show_history();
             if !self.begun.replace(true) {
@@ -226,6 +249,14 @@ impl Sums {
     fn with<T>(&self, action: impl FnOnce(&Page, &Desk, &Choices, Calculator) -> T) -> Option<T> {
         let panel = self.panel.upgrade()?;
         let desk = self.desk.borrow().clone()?;
+        Some(
+            self.at(&desk, |choices, calculator| {
+                action(&panel.global(), &desk, choices, calculator)
+            }),
+        )
+    }
+
+    fn at<T>(&self, desk: &Desk, action: impl FnOnce(&Choices, Calculator) -> T) -> T {
         let choices = self.choices.borrow().clone();
         let calculator = Calculator {
             book: &desk.book,
@@ -233,12 +264,76 @@ impl Sums {
             favourites: &choices.currencies,
             russian: self.russian.get(),
         };
-        Some(action(&panel.global(), &desk, &choices, calculator))
+        action(&choices, calculator)
+    }
+
+    /// The search window is open and wants answers. `on_rates` runs when there are new rates, or
+    /// when they have not come.
+    pub fn welcome(&self, on_rates: impl Fn() + 'static) {
+        if self.enabled.get() {
+            self.guest.replace(Some((Desk::new(), Rc::new(on_rates))));
+        }
+    }
+
+    pub fn dismiss(&self) {
+        self.guest.take();
+    }
+
+    /// Writes the answer into the `page` of the search window. `None` if this is no calculation,
+    /// as with a number alone.
+    pub fn answer(&self, page: &Page, text: &str) -> Option<Reply> {
+        let (desk, _) = self.guest.borrow().clone()?;
+        let outcome = self.ask(&desk, text);
+        let reply = match outcome {
+            Outcome::Answer(answer) if !answer.trivial => {
+                let copied = |choices: &Choices, calculator: Calculator| {
+                    choices.style(calculator.russian).copied(answer.amount, &desk.book)
+                };
+                Reply::Answer(self.at(&desk, copied))
+            }
+            Outcome::NoRates => Reply::Waits,
+            _ => return None,
+        };
+        self.describe(page, &desk, outcome);
+        let others: Vec<_> = page.get_others().iter().take(MOST_OTHERS).collect();
+        page.set_others(ModelRc::from(&*others));
+        Some(reply)
+    }
+
+    /// The answer of the search window was used, so the calculation is worth keeping.
+    pub fn keep(&self, text: &str) {
+        let Some((desk, _)) = self.guest.borrow().clone() else { return };
+        if let Outcome::Answer(answer) = self.ask(&desk, text) {
+            if self.desk.borrow().is_none() {
+                self.history.replace(self.stored_history());
+            }
+            self.remember_as(&desk, text, answer);
+            if self.desk.borrow().is_none() {
+                self.history.take();
+            } else {
+                self.show_history();
+            }
+        }
+    }
+
+    /// Calculates, and gets the rates if there is a currency in it.
+    fn ask(&self, desk: &Desk, text: &str) -> Outcome {
+        let ask = || self.at(desk, |_, calculator| calculator.calculate(text));
+        let outcome = ask();
+        let money = match outcome {
+            Outcome::NoRates => true,
+            Outcome::Answer(answer) => answer.money,
+            Outcome::Nothing | Outcome::Impossible => false,
+        };
+        if !money {
+            return outcome;
+        }
+        self.need_rates(desk);
+        ask()
     }
 
     /// Reads the stored rates and asks for new ones, if these have had their day.
-    fn need_rates(&self) {
-        let Some(desk) = self.desk.borrow().clone() else { return };
+    fn need_rates(&self, desk: &Desk) {
         let rates = desk.rates.get_or_init(|| read_rates(self.folder.as_deref()?));
         let outdated = rates.as_ref().is_none_or(|rates| rates.is_outdated(now()));
         let waits = self.not_before.get().is_some_and(|time| Instant::now() < time);
@@ -266,7 +361,14 @@ impl Sums {
         let pause = if fine { AFTER_SUCCESS } else { AFTER_FAILURE };
         self.not_before.set(Instant::now().checked_add(pause));
         if fine && self.desk.borrow().is_some() {
-            self.desk.replace(Some(Rc::new(Desk { book: Book::new(), rates: OnceCell::new() })));
+            self.desk.replace(Some(Desk::new()));
+        }
+        let guest = self.guest.borrow().clone();
+        if let Some((_, on_rates)) = guest {
+            if fine {
+                self.guest.replace(Some((Desk::new(), on_rates.clone())));
+            }
+            on_rates();
         }
         self.calculate();
         // Somebody may be typing below, and that field stays as it is.
@@ -277,22 +379,33 @@ impl Sums {
     /// Shows the answer to the upper field, and the same conversion below.
     fn calculate(&self) {
         let Some(panel) = self.panel.upgrade() else { return };
-        let text = panel.global::<Page>().get_text();
-        let ask = || self.with(|_, _, _, calculator| calculator.calculate(&text));
-        let Some(mut outcome) = ask() else { return };
-        let money = match outcome {
-            Outcome::NoRates => true,
-            Outcome::Answer(answer) => answer.money,
-            Outcome::Nothing | Outcome::Impossible => false,
-        };
-        if money {
-            self.need_rates();
-            outcome = ask().unwrap_or(outcome);
-        }
+        let Some(desk) = self.desk.borrow().clone() else { return };
+        let page = panel.global::<Page>();
+        let outcome = self.ask(&desk, &page.get_text());
         let answer = if let Outcome::Answer(answer) = outcome { Some(answer) } else { None };
         self.answer.set(answer);
+        self.describe(&page, &desk, outcome);
 
-        self.with(|page, desk, choices, calculator| {
+        if self.follows.get()
+            && let Some((from, to)) =
+                answer.and_then(|answer| Some((answer.source?, answer.amount)))
+            && let (Some(one), Some(other)) = (from.unit, to.unit)
+        {
+            self.with(|_, desk, _, _| {
+                let mut converter = self.converter.borrow_mut();
+                converter.kind = desk.book.unit(one).kind;
+                converter.units = [desk.book.unit(one).code, desk.book.unit(other).code];
+                converter.number = from.number;
+                converter.typed = 0;
+            });
+            self.show_converter(None);
+        }
+    }
+
+    /// Writes the answer and what belongs to it.
+    fn describe(&self, page: &Page, desk: &Desk, outcome: Outcome) {
+        let answer = if let Outcome::Answer(answer) = outcome { Some(answer) } else { None };
+        self.at(desk, |choices, calculator| {
             let style = choices.style(calculator.russian);
             let shown = |amount| SharedString::from(style.amount(amount, &desk.book));
             page.set_copied(false);
@@ -342,21 +455,6 @@ impl Sums {
                 .collect();
             page.set_others(ModelRc::from(&*others));
         });
-
-        if self.follows.get()
-            && let Some((from, to)) =
-                answer.and_then(|answer| Some((answer.source?, answer.amount)))
-            && let (Some(one), Some(other)) = (from.unit, to.unit)
-        {
-            self.with(|_, desk, _, _| {
-                let mut converter = self.converter.borrow_mut();
-                converter.kind = desk.book.unit(one).kind;
-                converter.units = [desk.book.unit(one).code, desk.book.unit(other).code];
-                converter.number = from.number;
-                converter.typed = 0;
-            });
-            self.show_converter(None);
-        }
     }
 
     /// Writes both fields, or only the one that nobody is typing into.
@@ -441,8 +539,10 @@ impl Sums {
 
     /// Somebody calculates below, and with a currency this needs rates of today.
     fn use_converter(&self) {
-        if self.converter.borrow().kind == Kind::Currency {
-            self.need_rates();
+        if self.converter.borrow().kind == Kind::Currency
+            && let Some(desk) = self.desk.borrow().clone()
+        {
+            self.need_rates(&desk);
         }
     }
 
@@ -576,17 +676,21 @@ impl Sums {
 
     /// Keeps the calculation that is on the page, unless it is only a number.
     fn remember(&self) {
-        let Some(answer) = self.answer.get().filter(|answer| !answer.trivial) else { return };
-        if !self.choices.borrow().history {
+        let (Some(answer), Some(panel)) = (self.answer.get(), self.panel.upgrade()) else { return };
+        if let Some(desk) = self.desk.borrow().clone() {
+            self.remember_as(&desk, &panel.global::<Page>().get_text(), answer);
+        }
+    }
+
+    fn remember_as(&self, desk: &Desk, text: &str, answer: Answer) {
+        if answer.trivial || !self.choices.borrow().history {
             return;
         }
-        let entry = self.with(|page, desk, choices, calculator| {
-            let result = choices.style(calculator.russian).amount(answer.amount, &desk.book);
-            (page.get_text(), result)
+        let result = self.at(desk, |choices, calculator| {
+            choices.style(calculator.russian).amount(answer.amount, &desk.book)
         });
-        let Some((text, result)) = entry else { return };
         let mut history = self.history.borrow_mut();
-        if history.add(&text, &result)
+        if history.add(text, &result)
             && let Some(folder) = &self.folder
         {
             let stored = store(folder, HISTORY_FILE, history.stored().as_bytes());
@@ -711,8 +815,6 @@ fn store(folder: &Path, name: &str, contents: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use slint::Model;
-
     use super::*;
     use crate::notices::testing::wait;
 
@@ -767,6 +869,47 @@ mod tests {
 
     fn spaced(text: &str) -> String {
         text.replace('\u{a0}', " ")
+    }
+
+    #[test]
+    fn the_search_window_gets_answers_of_its_own() {
+        let desktop = Desktop::new("sums-guest", Some(RATES));
+        let window = nimb_ui::SearchWindow::new().unwrap();
+        let page = window.global::<Page>();
+        let ask = |text| desktop.sums.answer(&page, text);
+        assert_eq!(ask("2+2"), None, "nobody has opened it");
+
+        desktop.sums.welcome(|| ());
+        assert_eq!(ask("2+2"), Some(Reply::Answer("4".into())));
+        assert_eq!(page.get_result(), "4");
+        assert_eq!(page.get_others().row_count(), 0);
+        assert_eq!(ask("Safari"), None);
+        assert_eq!(ask("42"), None, "a number alone is no question");
+
+        let Some(Reply::Answer(copied)) = ask("100 usd in eur") else { panic!("no answer") };
+        assert!(copied.starts_with("93"), "{copied}");
+        // The sign in the number is that of the region.
+        let rate = page.get_rate().replace(',', ".");
+        assert!(rate.contains("0.93"), "{rate}");
+        assert!((1..=MOST_OTHERS).contains(&page.get_others().row_count()));
+        assert_eq!(desktop.page().get_text(), "", "the page of the panel stays as it is");
+
+        // Only a used answer goes to the history.
+        assert!(desktop.sums.stored_history().is_empty());
+        desktop.sums.keep("2+2");
+        assert_eq!(desktop.sums.stored_history().entries().len(), 1);
+        desktop.sums.dismiss();
+        assert_eq!(ask("2+2"), None);
+    }
+
+    #[test]
+    fn without_rates_the_search_window_waits() {
+        let desktop = Desktop::new("sums-waits", None);
+        let window = nimb_ui::SearchWindow::new().unwrap();
+        desktop.sums.welcome(|| ());
+        let ask = |text| desktop.sums.answer(&window.global::<Page>(), text);
+        assert_eq!(ask("100 usd in eur"), Some(Reply::Waits));
+        assert_eq!(ask("2 km in m"), Some(Reply::Answer("2000".into())));
     }
 
     #[test]

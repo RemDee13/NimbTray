@@ -3070,3 +3070,232 @@ msgstr "{} sul disco"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "Non toccare"
+
+msgid "Found for “{}”"
+msgstr "Trovato per “{}”"
+
+msgid "{} more"
+msgstr "altri {}"
+
+msgid "today"
+msgstr "oggi"
+
+msgid "tomorrow"
+msgstr "domani"
+
+msgid "yesterday"
+msgstr "ieri"
+
+msgid "Show in folder"
+msgstr "Mostra nella cartella"
+
+msgid "Open the calculator"
+msgstr "Apri la calcolatrice"
+
+msgid "Open the world time"
+msgstr "Apri l’ora mondiale"
+
+msgid "Wikidata"
+msgstr "Wikidata"
+
+msgid "Wikipedia"
+msgstr "Wikipedia"
+
+msgid "Wikipedia article"
+msgstr "Voce di Wikipedia"
+
+msgid "No internet"
+msgstr "Nessuna connessione"
+
+msgid "Look it up on the internet"
+msgstr "Cerca su internet"
+
+msgid "Search with {}"
+msgstr "Cerca con {}"
+
+msgid "Ask {}"
+msgstr "Chiedi a {}"
+
+msgid "Open the article"
+msgstr "Apri la voce"
+
+msgid "Add a folder"
+msgstr "Aggiungi una cartella"
+
+msgid "Another folder"
+msgstr "Un'altra cartella"
+
+msgid "Ask"
+msgstr "Chiedi a"
+
+msgid "At once"
+msgstr "Subito"
+
+msgid "Base, only on this computer"
+msgstr "Archivio, solo su questo computer"
+
+msgid "Disk access"
+msgstr "Accesso al disco"
+
+msgid "Display"
+msgstr "Schermo"
+
+msgid "Everywhere"
+msgstr "Ovunque"
+
+msgid "Files in the search"
+msgstr "File nella ricerca"
+
+msgid "Folder or app"
+msgstr "Cartella o app"
+
+msgid "Forget all pictures and videos"
+msgstr "Dimentica tutte le immagini e i video"
+
+msgid "In documents"
+msgstr "Nei documenti"
+
+msgid "Internet"
+msgstr "Internet"
+
+msgid "Keep the computer awake on the charger"
+msgstr "Tieni sveglio il computer sotto carica"
+
+msgid "Look at a video every"
+msgstr "Guarda un video ogni"
+
+msgid "Look now"
+msgstr "Guarda ora"
+
+msgid "No access"
+msgstr "Nessun accesso"
+
+msgid "Nobody"
+msgstr "Nessuno"
+
+msgid "Nobody is here after"
+msgstr "Nessuno presente dopo"
+
+msgid "On Return"
+msgstr "Con Invio"
+
+msgid "Only for NimbTray"
+msgstr "Solo per NimbTray"
+
+msgid "Passwords and keys"
+msgstr "Password e chiavi"
+
+msgid "Questions to Wikipedia"
+msgstr "Domande a Wikipedia"
+
+msgid "Remember what was opened"
+msgstr "Ricorda ciò che è stato aperto"
+
+msgid "Search in"
+msgstr "Cerca con"
+
+msgid "Set up the search for files"
+msgstr "Configura la ricerca dei file"
+
+msgid "Some folders"
+msgstr "Alcune cartelle"
+
+msgid "Sums, currencies and time"
+msgstr "Calcoli, valute e ora"
+
+msgid "Text on pictures"
+msgstr "Testo nelle immagini"
+
+msgid "The base is full"
+msgstr "L’archivio è pieno"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "I file restano. Verranno guardati da capo."
+
+msgid "Things and text in videos"
+msgstr "Oggetti e testo nei video"
+
+msgid "Things and text on pictures"
+msgstr "Oggetti e testo nelle immagini"
+
+msgid "Videos"
+msgstr "Video"
+
+msgid "What is on pictures and videos"
+msgstr "Cosa c’è in immagini e video"
+
+msgid "What it shows, in this order"
+msgstr "Cosa mostra, in quest’ordine"
+
+msgid "When it looks"
+msgstr "Quando guarda"
+
+msgid "Where to look"
+msgstr "Dove cercare"
+
+msgid "Without it, no text in documents"
+msgstr "Senza, niente testo dei documenti"
+
+msgid "Without me"
+msgstr "Senza di me"
+
+msgid "Without me, on the charger"
+msgstr "Senza di me, sotto carica"
+
+msgid "always"
+msgstr "sempre"
+
+msgid "page {}"
+msgstr "pagina {}"
+
+msgid "{} MB now"
+msgstr "ora {} MB"
+
+msgid "{} opens with these keys too"
+msgstr "Anche {} si apre con questi tasti"
+
+msgid "Not started"
+msgstr "Non avviato"
+
+msgid "Looking at them"
+msgstr "In corso"
+
+msgid "Everything is looked at"
+msgstr "Tutto guardato"
+
+msgid "You are at the computer"
+msgstr "Sei al computer"
+
+msgid "No charger"
+msgstr "Nessun caricatore"
+
+msgid "The computer is hot"
+msgstr "Il computer è caldo"
+
+msgid "{} of {}"
+msgstr "{} di {}"
+
+msgid "Another time"
+msgstr "Altro momento"
+
+msgid "Look at pictures and videos now"
+msgstr "Guarda ora foto e video"
+
+msgid "Open at {}"
+msgstr "Apri a {}"
+
+msgid "Space"
+msgstr "Spazio"
+
+msgid "This is not “{}”"
+msgstr "Questo non è “{}”"
+
+msgid "No language to read text with"
+msgstr "Nessuna lingua per leggere il testo"
+
+msgid "Quick look"
+msgstr "Anteprima"
+
+msgctxt "page"
+msgid "Search"
+msgstr "Ricerca"

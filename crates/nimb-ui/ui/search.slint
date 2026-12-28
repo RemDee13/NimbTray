@@ -1,0 +1,1034 @@
+// The window that finds things: one line for the text, and below it whatever fits.
+
+import { Theme } from "theme.slint";
+import { Calculator, RateLine } from "calculator.slint";
+import { Dates } from "calendar.slint";
+import { Icon, IconButton, Icons, Line, TextButton, Thumb } from "controls.slint";
+import { Usage } from "usage.slint";
+import { WorldIcons } from "world.slint";
+
+export enum SearchLine {
+    // The name of a group.
+    caption,
+    item,
+    // Large letters for an answer. A sum takes them from the calculator.
+    sum, fact,
+    // The beginning of an article.
+    article,
+    // A frame of a video, with the times when it shows what was typed.
+    video,
+    // Pictures beside each other.
+    pictures,
+}
+
+// What stands together under one caption.
+export enum SearchGroup {
+    recent, programs, own, videos, pictures, files, text,
+    // Nothing was found, but there is something for the same keys on the other keyboard.
+    retyped,
+    // Nothing on this computer fits. The internet may know more.
+    nothing,
+}
+
+// What the second line says beside the note, in the language of the window. The first line of the
+// last ones is made of the title, which is a name.
+export enum SearchKind {
+    nothing, program, page, button, setting,
+    // From the internet.
+    data, wikipedia, article,
+    // A question that can go there: not yet, on the way, without an answer, without a network.
+    ask, asked, unknown, offline,
+    // The browser.
+    engine, assistant,
+    // A file, and a place inside of one.
+    file, text,
+    // A folder and the whole disk, which the system keeps closed.
+    closed, disk,
+    // The search for files, which is not set up yet.
+    offer,
+    // Pictures and videos that nobody has looked at yet.
+    look,
+}
+
+// What the user wants to see of everything that fits.
+export enum SearchFilter { all, files, pictures, videos, text }
+
+export struct SearchTab {
+    filter: SearchFilter,
+    count: int,
+}
+
+// Why a file may not open at once.
+export enum SearchState { here, cloud, away }
+
+export enum SearchDay { none, today, tomorrow, yesterday }
+
+// What Return does, or Return with another key.
+export enum SearchAct { nothing, open, copy, folder, calculator, world, article, web, allow }
+
+// One of several pictures, or a moment of a video.
+export struct SearchTile {
+    picture: image,
+    // The name of a picture, or the time as a clock shows it.
+    name: string,
+    // Of the whole video, from 0 to 1.
+    place: float,
+}
+
+// What the window shows instead of the rows.
+export enum SearchView { rows, video, document }
+
+export struct SearchRow {
+    line: SearchLine,
+    // Of a caption, with the number of those that are not shown.
+    group: SearchGroup,
+    more: int,
+    title: string,
+    // Several lines of an article.
+    text: string,
+    note: string,
+    kind: SearchKind,
+    day: SearchDay,
+    // Hours to another place, such as "+6".
+    ahead: string,
+    // A picture of its own, or an outline on a 24 by 24 grid.
+    picture: image,
+    sign: string,
+    // It is open now.
+    running: bool,
+    state: SearchState,
+    // When a file was changed, or zeros. The year is there if it is another one.
+    date-day: int,
+    date-month: int,
+    date-year: int,
+    page: int,
+    // The line of a document, in three parts.
+    before: string,
+    found: string,
+    after: string,
+    // So many of all pictures and videos were looked at.
+    seen: int,
+    count: int,
+    // Several pictures, or the times of a video.
+    tiles: [SearchTile],
+    // How long a video is.
+    minutes: int,
+    // It was found by what it shows, and that can be wrong.
+    doubtful: bool,
+    // The window can show what is in it.
+    previews: bool,
+    act: SearchAct,
+    other: SearchAct,
+}
+
+export global SearchWords {
+    public pure function group(row: SearchRow) -> string {
+        row.group == SearchGroup.recent ? @tr("Recent") : row.group == SearchGroup.programs ? @tr("Programs")
+            : row.group == SearchGroup.files ? @tr("Files") : row.group == SearchGroup.pictures ? @tr("Pictures")
+            : row.group == SearchGroup.videos ? @tr("Videos") : row.group == SearchGroup.text ? @tr("In documents")
+            : row.group == SearchGroup.nothing ? @tr("Nothing found") : row.group == SearchGroup.retyped ? @tr("Found for “{}”", row.title) : "NimbTray"
+    }
+    public pure function kind(kind: SearchKind) -> string {
+        kind == SearchKind.program ? @tr("Program") : kind == SearchKind.setting ? @tr("Settings")
+            : kind == SearchKind.page ? @tr("Panel") : kind == SearchKind.button ? @tr("Quick buttons")
+            : kind == SearchKind.data ? @tr("Wikidata") : kind == SearchKind.wikipedia || kind == SearchKind.ask ? @tr("Wikipedia")
+            : kind == SearchKind.article ? @tr("Wikipedia article") : kind == SearchKind.asked ? "…"
+            : kind == SearchKind.unknown ? @tr("Nothing found") : kind == SearchKind.offline ? @tr("No internet")
+            : kind == SearchKind.closed || kind == SearchKind.disk ? @tr("No access") : ""
+    }
+    // Whether it is the row that asks Wikipedia, whatever came of it.
+    public pure function asks(kind: SearchKind) -> bool {
+        kind == SearchKind.ask || kind == SearchKind.asked || kind == SearchKind.unknown || kind == SearchKind.offline
+    }
+    public pure function title(row: SearchRow) -> string {
+        root.asks(row.kind) ? @tr("Look it up on the internet") : row.kind == SearchKind.engine ? @tr("Search with {}", row.title)
+            : row.kind == SearchKind.assistant ? @tr("Ask {}", row.title)
+            : row.kind == SearchKind.disk ? @tr("Disk access") : row.kind == SearchKind.offer ? @tr("Set up the search for files")
+            : row.kind == SearchKind.look ? @tr("Look at pictures and videos now") : row.title
+    }
+    public pure function filter(filter: SearchFilter) -> string {
+        filter == SearchFilter.all ? @tr("All") : filter == SearchFilter.files ? @tr("Files") : filter == SearchFilter.pictures ? @tr("Pictures")
+            : filter == SearchFilter.videos ? @tr("Videos") : @tr("Text")
+    }
+    pure function date(row: SearchRow) -> string {
+        row.date-day == 0 ? "" : row.date-year == 0 ? Dates.long(row.date-day, row.date-month) : Dates.long(row.date-day, row.date-month) + " " + row.date-year
+    }
+    public pure function day(day: SearchDay) -> string {
+        day == SearchDay.today ? @tr("today") : day == SearchDay.tomorrow ? @tr("tomorrow")
+            : day == SearchDay.yesterday ? @tr("yesterday") : ""
+    }
+    public pure function act(act: SearchAct) -> string {
+        act == SearchAct.open ? @tr("Open") : act == SearchAct.copy ? @tr("Copy")
+            : act == SearchAct.folder ? @tr("Show in folder")
+            : act == SearchAct.calculator ? @tr("Open the calculator")
+            : act == SearchAct.world ? @tr("Open the world time")
+            : act == SearchAct.article ? @tr("Open the article") : act == SearchAct.allow ? @tr("Allow") : ""
+    }
+    public pure function preview() -> string { @tr("Quick look") }
+    // The outline of a row without a picture and a sign of its own.
+    public pure function sign(row: SearchRow) -> string {
+        row.sign != "" ? row.sign : row.kind == SearchKind.engine ? Icons.lens : row.kind == SearchKind.assistant ? Icons.bubble
+            : root.asks(row.kind) || row.kind == SearchKind.article ? WorldIcons.globe
+            : row.kind == SearchKind.closed || row.kind == SearchKind.disk ? SearchIcons.lock : row.kind == SearchKind.offer ? Icons.folder : row.kind == SearchKind.look ? Icons.picture : ""
+    }
+    // The second line of a row.
+    public pure function note(row: SearchRow) -> string {
+        row.kind == SearchKind.look ? @tr("{} of {}", row.seen, row.count) : root.joined(row.kind == SearchKind.data ? root.joined(row.note, root.kind(row.kind)) : root.joined(root.kind(row.kind), row.note), root.joined(root.joined(root.day(row.day), root.date(row)), row.ahead != "" ? @tr("{} h", row.ahead) : row.page > 0 ? @tr("page {}", row.page) : row.minutes > 0 ? @tr("{} min", row.minutes) : ""))
+    }
+    pure function joined(first: string, second: string) -> string {
+        first == "" ? second : second == "" ? first : first + ", " + second
+    }
+}
+
+global SearchIcons {
+    out property <string> lock: "M7 10 V8 A5 5 0 0 1 17 8 V10 H18.5 V20 H5.5 V10 Z M8.6 10 H15.4 V8 A3.4 3.4 0 0 0 8.6 8 Z";
+    out property <string> cloud: "M7.5 18 A4.5 4.5 0 0 1 7 9 A5.5 5.5 0 0 1 17.6 10.6 A3.8 3.8 0 0 1 17 18 Z";
+    out property <string> enter: "M18.6 6 V11.2 A3.2 3.2 0 0 1 15.4 14.4 H9 L11.7 17.1 L10.6 18.2 L6 13.6 L10.6 9 L11.7 10.1 L9 12.8 H15.4 A1.6 1.6 0 0 0 17 11.2 V6 Z";
+}
+
+// A key that does something, as it looks on the keyboard.
+component Cap inherits Rectangle {
+    in property <string> text;
+    in property <bool> enter;
+    width: inside.preferred-width;
+    height: 18px;
+    border-radius: 5px;
+    background: Theme.trough;
+    inside := HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 3px;
+        if root.text != "": Text {
+            text: root.text;
+            color: Theme.muted;
+            font-size: 11.5px;
+            vertical-alignment: center;
+        }
+        if root.enter: VerticalLayout {
+            alignment: center;
+            Icon { commands: SearchIcons.enter; tone: Theme.muted; width: 14px; height: 14px; }
+        }
+    }
+}
+
+component Tab inherits Rectangle {
+    in property <SearchTab> tab;
+    in property <bool> on;
+    callback pressed();
+    width: inside.preferred-width;
+    height: 25px;
+    border-radius: 9px;
+    background: root.on ? Theme.light : touch.has-hover ? Theme.hairline : Theme.trough;
+    accessible-role: AccessibleRole.tab;
+    accessible-label: SearchWords.filter(root.tab.filter) + (root.tab.count > 0 ? " " + root.tab.count : "");
+    accessible-item-selected: root.on;
+    accessible-action-default => { root.pressed(); }
+    touch := TouchArea { clicked => { root.pressed(); } }
+    inside := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 5px;
+        Text { text: SearchWords.filter(root.tab.filter); color: root.on ? Theme.on-light : Theme.text; font-size: 12.5px; font-weight: 500; vertical-alignment: center; }
+        if root.tab.count > 0: Text {
+            text: root.tab.count;
+            color: root.on ? Theme.on-light : Theme.muted;
+            font-size: 12.5px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// What a key does, and the key.
+component Hint inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> keys;
+    in property <bool> enter: true;
+    spacing: 6px;
+    horizontal-stretch: 0;
+    Text { text: root.name; color: Theme.muted; font-size: 12px; vertical-alignment: center; overflow: elide; min-width: 0; horizontal-stretch: 0; }
+    VerticalLayout {
+        alignment: center;
+        Cap { text: root.keys; enter: root.enter; }
+    }
+}
+
+// A picture that fits its place already, round corners included.
+component Tile inherits Rectangle {
+    in property <image> picture;
+    in property <bool> on;
+    border-radius: 10px;
+    background: root.picture.width > 0 ? transparent : Theme.trough;
+    Image { width: 100%; height: 100%; source: root.picture; image-fit: fill; }
+    if root.on: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        border-radius: 13px;
+        border-width: 3px;
+        border-color: Theme.light;
+    }
+}
+
+// Something short, such as a time.
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    width: inside.preferred-width + 14px;
+    height: 18px;
+    border-radius: 6px;
+    background: root.on ? Theme.light : Theme.trough;
+    inside := Text { text: root.text; color: root.on ? Theme.on-light : Theme.muted; font-size: 11.5px; font-weight: 500; }
+}
+
+// The video itself plays below this, where the window has a hole.
+component Screen inherits Rectangle {
+    in property <bool> playing;
+    in property <string> now;
+    in property <string> length;
+    in property <float> place;
+    in property <[SearchTile]> times;
+    callback play-pressed();
+    callback seeked(float);
+    TouchArea { clicked => { root.play-pressed(); } }
+    Rectangle {
+        y: parent.height - self.height;
+        height: 70px;
+        border-radius: 14px;
+        // Letters have to be readable on every picture, in the light theme too.
+        background: @linear-gradient(180deg, #00000000 0%, #000000cc 100%);
+    }
+    HorizontalLayout {
+        x: 16px;
+        y: parent.height - 44px;
+        width: parent.width - 32px;
+        height: 30px;
+        spacing: 12px;
+        play := Rectangle {
+            width: 30px;
+            height: 30px;
+            border-radius: 15px;
+            background: #f4f5f7;
+            accessible-role: button;
+            accessible-label: root.playing ? @tr("Pause") : @tr("Play");
+            accessible-action-default => { root.play-pressed(); }
+            TouchArea { clicked => { root.play-pressed(); } }
+            Icon { commands: root.playing ? Icons.pause : Icons.play; tone: #000000; width: 14px; height: 14px; }
+        }
+        Text { text: root.now; color: #ffffff; font-size: 13px; font-weight: 700; vertical-alignment: center; }
+        track := Rectangle {
+            horizontal-stretch: 1;
+            Rectangle { height: 4px; border-radius: 2px; background: #ffffff40; }
+            Rectangle { x: 0; height: 4px; width: parent.width * clamp(root.place, 0, 1); border-radius: 2px; background: #f4f5f7; }
+            for time in root.times: Rectangle {
+                x: (parent.width - self.width) * clamp(time.place, 0, 1);
+                width: 4px;
+                height: 12px;
+                border-radius: 2px;
+                background: #ffffff;
+                border-width: 0.5px;
+                border-color: #00000066;
+            }
+            TouchArea {
+                clicked => { root.seeked(clamp(self.mouse-x / self.width, 0, 1)); }
+                moved => {
+                    if (self.pressed) {
+                        root.seeked(clamp(self.mouse-x / self.width, 0, 1));
+                    }
+                }
+            }
+        }
+        Text { text: root.length; color: #ffffffb3; font-size: 13px; vertical-alignment: center; }
+    }
+}
+
+component Big inherits Text {
+    color: Theme.text;
+    // A name can be longer than any number.
+    font-size: self.text.character-count > 24 ? 24px : self.text.character-count > 16 ? 30px : 38px;
+    font-weight: 600;
+    wrap: word-wrap;
+}
+
+export component SearchWindow inherits Window {
+    in property <bool> open;
+    // Otherwise the whole window fades, glass included.
+    in property <bool> fades-itself;
+    in-out property <string> query <=> field.text;
+    in property <[SearchRow]> rows;
+    // The one that Return is for, or -1.
+    in property <int> chosen: -1;
+    // Of the pictures or the times in that row.
+    in property <int> tile;
+    in property <bool> copied;
+    // What the user has pressed with the right button, and says that it is wrong.
+    in property <bool> doubts;
+    in property <SearchView> view;
+    // The video or the document that is shown instead of the rows, and its times.
+    in property <SearchRow> preview;
+    in property <bool> playing;
+    in property <float> place;
+    in property <string> time;
+    in property <string> length;
+    // An application for videos can begin at a time.
+    in property <bool> opens-at-time;
+    // Empty until there can be files.
+    in property <[SearchTab]> tabs;
+    in property <SearchFilter> filter;
+    // The key that means the second thing a row can do.
+    in property <string> command: "⌘";
+    in property <string> path-keys: "⌥⌘C";
+    in property <length> most-high: 560px;
+    // Known before the window has a size.
+    out property <length> wide: 640px;
+    out property <length> radius: 24px;
+    out property <length> high: min(root.most-high, root.top + root.content + root.foot);
+    // Where a video or a document is shown. The host puts it there.
+    out property <length> stage-x: 16px;
+    out property <length> stage-y: root.top;
+    out property <length> stage-wide: root.wide - 32px;
+    out property <length> stage-high: max(0px, root.high - root.top - root.foot - root.about);
+    out property <length> stage-radius: 14px;
+
+    callback seen-changed(float);
+    // It needs another height now.
+    callback grown();
+    callback edited();
+    callback dismissed();
+    callback step(int);
+    // With the key for the second thing or without it.
+    callback pressed(int, bool);
+    // The first, the second and so on of those that can be chosen.
+    callback pressed-nth(int);
+    callback copy();
+    callback copy-path();
+    callback pick-filter(SearchFilter);
+    // To the next one or to the one before.
+    callback next-filter(int);
+    callback dragged(int);
+    callback open-settings();
+    // To another picture or time in the row, or in the preview.
+    callback step-tile(int);
+    callback pick-tile(int, int);
+    // Shows what is in the row, or shows the rows again.
+    callback show-preview(int);
+    callback end-preview();
+    callback play-pressed();
+    // From 0 to 1.
+    callback seeked(float);
+    callback doubted(int, int);
+    callback is-wrong();
+    // Something from another thread is there.
+    callback arrived();
+
+    public function begin() { field.focus(); }
+    public function select-all() { field.select-all(); }
+    // A text that the program has written stands before the cursor, like a typed one.
+    public function go-to-end() { field.set-selection-offsets(100000, 100000); }
+    public function go-to-top() { flick.content-y = 0px; }
+    // The chosen row shakes its head: it cannot be opened now.
+    public function refuse() {
+        root.shakes = 6;
+    }
+    private property <int> shakes;
+    Timer {
+        interval: 45ms;
+        running: root.shakes > 0;
+        triggered => { root.shakes -= 1; }
+    }
+
+    private property <bool> previews: root.view != SearchView.rows;
+    private property <length> top: 58px + (root.tabs.length > 0 && !root.previews ? 34px : 0px);
+    private property <length> foot: root.has-foot ? 41px : 0px;
+    // The name of the video below it, and the moments.
+    private property <length> about: root.view == SearchView.video ? (root.preview.tiles.length > 0 ? 120px : 40px) : root.view == SearchView.document ? 40px : 0px;
+    private property <length> content: root.view == SearchView.video ? 300px + root.about : root.view == SearchView.document ? 420px + root.about
+        : root.rows.length > 0 ? list.preferred-height + 8px : 0px;
+    private property <SearchRow> now: root.chosen >= 0 && root.chosen < root.rows.length ? root.rows[root.chosen] : { line: SearchLine.item };
+    private property <bool> has-foot: root.previews || root.doubts || (root.query != "" && root.now.other != SearchAct.nothing && root.now.other != SearchAct.web);
+    private property <float> seen: root.open ? 1 : 0;
+    animate seen { duration: 130ms * Theme.pace; }
+    changed seen => { root.seen-changed(root.seen); }
+    changed high => { root.grown(); }
+
+    function reveal(from: length, height: length) {
+        if (from < -flick.content-y) {
+            // The caption above the first row belongs to it.
+            flick.content-y = from < 40px ? 0px : -from;
+        } else if (from + height > flick.height - flick.content-y) {
+            flick.content-y = flick.height - from - height;
+        }
+    }
+
+    // On a Mac, Option makes another letter of it, and on Windows Shift a capital one.
+    pure function is-path(event: KeyEvent) -> bool {
+        event.modifiers.control && ((event.modifiers.alt && (event.text == "c" || event.text == "ç" || event.text == "с" || event.text == "≠"))
+            || (event.modifiers.shift && !event.modifiers.alt && (event.text == "C" || event.text == "c" || event.text == "С" || event.text == "с")))
+    }
+
+    function handle(event: KeyEvent) -> EventResult {
+        if (root.previews) {
+            if (event.text == Key.Escape) {
+                root.end-preview();
+                return accept;
+            }
+            if (event.text == " " && root.view == SearchView.video) {
+                root.play-pressed();
+                return accept;
+            }
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                root.step-tile(event.text == Key.RightArrow ? 1 : -1);
+                return accept;
+            }
+        } else if (event.text == Key.RightArrow && !event.modifiers.shift && root.now.tiles.length > 1 && field.cursor-position-byte-offset == field.anchor-position-byte-offset && root.is-at-end()) {
+            root.step-tile(1);
+            return accept;
+        } else if (event.text == Key.LeftArrow && !event.modifiers.shift && root.tile > 0 && root.now.tiles.length > 1) {
+            root.step-tile(-1);
+            return accept;
+        }
+        // The other letter is on the same key of a Russian keyboard.
+        if (event.modifiers.control && (event.text == "y" || event.text == "н")) {
+            if (root.previews) {
+                root.end-preview();
+            } else {
+                root.show-preview(root.chosen);
+            }
+            return accept;
+        }
+        if (event.text == Key.Escape) {
+            if (root.query != "") {
+                root.query = "";
+                root.edited();
+            } else {
+                root.dismissed();
+            }
+            return accept;
+        }
+        if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+            root.step(event.text == Key.DownArrow ? 1 : -1);
+            return accept;
+        }
+        if (event.text == Key.Return) {
+            root.pressed(root.chosen, event.modifiers.control);
+            return accept;
+        }
+        if (event.text == Key.Tab || event.text == Key.Backtab) {
+            root.next-filter(event.text == Key.Tab ? 1 : -1);
+            return accept;
+        }
+        if (root.is-path(event)) {
+            root.copy-path();
+            return accept;
+        }
+        if (!event.modifiers.control || event.modifiers.alt) {
+            return reject;
+        }
+        if (event.text == ",") {
+            root.open-settings();
+            return accept;
+        }
+        // Without a selection there is nothing in the field to copy.
+        if (event.text == "c" && field.cursor-position-byte-offset == field.anchor-position-byte-offset) {
+            root.copy();
+            return accept;
+        }
+        if (event.text.is-float() && event.text.to-float() >= 1) {
+            root.pressed-nth(event.text.to-float() - 1);
+            return accept;
+        }
+        reject
+    }
+
+    // The arrow goes to the next picture only where it cannot go on in the text.
+    function is-at-end() -> bool {
+        let here = field.cursor-position-byte-offset;
+        // The field takes a number that is too large as its end.
+        field.set-selection-offsets(100000, 100000);
+        let end = field.cursor-position-byte-offset;
+        field.set-selection-offsets(here, here);
+        return here == end;
+    }
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    preferred-width: root.wide;
+    preferred-height: 58px;
+
+    glass := Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.radius;
+        background: root.view == SearchView.video ? transparent : Theme.shade;
+        border-width: 1px;
+        border-color: Theme.rim;
+        opacity: root.fades-itself ? root.seen : 1;
+        // The same surface with a hole for the video, whose edge runs the other way round.
+        if root.view == SearchView.video: Path {
+            private property <float> w: self.width / 1px;
+            private property <float> h: self.height / 1px;
+            private property <float> l: root.stage-x / 1px;
+            private property <float> t: root.stage-y / 1px;
+            private property <float> r: (root.stage-x + root.stage-wide) / 1px;
+            private property <float> b: (root.stage-y + root.stage-high) / 1px;
+            private property <float> o: root.radius / 1px;
+            private property <float> i: root.stage-radius / 1px;
+            width: 100%;
+            height: 100%;
+            viewbox-width: self.w;
+            viewbox-height: self.h;
+            fill: Theme.shade;
+            stroke-width: 0px;
+            commands: "M" + self.o + " 0 H" + (self.w - self.o) + " A" + self.o + " " + self.o + " 0 0 1 " + self.w + " " + self.o
+                + " V" + (self.h - self.o) + " A" + self.o + " " + self.o + " 0 0 1 " + (self.w - self.o) + " " + self.h
+                + " H" + self.o + " A" + self.o + " " + self.o + " 0 0 1 0 " + (self.h - self.o) + " V" + self.o + " A" + self.o + " " + self.o + " 0 0 1 " + self.o + " 0 Z"
+                + " M" + (self.l + self.i) + " " + self.t + " A" + self.i + " " + self.i + " 0 0 0 " + self.l + " " + (self.t + self.i)
+                + " V" + (self.b - self.i) + " A" + self.i + " " + self.i + " 0 0 0 " + (self.l + self.i) + " " + self.b
+                + " H" + (self.r - self.i) + " A" + self.i + " " + self.i + " 0 0 0 " + self.r + " " + (self.b - self.i)
+                + " V" + (self.t + self.i) + " A" + self.i + " " + self.i + " 0 0 0 " + (self.r - self.i) + " " + self.t + " Z";
+        }
+    }
+
+    Rectangle {
+        opacity: glass.opacity;
+        Rectangle {
+            y: 0;
+            height: 58px;
+            Icon { x: 20px; commands: Icons.lens; tone: Theme.muted; width: 20px; height: 20px; }
+            if field.text == "": Text {
+                x: 52px;
+                width: parent.width - 72px;
+                text: @tr("Search");
+                color: Theme.muted;
+                font-size: 21px;
+                font-weight: 500;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.copied: Text {
+                x: parent.width - self.width - 20px;
+                text: @tr("Copied");
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                x: 52px;
+                width: parent.width - 72px;
+                clip: true;
+                field := Line {
+                    x: 0;
+                    width: 100%;
+                    height: 100%;
+                    font-size: 21px;
+                    font-weight: 500;
+                    accessible-role: text-input;
+                    accessible-label: @tr("Search");
+                    edited => { root.edited(); }
+                    key-pressed(event) => { root.handle(event) }
+                }
+            }
+        }
+        if root.tabs.length > 0 && !root.previews: HorizontalLayout {
+            x: 16px;
+            y: 56px;
+            height: 25px;
+            spacing: 6px;
+            for tab in root.tabs: Tab {
+                tab: tab;
+                on: tab.filter == root.filter;
+                pressed => { root.pick-filter(tab.filter); }
+            }
+        }
+        if root.view == SearchView.video: Screen {
+            x: root.stage-x;
+            y: root.stage-y;
+            width: root.stage-wide;
+            height: root.stage-high;
+            playing: root.playing;
+            now: root.time;
+            length: root.length;
+            place: root.place;
+            times: root.preview.tiles;
+            play-pressed => { root.play-pressed(); }
+            seeked(place) => { root.seeked(place); }
+        }
+        if root.previews: HorizontalLayout {
+            x: 20px;
+            y: root.stage-y + root.stage-high + 10px;
+            width: parent.width - 40px;
+            height: 22px;
+            spacing: 8px;
+            Text { text: root.preview.title; color: Theme.text; font-size: 15px; font-weight: 600; vertical-alignment: center; overflow: elide; min-width: 0; }
+            Text { text: SearchWords.note(root.preview); color: Theme.muted; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+        }
+        if root.view == SearchView.video && root.preview.tiles.length > 0: Rectangle {
+            // Five fit, and the chosen one is always among them.
+            private property <int> first: max(0, min(root.preview.tiles.length - 5, root.tile - 2));
+            x: root.stage-x;
+            y: root.stage-y + root.stage-high + 42px;
+            width: root.stage-wide;
+            height: 68px;
+            for time[index] in root.preview.tiles: Tile {
+                x: (index - parent.first) * 123.2px;
+                width: 115.2px;
+                height: 68px;
+                visible: index >= parent.first && index < parent.first + 5;
+                picture: time.picture;
+                on: index == root.tile;
+                accessible-role: button;
+                accessible-label: time.name;
+                accessible-item-selected: self.on;
+                accessible-action-default => { root.pick-tile(-1, index); }
+                TouchArea { clicked => { root.pick-tile(-1, index); } }
+                Rectangle {
+                    x: parent.width - self.width - 5px;
+                    y: parent.height - 20px;
+                    width: moment.preferred-width + 10px;
+                    height: 15px;
+                    border-radius: 5px;
+                    background: #000000b3;
+                    moment := Text { text: time.name; color: #ffffff; font-size: 11px; font-weight: 500; }
+                }
+            }
+        }
+        flick := Flickable {
+            y: root.top;
+            visible: !root.previews;
+            height: max(0px, parent.height - root.top - root.foot);
+            interactive: false;
+            content-width: self.width;
+            content-height: max(self.height, list.preferred-height + 8px);
+            list := VerticalLayout {
+                width: 100%;
+                alignment: start;
+                for row[index] in root.rows: Rectangle {
+                    private property <bool> on: root.chosen == index;
+                    height: row.line == SearchLine.caption ? 28px : row.line == SearchLine.item ? 44px : row.line == SearchLine.video ? 66px : row.line == SearchLine.pictures ? 92px : card.preferred-height;
+                    private property <length> aside: !self.on || root.shakes == 0 ? 0px : mod(root.shakes, 2) == 0 ? 4px : -4px;
+                    animate aside { duration: 45ms * Theme.pace; }
+                    changed on => {
+                        if (self.on) {
+                            root.reveal(self.y, self.height);
+                        }
+                    }
+                    if row.line == SearchLine.caption: HorizontalLayout {
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        padding-top: 6px;
+                        spacing: 12px;
+                        Text {
+                            text: SearchWords.group(row);
+                            color: Theme.muted;
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                            min-width: 0;
+                        }
+                        if row.more > 0: Text {
+                            text: @tr("{} more", row.more);
+                            color: Theme.muted;
+                            font-size: 12.5px;
+                            vertical-alignment: center;
+                        }
+                    }
+                    if row.line != SearchLine.caption && row.line != SearchLine.pictures: Rectangle {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        border-radius: row.line == SearchLine.item ? 12px : 14px;
+                        background: parent.on ? Theme.hairline : touch.has-hover ? Theme.surface : transparent;
+                        accessible-role: button;
+                        accessible-label: (row.line == SearchLine.sum ? Calculator.result : SearchWords.title(row)) + (SearchWords.note(row) == "" ? "" : ", " + SearchWords.note(row));
+                        accessible-item-selected: parent.on;
+                        accessible-action-default => { root.pressed(index, false); }
+                        touch := TouchArea {
+                            private property <bool> away;
+                            clicked => {
+                                if (!self.away) {
+                                    root.pressed(index, false);
+                                }
+                            }
+                            pointer-event(event) => {
+                                if (event.kind == PointerEventKind.down) {
+                                    self.away = false;
+                                    if (event.button == PointerEventButton.right && row.doubtful) {
+                                        root.doubted(index, 0);
+                                    }
+                                }
+                            }
+                            moved => {
+                                if (self.pressed && !self.away && (abs(self.mouse-x - self.pressed-x) > 6px || abs(self.mouse-y - self.pressed-y) > 6px)) {
+                                    self.away = true;
+                                    root.dragged(index);
+                                }
+                            }
+                        }
+                    }
+                    if row.line == SearchLine.pictures: HorizontalLayout {
+                        x: parent.aside;
+                        padding-left: 20px;
+                        padding-top: 2px;
+                        padding-bottom: 6px;
+                        spacing: 7.5px;
+                        alignment: start;
+                        for tile[place] in row.tiles: Tile {
+                            private property <bool> away;
+                            width: 114px;
+                            height: 84px;
+                            picture: tile.picture;
+                            on: root.chosen == index && place == root.tile;
+                            accessible-role: button;
+                            accessible-label: tile.name;
+                            accessible-item-selected: self.on;
+                            accessible-action-default => { root.pick-tile(index, place); root.pressed(index, false); }
+                            // A picture that is not there yet, or that nobody can draw.
+                            if tile.picture.width == 0: Icon { commands: Icons.picture; tone: Theme.muted; width: 24px; height: 24px; }
+                            TouchArea {
+                                clicked => {
+                                    if (!parent.away) {
+                                        root.pick-tile(index, place);
+                                        root.pressed(index, false);
+                                    }
+                                }
+                                pointer-event(event) => {
+                                    if (event.kind == PointerEventKind.down) {
+                                        parent.away = false;
+                                        if (event.button == PointerEventButton.right && row.doubtful) {
+                                            root.doubted(index, place);
+                                        }
+                                    }
+                                }
+                                moved => {
+                                    if (self.pressed && !parent.away && (abs(self.mouse-x - self.pressed-x) > 6px || abs(self.mouse-y - self.pressed-y) > 6px)) {
+                                        parent.away = true;
+                                        root.pick-tile(index, place);
+                                        root.dragged(index);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if row.line == SearchLine.video: film := HorizontalLayout {
+                        // Three times are enough for a row, and the chosen one is among them.
+                        private property <int> first: max(0, min(row.tiles.length - 3, root.chosen == index ? root.tile - 1 : 0));
+                        x: parent.aside;
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Tile {
+                                width: 84px;
+                                height: 50px;
+                                picture: row.picture;
+                                Rectangle {
+                                    x: 6px;
+                                    y: 6px;
+                                    width: 22px;
+                                    height: 22px;
+                                    border-radius: 11px;
+                                    background: #000000a6;
+                                    Icon { commands: Icons.play; tone: #ffffff; width: 12px; height: 12px; }
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            spacing: 1px;
+                            Text { text: row.title; color: Theme.text; font-size: 14px; font-weight: 600; overflow: elide; min-width: 0; }
+                            if row.found != "": HorizontalLayout {
+                                alignment: start;
+                                if row.before != "": Text { text: row.before; color: Theme.muted; font-size: 12px; }
+                                Text { text: row.found; color: Theme.text; font-size: 12px; font-weight: 600; overflow: elide; min-width: min(self.preferred-width, 280px); }
+                                Text { text: row.after; color: Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
+                            }
+                            if row.found == "": Text { text: SearchWords.note(row); color: Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            HorizontalLayout {
+                                spacing: 5px;
+                                for place in min(3, row.tiles.length): Chip {
+                                    text: row.tiles[film.first + place].name;
+                                    on: root.chosen == index && film.first + place == root.tile && row.tiles.length > 1;
+                                }
+                                if row.tiles.length > 3: Chip { text: @tr("{} more", row.tiles.length - 3); }
+                            }
+                        }
+                    }
+                    if row.line == SearchLine.item: HorizontalLayout {
+                        x: parent.aside;
+                        padding-left: 20px;
+                        padding-right: 20px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 30px;
+                                height: 30px;
+                                border-radius: 8px;
+                                background: SearchWords.sign(row) == "" ? transparent : Theme.trough;
+                                if SearchWords.sign(row) == "": Image { width: 100%; height: 100%; source: row.picture; image-fit: contain; }
+                                if SearchWords.sign(row) != "": Icon { commands: SearchWords.sign(row); width: 18px; height: 18px; }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            spacing: 1px;
+                            HorizontalLayout {
+                                spacing: 7px;
+                                alignment: start;
+                                Text {
+                                    text: SearchWords.title(row);
+                                    color: Theme.text;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                    min-width: 0;
+                                }
+                                if row.running: VerticalLayout {
+                                    alignment: center;
+                                    Rectangle { width: 5px; height: 5px; border-radius: 2.5px; background: Theme.muted; }
+                                }
+                                // The line below belongs to what was found.
+                                if row.found != "": Text {
+                                    text: SearchWords.note(row);
+                                    color: Theme.muted;
+                                    font-size: 12px;
+                                    vertical-alignment: bottom;
+                                    overflow: elide;
+                                    min-width: 0;
+                                }
+                            }
+                            if row.found != "": HorizontalLayout {
+                                alignment: start;
+                                if row.before != "": Text { text: row.before; color: Theme.muted; font-size: 12px; }
+                                Text { text: row.found; color: Theme.text; font-size: 12px; font-weight: 600; overflow: elide; min-width: min(self.preferred-width, 280px); }
+                                Text { text: row.after; color: Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
+                            }
+                            if row.found == "" && SearchWords.note(row) != "": Text {
+                                text: SearchWords.note(row);
+                                color: Theme.muted;
+                                font-size: 12px;
+                                overflow: elide;
+                                min-width: 0;
+                            }
+                        }
+                        if row.state != SearchState.here: VerticalLayout {
+                            alignment: center;
+                            Icon { commands: row.state == SearchState.cloud ? SearchIcons.cloud : Icons.eject; tone: Theme.muted; width: 18px; height: 18px; }
+                        }
+                        if row.act == SearchAct.allow: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: allow.preferred-width + 20px;
+                                height: 24px;
+                                border-radius: 8px;
+                                background: Theme.light;
+                                allow := Text { text: @tr("Allow"); color: Theme.on-light; font-size: 12px; font-weight: 600; }
+                            }
+                        }
+                        if parent.on: VerticalLayout {
+                            alignment: center;
+                            Cap { enter: true; }
+                        }
+                        // The second thing that the row with the question does.
+                        if row.kind == SearchKind.engine && root.now.other == SearchAct.web: VerticalLayout {
+                            alignment: center;
+                            Cap { text: root.command; enter: true; }
+                        }
+                    }
+                    card := HorizontalLayout {
+                        visible: row.line == SearchLine.sum || row.line == SearchLine.fact || row.line == SearchLine.article;
+                        padding-left: 22px;
+                        padding-right: 22px;
+                        padding-top: 16px;
+                        padding-bottom: 14px;
+                        spacing: 20px;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            if row.line == SearchLine.sum: Big { text: Calculator.result == "" ? "…" : Calculator.result; }
+                            if row.line == SearchLine.sum && (Calculator.rate != "" || Calculator.waiting): RateLine {}
+                            if row.line == SearchLine.fact: Big { text: row.title; }
+                            if row.line == SearchLine.article: Text {
+                                text: row.title;
+                                color: Theme.text;
+                                font-size: 14px;
+                                font-weight: 600;
+                                wrap: word-wrap;
+                            }
+                            if row.line == SearchLine.article: Text {
+                                text: row.text;
+                                color: Theme.text;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                            if row.line != SearchLine.sum && SearchWords.note(row) != "": Text {
+                                text: SearchWords.note(row);
+                                color: Theme.muted;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if row.line == SearchLine.sum && Calculator.others.length > 0: VerticalLayout {
+                            alignment: center;
+                            spacing: 6px;
+                            for other in Calculator.others: HorizontalLayout {
+                                spacing: 14px;
+                                Text { text: other.name; width: 60px; color: Theme.muted; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                                Text { text: other.amount; min-width: 90px; color: Theme.text; font-size: 13.5px; font-weight: 600; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if root.rows.length > 0 && !root.previews: Thumb {
+            x: parent.width - 5px;
+            visible-height: flick.height;
+            content-height: list.preferred-height + 8px;
+            content-y: flick.content-y;
+        }
+        if root.has-foot: Rectangle {
+            y: parent.height - root.foot;
+            height: root.foot;
+            Rectangle { y: 0; height: 1px; background: Theme.seam; }
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 14px;
+                spacing: 18px;
+                if root.doubts && !root.previews: VerticalLayout {
+                    alignment: center;
+                    TextButton { small: true; label: @tr("This is not “{}”", root.query); clicked => { root.is-wrong(); } }
+                }
+                if !root.doubts && !root.previews: Hint {
+                    name: root.now.line == SearchLine.video && root.tile < root.now.tiles.length ? @tr("Open at {}", root.now.tiles[root.tile].name) : SearchWords.act(root.now.act);
+                }
+                if !root.doubts && !root.previews && root.now.other != SearchAct.nothing: Hint {
+                    name: SearchWords.act(root.now.other);
+                    keys: root.command;
+                }
+                if !root.doubts && !root.previews && root.now.previews: Hint { name: SearchWords.preview(); keys: root.command == "⌘" ? "⌘Y" : "Ctrl Y"; enter: false; }
+                if !root.doubts && !root.previews && root.now.line == SearchLine.video && root.now.tiles.length > 1: Hint { name: @tr("Another time"); keys: "→"; enter: false; }
+                if !root.doubts && !root.previews && (root.now.kind == SearchKind.file || root.now.kind == SearchKind.text) && root.now.line == SearchLine.item: Hint { name: @tr("Path"); keys: root.path-keys; enter: false; }
+                if root.previews: Hint { name: root.view == SearchView.video && root.opens-at-time ? @tr("Open at {}", root.time) : @tr("Open"); }
+                if root.view == SearchView.video: Hint { name: root.playing ? @tr("Pause") : @tr("Play"); keys: @tr("Space"); enter: false; }
+                if root.view == SearchView.video && root.preview.tiles.length > 1: Hint { name: @tr("Time"); keys: "← →"; enter: false; }
+                if root.previews: Hint { name: @tr("Back"); keys: "Esc"; enter: false; }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton { small: true; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { root.open-settings(); } }
+                }
+            }
+        }
+    }
+}

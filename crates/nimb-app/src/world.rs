@@ -73,6 +73,18 @@ pub struct World {
     edit: RefCell<Option<Edit>>,
 }
 
+/// The time in a city, in words that need no page.
+#[derive(Debug)]
+pub struct Elsewhere {
+    pub time: String,
+    /// With the country.
+    pub name: String,
+    /// Between the calendar there and the one here.
+    pub days: i64,
+    /// Hours, such as "+6", or nothing.
+    pub ahead: String,
+}
+
 /// One of the two places.
 struct Side {
     city: Option<usize>,
@@ -226,6 +238,29 @@ impl World {
         // The file of the system may be newer than the list, so it decides about the time.
         let zone = self.zone(name)?;
         Some(Side { city: places.of_zone(name), name: places::city_of(name), zone })
+    }
+
+    /// What the clock on the wall of a city shows now, for the search window.
+    pub fn elsewhere(&self, city: usize) -> Option<Elsewhere> {
+        let zone = read(Places::get().cities[city].zone())?;
+        let home = Places::get().find(&self.rules.borrow().home);
+        let here = match home {
+            Some(home) => read(Places::get().cities[home].zone()),
+            None => read(&zones::local()?),
+        }?;
+        let (at, places, russian) = (now(), Places::get(), self.russian.get());
+        let (wall, own) = (zone.wall(at), here.wall(at));
+        let (place, country) = (&places.cities[city], places.country(city));
+        let mut name = place.name(russian).to_owned();
+        if name != country.name(russian) {
+            name = format!("{name}, {}", country.name(russian));
+        }
+        Some(Elsewhere {
+            time: clock(wall),
+            name,
+            days: wall.date.days() - own.date.days(),
+            ahead: signed(world::ahead(&here, &zone, at)),
+        })
     }
 
     fn own(&self) -> Option<Side> {
@@ -683,6 +718,18 @@ mod tests {
 
     fn bangkok_and_lisbon() -> Rules {
         Rules { home: "TH Bangkok".into(), other: "PT Lisbon".into(), ..Rules::default() }
+    }
+
+    #[test]
+    fn the_search_window_asks_for_the_time_in_any_city() {
+        let (_panel, world) = open(&bangkok_and_lisbon());
+        let city = |id| Places::get().find(id).unwrap();
+        let there = world.elsewhere(city("JP Tokyo")).unwrap();
+        assert_eq!((there.name.as_str(), there.ahead.as_str()), ("Tokyo, Japan", "+2"));
+        assert_eq!(there.time.len(), 5, "{}", there.time);
+        assert!((0..=1).contains(&there.days));
+        let own = world.elsewhere(city("TH Bangkok")).unwrap();
+        assert_eq!((own.days, own.ahead.as_str()), (0, ""));
     }
 
     fn times(panel: &Panel) -> [String; 2] {

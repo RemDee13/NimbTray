@@ -10,6 +10,7 @@ These are design rules for every module.
   - Exchange rates, only when you calculate with a currency and the stored rates are older than a day. NimbTray downloads one small file with all rates from `open.er-api.com`, the same for everybody. The amounts and the currencies stay on your computer. The service sees your IP address, as with every download.
   - Search for GIFs and pictures. **Off until you turn it on, for each of the two services by itself.** While its tab is open, Giphy or Pexels gets the words that you type there, the language, your key and, as with every download, your IP address. The pictures of the answer come from the same service. NimbTray sends nothing else, and no identifier of its own. Emoji and your own stickers never need the network.
   - Holidays of the countries that you have chosen in the settings of the calendar. **No country is chosen at first.** While the calendar page or its settings are open, and at most once a week for each country, one public file comes from Google Calendar. Its address contains the country and the language of the names. The request has the name `NimbTray` and nothing about you, and Google sees your IP address, as with every download.
+  - Questions in the search window, **only after Return**. The words of the question, without the asking ones, go to Wikipedia and Wikidata, with the name `NimbTray`, the address of this repository and, as with every request, your IP address. The settings can switch this off, or ask by itself when what you type begins like a question. Questions are not stored. "Search in Google" and "Ask Duck.ai" open a page in your browser with the question in its address.
 - The keys of Giphy and Pexels are in two files in the data folder that only the current user can read. They are not encrypted. They are not part of the settings, so a saved settings file does not contain them, and they are never logged.
 - NimbTray never reads passwords, tokens or cookies of AI services. It keeps only plan, percentages and reset times, in memory.
 - The name of the Claude plan comes from `claude auth status`. Its answer also holds the email address and the organisation. They are dropped at once, never shown, stored or logged.
@@ -51,6 +52,10 @@ These are design rules for every module.
 - A GIF is kept in the data folder for a day after it was inserted, because the other application may still read the file.
 - To insert a picture, NimbTray puts it on the clipboard for a moment and then brings back what was there before. If that is larger than 32 MB or cannot be read, the picture stays on the clipboard. The clipboard history does not record it.
 - A picture that you choose as an icon is copied into the data folder.
+- The search looks at your files only on this computer, and never sends a name, a word or a picture anywhere. The names in the folders that you have chosen, and what was seen on pictures and videos, are in `search-files` in the data folder: names, dates, things, the text on pictures and the times in videos. It has no pictures. Only the current user can read it. It is not encrypted, and one press in the settings deletes it.
+- Pictures and videos are looked at only after you have pressed "Start", by a second process of NimbTray. Files that are only in the cloud are not downloaded for it.
+- Never in that file, whatever is chosen: `.ssh`, `.gnupg`, `.aws`, key chains, keys and certificates, password databases, `.env` and the folders of password managers. Lines on a picture that look like a key or the number of a card are left out.
+- What was opened from the search is kept in the data folder, the last ones only, in a file that only the current user can read. The settings clear it or switch it off.
 - Permissions are requested when a feature is first used, or at the start if it is on from the beginning, as with the keys for the volume and the brightness. Refusing one disables only that feature.
 
 ## Why macOS may ask
@@ -59,6 +64,8 @@ These are design rules for every module.
 |---|---|
 | Paste from Other Apps | Clipboard history, only while it is on. The shelf, only when something is pasted there |
 | Accessibility | Showing the notifications of all applications in the island, hiding the display of the system for the volume and the brightness, the tap with four fingers, typing quick texts and pressing keys from the radial menu, inserting emoji, GIFs, pictures and stickers, seeing in the menu bar whether a Focus mode is on (off at first, reads only the names that the items have for programs), the quick buttons for a screenshot, the lock and "Do Not Disturb", the cleaning mode. Later window layouts and paste as plain text |
+| Desktop, Documents, Downloads, other disks | Files in the search. Asked for only by a press on "Allow" there |
+| Full Disk Access | Text of all documents in the search, in the place of the questions about single folders. NimbTray opens the page of the system settings, and only by a press |
 | Calendars | The events on the calendar page and the reminder before them. Asked for only by a press on "Allow" there |
 | Password of an administrator, once | Staying awake with the lid closed |
 | Screen Recording | Screenshots |

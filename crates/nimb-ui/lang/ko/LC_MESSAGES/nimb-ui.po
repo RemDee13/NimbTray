@@ -3066,3 +3066,232 @@ msgstr "디스크에 {}"
 msgctxt "programs"
 msgid "Leave alone"
 msgstr "제외"
+
+msgid "Found for “{}”"
+msgstr "“{}” 결과"
+
+msgid "{} more"
+msgstr "{}개 더"
+
+msgid "today"
+msgstr "오늘"
+
+msgid "tomorrow"
+msgstr "내일"
+
+msgid "yesterday"
+msgstr "어제"
+
+msgid "Show in folder"
+msgstr "폴더에서 보기"
+
+msgid "Open the calculator"
+msgstr "계산기 열기"
+
+msgid "Open the world time"
+msgstr "세계 시간 열기"
+
+msgid "Wikidata"
+msgstr "위키데이터"
+
+msgid "Wikipedia"
+msgstr "위키백과"
+
+msgid "Wikipedia article"
+msgstr "위키백과 문서"
+
+msgid "No internet"
+msgstr "인터넷 없음"
+
+msgid "Look it up on the internet"
+msgstr "인터넷에서 알아보기"
+
+msgid "Search with {}"
+msgstr "{}에서 검색"
+
+msgid "Ask {}"
+msgstr "{}에게 묻기"
+
+msgid "Open the article"
+msgstr "문서 열기"
+
+msgid "Add a folder"
+msgstr "폴더 추가"
+
+msgid "Another folder"
+msgstr "다른 폴더"
+
+msgid "Ask"
+msgstr "질문할 곳"
+
+msgid "At once"
+msgstr "바로"
+
+msgid "Base, only on this computer"
+msgstr "데이터베이스, 이 컴퓨터에만"
+
+msgid "Disk access"
+msgstr "디스크 접근"
+
+msgid "Display"
+msgstr "디스플레이"
+
+msgid "Everywhere"
+msgstr "모든 곳"
+
+msgid "Files in the search"
+msgstr "검색의 파일"
+
+msgid "Folder or app"
+msgstr "폴더 또는 앱"
+
+msgid "Forget all pictures and videos"
+msgstr "모든 사진과 비디오 잊기"
+
+msgid "In documents"
+msgstr "문서 안"
+
+msgid "Internet"
+msgstr "인터넷"
+
+msgid "Keep the computer awake on the charger"
+msgstr "충전 중에는 컴퓨터 깨워 두기"
+
+msgid "Look at a video every"
+msgstr "비디오를 보는 간격"
+
+msgid "Look now"
+msgstr "지금 보기"
+
+msgid "No access"
+msgstr "접근 불가"
+
+msgid "Nobody"
+msgstr "없음"
+
+msgid "Nobody is here after"
+msgstr "자리 비움으로 보는 시간"
+
+msgid "On Return"
+msgstr "Return 키로"
+
+msgid "Only for NimbTray"
+msgstr "NimbTray 전용"
+
+msgid "Passwords and keys"
+msgstr "암호와 키"
+
+msgid "Questions to Wikipedia"
+msgstr "위키백과에 질문"
+
+msgid "Remember what was opened"
+msgstr "연 항목 기억하기"
+
+msgid "Search in"
+msgstr "검색 엔진"
+
+msgid "Set up the search for files"
+msgstr "파일 검색 설정"
+
+msgid "Some folders"
+msgstr "일부 폴더"
+
+msgid "Sums, currencies and time"
+msgstr "계산, 통화, 시간"
+
+msgid "Text on pictures"
+msgstr "사진 속 텍스트"
+
+msgid "The base is full"
+msgstr "데이터베이스가 가득 참"
+
+msgid "The files stay. Looking at them begins again."
+msgstr "파일은 그대로 남습니다. 처음부터 다시 봅니다."
+
+msgid "Things and text in videos"
+msgstr "비디오 속 사물과 텍스트"
+
+msgid "Things and text on pictures"
+msgstr "사진 속 사물과 텍스트"
+
+msgid "Videos"
+msgstr "비디오"
+
+msgid "What is on pictures and videos"
+msgstr "사진과 비디오의 내용"
+
+msgid "What it shows, in this order"
+msgstr "표시할 내용과 순서"
+
+msgid "When it looks"
+msgstr "보는 시점"
+
+msgid "Where to look"
+msgstr "검색할 위치"
+
+msgid "Without it, no text in documents"
+msgstr "없으면 문서 안 텍스트는 검색 불가"
+
+msgid "Without me"
+msgstr "자리 비울 때"
+
+msgid "Without me, on the charger"
+msgstr "자리 비우고 충전 중일 때"
+
+msgid "always"
+msgstr "항상"
+
+msgid "page {}"
+msgstr "{}쪽"
+
+msgid "{} MB now"
+msgstr "현재 {} MB"
+
+msgid "{} opens with these keys too"
+msgstr "{}도 같은 키로 열립니다"
+
+msgid "Not started"
+msgstr "시작 안 함"
+
+msgid "Looking at them"
+msgstr "보는 중"
+
+msgid "Everything is looked at"
+msgstr "모두 확인함"
+
+msgid "You are at the computer"
+msgstr "컴퓨터를 사용 중입니다"
+
+msgid "No charger"
+msgstr "충전기 없음"
+
+msgid "The computer is hot"
+msgstr "컴퓨터가 뜨겁습니다"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Another time"
+msgstr "다른 시간"
+
+msgid "Look at pictures and videos now"
+msgstr "사진과 비디오 지금 보기"
+
+msgid "Open at {}"
+msgstr "{}부터 열기"
+
+msgid "Space"
+msgstr "스페이스"
+
+msgid "This is not “{}”"
+msgstr "“{}” 아님"
+
+msgid "No language to read text with"
+msgstr "텍스트를 읽을 언어가 없음"
+
+msgid "Quick look"
+msgstr "훑어보기"
+
+msgctxt "page"
+msgid "Search"
+msgstr "검색"

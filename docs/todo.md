@@ -20,6 +20,7 @@
 4. **Windows:** version 0.2.0 by hand on Windows 11: two displays, World time, calendar, calculator. Then the update from inside the program. Written for 0.3.0 and not run on Windows yet:
    - The island on the second display stays there, and the wheel, the emoji window and the menu close with a press beside them.
    - A display is remembered by its screen, not by its number. Whoever has chosen one in 0.2.0 has to choose it again.
+   - The search: only its types are checked, and nobody has seen it there.
    - Copies are not lost while another program holds the clipboard, a player that tells its track late shows up, and a tool for the AI limits ends together with everything it started.
 5. **Bugs that are left from the search of 2026-12-28:** a headset with a microphone that is pulled out while it is off, which needs a real one. Whole numbers from 1e15 on are rounded in the calculator. "Отпуск с 11 января 3 дня" becomes 15:00. In the twelve newer languages the date of World time is taken only in numbers, not with the name of a month. Holidays of a program that runs for months are not asked for again.
 
@@ -124,6 +125,11 @@
 - [x] Window for emoji with GIFs, pictures and own stickers
 - [ ] Emoji, GIFs, pictures and stickers: insert them in Telegram, Messages, a browser and an editor
 - [ ] GIFs and pictures: search with real keys of Giphy and Pexels
+- [x] Search: its window, sums, applications, files, what is on pictures and videos, questions to Wikipedia
+- [ ] Search by a person: Option and Space while another application wants them, typing, "Allow", Full Disk Access, and a real album looked at while nobody is there
+- [ ] Search: a video that opens at the found moment in IINA, VLC and mpv
+- [ ] Search on Windows: the window, the index of the system, the text on pictures and in videos, the preview
+- [ ] Search: whole phrases and things on pictures with a model of its own, the answer of an assistant in the window, the distance between two cities, what is said in videos, the library of Photos
 - [ ] GIFs: the terms of Giphy also ask for its logo beside the words
 - [ ] Stickers: drag them out of the applications of Apple into a set
 - [ ] Emoji, GIFs, pictures and stickers on Windows
