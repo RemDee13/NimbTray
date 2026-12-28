@@ -22,8 +22,9 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 | Version 0.2.0 before its release beside version 0.1.2, both just started, panel closed, 2026-12-28 | 17 MB for the app and 15 MB for 0.1.2. 0.03 s and 0.02 s of processor time in 30 s, about 0.1% of one core | met |
 | Readings in the menu bar, every 2 s, the first 9 s after the start | 35 ms of processor time in 5 s with three of them, 43 ms with six, under 1% of one core. 5 ms while an application fills the screen, because nothing is measured or drawn then | met |
 | Text of a picture in another process | 0.3 s of processor time and 0.7 s to wait. The very first time took 100 s, because the system prepares its model | met |
-| Program size | 13.8 MB with the clipboard database and the updater, plus 0.2 MB for the helper | met |
-| Download for Apple silicon | 6.8 MB as a disk image, 7.6 MB as a zip | met |
+| Version 0.2.0 from its disk image beside version 0.1.2, panel closed, never opened, notifications of other applications off, 2026-12-28 | 18 MB for the app and 0.06 s of processor time in 30 s, both the same as 0.1.2, on a busy computer | the same as 0.1.2 |
+| Program size, version 0.2.0 | 29.1 MB for Apple silicon, 33.0 MB for Intel. The map, the cities, the holidays and fourteen languages are in it | none |
+| Download, version 0.2.0 | 14.0 MB as a zip for Apple silicon, 15.4 MB for Intel. The disk image for both is 21.7 MB. In version 0.1.2 they were 11.7 MB, 12.8 MB and 18.5 MB | zip for Apple silicon met. The disk image is over 15 MB and under the limit of 30 MB |
 
 The first launch of a new build takes 1.5 s or more, because macOS checks the file. Not measured yet: trigger to first frame, animation smoothness, any other computer or system.
 

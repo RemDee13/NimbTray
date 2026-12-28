@@ -14,7 +14,7 @@
    - A long quick text (4000 characters) holds the interface for about 0.6 s while it is typed.
    - A number above the limit keeps the digits that fit: 25 becomes 2 where 12 is the most.
    - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
-2. **After version 0.2.0:** the live checks below that need a person: the calendar with real accounts, text from the screen, two displays, a real external disk. Also from 0.1.2: search for GIFs and pictures with real keys, and inserting them into Messages, Telegram and a browser.
+2. **Version 0.2.0 is out since 2026-12-28.** Left are the live checks below that need a person: the calendar with real accounts, text from the screen, two displays, a real external disk. Also from 0.1.2: search for GIFs and pictures with real keys, and inserting them into Messages, Telegram and a browser.
    - Calculator: a button for it on the radial menu, and a trial on Windows.
 3. **Rustyard:** the application is prepared.
 4. **Windows:** version 0.2.0 by hand on Windows 11: two displays, World time, calendar, calculator. Then the update from inside the program.
