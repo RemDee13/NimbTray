@@ -248,6 +248,11 @@ fn info_plist() -> String {
 	<string>{VERSION}</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>LSEnvironment</key>
+	<dict>
+		<key>MallocSpaceEfficient</key>
+		<string>1</string>
+	</dict>
 	<key>LSMinimumSystemVersion</key>
 	<string>{MACOS_MINIMUM}</string>
 	<key>LSUIElement</key>

@@ -15,7 +15,7 @@ use objc2_core_graphics::{
     CGDirectDisplayID, CGDisplayModelNumber, CGDisplaySerialNumber, CGDisplayVendorNumber,
 };
 use objc2_foundation::{NSNumber, ns_string};
-use slint::{Timer, TimerMode};
+use slint::{ComponentHandle, Timer, TimerMode};
 
 use super::{screen::screen_at, window};
 
@@ -47,7 +47,7 @@ fn ids(screens: &[Retained<NSScreen>]) -> Vec<String> {
     ids
 }
 
-fn display_number(screen: &NSScreen) -> CGDirectDisplayID {
+pub(super) fn display_number(screen: &NSScreen) -> CGDirectDisplayID {
     let number = screen.deviceDescription().objectForKey(ns_string!("NSScreenNumber"));
     number.and_then(|number| number.downcast::<NSNumber>().ok()).map_or(0, |it| it.as_u32())
 }
@@ -96,12 +96,20 @@ pub fn aim(id: &str) -> bool {
     })
 }
 
+/// Calls `act` as soon as the window exists. Here it does from the beginning.
+pub fn once_there<C: ComponentHandle + 'static>(component: &C, act: impl FnOnce(&C) + 'static) {
+    act(component);
+}
+
 /// Gives a window a display of its own.
 pub fn pin(window: &slint::Window, id: &str) {
     if let Some(host) = window::find(window) {
         host.pin(id);
     }
 }
+
+/// Call it before a window with a display of its own goes. Here nothing is left of it.
+pub fn unpin(_window: &slint::Window) {}
 
 /// The display with the pointer.
 pub fn pointer_monitor(_window: &slint::Window) -> Option<String> {

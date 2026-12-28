@@ -104,10 +104,7 @@ impl Shelf {
         page.on_drag(on(|this, index| this.drag(index)));
         page.on_remove(on(|this, index| {
             if let Some(id) = this.id(index) {
-                this.change("take the item off the shelf", |store| {
-                    store.remove(id)?;
-                    store.sweep(Duration::ZERO)
-                });
+                this.change("take the item off the shelf", |store| store.discard(id));
             }
         }));
         page.set_pastes(nimb_clipboard::watcher::support().is_available());
@@ -162,7 +159,8 @@ impl Shelf {
         let opened = enabled != self.store.borrow().is_some();
         if opened {
             let folder = self.folder.as_deref().filter(|_| enabled);
-            let store = folder.and_then(|folder| report("open the shelf", Store::open(folder)));
+            let store =
+                folder.and_then(|folder| report("open the shelf", Store::open_anew(folder)));
             self.store.replace(store);
         }
         // The page can be on the screen before the shelf is open.
@@ -193,10 +191,7 @@ impl Shelf {
     }
 
     pub fn clear(&self) {
-        self.change("clear the shelf", |store| {
-            store.clear()?;
-            store.sweep(Duration::ZERO)
-        });
+        self.change("clear the shelf", Store::clear);
     }
 
     pub fn set_shown(&self, shown: bool) {
@@ -210,13 +205,14 @@ impl Shelf {
         }
     }
 
-    pub fn add(&self, items: impl IntoIterator<Item = Item>) {
-        self.add_named(items.into_iter().map(|item| (item, None)));
+    /// Returns whether everything is there now. The page tells about the rest.
+    pub fn add(&self, items: impl IntoIterator<Item = Item>) -> bool {
+        self.add_named(items.into_iter().map(|item| (item, None)))
     }
 
-    pub fn add_named(&self, items: impl IntoIterator<Item = (Item, Option<String>)>) {
+    pub fn add_named(&self, items: impl IntoIterator<Item = (Item, Option<String>)>) -> bool {
         let mut again = None;
-        self.change("put the item on the shelf", |store| {
+        let done = self.change("put the item on the shelf", |store| {
             let before = store.entries().len();
             // One that does not fit must not keep the others away.
             let mut added = Vec::new();
@@ -239,15 +235,19 @@ impl Shelf {
         if let Some(id) = again {
             self.show_again(id);
         }
+        if !done {
+            self.tell_problem(PasteProblem::Refused);
+        }
+        done
     }
 
     /// What is typed becomes the address of a page, if it looks like one.
     fn put(&self, text: &str) {
         let Some(panel) = self.panel.upgrade() else { return };
-        panel.global::<Page>().set_typed("".into());
-        if !text.trim().is_empty() {
-            let item = link::typed(text).map_or_else(|| Item::Text(text.trim().into()), Item::Link);
-            self.add([item]);
+        let item = link::typed(text).map_or_else(|| Item::Text(text.trim().into()), Item::Link);
+        // What the shelf does not take stays in the field.
+        if text.trim().is_empty() || self.add([item]) {
+            panel.global::<Page>().set_typed("".into());
         }
     }
 
@@ -265,15 +265,18 @@ impl Shelf {
             Some(Taken::Content(Content::Text(text))) if text.plain.trim().is_empty() => {
                 self.tell_problem(PasteProblem::Empty);
             }
-            Some(Taken::Content(Content::Text(text))) => self.add(from_text(&text.plain)),
+            Some(Taken::Content(Content::Text(text))) => _ = self.add(from_text(&text.plain)),
             Some(Taken::Content(Content::Files(paths))) => {
                 self.add(paths.into_iter().map(Item::File));
             }
             Some(Taken::Content(Content::Image(png))) => {
                 let name = page.get_picture_name();
-                self.change("put the picture on the shelf", |store| {
+                let done = self.change("put the picture on the shelf", |store| {
                     store.add_picture(&png, &name).map(|_| ())
                 });
+                if !done {
+                    self.tell_problem(PasteProblem::Refused);
+                }
             }
             Some(Taken::Nothing) => self.tell_problem(PasteProblem::Empty),
             Some(Taken::Refused) | None => self.tell_problem(PasteProblem::Refused),
@@ -314,14 +317,18 @@ impl Shelf {
         });
     }
 
-    fn change(&self, action: &str, change: impl FnOnce(&mut Store) -> nimb_clipboard::Result<()>) {
-        if let Some(store) = &mut *self.store.borrow_mut() {
-            report(action, change(store));
-        }
+    /// Returns whether it is done and saved.
+    fn change(
+        &self,
+        action: &str,
+        change: impl FnOnce(&mut Store) -> nimb_clipboard::Result<()>,
+    ) -> bool {
+        let done = self.store.borrow_mut().as_mut().and_then(|store| report(action, change(store)));
         self.refresh();
         if let Some(panel) = self.panel.upgrade() {
             tell(&panel);
         }
+        done.is_some()
     }
 
     fn refresh(&self) {
@@ -469,7 +476,10 @@ impl Shelf {
             && taken
             && self.rules.get().remove_dragged
         {
-            self.change("take the item off the shelf", |store| store.remove(id));
+            self.change("take the item off the shelf", |store| {
+                report("keep the picture for a while", store.hand_over(id));
+                store.remove(id)
+            });
         }
     }
 }
@@ -601,6 +611,31 @@ mod tests {
         page.invoke_pick(ShelfPart::Links);
         page.invoke_remove(0);
         assert_eq!(titles(), ["Milk and bread."], "an empty part shows everything");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn what_the_shelf_does_not_take_stays_in_the_field() {
+        wait(0);
+        let folder = std::env::temp_dir().join(format!("nimb-shelf-full-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        // One that nobody can read is no reason to have no shelf at all.
+        std::fs::write(folder.join("shelf.txt"), "damaged").unwrap();
+        let panel = Panel::new().unwrap();
+        let page = panel.global::<Page>();
+        let shelf = Shelf::new(&panel, Some(folder.clone()), Board::Private("nimb-full".into()));
+        shelf.apply(true, &Rules::default());
+        shelf.set_shown(true);
+        let long = "long ".repeat(60_000);
+        page.set_typed((&long).into());
+        page.invoke_put(page.get_typed());
+        assert_eq!(page.get_items().row_count(), 0);
+        assert_eq!(page.get_problem(), PasteProblem::Refused);
+        assert_eq!(page.get_typed(), long);
+        page.set_typed("short".into());
+        page.invoke_put(page.get_typed());
+        assert_eq!(page.get_items().row_count(), 1);
+        assert!(page.get_typed().is_empty());
         std::fs::remove_dir_all(folder).unwrap();
     }
 

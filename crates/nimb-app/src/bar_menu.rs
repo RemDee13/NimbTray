@@ -70,11 +70,15 @@ impl Menu {
         self.put(controller, &menu);
         // Reading the closed size first gives the animation its starting point.
         menu.get_shape_height();
+        // Over an application in full screen as well, because there it was asked for by hand.
+        nimb_shell::set_over_full_screen(menu.window(), true);
         menu.show()?;
         if !controller.shows_samples() {
-            nimb_shell::watch_presses(menu.window(), true);
-            // For Escape and Tab.
-            nimb_shell::take_keyboard(menu.window());
+            nimb_shell::once_there(&menu, |menu| {
+                nimb_shell::watch_presses(menu.window(), true);
+                // For Escape and Tab.
+                nimb_shell::take_keyboard(menu.window());
+            });
         }
         menu.set_open(true);
         self.window.replace(Some(menu));

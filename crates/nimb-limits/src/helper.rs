@@ -16,7 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::Failure;
+use crate::{Failure, job::Job};
 
 /// Far more than any answer needs. A tool that sends more has gone wrong.
 const MAX_LINE: u64 = 1024 * 1024;
@@ -32,6 +32,7 @@ pub struct Slot(Mutex<Running>);
 #[derive(Default)]
 struct Running {
     child: Option<Child>,
+    job: Option<Job>,
     closed: bool,
 }
 
@@ -40,6 +41,9 @@ impl Slot {
     pub fn close(&self) {
         let mut running = self.lock();
         running.closed = true;
+        if let Some(job) = running.job.take() {
+            job.end();
+        }
         if let Some(child) = &mut running.child {
             stop(child);
         }
@@ -103,6 +107,7 @@ impl<'a> Helper<'a> {
         }
         let mut child = command.spawn().map_err(|_| Failure::Stopped)?;
         let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
+        running.job = Job::around(&child);
         running.child = Some(child);
         drop(running);
 
@@ -193,9 +198,18 @@ impl Drop for Helper<'_> {
             drop(child.stdin.take());
         }
         let ended = Instant::now() < self.deadline && self.wait(FAREWELL).is_some();
-        if let Some(mut child) = self.slot.lock().child.take()
-            && !ended
-        {
+        let (child, job) = {
+            let mut running = self.slot.lock();
+            (running.child.take(), running.job.take())
+        };
+        if ended {
+            if let Some(job) = job {
+                job.let_go();
+            }
+        } else if let Some(mut child) = child {
+            if let Some(job) = job {
+                job.end();
+            }
             stop(&mut child);
             // Reaps the process. It cannot refuse to end.
             let _ = child.wait();

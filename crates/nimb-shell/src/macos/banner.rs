@@ -10,7 +10,7 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSApplication, NSApplicationDidChangeScreenParametersNotification,
-    NSApplicationPresentationOptions, NSWindowCollectionBehavior, NSWorkspace,
+    NSApplicationPresentationOptions, NSScreen, NSWindowCollectionBehavior, NSWorkspace,
     NSWorkspaceActiveSpaceDidChangeNotification, NSWorkspaceDidActivateApplicationNotification,
     NSWorkspaceScreensDidWakeNotification,
 };
@@ -18,7 +18,7 @@ use objc2_core_foundation::CFURL;
 use objc2_core_graphics::{CGDisplayIsAsleep, CGDisplayIsInMirrorSet, CGMainDisplayID};
 use objc2_foundation::{NSNotification, NSNotificationCenter};
 
-use super::window;
+use super::{screen::has_desktop, window};
 use crate::Drops;
 
 /// The system plays it at the volume of its own alerts, in a process of its own.
@@ -64,6 +64,8 @@ pub fn prepare_banner(window: &slint::Window) {
 pub fn set_over_full_screen(window: &slint::Window, over: bool) {
     if let Some(host) = window::find(window) {
         host.set_behavior(NSWindowCollectionBehavior::FullScreenAuxiliary, over);
+        // Without it the system shows a window of all desktops there as well.
+        host.set_behavior(NSWindowCollectionBehavior::FullScreenNone, !over);
     }
 }
 
@@ -93,7 +95,7 @@ pub fn set_opacity(window: &slint::Window, opacity: f64) {
     }
 }
 
-fn presentation() -> NSApplicationPresentationOptions {
+pub(super) fn presentation() -> NSApplicationPresentationOptions {
     MainThreadMarker::new().map_or(NSApplicationPresentationOptions::empty(), |mtm| {
         NSApplication::sharedApplication(mtm).currentSystemPresentationOptions()
     })
@@ -116,9 +118,15 @@ pub fn is_covered(_window: &slint::Window) -> bool {
 pub fn is_quiet(full_screen: bool) -> bool {
     let whole = NSApplicationPresentationOptions::FullScreen
         | NSApplicationPresentationOptions::HideMenuBar;
-    (full_screen && presentation().intersects(whole))
+    (full_screen && (presentation().intersects(whole) || !shows_desktop()))
         || CGDisplayIsInMirrorSet(CGMainDisplayID())
         || is_unseen()
+}
+
+/// In full screen the system tells only the application itself, but the desktop is away.
+fn shows_desktop() -> bool {
+    let screen = MainThreadMarker::new().and_then(|mtm| NSScreen::screens(mtm).firstObject());
+    screen.is_none_or(|screen| has_desktop(&screen))
 }
 
 /// Whether nobody can see the menu bar: the display is asleep or locked.

@@ -23,14 +23,13 @@ use dispatch2::{
 };
 use objc2_app_kit::{NSRunningApplication, NSWorkspace};
 use objc2_core_foundation::{
-    CFAbsoluteTimeGetCurrent, CFBoolean, CFDictionary, CFNumber, CFRetained, CFRunLoop,
-    CFRunLoopRunResult, CFRunLoopSource, CFRunLoopSourceContext, CFRunLoopTimer, CFString, CFType,
-    CGPoint, CGRect, kCFRunLoopDefaultMode,
+    CFAbsoluteTimeGetCurrent, CFBoolean, CFRetained, CFRunLoop, CFRunLoopRunResult,
+    CFRunLoopSource, CFRunLoopSourceContext, CFRunLoopTimer, CFString, CFType, CGPoint, CGRect,
+    kCFRunLoopDefaultMode,
 };
 use objc2_core_graphics::{
-    CGDisplayBounds, CGGetActiveDisplayList, CGRectMakeWithDictionaryRepresentation,
-    CGSessionCopyCurrentDictionary, CGWindowListCopyWindowInfo, CGWindowListOption,
-    kCGWindowBounds, kCGWindowOwnerPID,
+    CGDisplayBounds, CGGetActiveDisplayList, CGSessionCopyCurrentDictionary, CGWindowListOption,
+    kCGWindowOwnerPID,
 };
 use objc2_foundation::{NSBundle, NSString};
 
@@ -39,6 +38,7 @@ use super::{
     bundle_name,
     keys::keys_allowed,
     open_file,
+    screen::areas,
 };
 use crate::{Caught, Message};
 
@@ -674,27 +674,10 @@ fn is_lost() -> bool {
     })
 }
 
-/// Where the windows of a program are, also the hidden ones. Needs no permission.
+/// Where the windows of a program are, also the hidden ones.
 fn areas_of(process: i32) -> Vec<CGRect> {
-    let Some(windows) = CGWindowListCopyWindowInfo(CGWindowListOption::OptionAll, 0) else {
-        return Vec::new();
-    };
-    // SAFETY: the list has dictionaries, with strings for keys and Core Foundation objects for
-    // values.
-    let windows = unsafe { windows.cast_unchecked::<CFDictionary<CFString, CFType>>() };
-    // SAFETY: the constants are set by the system before any code runs.
-    let (owner, bounds) = unsafe { (kCGWindowOwnerPID, kCGWindowBounds) };
-    let area_of = |window: CFRetained<CFDictionary<CFString, CFType>>| {
-        if window.get(owner)?.downcast_ref::<CFNumber>()?.as_i32() != Some(process) {
-            return None;
-        }
-        let bounds = window.get(bounds)?;
-        let mut area = CGRect::ZERO;
-        // SAFETY: the pointer is valid during the call.
-        unsafe { CGRectMakeWithDictionaryRepresentation(bounds.downcast_ref(), &raw mut area) }
-            .then_some(area)
-    };
-    windows.iter().filter_map(area_of).collect()
+    // SAFETY: the constant is set by the system before any code runs.
+    areas(CGWindowListOption::OptionAll, unsafe { kCGWindowOwnerPID }, &[process])
 }
 
 /// Notifications and stacks of them, not what is inside of them.

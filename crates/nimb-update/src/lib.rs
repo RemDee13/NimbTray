@@ -20,6 +20,7 @@ mod tests;
 
 use std::{
     path::PathBuf,
+    sync::atomic::{AtomicU64, Ordering},
     time::{Duration, SystemTime},
 };
 
@@ -87,18 +88,23 @@ impl Source {
 pub struct Updates {
     /// The private data folder.
     folder: PathBuf,
+    /// The last check in seconds, for when it cannot be written there.
+    checked: AtomicU64,
     source: Source,
     current: Version,
 }
 
 impl Updates {
     pub fn new(folder: PathBuf) -> Self {
-        Self { folder, source: Source::new(TRIAL), current: Version::current() }
+        let checked = AtomicU64::default();
+        Self { folder, checked, source: Source::new(TRIAL), current: Version::current() }
     }
 
     /// Whether the last check was long enough ago. A check that failed counts too.
     pub fn is_due(&self, now: SystemTime) -> bool {
-        let last = SystemTime::UNIX_EPOCH + Duration::from_secs(State::load(&self.folder).checked);
+        let stored = State::load(&self.folder).checked;
+        let last = stored.max(self.checked.load(Ordering::Relaxed));
+        let last = SystemTime::UNIX_EPOCH + Duration::from_secs(last);
         // A time in the future means that the clock was wrong once.
         now.duration_since(last).map_or(true, |passed| passed >= PAUSE)
     }
@@ -113,6 +119,7 @@ impl Updates {
     pub fn check(&self, now: SystemTime) -> Result<Option<Release>, Problem> {
         let mut state = State::load(&self.folder);
         state.checked = now.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
+        self.checked.store(state.checked, Ordering::Relaxed);
         let answer = self.ask(state.manifest.as_deref());
         if let Ok(text) = &answer {
             state.manifest = Some(text.clone());

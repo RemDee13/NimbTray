@@ -139,12 +139,23 @@ impl Microphone {
         Self(microphone::Backend::new(Box::new(on_change)))
     }
 
+    /// Takes over from another run of the program that has turned them off, see [`Self::kept`].
+    pub fn resume(kept: &str, on_change: impl Fn(Microphones) + Send + Sync + 'static) -> Self {
+        Self(microphone::Backend::resume(kept, Box::new(on_change)))
+    }
+
     pub fn state(&self) -> Result<Microphones> {
         self.0.state()
     }
 
+    /// One that cannot be changed does not keep the others from it, and is the error afterwards.
     pub fn turn(&self, on: bool) -> Result<Microphones> {
         self.0.turn(on)
+    }
+
+    /// What has to be known to turn them on again as they were, in one line.
+    pub fn kept(&self) -> String {
+        self.0.kept()
     }
 }
 

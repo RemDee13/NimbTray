@@ -154,10 +154,12 @@ impl Wheel {
         nimb_shell::prepare_banner(wheel.window());
         wheel.show()?;
         if !sample {
-            nimb_shell::watch_presses(wheel.window(), true);
-        }
-        if by_keys && !sample {
-            nimb_shell::take_keyboard(wheel.window());
+            nimb_shell::once_there(&wheel, move |wheel| {
+                nimb_shell::watch_presses(wheel.window(), true);
+                if by_keys {
+                    nimb_shell::take_keyboard(wheel.window());
+                }
+            });
         }
         wheel.set_open(true);
         self.window.replace(Some(wheel));

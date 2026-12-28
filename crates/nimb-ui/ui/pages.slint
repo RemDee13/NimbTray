@@ -580,6 +580,7 @@ component ShelfTile inherits Rectangle {
 // An address or a text is typed here. The button takes what is typed, or else the clipboard.
 component ShelfField inherits HorizontalLayout {
     private property <bool> typed: Shelf.typed != "";
+    private property <bool> refused: Shelf.problem == PasteProblem.refused;
     private property <int> insertions: Shelf.insertions;
     changed insertions => {
         if (!Shelf.naming) {
@@ -605,7 +606,7 @@ component ShelfField inherits HorizontalLayout {
             Rectangle {
                 horizontal-stretch: 1;
                 clip: true;
-                if !root.typed: Text {
+                if !root.typed || root.refused: Text {
                     x: 0;
                     width: 100%;
                     text: Shelf.problem == PasteProblem.empty ? @tr("Nothing is copied")
@@ -621,6 +622,8 @@ component ShelfField inherits HorizontalLayout {
                     x: 0;
                     width: 100%;
                     height: 100%;
+                    // What was typed comes back after the reason.
+                    opacity: root.typed && root.refused ? 0 : 1;
                     text <=> Shelf.typed;
                     accessible-role: text-input;
                     accessible-label: @tr("Link or text");

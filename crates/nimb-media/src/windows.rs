@@ -1,9 +1,8 @@
 //! System Media Transport Controls. Windows raises events on its own threads. They only leave a
 //! note for one worker thread, which sleeps until then and does all the calls.
 
-use std::iter;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime};
@@ -28,6 +27,10 @@ use crate::{Artwork, Command, MediaError, MediaState};
 /// The answer can come from the player's own process, which may hang.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(2);
 
+/// A player can appear before it knows its track, and not every one tells about it later.
+const LOOKS: u32 = 3;
+const LOOK_PAUSE: Duration = Duration::from_secs(2);
+
 /// Larger images are ignored.
 const MAX_ARTWORK: u32 = 16 * 1024 * 1024;
 
@@ -41,8 +44,9 @@ pub fn support() -> Support {
 enum Message {
     SessionChanged,
     PropertiesChanged,
-    /// Playback status, rate or timeline.
+    /// Playback status or rate.
     PlaybackChanged,
+    TimelineChanged,
     Command(Command),
     Stop,
 }
@@ -120,21 +124,37 @@ fn run<F: Fn(Option<MediaState>)>(
     let manager = wait(&Manager::RequestAsync()?)?;
     let _subscription = ManagerSubscription::new(&manager, &messages)?;
     let mut player = Player::current(&manager, &messages);
+    let mut looks = LOOKS;
 
     loop {
         shared.active.store(player.is_some(), Ordering::Release);
         publisher.publish(player.as_mut().and_then(Player::state));
 
-        // One change raises several events. Taking all of them gives one update.
-        let Ok(first) = inbox.recv() else { return Ok(()) };
+        let nameless = player.as_ref().is_some_and(|player| player.track.is_none());
+        let first = if nameless && looks > 0 {
+            inbox.recv_timeout(LOOK_PAUSE)
+        } else {
+            inbox.recv().map_err(RecvTimeoutError::from)
+        };
         let mut session_changed = false;
-        let mut properties_changed = false;
-        for message in iter::once(first).chain(inbox.try_iter()) {
+        let mut look = false;
+        let first = match first {
+            Ok(first) => Some(first),
+            Err(RecvTimeoutError::Timeout) => {
+                looks -= 1;
+                look = true;
+                None
+            }
+            Err(RecvTimeoutError::Disconnected) => return Ok(()),
+        };
+        // One change raises several events. Taking all of them gives one update.
+        for message in first.into_iter().chain(inbox.try_iter()) {
             match message {
                 Message::Stop => return Ok(()),
                 Message::SessionChanged => session_changed = true,
-                Message::PropertiesChanged => properties_changed = true,
-                Message::PlaybackChanged => {}
+                Message::PropertiesChanged => look = true,
+                Message::PlaybackChanged => look |= nameless,
+                Message::TimelineChanged => {}
                 Message::Command(command) => {
                     if let Some(player) = &player {
                         // The player may have quit a moment ago. The next event will tell.
@@ -145,7 +165,8 @@ fn run<F: Fn(Option<MediaState>)>(
         }
         if session_changed {
             player = Player::current(&manager, &messages);
-        } else if properties_changed && let Some(player) = &mut player {
+            looks = LOOKS;
+        } else if look && let Some(player) = &mut player {
             player.track = Track::read(&player.subscription.session);
         }
     }
@@ -201,7 +222,7 @@ impl SessionSubscription {
                 .ok(),
             timeline: session
                 .TimelinePropertiesChanged(&TypedEventHandler::new(move |_, _| {
-                    let _ = timeline.send(Message::PlaybackChanged);
+                    let _ = timeline.send(Message::TimelineChanged);
                     Ok(())
                 }))
                 .ok(),

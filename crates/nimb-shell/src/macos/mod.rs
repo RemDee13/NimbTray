@@ -58,7 +58,9 @@ pub use chooser::{CHOOSES_FILES, choose_file, choose_pictures, choose_program, s
 pub use eject::{EJECTS, eject};
 pub use emoji::{DRAWS_EMOJI, EmojiFont};
 pub use focus::{FocusWatch, SEES_FOCUS, focus_is_on};
-pub use follow::{FOLLOWS_POINTER, PointerWatch, aim, monitors, pin, pointer_monitor};
+pub use follow::{
+    FOLLOWS_POINTER, PointerWatch, aim, monitors, once_there, pin, pointer_monitor, unpin,
+};
 pub use hotkey::{HAS_SHORTCUTS, HotKey, KeyRecorder};
 pub use keys::{LevelKeys, keys_allowed, request_keys};
 pub use messages::{CATCHES_MESSAGES, MessageWatch, mend_messages};

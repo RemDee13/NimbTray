@@ -8,7 +8,7 @@ use nimb_core::calendar::{
     event::{Event, Repeat, Source, Span},
 };
 use objc2::{
-    AllocAnyThread,
+    AllocAnyThread, msg_send,
     rc::{Retained, autoreleasepool},
     runtime::{Bool, NSObjectProtocol, ProtocolObject},
 };
@@ -106,6 +106,13 @@ fn split(key: &str) -> Option<(i64, &str)> {
     Some((start.parse().ok()?, identifier))
 }
 
+/// The library says that every event has a beginning, an end and a title. Some that come from a
+/// server have none, and then the getters of the library would end the program.
+fn starts(event: &EKEvent) -> Option<Retained<NSDate>> {
+    // SAFETY: a plain getter for a date or nothing.
+    unsafe { msg_send![event, startDate] }
+}
+
 fn seconds(date: &NSDate) -> i64 {
     date.timeIntervalSince1970().floor() as i64
 }
@@ -153,8 +160,9 @@ impl Open {
         // One without a length has to be found as well.
         self.between(&date(start - 1), &date(start + 1), None).into_iter().find(|event| {
             // SAFETY: plain getters.
-            let (name, begins) = unsafe { (event.eventIdentifier(), event.startDate()) };
-            seconds(&begins) == start && name.is_some_and(|name| name.to_string() == identifier)
+            let name = unsafe { event.eventIdentifier() };
+            starts(event).is_some_and(|begins| seconds(&begins) == start)
+                && name.is_some_and(|name| name.to_string() == identifier)
         })
     }
 
@@ -166,7 +174,10 @@ impl Open {
             }
             let calendar = event.calendar()?;
             let identifier = event.eventIdentifier().map(|name| name.to_string());
-            let (begins, ends) = (event.startDate(), event.endDate());
+            let begins = starts(event)?;
+            let ends: Option<Retained<NSDate>> = msg_send![event, endDate];
+            let ends = ends.unwrap_or_else(|| begins.clone());
+            let title: Option<Retained<NSString>> = msg_send![event, title];
             let (start, all_day) = (self.moment(&begins), event.isAllDay());
             let end = if all_day {
                 // It ends with the last second of its last day.
@@ -186,7 +197,7 @@ impl Open {
                     && calendar.allowsContentModifications()
                     && event.birthdayContactIdentifier().is_none(),
                 key: identifier.map(|name| key(&name, seconds(&begins))).unwrap_or_default(),
-                title: event.title().to_string(),
+                title: text(title),
                 place: text(event.location()),
                 notes: text(event.notes()),
                 address: text(event.URL().and_then(|address| address.absoluteString())),
@@ -272,8 +283,7 @@ impl Open {
         let event = if row { self.first_of_row(&found)? } else { found };
         self.write(&event, Some(&old), new)?;
         if (old.start, old.end, old.all_day) != (new.start, new.end, new.all_day) {
-            // SAFETY: a plain getter.
-            let start = unsafe { event.startDate() };
+            let start = starts(&event).ok_or(Problem::Gone)?;
             let start = self.moment(&start);
             self.place(&event, start.plus(new.start.since(old.start)), new);
         }

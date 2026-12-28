@@ -110,6 +110,18 @@ enum Amount {
     Months(i64),
 }
 
+/// How a day was named, which says when it comes again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Named {
+    /// "завтра", or a day with its year.
+    Once,
+    Weekday,
+    /// "5 числа".
+    OfMonth,
+    /// "5 января".
+    OfYear,
+}
+
 /// What stood before a time, and how sure it makes that a number is an hour.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Before {
@@ -132,8 +144,14 @@ struct Reader<'a> {
     day: Option<Date>,
     /// The last day, if there are several.
     until: Option<Date>,
+    /// The day comes from "каждый понедельник".
+    weekly: bool,
     start: Option<Clock>,
     end: Option<Clock>,
+    /// "вечером" and "tonight" say which half an hour belongs to, wherever it stands.
+    part: Option<Half>,
+    /// The time that "вечером" means without an hour.
+    usual: Option<Clock>,
     /// "через час" gives both the day and the time.
     moment: Option<Moment>,
     length: Option<Amount>,
@@ -158,8 +176,11 @@ impl<'a> Reader<'a> {
             russian,
             day: None,
             until: None,
+            weekly: false,
             start: None,
             end: None,
+            part: None,
+            usual: None,
             moment: None,
             length: None,
             whole: false,
@@ -258,6 +279,7 @@ impl<'a> Reader<'a> {
             self.repeat = repeat;
             if self.day.is_none() {
                 self.day = day;
+                self.weekly = day.is_some();
             }
             return Some(next);
         }
@@ -273,8 +295,9 @@ impl<'a> Reader<'a> {
             self.length = Some(amount);
             return Some(next);
         }
-        let empty = self.day.is_none() && self.start.is_none() && self.moment.is_none();
-        if empty && let Some((amount, next)) = self.after(at) {
+        if self.is_open()
+            && let Some((amount, next)) = self.after(at)
+        {
             match amount {
                 Amount::Minutes(minutes) => self.moment = Some(self.now.plus(minutes)),
                 Amount::Days(days) => self.day = Some(self.now.date.plus(days)),
@@ -289,6 +312,12 @@ impl<'a> Reader<'a> {
             order.reverse();
         }
         order.into_iter().find_map(|take| take(self, at))
+    }
+
+    /// Nothing has said yet when it is.
+    fn is_open(&self) -> bool {
+        let time = self.start.is_some() || self.part.is_some();
+        !time && self.day.is_none() && self.moment.is_none()
     }
 
     fn all_day(&self, at: usize) -> Option<usize> {
@@ -376,8 +405,15 @@ impl<'a> Reader<'a> {
         if self.is(at, &["на", "for"]) {
             return self.amount(at + 1);
         }
-        self.digits(at)?;
         let (amount, next) = self.amount(at)?;
+        if next > at + 1 && self.is(next - 1, &["дня"]) {
+            // "Отпуск 3 дня", but "завтра 3 дня" and "до 3 дня" are times of the day.
+            let time = !self.is_open()
+                || self.repeat != Repeat::Never
+                || at > 0 && self.is(at - 1, &["до", "после"]);
+            return (!time).then_some((amount, next));
+        }
+        self.digits(at)?;
         // One letter is too little: "2 м ткани".
         let clear = self.word(next - 1).chars().count() > 1 || self.is(next - 1, &["ч", "h"]);
         // "3 часа ночи" is a time of the day.
@@ -464,7 +500,11 @@ impl<'a> Reader<'a> {
             return None;
         }
         let before = ["в", "во", "на", "к", "on", "с", "со", "from", "by"];
-        let (first, next) = self.date(self.skip(at, &before))?;
+        let at = self.skip(at, &before);
+        let (first, next) = self.date(at)?;
+        if self.is(at, &["tonight"]) {
+            self.part.get_or_insert(Half::Evening);
+        }
         // The last day of several: "с 5 по 8 января", "5-8 января", "5 Jan to 8 Jan".
         let more = if self.is(next, &["по", "до", "to", "till", "until", "through"]) {
             Some(next + 1)
@@ -472,33 +512,58 @@ impl<'a> Reader<'a> {
             self.sign(next, DASHES).then_some(next + 1)
         };
         if let Some((last, after)) = more.and_then(|more| self.date(more))
-            && last.0 > first.0
+            && let Some((first, last)) = self.days(first, last)
         {
-            self.day = Some(first.0);
-            self.until = Some(last.0);
+            self.day = Some(first);
+            self.until = Some(last);
             return Some(after);
         }
         self.day = Some(first.0);
         Some(next)
     }
 
-    /// A day, and whether its year was said.
-    fn date(&self, at: usize) -> Found<(Date, bool)> {
+    /// The first and the last of several days. Both were looked for from today on, so the last can
+    /// have been found before the first.
+    fn days(&self, first: (Date, Named), last: (Date, Named)) -> Option<(Date, Date)> {
+        let ((first, begins), (last, ends)) = (first, last);
+        let ahead = i64::from(first.days() - last.days());
+        if ahead < 0 {
+            return Some((first, last));
+        }
+        if ends == Named::Weekday {
+            // "с пятницы по вторник". "5 января - вторник" only says what day it is.
+            let same = ahead % 7 == 0 && begins != Named::Weekday;
+            return (!same).then(|| (first, last.plus((ahead / 7 + 1) * 7)));
+        }
+        // "с 5 по 8 января" on the 6th: they have begun already.
+        let begun = match begins {
+            Named::Once => return None,
+            Named::Weekday => first.plus(-7),
+            Named::OfMonth => earlier(first, 1)?,
+            Named::OfYear => earlier(first, 12)?,
+        };
+        // "с 8 по 5 января" is a slip and not most of a year.
+        let is_slip = ahead == 0 || last.days() - begun.days() > 330;
+        (begun <= self.now.date && begun < last && !is_slip).then_some((begun, last))
+    }
+
+    /// A day, and how it was named.
+    fn date(&self, at: usize) -> Found<(Date, Named)> {
         let today = self.now.date;
-        let near = |days: i64| Some(((today.plus(days), true), at + 1));
+        let near = |days: i64| Some(((today.plus(days), Named::Once), at + 1));
         match self.word(at) {
             "сегодня" | "today" | "tonight" => return near(0),
             "завтра" | "tomorrow" | "tmrw" | "tmr" => return near(1),
             "послезавтра" => return near(2),
             "day" if self.is(at + 1, &["after"]) && self.is(at + 2, &["tomorrow"]) => {
-                return Some(((today.plus(2), true), at + 3));
+                return Some(((today.plus(2), Named::Once), at + 3));
             }
             _ => {}
         }
         if let Some((day, next)) = self.named_weekday(at) {
             // "пт, 5 января": the date is what counts.
             let comma = next + usize::from(self.sign(next, &[',', '.']));
-            return Some(self.plain_date(comma).unwrap_or(((day, true), next)));
+            return Some(self.plain_date(comma).unwrap_or(((day, Named::Weekday), next)));
         }
         let (found, next) = self.plain_date(at)?;
         // "5 января, пятница".
@@ -527,7 +592,7 @@ impl<'a> Reader<'a> {
     }
 
     /// A day of a month: "5 января 2027", "Jan 5th", "05.01", "2027-01-05", "5 числа".
-    fn plain_date(&self, at: usize) -> Found<(Date, bool)> {
+    fn plain_date(&self, at: usize) -> Found<(Date, Named)> {
         if let Some(month) = month(self.word(at)) {
             let dot = at + 1 + usize::from(self.sign(at + 1, &['.']));
             let (day, digits) = self.digits(dot)?;
@@ -562,8 +627,8 @@ impl<'a> Reader<'a> {
         if more && matches!(self.digits(next + 1), Some((_, 1..=2))) {
             let after = self.skip(next + 2, &["го", "th"]);
             if let Some(month) = month(self.word(after)) {
-                let ((date, _), _) = self.with_year(first, month, after + 1)?;
-                return Some(((date, false), next));
+                let (found, _) = self.with_year(first, month, after + 1)?;
+                return Some((found, next));
             }
         }
         let of_month = self.is(next, &["числа"]);
@@ -575,12 +640,12 @@ impl<'a> Reader<'a> {
                 let (year, month, _) = month.plus_months(ahead).parts();
                 Date::new(year, month, day).filter(|date| *date >= self.now.date)
             })?;
-            return Some(((found, false), next + usize::from(of_month)));
+            return Some(((found, Named::OfMonth), next + usize::from(of_month)));
         }
         None
     }
 
-    fn numeric_date(&self, at: usize, first: u32, digits: usize) -> Found<(Date, bool)> {
+    fn numeric_date(&self, at: usize, first: u32, digits: usize) -> Found<(Date, Named)> {
         let sign = [at + 1, at + 3];
         let part = |index: usize| {
             (self.glued(index) && self.glued(index - 1)).then(|| self.digits(index)).flatten()
@@ -590,11 +655,11 @@ impl<'a> Reader<'a> {
         let third = part(at + 4).filter(|_| self.tokens[sign[0]].kind == self.tokens[sign[1]].kind);
         let build = |year: Option<u32>, month: u32, day: u32, next: usize| {
             let (month, day) = (u8::try_from(month).ok()?, u8::try_from(day).ok()?);
-            let date = match year {
-                Some(year) => Date::new(i32::try_from(year).ok()?, month, day)?,
-                None => self.next_such_day(month, day)?,
+            let found = match year {
+                Some(year) => (Date::new(i32::try_from(year).ok()?, month, day)?, Named::Once),
+                None => (self.next_such_day(month, day)?, Named::OfYear),
             };
-            Some(((date, year.is_some()), next))
+            Some((found, next))
         };
         if same(&['-']) && digits == 4 {
             let (third, _) = third?;
@@ -618,15 +683,15 @@ impl<'a> Reader<'a> {
     }
 
     /// The year after a day and a month, if there is one.
-    fn with_year(&self, day: u32, month: u8, next: usize) -> Found<(Date, bool)> {
+    fn with_year(&self, day: u32, month: u8, next: usize) -> Found<(Date, Named)> {
         let day = u8::try_from(day).ok()?;
         let comma = next + usize::from(self.sign(next, &[',']));
         if let Some((year @ 1900..=2999, 4)) = self.digits(comma) {
             let date = Date::new(i32::try_from(year).ok()?, month, day)?;
             let after = self.skip(comma + 1, &["года", "г"]);
-            return Some(((date, true), after));
+            return Some(((date, Named::Once), after));
         }
-        Some(((self.next_such_day(month, day)?, false), next))
+        Some(((self.next_such_day(month, day)?, Named::OfYear), next))
     }
 
     /// This year, or the next one that has it if it is over. The 29th of February waits longer.
@@ -642,15 +707,26 @@ impl<'a> Reader<'a> {
         if self.moment.is_some() {
             return None;
         }
-        if self.start.is_some() {
-            // "до 16:00" only means the end if there is a beginning.
-            let until = self.is(at, &["до", "till", "until", "to"]) || self.sign(at, DASHES);
-            if !until || self.end.is_some() {
+        if let Some((half, hour)) = part_of_day(self.word(at)) {
+            if self.part.is_some() || self.start.is_some_and(|start| start.half.is_some()) {
+                return None;
+            }
+            self.part = Some(half);
+            self.usual = Some(Clock { exact: true, ..guess(hour, 0) });
+            return Some(at + 1);
+        }
+        // "до 16:00" only means the end if there is a beginning.
+        let until = self.is(at, &["до", "till", "until", "to"]) || self.sign(at, DASHES);
+        if until && self.start.or(self.usual).is_some() {
+            if self.end.is_some() {
                 return None;
             }
             let (end, next) = self.clock(at + 1, Before::Sure)?;
             self.end = Some(end);
             return Some(next);
+        }
+        if self.start.is_some() {
+            return None;
         }
         let (before, first) = if self.is(at, &["в", "во", "к", "at"]) || self.sign(at, &['@']) {
             (Before::Sure, at + 1)
@@ -791,7 +867,12 @@ impl<'a> Reader<'a> {
     fn finish(self, day: Date) -> Phrase {
         let title = self.title();
         let now = self.now;
-        let mut date = self.day.unwrap_or(day);
+        // The calendar counts the start itself, so workdays cannot begin on a weekend.
+        let fitting = |date: Date| {
+            let is_free = self.repeat == Repeat::Workdays && date.weekday() > 4;
+            if is_free { date.plus(7 - i64::from(date.weekday())) } else { date }
+        };
+        let mut date = fitting(self.day.unwrap_or(day));
         let length = |start: Moment| match self.length {
             Some(Amount::Minutes(minutes)) => start.plus(minutes),
             Some(Amount::Days(days)) => start.plus(days.saturating_mul(DAY)),
@@ -803,16 +884,20 @@ impl<'a> Reader<'a> {
         let has_minutes = matches!(self.length, Some(Amount::Minutes(_)));
         let start = if let Some(moment) = self.moment {
             Some(moment)
-        } else if let Some(clock) = self.start.filter(|_| !self.whole) {
+        } else if let Some(mut clock) = self.start.or(self.usual).filter(|_| !self.whole) {
+            clock.half = clock.half.or(self.part);
             let mut minutes = clock.minutes(self.russian);
             let passed = |date, minutes: i64| Moment { date, minute: 0 }.plus(minutes) < now;
             if passed(date, minutes) && date == now.date {
                 let later = minutes + DAY / 2;
-                if self.day.is_some() && !clock.exact && clock.half.is_none() && later < DAY {
+                if self.weekly {
+                    date = date.plus(7);
+                } else if self.day.is_some() && !clock.exact && clock.half.is_none() && later < DAY
+                {
                     // "сегодня в 7" in the afternoon means the evening.
                     minutes = later;
                 } else if self.day.is_none() {
-                    date = date.plus(1);
+                    date = fitting(date.plus(1));
                 }
             }
             Some(Moment { date, minute: 0 }.plus(minutes))
@@ -855,7 +940,7 @@ impl<'a> Reader<'a> {
         let guess = clock.minutes(self.russian);
         let plain = i64::from(clock.hour * 60 + clock.minute);
         let sure = clock.exact || clock.half.is_some();
-        let evening = if sure || clock.hour >= 12 { guess } else { plain + DAY / 2 };
+        let evening = if sure || clock.hour > 12 { guess } else { plain + DAY / 2 };
         let all = [guess, evening, plain + DAY, guess + DAY];
         let ends = all.into_iter().map(|minutes| day.plus(minutes));
         ends.into_iter().find(|end| *end > start).unwrap_or_else(|| start.plus(USUAL))
@@ -893,13 +978,27 @@ impl Clock {
             (Some(Half::Morning), hour) => hour,
             (Some(Half::Night), 12) => 0,
             (Some(Half::Night), hour) => hour + if hour > 6 { 12 } else { 0 },
-            (Some(Half::Evening), 12) => 24,
+            (Some(Half::Evening), 0 | 12) => 24,
             (Some(Half::Day | Half::Evening), hour) => hour % 12 + 12,
             // Nobody plans a call for three at night. In Russian "3:30" is written for it.
             (None, 1..=6) if !self.exact && !(russian && self.minute % 30 != 0) => self.hour + 12,
             (None, hour) => hour,
         };
         i64::from(hour * 60 + self.minute)
+    }
+}
+
+/// The same day of the month before, or of the year before. Not every one has it.
+fn earlier(date: Date, months: i64) -> Option<Date> {
+    (1..=8).map(|times| date.plus_months(-months * times)).find(|found| found.day() == date.day())
+}
+
+/// The half of the day, and the hour that is meant if none is said.
+fn part_of_day(word: &str) -> Option<(Half, u32)> {
+    match word {
+        "утром" => Some((Half::Morning, 9)),
+        "вечером" => Some((Half::Evening, 19)),
+        _ => None,
     }
 }
 
@@ -1073,7 +1172,11 @@ mod tests {
 
     /// The title, and the times as `12-29 15:00 > 12-29 16:00`, or days without a time.
     fn understood(text: &str) -> (String, String) {
-        let phrase = read(text, now(), now().date, false);
+        understood_at(now(), text)
+    }
+
+    fn understood_at(now: Moment, text: &str) -> (String, String) {
+        let phrase = read(text, now, now.date, false);
         let day = |date: Date| {
             let text = date.to_string();
             if date.year() == 2026 { text[5..].to_owned() } else { text[2..].to_owned() }
@@ -1222,6 +1325,188 @@ mod tests {
         }
     }
 
+    /// Every line with the moment at which it is typed.
+    /// Today, the line, and what it means.
+    type Case<'a> = ((i32, u8, u8), &'a str, &'a str, &'a str, &'a str);
+
+    fn check_at(cases: &[Case]) {
+        for ((year, month, day), clock, text, title, times) in cases {
+            let now = Moment::new(Date::new(*year, *month, *day).unwrap(), time(clock).unwrap());
+            let expected = ((*title).to_owned(), (*times).to_owned());
+            assert_eq!(understood_at(now, text), expected, "{text}, typed on {} {clock}", now.date);
+        }
+    }
+
+    const MONDAY: (i32, u8, u8) = (2026, 12, 28);
+
+    #[test]
+    fn a_part_of_the_day_belongs_to_the_hour() {
+        for (text, title, times) in [
+            ("Ужин завтра вечером в 8", "Ужин", "12-29 20:00 > 12-29 21:00"),
+            ("Ужин завтра в 8 вечером", "Ужин", "12-29 20:00 > 12-29 21:00"),
+            ("Ужин в 8 завтра вечером", "Ужин", "12-29 20:00 > 12-29 21:00"),
+            ("Вечером завтра ужин в 8", "ужин", "12-29 20:00 > 12-29 21:00"),
+            ("Ужин завтра вечером в 20:00", "Ужин", "12-29 20:00 > 12-29 21:00"),
+            ("Ужин завтра в 20:00 вечером", "Ужин", "12-29 20:00 > 12-29 21:00"),
+            ("Ужин завтра вечером в полвосьмого", "Ужин", "12-29 19:30 > 12-29 20:30"),
+            ("Ужин завтра вечером с 6 до 8", "Ужин", "12-29 18:00 > 12-29 20:00"),
+            ("Смена завтра вечером с 8 до 12", "Смена", "12-29 20:00 > 12-30 00:00"),
+            ("Ужин вечером в 8", "Ужин", "12-28 20:00 > 12-28 21:00"),
+            ("Созвон завтра утром в 10", "Созвон", "12-29 10:00 > 12-29 11:00"),
+            ("Созвон завтра в 10 утром", "Созвон", "12-29 10:00 > 12-29 11:00"),
+            ("Поезд завтра утром в 5", "Поезд", "12-29 05:00 > 12-29 06:00"),
+            ("Созвон завтра утром с 9 до 11", "Созвон", "12-29 09:00 > 12-29 11:00"),
+            // Alone they have an hour of their own.
+            ("Созвон завтра утром", "Созвон", "12-29 09:00 > 12-29 10:00"),
+            ("Ужин завтра вечером", "Ужин", "12-29 19:00 > 12-29 20:00"),
+            ("Ужин завтра вечером до 11", "Ужин", "12-29 19:00 > 12-29 23:00"),
+            ("Бег завтра 30 мин утром", "Бег", "12-29 09:00 > 12-29 09:30"),
+            ("Ужин завтра вечером с 3 друзьями", "Ужин с 3 друзьями", "12-29 19:00 > 12-29 20:00"),
+            // They change nothing where they are not.
+            ("Ужин завтра в 8 вечера", "Ужин", "12-29 20:00 > 12-29 21:00"),
+            ("Созвон завтра в 8", "Созвон", "12-29 08:00 > 12-29 09:00"),
+            ("Dinner tomorrow at 8 in the evening", "Dinner", "12-29 20:00 > 12-29 21:00"),
+        ] {
+            assert_eq!(understood(text), (title.to_owned(), times.to_owned()), "{text}");
+        }
+        assert_eq!((time("утром"), time("вечером")), (Some(9 * 60), Some(19 * 60)));
+    }
+
+    #[test]
+    fn tonight_is_in_the_evening() {
+        check_at(&[
+            (MONDAY, "9:15", "Party tonight at 10", "Party", "12-28 22:00 > 12-28 23:00"),
+            (MONDAY, "7:30", "Dinner tonight at 8", "Dinner", "12-28 20:00 > 12-28 21:00"),
+            (MONDAY, "7:30", "Dinner at 8 tonight", "Dinner", "12-28 20:00 > 12-28 21:00"),
+            (MONDAY, "7:30", "Dinner tonight at 7:30", "Dinner", "12-28 19:30 > 12-28 20:30"),
+            (MONDAY, "7:30", "Dinner tonight at 20:00", "Dinner", "12-28 20:00 > 12-28 21:00"),
+            (MONDAY, "7:30", "Dinner tonight at 8pm", "Dinner", "12-28 20:00 > 12-28 21:00"),
+            (MONDAY, "7:30", "Movie tonight from 8 to 10", "Movie", "12-28 20:00 > 12-28 22:00"),
+            (MONDAY, "7:30", "Movie tonight from 8 to 12", "Movie", "12-28 20:00 > 12-29 00:00"),
+            (MONDAY, "7:30", "Party tonight at midnight", "Party", "12-29 00:00 > 12-29 01:00"),
+            (MONDAY, "7:30", "Party tonight", "Party", "12-28"),
+            // The other words for this day leave the hour open.
+            (MONDAY, "7:30", "Call today at 8", "Call", "12-28 08:00 > 12-28 09:00"),
+            (MONDAY, "14:30", "Call today at 8", "Call", "12-28 20:00 > 12-28 21:00"),
+            (MONDAY, "14:30", "Ужин сегодня в 7", "Ужин", "12-28 19:00 > 12-28 20:00"),
+        ]);
+    }
+
+    #[test]
+    fn a_row_begins_on_a_day_that_belongs_to_it() {
+        let (wednesday, friday) = ((2026, 12, 30), (2027, 1, 1));
+        let (saturday, sunday) = ((2027, 1, 2), (2027, 1, 3));
+        let monday = "27-01-04 10:00 > 27-01-04 11:00";
+        check_at(&[
+            // The time of this week is over.
+            (MONDAY, "11:00", "Планёрка каждый понедельник в 10", "Планёрка", monday),
+            (MONDAY, "11:00", "Sync every monday at 10", "Sync", monday),
+            (MONDAY, "11:00", "Sync every monday at 10:00", "Sync", monday),
+            (MONDAY, "11:00", "Sync mondays at 10am", "Sync", monday),
+            (wednesday, "9:30", "Йога по средам в 9", "Йога", "27-01-06 09:00 > 27-01-06 10:00"),
+            // It is still ahead.
+            (
+                MONDAY,
+                "9:00",
+                "Планёрка каждый понедельник в 10",
+                "Планёрка",
+                "12-28 10:00 > 12-28 11:00",
+            ),
+            (MONDAY, "14:30", "Sync every monday at 3pm", "Sync", "12-28 15:00 > 12-28 16:00"),
+            (MONDAY, "14:30", "Sync every monday at 3", "Sync", "12-28 15:00 > 12-28 16:00"),
+            (MONDAY, "11:00", "Планёрка каждый понедельник", "Планёрка", "12-28"),
+            (MONDAY, "11:00", "Зарядка каждый день в 10", "Зарядка", "12-29 10:00 > 12-29 11:00"),
+            // Workdays.
+            (friday, "11:00", "Стендап по будням в 10", "Стендап", monday),
+            (saturday, "9:00", "Стендап по будням в 10", "Стендап", monday),
+            (saturday, "11:00", "Стендап по будням в 10", "Стендап", monday),
+            (sunday, "11:00", "Стендап каждый рабочий день в 10", "Стендап", monday),
+            (sunday, "9:00", "Standup every weekday at 10", "Standup", monday),
+            (
+                friday,
+                "9:00",
+                "Стендап по будням в 10",
+                "Стендап",
+                "27-01-01 10:00 > 27-01-01 11:00",
+            ),
+            (MONDAY, "11:00", "Стендап по будням в 10", "Стендап", "12-29 10:00 > 12-29 11:00"),
+            (saturday, "11:00", "Отчёт по будням", "Отчёт", "27-01-04"),
+            (
+                friday,
+                "11:00",
+                "Зарядка каждый день в 10",
+                "Зарядка",
+                "27-01-02 10:00 > 27-01-02 11:00",
+            ),
+        ]);
+    }
+
+    #[test]
+    fn several_days_keep_their_end() {
+        let trip = "27-01-01 > 27-01-05";
+        let run = "27-01-05 > 27-01-08";
+        let turn = "12-30 > 27-01-03";
+        check_at(&[
+            (MONDAY, "9:00", "Поездка с пятницы по вторник", "Поездка", trip),
+            (MONDAY, "9:00", "Trip from friday to tuesday", "Trip", trip),
+            ((2027, 1, 2), "9:00", "Trip from friday to monday", "Trip", "27-01-08 > 27-01-11"),
+            ((2027, 1, 3), "9:00", "Trip from friday to monday", "Trip", "27-01-08 > 27-01-11"),
+            (MONDAY, "9:00", "Trip from friday to sunday", "Trip", "27-01-01 > 27-01-03"),
+            (MONDAY, "9:00", "Отпуск с пятницы по пятницу", "Отпуск", "27-01-01 > 27-01-08"),
+            // Before, inside and after.
+            (MONDAY, "9:00", "Отпуск с 5 по 8 января", "Отпуск", run),
+            ((2027, 1, 5), "9:00", "Отпуск с 5 по 8 января", "Отпуск", run),
+            ((2027, 1, 6), "9:00", "Отпуск с 5 по 8 января", "Отпуск", run),
+            ((2027, 1, 6), "9:00", "Отпуск 5-8 января", "Отпуск", run),
+            ((2027, 1, 6), "9:00", "Отпуск с 05.01 по 08.01", "Отпуск", run),
+            ((2027, 1, 6), "9:00", "Vacation Jan 5 to Jan 8", "Vacation", run),
+            ((2027, 1, 8), "9:00", "Отпуск с 5 по 8 января", "Отпуск", run),
+            ((2027, 1, 9), "9:00", "Отпуск с 5 по 8 января", "Отпуск", "28-01-05 > 28-01-08"),
+            ((2027, 1, 7), "9:00", "Отпуск с 5-го по 8-го", "Отпуск", run),
+            // Over New Year.
+            (MONDAY, "9:00", "Отпуск с 30 декабря по 3 января", "Отпуск", turn),
+            ((2026, 12, 31), "9:00", "Отпуск с 30 декабря по 3 января", "Отпуск", turn),
+            ((2027, 1, 2), "9:00", "Отпуск с 30 декабря по 3 января", "Отпуск", turn),
+            ((2027, 1, 2), "9:00", "Vacation from Dec 30 to Jan 3", "Vacation", turn),
+            (
+                (2027, 1, 4),
+                "9:00",
+                "Отпуск с 30 декабря по 3 января",
+                "Отпуск",
+                "27-12-30 > 28-01-03",
+            ),
+            // Not several days.
+            (MONDAY, "9:00", "Отпуск с 8 по 5 января", "Отпуск по 5 января", "27-01-08"),
+            (MONDAY, "9:00", "Встреча 5 января", "Встреча", "27-01-05"),
+            ((2027, 1, 6), "9:00", "Встреча 5 января", "Встреча", "28-01-05"),
+        ]);
+        let today = Date::new(2027, 1, 6).unwrap();
+        assert_eq!(day("5 января", today, false), Date::new(2028, 1, 5));
+        assert_eq!(day("tonight", today, false), Some(today));
+    }
+
+    #[test]
+    fn a_number_of_days_is_a_length() {
+        for (text, title, times) in [
+            ("Отпуск 3 дня", "Отпуск", "12-28 > 12-30"),
+            ("Поездка 4 дня", "Поездка", "12-28 > 12-31"),
+            ("Отпуск три дня", "Отпуск", "12-28 > 12-30"),
+            ("Отпуск на 3 дня", "Отпуск", "12-28 > 12-30"),
+            ("Отпуск 3 дня с 11 января", "Отпуск", "27-01-11 > 27-01-13"),
+            // Times of the day.
+            ("Кофе завтра в 3 дня", "Кофе", "12-29 15:00 > 12-29 16:00"),
+            ("Кофе завтра 3 дня", "Кофе", "12-29 15:00 > 12-29 16:00"),
+            ("Кофе завтра в три часа дня", "Кофе", "12-29 15:00 > 12-29 16:00"),
+            ("Кофе в 3 дня", "Кофе", "12-28 15:00 > 12-28 16:00"),
+            ("Кофе с 3 до 5 дня", "Кофе", "12-28 15:00 > 12-28 17:00"),
+            ("Зарядка каждый день 3 дня", "Зарядка", "12-28 15:00 > 12-28 16:00"),
+            ("План дня", "План дня", "12-28"),
+        ] {
+            assert_eq!(understood(text), (title.to_owned(), times.to_owned()), "{text}");
+        }
+        assert_eq!(time("3 дня"), Some(15 * 60));
+    }
+
     #[test]
     fn an_address_leaves_the_title() {
         let phrase =
@@ -1325,5 +1610,44 @@ mod tests {
             let _ = (day(&text, now().date, false), time(&text));
         }
         let _ = read(&"🎉".repeat(1000), now(), now().date, false);
+    }
+
+    #[test]
+    fn days_and_parts_of_the_day_in_any_order_never_panic() {
+        let parts = [
+            "утром",
+            "вечером",
+            "tonight",
+            "3",
+            "29",
+            "дня",
+            "в",
+            "с",
+            "по",
+            "до",
+            "to",
+            "-",
+            "февраля",
+            "1-го",
+            "пятницы",
+            "monday",
+            "next",
+            "каждый",
+            "будням",
+            "каждую среду",
+            "midnight",
+            "на",
+            "20:00",
+        ];
+        let days = [(2026, 12, 28), (2027, 1, 2), (2028, 2, 29), (1, 1, 1), (9999, 12, 31)];
+        // Not all of them, but the same ones every time.
+        for one in (0..parts.len().pow(4)).step_by(17) {
+            let words = (0..4).map(|place| parts[one / parts.len().pow(place) % parts.len()]);
+            let text = words.collect::<Vec<_>>().join(" ");
+            let (year, month, day) = days[one % days.len()];
+            let now = Moment::new(Date::new(year, month, day).unwrap(), 14 * 60 + 30);
+            let phrase = read(&text, now, now.date, false);
+            assert!(phrase.end >= phrase.start, "{text}");
+        }
     }
 }

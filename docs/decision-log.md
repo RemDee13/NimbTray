@@ -2,6 +2,41 @@
 
 Newest first.
 
+## 2026-12-28: The readings stay as they are while the menu bar is away
+
+- **Context:** in full screen the readings folded up one after the other and unfolded slowly when the bar came down. NimbTray took "cannot be seen" for "has too little room".
+- **Decision:** an item that cannot be seen counts as too wide only while the menu bar itself is down on that display, and only at the second look. Otherwise the readings keep their number, and with the first sign of the bar they are up to date again.
+- **How the bar is known to be away:** behind an application in full screen there is no desktop, neither the window of Finder with the icons nor the one of the system behind the bar. The list of windows tells that without any permission. When the user lets the bar always hide, or in full screen, it counts as down while the pointer is at the upper edge.
+- **A game** can take the bar away without the full screen of the system. macOS tells that by itself.
+- **What tells nothing,** seen on macOS 27.2: the window of the bar stays in the list, and `currentSystemPresentationOptions` knows of full screen only in the application itself.
+- **More readings are tried again only with more room.** Before, every move of a neighbour was a reason to try, and one that changes its width all the time would have made the readings come and go.
+- **Nothing is drawn meanwhile:** the picture in the bar is most of what the readings cost, because the system draws it several times for every change.
+
+## 2026-12-28: Full screen is quiet, and the island leaves
+
+- **Context:** a trial with a window of our own showed that two switches, on from the start, did nothing on macOS 27.2. The island stayed over an application in full screen, hidden beside a camera and in the way everywhere else, and notifications did not wait.
+- **Decision:** a window that has to stay away gets `NSWindowCollectionBehaviorFullScreenNone`. Notifications wait when there is no desktop on the main display, as described above.
+- **Checked** with small windows of seven kinds side by side: only those with that behaviour, or bound to one desktop, left.
+
+## 2026-12-28: What was turned off or not saved survives a new start
+
+- **Context:** a search for bugs found places where a rare error cost something without a word. The microphones stayed off after an update, and the new version did not know that it was NimbTray. A settings file that could not be read for a moment was overwritten by the defaults. The shelf forgot what it could not store.
+- **Decision:** a file with one line remembers the microphones, as others do for keep awake and the timer. Settings are read up to five times within a quarter of a second, and a file that nobody has read is put aside before the first save. The shelf tells what it does not take.
+- **Not all of it was tried live:** a full disk and a file held by another program are only in the tests.
+
+## 2026-12-28: What was asked for by hand comes over full screen
+
+- **Context:** a press on the icon in the menu bar did nothing over an application in full screen, because the menu opened on the desktop behind it.
+- **Decision:** the switch for full screen is about what comes by itself: the island and a panel that opens under the pointer. A press on the icon and a shortcut are a wish, so the menu and the panel come there.
+
+## 2026-12-28: The memory allocator of macOS runs in its thrifty mode
+
+- **Context:** after the panel and the settings were closed, NimbTray needed 15 to 20 MB and held 36 MB. The rest was free memory that the allocator keeps for later.
+- **Decision:** `MallocSpaceEfficient` in the environment that `Info.plist` gives the program. Every start goes through the system, also after an update, so nothing else is needed.
+- **Measured** on an M2 with macOS 27.2, two copies of 0.2.0 side by side doing the same: 28 MB instead of 48 with the panel open and 30 instead of 51 after going through its pages, with no more processor time. A few seconds after the panel is closed the difference is only 2 MB. Whether it stays small after hours of use has not been measured yet.
+- **Tried before:** asking for the free memory back with `malloc_zone_pressure_relief`. On macOS 27 it returns nothing.
+- **Risk:** Apple does not document the name. A system that does not know it ignores it, and everything is as before.
+
 ## 2026-12-28: Windows is no longer a beta
 
 - **Context:** the label was there until somebody had tried NimbTray on real hardware. A version before 0.2.0 was tested by hand on a Windows 11 computer, and it works.

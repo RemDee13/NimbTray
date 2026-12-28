@@ -36,18 +36,26 @@ impl Picture {
             let controller = controller.clone();
             move || later(&controller, Controller::draw_pictures)
         });
-        let controller = controller.clone();
-        nimb_shell::on_event(this.rest.window(), move |event| {
-            if let Event::Hover(true) | Event::DragOver(true) = event
-                && let Some(display) = weak.upgrade().map(|this| this.display())
-            {
-                // Later, because this window is about to leave from under the pointer.
-                later(&controller, move |controller| controller.enter(&display));
+        nimb_shell::on_event(this.rest.window(), {
+            let (weak, controller) = (weak.clone(), controller.clone());
+            move |event| {
+                if let Event::Hover(true) | Event::DragOver(true) = event
+                    && let Some(display) = weak.upgrade().map(|this| this.display())
+                {
+                    // Later, because this window is about to leave from under the pointer.
+                    later(&controller, move |controller| controller.enter(&display));
+                }
             }
         });
-        // A window has its place on a display only once it is there.
         this.rest.show()?;
-        this.go_to(display);
+        // A window has its place on a display only once it is there.
+        let controller = controller.clone();
+        nimb_shell::once_there(&this.rest, move |rest| {
+            if let Some(this) = weak.upgrade() {
+                nimb_shell::pin(rest.window(), &this.display());
+                later(&controller, Controller::draw_pictures);
+            }
+        });
         Ok(this)
     }
 
@@ -111,6 +119,7 @@ impl Pictures {
             stay.extend(picture);
         }
         for picture in free {
+            nimb_shell::unpin(picture.rest.window());
             // Hiding a window that is already hidden is harmless.
             let _ = picture.rest.hide();
         }

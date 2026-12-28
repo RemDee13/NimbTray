@@ -26,6 +26,7 @@ use nimb_core::{
     settings::{Happening, Hover, Island as Choices, Order, Settings, Side, Spot, Work},
 };
 use nimb_limits::{Activity, Finished, Service, Status, Task, usage::local_offset};
+use nimb_shell::QuietWatch;
 use nimb_system::{Sampler, Snapshot};
 use nimb_ui::{
     Island as Page, IslandEvent, IslandRow, LevelKind, Media, Panel, Rest, Slot, SlotKind,
@@ -131,6 +132,8 @@ pub struct Island {
     sampler: RefCell<Option<Sampler>>,
     snapshot: RefCell<Snapshot>,
     sample: Timer,
+    /// Tells when somebody can see the values again.
+    watch: RefCell<Option<QuietWatch>>,
     /// Seconds between two samples.
     every: Cell<u32>,
     quiet: Timer,
@@ -180,6 +183,7 @@ impl Island {
             sampler: RefCell::default(),
             snapshot: RefCell::default(),
             sample: Timer::default(),
+            watch: RefCell::default(),
             every: Cell::default(),
             quiet: Timer::default(),
             second: Timer::default(),
@@ -576,8 +580,12 @@ impl Island {
             self.sample.stop();
             self.sampler.take();
             self.snapshot.take();
+            self.watch.take();
             return;
         };
+        if !self.is_seen() {
+            return self.sample.stop();
+        }
         if self.sample.running() && self.sample.interval() == every {
             return;
         }
@@ -585,6 +593,9 @@ impl Island {
         let weak = Rc::downgrade(self);
         self.sample.start(TimerMode::Repeated, every, move || {
             let Some(this) = weak.upgrade() else { return };
+            if !this.is_seen() {
+                return this.sample.stop();
+            }
             this.measure();
             if let Some(rest) = this.rest.upgrade() {
                 let page = rest.global::<Page>();
@@ -593,6 +604,31 @@ impl Island {
                 page.set_right(this.value(choices.right, now));
             }
         });
+    }
+
+    /// An event follows when somebody is back, see [`Self::look`].
+    fn is_seen(self: &Rc<Self>) -> bool {
+        self.watch.borrow_mut().get_or_insert_with(|| {
+            let weak = Rc::downgrade(self);
+            nimb_shell::watch_quiet(move || {
+                let weak = weak.clone();
+                // Later, because looking can end this watch.
+                Timer::single_shot(Duration::ZERO, move || {
+                    if let Some(this) = weak.upgrade() {
+                        this.look();
+                    }
+                });
+            })
+        });
+        let shown = self.rest.upgrade().is_some_and(|rest| rest.window().is_visible());
+        shown && !nimb_shell::is_unseen()
+    }
+
+    /// Goes on with the values if somebody can see them again.
+    pub fn look(self: &Rc<Self>) {
+        if self.watch.borrow().is_some() && !self.sample.running() {
+            self.refresh();
+        }
     }
 
     fn measure(&self) {

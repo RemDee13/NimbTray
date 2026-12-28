@@ -8,6 +8,7 @@ use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
         Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME},
+        Graphics::Gdi::{DISPLAY_DEVICEW, EnumDisplayDevicesW},
         UI::{
             Input::KeyboardAndMouse::{
                 HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT,
@@ -22,10 +23,23 @@ use windows::{
             },
         },
     },
-    core::{PCWSTR, PWSTR, w},
+    core::{HSTRING, PCWSTR, PWSTR, w},
 };
 
 /// The pointer, in pixels of the whole desktop.
+/// What the system calls the screen on this display. It stays the same after a restart and in
+/// another order, unlike the name of the display, which is only a number.
+pub fn screen_id(display: &str) -> Option<String> {
+    const EDD_GET_DEVICE_INTERFACE_NAME: u32 = 1;
+    let mut screen = DISPLAY_DEVICEW { cb: size_of::<DISPLAY_DEVICEW>() as u32, ..<_>::default() };
+    let display = HSTRING::from(display);
+    // SAFETY: the name ends with a zero, and the structure tells its own size.
+    let found =
+        unsafe { EnumDisplayDevicesW(&display, 0, &raw mut screen, EDD_GET_DEVICE_INTERFACE_NAME) };
+    let id = screen.DeviceID.split(|unit| *unit == 0).next().unwrap_or_default();
+    (found.as_bool() && !id.is_empty()).then(|| String::from_utf16_lossy(id))
+}
+
 pub fn pointer() -> Option<(i32, i32)> {
     let mut point = POINT::default();
     // SAFETY: the result is written to a local variable.

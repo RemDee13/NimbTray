@@ -15,11 +15,11 @@ use nimb_core::support::Support;
 use objc2_core_audio::{
     AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertySelector,
     kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioDevicePropertyDeviceIsRunningSomewhere,
-    kAudioDevicePropertyIsHidden, kAudioDevicePropertyMute, kAudioDevicePropertyTransportType,
-    kAudioDevicePropertyVolumeScalar, kAudioDeviceTransportTypeAggregate,
-    kAudioDeviceTransportTypeBuiltIn, kAudioDeviceTransportTypeVirtual,
-    kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices,
-    kAudioObjectPropertyName, kAudioObjectPropertyScopeInput,
+    kAudioDevicePropertyDeviceUID, kAudioDevicePropertyIsHidden, kAudioDevicePropertyMute,
+    kAudioDevicePropertyTransportType, kAudioDevicePropertyVolumeScalar,
+    kAudioDeviceTransportTypeAggregate, kAudioDeviceTransportTypeBuiltIn,
+    kAudioDeviceTransportTypeVirtual, kAudioHardwarePropertyDefaultInputDevice,
+    kAudioHardwarePropertyDevices, kAudioObjectPropertyName, kAudioObjectPropertyScopeInput,
 };
 
 use super::{Listener, SYSTEM, address, global, objects, read, read_string, settable, write};
@@ -48,10 +48,18 @@ struct Inner {
     state: Mutex<State>,
 }
 
+/// A microphone that was turned off here.
+#[derive(Debug, Clone, PartialEq)]
+struct Silenced {
+    /// Stays the same after it was plugged in again, unlike the number of the device.
+    id: String,
+    /// The volume from before, where there is no switch.
+    volume: Option<f32>,
+}
+
 #[derive(Default)]
 struct State {
-    /// What was turned off here, with the volume from before where there is no switch.
-    silenced: Vec<(AudioObjectID, Option<f32>)>,
+    silenced: Vec<Silenced>,
     /// The system used one without a switch, and now it uses the other one.
     moved: Option<(AudioObjectID, AudioObjectID)>,
     /// Follow them, and wait for new ones.
@@ -124,6 +132,28 @@ impl Backend {
         Self(Arc::new(Inner { queue, on_change, state: Mutex::default() }))
     }
 
+    pub(in crate::audio) fn resume(kept: &str, on_change: Callback<Microphones>) -> Self {
+        let this = Self::new(on_change);
+        let (silenced, moved) = parse(kept);
+        let devices = microphones().unwrap_or_default();
+        let find = |id: String| devices.iter().copied().find(|device| id_of(*device) == id);
+        let moved = moved.and_then(|(from, to)| Some((find(from)?, find(to)?)));
+        {
+            let mut state = this.0.state();
+            state.silenced = silenced;
+            state.moved = moved;
+        }
+        // Without this only the news about them is missing.
+        let _ = this.0.follow();
+        this
+    }
+
+    pub(in crate::audio) fn kept(&self) -> String {
+        let state = self.0.state();
+        let moved = state.moved.map(|(from, to)| (id_of(from), id_of(to)));
+        format(&state.silenced, moved.as_ref())
+    }
+
     pub(in crate::audio) fn state(&self) -> Result<Microphones> {
         state()
     }
@@ -137,30 +167,32 @@ impl Backend {
             (std::mem::take(silenced), moved.take(), std::mem::take(listeners))
         };
         drop(listeners);
+        let mut done = Ok(());
         if on {
             let moved = moved.filter(|(from, _)| devices.contains(from));
             for device in devices {
-                let before = silenced.iter().find(|(known, _)| *known == device);
                 let Some(control) = Control::of(device).filter(|control| !control.is_live(device))
                 else {
                     continue;
                 };
-                control.restore(device, before.and_then(|(_, volume)| *volume))?;
+                let id = id_of(device);
+                let before = silenced.iter().find(|known| known.id == id);
+                done = done.and(control.restore(device, before.and_then(|known| known.volume)));
             }
             // Unless the user has picked something else since then.
             if let Some((from, to)) = moved
                 && default_input() == Ok(to)
             {
-                set_default_input(from)?;
+                done = done.and(set_default_input(from));
             }
         } else {
             // Silence matters more than where the system listens.
             let moved = moved.or(leave_stubborn(&devices).unwrap_or_default());
             self.0.state().moved = moved;
-            self.0.silence(devices)?;
-            self.0.follow()?;
+            done = self.0.silence(devices);
+            done = done.and(self.0.follow());
         }
-        state()
+        done.and_then(|()| state())
     }
 }
 
@@ -191,13 +223,25 @@ impl Inner {
     }
 
     fn silence(&self, devices: Vec<AudioObjectID>) -> Result<()> {
+        let mut done = Ok(());
         for device in devices {
-            if let Some(control) = Control::of(device).filter(|control| control.is_live(device)) {
-                let before = control.silence(device)?;
-                self.state().silenced.push((device, before));
+            let Some(control) = Control::of(device).filter(|control| control.is_live(device))
+            else {
+                continue;
+            };
+            match control.silence(device) {
+                Ok(volume) => {
+                    let id = id_of(device);
+                    let mut state = self.state();
+                    // It was plugged in again, and what it had at first counts.
+                    if !state.silenced.iter().any(|known| known.id == id) {
+                        state.silenced.push(Silenced { id, volume });
+                    }
+                }
+                Err(error) => done = done.and(Err(error)),
             }
         }
-        Ok(())
+        done
     }
 
     /// Listens to every microphone and to the list of them.
@@ -234,13 +278,9 @@ impl Inner {
 
     /// Whoever turns the microphones off means the one as well that is plugged in later.
     fn devices_changed(self: &Arc<Self>) {
-        let Ok(mut devices) = microphones() else { return };
-        {
-            let state = self.state();
-            if state.listeners.is_empty() {
-                return;
-            }
-            devices.retain(|device| !state.silenced.iter().any(|(known, _)| known == device));
+        let Ok(devices) = microphones() else { return };
+        if self.state().listeners.is_empty() {
+            return;
         }
         let _ = self.silence(devices);
         let _ = self.follow();
@@ -262,6 +302,44 @@ impl Inner {
             (self.on_change)(now);
         }
     }
+}
+
+/// Empty if the system does not tell it.
+fn id_of(device: AudioObjectID) -> String {
+    read_string(device, global(kAudioDevicePropertyDeviceUID)).unwrap_or_default()
+}
+
+const SWITCHED: &str = "switch";
+const FROM: &str = "from";
+const TO: &str = "to";
+
+/// One line, with a tab between the parts: `switch=`, or the volume, or `from=` and `to=`, each
+/// with the microphone behind it.
+fn format(silenced: &[Silenced], moved: Option<&(String, String)>) -> String {
+    let silenced = silenced.iter().map(|one| {
+        let how = one.volume.map_or_else(|| SWITCHED.into(), |volume| volume.to_string());
+        format!("{how}={}", one.id)
+    });
+    let moved = moved.map(|(from, to)| format!("{FROM}={from}\t{TO}={to}"));
+    silenced.chain(moved).collect::<Vec<_>>().join("\t")
+}
+
+/// Leaves out what makes no sense.
+fn parse(line: &str) -> (Vec<Silenced>, Option<(String, String)>) {
+    let (mut silenced, mut from, mut to) = (Vec::new(), None, None);
+    for (how, id) in line.split('\t').filter_map(|part| part.split_once('=')) {
+        let id = id.to_owned();
+        match how {
+            FROM => from = Some(id),
+            TO => to = Some(id),
+            SWITCHED => silenced.push(Silenced { id, volume: None }),
+            volume => {
+                let volume = volume.parse().ok().filter(|volume| (0.0..=1.0).contains(volume));
+                silenced.extend(volume.map(|volume| Silenced { id, volume: Some(volume) }));
+            }
+        }
+    }
+    (silenced, from.zip(to))
 }
 
 /// What one microphone does now.
@@ -376,6 +454,20 @@ fn input(selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn another_run_knows_what_was_turned_off() {
+        let one = |id: &str, volume| Silenced { id: id.into(), volume };
+        let silenced = [one("BuiltInMicrophoneDevice", None), one("USB Audio:1=2,0", Some(0.35))];
+        let moved = ("phone=1".to_owned(), "BuiltInMicrophoneDevice".to_owned());
+        let line = format(&silenced, Some(&moved));
+        assert!(!line.contains('\n'));
+        assert_eq!(parse(&line), (silenced.to_vec(), Some(moved)));
+        assert_eq!(parse(&format(&silenced, None)), (silenced.to_vec(), None));
+        assert_eq!(parse(""), (Vec::new(), None));
+        let damaged = "NaN=a\t7=b\tnothing\tto=c\tswitch=d";
+        assert_eq!(parse(damaged), (vec![one("d", None)], None));
+    }
 
     #[test]
     fn a_phone_nearby_counts_only_while_somebody_listens_to_it() {

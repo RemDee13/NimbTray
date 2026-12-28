@@ -627,7 +627,9 @@ impl Notices {
                 eprintln!("cannot show a notification: {error}");
             }
             if new {
-                nimb_shell::prepare_banner(banner.window());
+                nimb_shell::once_there(banner, |banner| {
+                    nimb_shell::prepare_banner(banner.window());
+                });
             }
         }
         self.state.set(State::Arriving);

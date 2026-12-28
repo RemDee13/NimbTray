@@ -587,10 +587,10 @@ pub fn fitting(icon: f64, widths: &[f64], gap: f64, room: f64) -> usize {
 /// says how much there is, so that is learned for every application.
 #[derive(Debug)]
 pub struct Room<App> {
-    /// Where the item ends, once it has a place. The other numbers belong to it.
+    /// Where the item ends, once it has a place.
     right: Option<f64>,
-    /// How many readings were not too many, where all of them were.
-    most: HashMap<App, usize>,
+    /// How many readings were not too many, where all of them were, and where the item ended then.
+    most: HashMap<App, (usize, f64)>,
     /// Not even the icon can be seen, so the width is not the reason.
     away: bool,
 }
@@ -609,17 +609,20 @@ impl<App: Eq + Hash> Room<App> {
 
     /// The item stands still and can be seen. It ends at `right`.
     pub fn seen(&mut self, right: f64) {
-        // A number that gets longer does not move this end, only the neighbours do.
-        let same = self.right.replace(right).is_some_and(|old| (old - right).abs() < 0.5);
-        if std::mem::take(&mut self.away) || !same {
+        self.right = Some(right);
+        if std::mem::take(&mut self.away) {
             self.forget();
         }
+        // A number that gets longer does not move this end, only the neighbours do. It is worth
+        // another try only with more room than before, or a neighbour that changes all the time
+        // would make the readings come and go.
+        self.most.retain(|_, (_, end)| right < *end + 0.5);
     }
 
     /// The item stands still and cannot be seen, with this many readings in it.
     pub fn hidden(&mut self, count: usize, app: App) {
         match count.checked_sub(1) {
-            Some(fewer) => _ = self.most.insert(app, fewer),
+            Some(fewer) => _ = self.most.insert(app, (fewer, self.right.unwrap_or_default())),
             None => self.away = true,
         }
     }
@@ -634,7 +637,7 @@ impl<App: Eq + Hash> Room<App> {
         if self.most.is_empty() {
             return usize::MAX;
         }
-        self.most.get(&app()).copied().unwrap_or(usize::MAX)
+        self.most.get(&app()).map_or(usize::MAX, |(most, _)| *most)
     }
 }
 
@@ -793,7 +796,14 @@ mod tests {
         assert_eq!(settle(&mut room, "long", 140.0), [4, 3, 2]);
         assert_eq!(settle(&mut room, "long", 140.0), [2], "it is known now");
         assert_eq!(settle(&mut room, "short", 300.0), [4], "and only for that application");
-        room.seen(350.0);
+        room.seen(390.0);
+        room.seen(400.0);
+        assert_eq!(
+            settle(&mut room, "long", 140.0),
+            [2],
+            "a neighbour that gets wider and narrower"
+        );
+        room.seen(450.0);
         assert_eq!(settle(&mut room, "long", 300.0), [4], "a neighbour has gone");
     }
 

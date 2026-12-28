@@ -981,6 +981,15 @@ impl Settings {
         Ok(settings)
     }
 
+    /// Keeps a file that could not be read as `settings.toml.bak`, so that saving does not lose it.
+    pub fn set_aside(folder: &Path) -> io::Result<()> {
+        let path = folder.join(FILE_NAME);
+        match fs::rename(&path, path.with_extension("toml.bak")) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
+        }
+    }
+
     /// As after the installation. The quick texts stay, because the user has written them.
     pub fn reset(&mut self) {
         let phrases = std::mem::take(&mut self.wheel.phrases);
@@ -1033,10 +1042,14 @@ impl Settings {
         self
     }
 
-    /// Takes over every value that fits.
+    /// Takes over every value that fits, and from a list every part that does.
     fn salvage(table: toml::Table) -> Self {
         let mut known = toml::Table::new();
         let fits = |table: &toml::Table| table.clone().try_into::<Self>().is_ok();
+        let fits_in = |name: &str, field: &str, value: toml::Value| {
+            let one = toml::Table::from_iter([(field.to_owned(), value)]);
+            fits(&toml::Table::from_iter([(name.to_owned(), one.into())]))
+        };
         for (name, value) in table {
             let toml::Value::Table(part) = value else {
                 let one = toml::Table::from_iter([(name, value)]);
@@ -1045,9 +1058,14 @@ impl Settings {
                 }
                 continue;
             };
-            let part = part.into_iter().filter(|(field, value)| {
-                let one = toml::Table::from_iter([(field.clone(), value.clone())]);
-                fits(&toml::Table::from_iter([(name.clone(), one.into())]))
+            let part = part.into_iter().filter_map(|(field, value)| {
+                if fits_in(&name, &field, value.clone()) {
+                    return Some((field, value));
+                }
+                let toml::Value::Array(mut items) = value else { return None };
+                items.retain(|item| fits_in(&name, &field, vec![item.clone()].into()));
+                let value = toml::Value::Array(items);
+                fits_in(&name, &field, value.clone()).then_some((field, value))
             });
             let part: toml::Table = part.collect();
             known.insert(name, part.into());
@@ -1540,6 +1558,31 @@ mod tests {
         assert_eq!(settings, expected);
         assert_eq!(fs::read_to_string(folder.join("settings.toml.bak")).unwrap(), text);
         assert_eq!(Settings::load(&folder).unwrap(), expected, "the next start knows them too");
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_list_loses_only_what_nobody_knows() {
+        let folder = folder("lists");
+        fs::create_dir_all(&folder).unwrap();
+        let text = "[panel]\nhome = [\"limits\", \"weather\", \"music\"]\n";
+        fs::write(folder.join(FILE_NAME), text).unwrap();
+        let settings = Settings::load(&folder).unwrap();
+        assert_eq!(settings.panel.home, [HomePart::Limits, HomePart::Music]);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn unread_settings_are_kept_aside() {
+        let folder = folder("aside");
+        Settings::set_aside(&folder).unwrap();
+        fs::create_dir_all(&folder).unwrap();
+        Settings::set_aside(&folder).unwrap();
+        fs::write(folder.join(FILE_NAME), "style = \"wide\"").unwrap();
+        Settings::set_aside(&folder).unwrap();
+        Settings::default().save(&folder).unwrap();
+        let kept = fs::read_to_string(folder.join("settings.toml.bak")).unwrap();
+        assert_eq!(kept, "style = \"wide\"");
         fs::remove_dir_all(folder).unwrap();
     }
 

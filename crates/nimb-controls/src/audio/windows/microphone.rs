@@ -27,6 +27,15 @@ impl Backend {
         Self
     }
 
+    pub(in crate::audio) fn resume(_kept: &str, on_change: Callback<Microphones>) -> Self {
+        Self::new(on_change)
+    }
+
+    /// Every one of them has a switch, so there is nothing to remember.
+    pub(in crate::audio) fn kept(&self) -> String {
+        String::new()
+    }
+
     pub(in crate::audio) fn state(&self) -> Result<Microphones> {
         apart(|| known(&endpoints()?))
     }
@@ -34,11 +43,13 @@ impl Backend {
     pub(in crate::audio) fn turn(&self, on: bool) -> Result<Microphones> {
         apart(move || {
             let endpoints = endpoints()?;
+            let mut done = Ok(());
             for endpoint in &endpoints {
                 // SAFETY: a valid interface and no event context.
-                unsafe { endpoint.SetMute(!on, std::ptr::null()) }.map_err(os("SetMute"))?;
+                let one = unsafe { endpoint.SetMute(!on, std::ptr::null()) };
+                done = done.and(one.map_err(os("SetMute")));
             }
-            known(&endpoints)
+            done.and_then(|()| known(&endpoints))
         })
     }
 }

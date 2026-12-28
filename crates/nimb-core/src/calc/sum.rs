@@ -50,24 +50,37 @@ impl Value {
 }
 
 pub(super) fn calculate(tokens: &[Token], means: Means) -> Result<Sum> {
-    // "Сколько бат в 100 долларах" asks for the first unit.
-    let asked = match tokens {
-        [Token::HowMany, Token::Unit(unit), rest @ ..] if !rest.is_empty() => Some((*unit, rest)),
-        _ => None,
-    };
-    if let Some((unit, rest)) = asked {
-        let rest = if matches!(rest[0], Token::Into) { &rest[1..] } else { rest };
-        let mut reader = Reader { tokens: rest, at: 0, depth: 0, means };
-        let source = reader.sum()?;
-        return if reader.next().is_none() {
-            Ok(Sum { value: means.convert(source, unit)?, source: Some(source) })
-        } else {
-            Err(Stop::Nonsense)
-        };
+    use Token::{HowMany, Into, Unit, Worth};
+    match tokens {
+        // "Сколько бат в 100 долларах" asks for the first unit.
+        [HowMany, Unit(unit), rest @ ..] if !rest.is_empty() => asked(*unit, rest, means),
+        // "Сколько стоит доллар в рублях" asks for the last one.
+        [Worth, Unit(_), Unit(_), ..] | [Worth, Unit(_), Into, Unit(_), ..] => typed(tokens, means),
+        // "Сколько будет рублей в 100 долларах" and "how much is $100 in rubles" are both here.
+        [Worth, Unit(unit), rest @ ..] if !rest.is_empty() => match asked(*unit, rest, means) {
+            Err(Stop::Nonsense) => typed(tokens, means),
+            found => found,
+        },
+        _ => typed(tokens, means),
     }
+}
 
-    let tokens: Vec<Token> =
-        tokens.iter().copied().filter(|token| !matches!(token, Token::HowMany)).collect();
+/// The unit of the answer comes before the sum.
+fn asked(unit: UnitId, rest: &[Token], means: Means) -> Result<Sum> {
+    let rest = if matches!(rest[0], Token::Into) { &rest[1..] } else { rest };
+    let mut reader = Reader { tokens: rest, at: 0, depth: 0, means };
+    let source = reader.sum()?;
+    if reader.next().is_none() {
+        Ok(Sum { value: means.convert(source, unit)?, source: Some(source) })
+    } else {
+        Err(Stop::Nonsense)
+    }
+}
+
+/// The units of the answer come after the sum, if there are any.
+fn typed(tokens: &[Token], means: Means) -> Result<Sum> {
+    let is_question = |token: &Token| matches!(token, Token::HowMany | Token::Worth);
+    let tokens: Vec<Token> = tokens.iter().copied().filter(|token| !is_question(token)).collect();
     let mut reader = Reader { tokens: &tokens, at: 0, depth: 0, means };
     let mut value = reader.sum()?;
     let mut source = None;
@@ -305,6 +318,10 @@ impl Reader<'_> {
             self.at += 1;
             let mut other = self.product()?;
             if matches!(sign, Token::Minus) {
+                // Minus 50 °F are not as many degrees below zero in °C.
+                if let (Some(unit), Some(_)) = (value.unit, other.unit) {
+                    other = self.means.convert(other, unit)?;
+                }
                 other.number = other.number.negate();
             }
             value = self.means.add(value, other)?;
@@ -314,7 +331,10 @@ impl Reader<'_> {
 
     fn product(&mut self) -> Result {
         let mut value = self.signed()?;
+        // "1/2" is a part of something, "30" is not.
+        let mut is_part = false;
         loop {
+            let was_part = std::mem::take(&mut is_part);
             match self.next() {
                 Some(Token::Multiply) => {
                     self.at += 1;
@@ -325,11 +345,12 @@ impl Reader<'_> {
                     self.at += 1;
                     let other = self.signed()?;
                     value = self.means.divide(value, other)?;
+                    is_part = value.unit.is_none() && value.number.to_f64().abs() < 1.0;
                 }
                 Some(Token::Of) => {
                     self.at += 1;
                     let other = self.signed()?;
-                    value = if value.percent {
+                    value = if value.percent || was_part {
                         self.means.multiply(value, other)?
                     } else {
                         // "30 of 200" is a share.

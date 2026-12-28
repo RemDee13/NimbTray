@@ -16,6 +16,14 @@ impl Backend {
         Self
     }
 
+    pub(super) fn resume(_kept: &str, on_change: Callback<Microphones>) -> Self {
+        Self::new(on_change)
+    }
+
+    pub(super) fn kept(&self) -> String {
+        String::new()
+    }
+
     pub(super) fn state(&self) -> Result<Microphones> {
         Err(Error::unavailable(REASON))
     }

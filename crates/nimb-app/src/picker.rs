@@ -193,8 +193,10 @@ impl Picker {
         nimb_shell::prepare_banner(window.window());
         window.show()?;
         if !sample {
-            nimb_shell::watch_presses(window.window(), true);
-            nimb_shell::take_keyboard(window.window());
+            nimb_shell::once_there(&window, |window| {
+                nimb_shell::watch_presses(window.window(), true);
+                nimb_shell::take_keyboard(window.window());
+            });
         }
         window.invoke_start();
         window.set_open(true);

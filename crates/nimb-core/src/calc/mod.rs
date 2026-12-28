@@ -192,7 +192,7 @@ impl Calculator<'_> {
         };
         let is_unit = |token: &Token| matches!(token, Token::Unit(_));
         let amount = match tokens {
-            [Token::Minus | Token::HowMany, rest @ ..] => rest,
+            [Token::Minus | Token::HowMany | Token::Worth, rest @ ..] => rest,
             all => all,
         };
         let is_amount = amount.iter().all(|token| is_number(token) || is_unit(token));

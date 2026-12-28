@@ -72,7 +72,7 @@ impl Notes {
         this
     }
 
-    pub fn apply(&self, enabled: bool, rules: &Rules) {
+    pub fn apply(self: &Rc<Self>, enabled: bool, rules: &Rules) {
         self.rules.set(*rules);
         let opened = enabled != self.store.borrow().is_some();
         if opened {
@@ -96,7 +96,7 @@ impl Notes {
         }
     }
 
-    pub fn set_shown(&self, shown: bool) {
+    pub fn set_shown(self: &Rc<Self>, shown: bool) {
         if self.shown.replace(shown) == shown {
             return;
         }
@@ -121,7 +121,7 @@ impl Notes {
     }
 
     /// Saves everything when the application ends, also a name that is not confirmed yet.
-    pub fn finish(&self) {
+    pub fn finish(self: &Rc<Self>) {
         if self.shown.get() {
             self.keep_name();
         }
@@ -129,11 +129,13 @@ impl Notes {
     }
 
     /// Saves what is still waiting, because nothing may be lost when the panel goes away.
-    pub fn flush(&self) {
+    pub fn flush(self: &Rc<Self>) {
         self.save.stop();
         if let Some(store) = &mut *self.store.borrow_mut() {
             report("save the notes", store.flush());
         }
+        // What could not be written is tried again.
+        self.save_later();
     }
 
     /// Everything in one file at a place that the user has chosen.

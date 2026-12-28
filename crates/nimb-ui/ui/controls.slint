@@ -476,8 +476,10 @@ export component WordField inherits Rectangle {
     in property <bool> enabled: true;
     // False if it makes no sense. The one before comes back then.
     callback typed(string) -> bool;
+    // The value can change meanwhile, and then the old one was not typed by anybody.
+    private property <string> before;
     function take() {
-        if (field.text != root.value) {
+        if (field.text != root.before) {
             root.typed(field.text);
         }
         field.text = root.value;
@@ -509,6 +511,7 @@ export component WordField inherits Rectangle {
         accepted => { self.clear-focus(); }
         changed has-focus => {
             if (self.has-focus) {
+                root.before = self.text;
                 self.select-all();
             } else {
                 root.take();

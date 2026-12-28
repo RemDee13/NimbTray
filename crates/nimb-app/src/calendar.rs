@@ -26,7 +26,7 @@ use nimb_core::calendar::{
     countries::Country,
     date::{Date, Moment, clock},
     draft::Draft,
-    event::{Event, Repeat, Source, Span, after_day, of_day},
+    event::{Event, Reminded, Repeat, Source, Span, after_day, of_day},
     holidays::{Holiday, between},
     month::Grid,
     phrase,
@@ -109,8 +109,7 @@ pub struct Calendar {
     problem: Cell<Option<Problem>>,
     next: RefCell<Option<(Moment, Vec<Event>)>>,
     alarm: RefCell<Option<Alarm>>,
-    /// The start of what was reminded of last.
-    reminded: Cell<Option<Moment>>,
+    reminded: RefCell<Reminded>,
     remind: RefCell<Option<Reminder>>,
     /// The titles of these events, and when it was.
     told: RefCell<Vec<(String, Instant)>>,
@@ -144,7 +143,7 @@ impl Calendar {
             problem: Cell::default(),
             next: RefCell::default(),
             alarm: RefCell::default(),
-            reminded: Cell::default(),
+            reminded: RefCell::default(),
             remind: RefCell::default(),
             told: RefCell::default(),
         });
@@ -542,25 +541,26 @@ impl Calendar {
             self.next.take();
             return;
         }
+        self.look_after(None);
+    }
+
+    fn look_after(&self, after: Option<Moment>) {
         let choices = self.choices.borrow();
-        self.order(Order::Next {
-            now: now(),
-            before: choices.reminder(),
-            after: self.reminded.get(),
-            hidden: choices.hidden.clone(),
-        });
+        let (before, hidden) = (choices.reminder(), choices.hidden.clone());
+        self.order(Order::Next { now: now(), before, after, hidden });
     }
 
     fn arm(&self, next: Option<(Moment, Vec<Event>)>) {
         self.remind_if_due();
         self.alarm.take();
-        // An answer from before the last reminder must not bring the same events again.
-        let is_new = |start: Moment| self.reminded.get().is_none_or(|last| start > last);
-        let next = next.filter(|(start, _)| self.reminds.get() && is_new(*start));
-        let Some((start, events)) = next else {
-            self.next.take();
+        self.next.take();
+        let Some((start, mut events)) = next.filter(|_| self.reminds.get()) else { return };
+        events.retain(|event| !self.reminded.borrow().has(event));
+        if events.is_empty() {
+            // All of them have had their reminder, so it is the turn of those after them.
+            self.look_after(Some(start));
             return;
-        };
+        }
         let ring = start.seconds(offset) - i64::from(self.choices.borrow().reminder()) * 60;
         let at = UNIX_EPOCH + Duration::from_secs(ring.try_into().unwrap_or(0));
         self.next.replace(Some((start, events)));
@@ -583,8 +583,8 @@ impl Calendar {
         }
         let Some((start, events)) = self.next.take() else { return false };
         self.alarm.take();
-        self.reminded.set(Some(start));
         let now = Moment::at(seconds, offset);
+        self.reminded.borrow_mut().add(&events, now);
         let left = start.since(now).try_into().unwrap_or(0);
         if let Some(remind) = self.remind.borrow().as_ref().filter(|_| self.reminds.get()) {
             // The computer may have slept until it was over.
@@ -1136,6 +1136,36 @@ mod tests {
 
         stage.apply(true, false, &Choices::default());
         assert!(!stage.is_open() && stage.calendar.alarm.borrow().is_none());
+    }
+
+    #[test]
+    fn a_late_invitation_is_reminded_of() {
+        let now = now();
+        let stage = Stage::new(State::Empty, now);
+        stage.apply(true, true, &Choices { remind_before: 60, ..Choices::default() });
+        let event = |title: &str, start: Moment| Event {
+            key: title.to_owned(),
+            title: title.to_owned(),
+            place: String::new(),
+            notes: String::new(),
+            address: String::new(),
+            calendar: "work".to_owned(),
+            start,
+            end: start.plus(30),
+            all_day: false,
+            repeat: Repeat::Never,
+            alarm: None,
+            editable: true,
+        };
+        let review = event("Review", now.plus(50));
+        stage.calendar.answered(Answer::Next(Some((review.start, vec![review]))));
+        stage.wait_for(|stage| stage.reminded.borrow().len() == 1);
+        // It begins before the one that the last reminder was for.
+        let invitation =
+            Box::new(Event { key: String::new(), ..event("Invitation", now.plus(10)) });
+        stage.calendar.order(Order::Save(invitation, Span::One));
+        stage.wait_for(|stage| stage.reminded.borrow().len() == 2);
+        assert_eq!(stage.reminded.borrow()[1].0, "Invitation");
     }
 
     #[test]

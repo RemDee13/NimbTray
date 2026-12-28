@@ -11,6 +11,7 @@ mod claude;
 mod find;
 mod gemini;
 mod helper;
+mod job;
 mod limits;
 mod time;
 pub mod usage;

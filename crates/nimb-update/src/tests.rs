@@ -8,7 +8,7 @@ use std::{
     io::{self, BufRead, BufReader, Write},
     net::{Shutdown, TcpListener},
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, atomic::AtomicU64},
     thread,
     time::{Duration, SystemTime},
 };
@@ -79,7 +79,9 @@ impl Server {
                 let _ = io::copy(&mut stream, &mut io::sink());
             }
         });
-        let updates = Updates { folder: folder.clone(), source, current: Version(0, 1, 0) };
+        let checked = AtomicU64::default();
+        let current = Version(0, 1, 0);
+        let updates = Updates { folder: folder.clone(), checked, source, current };
         Self { updates, files, requests, folder }
     }
 
@@ -215,6 +217,20 @@ fn a_check_is_due_once_a_day() {
     assert!(updates.is_due(now + PAUSE));
     assert!(updates.is_due(now - Duration::from_secs(60)), "the clock was put back");
     fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_check_counts_even_if_it_cannot_be_written_down() {
+    let server = Server::start("unwritten", &[]);
+    // A file where the folder should be.
+    fs::remove_dir_all(&server.folder).unwrap();
+    fs::write(&server.folder, "").unwrap();
+    let now = SystemTime::UNIX_EPOCH + Duration::from_secs(2_000_000_000);
+    assert!(server.updates.is_due(now));
+    assert!(server.updates.check(now).is_err());
+    assert!(!server.updates.is_due(now + Duration::from_secs(60)));
+    assert!(server.updates.is_due(now + PAUSE));
+    fs::remove_file(&server.folder).unwrap();
 }
 
 #[test]

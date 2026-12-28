@@ -15,7 +15,7 @@ use nimb_core::{
     shortcut::{Key, Shortcut},
 };
 use slint::{
-    PhysicalPosition, PlatformError, Rgba8Pixel, SharedPixelBuffer,
+    ComponentHandle, PhysicalPosition, PlatformError, Rgba8Pixel, SharedPixelBuffer,
     winit_030::{
         EventResult, WinitWindowAccessor,
         winit::{
@@ -170,10 +170,26 @@ thread_local! {
     /// The display for all windows that have none of their own.
     static AIM: RefCell<Option<String>> = const { RefCell::new(None) };
     static PINNED: RefCell<HashMap<WindowId, String>> = RefCell::default();
+    /// See [`id_of`].
+    #[cfg(windows)]
+    static IDS: RefCell<HashMap<String, String>> = RefCell::default();
+}
+
+/// Asking the system takes a while, and windows are moved often. So the answers are kept until the
+/// displays are listed again.
+fn id_of(monitor: &MonitorHandle) -> Option<String> {
+    let name = monitor.name()?;
+    #[cfg(windows)]
+    return Some(IDS.with_borrow_mut(|ids| {
+        let ask = || win::screen_id(&name).unwrap_or_else(|| name.clone());
+        ids.entry(name.clone()).or_insert_with(ask).clone()
+    }));
+    #[cfg(not(windows))]
+    Some(name)
 }
 
 fn target_monitor(window: &Window) -> Option<MonitorHandle> {
-    let find = |id: String| window.available_monitors().find(|it| it.name().as_ref() == Some(&id));
+    let find = |id: String| window.available_monitors().find(|it| id_of(it).as_ref() == Some(&id));
     let own = PINNED.with_borrow(|pinned| pinned.get(&window.id()).cloned());
     own.and_then(find)
         .or_else(|| AIM.with_borrow(Clone::clone).and_then(find))
@@ -184,16 +200,17 @@ fn target_monitor(window: &Window) -> Option<MonitorHandle> {
 /// All displays, the main one first. `window` has to be visible. Only Windows lets a program put
 /// its windows on any of them.
 pub fn monitors(window: &slint::Window) -> Vec<Monitor> {
+    #[cfg(windows)]
+    IDS.with_borrow_mut(HashMap::clear);
     let known = window.with_winit_window(|window| {
         let primary = window.primary_monitor();
         let mut known: Vec<_> = window
             .available_monitors()
             .filter_map(|monitor| {
-                let id = monitor.name()?;
                 Some(Monitor {
                     // The system says `\\.\DISPLAY1`.
-                    name: id.trim_start_matches(['\\', '.']).to_owned(),
-                    id,
+                    name: monitor.name()?.trim_start_matches(['\\', '.']).to_owned(),
+                    id: id_of(&monitor)?,
                     size: (monitor.size().width, monitor.size().height),
                     primary: primary.as_ref() == Some(&monitor),
                 })
@@ -221,16 +238,39 @@ pub fn aim(id: &str) -> bool {
     })
 }
 
-/// Gives a window a display of its own. It has to be visible.
+/// Calls `act` as soon as the window exists, and right away if it does already. The first `show`
+/// only asks for it, and until then nothing here has any effect.
+pub fn once_there<C: ComponentHandle + 'static>(component: &C, act: impl FnOnce(&C) + 'static) {
+    if component.window().has_winit_window() {
+        return act(component);
+    }
+    let component = component.clone_strong();
+    // Fails only without an event loop, and then there will be no window either.
+    let _ = slint::spawn_local(async move {
+        if component.window().winit_window().await.is_ok() {
+            act(&component);
+        }
+    });
+}
+
+/// Gives a window a display of its own. It has to be there, see [`once_there`].
 pub fn pin(window: &slint::Window, id: &str) {
     if let Some(window) = window.with_winit_window(Window::id) {
         PINNED.with_borrow_mut(|pinned| pinned.insert(window, id.to_owned()));
     }
 }
 
+/// Call it before a window with a display of its own goes. The system can give its number to
+/// another one.
+pub fn unpin(window: &slint::Window) {
+    if let Some(window) = window.with_winit_window(Window::id) {
+        PINNED.with_borrow_mut(|pinned| pinned.remove(&window));
+    }
+}
+
 /// The display with the pointer.
 pub fn pointer_monitor(window: &slint::Window) -> Option<String> {
-    window.with_winit_window(|window| under_pointer(window)?.0.name())?
+    window.with_winit_window(|window| id_of(&under_pointer(window)?.0))?
 }
 
 /// The display with the pointer, and where the pointer is on the whole desktop.
@@ -646,7 +686,7 @@ pub fn set_bubbles(_window: &slint::Window, _count: usize, _dark: bool) {}
 
 pub fn move_bubble(_window: &slint::Window, _index: usize, _rect: Rect, _radius: f64) {}
 
-/// Directs the keyboard to this window.
+/// Directs the keyboard to this window. It has to be there, see [`once_there`].
 pub fn take_keyboard(window: &slint::Window) {
     window.with_winit_window(Window::focus_window);
 }
@@ -762,8 +802,8 @@ pub fn set_above_panels(window: &slint::Window, above: bool) {
 /// Windows shown later are in front here.
 pub fn set_in_front(_window: &slint::Window, _front: bool) {}
 
-/// Keeps the keyboard with the user's application when the banner is pressed. Call it after the
-/// window was shown, because it does not exist earlier.
+/// Keeps the keyboard with the user's application when the banner is pressed. The window has to be
+/// there, see [`once_there`].
 pub fn prepare_banner(window: &slint::Window) {
     #[cfg(windows)]
     window.with_winit_window(banner::keep_inactive);

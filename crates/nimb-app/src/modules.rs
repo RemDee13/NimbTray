@@ -51,6 +51,7 @@ use crate::{
     focus::Focus,
     guard::Guard,
     island::Island,
+    kept::Kept,
     limits::Limits,
     messages::Messages,
     notes::Notes,
@@ -79,6 +80,8 @@ const JUMP_TIME: Duration = Duration::from_millis(300);
 pub const COPIED_DELAY: Duration = Duration::from_millis(300);
 /// Offered when the time of a timer is up.
 const MORE_MINUTES: u32 = 5;
+/// Where the microphones that were turned off are remembered.
+const MICROPHONE: &str = "microphone";
 
 type Picture = SharedPixelBuffer<Rgba8Pixel>;
 
@@ -151,6 +154,8 @@ pub struct Modules {
     pub awake: Rc<Awake>,
     /// Only while the microphones are off.
     microphone: RefCell<Option<Microphone>>,
+    /// They stay off after an update or a crash, and the next run has to know why.
+    microphone_kept: Kept,
     /// Percent for a press of a volume key, or 0 for the usual sixteenth.
     step: Cell<u32>,
     rules: RefCell<Music>,
@@ -224,6 +229,7 @@ impl Modules {
             calculator: Sums::new(panel, folder.clone(), board),
             awake,
             microphone: RefCell::default(),
+            microphone_kept: Kept::new(folder.clone(), MICROPHONE),
             step: Cell::default(),
             rules: RefCell::default(),
             idle: Timer::default(),
@@ -297,8 +303,12 @@ impl Modules {
 
         let weak = Rc::downgrade(self);
         panel.global::<ClipsPage>().on_keep(move |index| {
-            if let Some(this) = weak.upgrade() {
-                this.shelf.add(this.clips.shelf_items(index));
+            if let Some(this) = weak.upgrade()
+                && !this.shelf.add(this.clips.shelf_items(index))
+                && let Some(panel) = this.panel.upgrade()
+            {
+                // The reason is there.
+                panel.set_page(PageKind::Shelf);
             }
         });
 
@@ -1033,23 +1043,46 @@ impl Modules {
     pub fn toggle_microphone(&self) -> Option<Microphones> {
         let ours = self.microphone.take();
         let was_off = ours.is_some();
-        let microphone = ours.unwrap_or_else(|| {
-            let panel = self.panel.clone();
-            Microphone::new(move |_| {
-                // Fails only when the event loop has ended.
-                let _ = panel.upgrade_in_event_loop(|panel| {
-                    panel.global::<Controls>().invoke_microphone_changed();
-                });
-            })
-        });
+        let microphone = ours.unwrap_or_else(|| Microphone::new(self.on_microphone()));
         // Somebody else may have turned them off, and then this turns them on.
         let before = report("look at the microphone", microphone.state());
         let on = was_off || before == Some(Microphones::Off);
         let now = report("switch the microphone", microphone.turn(on));
         // Half of it may have worked.
-        let now = now.or_else(|| report("look at the microphone", microphone.state()));
+        let mut now = now.or_else(|| report("look at the microphone", microphone.state()));
+        if !on && now == Some(Microphones::On) {
+            // One of them hears, so nobody may believe that the others matter.
+            now = report("turn the microphones on", microphone.turn(true)).or(now);
+        }
         self.show_microphone(microphone, now.as_ref());
         now
+    }
+
+    /// Runs on any thread.
+    fn on_microphone(&self) -> impl Fn(Microphones) + Send + Sync + 'static {
+        let panel = self.panel.clone();
+        move |_| {
+            // Fails only when the event loop has ended.
+            let _ = panel.upgrade_in_event_loop(|panel| {
+                panel.global::<Controls>().invoke_microphone_changed();
+            });
+        }
+    }
+
+    /// The last run has turned them off and has not turned them on again.
+    pub fn resume_microphone(&self) {
+        let Some(line) = self.microphone_kept.read() else { return };
+        let microphone = Microphone::resume(&line, self.on_microphone());
+        let mut now = report("look at the microphone", microphone.state());
+        if now == Some(Microphones::Missing) {
+            // They can come back, and a later start still has to know about them.
+            return;
+        }
+        if !matches!(now, Some(Microphones::Off | Microphones::OnlyLeft(_))) {
+            // Somebody has turned one on since then.
+            now = report("turn the microphones on", microphone.turn(true));
+        }
+        self.show_microphone(microphone, now.as_ref());
     }
 
     fn show_microphone(&self, microphone: Microphone, now: Option<&Microphones>) {
@@ -1065,6 +1098,7 @@ impl Modules {
         // Without it nothing is watched, and a new microphone stays on. Where one has no switch, the
         // others still have to come back.
         let off = matches!(now, Some(Microphones::Off | Microphones::OnlyLeft(_)));
+        self.microphone_kept.write(off.then(|| microphone.kept()));
         self.microphone.replace(off.then_some(microphone));
     }
 
@@ -1091,6 +1125,7 @@ impl Modules {
     pub fn free_microphone(&self) {
         if let Some(microphone) = self.microphone.take() {
             report("turn the microphone on", microphone.turn(true));
+            self.microphone_kept.write(None);
         }
     }
 

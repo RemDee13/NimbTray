@@ -23,6 +23,7 @@ The budgets are **targets**. Results are added below as they are taken, with mac
 | Readings in the menu bar, every 2 s, the first 9 s after the start | 35 ms of processor time in 5 s with three of them, 43 ms with six, under 1% of one core. 5 ms while an application fills the screen, because nothing is measured or drawn then | met |
 | Text of a picture in another process | 0.3 s of processor time and 0.7 s to wait. The very first time took 100 s, because the system prepares its model | met |
 | Version 0.2.0 from its disk image beside version 0.1.2, panel closed, never opened, notifications of other applications off, 2026-12-28 | 18 MB for the app and 0.06 s of processor time in 30 s, both the same as 0.1.2, on a busy computer | the same as 0.1.2 |
+| The same program with the thrifty mode of the system's allocator and without it, two copies side by side doing the same, 2026-12-28 | Panel open: 28 MB instead of 48. After 28 changes of page: 30 instead of 51. 2 s after it was closed: 16 instead of 18, and after 20 s: 17 instead of 19. Processor time of the whole run: 1.5 s and 1.7 s | met |
 | Program size, version 0.2.0 | 29.1 MB for Apple silicon, 33.0 MB for Intel. The map, the cities, the holidays and fourteen languages are in it | none |
 | Download, version 0.2.0 | 14.0 MB as a zip for Apple silicon, 15.4 MB for Intel. The disk image for both is 21.7 MB. In version 0.1.2 they were 11.7 MB, 12.8 MB and 18.5 MB | zip for Apple silicon met. The disk image is over 15 MB and under the limit of 30 MB |
 
@@ -156,7 +157,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Room on disks in the network, only while the page of the readings is open or their warning is on | 30 s at the soonest, on a thread that ends after each look | a server that has gone keeps the one who asks waiting |
 | Warning about heat or memory, off at first | 30 s, together with the disk | the same |
 | Music, the line on the home page | one single-shot timer after the music has stopped, 5 min at first | nobody needs a player that has nothing to play |
-| Island, memory without the other two | 10 s | the same, but it changes slowly |
+| Island, memory without the other two | 10 s | the same, but it changes slowly. All three stop while the island is hidden, and on macOS also while the display sleeps or is locked |
 | Island, after the last sign of work of an AI tool | one single-shot timer: 2 min for Antigravity, 30 min for the others | a tool that was closed in the middle writes no end |
 | Island, after music has stopped | one single-shot timer of 4 s | players stop for a moment between two tracks |
 | Island, after the charger was plugged in | one single-shot timer of 4 s | the charge has to leave again |

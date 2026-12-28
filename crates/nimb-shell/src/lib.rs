@@ -32,7 +32,7 @@ pub use imp::{BarItem, HOLDS_READINGS, is_unseen};
 
 pub use imp::{
     AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, FrontWatch, PointerWatch, aim, bundle_id, front_app,
-    monitors, open_among, pin, pointer_monitor,
+    monitors, once_there, open_among, pin, pointer_monitor, unpin,
 };
 
 pub use imp::{

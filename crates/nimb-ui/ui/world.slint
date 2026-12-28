@@ -394,8 +394,10 @@ component TypedWord inherits Rectangle {
     in property <color> tone: Theme.text;
     in property <bool> right;
     callback typed(string) -> bool;
+    // The clock goes on meanwhile, and then the old time was not typed by anybody.
+    private property <string> before;
     function take() {
-        if (field.text != root.value && field.text != "") {
+        if (field.text != root.before && field.text != "") {
             root.typed(field.text);
         }
         field.text = root.value;
@@ -429,6 +431,7 @@ component TypedWord inherits Rectangle {
         accepted => { self.clear-focus(); }
         changed has-focus => {
             if (self.has-focus) {
+                root.before = self.text;
                 self.select-all();
             } else {
                 root.take();

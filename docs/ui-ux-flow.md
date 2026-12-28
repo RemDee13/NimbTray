@@ -12,7 +12,7 @@ The user picks one in settings. All three use the same pages.
 
 Triggers: click by default, hover with a short delay as an option, and a shortcut that the user sets. Closing: a click outside, a second click or `Esc`. A panel opened by hover also closes when the pointer leaves, and the user can choose the same, or the opposite, for both ways. A pin button keeps the panel open.
 
-The panel does not open over full-screen apps unless allowed in settings.
+The island hides over full-screen apps, and the panel does not open there by itself, unless allowed in settings. What the user asks for by hand comes there as well: the menu after a press on the icon in the menu bar, and the panel after its shortcut.
 
 ## Pages
 

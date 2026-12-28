@@ -30,6 +30,8 @@ pub(super) enum Token {
     Root,
     /// "Сколько", which turns a conversion around: "сколько бат в долларе".
     HowMany,
+    /// "Сколько стоит", which does not: "сколько стоит доллар в рублях".
+    Worth,
 }
 
 impl Token {
@@ -47,6 +49,7 @@ impl Token {
                 | Self::Of
                 | Self::Root
                 | Self::HowMany
+                | Self::Worth
         )
     }
 }
@@ -84,6 +87,11 @@ const PHRASES: &[(&str, &[Token])] = &[
         &[Token::Root],
     ),
     ("сколько, how many, how much", &[Token::HowMany]),
+    (
+        "сколько стоит, сколько стоят, сколько будет, сколько составит, сколько это, how much is, \
+         how much are",
+        &[Token::Worth],
+    ),
     ("с половиной, and a half", &[Token::AndHalf]),
     ("пи, pi, π", &[Token::Number(PI)]),
     (
@@ -153,6 +161,8 @@ const TIMES: &[(&str, Number)] = &[
 /// be half typed: it is left out then.
 pub(super) fn read(atoms: &[Atom], book: &Book) -> Option<Vec<Vec<Token>>> {
     let mut tokens: Vec<Vec<Token>> = Vec::new();
+    // Beside degrees "300 K" are not thousands.
+    let degrees = atoms.iter().any(|atom| atom.is("°"));
     let mut at = 0;
     while at < atoms.len() {
         let rest = &atoms[at..];
@@ -175,7 +185,7 @@ pub(super) fn read(atoms: &[Atom], book: &Book) -> Option<Vec<Vec<Token>>> {
         let units = units.into_iter().map(Token::Unit);
         let (length, phrase) = longest(rest, PHRASES).unwrap_or((0, &[]));
         let before = tokens.len().checked_sub(2).map(|at| &tokens[at][..]);
-        let short = if after_number { short_times(rest, before, book) } else { None };
+        let short = if after_number && !degrees { short_times(rest, before, book) } else { None };
 
         if let Some(times) = short {
             let mut meanings = vec![Token::Times(times)];

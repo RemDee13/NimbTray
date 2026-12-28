@@ -37,8 +37,8 @@ use windows::{
             Shell::{DragQueryFileW, HDROP},
             WindowsAndMessaging::{
                 CreateWindowExW, DestroyWindow, DispatchMessageW, GetForegroundWindow, GetMessageW,
-                GetWindowThreadProcessId, HWND_MESSAGE, MSG, PostMessageW, WINDOW_EX_STYLE,
-                WINDOW_STYLE, WM_APP, WM_CLIPBOARDUPDATE,
+                GetWindowThreadProcessId, HWND_MESSAGE, KillTimer, MSG, PostMessageW, SetTimer,
+                WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLIPBOARDUPDATE, WM_TIMER,
             },
         },
     },
@@ -59,6 +59,9 @@ const STOP: u32 = WM_APP + 1;
 /// Another app may hold the clipboard open for a moment.
 const OPEN_TRIES: u32 = 10;
 const OPEN_PAUSE: Duration = Duration::from_millis(20);
+/// Some hold it for longer. So many milliseconds later it is tried again.
+const AGAIN: [u32; 3] = [300, 1000, 3000];
+const AGAIN_TIMER: usize = 1;
 /// Uncompressed images above this size are not read.
 const MAX_BITMAP_BYTES: usize = 256 * 1024 * 1024;
 
@@ -118,18 +121,27 @@ fn listen(window: &MessageWindow, options: &Options, sink: &Sink) {
     // SAFETY: Takes no arguments and only returns a number.
     let mut seen = unsafe { GetClipboardSequenceNumber() };
     let mut message = MSG::default();
+    let mut misses = 0;
     // SAFETY: `message` is valid for writing. Without a window filter all messages of this
     // thread arrive.
     while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
         match message.message {
             STOP => return,
-            WM_CLIPBOARDUPDATE => {
+            kind @ (WM_CLIPBOARDUPDATE | WM_TIMER) => {
+                if kind == WM_TIMER {
+                    // SAFETY: The window belongs to this thread. Without the timer nothing happens.
+                    let _ = unsafe { KillTimer(Some(window.0), AGAIN_TIMER) };
+                } else {
+                    misses = 0;
+                }
                 // One copy can cause several messages.
                 // SAFETY: Takes no arguments and only returns a number.
                 let current = unsafe { GetClipboardSequenceNumber() };
-                if current != seen
-                    && let Some((content, source, number)) =
-                        read(window, options, || sink.is_closed(), false)
+                if current == seen {
+                    continue;
+                }
+                if let Some((content, source, number)) =
+                    read(window, options, || sink.is_closed(), false)
                 {
                     seen = number;
                     if let Some(content) = content
@@ -137,6 +149,11 @@ fn listen(window: &MessageWindow, options: &Options, sink: &Sink) {
                     {
                         sink.send(Event::Copied { content, source });
                     }
+                } else if let Some(pause) = AGAIN.get(misses) {
+                    misses += 1;
+                    // SAFETY: The window belongs to this thread. A timer of the same number is
+                    // replaced.
+                    unsafe { SetTimer(Some(window.0), AGAIN_TIMER, *pause, None) };
                 }
             }
             // SAFETY: The message came from `GetMessageW`.

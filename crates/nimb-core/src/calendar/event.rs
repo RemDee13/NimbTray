@@ -135,8 +135,8 @@ pub fn after_day(events: &[Event], day: Date, until: Date, limit: usize) -> Vec<
 /// program may have started just before a call, or the invitation came late. Without a limit, a
 /// reminder a day ahead would bring everything of that day after every start.
 ///
-/// `after` is the start of the events that were reminded of last, so the same minute does not come
-/// twice.
+/// Only events that begin after `after` are looked at. That is for the ones behind those that have
+/// had their reminder, see [`Reminded`].
 pub fn next_reminder(
     events: &[Event],
     now: Moment,
@@ -154,6 +154,28 @@ pub fn next_reminder(
     // One with a call comes first: there is a button for it.
     found.sort_by_key(|event| (event.call().is_none(), event.title.clone()));
     Some((start, found))
+}
+
+/// The events that have had their reminder. An invitation can come late and begin before them or
+/// together with them, so the last start alone does not tell which ones are new.
+#[derive(Debug, Default)]
+pub struct Reminded(Vec<(Moment, String, String)>);
+
+impl Reminded {
+    pub fn add(&mut self, events: &[Event], now: Moment) {
+        // The clock can go back an hour, so they are kept a little longer than they are ahead.
+        self.0.retain(|(start, ..)| start.plus(24 * 60) > now);
+        let known = |event: &Event| (event.start, event.key.clone(), event.title.clone());
+        self.0.extend(events.iter().map(known));
+    }
+
+    /// The key can change with a synchronisation and the title by hand, but hardly both at once.
+    pub fn has(&self, event: &Event) -> bool {
+        self.0.iter().any(|(start, key, title)| {
+            let same_key = !key.is_empty() && *key == event.key;
+            *start == event.start && (same_key || *title == event.title)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -252,5 +274,67 @@ pub(super) mod tests {
         assert_eq!(next(moment(28, 9, 57), 5, Some(moment(28, 10, 0))), later);
         assert_eq!(next(moment(28, 12, 0), 5, None), None);
         assert_eq!(next(moment(28, 9, 0), 0, None), both);
+    }
+
+    /// The titles that come now, and what is still ahead, asked for as the program does it.
+    fn new_ones(
+        events: &[Event],
+        reminded: &Reminded,
+        now: Moment,
+        before: u32,
+    ) -> Option<(Moment, Vec<String>)> {
+        let mut after = None;
+        loop {
+            let (start, found) = next_reminder(events, now, before, after)?;
+            let new: Vec<_> = found.into_iter().filter(|event| !reminded.has(event)).collect();
+            if !new.is_empty() {
+                return Some((start, titles(&new)));
+            }
+            after = Some(start);
+        }
+    }
+
+    #[test]
+    fn a_late_invitation_is_not_lost_behind_a_reminder() {
+        let mut events = vec![
+            event("Review", moment(28, 10, 0), moment(28, 11, 0)),
+            event("Later", moment(28, 12, 0), moment(28, 13, 0)),
+        ];
+        let mut reminded = Reminded::default();
+        let later = Some((moment(28, 12, 0), vec!["Later".to_owned()]));
+        reminded.add(&events[..1], moment(28, 9, 0));
+        assert_eq!(new_ones(&events, &reminded, moment(28, 9, 5), 60), later);
+        // It begins before the one that was reminded of an hour ahead.
+        events.push(event("Invitation", moment(28, 9, 15), moment(28, 9, 30)));
+        let invitation = Some((moment(28, 9, 15), vec!["Invitation".to_owned()]));
+        assert_eq!(new_ones(&events, &reminded, moment(28, 9, 5), 60), invitation);
+        reminded.add(&events[2..], moment(28, 9, 5));
+        assert_eq!(new_ones(&events, &reminded, moment(28, 9, 6), 60), later);
+        // Another one begins together with it.
+        events.push(event("Same time", moment(28, 10, 0), moment(28, 10, 30)));
+        let same_time = Some((moment(28, 10, 0), vec!["Same time".to_owned()]));
+        assert_eq!(new_ones(&events, &reminded, moment(28, 9, 50), 60), same_time);
+        reminded.add(&events[3..], moment(28, 9, 50));
+        assert_eq!(new_ones(&events, &reminded, moment(28, 9, 51), 60), later);
+    }
+
+    #[test]
+    fn an_event_is_known_again_by_its_start_and_its_key_or_title() {
+        let call = event("Call", moment(28, 10, 0), moment(28, 11, 0));
+        let mut reminded = Reminded::default();
+        assert!(!reminded.has(&call));
+        reminded.add(std::slice::from_ref(&call), moment(28, 9, 55));
+        let renamed = Event { title: "Call with Bob".to_owned(), ..call.clone() };
+        let synchronised = Event { key: "other".to_owned(), ..call.clone() };
+        assert!(reminded.has(&call) && reminded.has(&renamed) && reminded.has(&synchronised));
+        // Moved, or the next time of a row.
+        let moved = Event { start: moment(28, 10, 30), ..call.clone() };
+        let other = Event { title: "Lunch".to_owned(), ..synchronised };
+        assert!(!reminded.has(&moved) && !reminded.has(&other));
+        // What is long over is forgotten.
+        reminded.add(&[], moment(28, 23, 0));
+        assert!(reminded.has(&call));
+        reminded.add(&[], moment(29, 10, 0));
+        assert!(!reminded.has(&call));
     }
 }

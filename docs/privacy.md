@@ -34,6 +34,7 @@ These are design rules for every module.
 - The shelf opens only `http` and `https` addresses. Any other address is kept as text with its full form visible, because opening it could start a program or change a setting. A press copies it.
 - The donation button opens a web page in the browser, and only when it is pressed. NimbTray does not learn whether somebody has donated.
 - That the question about the keys for the volume and the brightness was answered is kept in the data folder as an empty file, so that it does not come again.
+- While the microphones are off, the data folder has a file with their names in the system and the volume from before. It goes when they are turned on, and it says nothing about what anybody hears.
 - The version that ran last is kept in the data folder, so that the news of an update comes only once.
 - Logs contain no clipboard text, file names, window titles, track names or account details.
 - With the Accessibility permission NimbTray receives only media keys, the fact that a mouse button was pressed, and a few rare events of the system. It does not ask for ordinary keys, so it cannot see what is typed.

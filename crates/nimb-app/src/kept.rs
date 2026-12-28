@@ -39,7 +39,9 @@ impl Kept {
             Some(line) => files::write_atomic(path, format!("{line}\n").as_bytes()),
             None => files::remove_if_exists(path),
         };
-        report("remember what runs", written);
-        self.line.replace(line);
+        // What could not be written is tried again with the next change.
+        if report("remember what runs", written).is_some() {
+            self.line.replace(line);
+        }
     }
 }

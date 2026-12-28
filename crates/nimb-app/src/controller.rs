@@ -6,6 +6,7 @@ use std::{
     path::{Path, PathBuf},
     rc::{Rc, Weak},
     sync::Arc,
+    thread,
     time::{Duration, Instant, SystemTime},
 };
 
@@ -79,6 +80,9 @@ const COVER_PAUSE: Duration = Duration::from_millis(600);
 const DETAILS_DELAY: Duration = Duration::from_millis(300);
 /// Lets the first frame appear before the modules start talking to the system.
 const MODULE_DELAY: Duration = Duration::from_millis(50);
+/// How often to try to read the settings, and how long to wait in between.
+const LOADS: u32 = 4;
+const LOAD_PAUSE: Duration = Duration::from_millis(60);
 
 /// Uses single-shot timers only, so nothing ticks while the panel rests.
 pub struct Controller {
@@ -100,6 +104,10 @@ pub struct Controller {
     updates: Updates,
     reading: Reading,
     data_dir: Option<PathBuf>,
+    /// There are settings that could not be read, so they are not the ones in use.
+    unread: Cell<bool>,
+    /// The last change is not in the file.
+    unsaved: Cell<bool>,
     /// The version before an update whose news has not been shown yet.
     updated_from: Cell<Option<Version>>,
     /// Only while the news waits for the end of a film or a game.
@@ -153,13 +161,15 @@ pub struct Controller {
 
 impl Controller {
     pub fn new(options: &Options) -> Result<Rc<Self>, PlatformError> {
+        let mut unread = false;
         let mut settings = options
             .data_dir
             .as_deref()
-            .map(Settings::load)
+            .map(load_patiently)
             .transpose()
             .unwrap_or_else(|error| {
                 eprintln!("cannot read the settings, using defaults: {error}");
+                unread = true;
                 None
             })
             .unwrap_or_default();
@@ -220,6 +230,8 @@ impl Controller {
             pressed_away: Cell::default(),
             typing: Cell::new(false),
             paste_keys: RefCell::default(),
+            unread: Cell::new(unread),
+            unsaved: Cell::default(),
             dragging: Cell::new(false),
             grown: Cell::new(false),
             previews: Cell::new(false),
@@ -272,9 +284,17 @@ impl Controller {
         this.watch_displays();
         this.apply_settings();
         this.rest.show()?;
-        // Some systems know the displays only from a window that can be seen.
-        this.follow_display();
+        // Some systems know the displays only from a window that is there.
         let weak = Rc::downgrade(&this);
+        nimb_shell::once_there(&this.rest, {
+            let weak = weak.clone();
+            move |_| {
+                with(&weak, |this| {
+                    this.watch_displays();
+                    this.place_rest();
+                });
+            }
+        });
         let samples = options.notices.clone();
         let update = options.update;
         let waiting = options.data_dir.clone().filter(|_| options.after_update);
@@ -282,6 +302,9 @@ impl Controller {
             with(&weak, |this| {
                 this.apply_modules();
                 this.fit_tray();
+                if !this.demo {
+                    this.modules.resume_microphone();
+                }
                 quick::prepare(this);
                 // Everything runs. From now on the old version does not come back any more.
                 if let Some(folder) = &waiting {
@@ -573,6 +596,9 @@ impl Controller {
     /// Stores what is still being typed, and from now on the system shows its notifications
     /// itself. Call it when the application ends.
     pub fn save(&self) {
+        if self.unsaved.get() {
+            self.save_settings();
+        }
         self.modules.save();
         self.modules.messages.leave();
     }
@@ -832,6 +858,8 @@ impl Controller {
         self.follow_display();
         self.hover.stop();
         self.held.set(true);
+        // Asked for by hand, so it has to be seen there as well.
+        nimb_shell::set_over_full_screen(self.panel.window(), true);
         if self.open.get() {
             // It was only following the pointer.
             nimb_shell::watch_presses(self.panel.window(), true);
@@ -1093,6 +1121,8 @@ impl Controller {
         self.over_panel.set(false);
         // Hiding a window that is already hidden is harmless.
         let _ = self.panel.hide();
+        let hides = self.settings.borrow().island.hide_full_screen;
+        nimb_shell::set_over_full_screen(self.panel.window(), !hides);
         // This page has no tab of its own, so nobody would expect it the next time.
         if self.panel.get_page() == PageKind::Sound || self.begins_at_home() {
             self.panel.set_page(PageKind::Home);
@@ -1584,6 +1614,12 @@ impl Controller {
         if closed || shown {
             self.dismiss();
         } else {
+            let display = nimb_shell::pointer_monitor(self.rest.window());
+            // It can go to another display only when it is away.
+            if self.hide.running() && display != *self.at.borrow() {
+                self.hide.stop();
+                self.put_away();
+            }
             self.open_page(page);
         }
     }
@@ -1883,9 +1919,8 @@ impl Controller {
     /// The island and the panel are over an application in full screen only if the user wants it.
     fn follow_full_screen(self: &Rc<Self>) {
         let hides = self.settings.borrow().island.hide_full_screen;
-        for window in [self.rest.window(), self.panel.window()] {
-            nimb_shell::set_over_full_screen(window, !hides);
-        }
+        nimb_shell::set_over_full_screen(self.rest.window(), !hides);
+        nimb_shell::set_over_full_screen(self.panel.window(), !hides || self.open.get());
         let watches = hides && nimb_shell::SEES_FULL_SCREEN;
         if watches == self.cover.borrow().is_some() {
             return;
@@ -1910,9 +1945,13 @@ impl Controller {
         if covered {
             // Hiding a window that is already hidden is harmless.
             let _ = self.rest.hide();
+            // The pointer over it cannot leave it any more.
+            self.over_rest.set(false);
+            self.grow_island(false);
         } else {
             modules::report("show the island", self.rest.show());
             self.place_rest();
+            self.modules.island.look();
         }
         self.draw_pictures();
     }
@@ -1934,9 +1973,15 @@ impl Controller {
     }
 
     fn save_settings(&self) {
-        if let Some(folder) = &self.data_dir
-            && let Err(error) = self.settings.borrow().save(folder)
-        {
+        let Some(folder) = &self.data_dir else { return };
+        // Nobody has seen what is in the file, so it must not be overwritten.
+        let kept = if self.unread.get() { Settings::set_aside(folder) } else { Ok(()) };
+        let saved = kept.and_then(|()| {
+            self.unread.set(false);
+            self.settings.borrow().save(folder)
+        });
+        self.unsaved.set(saved.is_err());
+        if let Err(error) = saved {
             eprintln!("cannot save the settings: {error}");
         }
     }
@@ -2027,6 +2072,17 @@ impl Controller {
         });
         nimb_shell::set_backdrop(self.panel.window(), backdrop);
     }
+}
+
+/// Another program can hold the file for a moment, for example one that looks for viruses.
+fn load_patiently(folder: &Path) -> io::Result<Settings> {
+    for _ in 0..LOADS {
+        if let Ok(settings) = Settings::load(folder) {
+            return Ok(settings);
+        }
+        thread::sleep(LOAD_PAUSE);
+    }
+    Settings::load(folder)
 }
 
 /// Invented ones for tests and samples, so that they never see the real ones.

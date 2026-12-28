@@ -20,6 +20,9 @@ const HEADER: &str = "nimbtray-shelf ";
 const VERSION: i64 = 2;
 /// The pictures that came from the clipboard.
 const PICTURES: &str = "shelf";
+/// Both of them, after a shelf that could not be read.
+const FILE_ASIDE: &str = "shelf.txt.bak";
+const PICTURES_ASIDE: &str = "shelf.bak";
 const MAX_ITEM_BYTES: u64 = 256 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -82,6 +85,21 @@ impl Shelf {
         let highest = entries.iter().map(|entry| entry.id.0).max().unwrap_or(0);
         let pictures = data_dir.join(PICTURES);
         Ok(Self { path, pictures, entries, next_id: highest.saturating_add(1) })
+    }
+
+    /// Begins with an empty shelf if there is one that cannot be read, and keeps that one aside.
+    pub fn open_anew(data_dir: &Path) -> Result<Self> {
+        match Self::open(data_dir) {
+            Err(Error::Corrupt | Error::NewerVersion { .. }) => {}
+            opened => return opened,
+        }
+        remove_aside(data_dir)?;
+        match fs::rename(data_dir.join(PICTURES), data_dir.join(PICTURES_ASIDE)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
+        }
+        fs::rename(data_dir.join(FILE), data_dir.join(FILE_ASIDE))?;
+        Self::open(data_dir)
     }
 
     /// In the order the user sees.
@@ -169,6 +187,32 @@ impl Shelf {
         })
     }
 
+    /// The file that the shelf has made for this item.
+    fn own_file(&self, id: ItemId) -> Option<&Path> {
+        match &self.entries.iter().find(|entry| entry.id == id)?.item {
+            Item::File(path) => Some(&**path).filter(|path| self.is_own(path)),
+            _ => None,
+        }
+    }
+
+    /// An application has just got the item. From now on it has some time to read the file, see
+    /// [`Self::sweep`].
+    pub fn hand_over(&self, id: ItemId) -> Result<()> {
+        let Some(path) = self.own_file(id) else { return Ok(()) };
+        fs::File::options().write(true).open(path)?.set_modified(SystemTime::now())?;
+        Ok(())
+    }
+
+    /// Takes the item off the shelf, together with the file that the shelf has made for it.
+    pub fn discard(&mut self, id: ItemId) -> Result<()> {
+        let own = self.own_file(id).map(Path::to_owned);
+        self.remove(id)?;
+        if let Some(path) = own {
+            files::remove_if_exists(&path)?;
+        }
+        Ok(())
+    }
+
     /// Takes the item off the shelf. The file itself stays where it is.
     pub fn remove(&mut self, id: ItemId) -> Result<()> {
         self.change(|entries| {
@@ -203,11 +247,20 @@ impl Shelf {
         })
     }
 
+    /// Empties the shelf. Pictures that an application may still be reading go later, see
+    /// [`Self::sweep`].
     pub fn clear(&mut self) -> Result<()> {
+        let ids: Vec<_> = self.entries.iter().map(|entry| entry.id).collect();
+        let own: Vec<_> =
+            ids.into_iter().filter_map(|id| self.own_file(id)).map(Path::to_owned).collect();
         self.change(|entries| {
             entries.clear();
             Ok(())
-        })
+        })?;
+        for path in own {
+            files::remove_if_exists(&path)?;
+        }
+        self.path.parent().map_or(Ok(()), remove_aside)
     }
 
     /// Applies a change only if it can be saved, so memory and disk stay equal.
@@ -218,6 +271,14 @@ impl Shelf {
         self.entries = entries;
         Ok(())
     }
+}
+
+fn remove_aside(data_dir: &Path) -> Result<()> {
+    match fs::remove_dir_all(data_dir.join(PICTURES_ASIDE)) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
+        _ => {}
+    }
+    Ok(files::remove_if_exists(&data_dir.join(FILE_ASIDE))?)
 }
 
 fn position(entries: &[ShelfEntry], id: ItemId) -> Result<usize> {
@@ -404,6 +465,48 @@ mod tests {
         assert!(!paths[0].exists());
         assert!(paths[1].exists());
         assert!(!shelf.is_own(&dir.path().join(FILE)));
+    }
+
+    #[test]
+    fn a_picture_that_was_handed_over_stays_for_a_while() {
+        let dir = TempDir::new();
+        let mut shelf = Shelf::open(dir.path()).unwrap();
+        let [taken, thrown, kept] =
+            ["taken", "thrown", "kept"].map(|name| shelf.add_picture(b"png", name).unwrap());
+        let [taken_at, thrown_at, kept_at] =
+            [taken, thrown, kept].map(|id| shelf.own_file(id).unwrap().to_owned());
+        // It was put there long ago.
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        fs::File::options().write(true).open(&taken_at).unwrap().set_modified(old).unwrap();
+        shelf.hand_over(taken).unwrap();
+        shelf.remove(taken).unwrap();
+        shelf.discard(thrown).unwrap();
+        shelf.sweep(Duration::from_secs(600)).unwrap();
+        assert!(taken_at.exists(), "somebody may still be reading it");
+        assert!(!thrown_at.exists());
+        shelf.clear().unwrap();
+        assert!(taken_at.exists());
+        assert!(!kept_at.exists());
+    }
+
+    #[test]
+    fn a_shelf_that_cannot_be_read_is_kept_aside() {
+        let dir = TempDir::new();
+        let [file, aside] = [FILE, FILE_ASIDE].map(|name| dir.path().join(name));
+        for damaged in ["something else", "nimbtray-shelf 3\nanything"] {
+            let mut shelf = Shelf::open_anew(dir.path()).unwrap();
+            shelf.add_picture(b"png", "Image").unwrap();
+            fs::write(&file, damaged).unwrap();
+            let mut shelf = Shelf::open_anew(dir.path()).unwrap();
+            assert!(shelf.entries().is_empty());
+            assert_eq!(fs::read_to_string(&aside).unwrap(), damaged);
+            assert!(dir.path().join(PICTURES_ASIDE).join("Image.png").exists());
+            shelf.add(text("a")).unwrap();
+            assert!(items(&Shelf::open_anew(dir.path()).unwrap()) == [text("a")]);
+        }
+        Shelf::open_anew(dir.path()).unwrap().clear().unwrap();
+        assert!(!aside.exists());
+        assert!(!dir.path().join(PICTURES_ASIDE).exists());
     }
 
     #[test]

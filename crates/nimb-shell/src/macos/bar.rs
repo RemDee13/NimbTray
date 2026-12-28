@@ -7,7 +7,7 @@
 //! neighbours. So the readings that have no room leave from the end, and the icon stays.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     path::PathBuf,
     ptr::{self, NonNull},
     rc::Rc,
@@ -29,11 +29,12 @@ use objc2::{
 use objc2_app_kit::{
     NSAccessibility, NSAppearance, NSApplication,
     NSApplicationDidChangeScreenParametersNotification, NSAttributedStringNSStringDrawing,
-    NSBezierPath, NSCellImagePosition, NSColor, NSEventMask, NSEventType, NSFont,
+    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSEventMask, NSEventType, NSFont,
     NSFontAttributeName, NSFontWeight, NSFontWeightMedium, NSFontWeightSemibold,
-    NSForegroundColorAttributeName, NSImage, NSStatusBar, NSStatusBarButton, NSStatusItem,
-    NSVariableStatusItemLength, NSWindingRule, NSWindowDidChangeOcclusionStateNotification,
-    NSWindowDidMoveNotification, NSWindowOcclusionState,
+    NSForegroundColorAttributeName, NSImage, NSScreen, NSStatusBar, NSStatusBarButton,
+    NSStatusItem, NSVariableStatusItemLength, NSWindingRule,
+    NSWindowDidChangeOcclusionStateNotification, NSWindowDidMoveNotification,
+    NSWindowOcclusionState,
 };
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{
@@ -48,8 +49,8 @@ use slint::{Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
 use super::{
     apps::{FrontWatch, front_app},
-    banner::is_quiet,
-    screen::screen_at,
+    banner::is_unseen,
+    screen::{bar_is_shown, screen_at},
 };
 use crate::{BarPress, Screen};
 
@@ -73,6 +74,8 @@ const STRENGTH: f64 = 0.9;
 const NAME_STRENGTH: f64 = 0.65;
 /// The orange of the panel on dark and on light, whatever colour the user has chosen for it.
 const URGENT: [[u8; 3]; 2] = [[0xff, 0x94, 0x47], [0xb5, 0x48, 0x00]];
+/// How near the upper edge the pointer is while the bar is down.
+const NEAR_BAR: f64 = 60.0;
 /// The system needs a moment to move everything after a change.
 const SETTLED: Duration = Duration::from_millis(300);
 
@@ -303,6 +306,10 @@ struct Inner {
     drawn: RefCell<Option<Vec<Part>>>,
     shown: RefCell<Vec<f64>>,
     room: RefCell<Room<Option<PathBuf>>>,
+    /// It was missing from the bar at the last look, so the next one counts.
+    missing: Cell<bool>,
+    /// The bar itself is away, so nothing is drawn.
+    away: Cell<bool>,
     settle: Timer,
     observers: RefCell<Vec<Observer>>,
     front: RefCell<Option<FrontWatch>>,
@@ -337,6 +344,8 @@ impl BarItem {
             drawn: RefCell::default(),
             shown: RefCell::default(),
             room: RefCell::default(),
+            missing: Cell::default(),
+            away: Cell::default(),
             settle: Timer::default(),
             observers: RefCell::default(),
             front: RefCell::default(),
@@ -354,6 +363,7 @@ impl BarItem {
 
     /// Shows these readings, as many of them as there is room for.
     pub fn show(&self, parts: Vec<Part>) {
+        self.0.expect_bar();
         if *self.0.parts.borrow() == parts {
             return;
         }
@@ -367,6 +377,8 @@ impl BarItem {
             self.0.room.borrow_mut().forget();
             self.0.watch();
             self.0.wait();
+            // Others are drawn even now. Without any, nobody looks for the bar any more.
+            self.0.away.set(false);
         }
         self.0.fit();
     }
@@ -403,9 +415,13 @@ impl Inner {
             ]
         };
         let observers = events.map(|(name, object)| {
-            let weak = Rc::downgrade(self);
+            let (weak, is_other_display) = (Rc::downgrade(self), object.is_none());
             let block = RcBlock::new(move |_: NonNull<NSNotification>| {
                 if let Some(this) = weak.upgrade() {
+                    if is_other_display {
+                        this.room.borrow_mut().forget();
+                    }
+                    this.come_back();
                     this.wait();
                 }
             });
@@ -431,8 +447,33 @@ impl Inner {
         }
     }
 
+    /// An item with too little room gets no event when the bar comes down. The pointer brings the
+    /// bar, so it is enough to look for it there.
+    fn expect_bar(self: &Rc<Self>) {
+        if !self.away.get() || self.settle.running() {
+            return;
+        }
+        let Some(mtm) = MainThreadMarker::new() else { return };
+        let point = NSEvent::mouseLocation();
+        let top = screen_at(mtm, point).map(|screen| screen.frame().max().y);
+        if top.is_some_and(|top| top - point.y < NEAR_BAR) {
+            self.wait();
+        }
+    }
+
+    /// The numbers have to be right as soon as the bar is there again.
+    fn come_back(self: &Rc<Self>) {
+        if self.away.get() && self.is_visible() {
+            self.away.set(false);
+            self.fit();
+        }
+    }
+
     /// Draws what fits, if that is not what is there already.
     fn fit(self: &Rc<Self>) {
+        if self.away.get() {
+            return;
+        }
         let count = self.count();
         let parts = self.parts.borrow();
         let parts = &parts[..count];
@@ -466,15 +507,28 @@ impl Inner {
     fn look(self: &Rc<Self>) {
         let window = self.button().and_then(|button| button.window());
         // Without a height it has no place yet, and an event follows when it has.
-        let Some(frame) =
-            window.map(|window| window.frame()).filter(|frame| frame.size.height > 0.0)
-        else {
+        let Some(window) = window.filter(|window| window.frame().size.height > 0.0) else {
             return;
         };
         if self.is_visible() {
+            let frame = window.frame();
+            self.missing.set(false);
+            self.away.set(false);
             self.room.borrow_mut().seen(frame.origin.x + frame.size.width);
-        } else if !is_quiet(true) {
-            // Behind an application in full screen and on a dark display nothing is visible at all.
+        } else if is_unseen() || !window.screen().is_some_and(|screen| bar_is_shown(&screen)) {
+            // The bar itself is away, as in full screen. The readings stay as they are, so that
+            // they come back with it. An event follows when the item can be seen again.
+            self.missing.set(false);
+            // On another display there may be a bar with a copy of the item.
+            let alone = MainThreadMarker::new().is_some_and(|mtm| NSScreen::screens(mtm).len() < 2);
+            self.away.set(alone);
+            return self.fit();
+        } else if !self.missing.replace(true) {
+            // It may only be on its way, for example from one desktop to another.
+            self.away.set(false);
+            self.wait();
+            return;
+        } else {
             self.room.borrow_mut().hidden(self.shown.borrow().len(), front_app());
         }
         self.fit();
