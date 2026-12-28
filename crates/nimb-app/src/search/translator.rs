@@ -719,6 +719,7 @@ mod tests {
     }
 
     /// With every language in the list the system once answered as it liked.
+    #[cfg(target_os = "macos")] // Windows needs a sentence.
     #[test]
     fn a_word_has_the_same_language_every_time() {
         if !nimb_translate::is_available() {

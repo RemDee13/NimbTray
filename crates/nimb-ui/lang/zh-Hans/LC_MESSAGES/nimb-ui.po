@@ -3390,3 +3390,7 @@ msgstr "已就绪 {}"
 msgctxt "languages"
 msgid "Download {}"
 msgstr "可下载 {}"
+
+msgctxt "verb"
+msgid "Look"
+msgstr "查看"

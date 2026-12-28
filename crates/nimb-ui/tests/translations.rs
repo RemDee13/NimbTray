@@ -43,6 +43,7 @@ fn all_texts_are_translated() {
             "languages",
             "a language",
             "download",
+            "verb",
         ] {
             source = source.replace(&format!("@tr(\"{context}\" => \""), "@tr(\"");
         }

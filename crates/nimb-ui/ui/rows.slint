@@ -195,7 +195,8 @@ export component Choices inherits Rectangle {
             background: root.current == index ? Theme.light : transparent;
             horizontal-stretch: 1;
             preferred-width: root.wide ? 0 : name.preferred-width + 20px;
-            min-width: root.wide ? 0 : self.preferred-width;
+            // A little closer together before anything is cut.
+            min-width: root.wide ? 0 : name.preferred-width + 14px;
             accessible-role: radio-button;
             accessible-label: option;
             accessible-checkable: true;

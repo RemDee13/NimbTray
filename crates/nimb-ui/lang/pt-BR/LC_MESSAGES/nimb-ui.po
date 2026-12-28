@@ -3394,3 +3394,7 @@ msgstr "Prontos {}"
 msgctxt "languages"
 msgid "Download {}"
 msgstr "Baixar {}"
+
+msgctxt "verb"
+msgid "Look"
+msgstr "Olhar"

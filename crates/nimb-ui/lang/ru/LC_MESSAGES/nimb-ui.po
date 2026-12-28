@@ -3398,3 +3398,7 @@ msgstr "Готовы {}"
 msgctxt "languages"
 msgid "Download {}"
 msgstr "Скачать {}"
+
+msgctxt "verb"
+msgid "Look"
+msgstr "Смотреть"

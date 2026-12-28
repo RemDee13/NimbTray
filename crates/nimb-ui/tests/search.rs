@@ -842,14 +842,18 @@ fn the_path_has_keys_of_its_own() {
     start();
     let hands = Hands::new();
     hands.show("lease", &files());
-    // A Mac writes another letter with Option.
-    for letter in ["c", "ç", "с", "≠"] {
+    // A Mac writes another letter with Option. Windows takes such a letter as typed.
+    let letters: &[&str] =
+        if cfg!(target_os = "macos") { &["c", "ç", "с", "≠"] } else { &["c"] };
+    for &letter in letters {
         hands.send(WindowEvent::KeyPressed { text: Key::Alt.into() });
         assert_eq!(hands.with_command(letter), [Said::Path], "{letter}");
         hands.send(WindowEvent::KeyReleased { text: Key::Alt.into() });
     }
     hands.send(WindowEvent::KeyPressed { text: Key::Shift.into() });
-    assert_eq!(hands.with_command("C"), [Said::Path]);
+    for letter in ["C", "С"] {
+        assert_eq!(hands.with_command(letter), [Said::Path], "{letter}");
+    }
     hands.send(WindowEvent::KeyReleased { text: Key::Shift.into() });
     assert_eq!(hands.with_command("c"), [Said::Copy]);
 }

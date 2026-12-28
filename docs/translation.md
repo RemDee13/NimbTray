@@ -23,7 +23,7 @@ Every language is translated to and from English, so Russian to Greek goes throu
 
 ## How well and how fast
 
-The workflow takes 6 short sentences of every language there and back again, and counts how many of 17 words come back the same. On 2026-12-29 on Windows all 57 languages gave 13 or more, and most of them 16 or 17. On a virtual processor there a sentence took 36 to 125 ms, and both models of a language were ready after 73 to 203 ms. An Apple M2 takes 24 ms for two sentences. What the words are worth in a longer text, only people who speak the languages can tell.
+The workflow takes 6 short sentences of every language there and back again, and counts how many of 17 words come back the same. On 2026-12-29 all 57 languages gave 13 or more, and most of them 16 or 17. On a virtual processor there a sentence took 36 to 125 ms, and both models of a language were ready after 73 to 203 ms. A Mac of GitHub gave the same words, with 5 to 20 ms and 15 to 60 ms. An Apple M2 takes 24 ms for two sentences. What the words are worth in a longer text, only people who speak the languages can tell.
 
 ## Files
 

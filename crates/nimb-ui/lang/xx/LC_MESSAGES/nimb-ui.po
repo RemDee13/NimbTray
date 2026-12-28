@@ -3390,3 +3390,7 @@ msgstr "Ready {} lor"
 msgctxt "languages"
 msgid "Download {}"
 msgstr "Download {} lor"
+
+msgctxt "verb"
+msgid "Look"
+msgstr "Look lor"

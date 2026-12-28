@@ -445,7 +445,7 @@ pub fn is_away(path: &Path) -> bool {
 /// The disk of a path. `None` for the one of the system, which is always there.
 pub fn disk(path: &Path) -> Option<&Path> {
     let parts = if cfg!(windows) {
-        2
+        1
     } else if path.starts_with("/Volumes") {
         3
     } else {
@@ -588,6 +588,12 @@ mod tests {
         if cfg!(target_os = "macos") {
             let path = Path::new("/Volumes/No such disk/letter.txt");
             assert_eq!(state(path), Some((State::Away, None)));
+        }
+        if cfg!(windows) {
+            assert_eq!(disk(Path::new(r"D:\Photos\2026\beach.jpg")), Some(Path::new(r"D:\")));
+            assert_eq!(disk(Path::new(r"D:\letter.txt")), Some(Path::new(r"D:\")));
+            let shared = Path::new(r"\\server\music\song.mp3");
+            assert_eq!(disk(shared), Some(Path::new(r"\\server\music\")));
         }
     }
 

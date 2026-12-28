@@ -498,7 +498,6 @@ export component SearchWindow inherits Window {
     in property <bool> has-languages;
     // The key that means the second thing a row can do.
     in property <string> command: "⌘";
-    in property <string> path-keys: "⌥⌘C";
     in property <length> most-high: 560px;
     // Known before the window has a size.
     out property <length> wide: 640px;
@@ -1252,7 +1251,7 @@ export component SearchWindow inherits Window {
                 if !root.doubts && !root.previews && root.has-languages: Hint { name: @tr("Another language"); keys: "Tab"; enter: false; }
                 if !root.doubts && !root.previews && root.now.previews: Hint { name: SearchWords.preview(); keys: root.command == "⌘" ? "⌘Y" : "Ctrl Y"; enter: false; }
                 if !root.doubts && !root.previews && root.now.line == SearchLine.video && root.now.tiles.length > 1: Hint { name: @tr("Another time"); keys: "→"; enter: false; }
-                if !root.doubts && !root.previews && (root.now.kind == SearchKind.file || root.now.kind == SearchKind.text) && root.now.line == SearchLine.item: Hint { name: @tr("Path"); keys: root.path-keys; enter: false; }
+                if !root.doubts && !root.previews && (root.now.kind == SearchKind.file || root.now.kind == SearchKind.text) && root.now.line == SearchLine.item: Hint { name: @tr("Path"); keys: root.command == "⌘" ? "⌥⌘C" : "Ctrl Shift C"; enter: false; }
                 if root.previews: Hint { name: root.view == SearchView.video && root.opens-at-time ? @tr("Open at {}", root.time) : @tr("Open"); }
                 if root.view == SearchView.video: Hint { name: root.playing ? @tr("Pause") : @tr("Play"); keys: @tr("Space"); enter: false; }
                 if root.view == SearchView.video && root.preview.tiles.length > 1: Hint { name: @tr("Time"); keys: "← →"; enter: false; }

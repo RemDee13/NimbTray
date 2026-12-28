@@ -3394,3 +3394,7 @@ msgstr "Hazır {}"
 msgctxt "languages"
 msgid "Download {}"
 msgstr "İndir {}"
+
+msgctxt "verb"
+msgid "Look"
+msgstr "Bak"

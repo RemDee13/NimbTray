@@ -97,4 +97,11 @@ jobs:
           NOTES
           gh release create "$name" --draft --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Languages for translations" --notes-file notes.md
-          printf '%s\0' languages/* | xargs -0 -n 20 gh release upload "$name"
+          # GitHub sometimes does not find the draft for a moment.
+          export name
+          printf '%s\0' languages/* | xargs -0 -n 20 bash -c '
+            for wait in 10 30 60 0; do
+              gh release upload "$name" --clobber "$@" && exit
+              sleep "$wait"
+            done
+            exit 1' upload

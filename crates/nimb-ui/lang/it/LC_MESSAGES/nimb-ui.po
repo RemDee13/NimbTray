@@ -3394,3 +3394,7 @@ msgstr "Pronte {}"
 msgctxt "languages"
 msgid "Download {}"
 msgstr "Da scaricare {}"
+
+msgctxt "verb"
+msgid "Look"
+msgstr "Guarda"

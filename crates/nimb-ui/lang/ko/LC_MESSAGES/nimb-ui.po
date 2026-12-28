@@ -3390,3 +3390,7 @@ msgstr "사용 가능 {}"
 msgctxt "languages"
 msgid "Download {}"
 msgstr "다운로드 {}"
+
+msgctxt "verb"
+msgid "Look"
+msgstr "보기"
