@@ -127,12 +127,15 @@ Crates that only help to build the program, such as build scripts and procedural
 | [num-traits](https://crates.io/crates/num-traits/0.2.19) | 0.2.19 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [objc2](https://crates.io/crates/objc2/0.6.5) | 0.6.5 | MIT | MIT | macOS |
 | [objc2-app-kit](https://crates.io/crates/objc2-app-kit/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
+| [objc2-av-foundation](https://crates.io/crates/objc2-av-foundation/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-cloud-kit](https://crates.io/crates/objc2-cloud-kit/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-core-audio](https://crates.io/crates/objc2-core-audio/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-core-data](https://crates.io/crates/objc2-core-data/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-core-foundation](https://crates.io/crates/objc2-core-foundation/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-core-graphics](https://crates.io/crates/objc2-core-graphics/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-core-image](https://crates.io/crates/objc2-core-image/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
+| [objc2-core-media](https://crates.io/crates/objc2-core-media/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
+| [objc2-core-services](https://crates.io/crates/objc2-core-services/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-core-text](https://crates.io/crates/objc2-core-text/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-core-video](https://crates.io/crates/objc2-core-video/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-encode](https://crates.io/crates/objc2-encode/4.1.0) | 4.1.0 | MIT | MIT | macOS |
@@ -140,7 +143,9 @@ Crates that only help to build the program, such as build scripts and procedural
 | [objc2-foundation](https://crates.io/crates/objc2-foundation/0.3.2) | 0.3.2 | MIT | MIT | macOS |
 | [objc2-io-kit](https://crates.io/crates/objc2-io-kit/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-metal](https://crates.io/crates/objc2-metal/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
+| [objc2-pdf-kit](https://crates.io/crates/objc2-pdf-kit/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-quartz-core](https://crates.io/crates/objc2-quartz-core/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
+| [objc2-quick-look-ui](https://crates.io/crates/objc2-quick-look-ui/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-vision](https://crates.io/crates/objc2-vision/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [once_cell](https://crates.io/crates/once_cell/1.21.4) | 1.21.4 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [parlance](https://crates.io/crates/parlance/0.1.1) | 0.1.1 | MIT | Apache-2.0 OR MIT | macOS, Windows |
@@ -167,6 +172,7 @@ Crates that only help to build the program, such as build scripts and procedural
 | [rgb](https://crates.io/crates/rgb/0.8.53) | 0.8.53 | MIT | MIT | macOS, Windows |
 | [roxmltree](https://crates.io/crates/roxmltree/0.21.3) | 0.21.3 | MIT | MIT OR Apache-2.0 | Windows |
 | [rusqlite](https://crates.io/crates/rusqlite/0.44.0) | 0.44.0 | MIT | MIT | macOS, Windows |
+| [rust-stemmers](https://crates.io/crates/rust-stemmers/2.0.0) | 2.0.0 | MIT | MIT/BSD-3-Clause | macOS, Windows |
 | [scoped-tls-hkt](https://crates.io/crates/scoped-tls-hkt/0.1.5) | 0.1.5 | MIT | MIT/Apache-2.0 | Windows |
 | [scopeguard](https://crates.io/crates/scopeguard/1.2.0) | 1.2.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [serde](https://crates.io/crates/serde/1.0.230) | 1.0.230 | MIT | MIT OR Apache-2.0 | macOS, Windows |
@@ -646,7 +652,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-**block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-audio 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-event-kit 0.3.2, objc2-foundation 0.3.2, objc2-io-kit 0.3.2, objc2-metal 0.3.2, objc2-quartz-core 0.3.2, objc2-vision 0.3.2**
+**block2 0.6.2, dispatch2 0.3.1, objc2 0.6.5, objc2-app-kit 0.3.2, objc2-av-foundation 0.3.2, objc2-cloud-kit 0.3.2, objc2-core-audio 0.3.2, objc2-core-data 0.3.2, objc2-core-foundation 0.3.2, objc2-core-graphics 0.3.2, objc2-core-image 0.3.2, objc2-core-media 0.3.2, objc2-core-services 0.3.2, objc2-core-text 0.3.2, objc2-core-video 0.3.2, objc2-encode 4.1.0, objc2-event-kit 0.3.2, objc2-foundation 0.3.2, objc2-io-kit 0.3.2, objc2-metal 0.3.2, objc2-pdf-kit 0.3.2, objc2-quartz-core 0.3.2, objc2-quick-look-ui 0.3.2, objc2-vision 0.3.2**
 
 ````text
 Copyright 2026 Mads Marquart
@@ -3887,6 +3893,32 @@ SOFTWARE.
 The MIT License (MIT)
 
 Copyright (c) 2018 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+**rust-stemmers 2.0.0**
+
+````text
+MIT License
+
+Copyright (c) 2017 Jakob Demler
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
