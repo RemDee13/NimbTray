@@ -1756,6 +1756,15 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
     window.on_grown(act(|controller| controller.search().change(|open| open.fit())));
     window.on_arrived(act(|controller| controller.search().arrive(controller)));
     window.on_copy(act(|controller| controller.search().copy_chosen(controller, false)));
+    window.on_copy_row({
+        let weak = weak.clone();
+        move |index| {
+            later(&weak, move |controller| {
+                controller.search().change(|open| open.choose(index.try_into().ok()));
+                controller.search().copy_chosen(controller, false);
+            });
+        }
+    });
     window.on_copy_path(act(|controller| controller.search().copy_chosen(controller, true)));
     window.on_pick_filter({
         let weak = weak.clone();

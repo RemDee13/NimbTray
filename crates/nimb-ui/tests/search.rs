@@ -38,6 +38,7 @@ const GEAR: &str = "M12 8 A4 4 0 1 1 12 16 A4 4 0 1 1 12 8 Z";
 const TOP: f32 = 58.0;
 const ROW: f32 = 44.0;
 const CAPTION: f32 = 28.0;
+const FOOT: f32 = 41.0;
 /// Slint says Command so on macOS.
 const COMMAND: Key = Key::Control;
 
@@ -69,6 +70,7 @@ enum Said {
     Step(i32),
     Dragged(i32),
     Copy,
+    CopyRow(i32),
     Path,
     Filter(SearchFilter),
     Next(i32),
@@ -350,6 +352,7 @@ impl Hands {
         search.on_step_tile(say(Said::Tile));
         search.on_show_preview(say(Said::Preview));
         search.on_step(say(Said::Step));
+        search.on_copy_row(say(Said::CopyRow));
         search.on_pressed_nth(say(Said::Nth));
         search.on_dragged(say(Said::Dragged));
         search.on_next_filter(say(Said::Next));
@@ -503,6 +506,31 @@ fn a_selected_text_is_copied_by_the_field() {
     hands.show("safari", &found());
     hands.search.invoke_select_all();
     assert_eq!(hands.with_command("c"), []);
+}
+
+/// Beside the answer is a button that copies it, and the rest of the row closes the window.
+#[test]
+fn an_answer_has_a_button_that_copies_it() {
+    start();
+    let hands = Hands::new();
+    let calculator = hands.search.global::<Calculator>();
+    let button = hands.search.get_wide() - 22.0 - 17.0;
+    calculator.set_result("".into());
+    hands.show("1 usd in eur", &[sum()]);
+    assert_eq!(hands.press(button, TOP + 30.0), [Said::Pressed(0, false)], "nothing to copy yet");
+    calculator.set_result("50".into());
+    for rows in [vec![sum()], vec![time()], answer(), vec![article()]] {
+        hands.show("what", &rows);
+        let others = (rows.len() - 1) as f32 * ROW;
+        let middle = TOP + (hands.search.get_high() - TOP - FOOT - others) / 2.0;
+        let line = rows[0].line;
+        assert_eq!(hands.press(button, middle), [Said::CopyRow(0)], "{line:?}");
+        assert_eq!(hands.press(60.0, middle), [Said::Pressed(0, false)], "{line:?}");
+        hands.search.set_copied(true);
+        hands.settle();
+        hands.save(&format!("copied-{line:?}"));
+        hands.search.set_copied(false);
+    }
 }
 
 #[test]

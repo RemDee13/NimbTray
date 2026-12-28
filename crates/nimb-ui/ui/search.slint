@@ -350,6 +350,21 @@ component Big inherits Text {
     wrap: word-wrap;
 }
 
+// Takes an answer along without closing the window.
+component CopyButton inherits Rectangle {
+    in property <bool> done;
+    callback clicked();
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: touch.pressed || touch.has-hover ? Theme.hairline : Theme.trough;
+    accessible-role: button;
+    accessible-label: root.done ? @tr("Copied") : @tr("Copy");
+    accessible-action-default => { root.clicked(); }
+    Icon { commands: root.done ? Icons.check : Icons.copy; tone: root.done ? Theme.accent : Theme.text; width: 18px; height: 18px; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
 export component SearchWindow inherits Window {
     in property <bool> open;
     // Otherwise the whole window fades, glass included.
@@ -401,6 +416,8 @@ export component SearchWindow inherits Window {
     // The first, the second and so on of those that can be chosen.
     callback pressed-nth(int);
     callback copy();
+    // The answer in this row.
+    callback copy-row(int);
     callback copy-path();
     callback pick-filter(SearchFilter);
     // To the next one or to the one before.
@@ -986,6 +1003,11 @@ export component SearchWindow inherits Window {
                                 Text { text: other.name; width: 60px; color: Theme.muted; font-size: 12px; vertical-alignment: center; overflow: elide; }
                                 Text { text: other.amount; min-width: 90px; color: Theme.text; font-size: 13.5px; font-weight: 600; vertical-alignment: center; }
                             }
+                        }
+                        // A sum can still wait for the rates.
+                        if card.visible && (row.line != SearchLine.sum || Calculator.result != ""): VerticalLayout {
+                            alignment: center;
+                            CopyButton { done: root.copied && root.chosen == index; clicked => { root.copy-row(index); } }
                         }
                     }
                 }
