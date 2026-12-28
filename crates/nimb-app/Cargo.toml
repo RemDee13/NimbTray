@@ -25,6 +25,7 @@ nimb-pictures.workspace = true
 nimb-search.workspace = true
 nimb-shell.workspace = true
 nimb-system.workspace = true
+nimb-translate.workspace = true
 nimb-ui.workspace = true
 nimb-update.workspace = true
 slint.workspace = true

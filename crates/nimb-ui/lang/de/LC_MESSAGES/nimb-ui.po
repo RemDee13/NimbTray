@@ -3299,3 +3299,39 @@ msgstr "Vorschau"
 msgctxt "page"
 msgid "Search"
 msgstr "Suche"
+
+msgid "Translating…"
+msgstr "Übersetze…"
+
+msgid "The same language"
+msgstr "Dieselbe Sprache"
+
+msgid "macOS settings"
+msgstr "macOS-Einstellungen"
+
+msgid "Translate with {}"
+msgstr "Mit {} übersetzen"
+
+msgid "Download: {}"
+msgstr "Laden: {}"
+
+msgid "Insert"
+msgstr "Einfügen"
+
+msgid "Another language"
+msgstr "Andere Sprache"
+
+msgid "Translation"
+msgstr "Übersetzung"
+
+msgid "Translate in the search"
+msgstr "In der Suche übersetzen"
+
+msgid "If no language is named"
+msgstr "Wenn keine Sprache genannt ist"
+
+msgid "The last one used"
+msgstr "Zuletzt verwendete"
+
+msgid "Other languages in the browser"
+msgstr "Andere Sprachen im Browser"

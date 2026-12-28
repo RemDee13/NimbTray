@@ -493,6 +493,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Display:** the one with the pointer or the main one.
 - **Groups:** which ones, their order and how many rows each has.
 - **Questions:** Wikipedia when Return is pressed, at once or never. The search engine and the assistant.
+- **Translation:** on or off, the language if the text names none, whether Return copies or inserts, and who translates in the browser: Google, DeepL, Yandex or an own address with `%l` for the language and `%s` for the text.
 - **What was opened** can be remembered or not, and cleared.
 - **Files and pictures** have a page of their own: the folders for files, pictures and videos, other disks one by one, what is left out, when to look and how often in a video, the limit for the base, and the button that deletes it.
 
@@ -736,7 +737,8 @@ One field in the upper third of the display, with Option and Space, or Control, 
 | Keys | What they do |
 |---|---|
 | Return | Opens the row. An answer is copied |
-| Command and Return | Shows the file in its folder. After a sum it opens the calculator with it |
+| Command and Return | Shows the file in its folder. After a sum it opens the calculator with it, and a translation goes into the application below |
+| Tab | The next filter, or the next language of a translation |
 | Command and Y | Shows a document, a picture or a video in the window |
 | Left and right | The next picture, or another time of a video, when the cursor is at the end of the text |
 | Command and C | Copies the file or the found text |
@@ -754,6 +756,18 @@ On Windows Control stands for Command. A row can be dragged into another applica
 - **A search engine always stands below,** and with a question an assistant too. They open in the browser with the question in the field already. Google and Duck.ai at first, which need no account. Others can be chosen, or an own address with `%s` in the place of the question.
 - No key, no account and nothing to set up. Weather, news and prices are for the browser.
 - What goes out is described in [privacy.md](privacy.md).
+
+### Translation
+
+- **What can be typed:** `переведи "привет" на бразильский`, `привет по-испански`, `translate hello to spanish`, `hello in thai`, `how do you say thanks in Portuguese`. Quotation marks are not needed. Brazilian is the Portuguese of Brazil, and Mexican the Spanish of Mexico.
+- **Without a language** a foreign text goes into the language of NimbTray, and a text in that language into the one from the settings: the one used last, or a fixed one. English at first.
+- **What stands there:** the translation in large letters, from which language to which, a button that reads it aloud if the system has a voice, and a button that copies it. Below are four languages and "More" with all of them. Tab goes through them.
+- **Return** copies the translation and closes the window, or inserts it, as chosen in the settings. Command and Return does the other one. Without Accessibility an insertion copies too, and the system asks for the permission.
+- It begins 0.3 s after the last letter. The first translation of a window takes up to 5 s, because the system wakes up. Return before that waits for it.
+- "Translate 100 dollars into euros" is still a sum.
+- **macOS 26 and newer** translates by itself, on the computer and without a network, between 27 languages. One that is not on the computer yet has a row "Download" that opens the system settings.
+- **All other languages, older versions of macOS, Windows and Linux** get a row that opens the translator in the browser with the text in it.
+- **Not possible yet:** several meanings of one word, and the letters of another script written in Latin ones.
 
 ### Files
 

@@ -3295,3 +3295,39 @@ msgstr "ดูด่วน"
 msgctxt "page"
 msgid "Search"
 msgstr "การค้นหา"
+
+msgid "Translating…"
+msgstr "กำลังแปล…"
+
+msgid "The same language"
+msgstr "ภาษาเดียวกัน"
+
+msgid "macOS settings"
+msgstr "การตั้งค่า macOS"
+
+msgid "Translate with {}"
+msgstr "แปลด้วย {}"
+
+msgid "Download: {}"
+msgstr "ดาวน์โหลด: {}"
+
+msgid "Insert"
+msgstr "แทรก"
+
+msgid "Another language"
+msgstr "ภาษาอื่น"
+
+msgid "Translation"
+msgstr "การแปล"
+
+msgid "Translate in the search"
+msgstr "แปลในการค้นหา"
+
+msgid "If no language is named"
+msgstr "ถ้าไม่ได้ระบุภาษา"
+
+msgid "The last one used"
+msgstr "ภาษาที่ใช้ล่าสุด"
+
+msgid "Other languages in the browser"
+msgstr "ภาษาอื่นในเบราว์เซอร์"

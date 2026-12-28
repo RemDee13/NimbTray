@@ -55,7 +55,7 @@ pub fn build() -> Result<()> {
     run(Command::new("ditto").arg(apps[0]).arg(&app))?;
     if apps.len() > 1 {
         for part in package::PROGRAMS {
-            // The media helper is always built for both, and `lipo` refuses to join it again.
+            // The helpers are always built for both, and `lipo` refuses to join them again.
             let first = apps[0].join(part);
             if output("lipo", &["-archs", &first.to_string_lossy()])?.split_whitespace().count() > 1
             {

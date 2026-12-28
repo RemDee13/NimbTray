@@ -3303,3 +3303,39 @@ msgstr "Просмотр"
 msgctxt "page"
 msgid "Search"
 msgstr "Поиск"
+
+msgid "Translating…"
+msgstr "Перевожу…"
+
+msgid "The same language"
+msgstr "Тот же язык"
+
+msgid "macOS settings"
+msgstr "Настройки macOS"
+
+msgid "Translate with {}"
+msgstr "Перевести через {}"
+
+msgid "Download: {}"
+msgstr "Скачать: {}"
+
+msgid "Insert"
+msgstr "Вставить"
+
+msgid "Another language"
+msgstr "Другой язык"
+
+msgid "Translation"
+msgstr "Перевод"
+
+msgid "Translate in the search"
+msgstr "Переводить в поиске"
+
+msgid "If no language is named"
+msgstr "Если язык не назван"
+
+msgid "The last one used"
+msgstr "Последний выбранный"
+
+msgid "Other languages in the browser"
+msgstr "Остальные языки в браузере"

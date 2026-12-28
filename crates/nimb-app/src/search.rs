@@ -6,6 +6,7 @@ mod files;
 mod players;
 mod preview;
 mod small;
+pub mod translator;
 
 pub use files::folders;
 
@@ -14,7 +15,7 @@ use std::{
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
-    rc::Rc,
+    rc::{Rc, Weak},
     sync::mpsc::{self, Receiver, Sender},
     thread,
     time::Duration,
@@ -31,7 +32,7 @@ use nimb_core::{
         fit::{Fit, Wanted, other_keyboard, plain},
         is_sum,
         memory::Memory,
-        place, question, server,
+        place, question, server, translate,
     },
     settings::Modules,
     wheel::{Button, Item},
@@ -55,11 +56,12 @@ use slint::{
 use files::Files;
 use preview::{Preview, TICK};
 use small::{Painter, Pixels, Small};
+use translator::{Outcome, Translator};
 
 use crate::{
     calculator::Reply,
     calendar,
-    controller::{Controller, later},
+    controller::{Controller, later, spoken},
     looking::BASE,
     modules::report,
     quick, search_options,
@@ -98,6 +100,8 @@ const MORE_ARTICLES: usize = 2;
 const PROGRAMS_HAVE_FOLDERS: bool = cfg!(target_os = "macos");
 /// Nobody types any more then.
 const STILL: Duration = Duration::from_millis(700);
+/// A translation costs nothing, so it does not wait that long.
+const SOON: Duration = Duration::from_millis(300);
 
 pub struct Search {
     open: RefCell<Option<Open>>,
@@ -107,6 +111,8 @@ pub struct Search {
     copied: Timer,
     /// Runs only if the user wants answers without a key.
     still: Timer,
+    /// Runs after a letter of a text that has to be translated.
+    soon: Timer,
     /// A sample shows the first file as soon as it is found.
     previews: Cell<bool>,
 }
@@ -122,6 +128,9 @@ struct Open {
     incoming: Receiver<Incoming>,
     sender: Sender<Incoming>,
     asked: Option<Asked>,
+    translator: Translator,
+    /// What is left of "translate 100 dollars into euros", which is a sum.
+    sum: Option<String>,
     running: Vec<PathBuf>,
     own: Vec<Own>,
     files: Files,
@@ -154,6 +163,9 @@ enum Incoming {
     Small(Small, Option<Pixels>),
     /// The base knows now that a picture shows something else.
     Corrected,
+    Translated(Outcome),
+    /// Whether the system can read this language aloud.
+    Voice(String, bool),
 }
 
 /// A question that has gone to Wikipedia.
@@ -192,6 +204,11 @@ enum Thing {
     /// A text to copy, and the address of its article.
     Fact(String, String),
     Article(String, String),
+    Translation(String),
+    /// It is not there yet.
+    Translating,
+    /// The system has a page where it gets more languages.
+    Download,
     File(PathBuf, State),
     /// Beside each other in one row.
     Pictures(Vec<(PathBuf, State)>),
@@ -243,6 +260,9 @@ impl Thing {
             | Self::Web(_)
             | Self::Fact(..)
             | Self::Article(..)
+            | Self::Translation(_)
+            | Self::Translating
+            | Self::Download
             | Self::Allow(_)
             | Self::Look
             | Self::Pictures(_) => return None,
@@ -259,6 +279,7 @@ impl Search {
             hide: Timer::default(),
             copied: Timer::default(),
             still: Timer::default(),
+            soon: Timer::default(),
             previews: Cell::new(false),
         }
     }
@@ -325,6 +346,8 @@ impl Search {
             incoming,
             sender,
             asked: None,
+            translator: Translator::new(spoken(controller.settings().language)),
+            sum: None,
             running: nimb_shell::running_programs(),
             own: own(controller, &window),
             files,
@@ -366,6 +389,7 @@ impl Search {
 
     pub fn hide(&self, controller: &Controller) {
         self.still.stop();
+        self.soon.stop();
         controller.modules().calculator.dismiss();
         // Hiding a window that is already hidden is harmless.
         let _ = self.open.take().map(|open| open.window.hide());
@@ -388,6 +412,7 @@ impl Search {
         let after = RefCell::new(after);
         self.hide.start(TimerMode::SingleShot, controller.takes(HIDE_DELAY), move || {
             let Some(controller) = weak.upgrade() else { return };
+            controller.search().remember_language(&controller);
             controller.search().hide(&controller);
             controller.looking().look_again(&controller);
             if let Some(after) = after.take() {
@@ -437,6 +462,18 @@ impl Search {
                     let Some(asked) = asked else { return };
                     asked.came = Some(answer);
                 }
+                Ok(Incoming::Translated(outcome)) => {
+                    let rules = controller.settings().search.translate.clone();
+                    if !open.translator.arrive(outcome, &rules) {
+                        // Nobody has pressed Return for a page in the browser.
+                        open.waits = None;
+                    }
+                    if !self.soon.running() {
+                        open.translate(controller);
+                    }
+                    open.look_for_voice();
+                }
+                Ok(Incoming::Voice(language, speaks)) => open.translator.speaks(language, speaks),
                 Err(_) => return,
             }
             open.fill(controller);
@@ -472,9 +509,16 @@ impl Search {
             thing = index.and_then(|index| open.thing(index));
             let answers = matches!(
                 thing,
-                Some(Thing::Sum(_) | Thing::Time(_) | Thing::Fact(..) | Thing::Article(..))
+                Some(
+                    Thing::Sum(_)
+                        | Thing::Time(_)
+                        | Thing::Fact(..)
+                        | Thing::Article(..)
+                        | Thing::Translation(_)
+                )
             );
-            if !open.is_ready() && !open.steered && !answers {
+            let is_early = !open.is_ready() && !open.steered && !answers;
+            if is_early || thing == Some(Thing::Translating) {
                 // Something better may be about to come.
                 open.waits = Some(other);
                 thing = None;
@@ -587,9 +631,65 @@ impl Search {
         });
     }
 
+    /// Translates when nobody types any more.
+    fn translate_soon(&self, controller: &Rc<Controller>) {
+        let weak = Rc::downgrade(controller);
+        self.soon.start(TimerMode::SingleShot, SOON, move || {
+            if let Some(controller) = weak.upgrade() {
+                controller.search().change(|open| open.translate(&controller));
+            }
+        });
+    }
+
+    /// Does something with the languages below the translation.
+    fn change_language(
+        &self,
+        controller: &Controller,
+        change: impl FnOnce(&mut Translator, &translate::Translate),
+    ) {
+        let rules = controller.settings().search.translate.clone();
+        self.change(|open| {
+            change(&mut open.translator, &rules);
+            open.waits = None;
+            open.translate(controller);
+            open.fill(controller);
+        });
+    }
+
+    /// The next time, the languages that were used last are the first ones.
+    fn remember_language(&self, controller: &Rc<Controller>) {
+        let open = self.open.borrow();
+        let used = open.as_ref().and_then(|open| open.translator.used()).map(str::to_owned);
+        drop(open);
+        if let Some(language) = used {
+            controller.edit_settings(|settings| settings.search.translate.remember(&language));
+        }
+    }
+
+    /// Reads the translation aloud, or stops that.
+    fn say(&self, controller: &Controller) {
+        let open = self.open.borrow();
+        let Some(translator) = open.as_ref().map(|open| &open.translator) else { return };
+        let Some((text, language)) = translator.done() else { return };
+        if controller.shows_samples() {
+            return println!("a sample says nothing: {text:?} in {language}");
+        }
+        let (text, language) = (text.to_owned(), language.to_owned());
+        let session = translator.session();
+        // The first time, the system looks for its voices.
+        let say = move || {
+            session.say(&text, &language);
+        };
+        report("read a translation", thread::Builder::new().name("say".into()).spawn(say));
+    }
+
     fn act(&self, controller: &Rc<Controller>, thing: Thing, other: bool) {
-        let query = self.open.borrow().as_ref().map(|open| open.window.get_query());
-        let query = query.unwrap_or_default();
+        let open = self.open.borrow();
+        let query = open.as_ref().map(|open| open.window.get_query()).unwrap_or_default();
+        let sum = open.as_ref().and_then(|open| open.sum.clone());
+        drop(open);
+        // Of a sum, the page of the calculator wants only the numbers.
+        let query = sum.map_or(query, SharedString::from);
         let after: Option<After> = match thing {
             Thing::Program(path) => {
                 open_file(&path, other && PROGRAMS_HAVE_FOLDERS);
@@ -611,8 +711,30 @@ impl Search {
             Thing::Time(_) if other => {
                 Some(Box::new(|controller| controller.open_page(PageKind::World)))
             }
+            Thing::Translation(text) => {
+                let inserts = controller.settings().search.translate.inserts != other;
+                if !inserts || !nimb_shell::TYPES {
+                    self.copy(Content::text(text));
+                    None
+                } else {
+                    if !nimb_shell::keys_allowed() {
+                        // The system asks for the permission now, and nothing is lost meanwhile.
+                        self.copy(Content::text(&text));
+                    }
+                    Some(Box::new(move |controller| {
+                        let weak = Rc::downgrade(controller);
+                        wheel::type_soon(&weak, move || nimb_shell::type_text(&text));
+                    }))
+                }
+            }
+            Thing::Download => {
+                if !nimb_shell::open_languages() {
+                    eprintln!("cannot open the settings of the system");
+                }
+                None
+            }
             // It cannot be copied before it is there.
-            Thing::Sum(Reply::Waits) => return,
+            Thing::Sum(Reply::Waits) | Thing::Translating => return,
             Thing::Sum(Reply::Answer(text)) => {
                 controller.modules().calculator.keep(&query);
                 self.copy(Content::text(text));
@@ -941,9 +1063,63 @@ impl Open {
         } else {
             self.files.filter = Filter::All;
         }
+        self.read_wish(controller);
         self.fill(controller);
         self.window.invoke_go_to_top();
         controller.search().ask_soon(controller, &self.window.get_query());
+    }
+
+    /// Finds out whether the text is a wish for a translation.
+    fn read_wish(&mut self, controller: &Rc<Controller>) {
+        let rules = controller.settings().search.clone();
+        let wish = translate::read(&self.window.get_query()).filter(|_| rules.translate.on);
+        let (sum, wish) = match wish {
+            // "translate 100 dollars into euros"
+            Some(wish)
+                if rules.answers
+                    && wish.to.is_none()
+                    && wish.text.contains(|letter: char| letter.is_ascii_digit())
+                    && self.sum(controller, &wish.text).is_some() =>
+            {
+                (Some(wish.text), None)
+            }
+            wish => (None, wish),
+        };
+        self.sum = sum;
+        self.translator.wants(wish, &rules.translate);
+        if !self.translator.is_on() {
+            controller.search().soon.stop();
+        } else if self.translator.works() {
+            controller.search().translate_soon(controller);
+        } else {
+            self.translate(controller);
+        }
+    }
+
+    /// Asks the system for the translation that is still missing.
+    fn translate(&mut self, controller: &Controller) {
+        let Some(request) = self.translator.next() else { return };
+        let session = self.translator.session();
+        let rules = controller.settings().search.translate.clone();
+        if !self.translator.works() {
+            let outcome = translator::work(&session, &request, &rules, self.translator.home());
+            self.translator.arrive(outcome, &rules);
+            return;
+        }
+        let home = self.translator.home().to_owned();
+        look(&self.window, &self.sender, "translate", move || {
+            Incoming::Translated(translator::work(&session, &request, &rules, &home))
+        });
+    }
+
+    fn look_for_voice(&self) {
+        if let Some(language) = self.translator.voice() {
+            let session = self.translator.session();
+            look(&self.window, &self.sender, "voice", move || {
+                let speaks = session.speaks(&language);
+                Incoming::Voice(language, speaks)
+            });
+        }
     }
 
     /// Shows what fits the text now.
@@ -959,6 +1135,8 @@ impl Open {
         let chosen = usize::try_from(self.window.get_chosen()).ok();
         let chosen = chosen.and_then(|index| self.things.get(index).cloned().flatten());
         let wanted = Wanted::new(&query);
+        // Then nobody looks for a file or for an answer from the internet.
+        let is_wish = self.translator.is_alone();
         let lines = match &wanted {
             None if self.recent => self.last_opened(),
             None => Vec::new(),
@@ -966,32 +1144,39 @@ impl Open {
                 let all = self.files.filter == Filter::All;
                 let mut lines = Vec::new();
                 if all {
+                    lines.extend(self.translator.lines(&controller.settings().search.translate));
+                }
+                if all && lines.is_empty() {
                     lines.extend(self.answer());
                     if controller.settings().search.answers {
-                        lines.extend(self.sum(controller, &query));
+                        let sum = self.sum.as_deref().unwrap_or(&query);
+                        lines.extend(self.sum(controller, sum));
                         lines.extend(self.time(controller, &query));
                     }
                 }
                 lines.extend(self.found(controller, wanted));
                 let mut known = self.programs.is_some() && self.files.knows_all(wanted);
-                if lines.is_empty() {
+                if lines.is_empty() && !is_wish {
                     (lines, known) = self.retyped(controller, &query, known);
                 }
                 // A question is for the internet.
-                if lines.is_empty() && known && !(all && question::read(&query).is_some()) {
+                let is_question = is_wish || question::read(&query).is_some();
+                if lines.is_empty() && known && !(all && is_question) {
                     let group = SearchGroup::Nothing;
                     lines.push(caption(SearchRow { group, ..SearchRow::default() }));
                     lines.extend(unseen(controller));
                 }
                 lines.extend(self.closed());
-                if all {
+                if all && !is_wish {
                     lines.extend(self.internet(controller, &query));
                     lines.extend(offer(controller));
                 }
                 lines
             }
         };
-        let tabs = if wanted.is_some() && self.files.is_on() { self.files.tabs() } else { vec![] };
+        let has_tabs = wanted.is_some() && self.files.is_on() && !is_wish;
+        let tabs = if has_tabs { self.files.tabs() } else { vec![] };
+        self.window.set_translates(self.translator.is_on());
         let filter = tabs.iter().zip(Filter::ALL).find(|(_, own)| *own == self.files.filter);
         self.window.set_filter(filter.map(|(tab, _)| tab.filter).unwrap_or_default());
         self.window.set_tabs(ModelRc::new(VecModel::from(tabs)));
@@ -1451,14 +1636,19 @@ impl Open {
         Some(Content::text(match thing {
             Thing::Program(path) if PROGRAMS_HAVE_FOLDERS => path.to_str()?.to_owned(),
             Thing::Sum(Reply::Answer(text)) | Thing::Time(text) => text,
-            Thing::Fact(text, _) | Thing::Article(text, _) => text,
+            Thing::Fact(text, _) | Thing::Article(text, _) | Thing::Translation(text) => text,
             Thing::Text(_, _, text) if !text.is_empty() => text,
             Thing::File(path, State::Here)
             | Thing::Text(path, State::Here, _)
             | Thing::Video(path, State::Here, _) => {
                 return Some(Content::Files(vec![path]));
             }
-            Thing::Sum(Reply::Waits) | Thing::Ask | Thing::Allow(_) | Thing::Look => return None,
+            Thing::Sum(Reply::Waits)
+            | Thing::Translating
+            | Thing::Download
+            | Thing::Ask
+            | Thing::Allow(_)
+            | Thing::Look => return None,
             Thing::Web(address) => address,
             _ => self.window.get_rows().row_data(index)?.title.into(),
         }))
@@ -1477,7 +1667,8 @@ impl Open {
                 Thing::Sum(Reply::Answer(text))
                 | Thing::Time(text)
                 | Thing::Fact(text, _)
-                | Thing::Article(text, _),
+                | Thing::Article(text, _)
+                | Thing::Translation(text),
             ) => DragItem::Text(text),
             _ => return,
         };
@@ -1644,6 +1835,11 @@ fn is_there(controller: &Controller, page: SettingsPage) -> bool {
     }
 }
 
+fn act_on(weak: &Weak<Controller>, action: fn(&Rc<Controller>, i32)) -> impl Fn(i32) + 'static {
+    let weak = weak.clone();
+    move |number| later(&weak, move |controller| action(controller, number))
+}
+
 fn connect(controller: &Rc<Controller>, window: &Window) {
     let weak = Rc::downgrade(controller);
     let shown = window.as_weak();
@@ -1765,6 +1961,20 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
             });
         }
     });
+    window.on_say_row(act_on(&weak, |controller, _| controller.search().say(controller)));
+    window.on_pick_language(act_on(&weak, |controller, index| {
+        if let Ok(index) = index.try_into() {
+            let pick = |own: &mut Translator, rules: &_| own.pick(index, rules);
+            controller.search().change_language(controller, pick);
+        }
+    }));
+    window.on_next_language(act_on(&weak, |controller, step| {
+        let next = |own: &mut Translator, rules: &_| own.step(step, rules);
+        controller.search().change_language(controller, next);
+    }));
+    window.on_spread_languages(act(|controller| {
+        controller.search().change_language(controller, |own, _| own.spread());
+    }));
     window.on_copy_path(act(|controller| controller.search().copy_chosen(controller, true)));
     window.on_pick_filter({
         let weak = weak.clone();

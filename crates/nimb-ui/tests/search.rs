@@ -84,6 +84,10 @@ enum Said {
     Place(i32),
     Doubted(i32, i32),
     Wrong,
+    Aloud(i32),
+    Language(i32),
+    NextLanguage(i32),
+    Spread,
 }
 
 struct Hands {
@@ -307,6 +311,81 @@ fn seen() -> Vec<SearchRow> {
     ]
 }
 
+fn languages(names: &[&str], current: i32) -> SearchRow {
+    let spread = names.len() > 4;
+    let (line, tiles) = (SearchLine::Languages, tiles(names));
+    SearchRow { line, tiles, current, spread, ..SearchRow::default() }
+}
+
+const FEW: [&str; 4] = ["Portuguese", "English", "Spanish", "Thai"];
+/// As many as macOS translates.
+const ALL: [&str; 27] = [
+    "Arabic",
+    "Chinese, Simplified",
+    "Chinese, Traditional",
+    "Czech",
+    "Danish",
+    "Dutch",
+    "English",
+    "English (United Kingdom)",
+    "Finnish",
+    "French",
+    "German",
+    "Hebrew",
+    "Hindi",
+    "Indonesian",
+    "Italian",
+    "Japanese",
+    "Korean",
+    "Norwegian Bokmål",
+    "Polish",
+    "Portuguese (Brazil)",
+    "Portuguese (Portugal)",
+    "Russian",
+    "Spanish",
+    "Swedish",
+    "Thai",
+    "Turkish",
+    "Vietnamese",
+];
+
+fn translation(text: &str) -> SearchRow {
+    SearchRow {
+        line: SearchLine::Translation,
+        title: text.into(),
+        note: "Russian → Portuguese (Brazil)".into(),
+        speaks: true,
+        act: SearchAct::Copy,
+        other: SearchAct::Insert,
+        ..SearchRow::default()
+    }
+}
+
+fn no_translation(kind: SearchKind, title: &str) -> SearchRow {
+    let (act, other) = match kind {
+        SearchKind::Same => (SearchAct::Nothing, SearchAct::Nothing),
+        _ => (SearchAct::Copy, SearchAct::Insert),
+    };
+    SearchRow { kind, act, other, speaks: false, note: "".into(), ..translation(title) }
+}
+
+/// The system lacks a language, and the browser has it.
+fn elsewhere() -> Vec<SearchRow> {
+    let row = |kind, title: &str, note: &str| SearchRow {
+        line: SearchLine::Item,
+        title: title.into(),
+        note: note.into(),
+        kind,
+        act: SearchAct::Open,
+        ..SearchRow::default()
+    };
+    vec![
+        row(SearchKind::Download, "Portuguese (Brazil)", ""),
+        row(SearchKind::Translator, "Google", "Russian → Portuguese (Brazil)"),
+        languages(&FEW, 0),
+    ]
+}
+
 fn tabs() -> ModelRc<SearchTab> {
     let tab = |filter, count| SearchTab { filter, count };
     ModelRc::from([
@@ -354,6 +433,10 @@ impl Hands {
         search.on_step(say(Said::Step));
         search.on_copy_row(say(Said::CopyRow));
         search.on_pressed_nth(say(Said::Nth));
+        search.on_say_row(say(Said::Aloud));
+        search.on_pick_language(say(Said::Language));
+        search.on_next_language(say(Said::NextLanguage));
+        search.on_spread_languages(plain(Said::Spread));
         search.on_dragged(say(Said::Dragged));
         search.on_next_filter(say(Said::Next));
         search.on_pick_filter({
@@ -530,6 +613,58 @@ fn an_answer_has_a_button_that_copies_it() {
         hands.settle();
         hands.save(&format!("copied-{line:?}"));
         hands.search.set_copied(false);
+    }
+}
+
+#[test]
+fn a_translation_is_heard_copied_and_goes_to_another_language() {
+    start();
+    let hands = Hands::new();
+    hands.search.set_translates(true);
+    hands.show("translate вода", &[translation("água"), languages(&FEW, 0)]);
+    let copy = hands.search.get_wide() - 22.0 - 17.0;
+    let chips = 9.0 + 31.0;
+    let bottom = hands.search.get_high() - FOOT - 8.0;
+    let middle = (TOP + bottom - chips) / 2.0;
+    assert_eq!(hands.press(copy, middle), [Said::CopyRow(0)]);
+    assert_eq!(hands.press(copy - 42.0, middle), [Said::Aloud(0)]);
+    assert_eq!(hands.press(60.0, middle), [Said::Pressed(0, false)]);
+    assert_eq!(hands.key(Key::Tab), [Said::NextLanguage(1)]);
+    assert_eq!(hands.key(Key::Backtab), [Said::NextLanguage(-1)]);
+    let line = bottom - 31.0 + 12.0;
+    assert_eq!(hands.press(40.0, line), [Said::Language(0)]);
+    let mut pressed = Vec::new();
+    for x in (20..hands.search.get_wide() as i32 - 20).step_by(8) {
+        pressed.extend(hands.press(x as f32, line));
+    }
+    pressed.dedup();
+    let others = [0, 1, 2, 3].map(Said::Language).into_iter().chain([Said::Spread]);
+    assert_eq!(pressed, others.collect::<Vec<_>>(), "each has a place of its own");
+
+    // Without a voice there is one button, and a text that is on its way has none.
+    let silent = SearchRow { speaks: false, ..translation("água") };
+    hands.show("translate вода", &[silent, languages(&FEW, 0)]);
+    assert_eq!(hands.press(copy - 42.0, middle), [Said::Pressed(0, false)]);
+    for kind in [SearchKind::Translating, SearchKind::Same] {
+        hands.show("translate вода", &[no_translation(kind, "…"), languages(&FEW, 0)]);
+        assert_eq!(hands.press(copy, middle), [Said::Pressed(0, false)], "{kind:?}");
+    }
+    hands.search.set_translates(false);
+    assert_eq!(hands.key(Key::Tab), [Said::Next(1)]);
+}
+
+#[test]
+fn every_language_can_be_picked() {
+    start();
+    let hands = Hands::new();
+    hands.search.set_translates(true);
+    hands.show("translate вода", &[translation("água"), languages(&ALL, 19)]);
+    let bottom = hands.search.get_high() - FOOT - 8.0;
+    let third = (hands.search.get_wide() - 32.0) / 3.0;
+    for index in 0..ALL.len() {
+        let x = 16.0 + third * ((index % 3) as f32 + 0.5);
+        let y = bottom - 31.0 * (9 - index / 3) as f32 + 12.0;
+        assert_eq!(hands.press(x, y), [Said::Language(index as i32)], "{}", ALL[index]);
     }
 }
 
@@ -763,6 +898,23 @@ fn everything_looks_right() {
             hands.search.set_tabs(ModelRc::default());
             hands.show("time in Tokyo", &[time()]);
             hands.save(&format!("time-{name}"));
+
+            hands.search.set_translates(true);
+            hands.show("translate вода", &[translation("água"), languages(&FEW, 0)]);
+            hands.save(&format!("translation-{name}"));
+            let long = "Prezados senhores, agradecemos o convite e confirmamos a nossa presença \
+                        na reunião de quinta-feira, às dez horas da manhã, no escritório do centro.";
+            hands.show("translate письмо", &[translation(long), languages(&ALL, 19)]);
+            hands.save(&format!("languages-{name}"));
+            let waits = no_translation(SearchKind::Translating, "…");
+            hands.show("translate вода", &[waits, languages(&FEW, 1)]);
+            hands.save(&format!("translating-{name}"));
+            let same = no_translation(SearchKind::Same, "вода");
+            hands.show("translate вода", &[same, languages(&FEW, 2)]);
+            hands.save(&format!("same-{name}"));
+            hands.show("translate вода", &elsewhere());
+            hands.save(&format!("elsewhere-{name}"));
+            hands.search.set_translates(false);
 
             hands.show("how old is Keanu Reeves", &internet(SearchKind::Ask));
             hands.save(&format!("question-{name}"));

@@ -93,6 +93,7 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 | Window: sums, time, pages and buttons of NimbTray | ✅ | ✅ not run there yet | ✅ not run | none |
 | Applications | ✅ | ✅ not run there yet | ❌ not done yet | none |
 | Questions to Wikipedia and Wikidata | ✅ | ✅ not run there yet | ✅ not run | none |
+| Translation | ✅ on macOS 26 and newer, the browser before | ⚠️ in the browser, not run there yet | ⚠️ in the browser, not run | none, Accessibility on macOS to insert it |
 | Files by their name | ✅ | ✅ not run there yet | ✅ not run | the folders on macOS |
 | Text in documents | ✅ index of the system | ✅ index of the system, not run there yet | ❌ | Full Disk Access on macOS |
 | Text on pictures | ✅ Vision | ✅ OCR of the system, not run there yet | ❌ | the folders on macOS |

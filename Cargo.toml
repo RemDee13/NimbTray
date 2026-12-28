@@ -21,6 +21,7 @@ nimb-pictures = { path = "crates/nimb-pictures" }
 nimb-search = { path = "crates/nimb-search" }
 nimb-shell = { path = "crates/nimb-shell" }
 nimb-system = { path = "crates/nimb-system" }
+nimb-translate = { path = "crates/nimb-translate" }
 nimb-ui = { path = "crates/nimb-ui" }
 nimb-update = { path = "crates/nimb-update" }
 slint = { version = "~1.19.1", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-path"] }

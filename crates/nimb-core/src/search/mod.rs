@@ -8,6 +8,7 @@ pub mod memory;
 pub mod place;
 pub mod question;
 pub mod things;
+pub mod translate;
 pub mod words;
 
 use std::{
@@ -20,6 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::shortcut::Shortcut;
 use files::{Kind, Place};
+use translate::Translate;
 
 /// Nobody reads more rows of one group in a small window.
 pub const MOST_ROWS: u32 = 20;
@@ -45,6 +47,7 @@ pub struct Search {
     pub questions: Questions,
     pub engine: Engine,
     pub assistant: Assistant,
+    pub translate: Translate,
     /// Remembers what was opened, for the empty field and for the order.
     pub remember: bool,
 }
@@ -62,6 +65,7 @@ impl Default for Search {
             questions: Questions::default(),
             engine: Engine::default(),
             assistant: Assistant::default(),
+            translate: Translate::default(),
             remember: true,
         }
     }

@@ -27,6 +27,8 @@ mod backend;
 use backend::Backend;
 pub use disks::{Disk, DiskKind, Disks};
 pub use history::History;
+#[cfg(windows)]
+pub use icu::language_name;
 use nimb_core::support::Support;
 pub use rates::MAX_INTERVAL;
 use rates::{Rates, Reading};

@@ -19,6 +19,8 @@ export enum SearchLine {
     video,
     // Pictures beside each other.
     pictures,
+    // Large letters too, and the languages for it below them.
+    translation, languages,
 }
 
 // What stands together under one caption.
@@ -48,6 +50,10 @@ export enum SearchKind {
     offer,
     // Pictures and videos that nobody has looked at yet.
     look,
+    // A translation that is not there yet, or that nobody needs.
+    translating, same,
+    // The translator in the browser, and a language that the system can get.
+    translator, download,
 }
 
 // What the user wants to see of everything that fits.
@@ -64,7 +70,7 @@ export enum SearchState { here, cloud, away }
 export enum SearchDay { none, today, tomorrow, yesterday }
 
 // What Return does, or Return with another key.
-export enum SearchAct { nothing, open, copy, folder, calculator, world, article, web, allow }
+export enum SearchAct { nothing, open, copy, insert, folder, calculator, world, article, web, allow }
 
 // One of several pictures, or a moment of a video.
 export struct SearchTile {
@@ -109,8 +115,13 @@ export struct SearchRow {
     // So many of all pictures and videos were looked at.
     seen: int,
     count: int,
-    // Several pictures, or the times of a video.
+    // Several pictures, the times of a video, or languages.
     tiles: [SearchTile],
+    // The language of the translation among them, and whether they are all there.
+    current: int,
+    spread: bool,
+    // The system has a voice for the translation.
+    speaks: bool,
     // How long a video is.
     minutes: int,
     // It was found by what it shows, and that can be wrong.
@@ -134,7 +145,9 @@ export global SearchWords {
             : kind == SearchKind.data ? @tr("Wikidata") : kind == SearchKind.wikipedia || kind == SearchKind.ask ? @tr("Wikipedia")
             : kind == SearchKind.article ? @tr("Wikipedia article") : kind == SearchKind.asked ? "…"
             : kind == SearchKind.unknown ? @tr("Nothing found") : kind == SearchKind.offline ? @tr("No internet")
-            : kind == SearchKind.closed || kind == SearchKind.disk ? @tr("No access") : ""
+            : kind == SearchKind.closed || kind == SearchKind.disk ? @tr("No access")
+            : kind == SearchKind.translating ? @tr("Translating…") : kind == SearchKind.same ? @tr("The same language")
+            : kind == SearchKind.download ? @tr("macOS settings") : ""
     }
     // Whether it is the row that asks Wikipedia, whatever came of it.
     public pure function asks(kind: SearchKind) -> bool {
@@ -144,7 +157,8 @@ export global SearchWords {
         root.asks(row.kind) ? @tr("Look it up on the internet") : row.kind == SearchKind.engine ? @tr("Search with {}", row.title)
             : row.kind == SearchKind.assistant ? @tr("Ask {}", row.title)
             : row.kind == SearchKind.disk ? @tr("Disk access") : row.kind == SearchKind.offer ? @tr("Set up the search for files")
-            : row.kind == SearchKind.look ? @tr("Look at pictures and videos now") : row.title
+            : row.kind == SearchKind.look ? @tr("Look at pictures and videos now")
+            : row.kind == SearchKind.translator ? @tr("Translate with {}", row.title) : row.kind == SearchKind.download ? @tr("Download: {}", row.title) : row.title
     }
     public pure function filter(filter: SearchFilter) -> string {
         filter == SearchFilter.all ? @tr("All") : filter == SearchFilter.files ? @tr("Files") : filter == SearchFilter.pictures ? @tr("Pictures")
@@ -158,7 +172,7 @@ export global SearchWords {
             : day == SearchDay.yesterday ? @tr("yesterday") : ""
     }
     public pure function act(act: SearchAct) -> string {
-        act == SearchAct.open ? @tr("Open") : act == SearchAct.copy ? @tr("Copy")
+        act == SearchAct.open ? @tr("Open") : act == SearchAct.copy ? @tr("Copy") : act == SearchAct.insert ? @tr("Insert")
             : act == SearchAct.folder ? @tr("Show in folder")
             : act == SearchAct.calculator ? @tr("Open the calculator")
             : act == SearchAct.world ? @tr("Open the world time")
@@ -168,7 +182,8 @@ export global SearchWords {
     // The outline of a row without a picture and a sign of its own.
     public pure function sign(row: SearchRow) -> string {
         row.sign != "" ? row.sign : row.kind == SearchKind.engine ? Icons.lens : row.kind == SearchKind.assistant ? Icons.bubble
-            : root.asks(row.kind) || row.kind == SearchKind.article ? WorldIcons.globe
+            : root.asks(row.kind) || row.kind == SearchKind.article || row.kind == SearchKind.translator ? WorldIcons.globe
+            : row.kind == SearchKind.download ? SearchIcons.download
             : row.kind == SearchKind.closed || row.kind == SearchKind.disk ? SearchIcons.lock : row.kind == SearchKind.offer ? Icons.folder : row.kind == SearchKind.look ? Icons.picture : ""
     }
     // The second line of a row.
@@ -183,6 +198,7 @@ export global SearchWords {
 global SearchIcons {
     out property <string> lock: "M7 10 V8 A5 5 0 0 1 17 8 V10 H18.5 V20 H5.5 V10 Z M8.6 10 H15.4 V8 A3.4 3.4 0 0 0 8.6 8 Z";
     out property <string> cloud: "M7.5 18 A4.5 4.5 0 0 1 7 9 A5.5 5.5 0 0 1 17.6 10.6 A3.8 3.8 0 0 1 17 18 Z";
+    out property <string> download: "M11.2 4 H12.8 V12.3 L15.7 9.4 L16.8 10.5 L12 15.3 L7.2 10.5 L8.3 9.4 L11.2 12.3 Z M5 17.8 H19 V19.4 H5 Z";
     out property <string> enter: "M18.6 6 V11.2 A3.2 3.2 0 0 1 15.4 14.4 H9 L11.7 17.1 L10.6 18.2 L6 13.6 L10.6 9 L11.7 10.1 L9 12.8 H15.4 A1.6 1.6 0 0 0 17 11.2 V6 Z";
 }
 
@@ -350,19 +366,53 @@ component Big inherits Text {
     wrap: word-wrap;
 }
 
-// Takes an answer along without closing the window.
-component CopyButton inherits Rectangle {
-    in property <bool> done;
+// A translation can be a whole letter.
+component Translation inherits Big {
+    font-size: self.text.character-count > 160 ? 15px : self.text.character-count > 60 ? 19px : self.text.character-count > 24 ? 24px : self.text.character-count > 16 ? 30px : 38px;
+    font-weight: self.text.character-count > 160 ? 400 : 600;
+}
+
+component LanguageChip inherits Rectangle {
+    in property <string> name;
+    in property <bool> on;
+    callback pressed();
+    height: 25px;
+    border-radius: 9px;
+    background: root.on ? Theme.light : touch.has-hover ? Theme.hairline : Theme.trough;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-item-selected: root.on;
+    accessible-action-default => { root.pressed(); }
+    touch := TouchArea { clicked => { root.pressed(); } }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        Text { text: root.name; color: root.on ? Theme.on-light : Theme.text; font-size: 12.5px; font-weight: 500; vertical-alignment: center; horizontal-alignment: center; overflow: elide; min-width: 0; }
+    }
+}
+
+// Does something with an answer without closing the window.
+component AnswerButton inherits Rectangle {
+    in property <string> icon;
+    in property <brush> tone: Theme.text;
+    in property <string> label;
     callback clicked();
     width: 34px;
     height: 34px;
     border-radius: 10px;
     background: touch.pressed || touch.has-hover ? Theme.hairline : Theme.trough;
     accessible-role: button;
-    accessible-label: root.done ? @tr("Copied") : @tr("Copy");
+    accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
-    Icon { commands: root.done ? Icons.check : Icons.copy; tone: root.done ? Theme.accent : Theme.text; width: 18px; height: 18px; }
+    Icon { commands: root.icon; tone: root.tone; width: 18px; height: 18px; }
     touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component CopyButton inherits AnswerButton {
+    in property <bool> done;
+    icon: root.done ? Icons.check : Icons.copy;
+    tone: root.done ? Theme.accent : Theme.text;
+    label: root.done ? @tr("Copied") : @tr("Copy");
 }
 
 export component SearchWindow inherits Window {
@@ -390,6 +440,8 @@ export component SearchWindow inherits Window {
     // Empty until there can be files.
     in property <[SearchTab]> tabs;
     in property <SearchFilter> filter;
+    // There is a translation, and Tab is for its language.
+    in property <bool> translates;
     // The key that means the second thing a row can do.
     in property <string> command: "⌘";
     in property <string> path-keys: "⌥⌘C";
@@ -418,6 +470,13 @@ export component SearchWindow inherits Window {
     callback copy();
     // The answer in this row.
     callback copy-row(int);
+    // Reads the translation in this row aloud.
+    callback say-row(int);
+    callback pick-language(int);
+    // To the next one or to the one before.
+    callback next-language(int);
+    // Shows all of them or only a few.
+    callback spread-languages();
     callback copy-path();
     callback pick-filter(SearchFilter);
     // To the next one or to the one before.
@@ -462,7 +521,7 @@ export component SearchWindow inherits Window {
     private property <length> content: root.view == SearchView.video ? 300px + root.about : root.view == SearchView.document ? 420px + root.about
         : root.rows.length > 0 ? list.preferred-height + 8px : 0px;
     private property <SearchRow> now: root.chosen >= 0 && root.chosen < root.rows.length ? root.rows[root.chosen] : { line: SearchLine.item };
-    private property <bool> has-foot: root.previews || root.doubts || (root.query != "" && root.now.other != SearchAct.nothing && root.now.other != SearchAct.web);
+    private property <bool> has-foot: root.previews || root.doubts || (root.query != "" && root.now.other != SearchAct.nothing && root.now.other != SearchAct.web) || root.now.line == SearchLine.translation;
     private property <float> seen: root.open ? 1 : 0;
     animate seen { duration: 130ms * Theme.pace; }
     changed seen => { root.seen-changed(root.seen); }
@@ -531,7 +590,11 @@ export component SearchWindow inherits Window {
             return accept;
         }
         if (event.text == Key.Tab || event.text == Key.Backtab) {
-            root.next-filter(event.text == Key.Tab ? 1 : -1);
+            if (root.translates) {
+                root.next-language(event.text == Key.Tab ? 1 : -1);
+            } else {
+                root.next-filter(event.text == Key.Tab ? 1 : -1);
+            }
             return accept;
         }
         if (root.is-path(event)) {
@@ -723,7 +786,7 @@ export component SearchWindow inherits Window {
                 alignment: start;
                 for row[index] in root.rows: Rectangle {
                     private property <bool> on: root.chosen == index;
-                    height: row.line == SearchLine.caption ? 28px : row.line == SearchLine.item ? 44px : row.line == SearchLine.video ? 66px : row.line == SearchLine.pictures ? 92px : card.preferred-height;
+                    height: row.line == SearchLine.caption ? 28px : row.line == SearchLine.item ? 44px : row.line == SearchLine.video ? 66px : row.line == SearchLine.pictures ? 92px : row.line == SearchLine.languages ? 9px + 31px * (row.spread ? ceil(row.tiles.length / 3) : 1) : card.preferred-height;
                     private property <length> aside: !self.on || root.shakes == 0 ? 0px : mod(root.shakes, 2) == 0 ? 4px : -4px;
                     animate aside { duration: 45ms * Theme.pace; }
                     changed on => {
@@ -753,7 +816,31 @@ export component SearchWindow inherits Window {
                             vertical-alignment: center;
                         }
                     }
-                    if row.line != SearchLine.caption && row.line != SearchLine.pictures: Rectangle {
+                    if row.line == SearchLine.languages && !row.spread: HorizontalLayout {
+                        x: 16px;
+                        y: 9px;
+                        width: parent.width - 32px;
+                        height: 25px;
+                        spacing: 6px;
+                        alignment: start;
+                        for language[place] in row.tiles: LanguageChip { name: language.name; on: place == row.current; pressed => { root.pick-language(place); } }
+                        LanguageChip { name: @tr("More"); pressed => { root.spread-languages(); } }
+                    }
+                    if row.line == SearchLine.languages && row.spread: Rectangle {
+                        private property <length> third: (self.width - 12px) / 3;
+                        x: 16px;
+                        y: 9px;
+                        width: parent.width - 32px;
+                        for language[place] in row.tiles: LanguageChip {
+                            x: mod(place, 3) * (parent.third + 6px);
+                            y: floor(place / 3) * 31px;
+                            width: parent.third;
+                            name: language.name;
+                            on: place == row.current;
+                            pressed => { root.pick-language(place); }
+                        }
+                    }
+                    if row.line != SearchLine.caption && row.line != SearchLine.pictures && row.line != SearchLine.languages: Rectangle {
                         x: 8px;
                         width: parent.width - 16px;
                         border-radius: row.line == SearchLine.item ? 12px : 14px;
@@ -962,7 +1049,7 @@ export component SearchWindow inherits Window {
                         }
                     }
                     card := HorizontalLayout {
-                        visible: row.line == SearchLine.sum || row.line == SearchLine.fact || row.line == SearchLine.article;
+                        visible: row.line == SearchLine.sum || row.line == SearchLine.fact || row.line == SearchLine.article || row.line == SearchLine.translation;
                         padding-left: 22px;
                         padding-right: 22px;
                         padding-top: 16px;
@@ -975,6 +1062,7 @@ export component SearchWindow inherits Window {
                             if row.line == SearchLine.sum: Big { text: Calculator.result == "" ? "…" : Calculator.result; }
                             if row.line == SearchLine.sum && (Calculator.rate != "" || Calculator.waiting): RateLine {}
                             if row.line == SearchLine.fact: Big { text: row.title; }
+                            if row.line == SearchLine.translation: Translation { text: row.title; }
                             if row.line == SearchLine.article: Text {
                                 text: row.title;
                                 color: Theme.text;
@@ -1004,10 +1092,14 @@ export component SearchWindow inherits Window {
                                 Text { text: other.amount; min-width: 90px; color: Theme.text; font-size: 13.5px; font-weight: 600; vertical-alignment: center; }
                             }
                         }
-                        // A sum can still wait for the rates.
-                        if card.visible && (row.line != SearchLine.sum || Calculator.result != ""): VerticalLayout {
+                        // A sum can still wait for the rates, and a translation for the system.
+                        if card.visible && (row.line != SearchLine.sum || Calculator.result != "") && row.kind != SearchKind.translating && row.kind != SearchKind.same: VerticalLayout {
                             alignment: center;
-                            CopyButton { done: root.copied && root.chosen == index; clicked => { root.copy-row(index); } }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                if row.speaks: AnswerButton { icon: Icons.speaker; label: @tr("Listen"); clicked => { root.say-row(index); } }
+                                CopyButton { done: root.copied && root.chosen == index; clicked => { root.copy-row(index); } }
+                            }
                         }
                     }
                 }
@@ -1031,13 +1123,14 @@ export component SearchWindow inherits Window {
                     alignment: center;
                     TextButton { small: true; label: @tr("This is not “{}”", root.query); clicked => { root.is-wrong(); } }
                 }
-                if !root.doubts && !root.previews: Hint {
+                if !root.doubts && !root.previews && root.now.act != SearchAct.nothing: Hint {
                     name: root.now.line == SearchLine.video && root.tile < root.now.tiles.length ? @tr("Open at {}", root.now.tiles[root.tile].name) : SearchWords.act(root.now.act);
                 }
                 if !root.doubts && !root.previews && root.now.other != SearchAct.nothing: Hint {
                     name: SearchWords.act(root.now.other);
                     keys: root.command;
                 }
+                if !root.doubts && !root.previews && root.now.line == SearchLine.translation: Hint { name: @tr("Another language"); keys: "Tab"; enter: false; }
                 if !root.doubts && !root.previews && root.now.previews: Hint { name: SearchWords.preview(); keys: root.command == "⌘" ? "⌘Y" : "Ctrl Y"; enter: false; }
                 if !root.doubts && !root.previews && root.now.line == SearchLine.video && root.now.tiles.length > 1: Hint { name: @tr("Another time"); keys: "→"; enter: false; }
                 if !root.doubts && !root.previews && (root.now.kind == SearchKind.file || root.now.kind == SearchKind.text) && root.now.line == SearchLine.item: Hint { name: @tr("Path"); keys: root.path-keys; enter: false; }

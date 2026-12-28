@@ -3299,3 +3299,39 @@ msgstr "Hızlı bakış"
 msgctxt "page"
 msgid "Search"
 msgstr "Arama"
+
+msgid "Translating…"
+msgstr "Çevriliyor…"
+
+msgid "The same language"
+msgstr "Aynı dil"
+
+msgid "macOS settings"
+msgstr "macOS ayarları"
+
+msgid "Translate with {}"
+msgstr "{} ile çevir"
+
+msgid "Download: {}"
+msgstr "İndir: {}"
+
+msgid "Insert"
+msgstr "Ekle"
+
+msgid "Another language"
+msgstr "Başka dil"
+
+msgid "Translation"
+msgstr "Çeviri"
+
+msgid "Translate in the search"
+msgstr "Aramada çevir"
+
+msgid "If no language is named"
+msgstr "Dil belirtilmezse"
+
+msgid "The last one used"
+msgstr "Son kullanılan"
+
+msgid "Other languages in the browser"
+msgstr "Diğer diller tarayıcıda"

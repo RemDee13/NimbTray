@@ -3295,3 +3295,39 @@ msgstr "快速查看"
 msgctxt "page"
 msgid "Search"
 msgstr "搜索"
+
+msgid "Translating…"
+msgstr "正在翻译…"
+
+msgid "The same language"
+msgstr "相同的语言"
+
+msgid "macOS settings"
+msgstr "macOS 设置"
+
+msgid "Translate with {}"
+msgstr "用 {} 翻译"
+
+msgid "Download: {}"
+msgstr "下载：{}"
+
+msgid "Insert"
+msgstr "插入"
+
+msgid "Another language"
+msgstr "其他语言"
+
+msgid "Translation"
+msgstr "翻译"
+
+msgid "Translate in the search"
+msgstr "在搜索中翻译"
+
+msgid "If no language is named"
+msgstr "未指明语言时"
+
+msgid "The last one used"
+msgstr "上次使用的语言"
+
+msgid "Other languages in the browser"
+msgstr "其他语言在浏览器中翻译"

@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2026-12-29: Translations come from macOS, through a small Swift program
+
+- **Context:** the search window should answer "translate hello to Thai" without a key, an account or a cost. macOS has a translator on the computer, and since version 26 it works without a window, but only Swift can call it.
+- **Decision:** a helper in Swift of about 200 lines. It starts with the first translation of a search window and ends with the window.
+- **A program and not a library:** with the hardened runtime macOS refused our library in a trial, because it takes only those of Apple or of the same registered developer. The entitlement that switches this check off would open the whole program to foreign code.
+- **Which language it is:** the system says what it thinks of the letters. Alone, it took "привет" for Bulgarian, so the language of the interface and the ones used last count more. Its own hints do that too, but with 80 languages they gave another answer in one of five starts, so NimbTray does the weighing.
+- **Without a translator in the system** a row opens Google Translate, DeepL, Yandex or an own address. Nothing goes there without a press.
+- **Later:** the models of Firefox for other systems and 33 more languages, after a trial. NLLB is not an option, because its licence forbids commercial use.
+
 ## 2026-12-28: The cleaning mode blocks with a tap and darkens with a window
 
 - **Decision:** an event tap on macOS and two low-level hooks on Windows take everything that is pressed, only while the mode is on. The system removes both with the process, so a crash gives the keyboard back.

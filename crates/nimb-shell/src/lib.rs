@@ -66,9 +66,14 @@ pub fn open_link(link: &str) -> bool {
     nimb_core::link::is_web(link) && imp::open_address(link)
 }
 
-/// Opens the page where Windows gets what it needs to read a language. False on other systems.
+/// Opens the page of the system with its languages: Windows gets there what it needs to read one,
+/// and macOS what it needs to translate one. False on other systems.
 pub fn open_languages() -> bool {
-    cfg!(windows) && imp::open_address("ms-settings:regionlanguage")
+    if cfg!(target_os = "macos") {
+        imp::open_address("x-apple.systempreferences:com.apple.Localization-Settings.extension")
+    } else {
+        cfg!(windows) && imp::open_address("ms-settings:regionlanguage")
+    }
 }
 
 /// What became of a disk that should go.

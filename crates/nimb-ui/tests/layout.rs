@@ -1421,7 +1421,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.
                 SettingsPage::About => 1.6,
-                SettingsPage::Search => 1.35,
+                // The keys, every group, the translation and the pages in the browser.
+                SettingsPage::Search => 1.7,
                 // With folders of their own for pictures and videos.
                 SettingsPage::Looking => 2.4,
                 _ if language == "xx" => 1.35,
@@ -1456,6 +1457,10 @@ fn fill_search(settings: &Settings) {
     page.set_engines(ModelRc::from(["Google", "DuckDuckGo"].map(Into::into)));
     page.set_assistants(ModelRc::from(["Duck.ai", "ChatGPT", ""].map(Into::into)));
     page.set_has_remembered(true);
+    page.set_languages(ModelRc::from(["English", "Portuguese (Brazil)"].map(Into::into)));
+    page.set_language(2);
+    page.set_inserts_available(true);
+    page.set_translators(ModelRc::from(["Google", "DeepL", "Yandex"].map(Into::into)));
     let groups = [
         SearchGroup::Programs,
         SearchGroup::Own,

@@ -3295,3 +3295,39 @@ msgstr "クイックルック"
 msgctxt "page"
 msgid "Search"
 msgstr "検索"
+
+msgid "Translating…"
+msgstr "翻訳中…"
+
+msgid "The same language"
+msgstr "同じ言語です"
+
+msgid "macOS settings"
+msgstr "macOS の設定"
+
+msgid "Translate with {}"
+msgstr "{} で翻訳"
+
+msgid "Download: {}"
+msgstr "ダウンロード: {}"
+
+msgid "Insert"
+msgstr "挿入"
+
+msgid "Another language"
+msgstr "別の言語"
+
+msgid "Translation"
+msgstr "翻訳"
+
+msgid "Translate in the search"
+msgstr "検索で翻訳する"
+
+msgid "If no language is named"
+msgstr "言語の指定がないとき"
+
+msgid "The last one used"
+msgstr "最後に使った言語"
+
+msgid "Other languages in the browser"
+msgstr "その他の言語はブラウザで"

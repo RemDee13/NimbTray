@@ -3295,3 +3295,39 @@ msgstr "Quick look lorem"
 msgctxt "page"
 msgid "Search"
 msgstr "Search lorem"
+
+msgid "Translating…"
+msgstr "Translating… lore"
+
+msgid "The same language"
+msgstr "The same language lorem"
+
+msgid "macOS settings"
+msgstr "macOS settings lorem"
+
+msgid "Translate with {}"
+msgstr "Translate with {} lorem"
+
+msgid "Download: {}"
+msgstr "Download: {} lore"
+
+msgid "Insert"
+msgstr "Insert lor"
+
+msgid "Another language"
+msgstr "Another language lorem"
+
+msgid "Translation"
+msgstr "Translation lor"
+
+msgid "Translate in the search"
+msgstr "Translate in the search lorem ip"
+
+msgid "If no language is named"
+msgstr "If no language is named lorem ip"
+
+msgid "The last one used"
+msgstr "The last one used lorem"
+
+msgid "Other languages in the browser"
+msgstr "Other languages in the browser lorem ipsum"

@@ -143,6 +143,9 @@ Nothing comes while no finger is on the trackpad. The menu of the icon and the r
 | A search in those names | 12 to 28 ms |
 | A search in 10,000 pictures with 60,000 texts of 260 letters | 0.06 s, and 1.2 s for a word that is on every one of them |
 | Those pictures on the disk | 38 MB |
+| Translation, the first one after a while | 4 to 5 s, the system wakes up |
+| Translation, the next ones | 0.2 to 0.4 s for a word, 0.5 to 1 s for a sentence |
+| The helper for translations, only while the window is open and only after the first one | 8 MB, 0.24 s of processor time for three translations, nothing while it waits |
 | The second process, 8 pictures and 2 videos of 12 and 80 s | 4.5 s, 2.1 s of processor time, 131 MB at the peak |
 
 - The first picture of all takes a minute or two, or more on a busy computer, because macOS prepares its model for text. A new version of the program does not need it again. A process that has to end in the middle of it does not blame the picture.
@@ -218,6 +221,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Calculator, after a result was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
 | Search, looking at pictures and videos, only while something is unseen and only after "Start" | one single-shot timer until nobody has touched the computer for 5 min | the system does not tell when somebody has gone |
 | Search, the time of a video in its preview | 200 ms, only while it plays | the time runs |
+| Search, only after a letter of a text that has to be translated | one single-shot timer of 0.3 s | not every letter is worth a translation |
 | Search, after something was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
 | Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 

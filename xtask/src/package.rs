@@ -36,8 +36,11 @@ const QUESTIONS: [(&str, &str, &str); 2] = [
 /// the program names them. The sound of programs needs no such thing, only the microphone does.
 const ENTITLEMENTS: &str = "assets/macos/entitlements.plist";
 /// The parts of the application bundle that hold machine code, from the inside out.
-pub const PROGRAMS: [&str; 2] =
-    ["Contents/Frameworks/libnimb_media_helper.dylib", "Contents/MacOS/nimbtray"];
+pub const PROGRAMS: [&str; 3] = [
+    "Contents/Frameworks/libnimb_media_helper.dylib",
+    "Contents/Helpers/nimbtray-translate",
+    "Contents/MacOS/nimbtray",
+];
 /// What a built program shows instead of the folder of the repository.
 const PROJECT: &str = "/nimbtray";
 
@@ -186,7 +189,7 @@ fn find_trace(contents: &[u8], traces: &[Vec<u8>]) -> Option<String> {
 /// Makes the application bundle. The licences are inside, because people keep only this part.
 fn bundle(built: &Path, app: &Path) -> Result<()> {
     let contents = app.join("Contents");
-    for folder in ["MacOS", "Frameworks", "Resources"] {
+    for folder in ["MacOS", "Frameworks", "Helpers", "Resources"] {
         fs::create_dir_all(contents.join(folder))?;
     }
     fs::write(contents.join("Info.plist"), info_plist())?;
@@ -216,10 +219,11 @@ fn bundle(built: &Path, app: &Path) -> Result<()> {
 /// that the user granted. Without it the signature names nobody and only shows damage.
 pub fn sign(app: &Path) -> Result<()> {
     let identity = env::var("NIMBTRAY_SIGN_AS").unwrap_or_else(|_| "-".into());
-    // From the inside out, because the signature of the bundle covers the one of the helper. With
+    // From the inside out, because the signature of the bundle covers those of the helpers. With
     // the hardened runtime macOS refuses to load foreign code into the program.
     let entitlements = [OsString::from("--entitlements"), root().join(ENTITLEMENTS).into()];
-    let parts = [(app.join(PROGRAMS[0]), None), (app.to_owned(), Some(&entitlements))];
+    let [media, translate, _] = PROGRAMS.map(|part| app.join(part));
+    let parts = [(media, None), (translate, None), (app.to_owned(), Some(&entitlements))];
     for (part, may) in parts {
         let options = ["--force", "--options", "runtime", "--timestamp=none", "--sign", &identity];
         run(Command::new("codesign").args(options).args(may.into_iter().flatten()).arg(part))?;

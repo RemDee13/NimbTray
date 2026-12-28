@@ -2661,6 +2661,7 @@ dependencies = [
  "nimb-search",
  "nimb-shell",
  "nimb-system",
+ "nimb-translate",
  "nimb-ui",
  "nimb-update",
  "slint",
@@ -2808,6 +2809,15 @@ dependencies = [
  "nimb-core",
  "serde_json",
  "windows",
+]
+
+[[package]]
+name = "nimb-translate"
+version = "0.2.0"
+dependencies = [
+ "nimb-system",
+ "objc2-foundation 0.3.2",
+ "serde_json",
 ]
 
 [[package]]

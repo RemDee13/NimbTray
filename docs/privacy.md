@@ -55,6 +55,7 @@ These are design rules for every module.
 - The search looks at your files only on this computer, and never sends a name, a word or a picture anywhere. The names in the folders that you have chosen, and what was seen on pictures and videos, are in `search-files` in the data folder: names, dates, things, the text on pictures and the times in videos. It has no pictures. Only the current user can read it. It is not encrypted, and one press in the settings deletes it.
 - Pictures and videos are looked at only after you have pressed "Start", by a second process of NimbTray. Files that are only in the cloud are not downloaded for it.
 - Never in that file, whatever is chosen: `.ssh`, `.gnupg`, `.aws`, key chains, keys and certificates, password databases, `.env` and the folders of password managers. Lines on a picture that look like a key or the number of a card are left out.
+- A translation in the search window is made by macOS on this computer. The text goes nowhere and is not stored. Only the languages that were used last are in the settings. The row that opens Google Translate, DeepL, Yandex or your own address hands the text over to that page, and only after a press.
 - What was opened from the search is kept in the data folder, the last ones only, in a file that only the current user can read. The settings clear it or switch it off.
 - Permissions are requested when a feature is first used, or at the start if it is on from the beginning, as with the keys for the volume and the brightness. Refusing one disables only that feature.
 

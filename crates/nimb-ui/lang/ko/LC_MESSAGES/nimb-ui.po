@@ -3295,3 +3295,39 @@ msgstr "훑어보기"
 msgctxt "page"
 msgid "Search"
 msgstr "검색"
+
+msgid "Translating…"
+msgstr "번역 중…"
+
+msgid "The same language"
+msgstr "같은 언어"
+
+msgid "macOS settings"
+msgstr "macOS 설정"
+
+msgid "Translate with {}"
+msgstr "{}에서 번역"
+
+msgid "Download: {}"
+msgstr "다운로드: {}"
+
+msgid "Insert"
+msgstr "삽입"
+
+msgid "Another language"
+msgstr "다른 언어"
+
+msgid "Translation"
+msgstr "번역"
+
+msgid "Translate in the search"
+msgstr "검색에서 번역"
+
+msgid "If no language is named"
+msgstr "언어를 말하지 않으면"
+
+msgid "The last one used"
+msgstr "마지막으로 사용한 언어"
+
+msgid "Other languages in the browser"
+msgstr "다른 언어는 브라우저에서"

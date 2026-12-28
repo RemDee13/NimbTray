@@ -13,6 +13,7 @@
 | Linux | `zbus`, `pipewire`, Wayland and X11 clients | D-Bus, audio, layer-shell |
 | Settings | TOML file, `serde` and `toml` | Readable, easy to keep in dotfiles |
 | Media helper messages (macOS) | `serde_json`, `base64` | The helper sends JSON with encoded artwork |
+| Translation (macOS) | A Swift program of about 200 lines, `serde_json` | Apple offers its translator only to Swift |
 | Clipboard storage | SQLite through `rusqlite`, `png` for pictures | Search and retention without loading history into memory |
 | Localization | Translations built into Slint, gettext `.po` files | No extra dependency, handles Russian plurals, compiled into the program |
 
