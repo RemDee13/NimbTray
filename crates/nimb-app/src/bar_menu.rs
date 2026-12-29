@@ -22,6 +22,7 @@ use crate::{
     controller::{Controller, later},
     limits,
     modules::{COPIED_DELAY, MenuView, report},
+    presenting_options,
 };
 
 /// Matches the width in the tests of the interface.
@@ -63,6 +64,7 @@ impl Menu {
     fn open(&self, controller: &Rc<Controller>) -> Result<(), PlatformError> {
         let menu = BarMenu::new()?;
         choices::connect(controller, &menu);
+        presenting_options::connect(controller, &menu.global());
         connect(controller, &menu);
         controller.follow_menu(MenuView::List);
         fill(controller, &menu);
@@ -145,6 +147,7 @@ fn fill(controller: &Controller, menu: &BarMenu) {
     controller.dress(&menu.global());
     choices::show(controller, menu, &settings);
     choices::show_state(controller, menu);
+    presenting_options::show(controller, &menu.global(), &settings.presenting);
     choices::show_shortcuts(menu, &settings, |action| controller.is_taken(action));
     controller.updates().show(&menu.global());
 }

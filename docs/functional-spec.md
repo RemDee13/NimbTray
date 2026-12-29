@@ -117,12 +117,24 @@ A press on a line opens what can be done with the program:
 | Ease | The background class of the system: small cores, and the disk and the network after the others |
 | 25%, 50% or a typed number from 5 to 95 | Short pauses, ten times a second. On macOS only |
 | Now or Always | Until the program ends, or whenever it runs |
-| Show, Close | Brings its window to the front, or asks it to close. It can still ask about unsaved work. Nothing is ever forced to end |
+| Show, Close | Brings its window to the front, or asks it to close. It can still ask about unsaved work |
+| Force quit | Ends all of its processes at once, after a second press that confirms it. Nothing is ever forced to end without both |
+
+- **Force quit** is there for programs without a window too, such as `node`. It is missing for the system, for processes of another user and for NimbTray. A process is known by its number and the time of its start, so another one that has got the same number is safe. If it is still there after 5 seconds, the line says so.
+- **Claude Code** opens into its sessions: the folder of each one, its processor, its memory and a cross that ends it, which asks as well. The folder comes from the system. Conversations are not read. A session gets 2 seconds to leave its terminal in order before it is forced.
 
 - **A program gets its speed back by itself** while it is in front, plays sound, listens to the microphone or stands in the way of the keys and the mouse. The line has a lock and says why. The limit comes back afterwards.
 - A program from a terminal gets no percentage, because a pause would take the terminal away from it.
 - Never held back: the system and what is in its folders, Finder, Dock, input methods, and NimbTray.
 - "Give all back" ends every limit at once.
+
+**Ease load** is a button on top of the page about the system, for a computer that is slow right now.
+
+- **A press** eases every program in the background that needs 2% of the processor or more, at once. It does not wait for the computer to be overloaded. A new busy one is held back as well while the button is lit.
+- **It stays lit** until the second press, which gives everything back. Limits that the user has set by hand stay.
+- **Beside it** are the busiest programs before the press, those that are held back after it, or "Nothing heavy in the background". If memory is short, those that use the most of it stand there, because holding a program back frees none.
+- **It leaves alone** what auto relief leaves alone. After a restart it is off.
+- **The other mouse button** opens its settings. It is also a quick button, on the radial menu and a shortcut, and there a notification says what it did. It can be taken off the page.
 
 **Auto relief** is off at first. It holds programs in the background back while the computer has too much to do.
 
@@ -211,6 +223,8 @@ One page: on the left how loud, on the right where. From top to bottom the whole
 | Text from screen (macOS) | The cross of the system. The text of the area goes into the clipboard, and a notification shows its first line | |
 | Lock (macOS) | The entry "Lock Screen" of the menu with the apple | |
 | Cleaning (macOS, Windows) | Begins the [cleaning mode](#cleaning-mode) | |
+| Presenting (macOS, Windows) | Turns the [presenter mode](#presenter-mode) on or off | |
+| Ease load (macOS, Windows) | Holds back what works in the [background](#load-03-macos-and-windows), or gives it back | |
 | Focus mode (macOS) | "Do Not Disturb" on or off | |
 | Emoji, quick texts, play, back, next | As on the [radial menu](#radial-menu-01) | |
 | A program or a file of the user | Opens it | |
@@ -237,6 +251,19 @@ For wiping the keyboard, the trackpad and the screen without pressing anything b
 - **Several displays** are all dark, also one that is plugged in meanwhile.
 - **Music and calls go on.** Notifications and the bell of the timer wait and come afterwards.
 - **What cannot be blocked:** on macOS the power button with Touch ID, which locks the screen and so ends the mode. On Windows Ctrl+Alt+Del, the power button and perhaps gestures with three fingers. Nobody has tried it on Windows yet.
+
+## Presenter mode
+
+For a lesson, a call or a recording: others see which keys were pressed and where the mouse was clicked. It is turned on and off with a quick button, the radial menu, the menu of the icon, its page in the settings, or Control, Option and K, on Windows Control, Alt, Shift and K. While it is on, the island has an orange keyboard. After a restart it is off, so that nobody shows the keys by accident.
+
+- **Keys** appear in a drop of glass below the island and leave 2 seconds after the last one. A shortcut is shown as a whole. Letters gather into words, and the same key again is a number: ⌫ × 6. Show all keys or only shortcuts. There are three looks, any colour, a size from 50 to 250%, six places and one of the user, who moves an example there.
+- **Passwords:** macOS gives the keys of such a field to nobody, and a lock stands there instead. Windows has no such rule, so NimbTray looks for the field itself in usual programs and browsers. An unusual field can be missed, and the page says so.
+- **Clicks** are a ring, a wave or a circle. The right button is a double one, and while the mouse is dragged the ring goes along. A circle around the pointer can stay all the time, which is off at first.
+- **Displays:** the one with the pointer, the main one, all of them, or one by its name. If that one is gone, the main one takes its place until it is back. With one display chosen, typing on the others is not shown, so notes stay private. The display of the window in front counts. Clicks are drawn only on the chosen one.
+- **The pointer for the audience** is a red dot with a trail, or a spotlight. It is there while the right Option key is held, on Windows the right Control key. It comes after a quarter of a second, and another key pressed with it is a usual shortcut. The key can be changed, a shortcut can turn the pointer on and off, and it can work without the mode as well.
+- **Whoever shares a single window** in a call shows neither keys nor rings, because the program for the call takes only that window. It has to be the whole display.
+- **Without Accessibility** on macOS it does not begin, and the page "Permissions" opens.
+- Nothing that is typed is stored or written to a log.
 
 ## Displays
 
@@ -338,7 +365,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System, Cleaning mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time, Search. At the bottom "About".
+- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System, Cleaning mode, Presenter mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time, Search. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -421,8 +448,16 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Disks:** a switch for each disk that is there, and one for all in the network. A disk that was hidden and is not there now stays in the list, so it can be shown again.
 - **Degrees** in °C or °F. A limit that was set moves along. **Read every** 1, 2, 5 or a typed number of seconds up to 10. It is also how often the capsule looks at the load and the network.
 - **Warn:** see [readings](#readings-02-first-part-works-now).
-- **Load:** auto relief, the load from which it begins (70, 85 or a typed number from 40 to 98%), what it does (eased, 50% or a typed number), its notification, its sign on the island, programs to leave alone, and the lasting limits, each with a button that removes it.
+- **Load:** the button "Ease load", auto relief, the load from which it begins (70, 85 or a typed number from 40 to 98%), what it does (eased, 50% or a typed number), its notification, its sign on the island, programs to leave alone, and the lasting limits, each with a button that removes it.
 - **Speed test:** its length (8, 12, 20 or a typed number of seconds from 5 to 60), how much it may take (300 MB, 1 GB or a typed number), when it asks, Mbit/s or MB/s, how many tests are kept (20, 50, a typed number, 0 for none), and a switch for each grade.
+
+### Presenter mode
+
+- **An example** on top shows the look that is chosen now.
+- **Display,** and whether typing on the others is shown.
+- **Keys:** all, only shortcuts or none. Look, colour, size, how long they stay (1, 2, 4 or a typed number of seconds up to 60) and the place, on a small display with six places. "Own place" puts an example on the real display that can be moved.
+- **Mouse:** the kind of the ring, its colour and size, and the circle around the pointer.
+- **Pointer for the audience:** a dot, a spotlight or none, the key that is held, the shortcut, colour, size, and whether it works all the time.
 
 ### Cleaning mode
 
@@ -541,6 +576,9 @@ Works on macOS. Windows does not have it yet.
 | New note | Opens a new note with the cursor in its text |
 | Microphone | Turns all microphones off, or on again |
 | Search | Opens its window or closes it. Option and Space at first, on Windows Control, Alt and Space |
+| Ease load | Holds back what works in the background, or gives it back |
+| Presenter mode | Turns it on or off. Control, Option and K at first, on Windows Control, Alt, Shift and K |
+| Pointer for the audience | Turns it on or off, where holding a key is not enough |
 
 - Keep awake, the timer and the microphone answer with a short notification without a sound. The one of the microphone names it. It comes after a press on the quick button as well, because nothing else on the screen would show what happened.
 - **Microphone** (macOS): all of them, because an application can use another one than the system does. While they are off, the island has a sign, a new microphone goes off too, and if another application turns one on, the sign goes and a notification says so. Quitting NimbTray turns them on again. An update or a crash does not: the new start knows what was turned off, shows the sign and can put everything back as it was. If one of them cannot be turned off, the others are turned on again, because nobody may believe that nobody hears.
@@ -739,8 +777,10 @@ One field in the upper third of the display, with Option and Space, or Control, 
 | Return | Opens the row. An answer is copied |
 | Command and Return | Shows the file in its folder. After a sum it opens the calculator with it, and a translation goes into the application below |
 | Tab | The next filter, or the next language of a translation |
-| Command and Y | Shows a document, a picture or a video in the window |
-| Left and right | The next picture, or another time of a video, when the cursor is at the end of the text |
+| Down | From the field into the list, to the row that Return would open. Then to the next one |
+| Up | The row before. From the first one back into the field |
+| Space, in the list | Shows a document, a picture or a video in the window, and shows the list again |
+| Left and right | The next picture, or another time of a video, in the list or when the cursor is at the end of the text |
 | Command and C | Copies the file or the found text |
 | Option, Command and C | Copies the path. Control, Shift and C on Windows |
 | Command and a number | Opens that row |
@@ -748,6 +788,10 @@ One field in the upper third of the display, with Option and Space, or Control, 
 | Escape | Takes the text away, then closes the window |
 
 On Windows Control stands for Command. A row can be dragged into another application.
+
+- **The field and the list are two places.** In the list nothing can be typed and nothing pasted, the text in the field is grey, and the chosen row is brighter. The arrow up from the first row, a press on the field or Escape leads back to the text. Shortcuts such as Command and C work in both.
+- **While a file is shown,** the arrows go on to the next one, also from picture to picture in one row, and pass over what cannot be shown. In a video with several found times left and right go through them, and up and down to the next file. Space or Escape leads back to the list, where the last file is chosen.
+- **A video** plays at once, and K stops it and goes on. Command and Y shows a file from the field as well.
 
 ### Questions
 
@@ -783,15 +827,19 @@ On Windows Control stands for Command. A row can be dragged into another applica
 
 ### Pictures and videos
 
-Works on macOS 14 and newer, without a download. On Windows it is only the text on pictures, read by the system in the languages that are installed there, and nobody has run that yet.
+Works on macOS 14 and newer, for things and text without a download. Windows reads only the text on pictures by itself, in the languages that are installed there. With the model both find pictures and videos by a description. Nobody has run any of this on Windows yet.
 
+- **A description** such as "a person in a red coat by the sea" finds pictures and videos in Russian and in English. It needs a model that is downloaded once with a press, 119 MB. The page "Files in the search" has it with its size, a bar while it comes, a switch and "Delete".
+- **Videos stand beside each other,** each with the picture and the time when it shows that. Return opens the video there. Pictures are below them, and "Weaker matches" at the end. If nothing is alike, the window says so and shows no random pictures.
+- **Single persons are not looked for,** only what can be seen. On macOS each person on a picture is looked at alone, so that a small one is found too.
+- **What was looked at before the model came** is looked at once more, and only once.
 - **"Pineapple"** finds the pictures and videos with a pineapple, and for a video the times. There are 1303 things with English and Russian names. **Text** on pictures and in videos is found as well, in the languages that the system reads.
 - **Looking at them** is the work of a second process, and only after "Start" was pressed. It works on the charger while nobody has touched the computer for five minutes or the display is off, and stops at the first key. The settings show how far it is and why it waits. It can also be started at once.
 - **A video** gets a look every two seconds. A frame that is almost the last one is skipped, and neighbours become one time.
-- **Return on a video** opens IINA, VLC or mpv at that time if one of them is the application for it. Any other application would begin at the start, so the window plays the video itself, with the space bar, the found times and marks for them. Return there opens the application.
+- **Return on a video** opens IINA, VLC or mpv at that time if one of them is the application for it. Any other application would begin at the start, so the window plays the video itself, with the found times and marks for them. Return there opens the application.
 - **This is not a pineapple:** the right button says so, and the file is not found by that word any more.
 - MKV, WebM, WMV and FLV are found by their name only, because macOS cannot open them.
-- **Not possible yet:** whole sentences such as "a red car by the sea", what is said in a video, and the library of Photos.
+- **Not possible yet:** what is said in a video, and the library of Photos.
 
 ## Windows, capture (0.4)
 

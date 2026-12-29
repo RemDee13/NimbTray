@@ -24,11 +24,12 @@ use nimb_controls::{
     battery::{self, PowerMonitor, PowerSource},
 };
 use nimb_core::{
-    search::{Choice, Looking as Rules, Search, files::Place, looking::Now},
+    search::{Choice, Looking as Rules, Search, alike::Pixels, files::Place, looking::Now},
     settings::Settings,
 };
+use nimb_describe::{Eye, IS_AVAILABLE};
 use nimb_search::{
-    look::{self, End},
+    look::{self, Describe, End},
     seen::{Progress, Seen},
 };
 use nimb_shell::QuietWatch;
@@ -37,6 +38,7 @@ use slint::{Timer, TimerMode};
 
 use crate::{
     controller::{Controller, later},
+    describing,
     modules::report,
     search::folders,
 };
@@ -74,6 +76,8 @@ pub struct Looking {
     rules: RefCell<Option<Search>>,
     watches: RefCell<Option<Watches>>,
     paused: Cell<Option<Instant>>,
+    /// Something has changed while somebody counted, so that number is not the right one.
+    again: Cell<bool>,
 }
 
 #[derive(Clone)]
@@ -129,7 +133,8 @@ impl Looking {
     pub fn new(settings: Option<PathBuf>, content: Option<PathBuf>) -> Self {
         let paths = settings.zip(content.map(|content| content.join(BASE)));
         let paths = paths.map(|(settings, base)| Paths { settings, base });
-        Self { paths: paths.filter(|_| look::SEES_THINGS || look::SEES_TEXT), ..Self::default() }
+        let sees = look::SEES_THINGS || look::SEES_TEXT || IS_AVAILABLE;
+        Self { paths: paths.filter(|_| sees), ..Self::default() }
     }
 
     /// The settings are other ones now, or the program has begun.
@@ -191,17 +196,19 @@ impl Looking {
     /// Looks for new files on a thread. The settings also want to know how many there are.
     pub fn count(&self, controller: &Controller) {
         let Some(paths) = &self.paths else { return };
-        let rules = rules(&controller.settings().search, &paths.base);
+        let describes = describes(controller);
+        let rules = rules(&controller.settings().search, &paths.base, describes);
         {
             let mut told = self.told();
             if told.busy || self.run.borrow().is_some() {
+                self.again.set(told.busy);
                 return;
             }
             told.busy = true;
         }
         let told = self.told.clone();
         let count = move || {
-            let counted = report("count the pictures", look::progress(&rules));
+            let counted = report("count the pictures", look::progress(&rules, describes));
             {
                 let mut told = told.lock().unwrap_or_else(PoisonError::into_inner);
                 told.busy = false;
@@ -224,6 +231,9 @@ impl Looking {
             self.run.take();
         }
         controller.show_looking();
+        if self.again.take() {
+            self.count(controller);
+        }
         self.follow(controller);
     }
 
@@ -285,6 +295,16 @@ impl Looking {
         }
     }
 
+    /// The model is here now, so everything is looked at once more.
+    pub fn begin_again(&self, controller: &Rc<Controller>) {
+        let pressed = self.run.take().map(|run| run.pressed);
+        self.told().end = None;
+        match pressed {
+            Some(pressed) => self.start(controller, pressed),
+            None => self.count(controller),
+        }
+    }
+
     /// The computer has too much to do, and this can wait.
     pub fn make_room(&self, controller: &Controller) {
         if self.run.borrow().is_some() {
@@ -301,6 +321,19 @@ impl Looking {
 
     /// Forgets everything that was seen.
     pub fn erase(&self, controller: &Controller) {
+        self.forget(controller, |seen| seen.erase().map_err(io::Error::other));
+    }
+
+    /// Forgets what the model has said. `meanwhile` runs when nobody looks at pictures any more.
+    pub fn forget_numbers(&self, controller: &Controller, meanwhile: impl FnOnce()) {
+        self.run.take();
+        meanwhile();
+        self.forget(controller, |seen| seen.forget_numbers().map_err(io::Error::other));
+        // What the system has seen is still there.
+        self.again.set(true);
+    }
+
+    fn forget(&self, controller: &Controller, erase: fn(&mut Seen) -> io::Result<()>) {
         let Some(path) = self.paths.as_ref().map(|paths| paths.base.clone()) else { return };
         self.wait.stop();
         self.run.take();
@@ -312,8 +345,7 @@ impl Looking {
         controller.show_looking();
         let told = self.told.clone();
         let erase = move || {
-            let erase = || Seen::open(&path)?.erase().map_err(io::Error::other);
-            report("forget the pictures", erase());
+            report("forget the pictures", Seen::open(&path).and_then(|mut seen| erase(&mut seen)));
             {
                 let mut told = told.lock().unwrap_or_else(PoisonError::into_inner);
                 (told.busy, told.end, told.counted) = (false, None, None);
@@ -389,8 +421,14 @@ fn now() -> Now {
     }
 }
 
-/// What the other process does, from the choices of the user.
-fn rules(search: &Search, base: &Path) -> look::Rules {
+/// Whether the model looks at the pictures too.
+fn describes(controller: &Controller) -> bool {
+    controller.settings().search.looking.describe && controller.describing().is_here()
+}
+
+/// What the other process does, from the choices of the user. Some systems see videos only with
+/// the model.
+fn rules(search: &Search, base: &Path, describes: bool) -> look::Rules {
     let looking = &search.looking;
     let (_, folders) = folders(search);
     let places = |wanted: bool, places: &Option<Vec<Place>>| {
@@ -400,7 +438,7 @@ fn rules(search: &Search, base: &Path) -> look::Rules {
     look::Rules {
         base: base.to_owned(),
         pictures: places(looking.pictures, &looking.picture_places),
-        videos: places(looking.videos && look::SEES_VIDEOS, &looking.video_places),
+        videos: places(looking.videos && (look::SEES_VIDEOS || describes), &looking.video_places),
         without: search.files.without.clone(),
         step: looking.step,
         limit: u64::from(looking.limit) * MEGABYTE,
@@ -513,7 +551,9 @@ pub fn helper(mut arguments: impl Iterator<Item = String>) -> Option<bool> {
 fn work(paths: &Paths, pressed: bool) -> io::Result<End> {
     nimb_shell::step_back();
     let search = Settings::load(&paths.settings)?.search;
-    let rules = rules(&search, &paths.base);
+    let model = search.looking.describe.then(|| describing::model(paths.settings.clone()));
+    let eye = model.flatten().and_then(|folder| Eye::open(&folder));
+    let rules = rules(&search, &paths.base, eye.is_some());
     let languages = nimb_shell::read_languages().into_iter().map(Into::into).collect();
     let Some(eyes) = look::eyes(languages) else { return Ok(End::Done) };
     let begun = Instant::now();
@@ -548,7 +588,9 @@ fn work(paths: &Paths, pressed: bool) -> io::Result<End> {
     };
     let mut told = None::<Instant>;
     let mut last = String::new();
-    let end = look::look(&rules, &*eyes, &goes_on, &mut |progress, size| {
+    let describe = |pictures: &[Pixels]| eye.as_ref()?.describe(pictures);
+    let describe = eye.is_some().then_some(&describe as Describe);
+    let end = look::look(&rules, &*eyes, describe, &goes_on, &mut |progress, size| {
         last = write(&progress, size);
         if told.is_none_or(|told| told.elapsed() > TELL_EVERY) {
             told = Some(Instant::now());
@@ -623,7 +665,7 @@ mod tests {
         assert!(!is_wanted(&search), "the files are not searched at all");
         search.files.choice = Choice::On;
         assert!(is_wanted(&search));
-        let rules = rules(&search, Path::new("/data/base"));
+        let rules = rules(&search, Path::new("/data/base"), false);
         assert_eq!((rules.limit, rules.step), (500_000_000, 2));
         assert_eq!(rules.pictures.as_ref(), Some(&rules.folders));
     }

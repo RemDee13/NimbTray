@@ -55,6 +55,16 @@ pub struct Program {
     pub modest: bool,
     /// NimbTray itself.
     pub own: bool,
+    /// Only for Claude Code, where each of them belongs to another piece of work.
+    pub sessions: Vec<Session>,
+}
+
+/// One start of a program, with everything that belongs to it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Session {
+    pub id: Id,
+    pub share: f32,
+    pub memory: u64,
 }
 
 impl Program {
@@ -95,6 +105,17 @@ pub fn programs(processes: &[Process], shares: &HashMap<Id, f32>, own: u32) -> V
         program.memory += process.memory;
         program.modest &= process.modest;
         program.own |= process.id.number == own;
+        if group == Group::Tool(CLAUDE_CODE.into()) {
+            let first = groups.first(process);
+            let share = shares.get(&process.id).copied().unwrap_or_default();
+            match program.sessions.iter_mut().find(|session| session.id == first) {
+                Some(session) => {
+                    session.share += share;
+                    session.memory += process.memory;
+                }
+                None => program.sessions.push(Session { id: first, share, memory: process.memory }),
+            }
+        }
         let origin = groups.origin(process);
         if origin.as_ref() != Some(&group) {
             program.times += 1;
@@ -110,6 +131,34 @@ pub fn programs(processes: &[Process], shares: &HashMap<Id, f32>, own: u32) -> V
         }
     }
     programs
+}
+
+/// A session and everything that it has started, parents first. Without it a build would go on
+/// with nobody to wait for it. An application that was started from there belongs to the user.
+pub fn session_tree(processes: &[Process], session: Id, own: u32) -> Vec<Id> {
+    let mut groups = Groups {
+        by_number: processes.iter().map(|process| (process.id.number, process)).collect(),
+        known: HashMap::new(),
+    };
+    let mut tree = Vec::new();
+    if processes.iter().any(|process| process.id == session) {
+        tree.push(session);
+    }
+    let mut next = 0;
+    while let Some(parent) = tree.get(next).copied() {
+        next += 1;
+        for process in processes {
+            // The parent of an older one is somebody else, who had the same number.
+            let is_child = process.parent == parent.number
+                && process.id.started >= parent.started
+                && process.id.number != own
+                && !tree.contains(&process.id);
+            if is_child && !matches!(groups.of(process, 0), Group::Application(_)) {
+                tree.push(process.id);
+            }
+        }
+    }
+    tree
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -178,6 +227,21 @@ impl Groups<'_> {
             (Some((_, group @ Group::Application(_))), None) if only_starts => group,
             _ => own(),
         }
+    }
+
+    /// The one that has started all of its group above it.
+    fn first(&mut self, process: &Process) -> Id {
+        let group = self.of(process, 0);
+        let mut first = process.id;
+        let mut number = process.parent;
+        for _ in 0..64 {
+            let Some(parent) = self.by_number.get(&number).copied() else { break };
+            if parent.id == first || self.of(parent, 0) != group {
+                break;
+            }
+            (first, number) = (parent.id, parent.parent);
+        }
+        first
     }
 
     /// The program that has started this one, past the shells in between.
@@ -299,9 +363,22 @@ mod tests {
         let sessions = find(&programs, CLAUDE_CODE);
         assert_eq!(numbers(sessions), [13, 14, 15, 16, 17]);
         assert_eq!((sessions.times, &*sessions.from), (2, "Claude"));
+        let first: Vec<_> = sessions.sessions.iter().map(|session| session.id.number).collect();
+        assert_eq!(first, [13, 14]);
+        let memory: Vec<_> = sessions.sessions.iter().map(|session| session.memory >> 20).collect();
+        assert_eq!(memory, [4, 1]);
+        let tree = |session: usize, own| {
+            let tree = session_tree(&all, all[session].id, own);
+            tree.iter().map(|id| id.number).collect::<Vec<_>>()
+        };
+        assert_eq!(tree(3, 0), [13, 15, 17, 16, 18, 21, 19, 20], "with its build");
+        assert_eq!(tree(3, 18), [13, 15, 17, 16, 21], "but never this program");
+        assert_eq!(tree(4, 0), [14]);
+        assert!(session_tree(&all, Id { number: 13, started: 99 }, 0).is_empty(), "it has ended");
         let cargo = find(&programs, "cargo");
         assert_eq!(numbers(cargo), [18, 19, 20]);
         assert_eq!((cargo.times, &*cargo.from, cargo.share), (1, CLAUDE_CODE, 0.4));
+        assert!(cargo.sessions.is_empty());
         assert_eq!(cargo.memory, 3 << 20);
         assert_eq!(find(&programs, "clang").from, CLAUDE_CODE, "used by hand");
         let system = programs.iter().find(|program| program.is_system()).unwrap();

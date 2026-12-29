@@ -11,6 +11,8 @@ pub struct Choices {
     pub relief: bool,
     /// Percent of the whole processor from which on it has.
     pub start: u32,
+    /// The button that does the same at once is on the page about the system.
+    pub button: bool,
     pub slow: Limit,
     pub notify: bool,
     /// A small sign on the island while a program is held back.
@@ -34,6 +36,7 @@ impl Default for Choices {
         Self {
             relief: false,
             start: 85,
+            button: true,
             slow: Limit::Ease,
             notify: true,
             sign: true,

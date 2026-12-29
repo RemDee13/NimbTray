@@ -27,7 +27,8 @@ fn all_texts_are_translated() {
         let mut source = fs::read_to_string(file.unwrap().path()).unwrap();
         // The same text can have another translation where there is little room, in a row that
         // says how something is, as the name of a sound, a month or a page, in a date, for the
-        // room a thing takes, for a program that nobody holds back, or for languages.
+        // room a thing takes, for a program that nobody holds back, for languages,
+        // for keys, or for how something is drawn.
         for context in [
             "short",
             "state",
@@ -42,8 +43,12 @@ fn all_texts_are_translated() {
             "programs",
             "languages",
             "a language",
+            "a time in a video",
             "download",
             "verb",
+            "a window",
+            "keys",
+            "look",
         ] {
             source = source.replace(&format!("@tr(\"{context}\" => \""), "@tr(\"");
         }

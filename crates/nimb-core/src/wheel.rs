@@ -295,6 +295,10 @@ pub enum Item {
     Lock,
     /// Keys and trackpad do nothing, and the displays are dark.
     Cleaning,
+    /// What works in the background is held back until the next press.
+    Relief,
+    /// Others see the keys and the clicks.
+    Presenting,
     /// Warmer colours in the evening.
     NightShift,
     /// More buttons, in the place of the wheel.
@@ -309,7 +313,7 @@ pub enum Item {
 
 impl Item {
     /// Everything that needs no further choice.
-    pub const PLAIN: [Self; 29] = [
+    pub const PLAIN: [Self; 31] = [
         Self::Emoji,
         Self::Gifs,
         Self::Photos,
@@ -338,6 +342,8 @@ impl Item {
         Self::ScreenText,
         Self::Lock,
         Self::Cleaning,
+        Self::Relief,
+        Self::Presenting,
         Self::NightShift,
     ];
     /// What a folder for music begins with. The first one is at the top.
@@ -384,6 +390,8 @@ impl Item {
             Self::ScreenText => "screen-text",
             Self::Lock => "lock",
             Self::Cleaning => "cleaning",
+            Self::Relief => "relief",
+            Self::Presenting => "presenting",
             Self::NightShift => "night-shift",
             Self::Folder(_) => "folder",
             Self::Open(_) => "open",

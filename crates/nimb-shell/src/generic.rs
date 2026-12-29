@@ -42,6 +42,12 @@ mod win_apps;
 #[path = "win_files.rs"]
 mod win_files;
 #[cfg(windows)]
+#[path = "win_marks.rs"]
+mod win_marks;
+#[cfg(windows)]
+#[path = "win_presenting.rs"]
+mod win_presenting;
+#[cfg(windows)]
 #[path = "win_shield.rs"]
 mod win_shield;
 
@@ -348,17 +354,21 @@ pub fn pointer_monitor(window: &slint::Window) -> Option<String> {
     window.with_winit_window(|window| id_of(&under_pointer(window)?.0))?
 }
 
+#[cfg(windows)]
+fn monitor_at(window: &Window, x: i32, y: i32) -> Option<MonitorHandle> {
+    window.available_monitors().find(|monitor| {
+        let (origin, size) = (monitor.position(), monitor.size());
+        (origin.x..origin.x + size.width as i32).contains(&x)
+            && (origin.y..origin.y + size.height as i32).contains(&y)
+    })
+}
+
 /// The display with the pointer, and where the pointer is on the whole desktop.
 fn under_pointer(window: &Window) -> Option<(MonitorHandle, (i32, i32))> {
     #[cfg(windows)]
     {
         let (x, y) = win::pointer()?;
-        let holds = |monitor: &MonitorHandle| {
-            let (origin, size) = (monitor.position(), monitor.size());
-            (origin.x..origin.x + size.width as i32).contains(&x)
-                && (origin.y..origin.y + size.height as i32).contains(&y)
-        };
-        Some((window.available_monitors().find(holds)?, (x, y)))
+        Some((monitor_at(window, x, y)?, (x, y)))
     }
     #[cfg(not(windows))]
     {
@@ -922,6 +932,75 @@ pub fn set_above_shield(window: &slint::Window) {
     window.with_winit_window(win_shield::raise);
     #[cfg(not(windows))]
     let _ = window;
+}
+
+/// Whether [`InputWatch`] and [`Overlay`] work.
+pub const SEES_INPUT: bool = cfg!(windows);
+
+#[cfg(windows)]
+pub use win_marks::Overlay;
+#[cfg(windows)]
+pub use win_presenting::InputWatch;
+
+#[cfg(not(windows))]
+pub struct InputWatch;
+
+#[cfg(not(windows))]
+impl InputWatch {
+    pub fn new(
+        _hold: nimb_core::presenting::HoldKey,
+        _on_input: Rc<dyn Fn(crate::Input)>,
+    ) -> Option<Self> {
+        None
+    }
+
+    pub fn follow(&self, _on: bool) {}
+
+    pub fn works(&self) -> bool {
+        false
+    }
+}
+
+#[cfg(not(windows))]
+pub struct Overlay;
+
+#[cfg(not(windows))]
+impl Overlay {
+    pub fn new() -> Option<Self> {
+        None
+    }
+
+    pub fn draw(&self, _screen: &Screen, _marks: &[nimb_core::presenting::Mark]) {}
+}
+
+/// The display with the window that has the keyboard.
+pub fn front_monitor(window: &slint::Window) -> Option<String> {
+    #[cfg(windows)]
+    {
+        let (x, y) = win_presenting::front_place()?;
+        window.with_winit_window(|window| id_of(&monitor_at(window, x, y)?))?
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        None
+    }
+}
+
+/// The place of a display, by its name in [`monitors`].
+pub fn screen_with(window: &slint::Window, id: &str) -> Option<Screen> {
+    window.with_winit_window(|window| {
+        let is_it = |monitor: &MonitorHandle| id_of(monitor).as_deref() == Some(id);
+        window.available_monitors().find(is_it).map(|monitor| screen_of(&monitor))
+    })?
+}
+
+/// In front of everything. With `through` the pointer does not feel it. It has to be there, see
+/// [`once_there`].
+pub fn set_above_all(window: &slint::Window, through: bool) {
+    set_above_shield(window);
+    // Fails where the system does not know this, and then the window can be pressed.
+    let _ = window.with_winit_window(|window| window.set_cursor_hittest(!through));
 }
 
 pub fn read_languages() -> Vec<&'static str> {

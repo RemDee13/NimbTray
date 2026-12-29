@@ -3400,3 +3400,184 @@ msgstr "1行で"
 
 msgid "As on screen"
 msgstr "画面のまま"
+
+msgid "Presenter mode"
+msgstr "プレゼンモード"
+
+msgid "Clicks"
+msgstr "クリック"
+
+msgid "Pointer for the audience"
+msgstr "聴衆向けポインタ"
+
+msgid "Spotlight"
+msgstr "スポットライト"
+
+msgid "Circle around the pointer"
+msgstr "ポインタの周りの円"
+
+msgid "Typing on other displays"
+msgstr "他の画面での入力"
+
+msgid "Button “Ease load”"
+msgstr "「負荷を軽減」ボタン"
+
+msgid "Ease load"
+msgstr "負荷を軽減"
+
+msgid "Easing load"
+msgstr "負荷を軽減中"
+
+msgid "busiest in the background"
+msgstr "バックグラウンドで最も重い"
+
+msgid "held back in the background"
+msgstr "バックグラウンドで抑制中"
+
+msgid "use the most memory"
+msgstr "メモリ使用量が最多"
+
+msgid "Nothing heavy in the background"
+msgstr "バックグラウンドの負荷なし"
+
+msgid "Keys and clicks can be seen"
+msgstr "キーとクリックを表示中"
+
+msgid "No key"
+msgstr "キーなし"
+
+msgid "Left {}"
+msgstr "左 {}"
+
+msgid "Right {}"
+msgstr "右 {}"
+
+msgid "Size"
+msgstr "サイズ"
+
+msgid "Top left"
+msgstr "左上"
+
+msgid "Top right"
+msgstr "右上"
+
+msgid "Bottom left"
+msgstr "左下"
+
+msgid "Bottom centre"
+msgstr "中央下"
+
+msgid "Bottom right"
+msgstr "右下"
+
+msgid "By name"
+msgstr "名前で選択"
+
+msgid "A password in an unusual field may be seen"
+msgstr "特殊な入力欄のパスワードは見えることがあります"
+
+msgctxt "keys"
+msgid "All"
+msgstr "すべて"
+
+msgid "Only shortcuts"
+msgstr "ショートカットのみ"
+
+msgctxt "keys"
+msgid "None"
+msgstr "なし"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "ガラス"
+
+msgid "Without backing"
+msgstr "背景なし"
+
+msgid "Stay for"
+msgstr "表示時間"
+
+msgid "Mouse"
+msgstr "マウス"
+
+msgid "Ring"
+msgstr "リング"
+
+msgid "Wave"
+msgstr "波紋"
+
+msgid "Circle"
+msgstr "円"
+
+msgid "Dot with a trail"
+msgstr "軌跡つきの点"
+
+msgid "While I hold"
+msgstr "押している間"
+
+msgid "Or turn on and off with"
+msgstr "またはキーで切り替え"
+
+msgid "Works"
+msgstr "動作"
+
+msgid "In the presenter mode"
+msgstr "プレゼンモード中"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "残す"
+
+msgctxt "programs"
+msgid "End"
+msgstr "終了"
+
+msgid "Did not end"
+msgstr "終了しませんでした"
+
+msgid "Ending"
+msgstr "終了中"
+
+msgid "No folder"
+msgstr "フォルダなし"
+
+msgid "End {}"
+msgstr "{} を終了"
+
+msgid "End it? Unsaved work is lost"
+msgstr "終了しますか？未保存の内容は失われます"
+
+msgid "End all {}"
+msgstr "{} 件すべて終了"
+
+msgid "Force quit"
+msgstr "強制終了"
+
+msgid "Presenting"
+msgstr "プレゼン"
+
+msgid "Another file"
+msgstr "別のファイル"
+
+msgid "Pictures and videos by a description"
+msgstr "説明で写真と動画を検索"
+
+msgid "Model"
+msgstr "モデル"
+
+msgid "Weaker matches"
+msgstr "近いもの"
+
+msgid "Find pictures and videos by a description"
+msgstr "説明で写真と動画を見つける"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "{}"
+
+msgid "Delete the model?"
+msgstr "モデルを削除しますか？"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "移動"

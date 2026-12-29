@@ -140,15 +140,18 @@ export component TextButton inherits Rectangle {
     in property <string> label;
     // For the single step that a page asks for.
     in property <bool> prominent;
+    // For a step that cannot be taken back.
+    in property <bool> urgent;
     // Beside a line of text.
     in property <bool> small;
     callback clicked();
+    private property <bool> filled: root.prominent || root.urgent;
 
     height: root.small ? 26px : 30px;
     border-radius: 8px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
-    background: root.prominent ? Theme.light : Theme.trough;
+    background: root.urgent ? Theme.accent : root.prominent ? Theme.light : Theme.trough;
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
@@ -159,13 +162,13 @@ export component TextButton inherits Rectangle {
         spacing: 6px;
         if root.icon != "": VerticalLayout {
             alignment: center;
-            Icon { commands: root.icon; tone: root.prominent ? Theme.on-light : Theme.text; width: 16px; height: 16px; }
+            Icon { commands: root.icon; tone: root.filled ? Theme.on-light : Theme.text; width: 16px; height: 16px; }
         }
         Text {
             text: root.label;
-            color: root.prominent ? Theme.on-light : Theme.text;
+            color: root.filled ? Theme.on-light : Theme.text;
             font-size: root.small ? 12px : 13px;
-            font-weight: root.prominent ? 600 : 400;
+            font-weight: root.filled ? 600 : 400;
             vertical-alignment: center;
             overflow: elide;
             min-width: 0;

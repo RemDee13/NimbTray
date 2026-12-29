@@ -73,7 +73,7 @@ The pictures show the real interface with sample data. The background is drawn, 
 | Module | What it does |
 |---|---|
 | **Live island** | What is going on now, in the notch: AI at work, music, a timer, keep awake. At rest the time, the battery or other values of your choice, or nothing at all. The order is yours, and with several displays so is the choice of those that have one |
-| **Search** | A window of its own with Option and Space: files by name, text in documents, applications, sums, money, the time in cities, every setting of NimbTray, and quick questions to Wikipedia. On a Mac also what is on pictures and in videos, with the minute, found on your computer and never sent. Written for Windows too, not tried there yet |
+| **Search** | A window of its own with Option and Space: files by name, text in documents, applications, sums, money, the time in cities, every setting of NimbTray, and quick questions to Wikipedia. Also what is on pictures and in videos, by a word or by a description such as "a person in a red coat by the sea", with the second of the video. It is found on your computer and never sent. Written for Windows too, not tried there yet |
 | **Translation** | "translate hello to Greek" in the search window. macOS 26 does it by itself in 27 languages, and 57 can be downloaded, also for older versions of macOS and for Windows. The text never leaves your computer |
 | **Radial menu** | Around the pointer: emoji, quick texts, apps, web pages, shortcuts and functions of NimbTray, all of your choice |
 | **Quick buttons** | One row on Home: microphone, sound output, timer, keep awake, screen off, light of the keys, dark appearance, Night Shift, lock, screenshot, and your own programs. Right-click for the details |
@@ -83,7 +83,7 @@ The pictures show the real interface with sample data. The background is drawn, 
 | **Volume and brightness** | Sliders in the panel, and a choice of the sound output. On macOS the island can take the place of the system's own display |
 | **Sound of single apps** | A volume for every program, up to 200% on macOS 14.4 or newer, a device of its own, and a switch that holds the level of the microphone |
 | **System** | Battery, processor, memory, disk, network and temperatures, sampled only while the panel is open |
-| **Speed test and greedy apps** | On a Mac the speed of the internet and what it is enough for. Which programs load the computer, and a button that holds one back |
+| **Speed test and greedy apps** | On a Mac the speed of the internet and what it is enough for. Which programs load the computer, one button that holds the background back, and force quit |
 | **Menu bar readings** | On macOS beside the icon: processor, memory, temperature, battery, network, disk, AI limits, timer. Off at first |
 | **Calendar** | On macOS the events of all your calendars, to read, create and change. Holidays of 245 countries and territories, days of your own, and a reminder that joins the call |
 | **Calculator and converter** | "100 thousand baht in dollars", "15% of 4200 + 380", "6 feet 2 inches in cm". 166 currencies and 13 kinds of units |
@@ -92,6 +92,7 @@ The pictures show the real interface with sample data. The background is drawn, 
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end |
 | **Keep awake** | For a set time, until a chosen hour or until turned off, and by itself while AI works or a chosen app is open. On a Mac also with the lid closed. Pauses on a low battery until there is power |
 | **Cleaning mode** | The keyboard and the trackpad do nothing and the displays go dark while you wipe them. Five presses of the space bar end it |
+| **Presenter mode** | Shows your keys and clicks to an audience, on the display that you choose, with a dot or a spotlight while you hold a key |
 | **Notifications** | On macOS those of all apps, in the notch instead of the corner: a small drop of glass when one comes, and a list on hover. Looks, length of the text, sound and quiet hours are yours to choose, also for a single app. AI answers, AI limits, the timer, keep awake and the battery come the same way |
 | **Clipboard history** | Text, links, images and files, with search and pins |
 | **File shelf** | Files, links and text at hand, dropped in or pasted with ⌘V or Ctrl+V |
@@ -228,7 +229,7 @@ Yes. Type "translate hello to Greek" into the search window. macOS 26 and newer 
 
 ### Can it find what is on my pictures?
 
-On a Mac, yes. After you have pressed Start, NimbTray looks at the pictures and videos in the folders you choose, and then "pineapple" finds the picture, and the video with the minute. It happens on your computer while you are away, and nothing is sent.
+On a Mac, yes. After you have pressed Start, NimbTray looks at the pictures and videos in the folders you choose, and then "pineapple" finds the picture, and the video with the minute. It happens on your computer while you are away, and nothing is sent. For whole descriptions such as "a road along the ocean", in English or Russian, a model of 119 MB can be downloaded once. It is made from [SigLIP 2](https://huggingface.co/google/siglip2-base-patch32-256).
 
 ### Can it keep a MacBook awake with the lid closed?
 

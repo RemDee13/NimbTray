@@ -18,19 +18,19 @@ use nimb_core::{
 };
 use nimb_ui::{
     AppMessages, Awake, AwakeOptions, BarOptions, BarReading, Calculator, CalculatorOptions,
-    Calendar, CalendarAccess, CalendarDay, CalendarLine, CalendarOptions, CalendarSource,
+    Calendar, CalendarAccess, CalendarDay, CalendarLine, CalendarOptions, CalendarSource, CalmText,
     ChangedProgram, CleaningOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine,
     DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
     Happening, HappeningLine, HomeLine, HomePart, ItemKind, LanguageLine, LanguageState, LimitLine,
-    LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadReason, LookState, Media,
+    LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadPart, LoadReason, LookState, Media,
     MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions, NewsBlock, NewsKind,
     NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind, Pages, Panel,
-    PanelOptions, PastSum, Pressure, ProgramLine, ProgramOptions, ProgramState, QuickOptions,
-    Readouts, SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions, SearchPlace, ServiceBrief,
-    ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts,
-    SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber,
-    SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind,
+    PanelOptions, PastSum, PresentingOptions, Pressure, ProgramLine, ProgramOptions, ProgramState,
+    QuickOptions, Readouts, SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions, SearchPlace,
+    ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys,
+    Shortcuts, SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork,
+    SpeedNumber, SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind,
     TranslationOptions, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork,
     WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit,
     WorldOptions, WorldSide,
@@ -398,6 +398,17 @@ fn fill_system(panel: &Panel, content: Content, cores: usize) {
     system.set_processor_hot(true);
     system.set_lists(full);
     system.set_tests(full);
+    show_relief(panel, if full { CalmText::Held } else { CalmText::Nothing });
+}
+
+/// What the button says, with three programs that have long names.
+fn show_relief(panel: &Panel, text: CalmText) {
+    let system = panel.global::<System>();
+    system.set_calms(true);
+    system.set_calm(matches!(text, CalmText::Held | CalmText::Quiet | CalmText::Memory));
+    system.set_calm_text(text);
+    let names = "Claude Code (NimbTray, the search of pictures), Google Chrome, Spotlight";
+    system.set_calm_names(names.into());
 }
 
 /// Full: every state of a line, and the longest line is open. Sparse: nothing is known yet.
@@ -426,14 +437,31 @@ fn fill_load(panel: &Panel, content: Content, language: &str) {
         windowed: true,
         ..LoadLine::default()
     };
+    let part = |number: i32, name: &str, minutes: i32| LoadPart {
+        number,
+        name: name.into(),
+        minutes,
+        share: 0.31,
+        memory: 1.4,
+        ..LoadPart::default()
+    };
+    let parts = ModelRc::from([
+        part(1, "NimbTray, a folder with a name that is longer than the line", -1),
+        part(2, "AI Bot", 3 * 60 + 5),
+        LoadPart { ending: true, ..part(3, "", 12) },
+        LoadPart { stuck: true, ..part(4, "Landing", -1) },
+    ]);
+    // The question takes the most room.
+    load.set_asked(if long { 2 } else { 0 });
     let lines = [
-        LoadLine { from: "Claude Code".into(), ..line("cargo", 1.0, 118.0) },
-        LoadLine { limit: 95, lasting: true, ..line("Google Chrome", 0.95, 3.3) },
+        LoadLine { from: "Claude Code".into(), ending: true, ..line("cargo", 1.0, 118.0) },
+        LoadLine { limit: 95, lasting: true, parts, ..line("Google Chrome", 0.95, 3.3) },
         LoadLine { limit: 0, unasked: true, shares: false, ..line("rustc", 0.64, 1.8) },
         LoadLine { sessions: 21, shares: false, windowed: false, ..line("Claude Code", 0.11, 5.1) },
         LoadLine { reason: LoadReason::Front, ..line("Claude", 0.05, 1.6) },
         LoadLine { reason: LoadReason::Call, limit: 25, ..line("Telegram", 0.01, 0.4) },
         LoadLine { failed: true, ..line("Python", 0.0, 0.05) },
+        LoadLine { stuck: true, ..line("Preview", 0.0, 0.3) },
         LoadLine { name: "macOS".into(), ..line("", 0.1, -1.0) },
     ];
     load.set_opened(if full { "Google Chrome".into() } else { "".into() });
@@ -955,15 +983,22 @@ fn the_whole_system_page_fits() {
                     (1..parts).map(|i| 16.0 + (part + 28.0) * i as f32 - 14.0).collect();
                 let case = format!("system-{width}-{content:?}-{cores}-{language}");
                 let page = (PageKind::System, end);
-                scroll_through(
-                    &panel,
-                    &window,
-                    (width, columns),
-                    page,
-                    &gaps,
-                    &case,
-                    &mut problems,
-                );
+                // The row with the button for relief goes over all columns.
+                for (gaps, calms) in [(&gaps[..], false), (&[], true)] {
+                    if calms && cores != 2 {
+                        continue;
+                    }
+                    panel.global::<System>().set_calms(calms);
+                    scroll_through(
+                        &panel,
+                        &window,
+                        (width, columns),
+                        page,
+                        gaps,
+                        &format!("{case}-{calms}"),
+                        &mut problems,
+                    );
+                }
             }
         }
     }
@@ -1276,6 +1311,45 @@ fn check_panel(
     }
 }
 
+#[test]
+fn the_button_for_relief_says_what_it_does() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    panel.set_open(true);
+    panel.show().unwrap();
+    let folder = std::env::var_os("NIMB_SNAPSHOT_DIR");
+    let mut problems = Vec::new();
+    let texts =
+        [CalmText::Nothing, CalmText::Heaviest, CalmText::Held, CalmText::Quiet, CalmText::Memory];
+    for language in LANGUAGES {
+        slint::select_bundled_translation(language).unwrap();
+        fill(&panel, Content::Full, language);
+        fill_system(&panel, Content::Full, 8);
+        panel.set_page(PageKind::System);
+        for ((width, columns), text) in
+            [(341.0, 1), (640.0, 2)].into_iter().flat_map(|size| texts.map(|text| (size, text)))
+        {
+            show_relief(&panel, text);
+            panel.set_columns(columns);
+            resize(&window, width, 1.0);
+            nimb_ui::settle(panel.window());
+            resize(&window, width, panel.get_content_height());
+            draw(&window);
+            let case = format!("relief-{width}-{text:?}-{language}");
+            let needed = panel.get_content_min_width();
+            if needed > width {
+                problems.push(format!("{case}: content needs {needed} of {width}"));
+            }
+            if let Some(folder) = &folder {
+                save(&window, &Path::new(folder).join(format!("{case}.bmp")));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
 /// The settings with something on every page.
 fn full_settings() -> Settings {
     let settings = Settings::new().unwrap();
@@ -1369,6 +1443,7 @@ fn full_settings() -> Settings {
     fill_mixer_options(&settings);
     fill_quick(&settings);
     settings.global::<CleaningOptions>().set_available(true);
+    fill_presenting(&settings);
     fill_program(&settings);
     fill_calendar_options(&settings);
     fill_calculator_options(&settings);
@@ -1406,8 +1481,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             }
             let list = settings.get_list_min_height();
             // Of the window on a large display. On a smaller one the list scrolls.
-            if list > 850.0 {
-                problems.push(format!("{case}: the list needs {list} of 850"));
+            if list > 880.0 {
+                problems.push(format!("{case}: the list needs {list} of 880"));
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
@@ -1415,14 +1490,16 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
             // The made-up long words take more lines, most of all in the wider font of Windows.
             let limit = match page {
                 SettingsPage::Notices => 2.6,
-                // All eighteen buttons, and most of them are on no computer at once.
-                SettingsPage::Quick => 1.95,
+                // All twenty buttons, and most of them are on no computer at once.
+                SettingsPage::Quick => 2.1,
+                // The keys, the mouse and the pointer, each with a look of its own.
+                SettingsPage::Presenting => 2.0,
                 SettingsPage::Capsule if language == "xx" => 1.9,
                 SettingsPage::Capsule => 1.8,
                 // With three displays, seven parts of Home and eleven tabs.
                 SettingsPage::Panel => 2.2,
                 // With three disks, both lists of programs and the speed test.
-                SettingsPage::System => 2.6,
+                SettingsPage::System => 2.7,
                 SettingsPage::Clipboard => 1.5,
                 // Every choice about programs, and below it those that were changed.
                 SettingsPage::Sound => 1.6,
@@ -1458,15 +1535,74 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     }
 }
 
+/// The model for descriptions comes with a press, and it can go again.
+#[test]
+fn the_model_fits_in_every_state() {
+    check(|folder, problems| {
+        let settings = full_settings();
+        let window = WINDOW.take().unwrap();
+        settings.set_page(SettingsPage::Looking);
+        let page = settings.global::<SearchOptions>();
+        let (width, height) = (760.0, 660.0);
+        for language in LANGUAGES {
+            slint::select_bundled_translation(language).unwrap();
+            for (name, here, state, size, seen) in [
+                ("rests", false, LanguageState::Rests, 119, 0),
+                ("comes", false, LanguageState::Loading, 119, 88),
+                ("offline", false, LanguageState::CutOff, 119, 0),
+                ("full", false, LanguageState::NoRoom, 211, 90),
+                ("failed", false, LanguageState::NotLoaded, 119, 0),
+                ("here", true, LanguageState::Rests, 151, 0),
+            ] {
+                page.set_model_here(here);
+                let share = seen as f32 / size as f32;
+                page.set_model(LanguageLine { state, size, seen, share, ..Default::default() });
+                nimb_ui::settle(settings.window());
+                slint::platform::update_timers_and_animations();
+                resize(&window, width, height);
+                nimb_ui::settle(settings.window());
+                draw(&window);
+                let case = format!("model-{name}-{language}");
+                let needed = settings.get_content_min_width();
+                if needed > width {
+                    problems.push(format!("{case}: needs {needed} of {width}"));
+                }
+                let Some(folder) = folder else { continue };
+                // Below the folders.
+                let position = slint::LogicalPosition::new(width - 100.0, height / 2.0);
+                let wheel =
+                    WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: -600.0 };
+                settings.window().dispatch_event_with_result(wheel).unwrap();
+                save(&window, &folder.join(format!("{case}.bmp")));
+            }
+        }
+    });
+}
+
 /// What a pointer lights up belongs to the thing below it. The rest of the window stays as it is.
 #[test]
 fn pointing_at_one_thing_changes_nothing_else() {
+    point_at_the_settings(0);
+}
+
+#[test]
+fn pointing_at_one_thing_changes_nothing_else_on_more_pages() {
+    point_at_the_settings(1);
+}
+
+#[test]
+fn pointing_at_one_thing_changes_nothing_else_on_other_pages() {
+    point_at_the_settings(2);
+}
+
+/// Every third page. All of them in one test would take longer than everything else together.
+fn point_at_the_settings(first: usize) {
     check(|_, problems| {
         let settings = full_settings();
         let window = WINDOW.take().unwrap();
         settings.global::<Theme>().set_pace(0.0);
         fill_bar(&settings);
-        for (name, page) in SETTINGS_PAGES {
+        for (name, page) in SETTINGS_PAGES.into_iter().skip(first).step_by(3) {
             settings.set_page(page);
             nimb_ui::settle(settings.window());
             point_everywhere(name, &window, 1.0, (760.0, 660.0), problems);
@@ -1625,6 +1761,8 @@ fn fill_search(settings: &Settings) {
     page.set_sees_videos(true);
     page.set_only_some_videos(true);
     page.set_video_places(ModelRc::from(["Movies", "Downloads"].map(Into::into)));
+    page.set_model_available(true);
+    page.set_model(LanguageLine { size: 119, ..LanguageLine::default() });
     page.set_state(LookState::Looks);
     page.set_picture_count(12480);
     page.set_video_count(312);
@@ -1803,6 +1941,7 @@ fn fill_computer(settings: &Settings) {
         disk("Домашний сервер", DiskKind::Network, false),
     ]));
     settings.global::<Load>().set_available(true);
+    page.set_relief_button(true);
     page.set_relief(true);
     page.set_relief_limit(33);
     page.set_spared(ModelRc::from(apps.map(Into::into)));
@@ -1815,6 +1954,26 @@ fn fill_computer(settings: &Settings) {
     let task = |task| TaskChoice { task, on: true };
     page.set_speed_tasks(ModelRc::from(TASKS.map(task)));
     page.set_speed_shown(8);
+}
+
+/// Every choice of the presenter mode, with a display chosen by its name and a place of the user.
+fn fill_presenting(settings: &Settings) {
+    let page = settings.global::<PresentingOptions>();
+    page.set_available(true);
+    page.set_on(true);
+    page.set_guesses_passwords(true);
+    page.set_display(3);
+    let displays = ["Built-in Retina Display", "LG UltraFine Display Ergo 32UN880 of the desk"];
+    page.set_displays(ModelRc::from(displays.map(Into::into)));
+    page.set_chosen(1);
+    page.set_place(6);
+    page.set_place_x(0.8);
+    page.set_place_y(0.3);
+    let holds = [(2, "⌥"), (2, "⌘"), (1, "⌃"), (3, "fn"), (0, "")];
+    let holds = holds.map(|(side, key)| page.invoke_hold_name(side, key.into()));
+    page.set_holds(ModelRc::from(holds));
+    page.set_halo(true);
+    page.set_size(250);
 }
 
 /// Everything that there is to choose about programs, with long names.
@@ -1853,6 +2012,8 @@ fn fill_quick(settings: &Settings) {
         WheelKind::Lock,
         WheelKind::NightShift,
         WheelKind::Cleaning,
+        WheelKind::Presenting,
+        WheelKind::Relief,
         WheelKind::Timer,
         WheelKind::Awake,
         WheelKind::SoundOutput,

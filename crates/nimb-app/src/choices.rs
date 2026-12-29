@@ -603,6 +603,9 @@ pub fn show_shortcuts(
             KeyAction::Microphone => shortcuts.set_microphone(row),
             KeyAction::ScreenText => shortcuts.set_screen_text(row),
             KeyAction::Cleaning => shortcuts.set_cleaning(row),
+            KeyAction::Relief => shortcuts.set_relief(row),
+            KeyAction::Presenting => shortcuts.set_presenting(row),
+            KeyAction::Laser => shortcuts.set_laser(row),
         }
     }
 }

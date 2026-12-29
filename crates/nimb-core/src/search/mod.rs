@@ -1,5 +1,6 @@
 //! What the search window finds, in which order, and what the user can choose about it.
 
+pub mod alike;
 pub mod facts;
 pub mod files;
 pub mod fit;
@@ -136,6 +137,8 @@ pub struct Looking {
     pub picture_places: Option<Vec<Place>>,
     pub videos: bool,
     pub video_places: Option<Vec<Place>>,
+    /// Also so that a description finds them. That needs the model, which the user downloads.
+    pub describe: bool,
     /// Seconds between two pictures of a video.
     pub step: u32,
     pub when: When,
@@ -171,6 +174,7 @@ impl Default for Looking {
             videos: true,
             // Films in every other folder take hours, and few of them are of the user.
             video_places: Some(vec![Place::Videos, Place::Downloads]),
+            describe: true,
             step: 2,
             when: When::default(),
             away: 5,
@@ -512,7 +516,7 @@ pub fn arrange<T>(found: Vec<Found<T>>, groups: &Groups) -> Vec<Section<T>> {
 
 /// Without keys there has to be something in the file, because the keys of a new installation are
 /// used where there is nothing.
-mod keys {
+pub(crate) mod keys {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
     use crate::shortcut::Shortcut;

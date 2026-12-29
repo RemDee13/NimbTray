@@ -13,6 +13,8 @@ import { MessageOptions } from "message-options.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { Options, SettingsPage, StyleKind } from "options.slint";
 import { Clips } from "pages.slint";
+import { PresentingOptions, PresentingSwitch } from "presenting.slint";
+import { QuickIcons } from "quick-icons.slint";
 import { ServiceKind, Services } from "services.slint";
 import { Controls } from "sound.slint";
 import { Shortcuts, ShortcutOf } from "shortcut.slint";
@@ -321,6 +323,15 @@ component Home inherits VerticalLayout {
             : Options.island-right == SlotKind.nothing || Options.island-right == Options.island-left ? Options.slot-name(Options.island-left)
             : @tr("{} and {}", Options.slot-name(Options.island-left), Options.slot-name(Options.island-right).to-lowercase());
         opened => { root.opened(SettingsPage.capsule); }
+    }
+    if PresentingOptions.available: MenuRow {
+        icon: QuickIcons.present;
+        title: @tr("Presenter mode");
+        lit: PresentingOptions.on;
+        state: PresentingOptions.on ? @tr("Keys and clicks can be seen")
+            : Shortcuts.presenting.keys != "" ? Shortcuts.presenting.keys : root.off;
+        opened => { root.opened(SettingsPage.presenting); }
+        Switch { label: @tr("Presenter mode"); checked: PresentingOptions.on; toggled(on) => { PresentingOptions.set(PresentingSwitch.on, on); } }
     }
     if WheelOptions.available: MenuRow {
         private property <bool> blocked: WheelOptions.enabled && !WheelOptions.allowed;

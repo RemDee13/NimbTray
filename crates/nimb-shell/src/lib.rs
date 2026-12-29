@@ -14,7 +14,13 @@ mod places;
 
 use std::{path::PathBuf, rc::Rc, time::Duration};
 
-use nimb_core::{cleaning::Press, layout::Rect, quick::Shot, shortcut::Shortcut};
+use nimb_core::{
+    cleaning::Press,
+    layout::Rect,
+    presenting::{Button, Held, HoldKey, Mark, Stroke},
+    quick::Shot,
+    shortcut::Shortcut,
+};
 
 pub use imp::{
     FADES_WINDOWS, QuietWatch, is_covered, is_quiet, play_sound, prepare_banner, set_drops,
@@ -50,6 +56,7 @@ pub use imp::{
 pub use imp::{Document, PLAYS_VIDEOS, Player, SHOWS_DOCUMENTS, app_for, video_frame};
 pub use imp::{EJECTS, eject};
 pub use imp::{READS_TEXT, prepare_text, read_languages, read_text};
+pub use imp::{SEES_INPUT, front_monitor, screen_with, set_above_all};
 pub use imp::{SHIELDS, set_above_shield};
 pub use imp::{app_path, open_sound_settings};
 pub use imp::{ask_to_quit, bring_forward, front_process, input_filters, processes_with_windows};
@@ -282,6 +289,58 @@ impl Shield {
     }
 }
 
+/// What is done with the keyboard and the pointer in any application.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Input {
+    /// A key went down, also when it repeats itself.
+    Stroke(Stroke),
+    /// The keys that change what the others do, after one of them went down or up.
+    Held(Held),
+    /// The key that [`InputWatch::new`] was asked about is down or up.
+    Hold(bool),
+    Down(Button),
+    Up(Button),
+    /// The pointer, see [`InputWatch::follow`].
+    Moved,
+    /// Whether a password is being typed. None of its keys arrive here.
+    Secret(bool),
+}
+
+/// Sees everything that is pressed while it lives, and changes nothing about it.
+pub struct InputWatch(imp::InputWatch);
+
+impl InputWatch {
+    /// `on_input` runs on the main thread. It must not drop the watch. `None` without
+    /// [`Permission::Keys`], or if the system refuses.
+    pub fn new(hold: HoldKey, on_input: impl Fn(Input) + 'static) -> Option<Self> {
+        imp::InputWatch::new(hold, Rc::new(on_input)).map(Self)
+    }
+
+    /// Whether [`Input::Moved`] comes. At first it does not.
+    pub fn follow(&self, on: bool) {
+        self.0.follow(on);
+    }
+
+    /// Without the permission nothing arrives any more.
+    pub fn works(&self) -> bool {
+        self.0.works()
+    }
+}
+
+/// Draws around the pointer in front of every application. Nothing can be pressed there.
+pub struct Overlay(imp::Overlay);
+
+impl Overlay {
+    pub fn new() -> Option<Self> {
+        imp::Overlay::new().map(Self)
+    }
+
+    /// Instead of everything that was there. Without marks there is no window.
+    pub fn draw(&self, screen: &Screen, marks: &[Mark]) {
+        self.0.draw(screen, marks);
+    }
+}
+
 /// A display, for windows that belong to a place on it and not to the island.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Screen {
@@ -292,6 +351,15 @@ pub struct Screen {
     /// The upper left corner, in the units of the system.
     origin: (f64, f64),
     scale: f64,
+}
+
+impl Screen {
+    /// The same so many units further to the right, where a copy for tests is in nobody's way.
+    pub fn beside(self, right: f64) -> Self {
+        // One unit of the system is a point on macOS, and a pixel everywhere else.
+        let units = if cfg!(target_os = "macos") { 1.0 } else { self.scale };
+        Self { origin: (self.origin.0 + right * units, self.origin.1), ..self }
+    }
 }
 
 /// Our place in the menu bar was pressed.

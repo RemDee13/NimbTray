@@ -148,6 +148,10 @@ Nothing comes while no finger is on the trackpad. The menu of the icon and the r
 | The helper for translations, only while the window is open and only after the first one | 8 MB, 0.24 s of processor time for three translations, nothing while it waits |
 | A downloaded language, Russian to Greek through English, once it is loaded | 3 to 4 ms for a word, 24 ms for two short sentences |
 | The process for downloaded languages, only while the window is open and only if one is needed | 23 MB with four models, nothing while it waits |
+| The model for descriptions, one picture | 0.2 s with one thread, 0.12 s with two, 0.08 s with two threads and seven at once |
+| The model for descriptions, one phrase | 0.12 s with two threads, 0.05 s to open it |
+| Memory of the second process with the model | 162 to 179 MB at the peak, only while it looks |
+| Memory of the process for phrases | 98 MB, only while the window is open and only after the first phrase |
 | The second process, 8 pictures and 2 videos of 12 and 80 s | 4.5 s, 2.1 s of processor time, 131 MB at the peak |
 
 - The first picture of all takes a minute or two, or more on a busy computer, because macOS prepares its model for text. A new version of the program does not need it again. A process that has to end in the middle of it does not blame the picture.
@@ -221,6 +225,10 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Window for emoji, after a picture was inserted | one single-shot timer of 1.5 s | the clipboard gets back what it held |
 | Window for stickers, after a press beside it | 60 ms, only until the button of the mouse is let go | a picture may be dragged from there, and then the window stays |
 | Cleaning mode, only while it is on | one single-shot timer for its next change, and one look each second whether the block still holds | it has to go dark, to end by itself, and to end when the screen is locked |
+| Presenter mode, only while something moves on its own, such as a ring that fades | 16 ms | it has to look smooth. Without a movement nothing is drawn |
+| Presenter mode, only while it is on | one single-shot timer until the keys leave, and one look every 10 s whether the system still lets us see them | the sign on the island has to be true |
+| Pointer for the audience | one single-shot timer of 0.25 s after its key goes down | the key can be the beginning of a shortcut |
+| A program that was told to end | one look after 2 s and one after 5 s | it is forced then, and the line says if it stays |
 | Calculator, after a result was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
 | Search, looking at pictures and videos, only while something is unseen and only after "Start" | one single-shot timer until nobody has touched the computer for 5 min | the system does not tell when somebody has gone |
 | Search, the time of a video in its preview | 200 ms, only while it plays | the time runs |

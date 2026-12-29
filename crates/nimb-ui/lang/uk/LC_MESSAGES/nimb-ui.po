@@ -3408,3 +3408,184 @@ msgstr "Одним рядком"
 
 msgid "As on screen"
 msgstr "Як на екрані"
+
+msgid "Presenter mode"
+msgstr "Режим показу"
+
+msgid "Clicks"
+msgstr "Кліки"
+
+msgid "Pointer for the audience"
+msgstr "Указка"
+
+msgid "Spotlight"
+msgstr "Прожектор"
+
+msgid "Circle around the pointer"
+msgstr "Коло навколо курсора"
+
+msgid "Typing on other displays"
+msgstr "Набір на інших екранах"
+
+msgid "Button “Ease load”"
+msgstr "Кнопка «Розвантажити»"
+
+msgid "Ease load"
+msgstr "Розвантажити"
+
+msgid "Easing load"
+msgstr "Розвантажую"
+
+msgid "busiest in the background"
+msgstr "найважчі у фоні"
+
+msgid "held back in the background"
+msgstr "притихли у фоні"
+
+msgid "use the most memory"
+msgstr "найбільше займають пам’ять"
+
+msgid "Nothing heavy in the background"
+msgstr "Фонового навантаження немає"
+
+msgid "Keys and clicks can be seen"
+msgstr "Клавіші та кліки видно"
+
+msgid "No key"
+msgstr "Без клавіші"
+
+msgid "Left {}"
+msgstr "Лівий {}"
+
+msgid "Right {}"
+msgstr "Правий {}"
+
+msgid "Size"
+msgstr "Розмір"
+
+msgid "Top left"
+msgstr "Ліворуч угорі"
+
+msgid "Top right"
+msgstr "Праворуч угорі"
+
+msgid "Bottom left"
+msgstr "Ліворуч унизу"
+
+msgid "Bottom centre"
+msgstr "Унизу по центру"
+
+msgid "Bottom right"
+msgstr "Праворуч унизу"
+
+msgid "By name"
+msgstr "За назвою"
+
+msgid "A password in an unusual field may be seen"
+msgstr "Пароль у нестандартному полі може бути видно"
+
+msgctxt "keys"
+msgid "All"
+msgstr "Усі"
+
+msgid "Only shortcuts"
+msgstr "Лише сполучення"
+
+msgctxt "keys"
+msgid "None"
+msgstr "Немає"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "Скло"
+
+msgid "Without backing"
+msgstr "Без підкладки"
+
+msgid "Stay for"
+msgstr "Тримати на екрані"
+
+msgid "Mouse"
+msgstr "Миша"
+
+msgid "Ring"
+msgstr "Кільце"
+
+msgid "Wave"
+msgstr "Хвиля"
+
+msgid "Circle"
+msgstr "Коло"
+
+msgid "Dot with a trail"
+msgstr "Крапка зі слідом"
+
+msgid "While I hold"
+msgstr "Поки тримаю"
+
+msgid "Or turn on and off with"
+msgstr "Або вмикати клавішами"
+
+msgid "Works"
+msgstr "Працює"
+
+msgid "In the presenter mode"
+msgstr "У режимі показу"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "Залишити"
+
+msgctxt "programs"
+msgid "End"
+msgstr "Завершити"
+
+msgid "Did not end"
+msgstr "Не завершився"
+
+msgid "Ending"
+msgstr "Завершується"
+
+msgid "No folder"
+msgstr "Без теки"
+
+msgid "End {}"
+msgstr "Завершити {}"
+
+msgid "End it? Unsaved work is lost"
+msgstr "Завершити? Незбережене зникне"
+
+msgid "End all {}"
+msgstr "Завершити всі {}"
+
+msgid "Force quit"
+msgstr "Завершити примусово"
+
+msgid "Presenting"
+msgstr "Показ"
+
+msgid "Another file"
+msgstr "Інший файл"
+
+msgid "Pictures and videos by a description"
+msgstr "Фото й відео за описом"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "Weaker matches"
+msgstr "Схоже, але слабше"
+
+msgid "Find pictures and videos by a description"
+msgstr "Шукати фото й відео за описом"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "на {}"
+
+msgid "Delete the model?"
+msgstr "Видалити модель?"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "Пересунути"

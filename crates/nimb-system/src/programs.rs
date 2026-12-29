@@ -3,7 +3,7 @@
 //! Nothing here runs by itself. Somebody who wants the use of the processor looks twice and
 //! compares, see [`Process::worked`].
 
-use std::{io, time::Duration};
+use std::{io, path::PathBuf, time::Duration};
 
 pub use nimb_core::load::{Id, Process};
 
@@ -52,6 +52,19 @@ pub fn ease(id: Id, on: bool) -> io::Result<()> {
 pub fn pause(id: Id, on: bool) -> io::Result<()> {
     check(id)?;
     platform::pause(id.number, on)
+}
+
+/// Ends it. By force it ends at once and saves nothing, otherwise it is asked first. Where nobody
+/// can be asked it is always by force.
+pub fn end(id: Id, by_force: bool) -> io::Result<()> {
+    check(id)?;
+    platform::end(id, by_force)
+}
+
+/// The folder that it works in, as a terminal shows it.
+pub fn folder(id: Id) -> Option<PathBuf> {
+    check(id).ok()?;
+    platform::folder(id.number)
 }
 
 /// The time that it has worked so far. `None` if it has ended.
@@ -155,6 +168,44 @@ mod tests {
         assert!(inside.terminal);
         // SAFETY: a plain system call for a process that was started here.
         unsafe { libc::kill(inside.id.number.cast_signed(), libc::SIGKILL) };
+    }
+
+    #[test]
+    fn a_program_is_ended() {
+        if !LISTS {
+            return;
+        }
+        for by_force in [true, false] {
+            let mut child = sleeper();
+            let process = find(&mut Programs::new(), child.0.id()).unwrap();
+            let other = Id { started: process.id.started + 1, ..process.id };
+            assert!(end(other, by_force).is_err(), "the number belongs to somebody else by now");
+            assert!(child.0.try_wait().unwrap().is_none());
+            end(process.id, by_force).unwrap();
+            let start = Instant::now();
+            while child.0.try_wait().unwrap().is_none() {
+                assert!(start.elapsed() < Duration::from_secs(5), "it goes on");
+                thread::sleep(Duration::from_millis(5));
+            }
+            assert!(!is_alive(process.id));
+            assert!(end(process.id, by_force).is_err(), "it has ended already");
+        }
+    }
+
+    #[test]
+    fn the_folder_of_a_program_is_known() {
+        if !LISTS {
+            return;
+        }
+        let wanted = std::env::temp_dir().canonicalize().unwrap();
+        let mut command = Command::new(if cfg!(windows) { "ping" } else { "/bin/sleep" });
+        command.args(if cfg!(windows) { &["-n", "20", "127.0.0.1"][..] } else { &["20"][..] });
+        command.current_dir(&wanted).stdin(Stdio::null()).stdout(Stdio::null());
+        let child = Ends(command.spawn().unwrap());
+        thread::sleep(Duration::from_millis(100));
+        let process = find(&mut Programs::new(), child.0.id()).unwrap();
+        assert_eq!(folder(process.id).unwrap().canonicalize().unwrap(), wanted);
+        assert_eq!(folder(Id { started: 1, ..process.id }), None);
     }
 
     #[test]

@@ -9,7 +9,8 @@ use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 pub type Result<T> = rusqlite::Result<T>;
 
 /// One step per released version. Steps are never edited after a release, only added.
-const STEPS: &[&str] = &["
+const STEPS: &[&str] = &[
+    "
     CREATE TABLE folders (
         id INTEGER PRIMARY KEY,
         path TEXT NOT NULL UNIQUE,
@@ -58,7 +59,28 @@ const STEPS: &[&str] = &["
         plain TEXT NOT NULL,
         PRIMARY KEY (file, begins)
     ) WITHOUT ROWID;
-"];
+",
+    "
+    -- What is on a picture as numbers of a model, see nimb_core::search::alike.
+    CREATE TABLE views (
+        file INTEGER NOT NULL,
+        begins INTEGER NOT NULL,
+        ends INTEGER NOT NULL,
+        scale REAL NOT NULL,
+        steps BLOB NOT NULL
+    );
+    CREATE INDEX views_file ON views (file);
+    -- Phrases of which the user has said that they are wrong for a file.
+    CREATE TABLE wrongs (
+        file INTEGER NOT NULL,
+        phrase TEXT NOT NULL,
+        PRIMARY KEY (file, phrase)
+    ) WITHOUT ROWID;
+    -- The same as `whole` and `reached`, but for the model.
+    ALTER TABLE seen ADD COLUMN described INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE seen ADD COLUMN shown INTEGER NOT NULL DEFAULT 0;
+",
+];
 
 /// Opens the file or begins a new one. A broken one is of no use, so it goes.
 pub fn open(path: &Path) -> io::Result<Connection> {

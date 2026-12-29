@@ -31,7 +31,7 @@ thread_local! {
 }
 
 /// Two displays of one kind may have the same numbers, so the second one is counted.
-fn ids(screens: &[Retained<NSScreen>]) -> Vec<String> {
+pub(super) fn ids(screens: &[Retained<NSScreen>]) -> Vec<String> {
     let mut ids: Vec<String> = Vec::with_capacity(screens.len());
     for screen in screens {
         let display = display_number(screen);

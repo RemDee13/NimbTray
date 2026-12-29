@@ -14,16 +14,22 @@ use nimb_core::{
     },
     settings::Settings as Stored,
 };
+use nimb_describe::Trouble;
 use nimb_search::{finder, look};
 use nimb_shell::Permission;
 use nimb_system::Disks;
-use nimb_ui::{OrderLine, SearchDisk, SearchGroup, SearchOptions, SearchPlace, Settings};
+use nimb_ui::{
+    LanguageLine, LanguageState, OrderLine, SearchDisk, SearchGroup, SearchOptions, SearchPlace,
+    Settings,
+};
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{
     choices::{edit, number},
     controller::Controller,
+    describing::Way,
     disks::is_system,
+    languages::megabytes,
     modules::report,
     quick::follow,
 };
@@ -304,10 +310,8 @@ pub fn allow_folders(controller: &Rc<Controller>, done: impl FnOnce() + Send + '
 }
 
 fn connect_looking(page: &SearchOptions, weak: &Weak<Controller>) {
-    page.set_sees_things(look::SEES_THINGS);
     page.set_sees_text(look::SEES_TEXT);
-    page.set_sees_videos(look::SEES_VIDEOS);
-    page.set_reads(look::SEES_THINGS || look::can_read());
+    page.set_model_available(nimb_describe::IS_AVAILABLE);
     page.on_get_language(|| {
         if !nimb_shell::open_languages() {
             eprintln!("cannot open the settings of Windows");
@@ -320,6 +324,9 @@ fn connect_looking(page: &SearchOptions, weak: &Weak<Controller>) {
     page.on_look_now(act(|controller| controller.looking().start_now(controller)));
     page.on_pause(act(|controller| controller.looking().pause(controller)));
     page.on_erase(act(|controller| controller.looking().erase(controller)));
+    page.on_get_model(act(|controller| controller.describing().get(controller)));
+    page.on_stop_model(act(|controller| controller.describing().stop(controller)));
+    page.on_remove_model(act(|controller| controller.describing().remove(controller)));
     let rules = |apply: fn(&mut Rules, i32)| {
         let weak = weak.clone();
         move |number| {
@@ -335,6 +342,7 @@ fn connect_looking(page: &SearchOptions, weak: &Weak<Controller>) {
     };
     page.on_set_pictures(switch(|rules, on| rules.looking.pictures = on));
     page.on_set_videos(switch(|rules, on| rules.looking.videos = on));
+    page.on_set_describe(switch(|rules, on| rules.looking.describe = on));
     page.on_set_awake(switch(|rules, on| rules.looking.awake = on));
     page.on_set_only_some_pictures(switch(|rules, on| {
         rules.looking.picture_places = on.then(|| vec![Place::Pictures]);
@@ -427,6 +435,7 @@ pub fn show(window: &Settings, settings: &Stored) {
     let places = |places: &Option<Vec<Place>>| {
         names(&mut places.iter().flatten().filter_map(nimb_shell::path_of))
     };
+    page.set_describe(looking.describe);
     page.set_pictures(looking.pictures);
     page.set_only_some_pictures(looking.picture_places.is_some());
     page.set_picture_places(places(&looking.picture_places));
@@ -516,6 +525,37 @@ pub fn show_looking(controller: &Controller, window: &Settings) {
     page.set_seen_videos(count(progress.seen_videos));
     page.set_size(size.try_into().unwrap_or(i32::MAX));
     page.set_state(state);
+
+    let describing = controller.describing();
+    let is_here = describing.is_here();
+    let sees = is_here && controller.settings().search.looking.describe;
+    page.set_model_here(is_here);
+    page.set_model(model_line(describing.way(), describing.megabytes()));
+    // The model also sees what the system cannot say by itself.
+    page.set_sees_things(look::SEES_THINGS || sees);
+    page.set_sees_videos(look::SEES_VIDEOS || sees);
+    page.set_reads(look::SEES_THINGS || sees || look::can_read());
+}
+
+fn model_line(way: Way, size: i32) -> LanguageLine {
+    let line = LanguageLine { size, ..LanguageLine::default() };
+    match way {
+        Way::Rests | Way::Here | Way::Stopped(Trouble::Stopped) => line,
+        Way::Comes { bytes } => LanguageLine {
+            state: LanguageState::Loading,
+            seen: if bytes == 0 { 0 } else { megabytes(bytes).min(size) },
+            share: bytes as f32 / nimb_describe::package().download() as f32,
+            ..line
+        },
+        Way::Stopped(Trouble::Offline) => LanguageLine { state: LanguageState::CutOff, ..line },
+        Way::Stopped(Trouble::Failed) => LanguageLine { state: LanguageState::NotLoaded, ..line },
+        Way::Stopped(Trouble::NoRoom { needed, free }) => LanguageLine {
+            state: LanguageState::NoRoom,
+            size: megabytes(needed),
+            seen: megabytes(free),
+            ..line
+        },
+    }
 }
 
 #[cfg(test)]

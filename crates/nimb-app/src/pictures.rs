@@ -73,6 +73,8 @@ impl Picture {
         let to = &self.rest;
         to.set_awake(from.get_awake());
         to.set_microphone_off(from.get_microphone_off());
+        to.set_relieving(from.get_relieving());
+        to.set_presenting(from.get_presenting());
         to.global::<Limits>().set_gauge(from.global::<Limits>().get_gauge());
         let (from, to) = (from.global::<Island>(), to.global::<Island>());
         to.set_signs(from.get_signs());

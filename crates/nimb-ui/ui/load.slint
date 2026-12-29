@@ -2,19 +2,28 @@
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, NumberField, PressScope, Switch, TextButton, Thumb } from "controls.slint";
-import { Gauge } from "services.slint";
+import { LoadIcons } from "load-icons.slint";
+import { Gauge, Services } from "services.slint";
 import { Limits } from "limits.slint";
 import { Choices } from "rows.slint";
 import { System } from "system.slint";
 
-export global LoadIcons {
-    out property <string> leaf: "M20.6 3.9 C9.6 4.4 4.5 9 4.2 19.3 L5.7 19.7 C6 18.9 6.4 18.1 6.9 17.3 C16.4 19.9 20.7 14.4 20.6 3.9 Z M19 5.6 C18.7 13.7 15.2 17.1 7.9 15.8 C9.6 13.6 11.6 12 14.4 10.5 L13.7 9.1 C10.5 10.8 8.1 12.7 6.2 15.2 C7.4 9 11.2 6.2 19 5.6 Z";
-    out property <string> terminal: "M4 5 H20 V19 H4 Z M5.5 6.5 V17.5 H18.5 V6.5 Z M7.3 9.4 L8.4 8.3 L12.1 12 L8.4 15.7 L7.3 14.6 L9.9 12 Z M12.5 14.2 H16.5 V15.7 H12.5 Z";
-    out property <string> lock: "M7 10.5 V8 A5 5 0 0 1 17 8 V10.5 H18.5 V20 H5.5 V10.5 Z M8.6 10.5 H15.4 V8 A3.4 3.4 0 0 0 8.6 8 Z";
-}
-
 // Why a program is left alone.
 export enum LoadReason { nothing, front, call, sound, input, untouchable }
+
+// One start of a program that is worth a line of its own.
+export struct LoadPart {
+    // Of the process, never 0.
+    number: int,
+    // The folder that it works in, or empty.
+    name: string,
+    // How long it runs, where the name is not enough to tell it apart. Below 0 otherwise.
+    minutes: int,
+    share: float,
+    memory: float,
+    ending: bool,
+    stuck: bool,
+}
 
 export struct LoadLine {
     // Empty for the system itself.
@@ -40,6 +49,10 @@ export struct LoadLine {
     // It can get a percentage.
     shares: bool,
     windowed: bool,
+    // It was told to end, and it is still there after a while.
+    ending: bool,
+    stuck: bool,
+    parts: [LoadPart],
 }
 
 export global Load {
@@ -61,6 +74,9 @@ export global Load {
     in-out property <bool> by-memory;
     // The line that shows its choices.
     in-out property <string> opened;
+    // What the opened line asks about before it ends it: 0 for the program, the number of a part,
+    // or -1 for nothing.
+    in-out property <int> asked: -1;
     out property <string> give-back-name: @tr("Give back");
     callback sorted();
     // The pointer is over the list, so nothing may move below it.
@@ -70,6 +86,8 @@ export global Load {
     callback give-all-back();
     callback show(string);
     callback quit(string);
+    // Ends a program or one of its parts by force.
+    callback end(string, int);
     callback set-relief(bool);
     callback set-up();
     // The second process has ended. The number says which one.
@@ -136,11 +154,117 @@ component WindowButtons inherits HorizontalLayout {
     VerticalLayout { alignment: center; TextButton { small: true; label: @tr("Close"); clicked => { Load.quit(root.key); } } }
 }
 
+// The second press. Nothing is ended by the first one.
+component EndButtons inherits HorizontalLayout {
+    in property <string> key;
+    in property <int> part;
+    spacing: 8px;
+    VerticalLayout { alignment: center; TextButton { small: true; label: @tr("programs" => "Keep"); clicked => { Load.asked = -1; } } }
+    VerticalLayout {
+        alignment: center;
+        TextButton {
+            small: true;
+            urgent: true;
+            label: @tr("programs" => "End");
+            clicked => {
+                Load.asked = -1;
+                Load.end(root.key, root.part);
+            }
+        }
+    }
+}
+
+component Question inherits Text {
+    text: @tr("End it? Unsaved work is lost");
+    color: Theme.text;
+    font-size: 13px;
+    vertical-alignment: center;
+    wrap: word-wrap;
+    min-width: 0;
+}
+
+// What has become of the wish to end it.
+component EndNote inherits Small {
+    in property <bool> stuck;
+    text: root.stuck ? @tr("Did not end") : @tr("Ending");
+    color: root.stuck ? Theme.accent : Theme.muted;
+}
+
+component PartLine inherits HorizontalLayout {
+    in property <LoadPart> part;
+    in property <string> key;
+    in property <bool> roomy;
+    private property <bool> asks: Load.asked == root.part.number;
+    private property <string> name: root.part.name != "" ? root.part.name : @tr("No folder");
+    height: 32px;
+    padding-left: root.roomy ? 34px : 0px;
+    spacing: 8px;
+    HorizontalLayout {
+        horizontal-stretch: 1;
+        min-width: 0;
+        spacing: 8px;
+        alignment: start;
+        Text {
+            text: root.name;
+            color: Theme.text;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+            min-width: 0;
+        }
+        if root.part.minutes >= 0 && !root.asks: Small { text: Services.span(root.part.minutes); }
+        if root.part.ending: EndNote { stuck: root.part.stuck; }
+    }
+    if root.asks: EndButtons { key: root.key; part: root.part.number; }
+    if !root.asks: HorizontalLayout {
+        spacing: 6px;
+        Text {
+            width: Columns.share;
+            text: Load.percent(root.part.share);
+            color: Theme.text;
+            font-size: 13px;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        Text {
+            width: Columns.memory;
+            text: Load.size(root.part.memory);
+            color: Theme.text;
+            font-size: 13px;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                small: true;
+                icon: Icons.cross;
+                label: @tr("End {}", root.name);
+                clicked => { Load.asked = root.part.number; }
+            }
+        }
+    }
+}
+
+// Until the program ends, or whenever it runs.
+component Duration inherits VerticalLayout {
+    in property <LoadLine> line;
+    alignment: center;
+    Choices {
+        options: [@tr("Now"), @tr("Always")];
+        current: root.line.lasting ? 1 : 0;
+        picked(index) => { Load.limit(root.line.key, root.line.limit, index == 1); }
+    }
+}
+
 component Line inherits Rectangle {
     in property <LoadLine> line;
     in property <bool> first;
     in property <bool> open;
     in property <bool> roomy;
+    // Not even the question and its buttons fit beside each other.
+    in property <bool> slim;
     callback pressed();
     callback hovered(bool);
     private property <bool> system: root.line.key == "";
@@ -151,7 +275,9 @@ component Line inherits Rectangle {
         : root.line.reason == LoadReason.call ? @tr("call")
         : root.line.reason == LoadReason.sound ? @tr("sound")
         : root.line.reason == LoadReason.input ? @tr("input") : "";
-    private property <string> note: root.line.sessions > 0 ? @tr("{n} session" | "{n} sessions" % root.line.sessions)
+    private property <bool> asks: root.open && Load.asked == 0;
+    private property <string> note: root.line.sessions > 1 ? @tr("{n} session" | "{n} sessions" % root.line.sessions)
+        : root.line.sessions == 1 && root.line.parts[0].name != "" ? root.line.parts[0].name
         : root.line.from != "" ? @tr("from {}", root.line.from) : "";
     private property <bool> chooses: !root.system && root.line.reason != LoadReason.untouchable;
     border-radius: 12px;
@@ -217,16 +343,17 @@ component Line inherits Rectangle {
                         if root.roomy || root.why == "": Small { text: Load.limit-name(root.line.limit); color: root.locked ? Theme.muted : Theme.text; }
                         if root.line.unasked && root.roomy: Small { text: @tr("by itself"); }
                     }
-                    if root.line.failed: Small { text: @tr("Did not work"); color: Theme.accent; }
-                    if root.why != "": Small { text: root.why; }
-                    if root.why == "" && !root.limited && !root.line.failed && root.note != "" && (root.roomy || root.line.sessions > 0): Small { text: root.note; }
+                    if root.line.ending: EndNote { stuck: root.line.stuck; }
+                    if root.line.failed && !root.line.ending: Small { text: @tr("Did not work"); color: Theme.accent; }
+                    if root.why != "" && !root.line.ending: Small { text: root.why; }
+                    if root.why == "" && !root.limited && !root.line.failed && !root.line.ending && root.note != "" && (root.roomy || root.line.sessions > 0): Small { text: root.note; }
                 }
-                if root.limited && !root.open: VerticalLayout {
+                if root.limited && !root.open && !root.line.ending: VerticalLayout {
                     alignment: center;
                     if root.roomy: TextButton { small: true; label: Load.give-back-name; clicked => { Load.give-back(root.line.key); } }
                     if !root.roomy: IconButton { small: true; icon: Icons.cross; label: Load.give-back-name; clicked => { Load.give-back(root.line.key); } }
                 }
-                if root.heavy && root.chooses && !root.locked && !root.open: VerticalLayout {
+                if root.heavy && root.chooses && !root.locked && !root.open && !root.line.ending: VerticalLayout {
                     alignment: center;
                     TextButton { small: true; prominent: true; label: @tr("Ease"); clicked => { Load.limit(root.line.key, 0, false); } }
                 }
@@ -266,10 +393,30 @@ component Line inherits Rectangle {
                 }
             }
         }
-        if root.open: VerticalLayout {
+        if root.asks && !root.slim: HorizontalLayout {
+            padding-top: 6px;
+            padding-bottom: 12px;
+            spacing: 12px;
+            Question { horizontal-stretch: 1; }
+            EndButtons { key: root.line.key; part: 0; }
+        }
+        if root.asks && root.slim: VerticalLayout {
+            padding-top: 6px;
+            padding-bottom: 12px;
+            spacing: 8px;
+            Question { }
+            HorizontalLayout {
+                alignment: end;
+                EndButtons { key: root.line.key; part: 0; }
+            }
+        }
+        if root.open && !root.asks: VerticalLayout {
             padding-top: 4px;
             padding-bottom: 10px;
             spacing: 8px;
+            if root.line.sessions > 1: VerticalLayout {
+                for part in root.line.parts: PartLine { part: part; key: root.line.key; roomy: root.roomy; }
+            }
             HorizontalLayout {
                 spacing: 8px;
                 Choices {
@@ -295,25 +442,30 @@ component Line inherits Rectangle {
                     picked(percent) => { Load.limit(root.line.key, percent, root.line.lasting); }
                 }
                 if root.line.shares: Small { text: "%"; }
+                if root.roomy: Rectangle { horizontal-stretch: 1; min-width: 0; }
+                if root.roomy && root.limited: Duration { line: root.line; }
+            }
+            if !root.roomy && root.limited: HorizontalLayout {
+                alignment: start;
+                Duration { line: root.line; }
+            }
+            if !root.roomy && root.line.windowed: HorizontalLayout {
+                alignment: start;
+                WindowButtons { key: root.line.key; }
             }
             HorizontalLayout {
                 spacing: 8px;
+                if root.roomy && root.line.windowed: WindowButtons { key: root.line.key; }
+                if root.roomy: Rectangle { horizontal-stretch: 1; min-width: 0; }
                 VerticalLayout {
                     alignment: center;
-                    horizontal-stretch: 0;
-                    Choices {
-                        enabled: root.limited;
-                        options: [@tr("Now"), @tr("Always")];
-                        current: root.line.lasting ? 1 : 0;
-                        picked(index) => { Load.limit(root.line.key, root.line.limit, index == 1); }
+                    TextButton {
+                        small: true;
+                        label: root.line.sessions > 1 ? @tr("End all {}", root.line.sessions) : @tr("Force quit");
+                        clicked => { Load.asked = 0; }
                     }
                 }
-                Rectangle { horizontal-stretch: 1; min-width: 0; }
-                if root.line.windowed && root.roomy: WindowButtons { key: root.line.key; }
-            }
-            if root.line.windowed && !root.roomy: HorizontalLayout {
-                alignment: start;
-                WindowButtons { key: root.line.key; }
+                if !root.roomy: Rectangle { horizontal-stretch: 1; min-width: 0; }
             }
         }
     }
@@ -324,6 +476,26 @@ export component LoadPage inherits VerticalLayout {
     private property <bool> roomy: self.width >= 520px;
     // The head of the page, when there is room for all of it.
     private property <bool> named: self.width >= 430px;
+    // A field hands over its number when it loses the keyboard, a moment later. So the line with it
+    // closes after that.
+    private property <string> next;
+    private property <int> turns;
+    function open(key: string) {
+        rest.focus();
+        root.next = key;
+        root.turns += 1;
+    }
+    changed turns => {
+        Load.asked = -1;
+        Load.opened = root.next;
+    }
+    // The question takes the place of the field, and Escape answers it.
+    private property <int> asked: Load.asked;
+    changed asked => {
+        if (root.asked >= 0) {
+            rest.focus();
+        }
+    }
     spacing: 4px;
     HorizontalLayout {
         height: 32px;
@@ -386,6 +558,8 @@ export component LoadPage inherits VerticalLayout {
     list := Rectangle {
         vertical-stretch: 1;
         min-height: 0;
+        // Has the keyboard when no field has it.
+        rest := FocusScope { width: 0; height: 0; focus-on-click: false; focus-on-tab-navigation: false; }
         flick := Flickable {
             // The surface of a line reaches a little further than its words.
             x: -8px;
@@ -404,7 +578,8 @@ export component LoadPage inherits VerticalLayout {
                     first: index == 0;
                     open: line.key != "" && Load.opened == line.key;
                     roomy: root.roomy;
-                    pressed => { Load.opened = self.open ? "" : line.key; }
+                    slim: !root.named;
+                    pressed => { root.open(self.open ? "" : line.key); }
                     hovered(on) => {
                         // The next line may tell it before this one does.
                         if (on) {

@@ -4,6 +4,7 @@ import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, PressScope, Reading, TextButton, Thumb } from "controls.slint";
 import { Gauge } from "services.slint";
 import { Limits } from "limits.slint";
+import { LoadIcons } from "load-icons.slint";
 import { Label } from "usage.slint";
 
 export enum Pressure { unknown, normal, raised, high }
@@ -22,6 +23,9 @@ export struct DiskLine {
     leaves: bool,
 }
 
+// What stands beside the button that holds programs back.
+export enum CalmText { nothing, heaviest, held, quiet, memory }
+
 // Ready to show. An empty text hides the reading.
 export global Readouts {
     in property <string> battery;
@@ -34,6 +38,14 @@ export global System {
     in property <bool> enabled;
     // The programs behind the numbers can be shown.
     in property <bool> lists;
+    // The button that holds back what works in the background, and whether it is on.
+    in property <bool> calms;
+    in property <bool> calm;
+    in property <CalmText> calm-text;
+    in property <string> calm-names;
+    callback toggle-calm();
+    // The other mouse button.
+    callback set-up-calm();
     // The speed of the internet can be measured.
     in property <bool> tests;
     // Shares from 0 to 1. The graphs begin with the newest value.
@@ -391,6 +403,89 @@ component Column inherits VerticalLayout {
     if root.temperatures && (System.processor-heat != 0 || System.graphics-heat != 0): Temperatures { }
 }
 
+component CalmButton inherits Rectangle {
+    height: 40px;
+    border-radius: Theme.inner-radius;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: focus.has-focus ? Theme.accent : System.calm ? Theme.light : Theme.hairline;
+    background: System.calm ? Theme.light : touch.has-hover ? Theme.hairline : Theme.trough;
+    animate background { duration: 120ms * Theme.pace; }
+    accessible-role: button;
+    accessible-label: @tr("Ease load");
+    accessible-checkable: true;
+    accessible-checked: System.calm;
+    accessible-action-default => { System.toggle-calm(); }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 18px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: LoadIcons.leaf; tone: System.calm ? Theme.on-light : Theme.text; width: 17px; height: 17px; }
+        }
+        Text {
+            text: System.calm ? @tr("Easing load") : @tr("Ease load");
+            color: System.calm ? Theme.on-light : Theme.text;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: true;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                System.toggle-calm();
+                return accept;
+            }
+            if (event.text == Key.Menu) {
+                System.set-up-calm();
+                return accept;
+            }
+            reject
+        }
+        touch := TouchArea {
+            clicked => { System.toggle-calm(); }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.up && event.button == PointerEventButton.right && self.has-hover) {
+                    System.set-up-calm();
+                }
+            }
+        }
+    }
+}
+
+// The button, and beside it who is busy or who was held back.
+component CalmRow inherits HorizontalLayout {
+    callback show-memory();
+    height: 40px;
+    spacing: 14px;
+    CalmButton { }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        min-width: 0;
+        alignment: center;
+        spacing: 1px;
+        if System.calm-names != "": Text {
+            text: System.calm-names;
+            color: Theme.text;
+            font-size: 13px;
+            overflow: elide;
+            min-width: 0;
+        }
+        if System.calm-text != CalmText.nothing: Label {
+            text: System.calm-text == CalmText.heaviest ? @tr("busiest in the background")
+                : System.calm-text == CalmText.held ? @tr("held back in the background")
+                : System.calm-text == CalmText.memory ? @tr("use the most memory") : @tr("Nothing heavy in the background");
+        }
+    }
+    if System.calm-text == CalmText.memory && System.lists: VerticalLayout {
+        alignment: center;
+        TextButton { small: true; label: @tr("Show it"); clicked => { root.show-memory(); } }
+    }
+}
+
 export component SystemPage inherits Rectangle {
     // The programs, by the processor or by the memory.
     callback load(bool);
@@ -398,7 +493,7 @@ export component SystemPage inherits Rectangle {
     callback test();
     private property <bool> empty: Readouts.processor == "" && System.memory-total == 0 && System.disks.length == 0 && !System.network
         && System.processor-heat == 0 && System.graphics-heat == 0;
-    if root.empty: Text {
+    if root.empty && !System.calms: Text {
         width: 100%;
         text: @tr("No readings to show");
         color: Theme.muted;
@@ -413,20 +508,25 @@ export component SystemPage inherits Rectangle {
         width: root.width - 8px;
         height: 100%;
         content-height: max(content.preferred-height, self.height);
-        content := HorizontalLayout {
+        content := VerticalLayout {
             // Nothing may reach the edge, so the test sees a text that is too long.
             width: flick.width - 5px;
-            spacing: 28px;
-            Column {
-                processor: true;
-                stores: root.columns == 1;
-                network: root.columns < 3;
-                temperatures: root.columns == 1;
-                load(by-memory) => { root.load(by-memory); }
-                test => { root.test(); }
+            spacing: 18px;
+            alignment: start;
+            if System.calms: CalmRow { show-memory => { root.load(true); } }
+            HorizontalLayout {
+                spacing: 28px;
+                Column {
+                    processor: true;
+                    stores: root.columns == 1;
+                    network: root.columns < 3;
+                    temperatures: root.columns == 1;
+                    load(by-memory) => { root.load(by-memory); }
+                    test => { root.test(); }
+                }
+                if root.columns > 1: Column { stores: true; temperatures: root.columns == 2; load(by-memory) => { root.load(by-memory); } }
+                if root.columns > 2: Column { network: true; temperatures: true; test => { root.test(); } }
             }
-            if root.columns > 1: Column { stores: true; temperatures: root.columns == 2; load(by-memory) => { root.load(by-memory); } }
-            if root.columns > 2: Column { network: true; temperatures: true; test => { root.test(); } }
         }
     }
     Thumb {

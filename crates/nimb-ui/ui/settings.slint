@@ -22,6 +22,7 @@ import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { PageLinks } from "page-links.slint";
 import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
+import { PresentingOptions, PresentingSettings } from "presenting.slint";
 import { QuickIcons } from "quick-icons.slint";
 import { QuickSettings } from "quick-options.slint";
 import { FileNote, ProgramOptions, ProgramSwitch } from "program-options.slint";
@@ -29,6 +30,8 @@ import { CarefulRow, Choices, Dropdown, Group, Numbers, Row, Section, Sheet, Swi
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { WheelOptions, WheelSettings } from "wheel-options.slint";
 import { PickerOptions, PickerSettings } from "picker-options.slint";
+import { Load } from "load.slint";
+import { LoadIcons } from "load-icons.slint";
 import { LookingSettings, SearchOptions, SearchSettings } from "search-options.slint";
 import { TranslationSettings } from "translation-options.slint";
 import { Updates, UpdateState } from "updates.slint";
@@ -542,6 +545,9 @@ component ShortcutsPage inherits Sheet {
         if Shortcuts.microphone-available: ShortcutRow { icon: Icons.microphone; title: @tr("Microphone: on and off"); of: ShortcutOf.microphone; }
         if WorkOptions.reads-available && WorkOptions.reads: ShortcutRow { icon: Icons.scan; title: @tr("Text from screen"); of: ShortcutOf.screen-text; }
         if CleaningOptions.available: ShortcutRow { icon: QuickIcons.wipe; title: @tr("Cleaning mode"); of: ShortcutOf.cleaning; }
+        if Load.available && Options.system: ShortcutRow { icon: LoadIcons.leaf; title: @tr("Ease load"); of: ShortcutOf.relief; }
+        if PresentingOptions.available: ShortcutRow { icon: QuickIcons.present; title: @tr("Presenter mode"); of: ShortcutOf.presenting; }
+        if PresentingOptions.available: ShortcutRow { icon: QuickIcons.present; title: @tr("Pointer for the audience"); of: ShortcutOf.laser; }
     }
 }
 
@@ -926,6 +932,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.music: MusicSettings { }
                         if root.page == SettingsPage.system: SystemSettings { }
                         if root.page == SettingsPage.cleaning: CleaningSettings { }
+                        if root.page == SettingsPage.presenting: PresentingSettings { }
                         if root.page == SettingsPage.wheel: WheelSettings { }
                         if root.page == SettingsPage.picker: PickerSettings { }
                         if root.page == SettingsPage.clipboard: ClipboardSettings { }

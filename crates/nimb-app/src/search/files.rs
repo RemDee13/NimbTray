@@ -13,7 +13,7 @@ use nimb_core::{
     },
 };
 use nimb_search::{
-    finder::{self, Ask, File, Finder, KNOWS_TEXT, News, Shown, State, Text},
+    finder::{self, Ask, File, Finder, KNOWS_TEXT, News, Read, Shown, State, Text},
     look,
     names::Counts,
 };
@@ -37,6 +37,11 @@ pub struct Files {
     /// Pictures and videos by what they show.
     shown: (String, Vec<Shown>, Counts),
     sees: bool,
+    /// The model has not answered yet.
+    thinks: bool,
+    /// The last answer with nothing but similar ones. It stays while the files are asked for the
+    /// same keys on the other keyboard.
+    similar: (String, Vec<Shown>),
     /// Folders of the user that the system keeps closed.
     pub closed: Vec<PathBuf>,
     /// The user can let NimbTray see the text of all documents.
@@ -44,15 +49,17 @@ pub struct Files {
 }
 
 impl Files {
+    /// With `read` a description finds pictures and videos too.
     pub fn new(
         rules: &Search,
         folder: Option<&Path>,
+        read: Option<Read>,
         tell: impl Fn(News) -> bool + Send + Clone + 'static,
     ) -> Self {
         if rules.files.choice != Choice::On {
             return Self::default();
         }
-        let sees = rules.looking.on && (look::SEES_THINGS || look::SEES_TEXT);
+        let sees = rules.looking.on && (look::SEES_THINGS || look::SEES_TEXT || read.is_some());
         let sees = sees && folder.is_some();
         let (closed, folders) = folders(rules);
         let base = folder.map(|folder| folder.join(BASE));
@@ -60,7 +67,7 @@ impl Files {
         let rules =
             finder::Rules { base, folders, without: rules.files.without.clone(), home, sees };
         Self {
-            finder: Some(Finder::start(rules, tell)),
+            finder: Some(Finder::start(rules, read, tell)),
             closed,
             sees,
             is_text_closed: KNOWS_TEXT && !nimb_shell::sees_whole_disk(),
@@ -90,7 +97,27 @@ impl Files {
             News::Names(text, files, counts) => self.names = (text, files, counts),
             News::Elsewhere(text, files) => self.elsewhere = (text, files),
             News::Texts(text, texts, count) => self.texts = (text, texts, count),
-            News::Shown(text, shown, counts) => self.shown = (text, shown, counts),
+            News::Shown(text, mut shown, mut counts, more) => {
+                self.thinks = more;
+                // Those of the last description stay until the model has read the new one.
+                if more && !self.shown.0.is_empty() && text.starts_with(&self.shown.0) {
+                    for old in std::mem::take(&mut self.shown.1) {
+                        if shown.iter().any(|new| new.file.path == old.file.path) {
+                            continue;
+                        }
+                        match old.file.kind {
+                            _ if old.is_similar => {}
+                            Kind::Video => counts.videos += 1,
+                            _ => counts.pictures += 1,
+                        }
+                        shown.push(old);
+                    }
+                }
+                if !more && shown.iter().all(|shown| shown.is_similar) {
+                    self.similar = (text.clone(), shown.clone());
+                }
+                self.shown = (text, shown, counts);
+            }
         }
     }
 
@@ -101,7 +128,7 @@ impl Files {
 
     pub fn knows_all(&self, wanted: &Wanted) -> bool {
         let knows_text = || !KNOWS_TEXT || self.texts.0 == wanted.text();
-        let has_seen = || !self.sees || self.shown.0 == wanted.text();
+        let has_seen = || !self.sees || !self.thinks && self.shown.0 == wanted.text();
         self.finder.is_none() || self.knows_names(wanted) && knows_text() && has_seen()
     }
 
@@ -125,9 +152,11 @@ impl Files {
     }
 
     /// Pictures and videos that show it. They stay while the word grows, as the texts do.
-    pub fn shown(&self, wanted: &Wanted) -> impl Iterator<Item = &Shown> {
+    pub fn shown<'a>(&'a self, wanted: &'a Wanted) -> impl Iterator<Item = &'a Shown> {
+        let text = wanted.text();
         let is_near = !self.shown.0.is_empty() && wanted.text().starts_with(&self.shown.0);
-        let shown = self.shown.1.iter().filter(move |_| is_near);
+        let kept = self.similar.1.iter().filter(move |_| !is_near && self.similar.0 == text);
+        let shown = self.shown.1.iter().filter(move |_| is_near).chain(kept);
         shown.filter(|shown| self.filter.takes(Group::of(shown.file.kind)))
     }
 
@@ -137,7 +166,9 @@ impl Files {
         // Some of them have the word in their name too.
         let is_named = |shown: &&Shown| {
             let mut files = self.names.1.iter().chain(&self.elsewhere.1);
-            Group::of(shown.file.kind) == group && files.any(|file| file.path == shown.file.path)
+            Group::of(shown.file.kind) == group
+                && !shown.is_similar
+                && files.any(|file| file.path == shown.file.path)
         };
         let twice = self.shown.1.iter().filter(is_named).count();
         let (counts, shown) = (self.names.2, self.shown.2);
@@ -252,25 +283,28 @@ fn previews(kind: Kind) -> bool {
     nimb_shell::SHOWS_DOCUMENTS && kind != Kind::Folder
 }
 
-/// A video that shows it, with the times. One that has only the name is a row like any file.
+/// A video with the words in its name or in what it shows, and with the times.
 pub fn video_row(shown: &Shown, today: Moment, picture: Image) -> SearchRow {
-    let length = shown.length.max(1);
-    let tile = |second: &u32| SearchTile {
-        name: clock(*second).into(),
-        place: *second as f32 / length as f32,
-        ..SearchTile::default()
-    };
-    let tiles: Vec<_> = starts(shown).iter().map(tile).collect();
     let row = SearchRow {
         line: SearchLine::Video,
         picture,
-        tiles: ModelRc::from(tiles.as_slice()),
+        tiles: moments(&starts(shown), shown.length),
         minutes: (shown.length.max(60) + 30).div_euclid(60).try_into().unwrap_or(i32::MAX),
         doubtful: shown.text.is_none(),
         previews: shown.file.state == State::Here && nimb_shell::PLAYS_VIDEOS,
         ..row(&shown.file, today)
     };
     with_words(row, shown.text.as_ref())
+}
+
+/// The times of a video that takes `length` seconds.
+pub fn moments(times: &[u32], length: u32) -> ModelRc<SearchTile> {
+    let tile = |second: &u32| SearchTile {
+        name: clock(*second).into(),
+        place: *second as f32 / length.max(1) as f32,
+        ..SearchTile::default()
+    };
+    ModelRc::from(times.iter().map(tile).collect::<Vec<_>>().as_slice())
 }
 
 /// When it begins to show it, each time.
@@ -284,30 +318,36 @@ pub fn picture_row(shown: &Shown, today: Moment) -> SearchRow {
     with_words(row, shown.text.as_ref())
 }
 
-/// Pictures beside each other.
-pub fn pictures_row(shown: &[Shown], pictures: Vec<Image>) -> SearchRow {
-    let tiles: Vec<_> = shown
-        .iter()
-        .zip(pictures)
-        .map(|(shown, picture)| {
-            let name = shown.file.path.file_name().unwrap_or_default();
-            SearchTile {
-                picture,
-                name: name.to_string_lossy().as_ref().into(),
-                ..SearchTile::default()
-            }
-        })
-        .collect();
+/// Pictures or videos beside each other, or both.
+pub fn tiles_row(line: SearchLine, shown: &[Shown], pictures: Vec<Image>) -> SearchRow {
+    let tile = |(shown, picture): (&Shown, Image)| {
+        let name = shown.file.path.file_name().unwrap_or_default();
+        let first = shown.spans.first().filter(|_| shown.file.kind == Kind::Video);
+        SearchTile {
+            picture,
+            name: name.to_string_lossy().as_ref().into(),
+            time: first.map(|span| clock(span.from)).unwrap_or_default().into(),
+            more: first.map_or(0, |_| (shown.spans.len() - 1).try_into().unwrap_or(i32::MAX)),
+            ..SearchTile::default()
+        }
+    };
+    let tiles: Vec<_> = shown.iter().zip(pictures).map(tile).collect();
     SearchRow {
-        line: SearchLine::Pictures,
+        line,
         kind: SearchKind::File,
         tiles: ModelRc::from(tiles.as_slice()),
         doubtful: true,
         act: SearchAct::Open,
         other: SearchAct::Folder,
-        previews: previews(Kind::Picture),
+        previews: shown.iter().any(|shown| can_show(shown.file.kind, shown.file.state)),
         ..SearchRow::default()
     }
+}
+
+/// Whether the window can show what is in it.
+pub fn can_show(kind: Kind, state: State) -> bool {
+    let plays = kind != Kind::Video || nimb_shell::PLAYS_VIDEOS;
+    state == State::Here && previews(kind) && plays
 }
 
 fn with_words(row: SearchRow, text: Option<&Excerpt>) -> SearchRow {
@@ -333,6 +373,8 @@ fn allow_row() -> SearchRow {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use nimb_core::search::fit::Fit;
+    use nimb_search::seen::Span;
+    use slint::Model;
 
     use super::*;
 
@@ -372,6 +414,32 @@ mod tests {
         assert_eq!(files.count(Group::Text), 40);
         files.filter = Filter::Files;
         assert!(files.texts(&wanted("dep")).is_empty());
+    }
+
+    #[test]
+    fn what_was_described_stays_until_the_model_answers() {
+        let mut files = Files { sees: true, ..Files::default() };
+        let shown = |name: &str, is_similar| Shown {
+            file: file(name),
+            spans: vec![Span { from: 252, to: 260 }, Span { from: 300, to: 310 }],
+            length: 600,
+            text: None,
+            is_similar,
+        };
+        let all = vec![shown("a.jpg", false), shown("b.mov", false), shown("c.jpg", true)];
+        let counts = Counts { files: 0, pictures: 1, videos: 1 };
+        files.arrive(News::Shown("red coat".into(), all.clone(), counts, false));
+        let wait = |text: &str| News::Shown(text.into(), Vec::new(), Counts::default(), true);
+        files.arrive(wait("red coat at"));
+        assert_eq!(files.shown(&wanted("red coat at")).count(), 3);
+        assert_eq!((files.count(Group::Pictures), files.count(Group::Videos)), (1, 1));
+        assert!(files.thinks);
+        files.arrive(wait("sofa"));
+        assert_eq!(files.shown(&wanted("sofa")).count(), 0);
+
+        let row = tiles_row(SearchLine::Similar, &all, vec![Image::default(); 3]);
+        let tiles: Vec<_> = row.tiles.iter().map(|tile| (tile.time, tile.more)).collect();
+        assert_eq!(tiles, [("".into(), 0), ("04:12".into(), 1), ("".into(), 0)]);
     }
 
     #[test]

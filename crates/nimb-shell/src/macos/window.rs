@@ -16,9 +16,9 @@ use objc2::{
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationOptions, NSBackingStoreType, NSColor, NSEvent,
-    NSEventMask, NSNormalWindowLevel, NSPanel, NSRunningApplication, NSScreen, NSStatusWindowLevel,
-    NSView, NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask,
-    NSWindowTitleVisibility, NSWorkspace,
+    NSEventMask, NSEventType, NSNormalWindowLevel, NSPanel, NSRunningApplication, NSScreen,
+    NSStatusWindowLevel, NSView, NSWindowCollectionBehavior, NSWindowOrderingMode,
+    NSWindowStyleMask, NSWindowTitleVisibility, NSWorkspace,
 };
 use objc2_core_foundation::CFData;
 use objc2_core_graphics::{
@@ -63,6 +63,22 @@ define_class!(
         #[unsafe(method(canBecomeKeyWindow))]
         fn can_become_key_window(&self) -> bool {
             true
+        }
+
+        // A press into a view of the system, such as a document, would take the keys along, and
+        // the ones that the window shows would do nothing any more.
+        #[unsafe(method(sendEvent:))]
+        fn send_event(&self, event: &NSEvent) {
+            // SAFETY: the class above has this method with the same signature.
+            let () = unsafe { msg_send![super(self), sendEvent: event] };
+            if event.r#type() != NSEventType::LeftMouseUp {
+                return;
+            }
+            let Some(delegate) = self.delegate() else { return };
+            let surface = AsRef::<AnyObject>::as_ref(&*delegate).downcast_ref::<SurfaceView>();
+            if let Some(surface) = surface {
+                self.makeFirstResponder(Some(surface));
+            }
         }
     }
 );
@@ -357,6 +373,11 @@ impl PanelWindow {
 
     pub(super) fn set_above_panels(&self, above: bool) {
         self.panel.setLevel(if above { NSStatusWindowLevel + 2 } else { NSNormalWindowLevel });
+    }
+
+    /// The pointer goes to whatever is behind it.
+    pub(super) fn set_through(&self, through: bool) {
+        self.panel.setIgnoresMouseEvents(through);
     }
 
     pub(super) fn set_above_shield(&self) {

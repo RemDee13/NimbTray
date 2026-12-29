@@ -257,7 +257,9 @@ export component SystemSettings inherits Sheet {
     }
     if Options.system && Load.available: Section { text: @tr("Load"); }
     if Options.system && Load.available: Group {
-        PartRow { first: true; title: @tr("Auto relief"); part: ComputerSwitch.relief; checked: ComputerOptions.relief; }
+        PartRow { first: true; title: @tr("Button “Ease load”"); part: ComputerSwitch.relief-button; checked: ComputerOptions.relief-button; }
+        if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.relief; }
+        PartRow { title: @tr("Auto relief"); part: ComputerSwitch.relief; checked: ComputerOptions.relief; }
         if ComputerOptions.relief: Row {
             title: @tr("From a processor load of");
             Numbers {
@@ -272,7 +274,7 @@ export component SystemSettings inherits Sheet {
                 picked(percent) => { ComputerOptions.pick-relief-start(percent); }
             }
         }
-        if ComputerOptions.relief: Row {
+        Row {
             title: @tr("Slow down to");
             Numbers {
                 label: @tr("Slow down to");
@@ -286,16 +288,16 @@ export component SystemSettings inherits Sheet {
                 picked(percent) => { ComputerOptions.pick-relief-limit(percent); }
             }
         }
-        if ComputerOptions.relief: PartRow {
+        PartRow {
             title: @tr("Notify");
             note: ComputerOptions.relief-notice && !NoticeOptions.on ? @tr("Notifications are off") : "";
             part: ComputerSwitch.relief-notice;
             checked: ComputerOptions.relief-notice;
         }
-        if ComputerOptions.relief: PartRow { title: @tr("Sign on the island"); part: ComputerSwitch.relief-sign; checked: ComputerOptions.relief-sign; }
+        PartRow { title: @tr("Sign on the island"); part: ComputerSwitch.relief-sign; checked: ComputerOptions.relief-sign; }
     }
-    if Options.system && Load.available && ComputerOptions.relief: Section { text: @tr("programs" => "Leave alone"); }
-    if Options.system && Load.available && ComputerOptions.relief: Group {
+    if Options.system && Load.available: Section { text: @tr("programs" => "Leave alone"); }
+    if Options.system && Load.available: Group {
         AppList {
             first: true;
             apps: ComputerOptions.spared;

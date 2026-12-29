@@ -19,6 +19,7 @@ mod computer_options;
 mod controller;
 mod countdown;
 mod demo;
+mod describing;
 mod disks;
 mod emoji_tab;
 mod focus;
@@ -43,6 +44,8 @@ mod options;
 mod picker;
 mod picker_options;
 mod pictures;
+mod presenting;
+mod presenting_options;
 mod program_options;
 mod quick;
 mod quick_options;
@@ -92,7 +95,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         .or_else(|| reading::helper(arguments()))
         .or_else(|| load::helper(arguments()))
         .or_else(|| looking::helper(arguments()))
-        .or_else(|| nimb_translate::helper(arguments()));
+        .or_else(|| nimb_translate::helper(arguments()))
+        .or_else(|| nimb_describe::helper(arguments()));
     if let Some(done) = done {
         return if done { Ok(()) } else { Err("it did not work".into()) };
     }

@@ -3408,3 +3408,184 @@ msgstr "W jednym wierszu"
 
 msgid "As on screen"
 msgstr "Jak na ekranie"
+
+msgid "Presenter mode"
+msgstr "Tryb prezentacji"
+
+msgid "Clicks"
+msgstr "Kliknięcia"
+
+msgid "Pointer for the audience"
+msgstr "Wskaźnik dla widzów"
+
+msgid "Spotlight"
+msgstr "Reflektor"
+
+msgid "Circle around the pointer"
+msgstr "Krąg wokół kursora"
+
+msgid "Typing on other displays"
+msgstr "Pisanie na innych ekranach"
+
+msgid "Button “Ease load”"
+msgstr "Przycisk „Odciąż”"
+
+msgid "Ease load"
+msgstr "Odciąż"
+
+msgid "Easing load"
+msgstr "Odciążanie"
+
+msgid "busiest in the background"
+msgstr "najcięższe w tle"
+
+msgid "held back in the background"
+msgstr "przyhamowane w tle"
+
+msgid "use the most memory"
+msgstr "zajmują najwięcej pamięci"
+
+msgid "Nothing heavy in the background"
+msgstr "Brak obciążenia w tle"
+
+msgid "Keys and clicks can be seen"
+msgstr "Klawisze i kliknięcia są widoczne"
+
+msgid "No key"
+msgstr "Bez klawisza"
+
+msgid "Left {}"
+msgstr "Lewy {}"
+
+msgid "Right {}"
+msgstr "Prawy {}"
+
+msgid "Size"
+msgstr "Rozmiar"
+
+msgid "Top left"
+msgstr "U góry po lewej"
+
+msgid "Top right"
+msgstr "U góry po prawej"
+
+msgid "Bottom left"
+msgstr "Na dole po lewej"
+
+msgid "Bottom centre"
+msgstr "Na dole pośrodku"
+
+msgid "Bottom right"
+msgstr "Na dole po prawej"
+
+msgid "By name"
+msgstr "Według nazwy"
+
+msgid "A password in an unusual field may be seen"
+msgstr "Hasło w nietypowym polu może być widoczne"
+
+msgctxt "keys"
+msgid "All"
+msgstr "Wszystkie"
+
+msgid "Only shortcuts"
+msgstr "Tylko skróty"
+
+msgctxt "keys"
+msgid "None"
+msgstr "Nic"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "Szkło"
+
+msgid "Without backing"
+msgstr "Bez tła"
+
+msgid "Stay for"
+msgstr "Pokazuj przez"
+
+msgid "Mouse"
+msgstr "Mysz"
+
+msgid "Ring"
+msgstr "Pierścień"
+
+msgid "Wave"
+msgstr "Fala"
+
+msgid "Circle"
+msgstr "Koło"
+
+msgid "Dot with a trail"
+msgstr "Punkt ze śladem"
+
+msgid "While I hold"
+msgstr "Gdy trzymam"
+
+msgid "Or turn on and off with"
+msgstr "Albo włączaj i wyłączaj przez"
+
+msgid "Works"
+msgstr "Działa"
+
+msgid "In the presenter mode"
+msgstr "W trybie prezentacji"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "Zostaw"
+
+msgctxt "programs"
+msgid "End"
+msgstr "Zakończ"
+
+msgid "Did not end"
+msgstr "Nie zakończono"
+
+msgid "Ending"
+msgstr "Kończenie"
+
+msgid "No folder"
+msgstr "Bez folderu"
+
+msgid "End {}"
+msgstr "Zakończ {}"
+
+msgid "End it? Unsaved work is lost"
+msgstr "Zakończyć? Niezapisana praca przepadnie"
+
+msgid "End all {}"
+msgstr "Zakończ wszystkie {}"
+
+msgid "Force quit"
+msgstr "Wymuś zakończenie"
+
+msgid "Presenting"
+msgstr "Prezentacja"
+
+msgid "Another file"
+msgstr "Inny plik"
+
+msgid "Pictures and videos by a description"
+msgstr "Zdjęcia i filmy według opisu"
+
+msgid "Model"
+msgstr "Model"
+
+msgid "Weaker matches"
+msgstr "Mniej podobne"
+
+msgid "Find pictures and videos by a description"
+msgstr "Znajdź zdjęcia i filmy według opisu"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "w {}"
+
+msgid "Delete the model?"
+msgstr "Usunąć model?"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "Przesuń"

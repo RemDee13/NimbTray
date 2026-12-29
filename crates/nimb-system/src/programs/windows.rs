@@ -2,13 +2,15 @@
 
 use std::{
     collections::HashMap, ffi::OsString, io, mem::size_of, os::windows::ffi::OsStringExt,
-    path::PathBuf, time::Duration,
+    path::PathBuf, ptr::null_mut, time::Duration,
 };
 
 use windows::{
+    Wdk::System::Threading::{NtQueryInformationProcess, ProcessBasicInformation},
     Win32::{
         Foundation::{CloseHandle, FILETIME, HANDLE},
         System::{
+            Diagnostics::Debug::ReadProcessMemory,
             Diagnostics::ToolHelp::{
                 CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
                 TH32CS_SNAPPROCESS,
@@ -20,11 +22,12 @@ use windows::{
             Threading::{
                 BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcessId, GetPriorityClass,
                 GetProcessInformation, GetProcessTimes, IDLE_PRIORITY_CLASS, OpenProcess,
-                PROCESS_ACCESS_RIGHTS, PROCESS_NAME_WIN32,
+                PROCESS_ACCESS_RIGHTS, PROCESS_BASIC_INFORMATION, PROCESS_NAME_WIN32,
                 PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-                PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION,
-                PROCESS_SET_INFORMATION, ProcessPowerThrottling, QueryFullProcessImageNameW,
-                SetProcessInformation,
+                PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_INFORMATION,
+                PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_TERMINATE,
+                PROCESS_VM_READ, ProcessPowerThrottling, QueryFullProcessImageNameW,
+                SetProcessInformation, TerminateProcess,
             },
         },
     },
@@ -154,6 +157,22 @@ impl Open {
         if known.as_bool() { memory.PrivateUsage as u64 } else { 0 }
     }
 
+    fn read<const LENGTH: usize>(&self, address: usize) -> Option<[u8; LENGTH]> {
+        let mut bytes = [0; LENGTH];
+        self.read_into(address, &mut bytes).map(|()| bytes)
+    }
+
+    /// A copy from the memory of the process. A wrong address is only an error.
+    fn read_into(&self, address: usize, bytes: &mut [u8]) -> Option<()> {
+        let mut read = 0;
+        let into = bytes.as_mut_ptr().cast();
+        // SAFETY: the call writes at most as many bytes as there is room for.
+        let done = unsafe {
+            ReadProcessMemory(self.0, address as *const _, into, bytes.len(), Some(&mut read))
+        };
+        (done.is_ok() && read == bytes.len()).then_some(())
+    }
+
     fn is_slowed(&self) -> bool {
         let mut state = PROCESS_POWER_THROTTLING_STATE {
             Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
@@ -197,6 +216,53 @@ pub fn ease(number: u32, on: bool) -> io::Result<()> {
 
 pub fn pause(_: u32, _: bool) -> io::Result<()> {
     Err(io::ErrorKind::Unsupported.into())
+}
+
+/// Nobody can be asked here. Whoever has a window is asked by its own button.
+pub fn end(id: Id, _: bool) -> io::Result<()> {
+    let process = Open::new(id.number, PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION)?;
+    // With the handle in hand the number can no longer become somebody else.
+    if process.times().is_none_or(|(started, _)| started != id.started) {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    // SAFETY: a plain system call.
+    unsafe { TerminateProcess(process.0, 1) }.map_err(|_| io::Error::last_os_error())
+}
+
+/// Windows has no call for it. The folder is in the memory of the process, at places that have
+/// been the same since the first Windows with 64 bits.
+pub fn folder(number: u32) -> Option<PathBuf> {
+    const PARAMETERS: usize = 0x20;
+    const FOLDER: usize = 0x38;
+    /// Longer than any path.
+    const MOST: usize = 0xFFFE;
+    if cfg!(target_pointer_width = "32") {
+        return None;
+    }
+    let process = Open::new(number, PROCESS_QUERY_INFORMATION | PROCESS_VM_READ).ok()?;
+    let mut basic = PROCESS_BASIC_INFORMATION::default();
+    let size = size_of::<PROCESS_BASIC_INFORMATION>() as u32;
+    // SAFETY: the struct belongs to this class of information.
+    let status = unsafe {
+        NtQueryInformationProcess(
+            process.0,
+            ProcessBasicInformation,
+            (&raw mut basic).cast(),
+            size,
+            null_mut(),
+        )
+    };
+    status.ok().ok()?;
+    let block = basic.PebBaseAddress as usize;
+    let parameters = usize::from_ne_bytes(process.read(block.checked_add(PARAMETERS)?)?);
+    let text = parameters.checked_add(FOLDER)?;
+    let length = u16::from_ne_bytes(process.read(text)?);
+    let start = usize::from_ne_bytes(process.read(text.checked_add(size_of::<usize>())?)?);
+    let mut bytes = vec![0; usize::from(length).min(MOST)];
+    process.read_into(start, &mut bytes)?;
+    let units: Vec<u16> =
+        bytes.as_chunks().0.iter().map(|pair| u16::from_ne_bytes(*pair)).collect();
+    (!units.is_empty()).then(|| OsString::from_wide(&units).into())
 }
 
 pub fn worked(number: u32) -> Option<Duration> {

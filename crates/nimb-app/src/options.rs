@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--languages-from ADDRESS] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details] [--clean SECONDS] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--languages-from ADDRESS] [--models-from ADDRESS] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details|keys] [--clean SECONDS] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -26,6 +26,8 @@ pub enum Popup {
     Preview,
     /// What hangs below the island.
     Details,
+    /// The keys of the presenter mode, with the text of `--find`.
+    Keys,
 }
 
 #[derive(Default)]
@@ -50,6 +52,7 @@ pub struct Options {
     /// Where the languages for translations come from, instead of the usual place. The checksums
     /// stay the same.
     pub languages_from: Option<String>,
+    pub models_from: Option<String>,
     /// Show samples of these notifications after launch.
     pub notices: Vec<NoticeSource>,
     /// Open the menu of the icon, the wheel or the details of the island after launch, beside the
@@ -106,10 +109,11 @@ impl Options {
                         "search" => Popup::Search,
                         "preview" => Popup::Preview,
                         "details" => Popup::Details,
+                        "keys" => Popup::Keys,
                         other => {
                             return Err(format!(
                                 "unknown value `{other}`, expected menu, wheel, emoji, search, \
-                                 preview or details"
+                                 preview, details or keys"
                             ));
                         }
                     });
@@ -139,6 +143,7 @@ impl Options {
                 "--test-speed" => options.test_speed = true,
                 "--find" => options.find = value()?,
                 "--languages-from" => options.languages_from = Some(value()?),
+                "--models-from" => options.models_from = Some(value()?),
                 UPDATE => options.update = true,
                 handover::ARGUMENT => options.after_update = true,
                 "--private-clipboard" => options.board = Board::Private(value()?),

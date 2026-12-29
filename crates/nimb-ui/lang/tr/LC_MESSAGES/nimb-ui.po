@@ -3404,3 +3404,184 @@ msgstr "Tek satır"
 
 msgid "As on screen"
 msgstr "Ekrandaki gibi"
+
+msgid "Presenter mode"
+msgstr "Sunum modu"
+
+msgid "Clicks"
+msgstr "Tıklamalar"
+
+msgid "Pointer for the audience"
+msgstr "İzleyiciler için işaretçi"
+
+msgid "Spotlight"
+msgstr "Işık halkası"
+
+msgid "Circle around the pointer"
+msgstr "İmleç çevresinde daire"
+
+msgid "Typing on other displays"
+msgstr "Diğer ekranlarda yazma"
+
+msgid "Button “Ease load”"
+msgstr "“Yükü azalt” düğmesi"
+
+msgid "Ease load"
+msgstr "Yükü azalt"
+
+msgid "Easing load"
+msgstr "Yük azaltılıyor"
+
+msgid "busiest in the background"
+msgstr "arka planda en ağır olanlar"
+
+msgid "held back in the background"
+msgstr "arka planda yavaşlatıldı"
+
+msgid "use the most memory"
+msgstr "en çok bellek kullananlar"
+
+msgid "Nothing heavy in the background"
+msgstr "Arka planda yük yok"
+
+msgid "Keys and clicks can be seen"
+msgstr "Tuşlar ve tıklamalar görünüyor"
+
+msgid "No key"
+msgstr "Tuş yok"
+
+msgid "Left {}"
+msgstr "Sol {}"
+
+msgid "Right {}"
+msgstr "Sağ {}"
+
+msgid "Size"
+msgstr "Boyut"
+
+msgid "Top left"
+msgstr "Sol üst"
+
+msgid "Top right"
+msgstr "Sağ üst"
+
+msgid "Bottom left"
+msgstr "Sol alt"
+
+msgid "Bottom centre"
+msgstr "Alt orta"
+
+msgid "Bottom right"
+msgstr "Sağ alt"
+
+msgid "By name"
+msgstr "Ada göre"
+
+msgid "A password in an unusual field may be seen"
+msgstr "Alışılmadık bir alandaki parola görünebilir"
+
+msgctxt "keys"
+msgid "All"
+msgstr "Tümü"
+
+msgid "Only shortcuts"
+msgstr "Yalnızca kısayollar"
+
+msgctxt "keys"
+msgid "None"
+msgstr "Yok"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "Cam"
+
+msgid "Without backing"
+msgstr "Arka plansız"
+
+msgid "Stay for"
+msgstr "Ekranda kalma"
+
+msgid "Mouse"
+msgstr "Fare"
+
+msgid "Ring"
+msgstr "Halka"
+
+msgid "Wave"
+msgstr "Dalga"
+
+msgid "Circle"
+msgstr "Daire"
+
+msgid "Dot with a trail"
+msgstr "İzli nokta"
+
+msgid "While I hold"
+msgstr "Basılı tutarken"
+
+msgid "Or turn on and off with"
+msgstr "Ya da şununla aç kapat"
+
+msgid "Works"
+msgstr "Çalışır"
+
+msgid "In the presenter mode"
+msgstr "Sunum modunda"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "Bırak"
+
+msgctxt "programs"
+msgid "End"
+msgstr "Sonlandır"
+
+msgid "Did not end"
+msgstr "Sonlanmadı"
+
+msgid "Ending"
+msgstr "Sonlanıyor"
+
+msgid "No folder"
+msgstr "Klasör yok"
+
+msgid "End {}"
+msgstr "{} sonlandır"
+
+msgid "End it? Unsaved work is lost"
+msgstr "Sonlandırılsın mı? Kaydedilmeyenler kaybolur"
+
+msgid "End all {}"
+msgstr "{} tanesini sonlandır"
+
+msgid "Force quit"
+msgstr "Zorla sonlandır"
+
+msgid "Presenting"
+msgstr "Sunum"
+
+msgid "Another file"
+msgstr "Başka dosya"
+
+msgid "Pictures and videos by a description"
+msgstr "Açıklamaya göre fotoğraf ve videolar"
+
+msgid "Model"
+msgstr "Model"
+
+msgid "Weaker matches"
+msgstr "Daha az benzeyenler"
+
+msgid "Find pictures and videos by a description"
+msgstr "Fotoğraf ve videoları açıklamayla bul"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "{}"
+
+msgid "Delete the model?"
+msgstr "Model silinsin mi?"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "Taşı"

@@ -88,6 +88,7 @@ fn field(settings: &mut Stored, switch: Switch) -> &mut bool {
         Switch::WarnMemory => &mut system.warn_memory,
         Switch::NetworkDisks => &mut settings.disks.network,
         Switch::Relief => &mut settings.load.relief,
+        Switch::ReliefButton => &mut settings.load.button,
         Switch::ReliefNotice => &mut settings.load.notify,
         Switch::ReliefSign => &mut settings.load.sign,
         Switch::SpeedAsks => &mut settings.speed.always_asks,
@@ -199,6 +200,7 @@ pub fn show(window: &Settings, settings: &Stored) {
     page.set_relief(load.relief);
     page.set_relief_start(number(load.start));
     page.set_relief_limit(number(load.slow.into()));
+    page.set_relief_button(load.button);
     page.set_relief_notice(load.notify);
     page.set_relief_sign(load.sign);
     let spared: Vec<SharedString> = load.spared.iter().map(|key| name_of(key).into()).collect();

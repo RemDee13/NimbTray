@@ -1,0 +1,6 @@
+# The model that describes pictures. Written by packaging/model/model.py.
+# Name, packed size, size and SHA-256 of what is inside.
+release models-1
+pictures.onnx 53506023 67956785 e530d1862fd1d6f8a1b5cc843023b15c72c2963b7133fc91c1f19c42ca733adf
+phrases.onnx 65023236 82564602 9b4d74749c2b4613371785182226724d006bbd0a3f8412a0509191f7aab4cb70
+pieces.txt 132380 333899 55c3315969ad468db4461f50e8b7cd5fb31f42f0d7425f6a07e4dfbe81182016

@@ -3408,3 +3408,184 @@ msgstr "Одной строкой"
 
 msgid "As on screen"
 msgstr "Как на экране"
+
+msgid "Presenter mode"
+msgstr "Режим показа"
+
+msgid "Clicks"
+msgstr "Клики"
+
+msgid "Pointer for the audience"
+msgstr "Указка"
+
+msgid "Spotlight"
+msgstr "Прожектор"
+
+msgid "Circle around the pointer"
+msgstr "Круг вокруг курсора"
+
+msgid "Typing on other displays"
+msgstr "Набор на других экранах"
+
+msgid "Button “Ease load”"
+msgstr "Кнопка «Разгрузить»"
+
+msgid "Ease load"
+msgstr "Разгрузить"
+
+msgid "Easing load"
+msgstr "Разгружаю"
+
+msgid "busiest in the background"
+msgstr "тяжелее всех в фоне"
+
+msgid "held back in the background"
+msgstr "притихли в фоне"
+
+msgid "use the most memory"
+msgstr "больше всех занимают память"
+
+msgid "Nothing heavy in the background"
+msgstr "Фоновой нагрузки нет"
+
+msgid "Keys and clicks can be seen"
+msgstr "Клавиши и клики видны"
+
+msgid "No key"
+msgstr "Без клавиши"
+
+msgid "Left {}"
+msgstr "Левый {}"
+
+msgid "Right {}"
+msgstr "Правый {}"
+
+msgid "Size"
+msgstr "Размер"
+
+msgid "Top left"
+msgstr "Слева вверху"
+
+msgid "Top right"
+msgstr "Справа вверху"
+
+msgid "Bottom left"
+msgstr "Слева внизу"
+
+msgid "Bottom centre"
+msgstr "Внизу по центру"
+
+msgid "Bottom right"
+msgstr "Справа внизу"
+
+msgid "By name"
+msgstr "По имени"
+
+msgid "A password in an unusual field may be seen"
+msgstr "Пароль в нестандартном поле может быть виден"
+
+msgctxt "keys"
+msgid "All"
+msgstr "Все"
+
+msgid "Only shortcuts"
+msgstr "Только сочетания"
+
+msgctxt "keys"
+msgid "None"
+msgstr "Нет"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "Стекло"
+
+msgid "Without backing"
+msgstr "Без подложки"
+
+msgid "Stay for"
+msgstr "Держать на экране"
+
+msgid "Mouse"
+msgstr "Мышь"
+
+msgid "Ring"
+msgstr "Кольцо"
+
+msgid "Wave"
+msgstr "Волна"
+
+msgid "Circle"
+msgstr "Круг"
+
+msgid "Dot with a trail"
+msgstr "Точка со следом"
+
+msgid "While I hold"
+msgstr "Пока держу"
+
+msgid "Or turn on and off with"
+msgstr "Или включать клавишами"
+
+msgid "Works"
+msgstr "Работает"
+
+msgid "In the presenter mode"
+msgstr "В режиме показа"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "Оставить"
+
+msgctxt "programs"
+msgid "End"
+msgstr "Завершить"
+
+msgid "Did not end"
+msgstr "Не завершился"
+
+msgid "Ending"
+msgstr "Завершается"
+
+msgid "No folder"
+msgstr "Без папки"
+
+msgid "End {}"
+msgstr "Завершить {}"
+
+msgid "End it? Unsaved work is lost"
+msgstr "Завершить? Несохранённое пропадёт"
+
+msgid "End all {}"
+msgstr "Завершить все {}"
+
+msgid "Force quit"
+msgstr "Завершить принудительно"
+
+msgid "Presenting"
+msgstr "Показ"
+
+msgid "Another file"
+msgstr "Другой файл"
+
+msgid "Pictures and videos by a description"
+msgstr "Фото и видео по описанию"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "Weaker matches"
+msgstr "Похоже, но слабее"
+
+msgid "Find pictures and videos by a description"
+msgstr "Искать фото и видео по описанию"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "на {}"
+
+msgid "Delete the model?"
+msgstr "Удалить модель?"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "Передвинуть"

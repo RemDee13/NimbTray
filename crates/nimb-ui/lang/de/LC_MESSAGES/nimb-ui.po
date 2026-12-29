@@ -3404,3 +3404,184 @@ msgstr "In einer Zeile"
 
 msgid "As on screen"
 msgstr "Wie im Bild"
+
+msgid "Presenter mode"
+msgstr "Vorführmodus"
+
+msgid "Clicks"
+msgstr "Klicks"
+
+msgid "Pointer for the audience"
+msgstr "Zeiger für das Publikum"
+
+msgid "Spotlight"
+msgstr "Lichtkegel"
+
+msgid "Circle around the pointer"
+msgstr "Kreis um den Zeiger"
+
+msgid "Typing on other displays"
+msgstr "Tippen auf anderen Monitoren"
+
+msgid "Button “Ease load”"
+msgstr "Taste „Entlasten“"
+
+msgid "Ease load"
+msgstr "Entlasten"
+
+msgid "Easing load"
+msgstr "Entlastet"
+
+msgid "busiest in the background"
+msgstr "im Hintergrund am aktivsten"
+
+msgid "held back in the background"
+msgstr "im Hintergrund gebremst"
+
+msgid "use the most memory"
+msgstr "brauchen am meisten Speicher"
+
+msgid "Nothing heavy in the background"
+msgstr "Keine Last im Hintergrund"
+
+msgid "Keys and clicks can be seen"
+msgstr "Tasten und Klicks sind sichtbar"
+
+msgid "No key"
+msgstr "Keine Taste"
+
+msgid "Left {}"
+msgstr "{} links"
+
+msgid "Right {}"
+msgstr "{} rechts"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Top left"
+msgstr "Oben links"
+
+msgid "Top right"
+msgstr "Oben rechts"
+
+msgid "Bottom left"
+msgstr "Unten links"
+
+msgid "Bottom centre"
+msgstr "Unten Mitte"
+
+msgid "Bottom right"
+msgstr "Unten rechts"
+
+msgid "By name"
+msgstr "Nach Name"
+
+msgid "A password in an unusual field may be seen"
+msgstr "Ein Passwort in einem unüblichen Feld kann sichtbar sein"
+
+msgctxt "keys"
+msgid "All"
+msgstr "Alle"
+
+msgid "Only shortcuts"
+msgstr "Nur Tastenkürzel"
+
+msgctxt "keys"
+msgid "None"
+msgstr "Keine"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "Glas"
+
+msgid "Without backing"
+msgstr "Ohne Hintergrund"
+
+msgid "Stay for"
+msgstr "Sichtbar für"
+
+msgid "Mouse"
+msgstr "Maus"
+
+msgid "Ring"
+msgstr "Ring"
+
+msgid "Wave"
+msgstr "Welle"
+
+msgid "Circle"
+msgstr "Kreis"
+
+msgid "Dot with a trail"
+msgstr "Punkt mit Spur"
+
+msgid "While I hold"
+msgstr "Solange ich halte"
+
+msgid "Or turn on and off with"
+msgstr "Oder umschalten mit"
+
+msgid "Works"
+msgstr "Funktioniert"
+
+msgid "In the presenter mode"
+msgstr "Im Vorführmodus"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "Behalten"
+
+msgctxt "programs"
+msgid "End"
+msgstr "Beenden"
+
+msgid "Did not end"
+msgstr "Nicht beendet"
+
+msgid "Ending"
+msgstr "Wird beendet"
+
+msgid "No folder"
+msgstr "Kein Ordner"
+
+msgid "End {}"
+msgstr "{} beenden"
+
+msgid "End it? Unsaved work is lost"
+msgstr "Beenden? Nicht Gesichertes geht verloren"
+
+msgid "End all {}"
+msgstr "Alle {} beenden"
+
+msgid "Force quit"
+msgstr "Sofort beenden"
+
+msgid "Presenting"
+msgstr "Vorführung"
+
+msgid "Another file"
+msgstr "Andere Datei"
+
+msgid "Pictures and videos by a description"
+msgstr "Bilder und Videos nach Beschreibung"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Weaker matches"
+msgstr "Weniger ähnlich"
+
+msgid "Find pictures and videos by a description"
+msgstr "Bilder und Videos nach Beschreibung finden"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "bei {}"
+
+msgid "Delete the model?"
+msgstr "Modell löschen?"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "Verschieben"

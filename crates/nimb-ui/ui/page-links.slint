@@ -13,6 +13,7 @@ import { MessageOptions } from "message-options.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { Options, PageLink, SettingsPage } from "options.slint";
 import { PickerOptions } from "picker-options.slint";
+import { PresentingOptions } from "presenting.slint";
 import { QuickIcons } from "quick-icons.slint";
 import { QuickOptions } from "quick-options.slint";
 import { SearchOptions } from "search-options.slint";
@@ -93,6 +94,10 @@ export global PageLinks {
         {
             page: SettingsPage.cleaning, icon: QuickIcons.wipe, name: @tr("Cleaning mode"), hidden: !CleaningOptions.available,
             words: @tr("Wipe the keyboard, the trackpad and the screen") + "\n" + @tr("Dark screen") + "\n" + @tr("Keyboard shortcut"),
+        },
+        {
+            page: SettingsPage.presenting, icon: QuickIcons.present, name: @tr("Presenter mode"), hidden: !PresentingOptions.available,
+            words: @tr("Keys") + "\n" + @tr("Clicks") + "\n" + @tr("Pointer for the audience") + "\n" + @tr("Spotlight") + "\n" + @tr("Circle around the pointer") + "\n" + @tr("Typing on other displays") + "\n" + @tr("Keyboard shortcut"),
         },
     ];
     out property <[PageLink]> work: [

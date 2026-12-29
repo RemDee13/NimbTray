@@ -3400,3 +3400,184 @@ msgstr "한 줄로"
 
 msgid "As on screen"
 msgstr "화면 그대로"
+
+msgid "Presenter mode"
+msgstr "발표 모드"
+
+msgid "Clicks"
+msgstr "클릭"
+
+msgid "Pointer for the audience"
+msgstr "청중용 포인터"
+
+msgid "Spotlight"
+msgstr "스포트라이트"
+
+msgid "Circle around the pointer"
+msgstr "포인터 주위 원"
+
+msgid "Typing on other displays"
+msgstr "다른 화면에서 입력"
+
+msgid "Button “Ease load”"
+msgstr "‘부하 줄이기’ 버튼"
+
+msgid "Ease load"
+msgstr "부하 줄이기"
+
+msgid "Easing load"
+msgstr "부하 줄이는 중"
+
+msgid "busiest in the background"
+msgstr "백그라운드에서 가장 무거움"
+
+msgid "held back in the background"
+msgstr "백그라운드에서 제한됨"
+
+msgid "use the most memory"
+msgstr "메모리를 가장 많이 사용"
+
+msgid "Nothing heavy in the background"
+msgstr "백그라운드 부하 없음"
+
+msgid "Keys and clicks can be seen"
+msgstr "키와 클릭 표시 중"
+
+msgid "No key"
+msgstr "키 없음"
+
+msgid "Left {}"
+msgstr "왼쪽 {}"
+
+msgid "Right {}"
+msgstr "오른쪽 {}"
+
+msgid "Size"
+msgstr "크기"
+
+msgid "Top left"
+msgstr "왼쪽 위"
+
+msgid "Top right"
+msgstr "오른쪽 위"
+
+msgid "Bottom left"
+msgstr "왼쪽 아래"
+
+msgid "Bottom centre"
+msgstr "아래 가운데"
+
+msgid "Bottom right"
+msgstr "오른쪽 아래"
+
+msgid "By name"
+msgstr "이름으로"
+
+msgid "A password in an unusual field may be seen"
+msgstr "일반적이지 않은 입력란의 암호는 보일 수 있음"
+
+msgctxt "keys"
+msgid "All"
+msgstr "모두"
+
+msgid "Only shortcuts"
+msgstr "단축키만"
+
+msgctxt "keys"
+msgid "None"
+msgstr "없음"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "유리"
+
+msgid "Without backing"
+msgstr "배경 없음"
+
+msgid "Stay for"
+msgstr "표시 시간"
+
+msgid "Mouse"
+msgstr "마우스"
+
+msgid "Ring"
+msgstr "고리"
+
+msgid "Wave"
+msgstr "물결"
+
+msgid "Circle"
+msgstr "원"
+
+msgid "Dot with a trail"
+msgstr "꼬리가 있는 점"
+
+msgid "While I hold"
+msgstr "누르고 있는 동안"
+
+msgid "Or turn on and off with"
+msgstr "또는 키로 켜고 끄기"
+
+msgid "Works"
+msgstr "작동"
+
+msgid "In the presenter mode"
+msgstr "발표 모드에서"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "유지"
+
+msgctxt "programs"
+msgid "End"
+msgstr "종료"
+
+msgid "Did not end"
+msgstr "종료되지 않음"
+
+msgid "Ending"
+msgstr "종료 중"
+
+msgid "No folder"
+msgstr "폴더 없음"
+
+msgid "End {}"
+msgstr "{} 종료"
+
+msgid "End it? Unsaved work is lost"
+msgstr "종료할까요? 저장하지 않은 작업은 사라집니다"
+
+msgid "End all {}"
+msgstr "{}개 모두 종료"
+
+msgid "Force quit"
+msgstr "강제 종료"
+
+msgid "Presenting"
+msgstr "발표"
+
+msgid "Another file"
+msgstr "다른 파일"
+
+msgid "Pictures and videos by a description"
+msgstr "설명으로 사진과 동영상 찾기"
+
+msgid "Model"
+msgstr "모델"
+
+msgid "Weaker matches"
+msgstr "덜 비슷한 항목"
+
+msgid "Find pictures and videos by a description"
+msgstr "설명으로 사진과 동영상 찾기"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "{}"
+
+msgid "Delete the model?"
+msgstr "모델을 삭제할까요?"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "이동"

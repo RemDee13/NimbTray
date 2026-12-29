@@ -15,6 +15,7 @@ use nimb_core::{
     wheel::{Button, Item},
 };
 use nimb_media::Command;
+use nimb_system::programs;
 use nimb_ui::{
     Controls, Media, PageKind, Panel, PickerTab, QuickFace, QuickPanel, SettingsPage, WheelItem,
     WheelKind,
@@ -51,6 +52,8 @@ pub fn can_do(item: &Item) -> bool {
         Item::Gifs | Item::Photos | Item::Stickers => nimb_shell::DRAWS_EMOJI,
         Item::ScreenText => nimb_shell::READS_TEXT,
         Item::Cleaning => nimb_shell::SHIELDS,
+        Item::Relief => programs::LISTS,
+        Item::Presenting => nimb_shell::SEES_INPUT,
         _ => function(item).is_none_or(|function| Computer::default().has(function)),
     }
 }
@@ -68,6 +71,7 @@ pub fn works(item: &Item, settings: &Settings) -> bool {
             Item::Notes => modules.notes,
             Item::Awake => modules.awake,
             Item::ScreenText => modules.screen_text,
+            Item::Relief => modules.system,
             Item::PlayPause | Item::PreviousTrack | Item::NextTrack => modules.music,
             // The list of them belongs to the radial menu.
             Item::Phrases => modules.wheel && wheel::AVAILABLE,
@@ -209,7 +213,12 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
     let modules = controller.modules();
     match item {
         // A sample must not change anything on the computer.
-        Item::Microphone | Item::ScreenOff | Item::ScreenText | Item::Cleaning
+        Item::Microphone
+        | Item::ScreenOff
+        | Item::ScreenText
+        | Item::Cleaning
+        | Item::Relief
+        | Item::Presenting
             if controller.is_sample() =>
         {
             tell_of_sample()
@@ -230,6 +239,12 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
         // Later, because the button that was pressed still has the pointer.
         Item::Cleaning => later(&Rc::downgrade(controller), |controller| {
             controller.cleaner().start(controller);
+        }),
+        // Nothing here tells which programs are held back, so a notification does.
+        Item::Relief => modules.load.toggle_calm(true),
+        // Later, because the settings of the system may come to the front.
+        Item::Presenting => later(&Rc::downgrade(controller), |controller| {
+            controller.presenter().toggle(controller);
         }),
         Item::SoundOutput => controller.open_page(PageKind::Sound),
         Item::Timer => match modules.countdown.state() {
@@ -433,6 +448,8 @@ fn state(item: &Item, face: QuickFace, controller: &Controller) -> QuickFace {
             ..face
         },
         Item::Awake => QuickFace { on: modules.awake.is_on(), ..face },
+        Item::Relief => QuickFace { on: modules.load.is_calm(), ..face },
+        Item::Presenting => QuickFace { on: controller.presenter().is_on(), ..face },
         Item::Timer => {
             let on = matches!(
                 modules.countdown.state(),

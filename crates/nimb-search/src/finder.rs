@@ -12,6 +12,7 @@ use std::{
 
 use nimb_core::search::{
     Filter,
+    alike::{Numbers, is_phrase},
     files::{Kind, is_shown},
     fit::{Excerpt, Fit, Wanted},
     things::Things,
@@ -19,7 +20,7 @@ use nimb_core::search::{
 
 use crate::{
     names::{Counts, Names},
-    seen::{Seen, Span},
+    seen::{Found, Seen, Span},
     text,
 };
 
@@ -27,6 +28,10 @@ use crate::{
 const MOST: usize = 60;
 /// The index of the system is slower than somebody who types.
 const STILL: Duration = Duration::from_millis(120);
+/// Each letter would be another phrase, and the model needs a tenth of a second for one.
+const THOUGHT: Duration = Duration::from_millis(250);
+/// Of those that only look similar. Below them nobody finds anything.
+const MOST_SIMILAR: usize = 12;
 /// While folders are read for the first time, the list grows so often.
 const NEWS: Duration = Duration::from_millis(400);
 
@@ -82,7 +87,12 @@ pub struct Shown {
     pub length: u32,
     /// The text on it, if that is what was typed.
     pub text: Option<Excerpt>,
+    /// The model is not sure.
+    pub is_similar: bool,
 }
+
+/// Turns what was typed into numbers. `None` if the model does not work.
+pub type Read = Box<dyn FnMut(&str) -> Option<Numbers> + Send>;
 
 /// An answer to what was typed, which is [`Wanted::text`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,8 +106,9 @@ pub enum News {
     /// The newest documents with the words inside, and the number of all of them. It comes again
     /// when more of them were read.
     Texts(String, Vec<Text>, usize),
-    /// The surest pictures and videos, and the number of all of them.
-    Shown(String, Vec<Shown>, Counts),
+    /// The surest pictures and videos, and the number of all of them, without those that are only
+    /// similar. With `true` the model has not answered yet, and all of it comes again.
+    Shown(String, Vec<Shown>, Counts, bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,8 +125,13 @@ pub struct Finder(Vec<Sender<Ask>>);
 pub const KNOWS_TEXT: bool = cfg!(any(target_os = "macos", windows));
 
 impl Finder {
-    /// `tell` runs on all threads, and says with `false` that nobody listens any more.
-    pub fn start(rules: Rules, tell: impl Fn(News) -> bool + Send + Clone + 'static) -> Self {
+    /// `tell` runs on all threads, and says with `false` that nobody listens any more. With `read`
+    /// the pictures are also found by a description.
+    pub fn start(
+        rules: Rules,
+        read: Option<Read>,
+        tell: impl Fn(News) -> bool + Send + Clone + 'static,
+    ) -> Self {
         let mut asks = Vec::new();
         let mut start = |name: &str, work: Box<dyn FnOnce(Receiver<Ask>) + Send>| {
             let (ask, asked) = mpsc::channel();
@@ -133,7 +149,7 @@ impl Finder {
                 let (base, tell) = (base.clone(), tell.clone());
                 start(
                     "seen",
-                    Box::new(move |asked| look_at_pictures(&base, &places, &asked, &tell)),
+                    Box::new(move |asked| look_at_pictures(&base, &places, read, &asked, &tell)),
                 );
             }
             start(
@@ -228,17 +244,19 @@ fn look_at_names(
     }
 }
 
-/// The base can still have what was seen in a folder that the user has taken away since then.
+/// Answers at once with the words, and a moment later also with the model.
 fn look_at_pictures(
     base: &Path,
-    (folders, without): &(Vec<PathBuf>, Vec<PathBuf>),
+    places: &(Vec<PathBuf>, Vec<PathBuf>),
+    mut read: Option<Read>,
     asked: &Receiver<Ask>,
     tell: &dyn Fn(News) -> bool,
 ) {
     let mut open = None;
-    while let Ok(next) = asked.recv() {
+    let mut next = asked.recv().ok();
+    while let Some(ask) = next.take() {
         // Only the last one is still of interest.
-        let Ask { wanted, .. } = asked.try_iter().last().unwrap_or(next);
+        let Ask { wanted, .. } = asked.try_iter().last().unwrap_or(ask);
         let (seen, things) = match &open {
             Some(open) => open,
             None => match Seen::open(base) {
@@ -246,42 +264,81 @@ fn look_at_pictures(
                 Err(error) => return eprintln!("cannot open what was seen: {error}"),
             },
         };
-        // One letter begins half of all things.
-        let is_enough = wanted.text().chars().nth(1).is_some();
-        let found = if is_enough { seen.find(things, &wanted) } else { Ok(Vec::new()) };
-        let found = found.unwrap_or_else(|error| {
-            eprintln!("cannot look for pictures: {error}");
-            Vec::new()
-        });
-        let (mut shown, mut counts) = (Vec::new(), Counts::default());
-        for found in found {
-            let is_below = |folder: &PathBuf| found.path.starts_with(folder);
-            if !folders.iter().any(is_below) || without.iter().any(is_below) {
-                continue;
-            }
-            let count = counts.of(found.kind);
-            *count += 1;
-            if *count > MOST {
-                continue;
-            }
-            let Some((state, modified)) = state(&found.path) else {
-                *count -= 1;
-                continue;
-            };
-            let file = File {
-                path: found.path,
-                kind: found.kind,
-                fit: Fit::Inside,
-                modified: modified.unwrap_or(0),
-                state,
-            };
-            let (spans, length, text) = (found.spans, found.length, found.text);
-            shown.push(Shown { file, spans, length, text });
-        }
-        if !tell(News::Shown(wanted.text().to_owned(), shown, counts)) {
+        let say = |phrase: Option<&Numbers>, more: bool| {
+            // One letter begins half of all things.
+            let is_enough = wanted.text().chars().nth(1).is_some();
+            let found = if is_enough { seen.find(things, &wanted, phrase) } else { Ok(Vec::new()) };
+            let found = found.unwrap_or_else(|error| {
+                eprintln!("cannot look for pictures: {error}");
+                Vec::new()
+            });
+            let (shown, counts) = there(found, places);
+            tell(News::Shown(wanted.text().to_owned(), shown, counts, more))
+        };
+        let thinks = read.is_some() && is_phrase(wanted.text());
+        if !say(None, thinks) {
             return;
         }
+        if thinks {
+            match asked.recv_timeout(THOUGHT) {
+                Ok(newer) => {
+                    next = Some(newer);
+                    continue;
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+            let phrase = read.as_mut().and_then(|read| read(wanted.text()));
+            if phrase.is_none() {
+                eprintln!("the model does not read any more");
+                read = None;
+            }
+            // Something newer has its own answer soon.
+            next = asked.try_iter().last();
+            if next.is_none() && !say(phrase.as_ref(), false) {
+                return;
+            }
+        }
+        next = next.or_else(|| asked.recv().ok());
     }
+}
+
+/// Those that are still there, and how many are sure. The base can have what was seen in a folder
+/// that the user has taken away since then.
+fn there(
+    found: Vec<Found>,
+    (folders, without): &(Vec<PathBuf>, Vec<PathBuf>),
+) -> (Vec<Shown>, Counts) {
+    let (mut shown, mut counts, mut similar) = (Vec::new(), Counts::default(), 0);
+    for found in found {
+        let is_below = |folder: &PathBuf| found.path.starts_with(folder);
+        if !folders.iter().any(is_below) || without.iter().any(is_below) {
+            continue;
+        }
+        let (count, most) = if found.is_similar {
+            (&mut similar, MOST_SIMILAR)
+        } else {
+            (counts.of(found.kind), MOST)
+        };
+        *count += 1;
+        if *count > most {
+            continue;
+        }
+        let Some((state, modified)) = state(&found.path) else {
+            *count -= 1;
+            continue;
+        };
+        let file = File {
+            path: found.path,
+            kind: found.kind,
+            fit: Fit::Inside,
+            modified: modified.unwrap_or(0),
+            state,
+        };
+        let Found { spans, length, text, is_similar, .. } = found;
+        shown.push(Shown { file, spans, length, text, is_similar });
+    }
+    (shown, counts)
 }
 
 /// The user says that this picture or video does not show what was typed.
@@ -497,7 +554,7 @@ mod tests {
             home: None,
             sees: false,
         };
-        let finder = Finder::start(rules, move |news| sender.send(news).is_ok());
+        let finder = Finder::start(rules, None, move |news| sender.send(news).is_ok());
         let ask = |text: &str| {
             finder.ask(&Ask { wanted: Wanted::new(text).unwrap(), filter: Filter::All, lines: 3 });
         };
@@ -538,7 +595,7 @@ mod tests {
         let kind = |path: &PathBuf| Kind::of_file(path.file_name().unwrap().to_str().unwrap());
         let mut seen = Seen::open(&base).unwrap();
         let all = files.iter().map(|path| (path.clone(), kind(path)));
-        let (tasks, _) = seen.plan(all, true).unwrap();
+        let (tasks, _) = seen.plan(all, false, true).unwrap();
         assert_eq!(tasks.len(), files.len());
         for task in &tasks {
             let span = Span { from: if task.kind == Kind::Video { 34 } else { 0 }, to: 41 };
@@ -557,14 +614,15 @@ mod tests {
             home: None,
             sees: true,
         };
-        let finder = Finder::start(rules, move |news| sender.send(news).is_ok());
+        let finder = Finder::start(rules, None, move |news| sender.send(news).is_ok());
         let shown = |text: &str| {
             let wanted = Wanted::new(text).unwrap();
             finder.ask(&Ask { wanted, filter: Filter::All, lines: 3 });
             loop {
                 let next = news.recv_timeout(Duration::from_secs(20)).unwrap();
-                if let News::Shown(told, shown, counts) = next
+                if let News::Shown(told, shown, counts, more) = next
                     && told == text
+                    && !more
                 {
                     return (shown, counts);
                 }
@@ -580,6 +638,68 @@ mod tests {
         let (found, counts) = shown("ананасы");
         assert_eq!((found.len(), counts.pictures, counts.videos), (1, 0, 1));
         assert_eq!(found[0].file.path, files[3]);
+    }
+
+    #[test]
+    fn a_phrase_is_read_when_nobody_types() {
+        let folder = Folder::new("finder-phrase");
+        let base = folder.0.join("base");
+        let files = ["own/red.jpg", "own/reddish.jpg", "own/film.mov"];
+        let files = files.map(|name| folder.write(name, name));
+        let kind = |path: &PathBuf| Kind::of_file(path.file_name().unwrap().to_str().unwrap());
+        let mut seen = Seen::open(&base).unwrap();
+        let all = files.iter().map(|path| (path.clone(), kind(path)));
+        let (tasks, _) = seen.plan(all, true, true).unwrap();
+        for task in &tasks {
+            let (alike, from): (f32, _) = match task.path.file_stem().unwrap().to_str().unwrap() {
+                "red" => (0.14, 0),
+                "reddish" => (0.09, 0),
+                _ => (0.12, 34),
+            };
+            let numbers = Numbers::new(&[alike, (1.0 - alike * alike).sqrt()]).unwrap();
+            let views = Some(vec![(numbers, Span { from, to: from })]);
+            let sight = Sight { views, length: 60, reached: 60, ..Sight::default() };
+            seen.begin(task).unwrap();
+            seen.finish(task, Some(&sight)).unwrap();
+        }
+
+        let (sender, news) = mpsc::channel();
+        let rules = Rules {
+            base: Some(base),
+            folders: vec![folder.0.join("own")],
+            sees: true,
+            ..Rules::default()
+        };
+        let (asks, asked) = mpsc::channel();
+        let read: Read = Box::new(move |phrase| {
+            asks.send(phrase.to_owned()).unwrap();
+            (phrase != "broken").then(|| Numbers::new(&[1.0, 0.0]).unwrap())
+        });
+        let finder = Finder::start(rules, Some(read), move |news| sender.send(news).is_ok());
+        let ask = |text: &str| {
+            finder.ask(&Ask { wanted: Wanted::new(text).unwrap(), filter: Filter::All, lines: 3 });
+        };
+        let hear = |text: &str| loop {
+            let next = news.recv_timeout(Duration::from_secs(20)).unwrap();
+            if let News::Shown(told, shown, counts, more) = next
+                && told == text
+            {
+                return (shown, counts, more);
+            }
+        };
+        ask("a red");
+        ask("a red coat");
+        assert_eq!(hear("a red coat"), (Vec::new(), Counts::default(), true));
+        let (shown, counts, more) = hear("a red coat");
+        assert_eq!((shown.len(), counts.pictures, counts.videos, more), (3, 1, 1, false));
+        assert!(shown[2].is_similar && shown[2].file.path == files[1]);
+        assert_eq!(asked.try_iter().collect::<Vec<_>>(), ["a red coat"]);
+
+        // Nothing waits for a model that is broken.
+        ask("broken");
+        assert!(hear("broken").2 && !hear("broken").2);
+        ask("a red coat");
+        assert_eq!(hear("a red coat"), (Vec::new(), Counts::default(), false));
     }
 
     #[test]

@@ -18,6 +18,7 @@ pub mod notice;
 pub mod outline;
 pub mod panel;
 pub mod picker;
+pub mod presenting;
 pub mod quick;
 pub mod screen_text;
 pub mod search;

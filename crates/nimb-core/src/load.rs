@@ -3,6 +3,7 @@
 //! Everything here is plain arithmetic on what `nimb-system` has read. Times are counted from any
 //! fixed moment.
 
+mod calm;
 mod choices;
 mod programs;
 mod relief;
@@ -11,8 +12,9 @@ use std::{collections::HashMap, path::PathBuf, time::Duration};
 
 use serde::{Deserialize, Serialize};
 
+pub use calm::{Calm, NOTICEABLE, heaviest};
 pub use choices::{Always, Choices};
-pub use programs::{CLAUDE_CODE, Program, programs};
+pub use programs::{CLAUDE_CODE, Program, Session, programs, session_tree};
 pub use relief::{Relief, Rules, Strain};
 
 /// Numbers are given out again, so only both together are one process.

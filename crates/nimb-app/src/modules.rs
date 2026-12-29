@@ -828,6 +828,7 @@ impl Modules {
         self.calculator.set_shown(visible && page == PageKind::Calculator);
         self.mix.set_shown(visible && page == PageKind::Sound);
         self.load.set_shown(visible && page == PageKind::Load);
+        self.load.set_button_shown(visible && page == PageKind::System);
         self.speed.set_shown(visible && page == PageKind::Speed);
         if self.readings.set_shown(visible && page == PageKind::System) {
             // Starts again, so the second sample comes as soon as after opening.

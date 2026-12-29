@@ -1,7 +1,7 @@
-//! The languages on this computer: what is there, and how another one comes.
+//! The packages on this computer: what is there, and how another one comes.
 //!
-//! Each language is a folder of its own. It gets its name only when all files are there and every
-//! sum is right, so a download that has stopped leaves nothing that looks like a language.
+//! Each package is a folder of its own. It gets its name only when all files are there and every
+//! sum is right, so a download that has stopped leaves nothing that looks like a package.
 
 use std::{
     fs::{self, File},
@@ -13,14 +13,10 @@ use std::{
 
 use flate2::read::GzDecoder;
 
-use crate::{
-    catalogue::{self, Language},
-    process::lock,
-    sha256::Sha256,
-};
+use crate::{process::lock, sha256::Sha256};
 
 const RELEASES: &str = "https://github.com/RemDee13/NimbTray/releases/download/";
-/// Beside the files of a language: the name, the size and the sum of each.
+/// Beside the files of a package: the name, the size and the sum of each.
 const LIST: &str = "list";
 /// What is not whole yet.
 const NEW: &str = ".new";
@@ -34,14 +30,48 @@ const SILENCE: &str = "30";
 /// breaks.
 const NO_LINE: [i32; 6] = [5, 6, 7, 28, 52, 56];
 
+/// What belongs together, such as the files of one package. It is known by its `code`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Package {
+    pub code: &'static str,
+    pub files: Vec<Part>,
+}
+
+/// A file of a package.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Part {
+    pub name: String,
+    /// As it comes, in bytes.
+    pub packed: u64,
+    pub size: u64,
+    /// SHA-256 of what is inside.
+    pub sum: &'static str,
+}
+
+impl Package {
+    /// How much is downloaded, in bytes.
+    pub fn download(&self) -> u64 {
+        self.files.iter().map(|file| file.packed).sum()
+    }
+
+    /// How much room it needs, in bytes.
+    pub fn size(&self) -> u64 {
+        self.files.iter().map(|file| file.size).sum()
+    }
+}
+
+/// The package that this version of the program knows by this name, or by one like it.
+pub type Find = fn(&str) -> Option<&'static Package>;
+
 #[derive(Debug, Clone)]
 pub struct Store {
     folder: PathBuf,
     /// Ends with a slash.
     server: String,
+    find: Find,
 }
 
-/// A language on this computer.
+/// A package on this computer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Installed {
     pub code: String,
@@ -51,7 +81,7 @@ pub struct Installed {
     pub is_old: bool,
 }
 
-/// Why a language did not come.
+/// Why a package did not come.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trouble {
     Offline,
@@ -104,13 +134,14 @@ fn end(child: &mut Option<Child>) {
 }
 
 impl Store {
-    pub fn new(folder: PathBuf) -> Self {
-        Self::from(folder, format!("{RELEASES}{}/", catalogue::release()))
+    /// The files are in this `release` of the program.
+    pub fn new(folder: PathBuf, release: &str, find: Find) -> Self {
+        Self { folder, server: format!("{RELEASES}{release}/"), find }
     }
 
     /// Takes the files from somewhere else, for a trial. The sums stay the same.
-    pub fn from(folder: PathBuf, server: String) -> Self {
-        Self { folder, server }
+    pub fn from(self, server: String) -> Self {
+        Self { server, ..self }
     }
 
     pub fn folder(&self) -> &Path {
@@ -124,7 +155,7 @@ impl Store {
             let is_rest =
                 name.to_str().is_some_and(|name| [NEW, OLD].iter().any(|end| name.ends_with(end)));
             if is_rest && let Err(error) = fs::remove_dir_all(entry.path()) {
-                eprintln!("cannot remove a part of a language: {error}");
+                eprintln!("cannot remove a part of a package: {error}");
             }
         }
     }
@@ -138,9 +169,9 @@ impl Store {
         all
     }
 
-    /// Whether a text in this language, or one like it, can be translated.
-    pub(crate) fn place_of(&self, code: &str) -> Option<PathBuf> {
-        let code = catalogue::find(code)?.code;
+    /// The folder of a package, if it is here.
+    pub fn place_of(&self, code: &str) -> Option<PathBuf> {
+        let code = (self.find)(code)?.code;
         self.look_at(code.to_owned()).map(|_| self.folder.join(code))
     }
 
@@ -160,30 +191,30 @@ impl Store {
             }
             size += length;
         }
-        let known = catalogue::find(&code).filter(|language| language.code == code);
-        let is_old = known.is_some_and(|language| list_of(language) != list);
+        let known = (self.find)(&code).filter(|package| package.code == code);
+        let is_old = known.is_some_and(|package| list_of(package) != list);
         (size > 0).then_some(Installed { code, size, is_old })
     }
 
     pub fn remove(&self, code: &str) -> io::Result<()> {
-        // Under another name first, so that nothing half removed looks like a language.
+        // Under another name first, so that nothing half removed looks like a package.
         let (folder, old) = (self.folder.join(code), self.folder.join(format!("{code}{OLD}")));
         remove(&old)?;
         fs::rename(folder, &old)?;
         remove(&old)
     }
 
-    /// Downloads a language and tells how many bytes have come so far. It takes as long as it
+    /// Downloads a package and tells how many bytes have come so far. It takes as long as it
     /// takes, so ask on a thread of its own.
     pub fn get(
         &self,
-        language: &Language,
+        package: &Package,
         stop: &Stop,
         heard: &mut dyn FnMut(u64),
     ) -> Result<(), Trouble> {
-        let [new, old] = [NEW, OLD].map(|end| self.folder.join(format!("{}{end}", language.code)));
-        let done = self.get_into(&new, language, stop, heard).and_then(|()| {
-            let folder = self.folder.join(language.code);
+        let [new, old] = [NEW, OLD].map(|end| self.folder.join(format!("{}{end}", package.code)));
+        let done = self.get_into(&new, package, stop, heard).and_then(|()| {
+            let folder = self.folder.join(package.code);
             let put = || {
                 remove(&old)?;
                 if folder.exists() {
@@ -195,7 +226,7 @@ impl Store {
         });
         for rest in [&new, &old] {
             if let Err(error) = remove(rest) {
-                eprintln!("cannot remove a part of a language: {error}");
+                eprintln!("cannot remove a part of a package: {error}");
             }
         }
         if stop.is_now() { done.map_err(|_| Trouble::Stopped) } else { done }
@@ -204,24 +235,24 @@ impl Store {
     fn get_into(
         &self,
         folder: &Path,
-        language: &Language,
+        package: &Package,
         stop: &Stop,
         heard: &mut dyn FnMut(u64),
     ) -> Result<(), Trouble> {
         remove(folder).map_err(report)?;
         fs::create_dir_all(folder).map_err(report)?;
-        let needed = language.size();
+        let needed = package.size();
         let room = |needed| match nimb_system::free_space(folder) {
             Some(free) if free < needed => Err(Trouble::NoRoom { needed, free }),
             _ => Ok(()),
         };
         room(needed)?;
         let mut before = 0;
-        for file in &language.files {
+        for file in &package.files {
             if stop.is_now() {
                 return Err(Trouble::Stopped);
             }
-            let address = format!("{}{}-{}.gz", self.server, language.code, file.name);
+            let address = format!("{}{}-{}.gz", self.server, package.code, file.name);
             let got = self.file(&address, &folder.join(&file.name), file, stop, &mut |bytes| {
                 heard(before + bytes.min(file.packed));
             });
@@ -233,14 +264,14 @@ impl Store {
             before += file.packed;
             heard(before);
         }
-        fs::write(folder.join(LIST), list_of(language)).map_err(report)
+        fs::write(folder.join(LIST), list_of(package)).map_err(report)
     }
 
     fn file(
         &self,
         address: &str,
         path: &Path,
-        file: &catalogue::File,
+        file: &Part,
         stop: &Stop,
         heard: &mut dyn FnMut(u64),
     ) -> Result<(), Trouble> {
@@ -330,13 +361,13 @@ fn remove(folder: &Path) -> io::Result<()> {
 }
 
 fn report(error: io::Error) -> Trouble {
-    eprintln!("cannot get a language: {error}");
+    eprintln!("cannot get a package: {error}");
     Trouble::Failed
 }
 
-fn list_of(language: &Language) -> String {
-    let line = |file: &catalogue::File| format!("{} {} {}\n", file.name, file.size, file.sum);
-    language.files.iter().map(line).collect()
+fn list_of(package: &Package) -> String {
+    let line = |file: &Part| format!("{} {} {}\n", file.name, file.size, file.sum);
+    package.files.iter().map(line).collect()
 }
 
 /// Copies a file of a known size and returns its sum. More than that is another file.
@@ -375,9 +406,12 @@ impl<R: Read> Read for Counted<'_, R> {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
-pub(crate) mod tests {
+mod tests {
     use std::{
-        sync::atomic::{AtomicU32, Ordering},
+        sync::{
+            LazyLock,
+            atomic::{AtomicU32, Ordering},
+        },
         thread,
         time::{Duration, Instant},
     };
@@ -387,13 +421,13 @@ pub(crate) mod tests {
     use super::*;
 
     /// A folder that goes away with the test.
-    pub struct Folder(pub PathBuf);
+    struct Folder(PathBuf);
 
     impl Folder {
-        pub fn new(name: &str) -> Self {
+        fn new(name: &str) -> Self {
             static COUNT: AtomicU32 = AtomicU32::new(0);
             let count = COUNT.fetch_add(1, Ordering::Relaxed);
-            let name = format!("nimb-translate-{}-{name}-{count}", std::process::id());
+            let name = format!("nimb-extras-{}-{name}-{count}", std::process::id());
             let folder = std::env::temp_dir().join(name);
             fs::create_dir_all(&folder).unwrap();
             Self(folder)
@@ -412,23 +446,34 @@ pub(crate) mod tests {
         sum.finish().leak()
     }
 
-    /// A language of two small files, packed in a folder that stands for the server.
-    fn publish(server: &Path, contents: [&[u8]; 2]) -> Language {
+    /// What the program knows: other files than those of the tests.
+    fn known(code: &str) -> Option<&'static Package> {
+        static KNOWN: LazyLock<Package> =
+            LazyLock::new(|| Package { code: "el", files: Vec::new() });
+        ["el", "el-GR"].contains(&code).then_some(&*KNOWN)
+    }
+
+    /// A package of two small files, packed in a folder that stands for the server.
+    fn publish(server: &Path, contents: [&[u8]; 2]) -> Package {
         let files = ["from-model", "to-model"].into_iter().zip(contents).map(|(name, bytes)| {
             let mut packed = GzEncoder::new(Vec::new(), Compression::default());
             packed.write_all(bytes).unwrap();
             let packed = packed.finish().unwrap();
             fs::write(server.join(format!("el-{name}.gz")), &packed).unwrap();
             let (packed, size) = (packed.len() as u64, bytes.len() as u64);
-            catalogue::File { name: name.to_owned(), packed, size, sum: sum(bytes) }
+            Part { name: name.to_owned(), packed, size, sum: sum(bytes) }
         });
-        Language { code: "el", files: files.collect() }
+        Package { code: "el", files: files.collect() }
+    }
+
+    fn there(own: &Folder) -> Store {
+        Store::new(own.0.join("packages"), "packages-1", known)
     }
 
     fn store(own: &Folder, server: &Folder) -> Store {
         let path = server.0.to_str().unwrap().replace('\\', "/");
         let path = if path.starts_with('/') { path } else { format!("/{path}") };
-        Store::from(own.0.join("languages"), format!("file://{path}/"))
+        there(own).from(format!("file://{path}/"))
     }
 
     fn names(folder: &Path) -> Vec<String> {
@@ -437,25 +482,25 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_language_comes_and_goes() {
+    fn a_package_comes_and_goes() {
         let (own, server) = (Folder::new("own"), Folder::new("server"));
         let store = store(&own, &server);
         assert!(store.installed().is_empty());
         let big = vec![7; 300_000];
-        let language = publish(&server.0, [&big, b"two"]);
+        let package = publish(&server.0, [&big, b"two"]);
         let mut heard = Vec::new();
-        assert_eq!(store.get(&language, &Stop::default(), &mut |all| heard.push(all)), Ok(()));
-        assert_eq!(heard.last(), Some(&language.download()));
+        assert_eq!(store.get(&package, &Stop::default(), &mut |all| heard.push(all)), Ok(()));
+        assert_eq!(heard.last(), Some(&package.download()));
         assert!(heard.is_sorted());
         assert_eq!(fs::read(store.folder().join("el/from-model")).unwrap(), big);
-        // The real list has other files, so this one is an old version of it.
-        let there = Installed { code: "el".to_owned(), size: language.size(), is_old: true };
+        // The program knows other files, so this one is an old version.
+        let there = Installed { code: "el".to_owned(), size: package.size(), is_old: true };
         assert_eq!(store.installed(), [there]);
-        assert!(store.place_of("el").is_some() && store.place_of("ru").is_none());
+        assert!(store.place_of("el-GR").is_some() && store.place_of("ru").is_none());
 
         // A newer version takes its place.
-        let language = publish(&server.0, [b"three", b"four"]);
-        assert_eq!(store.get(&language, &Stop::default(), &mut |_| {}), Ok(()));
+        let package = publish(&server.0, [b"three", b"four"]);
+        assert_eq!(store.get(&package, &Stop::default(), &mut |_| {}), Ok(()));
         assert_eq!(fs::read(store.folder().join("el/to-model")).unwrap(), b"four");
         assert_eq!(names(store.folder()), ["el"]);
 
@@ -465,12 +510,12 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_wrong_file_is_no_language() {
+    fn a_wrong_file_is_no_package() {
         let (own, server) = (Folder::new("own"), Folder::new("server"));
         let store = store(&own, &server);
         let good = publish(&server.0, [b"one", b"two"]);
         assert_eq!(store.get(&good, &Stop::default(), &mut |_| {}), Ok(()));
-        let get = |language: &Language| store.get(language, &Stop::default(), &mut |_| {});
+        let get = |package: &Package| store.get(package, &Stop::default(), &mut |_| {});
         // Another sum, a longer file, a file that is not packed, and none at all.
         let mut other = publish(&server.0, [b"one", b"six"]);
         other.files[1].sum = good.files[1].sum;
@@ -487,11 +532,11 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_language_that_lost_a_file_is_gone() {
+    fn a_package_that_lost_a_file_is_gone() {
         let (own, server) = (Folder::new("own"), Folder::new("server"));
         let store = store(&own, &server);
-        let language = publish(&server.0, [b"one", b"two"]);
-        store.get(&language, &Stop::default(), &mut |_| {}).unwrap();
+        let package = publish(&server.0, [b"one", b"two"]);
+        store.get(&package, &Stop::default(), &mut |_| {}).unwrap();
         fs::write(store.folder().join("el/to-model"), b"longer").unwrap();
         assert!(store.installed().is_empty());
         fs::create_dir_all(store.folder().join("ru.new")).unwrap();
@@ -504,10 +549,10 @@ pub(crate) mod tests {
     fn more_than_the_disk_can_hold_is_not_begun() {
         let (own, server) = (Folder::new("own"), Folder::new("server"));
         let store = store(&own, &server);
-        let mut language = publish(&server.0, [b"one", b"two"]);
-        language.files[0].size = u64::MAX / 2;
-        let trouble = store.get(&language, &Stop::default(), &mut |_| {}).unwrap_err();
-        assert!(matches!(trouble, Trouble::NoRoom { needed, .. } if needed == language.size()));
+        let mut package = publish(&server.0, [b"one", b"two"]);
+        package.files[0].size = u64::MAX / 2;
+        let trouble = store.get(&package, &Stop::default(), &mut |_| {}).unwrap_err();
+        assert!(matches!(trouble, Trouble::NoRoom { needed, .. } if needed == package.size()));
         assert!(names(store.folder()).is_empty());
     }
 
@@ -516,9 +561,9 @@ pub(crate) mod tests {
         // It takes the connection and never says a word.
         let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let (own, server) = (Folder::new("own"), Folder::new("server"));
-        let language = publish(&server.0, [b"one", b"two"]);
+        let package = publish(&server.0, [b"one", b"two"]);
         let address = format!("http://{}/", silent.local_addr().unwrap());
-        let store = Store::from(own.0.join("languages"), address);
+        let store = there(&own).from(address);
         let stop = Stop::default();
         let own = stop.clone();
         let ends = thread::spawn(move || {
@@ -526,22 +571,22 @@ pub(crate) mod tests {
             own.now();
         });
         let start = Instant::now();
-        assert_eq!(store.get(&language, &stop, &mut |_| {}), Err(Trouble::Stopped));
+        assert_eq!(store.get(&package, &stop, &mut |_| {}), Err(Trouble::Stopped));
         assert!(start.elapsed() < Duration::from_secs(5));
         ends.join().unwrap();
         assert!(names(store.folder()).is_empty());
         // Nor does it begin after that.
-        assert_eq!(store.get(&language, &stop, &mut |_| {}), Err(Trouble::Stopped));
+        assert_eq!(store.get(&package, &stop, &mut |_| {}), Err(Trouble::Stopped));
     }
 
     #[test]
     fn a_server_that_cannot_be_reached_is_no_internet() {
         let (own, server) = (Folder::new("own"), Folder::new("server"));
-        let language = publish(&server.0, [b"one", b"two"]);
+        let package = publish(&server.0, [b"one", b"two"]);
         // Nobody listens there any more.
         let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
-        let store = Store::from(own.0.join("languages"), format!("http://{closed}/"));
-        let trouble = store.get(&language, &Stop::default(), &mut |_| {});
+        let store = there(&own).from(format!("http://{closed}/"));
+        let trouble = store.get(&package, &Stop::default(), &mut |_| {});
         assert_eq!(trouble, Err(Trouble::Offline));
     }
 }

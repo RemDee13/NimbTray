@@ -3400,3 +3400,184 @@ msgstr "In one line lor"
 
 msgid "As on screen"
 msgstr "As on screen lore"
+
+msgid "Presenter mode"
+msgstr "Presenter mode lorem"
+
+msgid "Clicks"
+msgstr "Clicks lor"
+
+msgid "Pointer for the audience"
+msgstr "Pointer for the audience lorem ips"
+
+msgid "Spotlight"
+msgstr "Spotlight lor"
+
+msgid "Circle around the pointer"
+msgstr "Circle around the pointer lorem ips"
+
+msgid "Typing on other displays"
+msgstr "Typing on other displays lorem ips"
+
+msgid "Button “Ease load”"
+msgstr "Button “Ease load” lorem"
+
+msgid "Ease load"
+msgstr "Ease load lor"
+
+msgid "Easing load"
+msgstr "Easing load lor"
+
+msgid "busiest in the background"
+msgstr "busiest in the background lorem ips"
+
+msgid "held back in the background"
+msgstr "held back in the background lorem ipsu"
+
+msgid "use the most memory"
+msgstr "use the most memory lorem i"
+
+msgid "Nothing heavy in the background"
+msgstr "Nothing heavy in the background lorem ipsum"
+
+msgid "Keys and clicks can be seen"
+msgstr "Keys and clicks can be seen lorem ipsu"
+
+msgid "No key"
+msgstr "No key lor"
+
+msgid "Left {}"
+msgstr "Left {} lor"
+
+msgid "Right {}"
+msgstr "Right {} lor"
+
+msgid "Size"
+msgstr "Size lor"
+
+msgid "Top left"
+msgstr "Top left lor"
+
+msgid "Top right"
+msgstr "Top right lor"
+
+msgid "Bottom left"
+msgstr "Bottom left lor"
+
+msgid "Bottom centre"
+msgstr "Bottom centre lore"
+
+msgid "Bottom right"
+msgstr "Bottom right lore"
+
+msgid "By name"
+msgstr "By name lor"
+
+msgid "A password in an unusual field may be seen"
+msgstr "A password in an unusual field may be seen lorem ipsum dolo"
+
+msgctxt "keys"
+msgid "All"
+msgstr "All lor"
+
+msgid "Only shortcuts"
+msgstr "Only shortcuts lorem"
+
+msgctxt "keys"
+msgid "None"
+msgstr "None lor"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "Glass lor"
+
+msgid "Without backing"
+msgstr "Without backing lorem"
+
+msgid "Stay for"
+msgstr "Stay for lor"
+
+msgid "Mouse"
+msgstr "Mouse lor"
+
+msgid "Ring"
+msgstr "Ring lor"
+
+msgid "Wave"
+msgstr "Wave lor"
+
+msgid "Circle"
+msgstr "Circle lor"
+
+msgid "Dot with a trail"
+msgstr "Dot with a trail lorem"
+
+msgid "While I hold"
+msgstr "While I hold lore"
+
+msgid "Or turn on and off with"
+msgstr "Or turn on and off with lorem ip"
+
+msgid "Works"
+msgstr "Works lor"
+
+msgid "In the presenter mode"
+msgstr "In the presenter mode lorem i"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "Keep lor"
+
+msgctxt "programs"
+msgid "End"
+msgstr "End lor"
+
+msgid "Did not end"
+msgstr "Did not end lor"
+
+msgid "Ending"
+msgstr "Ending lor"
+
+msgid "No folder"
+msgstr "No folder lor"
+
+msgid "End {}"
+msgstr "End {} lor"
+
+msgid "End it? Unsaved work is lost"
+msgstr "End it? Unsaved work is lost lorem ipsu"
+
+msgid "End all {}"
+msgstr "End all {} lor"
+
+msgid "Force quit"
+msgstr "Force quit lor"
+
+msgid "Presenting"
+msgstr "Presenting lor"
+
+msgid "Another file"
+msgstr "Another file lore"
+
+msgid "Pictures and videos by a description"
+msgstr "Pictures and videos by a description lorem ipsum d"
+
+msgid "Model"
+msgstr "Model lor"
+
+msgid "Weaker matches"
+msgstr "Weaker matches lorem"
+
+msgid "Find pictures and videos by a description"
+msgstr "Find pictures and videos by a description lorem ipsum dol"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "at {} lor"
+
+msgid "Delete the model?"
+msgstr "Delete the model? lorem"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "Move lor"

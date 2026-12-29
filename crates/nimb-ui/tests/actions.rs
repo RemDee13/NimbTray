@@ -488,10 +488,105 @@ fn the_list_of_programs_holds_them_back() {
     assert!(!done.contains("cargo -1 true"), "nothing lasts without a limit");
     // The same limit, but from now on whenever it runs.
     expect(&opened("Notes"), &["Notes 25 true"]);
+}
 
+/// A field that goes away while it has the cursor takes neither the number nor the next key with
+/// it.
+#[test]
+fn a_number_is_kept_when_another_program_is_opened() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    panel.global::<System>().set_enabled(true);
+    panel.set_columns(2);
+    panel.set_open(true);
+    panel.show().unwrap();
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
+    let load = panel.global::<Load>();
+    load.set_available(true);
+    let line = |key: &str| LoadLine {
+        key: key.into(),
+        name: key.into(),
+        limit: -1,
+        shares: true,
+        ..LoadLine::default()
+    };
+    load.set_lines(ModelRc::from([line("Notes"), line("cargo")]));
+    let log = Log::default();
+    load.on_limit({
+        let log = log.clone();
+        move |key, limit, _| log.borrow_mut().push(format!("{key} {limit}"))
+    });
     panel.set_page(PageKind::Load);
-    Pointer(&panel).key(Key::Escape);
+    let pointer = Pointer(&panel);
+    let type_number = |x: f32, y: f32, number: &str| {
+        panel.invoke_stop_typing();
+        load.set_opened("Notes".into());
+        log.take();
+        pointer.click(x, y);
+        number.chars().for_each(|digit| pointer.key(digit));
+        // The field waits for more digits, and nothing else wants them.
+        load.get_opened() == "Notes" && load.get_asked() < 0 && log.borrow().is_empty()
+    };
+    let places = (120..330).step_by(9).flat_map(|y| (12..630).step_by(11).map(move |x| (x, y)));
+    let field = places.map(|(x, y)| (x as f32, y as f32)).find(|(x, y)| {
+        let is_quiet = type_number(*x, *y, "30");
+        pointer.key(Key::Return);
+        is_quiet && log.take() == ["Notes 30"]
+    });
+    let (x, y) = field.expect("a field for the own number");
+
+    assert!(type_number(x, y, "40"));
+    let other = (120..330).step_by(6).find(|y| {
+        // Between the choices on the left and the button on the right.
+        pointer.click(470.0, *y as f32);
+        load.get_opened() == "cargo"
+    });
+    assert!(other.is_some());
+    assert_eq!(log.take(), ["Notes 40"]);
+    pointer.key(Key::Escape);
     assert_eq!(panel.get_page(), PageKind::System);
+
+    // One key takes back the question, and the next one leaves the page.
+    panel.set_page(PageKind::Load);
+    assert!(type_number(x, y, "5"));
+    load.set_asked(0);
+    pointer.move_to(1.0, 1.0);
+    pointer.key(Key::Escape);
+    assert_eq!((load.get_asked(), panel.get_page()), (-1, PageKind::Load));
+    pointer.key(Key::Escape);
+    assert_eq!(panel.get_page(), PageKind::System);
+}
+
+/// The same with a page that is left with a press on another one.
+#[test]
+fn escape_works_after_a_page_with_a_field() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    let notes = panel.global::<Notes>();
+    notes.set_enabled(true);
+    notes.set_names(ModelRc::from([SharedString::from("First")]));
+    notes.set_current(0);
+    panel.set_open(true);
+    panel.show().unwrap();
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
+    let log = Log::default();
+    panel.on_dismissed({
+        let log = log.clone();
+        move || log.borrow_mut().push("dismissed".into())
+    });
+    let pointer = Pointer(&panel);
+    pointer.press_tab(1, 2);
+    assert_eq!(panel.get_page(), PageKind::Notes);
+    panel.global::<Typing>().set_wanted(true);
+    pointer.move_to(2.0, 2.0);
+    pointer.key("1");
+    assert_eq!(notes.get_text(), "1");
+    pointer.press_tab(0, 2);
+    assert_eq!(panel.get_page(), PageKind::Home);
+    pointer.key(Key::Escape);
+    assert_eq!(log.take(), ["dismissed"]);
 }
 
 #[test]

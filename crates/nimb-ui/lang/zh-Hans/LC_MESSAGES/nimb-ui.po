@@ -3400,3 +3400,184 @@ msgstr "合成一行"
 
 msgid "As on screen"
 msgstr "与屏幕一致"
+
+msgid "Presenter mode"
+msgstr "演示模式"
+
+msgid "Clicks"
+msgstr "点击"
+
+msgid "Pointer for the audience"
+msgstr "观众指针"
+
+msgid "Spotlight"
+msgstr "聚光灯"
+
+msgid "Circle around the pointer"
+msgstr "指针周围的圆圈"
+
+msgid "Typing on other displays"
+msgstr "在其他显示器上输入"
+
+msgid "Button “Ease load”"
+msgstr "“减轻负载”按钮"
+
+msgid "Ease load"
+msgstr "减轻负载"
+
+msgid "Easing load"
+msgstr "正在减轻负载"
+
+msgid "busiest in the background"
+msgstr "后台占用最高"
+
+msgid "held back in the background"
+msgstr "已在后台限制"
+
+msgid "use the most memory"
+msgstr "占用内存最多"
+
+msgid "Nothing heavy in the background"
+msgstr "后台没有高负载"
+
+msgid "Keys and clicks can be seen"
+msgstr "按键和点击可见"
+
+msgid "No key"
+msgstr "无按键"
+
+msgid "Left {}"
+msgstr "左 {}"
+
+msgid "Right {}"
+msgstr "右 {}"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Top left"
+msgstr "左上"
+
+msgid "Top right"
+msgstr "右上"
+
+msgid "Bottom left"
+msgstr "左下"
+
+msgid "Bottom centre"
+msgstr "底部居中"
+
+msgid "Bottom right"
+msgstr "右下"
+
+msgid "By name"
+msgstr "按名称"
+
+msgid "A password in an unusual field may be seen"
+msgstr "非常规输入框中的密码可能可见"
+
+msgctxt "keys"
+msgid "All"
+msgstr "全部"
+
+msgid "Only shortcuts"
+msgstr "仅快捷键"
+
+msgctxt "keys"
+msgid "None"
+msgstr "无"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "玻璃"
+
+msgid "Without backing"
+msgstr "无背景"
+
+msgid "Stay for"
+msgstr "停留时间"
+
+msgid "Mouse"
+msgstr "鼠标"
+
+msgid "Ring"
+msgstr "圆环"
+
+msgid "Wave"
+msgstr "波纹"
+
+msgid "Circle"
+msgstr "圆形"
+
+msgid "Dot with a trail"
+msgstr "带轨迹的圆点"
+
+msgid "While I hold"
+msgstr "按住时"
+
+msgid "Or turn on and off with"
+msgstr "或用按键开关"
+
+msgid "Works"
+msgstr "生效"
+
+msgid "In the presenter mode"
+msgstr "演示模式下"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "保留"
+
+msgctxt "programs"
+msgid "End"
+msgstr "结束"
+
+msgid "Did not end"
+msgstr "未能结束"
+
+msgid "Ending"
+msgstr "正在结束"
+
+msgid "No folder"
+msgstr "无文件夹"
+
+msgid "End {}"
+msgstr "结束 {}"
+
+msgid "End it? Unsaved work is lost"
+msgstr "要结束吗？未保存的内容会丢失"
+
+msgid "End all {}"
+msgstr "全部结束（{}）"
+
+msgid "Force quit"
+msgstr "强制退出"
+
+msgid "Presenting"
+msgstr "演示"
+
+msgid "Another file"
+msgstr "其他文件"
+
+msgid "Pictures and videos by a description"
+msgstr "按描述查找图片和视频"
+
+msgid "Model"
+msgstr "模型"
+
+msgid "Weaker matches"
+msgstr "相似度较低"
+
+msgid "Find pictures and videos by a description"
+msgstr "用描述查找图片和视频"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "{} 处"
+
+msgid "Delete the model?"
+msgstr "删除模型？"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "移动"

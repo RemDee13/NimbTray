@@ -10,7 +10,9 @@ use std::{
 use objc2_foundation::{NSLocale, NSOperatingSystemVersion, NSProcessInfo, NSString};
 use serde_json::{Value, json};
 
-use crate::{Reply, process::Process};
+use nimb_extras::Process;
+
+use crate::Reply;
 
 const HELPER: &str = "nimbtray-translate";
 /// From here on the system translates. The helper also knows languages and voices before that.

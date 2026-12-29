@@ -299,6 +299,9 @@ fn key_action(of: ShortcutOf) -> Option<KeyAction> {
         ShortcutOf::Microphone => KeyAction::Microphone,
         ShortcutOf::ScreenText => KeyAction::ScreenText,
         ShortcutOf::Cleaning => KeyAction::Cleaning,
+        ShortcutOf::Relief => KeyAction::Relief,
+        ShortcutOf::Presenting => KeyAction::Presenting,
+        ShortcutOf::Laser => KeyAction::Laser,
         ShortcutOf::Nothing | ShortcutOf::Item => return None,
     })
 }

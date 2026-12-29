@@ -22,6 +22,8 @@ The interface is made with [Slint](https://slint.dev), copyright SixtyFPS GmbH, 
 
 The languages that can be downloaded for translations are not in the program. They are models of [Firefox Translations](https://github.com/mozilla/firefox-translations-models) by Mozilla, under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 
+The model that finds pictures by a description can be downloaded too. It is [SigLIP 2](https://huggingface.co/google/siglip2-base-patch32-256) by Google, made smaller, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
 ## Crates
 
 Crates that only help to build the program, such as build scripts and procedural macros, are not part of it and are not listed.
@@ -52,13 +54,15 @@ Crates that only help to build the program, such as build scripts and procedural
 | [crc32fast](https://crates.io/crates/crc32fast/1.5.6) | 1.5.6 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [critical-section](https://crates.io/crates/critical-section/1.2.0) | 1.2.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [crossbeam-channel](https://crates.io/crates/crossbeam-channel/0.5.17) | 0.5.17 | MIT | MIT OR Apache-2.0 | Windows |
-| [crossbeam-utils](https://crates.io/crates/crossbeam-utils/0.8.23) | 0.8.23 | MIT | MIT OR Apache-2.0 | Windows |
+| [crossbeam-deque](https://crates.io/crates/crossbeam-deque/0.8.8) | 0.8.8 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [crossbeam-epoch](https://crates.io/crates/crossbeam-epoch/0.9.21) | 0.9.21 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [crossbeam-utils](https://crates.io/crates/crossbeam-utils/0.8.23) | 0.8.23 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [cursor-icon](https://crates.io/crates/cursor-icon/1.2.0) | 1.2.0 | MIT | MIT OR Apache-2.0 OR Zlib | Windows |
 | [data-url](https://crates.io/crates/data-url/0.3.2) | 0.3.2 | MIT | MIT OR Apache-2.0 | Windows |
 | [derive_more](https://crates.io/crates/derive_more/2.1.1) | 2.1.1 | MIT | MIT | macOS, Windows |
 | [dispatch2](https://crates.io/crates/dispatch2/0.3.1) | 0.3.1 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [dpi](https://crates.io/crates/dpi/0.1.2) | 0.1.2 | Apache-2.0 and MIT | Apache-2.0 AND MIT | Windows |
-| [either](https://crates.io/crates/either/1.19.0) | 1.19.0 | MIT | MIT OR Apache-2.0 | Windows |
+| [either](https://crates.io/crates/either/1.19.0) | 1.19.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [equivalent](https://crates.io/crates/equivalent/1.0.3) | 1.0.3 | MIT | Apache-2.0 OR MIT | macOS, Windows |
 | [error-code](https://crates.io/crates/error-code/3.4.0) | 3.4.0 | BSL-1.0 | BSL-1.0 | Windows |
 | [euclid](https://crates.io/crates/euclid/0.22.14) | 0.22.14 | MIT | MIT OR Apache-2.0 | macOS, Windows |
@@ -128,6 +132,7 @@ Crates that only help to build the program, such as build scripts and procedural
 | [moxcms](https://crates.io/crates/moxcms/0.8.2) | 0.8.2 | BSD-3-Clause | BSD-3-Clause OR Apache-2.0 | macOS, Windows |
 | [muda](https://crates.io/crates/muda/0.21.2) | 0.21.2 | MIT | Apache-2.0 OR MIT | Windows |
 | [num-traits](https://crates.io/crates/num-traits/0.2.19) | 0.2.19 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [num_cpus](https://crates.io/crates/num_cpus/1.17.0) | 1.17.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [objc2](https://crates.io/crates/objc2/0.6.5) | 0.6.5 | MIT | MIT | macOS |
 | [objc2-app-kit](https://crates.io/crates/objc2-app-kit/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
 | [objc2-av-foundation](https://crates.io/crates/objc2-av-foundation/0.3.2) | 0.3.2 | MIT | Zlib OR Apache-2.0 OR MIT | macOS |
@@ -169,13 +174,25 @@ Crates that only help to build the program, such as build scripts and procedural
 | [pxfm](https://crates.io/crates/pxfm/0.2.4) | 0.2.4 | BSD-3-Clause | BSD-3-Clause OR Apache-2.0 | macOS, Windows |
 | [quick-error](https://crates.io/crates/quick-error/2.0.1) | 2.0.1 | MIT | MIT/Apache-2.0 | Windows |
 | [raw-window-handle](https://crates.io/crates/raw-window-handle/0.6.2) | 0.6.2 | MIT | MIT OR Apache-2.0 OR Zlib | Windows |
+| [rayon](https://crates.io/crates/rayon/1.12.0) | 1.12.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rayon-core](https://crates.io/crates/rayon-core/1.13.0) | 1.13.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [read-fonts](https://crates.io/crates/read-fonts/0.41.0) | 0.41.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [read-fonts](https://crates.io/crates/read-fonts/0.47.0) | 0.47.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [resvg](https://crates.io/crates/resvg/0.49.0) | 0.49.0 | MIT | Apache-2.0 OR MIT | Windows |
 | [rgb](https://crates.io/crates/rgb/0.8.53) | 0.8.53 | MIT | MIT | macOS, Windows |
 | [roxmltree](https://crates.io/crates/roxmltree/0.21.3) | 0.21.3 | MIT | MIT OR Apache-2.0 | Windows |
+| [rten](https://crates.io/crates/rten/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-base](https://crates.io/crates/rten-base/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-gemm](https://crates.io/crates/rten-gemm/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-onnx](https://crates.io/crates/rten-onnx/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-parallel](https://crates.io/crates/rten-parallel/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-shape-inference](https://crates.io/crates/rten-shape-inference/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-simd](https://crates.io/crates/rten-simd/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-tensor](https://crates.io/crates/rten-tensor/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
+| [rten-vecmath](https://crates.io/crates/rten-vecmath/0.28.0) | 0.28.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [rusqlite](https://crates.io/crates/rusqlite/0.44.0) | 0.44.0 | MIT | MIT | macOS, Windows |
 | [rust-stemmers](https://crates.io/crates/rust-stemmers/2.0.0) | 2.0.0 | MIT | MIT/BSD-3-Clause | macOS, Windows |
+| [rustc-hash](https://crates.io/crates/rustc-hash/2.1.5) | 2.1.5 | MIT | Apache-2.0 OR MIT | macOS, Windows |
 | [scoped-tls-hkt](https://crates.io/crates/scoped-tls-hkt/0.1.5) | 0.1.5 | MIT | MIT/Apache-2.0 | Windows |
 | [scopeguard](https://crates.io/crates/scopeguard/1.2.0) | 1.2.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [serde](https://crates.io/crates/serde/1.0.230) | 1.0.230 | MIT | MIT OR Apache-2.0 | macOS, Windows |
@@ -212,6 +229,7 @@ Crates that only help to build the program, such as build scripts and procedural
 | [toml_writer](https://crates.io/crates/toml_writer/1.2.0+spec-1.1.0) | 1.2.0+spec-1.1.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [tracing](https://crates.io/crates/tracing/0.1.45) | 0.1.45 | MIT | MIT | Windows |
 | [tracing-core](https://crates.io/crates/tracing-core/0.1.37) | 0.1.37 | MIT | MIT | Windows |
+| [typeid](https://crates.io/crates/typeid/1.0.3) | 1.0.3 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [unicase](https://crates.io/crates/unicase/2.10.0) | 2.10.0 | MIT | MIT OR Apache-2.0 | macOS, Windows |
 | [unicode-bidi](https://crates.io/crates/unicode-bidi/0.3.18) | 0.3.18 | MIT | MIT OR Apache-2.0 | Windows |
 | [unicode-linebreak](https://crates.io/crates/unicode-linebreak/0.1.5) | 0.1.5 | Apache-2.0 | Apache-2.0 | Windows |
@@ -452,7 +470,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ````
 
-**accesskit 0.25.2, accesskit_consumer 0.39.3, accesskit_windows 0.35.3, accesskit_winit 0.34.3, adler2 2.0.1, allocator-api2 0.2.22, itoa 1.0.19, once_cell 1.21.4, pin-project 1.2.0, pin-project-lite 0.2.19, portable-atomic 1.15.0, serde 1.0.230, serde_core 1.0.230, serde_json 1.0.157, siphasher 1.0.6, smol_str 0.2.2, thiserror 2.0.24, tinyvec 1.13.3, winnow 1.0.5, zmij 1.0.23**
+**accesskit 0.25.2, accesskit_consumer 0.39.3, accesskit_windows 0.35.3, accesskit_winit 0.34.3, adler2 2.0.1, allocator-api2 0.2.22, itoa 1.0.19, once_cell 1.21.4, pin-project 1.2.0, pin-project-lite 0.2.19, portable-atomic 1.15.0, rustc-hash 2.1.5, serde 1.0.230, serde_core 1.0.230, serde_json 1.0.157, siphasher 1.0.6, smol_str 0.2.2, thiserror 2.0.24, tinyvec 1.13.3, typeid 1.0.3, winnow 1.0.5, zmij 1.0.23**
 
 ````text
 Permission is hereby granted, free of charge, to any
@@ -1177,7 +1195,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
-**crossbeam-channel 0.5.17, crossbeam-utils 0.8.23**
+**crossbeam-channel 0.5.17, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23**
 
 ````text
 The MIT License (MIT)
@@ -3966,6 +3984,30 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
+**num_cpus 1.17.0**
+
+````text
+Copyright (c) 2015-2025 Sean McArthur
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
 **parlance 0.1.1, parley 0.12.0, parley_data 0.12.0**
 
 ````text
@@ -4212,6 +4254,36 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ````
 
+**rayon 1.12.0, rayon-core 1.13.0**
+
+````text
+Copyright (c) 2010 The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
 **resvg 0.49.0, usvg 0.49.0**
 
 ````text
@@ -4292,6 +4364,36 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+````
+
+**rten 0.28.0, rten-base 0.28.0, rten-gemm 0.28.0, rten-onnx 0.28.0, rten-parallel 0.28.0, rten-shape-inference 0.28.0, rten-simd 0.28.0, rten-tensor 0.28.0, rten-vecmath 0.28.0**
+
+````text
+Copyright (c) 2026 RTen project contributors.
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ````
 
 **rust-stemmers 2.0.0**

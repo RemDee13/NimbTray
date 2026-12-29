@@ -2,7 +2,10 @@
 
 use std::{ffi::c_void, path::Path, ptr, ptr::NonNull};
 
-use nimb_core::search::looking::SIDE;
+use nimb_core::search::{
+    alike::{self, Pixels},
+    looking::SIDE,
+};
 use objc2::{
     AnyThread,
     rc::{Retained, autoreleasepool},
@@ -13,15 +16,19 @@ use objc2_core_foundation::{
 };
 use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGImage, CGImageAlphaInfo,
+    CGInterpolationQuality,
 };
 use objc2_core_media::CMTime;
 use objc2_foundation::{NSArray, NSDictionary, NSString, NSURL};
 use objc2_vision::{
-    VNClassifyImageRequest, VNImageRequestHandler, VNRecognizeTextRequest, VNRequest,
-    VNRequestTextRecognitionLevel,
+    VNClassifyImageRequest, VNDetectHumanRectanglesRequest, VNImageRequestHandler,
+    VNRecognizeTextRequest, VNRequest, VNRequestTextRecognitionLevel,
 };
 
-use crate::look::{Eyes, Frame, Video, View};
+use crate::{
+    look::{Eyes, Frame, Video, View},
+    seen::Part,
+};
 
 // A few symbols do not justify another crate.
 #[link(name = "ImageIO", kind = "framework")]
@@ -44,9 +51,19 @@ unsafe extern "C" {
 
 /// The longer side of a picture, in pixels. Small letters can still be read then.
 const PICTURE: i32 = 2560;
+/// The same if only the model wants to see it.
+const FOR_NUMBERS: i32 = 1280;
 const FRAME: f64 = 960.0;
 /// A part of the shorter side. Three times two parts that overlap show the small things.
 const PART: f64 = 0.55;
+/// The model misses small people, so it also gets each of them alone, but not a whole crowd.
+const MOST_PEOPLE: usize = 6;
+/// The square around somebody, compared with the longer side of what was found.
+const AROUND: f64 = 1.25;
+/// In pixels. Of less nobody can tell what it is.
+const SMALLEST: f64 = 24.0;
+/// A square that is nearly as large as the picture shows nothing new.
+const LARGEST: f64 = 0.8;
 /// The times of a video, in parts of a second.
 const SCALE: i32 = 600;
 
@@ -62,8 +79,9 @@ impl Mac {
 }
 
 impl Eyes for Mac {
-    fn picture(&self, path: &Path) -> Option<View> {
-        autoreleasepool(|_| view(&*open(path, PICTURE)?, &self.languages, true))
+    fn picture(&self, path: &Path, part: Part) -> Option<View> {
+        let side = if part.has_words() { PICTURE } else { FOR_NUMBERS };
+        autoreleasepool(|_| view(&*open(path, side)?, &self.languages, part, true))
     }
 
     fn video(&self, path: &Path) -> Option<Box<dyn Video>> {
@@ -141,8 +159,8 @@ impl Frame for Still {
         signature(&self.picture).unwrap_or_default()
     }
 
-    fn view(&self) -> View {
-        autoreleasepool(|_| view(&self.picture, &self.languages, false)).unwrap_or_default()
+    fn view(&self, part: Part) -> View {
+        autoreleasepool(|_| view(&self.picture, &self.languages, part, false)).unwrap_or_default()
     }
 }
 
@@ -172,7 +190,21 @@ fn open(path: &Path, side: i32) -> Option<CFRetained<CGImage>> {
 }
 
 /// `closely` also looks at the parts, because a small thing is lost in a large picture.
-fn view(picture: &CGImage, languages: &[String], closely: bool) -> Option<View> {
+fn view(picture: &CGImage, languages: &[String], part: Part, closely: bool) -> Option<View> {
+    let mut view =
+        if part.has_words() { words(picture, languages, closely)? } else { View::default() };
+    if part.has_numbers() {
+        view.pixels.extend(pixels(picture));
+        for place in people(picture) {
+            let own = CGImage::with_image_in_rect(Some(picture), place);
+            view.pixels.extend(own.and_then(|own| pixels(&own)));
+        }
+    }
+    Some(view)
+}
+
+/// What the system has a word for, and the text.
+fn words(picture: &CGImage, languages: &[String], closely: bool) -> Option<View> {
     let mut things = Vec::new();
     let mut requests: Vec<Retained<VNRequest>> = Vec::new();
     for part in parts(picture).into_iter().take(if closely { 7 } else { 1 }) {
@@ -194,12 +226,7 @@ fn view(picture: &CGImage, languages: &[String], closely: bool) -> Option<View> 
         text.setRecognitionLanguages(&NSArray::from_retained_slice(&languages));
     }
     requests.push(Retained::into_super(Retained::into_super(text.clone())));
-    // SAFETY: there are no options.
-    let handler = unsafe {
-        let handler = VNImageRequestHandler::alloc();
-        VNImageRequestHandler::initWithCGImage_options(handler, picture, &NSDictionary::new())
-    };
-    handler.performRequests_error(&NSArray::from_retained_slice(&requests)).ok()?;
+    perform(picture, &requests)?;
 
     let mut view = View::default();
     for request in things {
@@ -225,6 +252,73 @@ fn view(picture: &CGImage, languages: &[String], closely: bool) -> Option<View> 
     };
     view.lines = lines.filter_map(line).collect();
     Some(view)
+}
+
+/// Waits until the system has answered all of them. `None` if it cannot.
+fn perform(picture: &CGImage, requests: &[Retained<VNRequest>]) -> Option<()> {
+    // SAFETY: there are no options.
+    let handler = unsafe {
+        let handler = VNImageRequestHandler::alloc();
+        VNImageRequestHandler::initWithCGImage_options(handler, picture, &NSDictionary::new())
+    };
+    handler.performRequests_error(&NSArray::from_retained_slice(requests)).ok()
+}
+
+/// Squares around people, in pixels from the upper left corner. The largest ones come first.
+fn people(picture: &CGImage) -> Vec<CGRect> {
+    // SAFETY: nobody else has the request yet.
+    let request = unsafe { VNDetectHumanRectanglesRequest::new() };
+    let one: Retained<VNRequest> = Retained::into_super(Retained::into_super(request.clone()));
+    if perform(picture, &[one]).is_none() {
+        return Vec::new();
+    }
+    // SAFETY: the request has finished.
+    let found = unsafe { request.results() };
+    // SAFETY: the same.
+    let found = found.iter().flatten().map(|human| unsafe { human.boundingBox() });
+    let (width, height) =
+        (CGImage::width(Some(picture)) as f64, CGImage::height(Some(picture)) as f64);
+    let mut squares: Vec<_> =
+        found.filter_map(|shares| around(shares, CGSize::new(width, height))).collect();
+    squares.sort_by(|one, other| other.size.width.total_cmp(&one.size.width));
+    squares.truncate(MOST_PEOPLE);
+    squares
+}
+
+/// `shares` are parts of the sides, from the lower left corner.
+fn around(shares: CGRect, picture: CGSize) -> Option<CGRect> {
+    let (width, height) = (shares.size.width * picture.width, shares.size.height * picture.height);
+    let long = width.max(height);
+    let side = (long * AROUND).min(picture.width).min(picture.height);
+    if long < SMALLEST || side >= picture.width.max(picture.height) * LARGEST {
+        return None;
+    }
+    let x = shares.origin.x * picture.width + width / 2.0 - side / 2.0;
+    let from_top = 1.0 - shares.origin.y - shares.size.height;
+    let y = from_top * picture.height + height / 2.0 - side / 2.0;
+    let x = x.clamp(0.0, picture.width - side);
+    let y = y.clamp(0.0, picture.height - side);
+    Some(CGRect::new(CGPoint::new(x, y), CGSize::new(side, side)))
+}
+
+/// The whole picture as the model wants it, without regard to its proportions.
+fn pixels(picture: &CGImage) -> Option<Pixels> {
+    const SIDE: usize = alike::SIDE;
+    // White is behind a picture that lets something through.
+    let mut points = vec![255_u8; SIDE * SIDE * 4];
+    let space = CGColorSpace::new_device_rgb()?;
+    let row = SIDE * 4;
+    // SAFETY: the points have exactly the size that is told, and they outlive the context.
+    let context = unsafe {
+        let info = CGImageAlphaInfo::NoneSkipLast.0;
+        CGBitmapContextCreate(points.as_mut_ptr().cast(), SIDE, SIDE, 8, row, Some(&space), info)
+    }?;
+    CGContext::set_interpolation_quality(Some(&context), CGInterpolationQuality::High);
+    let all = CGRect::new(CGPoint::new(0.0, 0.0), CGSize::new(SIDE as f64, SIDE as f64));
+    CGContext::draw_image(Some(&context), all, Some(picture));
+    CGContext::flush(Some(&context));
+    drop(context);
+    Some(Pixels(points))
 }
 
 /// The whole picture and six parts of it, as shares of its sides.
@@ -265,4 +359,46 @@ fn signature(picture: &CGImage) -> Option<Vec<u8>> {
     CGContext::flush(Some(&context));
     drop(context);
     Some(points)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    fn rect(x: f64, y: f64, width: f64, height: f64) -> CGRect {
+        CGRect::new(CGPoint::new(x, y), CGSize::new(width, height))
+    }
+
+    #[test]
+    fn a_square_stays_inside_of_the_picture() {
+        let picture = CGSize::new(1000.0, 500.0);
+        // Somebody in the middle, 40 wide and 200 high, whose feet are 100 above the lower side.
+        let square = around(rect(0.48, 0.2, 0.04, 0.4), picture).unwrap();
+        assert_eq!(square, rect(375.0, 175.0, 250.0, 250.0));
+        // In the lower left corner.
+        let square = around(rect(0.0, 0.0, 0.04, 0.4), picture).unwrap();
+        assert_eq!(square, rect(0.0, 250.0, 250.0, 250.0));
+        assert_eq!(around(rect(0.5, 0.5, 0.01, 0.04), picture), None, "too small");
+        assert_eq!(around(rect(0.0, 0.0, 1.0, 1.0), CGSize::new(500.0, 500.0)), None);
+    }
+
+    #[test]
+    fn the_model_gets_the_colours_in_order() {
+        // Red above, blue below.
+        let mut points = [[255_u8, 0, 0, 255]; 8].concat();
+        points.extend([[0_u8, 0, 255, 255]; 8].concat());
+        let space = CGColorSpace::new_device_rgb().unwrap();
+        // SAFETY: four rows of four points with four bytes each, and they outlive the context.
+        let picture = unsafe {
+            let info = CGImageAlphaInfo::NoneSkipLast.0;
+            let own = points.as_mut_ptr().cast();
+            let context = CGBitmapContextCreate(own, 4, 4, 8, 16, Some(&space), info).unwrap();
+            objc2_core_graphics::CGBitmapContextCreateImage(Some(&context)).unwrap()
+        };
+        let Pixels(seen) = pixels(&picture).unwrap();
+        assert_eq!(seen.len(), 4 * alike::SIDE * alike::SIDE);
+        let is = |point: &[u8], red: bool| (point[0] > 200) == red && (point[2] > 200) != red;
+        assert!(is(&seen[..4], true) && is(&seen[seen.len() - 4..], false));
+    }
 }

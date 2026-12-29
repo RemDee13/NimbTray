@@ -18,8 +18,8 @@ export enum SearchLine {
     article,
     // A frame of a video, with the times when it shows what was typed.
     video,
-    // Pictures beside each other.
-    pictures,
+    // Pictures beside each other, videos that begin where they show it, and what is only similar.
+    pictures, videos, similar,
     // Large letters too, and the languages for it below them.
     translation, languages,
     // A language on its way to this computer.
@@ -29,6 +29,8 @@ export enum SearchLine {
 // What stands together under one caption.
 export enum SearchGroup {
     recent, programs, own, videos, pictures, files, text,
+    // What the model is not sure about.
+    similar,
     // Nothing was found, but there is something for the same keys on the other keyboard.
     retyped,
     // Nothing on this computer fits. The internet may know more.
@@ -51,8 +53,9 @@ export enum SearchKind {
     closed, disk,
     // The search for files, which is not set up yet.
     offer,
-    // Pictures and videos that nobody has looked at yet.
-    look,
+    // Pictures and videos that nobody has looked at yet, and the model that finds them by a
+    // description.
+    look, describe,
     // A translation that is not there yet, or that nobody needs.
     translating, same,
     // The translator in the browser.
@@ -88,6 +91,9 @@ export struct SearchTile {
     place: float,
     // Megabytes to download before there is a translation.
     size: int,
+    // Of a video among others: when it shows it first, as a clock does, and how often after that.
+    time: string,
+    more: int,
 }
 
 // What the window shows instead of the rows.
@@ -153,6 +159,7 @@ export global SearchWords {
         row.group == SearchGroup.recent ? @tr("Recent") : row.group == SearchGroup.programs ? @tr("Programs")
             : row.group == SearchGroup.files ? @tr("Files") : row.group == SearchGroup.pictures ? @tr("Pictures")
             : row.group == SearchGroup.videos ? @tr("Videos") : row.group == SearchGroup.text ? @tr("In documents")
+            : row.group == SearchGroup.similar ? @tr("Weaker matches")
             : row.group == SearchGroup.nothing ? @tr("Nothing found") : row.group == SearchGroup.retyped ? @tr("Found for “{}”", row.title) : "NimbTray"
     }
     public pure function kind(kind: SearchKind) -> string {
@@ -190,6 +197,7 @@ export global SearchWords {
             : row.kind == SearchKind.assistant ? @tr("Ask {}", row.title)
             : row.kind == SearchKind.disk ? @tr("Disk access") : row.kind == SearchKind.offer ? @tr("Set up the search for files")
             : row.kind == SearchKind.look ? @tr("Look at pictures and videos now")
+            : row.kind == SearchKind.describe ? @tr("Find pictures and videos by a description")
             : row.kind == SearchKind.translator ? @tr("Translate with {}", row.title) : row.kind == SearchKind.download ? root.download(row)
             : row.line == SearchLine.loading && row.text != "" ? @tr("{} and {}", row.title, row.text)
             : row.kind == SearchKind.cut-off ? @tr("No internet") : row.kind == SearchKind.no-room ? @tr("Not enough space on the disk")
@@ -221,13 +229,13 @@ export global SearchWords {
             : row.kind == SearchKind.cut-off ? Icons.server : row.kind == SearchKind.no-room ? Icons.disk
             : row.kind == SearchKind.not-loaded || row.kind == SearchKind.not-translated ? SearchIcons.failed
             : root.loads(row.kind) ? Icons.get
-            : row.kind == SearchKind.closed || row.kind == SearchKind.disk ? SearchIcons.lock : row.kind == SearchKind.offer ? Icons.folder : row.kind == SearchKind.look ? Icons.picture : ""
+            : row.kind == SearchKind.closed || row.kind == SearchKind.disk ? SearchIcons.lock : row.kind == SearchKind.offer ? Icons.folder : row.kind == SearchKind.look || row.kind == SearchKind.describe ? Icons.picture : ""
     }
     // The second line of a row.
     public pure function note(row: SearchRow) -> string {
         row.kind == SearchKind.look ? @tr("{} of {}", row.seen, row.count)
             : row.kind == SearchKind.loading ? @tr("{} of {} MB", row.seen, row.count) : row.kind == SearchKind.waiting ? @tr("download" => "Waiting")
-            : row.kind == SearchKind.download ? root.joined(row.note, @tr("{} MB", row.count))
+            : row.kind == SearchKind.download || row.kind == SearchKind.describe ? root.joined(row.note, @tr("{} MB", row.count))
             : row.kind == SearchKind.no-room ? @tr("{} MB needed, {} MB free", row.count, row.seen)
             : root.stopped(row.kind) ? root.joined(root.download(row), @tr("{} MB", row.count)) : root.joined(row.kind == SearchKind.data ? root.joined(row.note, root.kind(row.kind)) : root.joined(root.kind(row.kind), row.note), root.joined(root.joined(root.day(row.day), root.date(row)), row.ahead != "" ? @tr("{} h", row.ahead) : row.page > 0 ? @tr("page {}", row.page) : row.minutes > 0 ? @tr("{} min", row.minutes) : ""))
     }
@@ -313,6 +321,8 @@ component Hint inherits HorizontalLayout {
 component Tile inherits Rectangle {
     in property <image> picture;
     in property <bool> on;
+    // It is the one that Return opens, but the arrows are not there yet.
+    in property <bool> faint;
     border-radius: 10px;
     background: root.picture.width > 0 ? transparent : Theme.trough;
     Image { width: 100%; height: 100%; source: root.picture; image-fit: fill; }
@@ -323,7 +333,97 @@ component Tile inherits Rectangle {
         height: parent.height + 6px;
         border-radius: 13px;
         border-width: 3px;
-        border-color: Theme.light;
+        border-color: root.faint ? Theme.light.with-alpha(0.35) : Theme.light;
+    }
+}
+
+// The sign that something plays.
+component Plays inherits Rectangle {
+    x: 6px;
+    y: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    background: #000000a6;
+    Icon { commands: Icons.play; tone: #ffffff; width: 12px; height: 12px; }
+}
+
+// Files beside each other that were found by what they show.
+component Tiles inherits HorizontalLayout {
+    in property <[SearchTile]> tiles;
+    in property <length> wide;
+    in property <length> tall;
+    // The one that Return is for, or -1.
+    in property <int> chosen: -1;
+    in property <bool> faint;
+    // With the names below them.
+    in property <bool> named;
+    callback chose(int);
+    callback pressed(int);
+    callback doubted(int);
+    callback dragged(int);
+    pure function when(tile: SearchTile) -> string {
+        @tr("a time in a video" => "at {}", tile.time) + (tile.more > 0 ? ", " + @tr("{} more", tile.more) : "")
+    }
+    padding-left: 20px;
+    padding-top: 2px;
+    spacing: 10px;
+    alignment: start;
+    for tile[place] in root.tiles: VerticalLayout {
+        width: root.wide;
+        alignment: start;
+        spacing: 6px;
+        Tile {
+            private property <bool> away;
+            width: root.wide;
+            height: root.tall;
+            picture: tile.picture;
+            on: place == root.chosen;
+            faint: root.faint;
+            accessible-role: button;
+            accessible-label: tile.time != "" ? tile.name + ", " + root.when(tile) : tile.name;
+            accessible-item-selected: self.on;
+            accessible-action-default => { root.chose(place); root.pressed(place); }
+            // A picture that is not there yet, or that nobody can draw.
+            if tile.picture.width == 0: Icon { commands: Icons.picture; width: 24px; height: 24px; }
+            if tile.time != "": Plays { }
+            if tile.time != "": Rectangle {
+                x: parent.width - self.width - 6px;
+                y: parent.height - self.height - 6px;
+                width: inside.preferred-width + 10px;
+                height: 18px;
+                border-radius: 6px;
+                background: #000000a6;
+                inside := Text { text: tile.time; color: #ffffff; font-size: 11.5px; font-weight: 600; }
+            }
+            TouchArea {
+                clicked => {
+                    if (!parent.away) {
+                        root.chose(place);
+                        root.pressed(place);
+                    }
+                }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        parent.away = false;
+                        if (event.button == PointerEventButton.right) {
+                            root.doubted(place);
+                        }
+                    }
+                }
+                moved => {
+                    if (self.pressed && !parent.away && (abs(self.mouse-x - self.pressed-x) > 6px || abs(self.mouse-y - self.pressed-y) > 6px)) {
+                        parent.away = true;
+                        root.chose(place);
+                        root.dragged(place);
+                    }
+                }
+            }
+        }
+        if root.named: VerticalLayout {
+            Text { text: tile.name; color: Theme.text; font-size: 13px; font-weight: 600; overflow: elide; min-width: 0; }
+            Text { text: root.when(tile); color: Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
+        }
     }
 }
 
@@ -483,6 +583,8 @@ export component SearchWindow inherits Window {
     in property <SearchView> view;
     // The video or the document that is shown instead of the rows, and its times.
     in property <SearchRow> preview;
+    // There is something else to show with the arrows.
+    in property <bool> has-more;
     in property <bool> playing;
     in property <float> place;
     in property <string> time;
@@ -516,6 +618,8 @@ export component SearchWindow inherits Window {
     callback edited();
     callback dismissed();
     callback step(int);
+    // The same while something is shown instead of the rows.
+    callback page(int);
     // With the key for the second thing or without it.
     callback pressed(int, bool);
     // The first, the second and so on of those that can be chosen.
@@ -554,7 +658,28 @@ export component SearchWindow inherits Window {
     // Something from another thread is there.
     callback arrived();
 
-    public function begin() { field.focus(); }
+    // The keys are for the rows, and nothing can be typed until the arrows or a press lead back.
+    out property <bool> in-list;
+    public function go-to-list() {
+        root.in-list = true;
+        keys.focus();
+    }
+    public function go-to-field() {
+        root.in-list = false;
+        field.focus();
+    }
+    private property <bool> types: field.has-focus;
+    changed types => {
+        // The field was pressed.
+        if (root.types && root.in-list) {
+            root.in-list = false;
+            if (root.previews) {
+                root.end-preview();
+            }
+        }
+    }
+
+    public function begin() { root.go-to-field(); }
     public function select-all() { field.select-all(); }
     // A text that the program has written stands before the cursor, like a typed one.
     public function go-to-end() { field.set-selection-offsets(100000, 100000); }
@@ -583,6 +708,9 @@ export component SearchWindow inherits Window {
     animate seen { duration: 130ms * Theme.pace; }
     changed seen => { root.seen-changed(root.seen); }
     changed high => { root.grown(); }
+    // The chosen row, which has to be in sight again when the list has another height.
+    private property <length> chosen-y;
+    private property <length> chosen-height;
 
     function reveal(from: length, height: length) {
         if (from < -flick.content-y) {
@@ -605,15 +733,36 @@ export component SearchWindow inherits Window {
                 root.end-preview();
                 return accept;
             }
-            if (event.text == " " && root.view == SearchView.video) {
-                root.play-pressed();
+            // The key that has opened it. Whoever holds it does not want to see it blink.
+            if (event.text == " ") {
+                if (!event.repeat) {
+                    root.end-preview();
+                }
                 return accept;
             }
-            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+            if (root.view == SearchView.video && (event.text == "k" || event.text == "K" || event.text == "л" || event.text == "Л") && !event.modifiers.control) {
+                if (!event.repeat) {
+                    root.play-pressed();
+                }
+                return accept;
+            }
+            if ((event.text == Key.LeftArrow || event.text == Key.RightArrow) && root.preview.tiles.length > 1 && root.view == SearchView.video) {
                 root.step-tile(event.text == Key.RightArrow ? 1 : -1);
                 return accept;
             }
-        } else if (event.text == Key.RightArrow && !event.modifiers.shift && root.now.tiles.length > 1 && field.cursor-position-byte-offset == field.anchor-position-byte-offset && root.is-at-end()) {
+            if (event.text == Key.DownArrow || event.text == Key.RightArrow || event.text == Key.UpArrow || event.text == Key.LeftArrow) {
+                root.page(event.text == Key.DownArrow || event.text == Key.RightArrow ? 1 : -1);
+                return accept;
+            }
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                return accept;
+            }
+        } else if (event.text == " " && root.in-list) {
+            if (!event.repeat && root.now.previews) {
+                root.show-preview(root.chosen);
+            }
+            return accept;
+        } else if (event.text == Key.RightArrow && !event.modifiers.shift && root.now.tiles.length > 1 && (root.in-list || (field.cursor-position-byte-offset == field.anchor-position-byte-offset && root.is-at-end()))) {
             root.step-tile(1);
             return accept;
         } else if (event.text == Key.LeftArrow && !event.modifiers.shift && root.tile > 0 && root.now.tiles.length > 1) {
@@ -632,6 +781,7 @@ export component SearchWindow inherits Window {
         if (event.text == Key.Escape) {
             if (root.query != "") {
                 root.query = "";
+                root.go-to-field();
                 root.edited();
             } else {
                 root.dismissed();
@@ -659,14 +809,14 @@ export component SearchWindow inherits Window {
             return accept;
         }
         if (!event.modifiers.control || event.modifiers.alt) {
-            return reject;
+            return root.in-list ? accept : reject;
         }
         if (event.text == ",") {
             root.open-settings();
             return accept;
         }
         // Without a selection there is nothing in the field to copy.
-        if (event.text == "c" && field.cursor-position-byte-offset == field.anchor-position-byte-offset) {
+        if (event.text == "c" && (root.in-list || field.cursor-position-byte-offset == field.anchor-position-byte-offset)) {
             root.copy();
             return accept;
         }
@@ -674,7 +824,8 @@ export component SearchWindow inherits Window {
             root.pressed-nth(event.text.to-float() - 1);
             return accept;
         }
-        reject
+        // Not even a text from the clipboard gets into a field that cannot be typed into.
+        root.in-list ? accept : reject
     }
 
     // The arrow goes to the next picture only where it cannot go on in the text.
@@ -728,6 +879,13 @@ export component SearchWindow inherits Window {
         }
     }
 
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        focus-on-click: false;
+        key-pressed(event) => { root.handle(event) }
+    }
+
     Rectangle {
         opacity: glass.opacity;
         Rectangle {
@@ -761,6 +919,7 @@ export component SearchWindow inherits Window {
                     height: 100%;
                     font-size: 21px;
                     font-weight: 500;
+                    color: root.in-list ? Theme.muted : Theme.text;
                     accessible-role: text-input;
                     accessible-label: @tr("Search");
                     edited => { root.edited(); }
@@ -835,6 +994,11 @@ export component SearchWindow inherits Window {
             y: root.top;
             visible: !root.previews;
             height: max(0px, parent.height - root.top - root.foot);
+            changed height => {
+                if (root.in-list && !root.previews) {
+                    root.reveal(root.chosen-y, root.chosen-height);
+                }
+            }
             interactive: false;
             content-width: self.width;
             content-height: max(self.height, list.preferred-height + 8px);
@@ -843,11 +1007,13 @@ export component SearchWindow inherits Window {
                 alignment: start;
                 for row[index] in root.rows: Rectangle {
                     private property <bool> on: root.chosen == index;
-                    height: row.line == SearchLine.caption ? 28px : row.line == SearchLine.item ? 44px : row.line == SearchLine.loading ? 52px : row.line == SearchLine.video ? 66px : row.line == SearchLine.pictures ? 92px : row.line == SearchLine.languages ? 9px + (row.spread && row.away > 0 ? 39px : 0px) + 31px * (row.spread ? ceil(row.tiles.length / 3) : 1) : card.preferred-height;
+                    height: row.line == SearchLine.caption ? 28px : row.line == SearchLine.item ? 44px : row.line == SearchLine.loading ? 52px : row.line == SearchLine.video ? 66px : row.line == SearchLine.pictures ? 122px : row.line == SearchLine.videos ? 160px : row.line == SearchLine.similar ? 82px : row.line == SearchLine.languages ? 9px + (row.spread && row.away > 0 ? 39px : 0px) + 31px * (row.spread ? ceil(row.tiles.length / 3) : 1) : card.preferred-height;
                     private property <length> aside: !self.on || root.shakes == 0 ? 0px : mod(root.shakes, 2) == 0 ? 4px : -4px;
                     animate aside { duration: 45ms * Theme.pace; }
                     changed on => {
                         if (self.on) {
+                            root.chosen-y = self.y;
+                            root.chosen-height = self.height;
                             root.reveal(self.y, self.height);
                         }
                     }
@@ -908,11 +1074,11 @@ export component SearchWindow inherits Window {
                             pressed => { root.pick-language(place); }
                         }
                     }
-                    if row.line != SearchLine.caption && row.line != SearchLine.pictures && row.line != SearchLine.languages: Rectangle {
+                    if row.line != SearchLine.caption && row.line != SearchLine.pictures && row.line != SearchLine.videos && row.line != SearchLine.similar && row.line != SearchLine.languages: Rectangle {
                         x: 8px;
                         width: parent.width - 16px;
                         border-radius: row.line == SearchLine.item || row.line == SearchLine.loading ? 12px : 14px;
-                        background: parent.on ? Theme.hairline : touch.has-hover ? Theme.surface : transparent;
+                        background: parent.on && root.in-list ? Theme.hairline : parent.on || touch.has-hover ? Theme.surface : transparent;
                         accessible-role: button;
                         accessible-label: (row.line == SearchLine.sum ? Calculator.result : SearchWords.title(row)) + (SearchWords.note(row) == "" ? "" : ", " + SearchWords.note(row));
                         accessible-item-selected: parent.on;
@@ -940,49 +1106,18 @@ export component SearchWindow inherits Window {
                             }
                         }
                     }
-                    if row.line == SearchLine.pictures: HorizontalLayout {
+                    if row.line == SearchLine.pictures || row.line == SearchLine.videos || row.line == SearchLine.similar: Tiles {
                         x: parent.aside;
-                        padding-left: 20px;
-                        padding-top: 2px;
-                        padding-bottom: 6px;
-                        spacing: 7.5px;
-                        alignment: start;
-                        for tile[place] in row.tiles: Tile {
-                            private property <bool> away;
-                            width: 114px;
-                            height: 84px;
-                            picture: tile.picture;
-                            on: root.chosen == index && place == root.tile;
-                            accessible-role: button;
-                            accessible-label: tile.name;
-                            accessible-item-selected: self.on;
-                            accessible-action-default => { root.pick-tile(index, place); root.pressed(index, false); }
-                            // A picture that is not there yet, or that nobody can draw.
-                            if tile.picture.width == 0: Icon { commands: Icons.picture; width: 24px; height: 24px; }
-                            TouchArea {
-                                clicked => {
-                                    if (!parent.away) {
-                                        root.pick-tile(index, place);
-                                        root.pressed(index, false);
-                                    }
-                                }
-                                pointer-event(event) => {
-                                    if (event.kind == PointerEventKind.down) {
-                                        parent.away = false;
-                                        if (event.button == PointerEventButton.right && row.doubtful) {
-                                            root.doubted(index, place);
-                                        }
-                                    }
-                                }
-                                moved => {
-                                    if (self.pressed && !parent.away && (abs(self.mouse-x - self.pressed-x) > 6px || abs(self.mouse-y - self.pressed-y) > 6px)) {
-                                        parent.away = true;
-                                        root.pick-tile(index, place);
-                                        root.dragged(index);
-                                    }
-                                }
-                            }
-                        }
+                        tiles: row.tiles;
+                        wide: row.line == SearchLine.videos ? 193px : row.line == SearchLine.pictures ? 112px : 72px;
+                        tall: row.line == SearchLine.videos ? 110px : self.wide;
+                        named: row.line == SearchLine.videos;
+                        chosen: root.chosen == index ? root.tile : -1;
+                        faint: !root.in-list;
+                        chose(place) => { root.pick-tile(index, place); }
+                        pressed(place) => { root.pressed(index, false); }
+                        doubted(place) => { root.doubted(index, place); }
+                        dragged(place) => { root.dragged(index); }
                     }
                     if row.line == SearchLine.video: film := HorizontalLayout {
                         // Three times are enough for a row, and the chosen one is among them.
@@ -997,15 +1132,7 @@ export component SearchWindow inherits Window {
                                 width: 84px;
                                 height: 50px;
                                 picture: row.picture;
-                                Rectangle {
-                                    x: 6px;
-                                    y: 6px;
-                                    width: 22px;
-                                    height: 22px;
-                                    border-radius: 11px;
-                                    background: #000000a6;
-                                    Icon { commands: Icons.play; tone: #ffffff; width: 12px; height: 12px; }
-                                }
+                                Plays { }
                             }
                         }
                         VerticalLayout {
@@ -1242,20 +1369,22 @@ export component SearchWindow inherits Window {
                 }
                 // A download says it itself, beside the key.
                 if !root.doubts && !root.previews && root.now.act != SearchAct.nothing && root.now.other != SearchAct.web: Hint {
-                    name: root.now.line == SearchLine.video && root.tile < root.now.tiles.length ? @tr("Open at {}", root.now.tiles[root.tile].name) : SearchWords.act(root.now.act);
+                    name: root.now.line == SearchLine.video && root.tile < root.now.tiles.length ? @tr("Open at {}", root.now.tiles[root.tile].name)
+                        : root.now.tiles[root.tile].time != "" ? @tr("Open at {}", root.now.tiles[root.tile].time) : SearchWords.act(root.now.act);
                 }
                 if !root.doubts && !root.previews && root.now.other != SearchAct.nothing && root.now.other != SearchAct.web: Hint {
                     name: SearchWords.act(root.now.other);
                     keys: root.command;
                 }
                 if !root.doubts && !root.previews && root.has-languages: Hint { name: @tr("Another language"); keys: "Tab"; enter: false; }
-                if !root.doubts && !root.previews && root.now.previews: Hint { name: SearchWords.preview(); keys: root.command == "⌘" ? "⌘Y" : "Ctrl Y"; enter: false; }
+                if !root.doubts && !root.previews && root.now.previews: Hint { name: SearchWords.preview(); keys: (root.in-list ? "" : "↓ ") + @tr("Space"); enter: false; }
                 if !root.doubts && !root.previews && root.now.line == SearchLine.video && root.now.tiles.length > 1: Hint { name: @tr("Another time"); keys: "→"; enter: false; }
                 if !root.doubts && !root.previews && (root.now.kind == SearchKind.file || root.now.kind == SearchKind.text) && root.now.line == SearchLine.item: Hint { name: @tr("Path"); keys: root.command == "⌘" ? "⌥⌘C" : "Ctrl Shift C"; enter: false; }
                 if root.previews: Hint { name: root.view == SearchView.video && root.opens-at-time ? @tr("Open at {}", root.time) : @tr("Open"); }
-                if root.view == SearchView.video: Hint { name: root.playing ? @tr("Pause") : @tr("Play"); keys: @tr("Space"); enter: false; }
+                if root.view == SearchView.video: Hint { name: root.playing ? @tr("Pause") : @tr("Play"); keys: "K"; enter: false; }
                 if root.view == SearchView.video && root.preview.tiles.length > 1: Hint { name: @tr("Time"); keys: "← →"; enter: false; }
-                if root.previews: Hint { name: @tr("Back"); keys: "Esc"; enter: false; }
+                if root.previews && root.has-more: Hint { name: @tr("Another file"); keys: root.view == SearchView.video && root.preview.tiles.length > 1 ? "↑ ↓" : "← →"; enter: false; }
+                if root.previews: Hint { name: @tr("Back"); keys: @tr("Space"); enter: false; }
                 Rectangle { horizontal-stretch: 1; }
                 VerticalLayout {
                     alignment: center;

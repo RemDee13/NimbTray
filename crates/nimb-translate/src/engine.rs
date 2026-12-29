@@ -4,17 +4,13 @@
 //! when the window closes, and that takes nothing with it when a file is broken.
 
 use std::{
-    env,
-    io::{self, BufRead, Write},
     mem,
     path::{Path, PathBuf},
-    process::Command,
 };
 
 use fxtranslate::engine::Engine as Model;
+use nimb_extras::{Process, again, serve};
 use serde_json::{Value, json};
-
-use crate::process::Process;
 
 const ARGUMENT: &str = "--translate-lines";
 /// Two languages need four of them, and more are hardly in use at the same time.
@@ -37,8 +33,7 @@ impl Engine {
     pub fn translate(&self, text: &str, folder: &Path, way: Way) -> Option<String> {
         let way = if way == Way::ToEnglish { "from" } else { "to" };
         let wish = json!({ "text": text, "folder": folder.to_str()?, "way": way });
-        let (state, text) = self.0.ask(command, &wish)?;
-        (state == "done").then_some(text)
+        self.0.wish(|| again(ARGUMENT), &wish)
     }
 
     pub fn end(&self) {
@@ -46,29 +41,13 @@ impl Engine {
     }
 }
 
-fn command() -> Option<Command> {
-    let mut command = Command::new(env::current_exe().ok()?);
-    command.arg(ARGUMENT);
-    Some(command)
-}
-
 /// Answers if this process was started to translate. It ends with its input.
 pub fn helper(mut arguments: impl Iterator<Item = String>) -> Option<bool> {
     if arguments.next()? != ARGUMENT {
         return None;
     }
-    Some(serve(io::stdin().lock(), io::stdout().lock()).is_ok())
-}
-
-fn serve(input: impl BufRead, mut output: impl Write) -> io::Result<()> {
     let mut models = Models::default();
-    for line in input.lines() {
-        let done = serde_json::from_str(&line?).ok().and_then(|wish| models.answer(&wish));
-        let state = if done.is_some() { "done" } else { "failed" };
-        writeln!(output, "{}", json!({ "state": state, "text": done.unwrap_or_default() }))?;
-        output.flush()?;
-    }
-    Ok(())
+    Some(serve(|wish| models.answer(wish)))
 }
 
 /// The latest one is the last one.
@@ -171,10 +150,10 @@ fn with_bytes(text: &str) -> String {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use std::time::Instant;
+    use std::{env, time::Instant};
 
     use super::*;
-    use crate::{Stop, Store, languages};
+    use crate::{Stop, languages, store};
 
     #[test]
     fn a_text_is_cut_into_sentences() {
@@ -198,13 +177,11 @@ mod tests {
     }
 
     #[test]
-    fn a_wish_that_cannot_be_done_has_an_answer() {
+    fn a_language_that_is_not_here_has_no_answer() {
         let folder = env::temp_dir().join("no such language");
         let wish = json!({ "text": "привет", "folder": folder, "way": "from" });
-        let mut output = Vec::new();
-        serve(format!("{wish}\nnonsense\n").as_bytes(), &mut output).unwrap();
-        let failed = "{\"state\":\"failed\",\"text\":\"\"}\n";
-        assert_eq!(String::from_utf8(output).unwrap(), failed.repeat(2));
+        assert_eq!(Models::default().answer(&wish), None);
+        assert_eq!(Models::default().answer(&json!("nonsense")), None);
         assert_eq!(helper(["--other".to_owned()].into_iter()), None);
     }
 
@@ -228,7 +205,7 @@ mod tests {
         let server = env::var("NIMBTRAY_LANGUAGES").unwrap();
         let only = env::var("NIMBTRAY_LANGUAGES_ONLY").unwrap_or_default();
         let folder = env::temp_dir().join(format!("nimb-languages-{}", std::process::id()));
-        let store = Store::from(folder.clone(), server);
+        let store = store(folder.clone(), Some(server));
         let (all, mut bad) = (TEXTS.iter().map(|(_, words)| words.len()).sum::<usize>(), vec![]);
         for language in languages() {
             if !only.is_empty() && !only.split(' ').any(|code| code == language.code) {

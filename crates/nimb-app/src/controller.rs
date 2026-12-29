@@ -22,12 +22,13 @@ use nimb_core::{
     look::{Colour, Look},
     notice::{Size, Stage},
     panel::{FirstPage, Monitor, OnDisplay, PanelRules},
+    presenting::Presenting,
     settings::{KeyAction, Modules as Functions, OnPress, Settings, Spot, Trigger},
     theme::Theme as ThemeChoice,
     version::Version,
 };
 use nimb_shell::{
-    Backdrop, BackdropKind, BarPress, DragItem, Event, HotKey, PointerWatch, QuietWatch,
+    Backdrop, BackdropKind, BarPress, DragItem, Event, HotKey, PointerWatch, QuietWatch, Screen,
 };
 use nimb_ui::{
     Awake, Calculator, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live, Load,
@@ -46,6 +47,7 @@ use crate::{
     cleaning::Cleaner,
     countdown::State,
     demo,
+    describing::Describing,
     hotkeys::HotKeys,
     languages::Languages,
     looking::Looking,
@@ -56,7 +58,8 @@ use crate::{
     options::{Options, Popup},
     picker::Picker,
     pictures::Pictures,
-    program_options, quick,
+    presenting::{self, Presenter},
+    presenting_options, program_options, quick,
     reading::{self, Picture, Reading},
     search::Search,
     search_options, settings_window,
@@ -108,9 +111,11 @@ pub struct Controller {
     wheel: Wheel,
     picker: Picker,
     cleaner: Cleaner,
+    presenter: Presenter,
     search: Search,
     looking: Looking,
     languages: Languages,
+    describing: Describing,
     signs: Signs,
     keys: HotKeys,
     news_timer: Timer,
@@ -203,6 +208,7 @@ impl Controller {
         let own = |folder: &Option<PathBuf>| folder.clone().filter(|_| !options.demo);
         let looking = Looking::new(own(&options.data_dir), own(&options.content_dir));
         let languages = Languages::new(own(&options.data_dir), options.languages_from.clone());
+        let describing = Describing::new(own(&options.data_dir), options.models_from.clone());
         let update_folder = options.data_dir.clone().filter(|_| !options.demo);
         let updates = Updates::new(&panel, update_folder, board.clone());
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
@@ -230,9 +236,11 @@ impl Controller {
             wheel: Wheel::default(),
             picker,
             cleaner: Cleaner::default(),
+            presenter: Presenter::default(),
             search,
             looking,
             languages,
+            describing,
             signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
             news_timer: Timer::default(),
@@ -299,6 +307,14 @@ impl Controller {
         // Later, because the settings may be on their way to the modules.
         this.modules.load.on_relief(move || {
             later(&weak, |this| this.looking.make_room(this));
+        });
+        let weak = Rc::downgrade(&this);
+        this.modules.load.on_switched(move || {
+            // Later, because this comes in the middle of new settings, too.
+            later(&weak, |this| {
+                quick::refresh(this);
+                this.follow_live();
+            });
         });
         let weak = Rc::downgrade(&this);
         this.modules.load.on_open(move |by_memory| {
@@ -428,6 +444,7 @@ impl Controller {
                 self.grown.set(true);
                 self.show_details();
             }
+            (Popup::Keys, _) => self.presenter.show_sample(self, &self.find),
             (Popup::Menu, None) => {}
         }
     }
@@ -490,6 +507,58 @@ impl Controller {
         &self.cleaner
     }
 
+    pub fn presenter(&self) -> &Presenter {
+        &self.presenter
+    }
+
+    /// How far a copy for tests is beside the display.
+    pub fn shift(&self) -> f64 {
+        self.shift
+    }
+
+    /// Where the upper edge of this display ends for whatever belongs below the island.
+    pub fn taken(&self, display: &str, screen: &Screen) -> f64 {
+        let here = self.at.borrow().as_deref() == Some(display);
+        let style = self.settings.borrow().style;
+        // The pictures of the island are as high as it is at rest.
+        let rest = Rect { x: 0.0, y: 0.0, width: 0.0, height: self.rest.get_rest_height().into() };
+        let island = self.rest_place.get().filter(|_| here).or(Some(rest));
+        let panel = self.panel_place.get().filter(|_| here && self.open.get());
+        presenting::lowest(style, screen.top_inset, &[island, panel])
+    }
+
+    /// The presenter mode was turned on or off.
+    pub fn presenting_changed(self: &Rc<Self>) {
+        self.rest.set_presenting(self.presenter.is_on());
+        self.follow_shortcuts();
+        quick::refresh(self);
+        self.show_presenting();
+    }
+
+    /// Whatever has a switch for it.
+    pub fn show_presenting(&self) {
+        let rules = self.settings.borrow().presenting.clone();
+        if let Some(window) = &*self.settings_window.borrow() {
+            presenting_options::show(self, &window.global(), &rules);
+        }
+        self.menu.refresh(self);
+    }
+
+    /// The hand is on a slider or on the circle with all colours.
+    pub fn slide_presenting(self: &Rc<Self>, change: impl FnOnce(&mut Presenting)) {
+        change(&mut self.settings.borrow_mut().presenting);
+        self.presenter.follow(self);
+        let rules = self.settings.borrow().presenting.clone();
+        if let Some(window) = &*self.settings_window.borrow() {
+            presenting_options::show(self, &window.global(), &rules);
+        }
+    }
+
+    /// The hand has let go.
+    pub fn keep_presenting(&self) {
+        self.save_settings();
+    }
+
     pub fn search(&self) -> &Search {
         &self.search
     }
@@ -504,6 +573,10 @@ impl Controller {
             search_options::show_looking(self, window);
         }
         self.search.show_looking(self);
+    }
+
+    pub fn describing(&self) -> &Describing {
+        &self.describing
     }
 
     pub fn languages(&self) -> &Languages {
@@ -557,6 +630,9 @@ impl Controller {
             this.leave_for_settings(Some(SettingsPage::Limits));
         }));
         self.panel.global::<Load>().on_set_up(on(|this| {
+            this.leave_for_settings(Some(SettingsPage::System));
+        }));
+        self.panel.global::<nimb_ui::System>().on_set_up_calm(on(|this| {
             this.leave_for_settings(Some(SettingsPage::System));
         }));
         self.panel.global::<Speed>().on_set_up(on(|this| {
@@ -711,6 +787,7 @@ impl Controller {
             }
             this.notices.refresh();
             this.cleaner.displays_changed(this);
+            this.presenter.displays_changed(this);
             if !this.demo {
                 this.modules.display_changed();
             }
@@ -999,6 +1076,10 @@ impl Controller {
     }
 
     pub fn open_page(self: &Rc<Self>, page: PageKind) {
+        if page != self.panel.get_page() {
+            // A field of the old page would take the keyboard with it.
+            self.panel.invoke_stop_typing();
+        }
         self.panel.set_page(page);
         self.keep_open();
     }
@@ -1032,7 +1113,15 @@ impl Controller {
                 reading::take_from_screen(self, wait);
             }
             KeyAction::Cleaning => self.cleaner.start(self),
+            KeyAction::Relief => self.modules.load.toggle_calm(!self.shows_load()),
+            KeyAction::Presenting => self.presenter.toggle(self),
+            KeyAction::Laser => self.presenter.toggle_pointer(self),
         }
+    }
+
+    /// Whoever looks at the page about the system sees at once what comes of the relief.
+    fn shows_load(&self) -> bool {
+        self.is_open() && matches!(self.panel.get_page(), PageKind::System | PageKind::Load)
     }
 
     pub fn switch_microphone(&self) {
@@ -1655,6 +1744,9 @@ impl Controller {
         Timer::single_shot(Duration::ZERO, move || {
             with(&weak, |this| {
                 this.settings_window.take();
+                if this.presenter.is_placing() {
+                    this.presenter.place_by_hand(this, false);
+                }
                 this.modules.calendar.set_watched(false);
                 this.updated_from.take();
                 this.settings_in_front.set(false);
@@ -1671,6 +1763,7 @@ impl Controller {
     pub fn follow_keys(self: &Rc<Self>) {
         self.modules.follow_keys();
         self.wheel.follow_fingers(self);
+        self.presenter.follow(self);
     }
 
     pub fn allow_keys(&self) {
@@ -2155,6 +2248,7 @@ impl Controller {
         let reads = settings.modules.screen_text && nimb_shell::READS_TEXT;
         self.reading.follow(reads, &settings.screen_text);
         self.wheel.apply(self, &settings);
+        self.presenter.follow(self);
         self.follow_shortcuts();
         self.looking.apply(self, &settings);
         self.updates.apply(settings.updates);

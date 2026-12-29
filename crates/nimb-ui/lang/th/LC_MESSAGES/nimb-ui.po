@@ -3400,3 +3400,184 @@ msgstr "บรรทัดเดียว"
 
 msgid "As on screen"
 msgstr "ตามหน้าจอ"
+
+msgid "Presenter mode"
+msgstr "โหมดนำเสนอ"
+
+msgid "Clicks"
+msgstr "การคลิก"
+
+msgid "Pointer for the audience"
+msgstr "ตัวชี้สำหรับผู้ชม"
+
+msgid "Spotlight"
+msgstr "ไฟส่อง"
+
+msgid "Circle around the pointer"
+msgstr "วงกลมรอบตัวชี้"
+
+msgid "Typing on other displays"
+msgstr "การพิมพ์บนจออื่น"
+
+msgid "Button “Ease load”"
+msgstr "ปุ่ม “ลดภาระ”"
+
+msgid "Ease load"
+msgstr "ลดภาระ"
+
+msgid "Easing load"
+msgstr "กำลังลดภาระ"
+
+msgid "busiest in the background"
+msgstr "หนักที่สุดในเบื้องหลัง"
+
+msgid "held back in the background"
+msgstr "ถูกจำกัดในเบื้องหลัง"
+
+msgid "use the most memory"
+msgstr "ใช้หน่วยความจำมากที่สุด"
+
+msgid "Nothing heavy in the background"
+msgstr "ไม่มีภาระในเบื้องหลัง"
+
+msgid "Keys and clicks can be seen"
+msgstr "แสดงปุ่มและการคลิกอยู่"
+
+msgid "No key"
+msgstr "ไม่มีปุ่ม"
+
+msgid "Left {}"
+msgstr "{} ซ้าย"
+
+msgid "Right {}"
+msgstr "{} ขวา"
+
+msgid "Size"
+msgstr "ขนาด"
+
+msgid "Top left"
+msgstr "ซ้ายบน"
+
+msgid "Top right"
+msgstr "ขวาบน"
+
+msgid "Bottom left"
+msgstr "ซ้ายล่าง"
+
+msgid "Bottom centre"
+msgstr "กลางล่าง"
+
+msgid "Bottom right"
+msgstr "ขวาล่าง"
+
+msgid "By name"
+msgstr "ตามชื่อ"
+
+msgid "A password in an unusual field may be seen"
+msgstr "รหัสผ่านในช่องที่ไม่ปกติอาจมองเห็นได้"
+
+msgctxt "keys"
+msgid "All"
+msgstr "ทั้งหมด"
+
+msgid "Only shortcuts"
+msgstr "เฉพาะปุ่มลัด"
+
+msgctxt "keys"
+msgid "None"
+msgstr "ไม่มี"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "กระจก"
+
+msgid "Without backing"
+msgstr "ไม่มีพื้นหลัง"
+
+msgid "Stay for"
+msgstr "แสดงนาน"
+
+msgid "Mouse"
+msgstr "เมาส์"
+
+msgid "Ring"
+msgstr "วงแหวน"
+
+msgid "Wave"
+msgstr "คลื่น"
+
+msgid "Circle"
+msgstr "วงกลม"
+
+msgid "Dot with a trail"
+msgstr "จุดพร้อมร่องรอย"
+
+msgid "While I hold"
+msgstr "ขณะกดค้าง"
+
+msgid "Or turn on and off with"
+msgstr "หรือเปิดปิดด้วย"
+
+msgid "Works"
+msgstr "ทำงาน"
+
+msgid "In the presenter mode"
+msgstr "ในโหมดนำเสนอ"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "เก็บไว้"
+
+msgctxt "programs"
+msgid "End"
+msgstr "จบ"
+
+msgid "Did not end"
+msgstr "ยังไม่จบ"
+
+msgid "Ending"
+msgstr "กำลังจบ"
+
+msgid "No folder"
+msgstr "ไม่มีโฟลเดอร์"
+
+msgid "End {}"
+msgstr "จบ {}"
+
+msgid "End it? Unsaved work is lost"
+msgstr "จบเลยไหม งานที่ไม่ได้บันทึกจะหายไป"
+
+msgid "End all {}"
+msgstr "จบทั้งหมด {}"
+
+msgid "Force quit"
+msgstr "บังคับจบ"
+
+msgid "Presenting"
+msgstr "นำเสนอ"
+
+msgid "Another file"
+msgstr "ไฟล์อื่น"
+
+msgid "Pictures and videos by a description"
+msgstr "รูปภาพและวิดีโอจากคำอธิบาย"
+
+msgid "Model"
+msgstr "โมเดล"
+
+msgid "Weaker matches"
+msgstr "คล้ายน้อยกว่า"
+
+msgid "Find pictures and videos by a description"
+msgstr "ค้นหารูปภาพและวิดีโอจากคำอธิบาย"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "ที่ {}"
+
+msgid "Delete the model?"
+msgstr "ลบโมเดลหรือไม่"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "ย้าย"

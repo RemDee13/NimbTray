@@ -1,0 +1,618 @@
+// The presenter mode: the keys in front of every application, and the page in the settings window.
+
+import { Theme } from "theme.slint";
+import { ColourDot, Icon, IconButton, Icons, NumberField, PressScope, Slider, TextButton, WordField } from "controls.slint";
+import { ColourCircle, Colours, RainbowDot } from "colour-wheel.slint";
+import { QuickIcons } from "quick-icons.slint";
+import { Choices, Dropdown, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+
+export enum KeyLook { glass, caps, plain }
+
+export struct KeyCap {
+    text: string,
+    // Shown behind it if there is more than one.
+    times: int,
+}
+
+// What the presenter mode has numbers for. The choices count from 0.
+export enum PresentingPart { display, chosen, keys, look, size, keep, place, clicks, click-size, laser, hold, laser-size }
+export enum PresentingSwitch { on, from-others, halo, always }
+export enum PresentingTone { keys, clicks, laser }
+
+export global PresentingOptions {
+    in property <bool> available;
+    in property <bool> on;
+    // The system does not hide passwords from us, so an unusual field may be missed.
+    in property <bool> guesses-passwords;
+    // Shown as an example.
+    in property <[KeyCap]> sample: [{ text: "⌘", times: 1 }, { text: "⇧", times: 1 }, { text: "4", times: 1 }];
+    // Where the pointer is, the main one, all of them, or one by its name.
+    in property <int> display;
+    in property <[string]> displays;
+    in property <int> chosen: -1;
+    in property <bool> from-others;
+    // All, only shortcuts, or none.
+    in property <int> keys;
+    in property <KeyLook> look;
+    in property <[color]> tones: [#ffffff, #ff9447, #00d5ff, #ff3b30, #34c759];
+    in property <color> tone: #ffffff;
+    // Percent.
+    in property <int> size: 100;
+    in property <int> smallest: 50;
+    in property <int> largest: 250;
+    // Seconds.
+    in property <int> keep: 2;
+    in property <int> longest: 60;
+    // Six ready ones, row by row, and one of the user.
+    in property <int> place: 1;
+    in property <float> place-x: 0.5;
+    in property <float> place-y: 0.5;
+    // An example is on the display and can be moved.
+    in property <bool> placing;
+    // A ring, a wave, a dot, or nothing.
+    in property <int> clicks;
+    in property <color> click-tone: #ff9447;
+    in property <int> click-size: 54;
+    in property <int> smallest-click: 24;
+    in property <int> largest-click: 160;
+    in property <bool> halo;
+    // A dot, a spotlight, or nothing.
+    in property <int> laser;
+    in property <[string]> holds;
+    in property <int> hold;
+    in property <color> laser-tone: #ff3b30;
+    in property <int> laser-size: 100;
+    in property <bool> always;
+
+    callback pick(PresentingPart, int);
+    // The same while the hand is on a slider or on the circle. It is kept when the hand lets go.
+    callback slide(PresentingPart, int);
+    callback set(PresentingSwitch, bool);
+    callback move-tone(PresentingTone, color);
+    callback type-tone(PresentingTone, string) -> bool;
+    callback let-go();
+    callback place-by-hand(bool);
+
+    // 0 for no key, 1 for the left one of two, 2 for the right one.
+    public pure function hold-name(side: int, key: string) -> string {
+        side == 0 ? @tr("No key") : side == 1 ? @tr("Left {}", key) : side == 2 ? @tr("Right {}", key) : key
+    }
+}
+
+global Tones {
+    // From 0 to 255, as the eye sees it.
+    public pure function lightness(tone: color) -> float { tone.red * 0.3 + tone.green * 0.59 + tone.blue * 0.11 }
+    // Light enough for the dark glass, whatever the user has chosen.
+    public pure function on-dark(tone: color) -> color {
+        root.lightness(tone) >= 130 ? tone : tone.mix(#ffffff, 125 / (255 - root.lightness(tone)))
+    }
+}
+
+component KeyText inherits Rectangle {
+    in property <string> text;
+    in property <color> ink;
+    in property <length> size;
+    // It stands on whatever is behind it.
+    in property <bool> alone;
+    // A dark letter needs light around it.
+    private property <color> edge: Tones.lightness(root.ink) < 90 ? #ffffff : #000000;
+    preferred-width: words.preferred-width;
+    preferred-height: words.preferred-height;
+    if root.alone: Text { x: 0; y: 1.5px; text: root.text; font-size: root.size; font-weight: 700; color: root.edge.with-alpha(0.45); }
+    if root.alone: Text { x: 1px; y: 1px; text: root.text; font-size: root.size; font-weight: 700; color: root.edge.with-alpha(0.35); }
+    if root.alone: Text { x: -1px; y: 1px; text: root.text; font-size: root.size; font-weight: 700; color: root.edge.with-alpha(0.35); }
+    words := Text {
+        x: 0;
+        y: 0;
+        text: root.text;
+        font-size: root.size;
+        font-weight: root.alone ? 700 : 600;
+        color: root.ink;
+    }
+}
+
+component KeyView inherits HorizontalLayout {
+    in property <KeyCap> cap;
+    // Instead of the text.
+    in property <string> icon;
+    in property <KeyLook> look;
+    in property <color> tone;
+    in property <float> zoom: 1;
+    private property <bool> glass: root.look == KeyLook.glass;
+    private property <bool> plain: root.look == KeyLook.plain;
+    // Black on light keys, white on dark ones.
+    private property <bool> pale: Tones.lightness(root.tone) > 150;
+    private property <color> ink: root.glass ? Tones.on-dark(root.tone) : root.plain ? root.tone : root.pale ? #17181b : #ffffff;
+    private property <length> letter: (root.plain ? 28px : 17px) * root.zoom;
+    private property <length> side: 34px * root.zoom;
+    spacing: (root.plain ? 6px : 7px) * root.zoom;
+    alignment: start;
+    Rectangle {
+        height: root.side + (root.look == KeyLook.caps ? 3px * root.zoom : 0px);
+        width: root.plain ? sign.width : max(root.side, sign.width + 18px * root.zoom);
+        if root.look == KeyLook.caps: Rectangle {
+            border-radius: 9px * root.zoom;
+            background: root.tone.mix(#4a5060, 0.55);
+        }
+        if !root.plain: Rectangle {
+            y: 0;
+            height: root.side;
+            border-radius: (root.glass ? 10px : 9px) * root.zoom;
+            border-width: root.glass ? 1px : 0px;
+            border-color: #ffffff38;
+            background: root.glass ? @linear-gradient(180deg, #ffffff2e 0%, #ffffff24 100%)
+                : @linear-gradient(180deg, root.tone 0%, root.tone.mix(#9aa0ae, 0.84) 100%);
+        }
+        sign := Rectangle {
+            y: 0;
+            height: root.side;
+            width: root.icon != "" ? root.letter * 1.15 : words.preferred-width;
+            if root.icon != "" && root.plain: Icon { y: (parent.height - self.height) / 2 + 1.5px; commands: root.icon; tone: (Tones.lightness(root.tone) < 90 ? #ffffff : #000000).with-alpha(0.45); width: root.letter * 1.15; height: self.width; }
+            if root.icon != "": Icon { commands: root.icon; tone: root.ink; width: root.letter * 1.15; height: self.width; }
+            words := KeyText {
+                visible: root.icon == "";
+                width: self.preferred-width;
+                height: self.preferred-height;
+                text: root.cap.text;
+                ink: root.ink;
+                size: root.letter;
+                alone: root.plain;
+            }
+        }
+    }
+    if root.cap.times > 1 && root.icon == "": Rectangle {
+        width: times.preferred-width + (root.plain ? 0px : 5px * root.zoom);
+        times := KeyText {
+            x: 0;
+            y: (root.side - self.height) / 2;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            text: "×\u{2009}" + root.cap.times;
+            ink: root.glass ? root.ink : root.tone;
+            size: root.letter;
+            // Without a key around it nothing separates it from the desktop.
+            alone: !root.glass;
+        }
+    }
+}
+
+// All of them, as large as they need to be.
+export component KeyLine inherits Rectangle {
+    in property <[KeyCap]> caps;
+    in property <bool> secret;
+    in property <KeyLook> look;
+    in property <color> tone: white;
+    in property <float> zoom: 1;
+    // Less where the glass of the system is behind it.
+    in property <float> fill: 0.88;
+    out property <length> margin: root.look == KeyLook.glass ? 6px * root.zoom : 3px;
+    width: line.preferred-width + 2 * root.margin;
+    height: (root.look == KeyLook.caps ? 37px : 34px) * root.zoom + 2 * root.margin;
+    out property <length> corner: 16px * root.zoom;
+    // Dark in every theme, because white on black can be read on any desktop.
+    if root.look == KeyLook.glass: Rectangle {
+        border-radius: root.corner;
+        border-width: 1px;
+        border-color: #ffffff33;
+        background: #14151a.with-alpha(root.fill);
+    }
+    line := HorizontalLayout {
+        x: root.margin;
+        y: root.margin;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        spacing: (root.look == KeyLook.plain ? 9px : 6px) * root.zoom;
+        if root.secret: KeyView { icon: QuickIcons.lock; look: root.look; tone: root.tone; zoom: root.zoom; }
+        for cap in root.secret ? [] : root.caps: KeyView { cap: cap; look: root.look; tone: root.tone; zoom: root.zoom; }
+    }
+}
+
+export component KeysWindow inherits Window {
+    in property <[KeyCap]> caps;
+    in property <bool> secret;
+    in property <KeyLook> look;
+    in property <color> tone: white;
+    in property <float> zoom: 1;
+    in property <float> fill: 0.88;
+    in property <bool> lit;
+    // The system cannot make the whole window lighter.
+    in property <bool> fades-itself;
+    // Shown to find a place for it.
+    in property <bool> movable;
+    out property <length> wide: line.width;
+    out property <length> high: line.height;
+    out property <length> corner: line.corner;
+    // How much of it can be seen.
+    out property <float> level: root.lit ? 1 : 0;
+    animate level { duration: (root.lit ? 90ms : 260ms) * Theme.pace; easing: ease-out; }
+    changed level => { root.faded(); }
+    callback faded();
+    // How far the hand is from where it took it.
+    callback dragged(length, length);
+    callback dropped();
+
+    title: "NimbTray";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: root.wide;
+    height: root.high;
+    accessible-role: none;
+    line := KeyLine {
+        x: 0;
+        y: 0;
+        opacity: root.fades-itself ? root.level : 1;
+        caps: root.caps;
+        secret: root.secret;
+        look: root.look;
+        tone: root.tone;
+        zoom: root.zoom;
+        fill: root.fill;
+    }
+    if root.movable: TouchArea {
+        mouse-cursor: move;
+        moved => { root.dragged(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                root.dropped();
+            }
+        }
+    }
+}
+
+// Ready colours, and a circle with all the others below them.
+component ToneRow inherits VerticalLayout {
+    in property <PresentingTone> of;
+    in property <color> tone;
+    in property <bool> open;
+    callback turned(bool);
+    private property <bool> ready: root.is(0) || root.is(1) || root.is(2) || root.is(3) || root.is(4);
+    pure function is(index: int) -> bool { PresentingOptions.tones[index] == root.tone }
+    function pick(tone: color) {
+        PresentingOptions.move-tone(root.of, tone);
+        PresentingOptions.let-go();
+    }
+    Row {
+        title: @tr("Colour");
+        HorizontalLayout {
+            spacing: 3px;
+            for tone[index] in PresentingOptions.tones: ColourDot {
+                tone: tone;
+                label: @tr("Colour") + " " + (index + 1);
+                selected: root.tone == tone;
+                picked => { root.pick(tone); }
+            }
+            RainbowDot {
+                open: root.open;
+                own: !root.ready;
+                tone: root.tone;
+                clicked => { root.turned(!root.open); }
+            }
+        }
+    }
+    if root.open: Rectangle {
+        height: 152px;
+        private property <color> tone: root.tone;
+        changed tone => { circle.take(self.tone); }
+        HorizontalLayout {
+            padding-top: 4px;
+            padding-bottom: 12px;
+            spacing: 18px;
+            circle := ColourCircle {
+                init => { self.take(root.tone); }
+                moved => { PresentingOptions.move-tone(root.of, self.colour); }
+                picked => { PresentingOptions.let-go(); }
+                left => { root.turned(false); }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                HorizontalLayout {
+                    height: 28px;
+                    Rectangle { horizontal-stretch: 1; }
+                    IconButton { icon: Icons.cross; label: @tr("Close"); clicked => { root.turned(false); } }
+                }
+                HorizontalLayout {
+                    height: 28px;
+                    spacing: 12px;
+                    Text { text: @tr("Brightness"); color: Theme.text; font-size: 13px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0; }
+                    Slider {
+                        width: 190px;
+                        label: @tr("Brightness");
+                        value: round(circle.value);
+                        usual: 100;
+                        moved(value) => {
+                            circle.value = value;
+                            PresentingOptions.move-tone(root.of, circle.colour);
+                        }
+                        picked => { PresentingOptions.let-go(); }
+                    }
+                }
+                HorizontalLayout {
+                    height: 29px;
+                    Rectangle { horizontal-stretch: 1; }
+                    WordField {
+                        width: 78px;
+                        label: @tr("Colour");
+                        value: Colours.written(root.tone);
+                        typed(text) => { PresentingOptions.type-tone(root.of, text) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SizeRow inherits Row {
+    in property <PresentingPart> of;
+    in property <int> value;
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <int> usual;
+    in property <string> unit;
+    title: @tr("Size");
+    Slider {
+        label: root.title;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        usual: root.usual;
+        moved(value) => { PresentingOptions.slide(root.of, value); }
+        picked => { PresentingOptions.let-go(); }
+    }
+    NumberField {
+        label: root.title;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        patient: true;
+        picked(value) => { PresentingOptions.pick(root.of, value); }
+    }
+    Text { width: 14px; text: root.unit; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+}
+
+// A small display with the ready places.
+component PlaceMap inherits Rectangle {
+    width: 118px;
+    height: 72px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.hairline;
+    background: Theme.trough;
+    pure function name(index: int) -> string {
+        index == 0 ? @tr("Top left") : index == 1 ? @tr("Under the island") : index == 2 ? @tr("Top right")
+            : index == 3 ? @tr("Bottom left") : index == 4 ? @tr("Bottom centre") : index == 5 ? @tr("Bottom right") : @tr("Own place")
+    }
+    out property <string> chosen: root.name(PresentingOptions.place);
+    Rectangle { y: 0; width: 32px; height: 6px; border-bottom-left-radius: 3px; border-bottom-right-radius: 3px; background: #000000; }
+    for index in 6: Rectangle {
+        x: 4px + mod(index, 3) * 40px;
+        y: index < 3 ? 8px : 52px;
+        width: 30px;
+        height: 14px;
+        border-radius: 5px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        accessible-role: radio-button;
+        accessible-label: root.name(index);
+        accessible-checkable: true;
+        accessible-checked: PresentingOptions.place == index;
+        accessible-action-default => { PresentingOptions.pick(PresentingPart.place, index); }
+        Rectangle {
+            width: 26px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: PresentingOptions.place == index ? Theme.accent : Theme.text.with-alpha(scope.hovered ? 0.5 : 0.28);
+        }
+        scope := PressScope { pressed => { PresentingOptions.pick(PresentingPart.place, index); } }
+    }
+    if PresentingOptions.place > 5: Rectangle {
+        x: clamp(PresentingOptions.place-x * parent.width - self.width / 2, 3px, parent.width - self.width - 3px);
+        y: clamp(PresentingOptions.place-y * parent.height - self.height / 2, 3px, parent.height - self.height - 3px);
+        width: 26px;
+        height: 7px;
+        border-radius: 3.5px;
+        background: Theme.accent;
+    }
+}
+
+export component PresentingSettings inherits Sheet {
+    // One circle at a time.
+    private property <int> choosing: -1;
+    changed choosing => {
+        if (root.choosing < 0) {
+            Colours.want-wheel(false);
+        }
+    }
+    private property <bool> one-display: PresentingOptions.display == 1 || PresentingOptions.display == 3;
+    Title {
+        text: @tr("Presenter mode");
+        switchable: true;
+        checked: PresentingOptions.on;
+        toggled(on) => { PresentingOptions.set(PresentingSwitch.on, on); }
+    }
+    Rectangle {
+        height: max(74px, sample.height + 28px);
+        border-radius: 12px;
+        background: @linear-gradient(100deg, #31506e 0%, #5d5a78 50%, #8d687c 100%);
+        clip: true;
+        sample := KeyLine {
+            caps: PresentingOptions.sample;
+            look: PresentingOptions.look;
+            tone: PresentingOptions.tone;
+            zoom: PresentingOptions.size / 100;
+            opacity: PresentingOptions.keys == 2 ? 0.25 : 1;
+        }
+    }
+    Rectangle { height: 12px; }
+    Group {
+        if Shortcuts.available: ShortcutRow { first: true; title: @tr("Keyboard shortcut"); of: ShortcutOf.presenting; }
+        Row {
+            first: !Shortcuts.available;
+            title: @tr("Display");
+            Choices {
+                options: [@tr("With the pointer"), @tr("Main"), @tr("On all")];
+                current: PresentingOptions.display > 2 ? -1 : PresentingOptions.display;
+                picked(index) => { PresentingOptions.pick(PresentingPart.display, index); }
+            }
+            if PresentingOptions.displays.length > 1 || PresentingOptions.display > 2: Dropdown {
+                width: 128px;
+                label: @tr("Display");
+                hint: @tr("By name");
+                lit: PresentingOptions.display > 2;
+                options: PresentingOptions.displays;
+                current: PresentingOptions.display > 2 ? PresentingOptions.chosen : -1;
+                picked(index) => { PresentingOptions.pick(PresentingPart.chosen, index); }
+            }
+        }
+        if root.one-display: Row {
+            title: @tr("Typing on other displays");
+            Choices {
+                options: [@tr("Hide"), @tr("Show")];
+                current: PresentingOptions.from-others ? 1 : 0;
+                picked(index) => { PresentingOptions.set(PresentingSwitch.from-others, index == 1); }
+            }
+        }
+    }
+    Section { text: @tr("Keys"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Show");
+            note: PresentingOptions.guesses-passwords && PresentingOptions.keys == 0 ? @tr("A password in an unusual field may be seen") : "";
+            Choices {
+                options: [@tr("keys" => "All"), @tr("Only shortcuts"), @tr("keys" => "None")];
+                current: PresentingOptions.keys;
+                picked(index) => { PresentingOptions.pick(PresentingPart.keys, index); }
+            }
+        }
+        if PresentingOptions.keys != 2: Row {
+            title: @tr("Look");
+            Choices {
+                options: [@tr("look" => "Glass"), @tr("Keys"), @tr("Without backing")];
+                current: PresentingOptions.look == KeyLook.glass ? 0 : PresentingOptions.look == KeyLook.caps ? 1 : 2;
+                picked(index) => { PresentingOptions.pick(PresentingPart.look, index); }
+            }
+        }
+        if PresentingOptions.keys != 2: ToneRow {
+            of: PresentingTone.keys;
+            tone: PresentingOptions.tone;
+            open: root.choosing == 0;
+            turned(open) => { root.choosing = open ? 0 : -1; }
+        }
+        if PresentingOptions.keys != 2: SizeRow {
+            of: PresentingPart.size;
+            value: PresentingOptions.size;
+            minimum: PresentingOptions.smallest;
+            maximum: PresentingOptions.largest;
+            usual: 100;
+            unit: "%";
+        }
+        if PresentingOptions.keys != 2: Row {
+            title: @tr("Stay for");
+            Numbers {
+                label: @tr("Stay for");
+                options: ["1", "2", "4"];
+                values: [1, 2, 4];
+                unit: @tr("s");
+                value: PresentingOptions.keep;
+                maximum: PresentingOptions.longest;
+                picked(seconds) => { PresentingOptions.pick(PresentingPart.keep, seconds); }
+            }
+        }
+        if PresentingOptions.keys != 2: Row {
+            title: @tr("Place");
+            Text { text: map.chosen; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+            VerticalLayout {
+                padding-top: 4px;
+                padding-bottom: 4px;
+                map := PlaceMap { }
+            }
+            VerticalLayout {
+                alignment: center;
+                TextButton {
+                    small: true;
+                    prominent: PresentingOptions.placing;
+                    label: PresentingOptions.placing ? @tr("Done") : PresentingOptions.place > 5 ? @tr("a window" => "Move") : @tr("Own place");
+                    clicked => { PresentingOptions.place-by-hand(!PresentingOptions.placing); }
+                }
+            }
+        }
+    }
+    Section { text: @tr("Mouse"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Clicks");
+            Choices {
+                options: [@tr("Ring"), @tr("Wave"), @tr("Circle"), @tr("keys" => "None")];
+                current: PresentingOptions.clicks;
+                picked(index) => { PresentingOptions.pick(PresentingPart.clicks, index); }
+            }
+        }
+        if PresentingOptions.clicks != 3 || PresentingOptions.halo: ToneRow {
+            of: PresentingTone.clicks;
+            tone: PresentingOptions.click-tone;
+            open: root.choosing == 1;
+            turned(open) => { root.choosing = open ? 1 : -1; }
+        }
+        if PresentingOptions.clicks != 3 || PresentingOptions.halo: SizeRow {
+            of: PresentingPart.click-size;
+            value: PresentingOptions.click-size;
+            minimum: PresentingOptions.smallest-click;
+            maximum: PresentingOptions.largest-click;
+            usual: 54;
+        }
+        SwitchRow {
+            title: @tr("Circle around the pointer");
+            checked: PresentingOptions.halo;
+            toggled(on) => { PresentingOptions.set(PresentingSwitch.halo, on); }
+        }
+    }
+    Section { text: @tr("Pointer for the audience"); }
+    Group {
+        Row {
+            first: true;
+            title: @tr("Look");
+            Choices {
+                options: [@tr("Dot with a trail"), @tr("Spotlight"), @tr("keys" => "None")];
+                current: PresentingOptions.laser;
+                picked(index) => { PresentingOptions.pick(PresentingPart.laser, index); }
+            }
+        }
+        if PresentingOptions.laser != 2: Row {
+            title: @tr("While I hold");
+            Dropdown {
+                width: 150px;
+                label: @tr("While I hold");
+                options: PresentingOptions.holds;
+                current: PresentingOptions.hold;
+                picked(index) => { PresentingOptions.pick(PresentingPart.hold, index); }
+            }
+        }
+        if PresentingOptions.laser != 2 && Shortcuts.available: ShortcutRow { title: @tr("Or turn on and off with"); of: ShortcutOf.laser; }
+        if PresentingOptions.laser == 0: ToneRow {
+            of: PresentingTone.laser;
+            tone: PresentingOptions.laser-tone;
+            open: root.choosing == 2;
+            turned(open) => { root.choosing = open ? 2 : -1; }
+        }
+        if PresentingOptions.laser != 2: SizeRow {
+            of: PresentingPart.laser-size;
+            value: PresentingOptions.laser-size;
+            minimum: PresentingOptions.smallest;
+            maximum: PresentingOptions.largest;
+            usual: 100;
+            unit: "%";
+        }
+        if PresentingOptions.laser != 2: Row {
+            title: @tr("Works");
+            Choices {
+                options: [@tr("In the presenter mode"), @tr("Always")];
+                current: PresentingOptions.always ? 1 : 0;
+                picked(index) => { PresentingOptions.set(PresentingSwitch.always, index == 1); }
+            }
+        }
+    }
+}

@@ -108,10 +108,7 @@ impl Languages {
     pub fn new(folder: Option<PathBuf>, server: Option<String>) -> Self {
         let is_sample = folder.is_none();
         let folder = folder.unwrap_or_default().join(FOLDER);
-        let store = match server {
-            Some(server) => Store::from(folder, server),
-            None => Store::new(folder),
-        };
+        let store = nimb_translate::store(folder, server);
         if !is_sample {
             store.tidy();
         }

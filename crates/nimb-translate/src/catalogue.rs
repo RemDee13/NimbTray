@@ -4,25 +4,12 @@
 use std::sync::LazyLock;
 
 use nimb_core::search::translate::same;
+/// Of one language, both directions belong together: from it to English, and to it. The code is
+/// that of the system, such as "el" or "zh-Hans".
+pub use nimb_extras::Package as Language;
+use nimb_extras::Part;
 
 const LIST: &str = include_str!("../languages.txt");
-
-/// Of one language, both directions belong together: from it to English, and to it.
-#[derive(Debug, PartialEq, Eq)]
-pub struct Language {
-    /// As the system calls it, such as "el" or "zh-Hans".
-    pub code: &'static str,
-    pub(crate) files: Vec<File>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct File {
-    /// "from-model", "to-vocab" and so on.
-    pub name: String,
-    pub packed: u64,
-    pub size: u64,
-    pub sum: &'static str,
-}
 
 struct Catalogue {
     /// Where the files are among the releases of the program.
@@ -40,7 +27,8 @@ fn read(list: &'static str) -> Catalogue {
             ["release", release] => catalogue.release = release,
             [code, way @ ("from" | "to"), part, packed, size, sum] => {
                 let (Ok(packed), Ok(size)) = (packed.parse(), size.parse()) else { continue };
-                let file = File { name: format!("{way}-{part}"), packed, size, sum };
+                // Such as "from-model" or "to-vocab".
+                let file = Part { name: format!("{way}-{part}"), packed, size, sum };
                 match catalogue.languages.last_mut() {
                     Some(last) if last.code == code => last.files.push(file),
                     _ => catalogue.languages.push(Language { code, files: vec![file] }),
@@ -64,18 +52,6 @@ pub fn languages() -> &'static [Language] {
 /// The one for "pt-BR" is "pt".
 pub fn find(code: &str) -> Option<&'static Language> {
     languages().iter().find(|language| same(language.code, code))
-}
-
-impl Language {
-    /// How much is downloaded, in bytes.
-    pub fn download(&self) -> u64 {
-        self.files.iter().map(|file| file.packed).sum()
-    }
-
-    /// How much room it needs, in bytes.
-    pub fn size(&self) -> u64 {
-        self.files.iter().map(|file| file.size).sum()
-    }
 }
 
 #[cfg(test)]

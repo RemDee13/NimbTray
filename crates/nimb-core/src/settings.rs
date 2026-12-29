@@ -23,6 +23,7 @@ use crate::{
     notice::Notices,
     panel::{HomePart, PanelRules},
     picker::Picker,
+    presenting::Presenting,
     quick::QuickButtons,
     screen_text::ScreenText,
     search::Search,
@@ -68,6 +69,7 @@ pub struct Settings {
     pub clipboard: Clipboard,
     pub screen_text: ScreenText,
     pub cleaning: Cleaning,
+    pub presenting: Presenting,
     pub shelf: Shelf,
     pub notes: Notes,
     pub calculator: calc::Choices,
@@ -112,6 +114,8 @@ pub struct Shortcuts {
     pub screen_text: Option<Shortcut>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cleaning: Option<Shortcut>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relief: Option<Shortcut>,
 }
 
 /// What keys can do.
@@ -130,12 +134,18 @@ pub enum KeyAction {
     ScreenText,
     /// Keys and trackpad do nothing, and the displays are dark.
     Cleaning,
+    /// Holds back what works in the background.
+    Relief,
+    /// Others see the keys and the clicks.
+    Presenting,
+    /// Points at something until it is pressed again.
+    Laser,
     /// The search window.
     Search,
 }
 
 impl KeyAction {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 14] = [
         Self::Panel,
         Self::Search,
         Self::Wheel,
@@ -147,6 +157,9 @@ impl KeyAction {
         Self::Microphone,
         Self::ScreenText,
         Self::Cleaning,
+        Self::Relief,
+        Self::Presenting,
+        Self::Laser,
     ];
 }
 
@@ -875,6 +888,7 @@ impl Default for Settings {
             clipboard: Clipboard::default(),
             screen_text: ScreenText::default(),
             cleaning: Cleaning::default(),
+            presenting: Presenting::default(),
             shelf: Shelf::default(),
             notes: Notes::default(),
             calculator: calc::Choices::default(),
@@ -957,6 +971,9 @@ impl Settings {
             KeyAction::Microphone => self.shortcuts.microphone,
             KeyAction::ScreenText => self.shortcuts.screen_text,
             KeyAction::Cleaning => self.shortcuts.cleaning,
+            KeyAction::Relief => self.shortcuts.relief,
+            KeyAction::Presenting => self.presenting.shortcut,
+            KeyAction::Laser => self.presenting.laser.shortcut,
             KeyAction::Search => self.search.shortcut,
         }
     }
@@ -973,6 +990,9 @@ impl Settings {
             KeyAction::Microphone => &mut self.shortcuts.microphone,
             KeyAction::ScreenText => &mut self.shortcuts.screen_text,
             KeyAction::Cleaning => &mut self.shortcuts.cleaning,
+            KeyAction::Relief => &mut self.shortcuts.relief,
+            KeyAction::Presenting => &mut self.presenting.shortcut,
+            KeyAction::Laser => &mut self.presenting.laser.shortcut,
             KeyAction::Search => &mut self.search.shortcut,
         }
     }
@@ -1303,6 +1323,7 @@ mod tests {
             },
             load: load::Choices {
                 relief: true,
+                button: false,
                 start: 70,
                 slow: load::Limit::Share(50),
                 notify: false,

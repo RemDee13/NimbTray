@@ -6,6 +6,7 @@ import { OrderLine, OrderList } from "order.slint";
 import { SearchGroup } from "search.slint";
 import { CarefulRow, Choices, Group, ListLine, Numbers, OwnAddress, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
+import { LanguageLine, LanguageRow } from "translation-options.slint";
 
 // A folder that the search looks into, or a disk that can be one of them.
 export struct SearchPlace {
@@ -113,6 +114,17 @@ export global SearchOptions {
     callback pick-away(int);
     callback set-awake(bool);
     callback pick-limit(int);
+
+    // The model that finds pictures and videos by a description: whether there is one for this
+    // system, whether it is here, and how far the download is. It is known by its size only.
+    in property <bool> model-available;
+    in property <bool> model-here;
+    in property <LanguageLine> model;
+    in property <bool> describe: true;
+    callback set-describe(bool);
+    callback get-model();
+    callback stop-model();
+    callback remove-model();
 
     in property <LookState> state;
     in property <int> picture-count;
@@ -363,6 +375,31 @@ export component LookingSettings inherits Sheet {
     }
     if SearchOptions.sees-things || SearchOptions.sees-text: VerticalLayout {
         Section { text: @tr("What is on pictures and videos"); }
+        if SearchOptions.model-available: VerticalLayout {
+            padding-bottom: 10px;
+            Group {
+                if !SearchOptions.model-here: LanguageRow {
+                    first: true;
+                    title: @tr("Pictures and videos by a description");
+                    line: SearchOptions.model;
+                    get => { SearchOptions.get-model(); }
+                    stop => { SearchOptions.stop-model(); }
+                }
+                if SearchOptions.model-here: SwitchRow {
+                    first: true;
+                    title: @tr("Pictures and videos by a description");
+                    checked: SearchOptions.describe;
+                    toggled(on) => { SearchOptions.set-describe(on); }
+                }
+                if SearchOptions.model-here: CarefulRow {
+                    title: @tr("Model");
+                    note: @tr("{} MB", SearchOptions.model.size);
+                    action: @tr("Delete");
+                    warning: @tr("Delete the model?");
+                    confirmed => { SearchOptions.remove-model(); }
+                }
+            }
+        }
         Group {
             Row {
                 first: true;

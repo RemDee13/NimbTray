@@ -1,14 +1,18 @@
 //! A program that answers questions. Each one is a line of JSON, and so is each answer, in the
 //! same order.
+//!
+//! Mostly it is a second copy of this one: it gives all its memory back when it ends, and takes
+//! nothing with it when a file is broken.
 
 use std::{
-    io::{BufRead, BufReader, Write},
+    env,
+    io::{self, BufRead, BufReader, Write},
     mem,
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// The program while it runs. The child has a lock of its own, so that it can be ended while
 /// somebody waits for an answer.
@@ -64,6 +68,32 @@ impl Running {
     }
 }
 
+/// This program once more, with an argument that says what it is for.
+pub fn again(argument: &str) -> Option<Command> {
+    let mut command = Command::new(env::current_exe().ok()?);
+    command.arg(argument);
+    Some(command)
+}
+
+/// The other side: answers the wishes that come until the input ends. True if nothing broke.
+pub fn serve(answer: impl FnMut(&Value) -> Option<String>) -> bool {
+    talk(answer, io::stdin().lock(), io::stdout().lock()).is_ok()
+}
+
+fn talk(
+    mut answer: impl FnMut(&Value) -> Option<String>,
+    input: impl BufRead,
+    mut output: impl Write,
+) -> io::Result<()> {
+    for line in input.lines() {
+        let done = serde_json::from_str(&line?).ok().and_then(|wish| answer(&wish));
+        let state = if done.is_some() { "done" } else { "failed" };
+        writeln!(output, "{}", json!({ "state": state, "text": done.unwrap_or_default() }))?;
+        output.flush()?;
+    }
+    Ok(())
+}
+
 /// Without a window, and with the one variable that Windows itself needs.
 #[cfg(windows)]
 pub fn hide(command: &mut Command) {
@@ -107,6 +137,12 @@ impl Process {
         Some((text("state")?, text("text")?))
     }
 
+    /// Asks a program that answers as [`serve`] does. `None` if it cannot do this.
+    pub fn wish(&self, command: impl FnOnce() -> Option<Command>, wish: &Value) -> Option<String> {
+        let (state, text) = self.ask(command, wish)?;
+        (state == "done").then_some(text)
+    }
+
     /// For good.
     pub fn end(&self) {
         let state = mem::replace(&mut *lock(&self.0), State::Ended);
@@ -115,7 +151,7 @@ impl Process {
         }
     }
 
-    #[cfg(all(test, unix))]
+    /// Whether somebody has said so.
     pub fn has_ended(&self) -> bool {
         matches!(&*lock(&self.0), State::Ended)
     }
@@ -133,8 +169,6 @@ impl Drop for Process {
 mod tests {
     use std::{thread, time::Duration};
 
-    use serde_json::json;
-
     use super::*;
 
     /// Gives every line back.
@@ -150,6 +184,16 @@ mod tests {
         assert_eq!(process.ask(|| Some(Command::new("/usr/bin/true")), &wish), None);
         assert_eq!(process.ask(echo, &wish), Some(("done".to_owned(), "привет".to_owned())));
         assert_eq!(process.ask(|| None, &wish).map(|(state, _)| state).as_deref(), Some("done"));
+    }
+
+    #[test]
+    fn a_wish_that_cannot_be_done_has_an_answer() {
+        let answer = |wish: &Value| wish.as_str().map(str::to_uppercase);
+        let mut output = Vec::new();
+        talk(answer, "\"да\"\n7\nnonsense\n".as_bytes(), &mut output).unwrap();
+        let failed = "{\"state\":\"failed\",\"text\":\"\"}\n".repeat(2);
+        let done = "{\"state\":\"done\",\"text\":\"ДА\"}\n";
+        assert_eq!(String::from_utf8(output).unwrap(), format!("{done}{failed}"));
     }
 
     #[test]

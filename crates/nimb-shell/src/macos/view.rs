@@ -172,7 +172,11 @@ define_class!(
         #[unsafe(method(keyDown:))]
         fn key_down(&self, event: &NSEvent) {
             if let Some(text) = key_text(event) {
-                self.send(WindowEvent::KeyPressed { text });
+                self.send(if event.isARepeat() {
+                    WindowEvent::KeyPressRepeated { text }
+                } else {
+                    WindowEvent::KeyPressed { text }
+                });
             }
         }
 

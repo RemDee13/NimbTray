@@ -3404,3 +3404,184 @@ msgstr "Em uma linha"
 
 msgid "As on screen"
 msgstr "Como na tela"
+
+msgid "Presenter mode"
+msgstr "Modo de apresentação"
+
+msgid "Clicks"
+msgstr "Cliques"
+
+msgid "Pointer for the audience"
+msgstr "Ponteiro para o público"
+
+msgid "Spotlight"
+msgstr "Holofote"
+
+msgid "Circle around the pointer"
+msgstr "Círculo ao redor do cursor"
+
+msgid "Typing on other displays"
+msgstr "Digitação em outras telas"
+
+msgid "Button “Ease load”"
+msgstr "Botão “Aliviar”"
+
+msgid "Ease load"
+msgstr "Aliviar"
+
+msgid "Easing load"
+msgstr "Aliviando"
+
+msgid "busiest in the background"
+msgstr "os mais pesados em segundo plano"
+
+msgid "held back in the background"
+msgstr "contidos em segundo plano"
+
+msgid "use the most memory"
+msgstr "usam mais memória"
+
+msgid "Nothing heavy in the background"
+msgstr "Nada pesado em segundo plano"
+
+msgid "Keys and clicks can be seen"
+msgstr "Teclas e cliques visíveis"
+
+msgid "No key"
+msgstr "Nenhuma tecla"
+
+msgid "Left {}"
+msgstr "{} esquerdo"
+
+msgid "Right {}"
+msgstr "{} direito"
+
+msgid "Size"
+msgstr "Tamanho"
+
+msgid "Top left"
+msgstr "Em cima à esquerda"
+
+msgid "Top right"
+msgstr "Em cima à direita"
+
+msgid "Bottom left"
+msgstr "Embaixo à esquerda"
+
+msgid "Bottom centre"
+msgstr "Embaixo no centro"
+
+msgid "Bottom right"
+msgstr "Embaixo à direita"
+
+msgid "By name"
+msgstr "Pelo nome"
+
+msgid "A password in an unusual field may be seen"
+msgstr "Uma senha em um campo incomum pode ficar visível"
+
+msgctxt "keys"
+msgid "All"
+msgstr "Todas"
+
+msgid "Only shortcuts"
+msgstr "Só atalhos"
+
+msgctxt "keys"
+msgid "None"
+msgstr "Nada"
+
+msgctxt "look"
+msgid "Glass"
+msgstr "Vidro"
+
+msgid "Without backing"
+msgstr "Sem fundo"
+
+msgid "Stay for"
+msgstr "Mostrar por"
+
+msgid "Mouse"
+msgstr "Mouse"
+
+msgid "Ring"
+msgstr "Anel"
+
+msgid "Wave"
+msgstr "Onda"
+
+msgid "Circle"
+msgstr "Círculo"
+
+msgid "Dot with a trail"
+msgstr "Ponto com rastro"
+
+msgid "While I hold"
+msgstr "Enquanto seguro"
+
+msgid "Or turn on and off with"
+msgstr "Ou ligar e desligar com"
+
+msgid "Works"
+msgstr "Funciona"
+
+msgid "In the presenter mode"
+msgstr "No modo de apresentação"
+
+msgctxt "programs"
+msgid "Keep"
+msgstr "Manter"
+
+msgctxt "programs"
+msgid "End"
+msgstr "Encerrar"
+
+msgid "Did not end"
+msgstr "Não encerrou"
+
+msgid "Ending"
+msgstr "Encerrando"
+
+msgid "No folder"
+msgstr "Sem pasta"
+
+msgid "End {}"
+msgstr "Encerrar {}"
+
+msgid "End it? Unsaved work is lost"
+msgstr "Encerrar? O que não foi salvo será perdido"
+
+msgid "End all {}"
+msgstr "Encerrar os {}"
+
+msgid "Force quit"
+msgstr "Forçar encerramento"
+
+msgid "Presenting"
+msgstr "Apresentação"
+
+msgid "Another file"
+msgstr "Outro arquivo"
+
+msgid "Pictures and videos by a description"
+msgstr "Fotos e vídeos por descrição"
+
+msgid "Model"
+msgstr "Modelo"
+
+msgid "Weaker matches"
+msgstr "Menos parecidos"
+
+msgid "Find pictures and videos by a description"
+msgstr "Encontrar fotos e vídeos por descrição"
+
+msgctxt "a time in a video"
+msgid "at {}"
+msgstr "em {}"
+
+msgid "Delete the model?"
+msgstr "Excluir o modelo?"
+
+msgctxt "a window"
+msgid "Move"
+msgstr "Mover"

@@ -169,6 +169,35 @@ pub fn pause(number: u32, on: bool) -> io::Result<()> {
     }
 }
 
+pub fn end(id: Id, by_force: bool) -> io::Result<()> {
+    let number = libc::pid_t::try_from(id.number).map_err(|_| io::ErrorKind::InvalidInput)?;
+    if number <= 1 {
+        // Zero and below mean whole groups.
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
+    // SAFETY: a plain system call. The caller has made sure that the number is still the same one.
+    match unsafe { libc::kill(number, if by_force { libc::SIGKILL } else { libc::SIGTERM }) } {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
+    }
+}
+
+pub fn folder(number: u32) -> Option<PathBuf> {
+    let number = number.try_into().ok()?;
+    // SAFETY: the struct is made of integers, for which zero is valid.
+    let mut paths: libc::proc_vnodepathinfo = unsafe { zeroed() };
+    let size = size_of::<libc::proc_vnodepathinfo>() as i32;
+    // SAFETY: the call writes at most `size` bytes.
+    let written = unsafe {
+        libc::proc_pidinfo(number, libc::PROC_PIDVNODEPATHINFO, 0, (&raw mut paths).cast(), size)
+    };
+    // The binding cuts one long text into short ones.
+    let path = paths.pvi_cdir.vip_path.as_flattened();
+    let bytes: Vec<u8> =
+        path.iter().map(|byte| *byte as u8).take_while(|byte| *byte != 0).collect();
+    (written == size && !bytes.is_empty()).then(|| OsStr::from_bytes(&bytes).into())
+}
+
 pub fn worked(number: u32) -> Option<Duration> {
     let usage = usage(number.try_into().ok()?)?;
     Some(time(usage.ri_user_time.saturating_add(usage.ri_system_time)))

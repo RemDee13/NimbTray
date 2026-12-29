@@ -15,6 +15,8 @@ nimb-calendar = { path = "crates/nimb-calendar" }
 nimb-clipboard = { path = "crates/nimb-clipboard" }
 nimb-controls = { path = "crates/nimb-controls" }
 nimb-core = { path = "crates/nimb-core" }
+nimb-describe = { path = "crates/nimb-describe" }
+nimb-extras = { path = "crates/nimb-extras" }
 nimb-limits = { path = "crates/nimb-limits" }
 nimb-media = { path = "crates/nimb-media" }
 nimb-pictures = { path = "crates/nimb-pictures" }

@@ -30,7 +30,7 @@ export enum ComputerSwitch {
     cover, progress, under-island,
     processor, memory, disk, network, temperatures,
     warn-hot, warn-disk, warn-memory, network-disks,
-    relief, relief-notice, relief-sign,
+    relief, relief-button, relief-notice, relief-sign,
     speed-asks, speed-bytes
 }
 
@@ -89,6 +89,7 @@ export global ComputerOptions {
     // Percent of the processor, and the limit for the programs, where 0 is only eased.
     in property <int> relief-start: 85;
     in property <int> relief-limit;
+    in property <bool> relief-button: true;
     in property <bool> relief-notice: true;
     in property <bool> relief-sign: true;
     in property <[string]> spared;

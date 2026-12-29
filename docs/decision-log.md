@@ -2,6 +2,37 @@
 
 Newest first.
 
+## 2026-12-29: A description finds pictures and videos, with a model that is downloaded
+
+- **Context:** the user wants to find a picture or a second of a video by what is on it, "a person in a red coat by the sea", on macOS and on Windows. The system knows single things only, and Windows not even those.
+- **Decision:** SigLIP 2 by Google, base with patches of 32 and pictures of 256 points, run by `rten`. It understands Russian and English in one model, and its licence is the Apache License 2.0. No particular people are looked for.
+- **Made smaller:** four bits for a weight, and only the pieces of words that Russian and English need. 119 MB to download, 151 MB on the disk instead of 1.5 GB. In a trial with 38 descriptions 31 were right and 2 false.
+- **It comes only after a press,** from a release of this repository, and its sums are compiled into the program. The settings remove it again, with everything it has said.
+- **The program never opens it.** The process that looks at pictures does, and one for phrases that lives with the search window. So nothing of it is in memory otherwise.
+- **Each person is looked at alone** on macOS, because a small red coat is lost in a wide picture. Windows has nothing that finds people, so there the whole picture has to do.
+- **Two groups:** what is surely meant, and "Weaker matches" below everything else. What is below both limits is not shown at all, because a random picture is worse than none.
+- **`rten` and not ONNX Runtime:** it is Rust, so there is no library of 20 MB for each system, and it adds about 5 MB for each processor. It takes 116 ms for a picture with two threads.
+
+## 2026-12-29: The field and the list of the search are two places
+
+- **What happened:** Command and Y for a preview was not found by the user. The space bar is the usual key for it, but the cursor stayed in the text, so it wrote a space.
+- **Decision:** the arrow down leads into the list, and there nothing can be typed. The space bar shows a file and hides it again, and the arrows go on while it is shown.
+- **The first arrow down stays on the first row.** It is only a suggestion for Return until then, and has a fainter ground. Otherwise the best answer could be previewed only by going down and up again.
+- **Space closes a video too,** and K stops it. One key that sometimes closes and sometimes plays would be a trap on the way through mixed files.
+
+## 2026-12-29: The presenter mode listens and never blocks
+
+- **Decision:** an event tap that only listens on macOS, low-level hooks that pass everything on in Windows. If NimbTray hangs, typing goes on. The permission is the one it has already.
+- **The marks of the mouse are layers of the system** in a window that lets every click through. It exists only while there is something to see.
+- **What is typed on another display is hidden** if one display is chosen, because notes for the teacher are not for the class.
+- **Off after a restart.** A mode that shows every key must not come back unasked.
+
+## 2026-12-29: Programs can be ended by force, after two presses
+
+- **Decision:** this replaces the rule that nothing is ever forced to end. The user asked for it, for sessions and helpers without a window that nothing else can close.
+- **One press is never enough,** and the question stands where the button was. The process is compared with its start time right before it is ended.
+- **A relief at a press** is the same as auto relief without the wait. It frees no memory, so beside it stand the programs that use the most.
+
 ## 2026-12-29: What the first evening with 0.3.0 changed
 
 - **A new version is a dot in the halo.** The icon of the menu bar keeps its shape, the halo opens at its upper right end and a dot of the accent stands in the gap. It can be told apart without its colour. It needs a look once a day in a program that runs for weeks, so there is a timer of one hour that compares the clock and nothing else.

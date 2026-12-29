@@ -27,7 +27,9 @@ use nimb_core::{
     layout::Rect,
     quick::QuickButtons,
     search::{
-        Assistant, Choice, Display, Engine, Filter, Found, Group, Questions, arrange,
+        Assistant, Choice, Display, Engine, Filter, Found, Group, Questions,
+        alike::is_phrase,
+        arrange,
         files::Kind,
         fit::{Fit, Wanted, other_keyboard, plain},
         is_sum,
@@ -79,16 +81,20 @@ const HIDE_DELAY: Duration = Duration::from_millis(150);
 const COPIED_FOR: Duration = Duration::from_millis(1200);
 /// In pixels. A display with small points shows them one to one.
 const ICON_SIDE: u32 = 60;
-/// Of the same kind: the frame of a video in a row, a picture among others, and a moment below the
-/// video that is shown.
+/// Of the same kind: the frame of a video in a row, videos and pictures among others of their kind,
+/// those that are only similar, and a moment below the video that is shown.
 const FRAME: (u32, u32) = (168, 100);
-const PICTURE: (u32, u32) = (228, 168);
+const VIDEO: (u32, u32) = (386, 220);
+const PICTURE: (u32, u32) = (224, 224);
+const SIMILAR: (u32, u32) = (144, 144);
 const MOMENT: (u32, u32) = (232, 136);
 /// In the place of the icon of a picture.
 const FACE: (u32, u32) = (ICON_SIDE, ICON_SIDE);
 const ROUND: u32 = 20;
-/// So many pictures stand beside each other.
+/// So many pictures stand beside each other, and so many videos and similar ones.
 const BESIDE: usize = 5;
+const VIDEOS_BESIDE: usize = 3;
+const SIMILAR_BESIDE: usize = 7;
 /// Of the display above the window, so that it stays in the upper third.
 const ABOVE: f64 = 0.2;
 const HIGHEST: f64 = 560.0;
@@ -120,6 +126,8 @@ pub struct Search {
 
 struct Open {
     window: Window,
+    /// Which one of several is shown. The tile of the window is a time of it meanwhile.
+    beside: Option<usize>,
     screen: Screen,
     /// The upper left corner on the display.
     corner: (f64, f64),
@@ -221,10 +229,10 @@ enum Thing {
     /// There is no room for them on the disk.
     NoRoom(String),
     File(PathBuf, State),
-    /// Beside each other in one row.
-    Pictures(Vec<(PathBuf, State)>),
-    /// With the seconds when it shows what was typed.
-    Video(PathBuf, State, Vec<u32>),
+    /// Pictures and videos beside each other in one row.
+    Several(Vec<Thing>),
+    /// With the seconds when it shows what was typed, and with its length.
+    Video(PathBuf, State, Vec<u32>, u32),
     /// With the line that was found in it.
     Text(PathBuf, State, String),
     /// Lets NimbTray look into something.
@@ -239,15 +247,16 @@ enum Source {
     Own(usize),
     File(File),
     Text(Text),
-    /// With words on it, or a video.
+    /// With words on it or in its name.
     Shown(Shown),
-    Pictures(Vec<Shown>),
+    /// Beside each other in one row.
+    Several(SearchLine, Vec<Shown>),
 }
 
 impl Source {
     /// So many files are in the row.
     fn count(&self) -> usize {
-        if let Self::Pictures(pictures) = self { pictures.len() } else { 1 }
+        if let Self::Several(_, shown) = self { shown.len() } else { 1 }
     }
 }
 
@@ -279,7 +288,7 @@ impl Thing {
             | Self::NoRoom(_)
             | Self::Allow(_)
             | Self::Look
-            | Self::Pictures(_) => return None,
+            | Self::Several(_) => return None,
         })
     }
 }
@@ -347,12 +356,15 @@ impl Search {
         let tell = teller(&window, &sender);
         let rules = controller.settings().search.clone();
         let files =
-            Files::new(&rules, self.folder.as_deref(), move |news| tell(Incoming::News(news)));
+            Files::new(&rules, self.folder.as_deref(), controller.describing().reader(&rules), {
+                move |news| tell(Incoming::News(news))
+            });
         let tell = teller(&window, &sender);
         let painter = Painter::start(move |small, picture| tell(Incoming::Small(small, picture)));
 
         let remembers = controller.settings().search.remember;
         let open = Open {
+            beside: None,
             screen,
             corner: (x, y),
             memory: self.memory().filter(|_| remembers).unwrap_or_default(),
@@ -465,6 +477,7 @@ impl Search {
         if !self.is_open() {
             report("open the search", self.show(controller));
         }
+        self.change(|open| open.window.invoke_go_to_field());
         self.find(controller, text, false);
     }
 
@@ -540,7 +553,6 @@ impl Search {
         if preview.is_some() {
             self.previews.set(false);
             self.show_preview(controller, preview);
-            self.play(controller);
         }
         if let Some(other) = press {
             self.press(controller, None, other);
@@ -586,7 +598,7 @@ impl Search {
             // The user has seen it here, and wants the application now.
             return self.open_shown(controller, thing, path, second);
         }
-        if let (Thing::Video(path, State::Here, times), false) = (&thing, other)
+        if let (Thing::Video(path, State::Here, times, _), false) = (&thing, other)
             && !times.is_empty()
             && !players::takes_time(path)
         {
@@ -618,15 +630,27 @@ impl Search {
         self.close(controller, None);
     }
 
-    /// Shows a file in the window, the chosen one without an `index`.
+    /// Shows a file in the window, the chosen one without an `index`. A video plays at once.
     fn show_preview(&self, controller: &Rc<Controller>, index: Option<usize>) {
         let is_quiet = controller.shows_samples();
+        let mut shown = false;
         self.change(|open| {
             let index = index.or_else(|| usize::try_from(open.window.get_chosen()).ok());
-            if let Some(index) = index {
-                open.show_preview(index, is_quiet);
-            }
+            shown = index.is_some_and(|index| open.show_preview(index, is_quiet));
         });
+        if shown {
+            self.play(controller);
+        }
+    }
+
+    /// Shows the next file, or the one before.
+    fn page(&self, controller: &Rc<Controller>, step: i32) {
+        let is_quiet = controller.shows_samples();
+        let mut shown = false;
+        self.change(|open| shown = open.page(step > 0, is_quiet));
+        if shown {
+            self.play(controller);
+        }
     }
 
     fn end_preview(&self, controller: &Controller) {
@@ -835,12 +859,11 @@ impl Search {
             }
             Thing::File(_, State::Away)
             | Thing::Text(_, State::Away, _)
-            | Thing::Video(_, State::Away, _) => {
+            | Thing::Video(_, State::Away, ..) => {
                 return self.change(|open| open.window.invoke_refuse());
             }
-            Thing::Video(path, _, times) if !other && !times.is_empty() => {
-                let tile = self.open.borrow().as_ref().map(|open| open.window.get_tile());
-                let tile = tile.and_then(|tile| usize::try_from(tile).ok()).unwrap_or(0);
+            Thing::Video(path, _, times, _) if !other && !times.is_empty() => {
+                let tile = self.open.borrow().as_ref().map_or(0, Open::moment);
                 let second = times.get(tile).copied().unwrap_or(times[0]);
                 if !players::open_at(&path, second) {
                     open_file(&path, false);
@@ -852,7 +875,7 @@ impl Search {
                 None
             }
             // One of them was chosen before.
-            Thing::Pictures(_) => return,
+            Thing::Several(_) => return,
             Thing::Allow(permission) => {
                 self.allow(controller, permission);
                 None
@@ -975,32 +998,93 @@ impl Open {
         }
     }
 
-    /// What is in a row. Of several pictures it is the chosen one.
+    /// What is in a row. Of several files it is the chosen one.
     fn thing(&self, index: usize) -> Option<Thing> {
         let thing = self.things.get(index)?.as_ref()?;
-        if let Thing::Pictures(pictures) = thing {
-            let (path, state) = pictures.get(usize::try_from(self.window.get_tile()).ok()?)?;
-            return Some(Thing::File(path.clone(), *state));
+        if let Thing::Several(files) = thing {
+            return files.get(self.beside.unwrap_or(self.tile())).cloned();
         }
         Some(thing.clone())
     }
 
-    fn show_preview(&mut self, index: usize, is_quiet: bool) {
-        let Some(row) = self.window.get_rows().row_data(index).filter(|row| row.previews) else {
-            return;
-        };
-        let (path, times) = match self.thing(index) {
-            Some(Thing::Video(path, State::Here, times)) => (path, times),
-            Some(Thing::File(path, State::Here) | Thing::Text(path, State::Here, _)) => {
-                (path, Vec::new())
+    fn tile(&self) -> usize {
+        self.window.get_tile().try_into().unwrap_or(0)
+    }
+
+    fn is_several(&self, index: usize) -> bool {
+        matches!(self.things.get(index), Some(Some(Thing::Several(_))))
+    }
+
+    /// Which time of the chosen video it is. Among others, each one begins with its first.
+    fn moment(&self) -> usize {
+        let chosen = usize::try_from(self.window.get_chosen()).ok();
+        let several = chosen.is_some_and(|index| self.is_several(index));
+        if several && self.preview.is_none() { 0 } else { self.tile() }
+    }
+
+    /// Everything that can be shown, by its row and its place among the files there.
+    fn to_show(&self) -> Vec<(usize, usize)> {
+        let rows = self.window.get_rows();
+        let mut places = Vec::new();
+        for (index, row) in rows.iter().enumerate().filter(|(_, row)| row.previews) {
+            match self.things.get(index) {
+                Some(Some(Thing::Several(files))) => {
+                    let here = files.iter().take(row.tiles.row_count()).enumerate();
+                    let here = here.filter(|(_, file)| match file {
+                        Thing::Video(_, state, ..) => files::can_show(Kind::Video, *state),
+                        Thing::File(_, state) => files::can_show(Kind::Picture, *state),
+                        _ => false,
+                    });
+                    places.extend(here.map(|(tile, _)| (index, tile)));
+                }
+                Some(Some(_)) => places.push((index, 0)),
+                _ => {}
             }
-            _ => return,
+        }
+        places
+    }
+
+    /// Whether something else is shown now.
+    fn page(&mut self, forward: bool, is_quiet: bool) -> bool {
+        let chosen = usize::try_from(self.window.get_chosen()).ok();
+        let Some(index) = chosen.filter(|_| self.preview.is_some()) else { return false };
+        let (places, begin) = (self.to_show(), (index, self.beside.unwrap_or(0)));
+        let mut go = |(index, tile): (usize, usize)| {
+            self.beside = None;
+            self.window.set_tile(tile.try_into().unwrap_or(0));
+            self.show_preview(index, is_quiet)
         };
+        let mut at = begin;
+        while let Some(next) = beside(&places, at, forward) {
+            if go(next) {
+                return true;
+            }
+            // The system cannot show this one, so it is not in the way.
+            at = next;
+        }
+        at != begin && go(begin)
+    }
+
+    fn show_preview(&mut self, index: usize, is_quiet: bool) -> bool {
+        let Some(row) = self.window.get_rows().row_data(index).filter(|row| row.previews) else {
+            return false;
+        };
+        let (path, times, length) = match self.thing(index) {
+            Some(Thing::Video(path, State::Here, times, length)) => (path, times, length),
+            Some(Thing::File(path, State::Here) | Thing::Text(path, State::Here, _)) => {
+                (path, Vec::new(), 0)
+            }
+            _ => return false,
+        };
+        // While one of several is shown, the tile is a time of it.
+        let beside = self.is_several(index).then(|| self.beside.take().unwrap_or(self.tile()));
+        let tile = if beside.is_some() { 0 } else { self.tile() };
         let name = path.file_name().map(|name| name.to_string_lossy().into_owned());
         let name = name.unwrap_or_default();
         let is_video = Kind::of_file(&name) == Kind::Video && nimb_shell::PLAYS_VIDEOS;
         let folder = path.parent().map(nimb_shell::folder_name).unwrap_or_default();
-        let row = SearchRow { title: name.into(), note: folder.into(), ..row };
+        let tiles = files::moments(&times, length);
+        let row = SearchRow { title: name.into(), note: folder.into(), tiles, ..row };
         self.choose(Some(index));
         self.steered = true;
         self.missing.clear();
@@ -1012,10 +1096,26 @@ impl Open {
         self.draw();
         self.end_preview();
         self.window.set_opens_at_time(is_video && players::takes_time(&path));
-        let tile = usize::try_from(self.window.get_tile()).unwrap_or(0);
+        self.window.set_tile(tile.try_into().unwrap_or(0));
         self.preview = Preview::open(&self.window, path, is_video, row, (times, tile));
+        self.beside = beside;
         if let Some(preview) = self.preview.as_ref().filter(|_| is_quiet) {
             preview.mute();
+        }
+        if self.preview.is_some() {
+            self.window.set_has_more(self.to_show().len() > 1);
+            // The arrows go on from here when it is gone.
+            self.window.invoke_go_to_list();
+        } else {
+            self.back_to_tile();
+        }
+        self.preview.is_some()
+    }
+
+    /// The chosen one of several again, after one of them was shown.
+    fn back_to_tile(&mut self) {
+        if let Some(tile) = self.beside.take() {
+            self.window.set_tile(tile.try_into().unwrap_or(0));
         }
     }
 
@@ -1023,6 +1123,7 @@ impl Open {
         if self.preview.take().is_some() {
             self.window.set_view(SearchView::Rows);
             self.window.set_playing(false);
+            self.back_to_tile();
         }
     }
 
@@ -1040,6 +1141,7 @@ impl Open {
         if usize::try_from(next).is_ok_and(|next| next < tiles) {
             self.steered = true;
             self.window.set_tile(next);
+            self.window.invoke_go_to_list();
         }
     }
 
@@ -1098,8 +1200,12 @@ impl Open {
             for (index, thing) in self.things.iter().enumerate() {
                 let Some(row) = rows.row_data(index) else { break };
                 match thing {
-                    Some(Thing::Pictures(files)) if small.size == PICTURE => {
-                        let own = files.iter().position(|(path, _)| *path == small.path);
+                    Some(Thing::Several(files)) if small.size == size_in(row.line) => {
+                        let is_own = |file: &Thing| match file {
+                            Thing::File(path, _) | Thing::Video(path, ..) => *path == small.path,
+                            _ => false,
+                        };
+                        let own = files.iter().position(is_own);
                         own.into_iter().for_each(|place| fill(&row.tiles, place));
                     }
                     Some(Thing::Video(path, ..)) if small.size == FRAME && *path == small.path => {
@@ -1115,7 +1221,7 @@ impl Open {
             }
             if self.preview.as_ref().is_some_and(|shown| shown.path == small.path)
                 && small.size == MOMENT
-                && let Some(Thing::Video(_, _, times)) = self.chosen().map(|(_, thing)| thing)
+                && let Some(Thing::Video(_, _, times, _)) = self.chosen().map(|(_, thing)| thing)
                 && let Some(place) = times.iter().position(|time| Some(*time) == small.second)
             {
                 fill(&self.window.get_preview().tiles, place);
@@ -1129,8 +1235,8 @@ impl Open {
         self.steered = false;
         self.waits = None;
         self.window.set_copied(false);
-        self.window.set_tile(0);
         self.end_preview();
+        self.window.set_tile(0);
         if let Some(wanted) = Wanted::new(&self.window.get_query()) {
             self.files.ask(&wanted, &controller.settings().search.groups);
         } else {
@@ -1250,15 +1356,19 @@ impl Open {
                 }
                 lines.extend(self.found(controller, wanted));
                 let mut known = self.programs.is_some() && self.files.knows_all(wanted);
-                if lines.is_empty() && !is_wish {
-                    (lines, known) = self.retyped(controller, &query, known);
+                let is_sure =
+                    lines.first().is_some_and(|(row, _)| row.group != SearchGroup::Similar);
+                if !is_sure && !is_wish {
+                    let (mut others, knows) = self.retyped(controller, &query, known);
+                    others.append(&mut lines);
+                    (lines, known) = (others, knows);
                 }
                 // A question is for the internet.
                 let is_question = is_wish || question::read(&query).is_some();
                 if lines.is_empty() && known && !(all && is_question) {
                     let group = SearchGroup::Nothing;
                     lines.push(caption(SearchRow { group, ..SearchRow::default() }));
-                    lines.extend(unseen(controller));
+                    lines.extend(unseen(controller).or_else(|| describe(controller, wanted)));
                 }
                 lines.extend(self.closed());
                 if all && !is_wish {
@@ -1286,7 +1396,12 @@ impl Open {
         if same.is_none() {
             self.window.set_tile(0);
         }
-        self.choose(same.or_else(first));
+        let chosen = same.or_else(first);
+        self.choose(chosen);
+        if chosen.is_none() && self.window.get_in_list() {
+            // There is nothing left for the arrows.
+            self.window.invoke_go_to_field();
+        }
         self.draw();
     }
 
@@ -1473,15 +1588,23 @@ impl Open {
             // The words are only inside, so it is never better than a name.
             offer(Group::Text, Fit::Inside, &text.file.path, Source::Text(text.clone()));
         }
-        let mut pictures = Vec::new();
+        let (mut pictures, mut videos, mut similar) = (Vec::new(), Vec::new(), Vec::new());
         let mut seen = Vec::new();
         for shown in self.files.shown(wanted) {
             // With the words in its name too, it is as good as that name.
             let named = names.iter().find(|file| file.path == shown.file.path);
             let fit = named.map_or(Fit::Inside, |file| file.fit);
+            if shown.is_similar {
+                // The name says more than that.
+                if named.is_none() {
+                    similar.push(shown.clone());
+                }
+                continue;
+            }
             seen.push(shown.file.path.clone());
-            if shown.file.kind == Kind::Picture && shown.text.is_none() && named.is_none() {
-                pictures.push(shown.clone());
+            if shown.text.is_none() && named.is_none() {
+                let is_video = shown.file.kind == Kind::Video;
+                if is_video { &mut videos } else { &mut pictures }.push(shown.clone());
             } else {
                 let source = Source::Shown(shown.clone());
                 offer(Group::of(shown.file.kind), fit, &shown.file.path, source);
@@ -1494,9 +1617,14 @@ impl Open {
         let filter = self.files.filter;
         // One row of them is enough beside everything else.
         let rows = if filter == Filter::All { 1 } else { usize::MAX };
-        for beside in pictures.chunks(BESIDE).take(rows) {
-            let item = Source::Pictures(beside.to_vec());
-            found.push(Found { group: Group::Pictures, fit: Fit::Inside, weight: 0, item });
+        for (group, line, shown, beside) in [
+            (Group::Videos, SearchLine::Videos, &videos, VIDEOS_BESIDE),
+            (Group::Pictures, SearchLine::Pictures, &pictures, BESIDE),
+        ] {
+            for shown in shown.chunks(beside).take(rows) {
+                let item = Source::Several(line, shown.to_vec());
+                found.push(Found { group, fit: Fit::Inside, weight: 0, item });
+            }
         }
         let group_of = |source: &Source| match source {
             Source::Program(_) => Group::Programs,
@@ -1504,7 +1632,8 @@ impl Open {
             Source::Text(_) => Group::Text,
             Source::File(file) => Group::of(file.kind),
             Source::Shown(shown) => Group::of(shown.file.kind),
-            Source::Pictures(_) => Group::Pictures,
+            Source::Several(SearchLine::Videos, _) => Group::Videos,
+            Source::Several(..) => Group::Pictures,
         };
         let groups = controller.settings().search.groups.only(filter);
         let sections = arrange(found, &groups);
@@ -1526,6 +1655,15 @@ impl Open {
                 lines.push(caption(SearchRow { group, more, ..SearchRow::default() }));
             }
             lines.extend(section.items.into_iter().map(|source| self.line(source)));
+        }
+        // What the user does not want to see is not there under another name either.
+        similar.retain(|shown| groups.line(Group::of(shown.file.kind)).on);
+        if !similar.is_empty() {
+            let group = SearchGroup::Similar;
+            lines.push(caption(SearchRow { group, ..SearchRow::default() }));
+            for shown in similar.chunks(SIMILAR_BESIDE).take(rows) {
+                lines.push(self.line(Source::Several(SearchLine::Similar, shown.to_vec())));
+            }
         }
         lines
     }
@@ -1572,7 +1710,7 @@ impl Open {
                     Image::default()
                 };
                 let row = files::video_row(&shown, calendar::now(), picture);
-                (row, Some(Thing::Video(path, state, times)))
+                (row, Some(Thing::Video(path, state, times, shown.length)))
             }
             Source::Shown(shown) => {
                 let picture = self.face(&shown.file);
@@ -1580,15 +1718,27 @@ impl Open {
                 let line = format!("{}{}{}", row.before, row.found, row.after);
                 (row, Some(Thing::Text(shown.file.path, shown.file.state, line)))
             }
-            Source::Pictures(pictures) => {
-                let small = |shown: &Shown| match shown.file.state {
-                    State::Here => self.small(&shown.file.path, None, PICTURE),
+            Source::Several(line, several) => {
+                let first = |shown: &Shown| shown.spans.first().map_or(0, |span| span.from);
+                let small = |shown: &Shown| match (shown.file.state, shown.file.kind) {
+                    (State::Here, Kind::Video) => {
+                        self.small(&shown.file.path, Some(first(shown)), size_in(line))
+                    }
+                    (State::Here, _) => self.small(&shown.file.path, None, size_in(line)),
                     _ => Image::default(),
                 };
-                let small: Vec<_> = pictures.iter().map(small).collect();
-                let row = files::pictures_row(&pictures, small);
-                let files = pictures.into_iter().map(|shown| (shown.file.path, shown.file.state));
-                (row, Some(Thing::Pictures(files.collect())))
+                let small: Vec<_> = several.iter().map(small).collect();
+                let row = files::tiles_row(line, &several, small);
+                let thing = |shown: Shown| {
+                    let times = files::starts(&shown);
+                    let File { path, kind, state, .. } = shown.file;
+                    if kind == Kind::Video {
+                        Thing::Video(path, state, times, shown.length)
+                    } else {
+                        Thing::File(path, state)
+                    }
+                };
+                (row, Some(Thing::Several(several.into_iter().map(thing).collect())))
             }
             Source::Text(text) => {
                 let picture = self.icon(&text.file);
@@ -1677,25 +1827,25 @@ impl Open {
 
     fn step(&mut self, controller: &Controller, down: i32) {
         if self.things.is_empty() {
-            if down > 0 && self.window.get_query().trim().is_empty() {
-                self.recent = true;
-                self.fill(controller);
+            if down <= 0 || !self.window.get_query().trim().is_empty() {
+                return;
             }
-            return;
+            self.recent = true;
+            self.fill(controller);
         }
         let chosen = usize::try_from(self.window.get_chosen()).ok();
-        let next = match chosen {
-            Some(chosen) if down < 0 => self.things[..chosen].iter().rposition(Option::is_some),
-            Some(chosen) => {
-                let below = self.things[chosen + 1..].iter().position(Option::is_some);
-                below.map(|index| chosen + 1 + index)
+        let in_list = self.window.get_in_list();
+        match landing(&self.things, chosen, in_list, down > 0) {
+            Landing::Row(next) => {
+                self.steered = true;
+                if chosen != Some(next) {
+                    self.window.set_tile(0);
+                }
+                self.choose(Some(next));
+                self.window.invoke_go_to_list();
             }
-            None => self.things.iter().position(Option::is_some),
-        };
-        if next.is_some() {
-            self.steered = true;
-            self.window.set_tile(0);
-            self.choose(next);
+            Landing::Field => self.window.invoke_go_to_field(),
+            Landing::Nowhere => {}
         }
     }
 
@@ -1736,7 +1886,7 @@ impl Open {
             Thing::Text(_, _, text) if !text.is_empty() => text,
             Thing::File(path, State::Here)
             | Thing::Text(path, State::Here, _)
-            | Thing::Video(path, State::Here, _) => {
+            | Thing::Video(path, State::Here, ..) => {
                 return Some(Content::Files(vec![path]));
             }
             Thing::Sum(Reply::Waits)
@@ -1760,7 +1910,7 @@ impl Open {
                 Thing::Program(path)
                 | Thing::File(path, State::Here | State::Far)
                 | Thing::Text(path, State::Here | State::Far, _)
-                | Thing::Video(path, State::Here | State::Far, _),
+                | Thing::Video(path, State::Here | State::Far, ..),
             ) if nimb_shell::DRAGS_OUT => DragItem::File(path),
             Some(
                 Thing::Sum(Reply::Answer(text))
@@ -1772,6 +1922,15 @@ impl Open {
             _ => return,
         };
         nimb_shell::start_drag(self.window.window(), &item);
+    }
+}
+
+/// Of each small picture in such a row.
+fn size_in(line: SearchLine) -> (u32, u32) {
+    match line {
+        SearchLine::Videos => VIDEO,
+        SearchLine::Similar => SIMILAR,
+        _ => PICTURE,
     }
 }
 
@@ -1824,6 +1983,21 @@ fn offer(controller: &Controller) -> Option<Line> {
     };
     let is_open = controller.settings().search.files.choice == Choice::Open;
     is_open.then(|| (row, Some(Thing::Setting(SettingsPage::Looking, String::new()))))
+}
+
+/// A description finds nothing without the model.
+fn describe(controller: &Controller, wanted: &Wanted) -> Option<Line> {
+    let (rules, describing) = (&controller.settings().search, controller.describing());
+    let is_open = rules.files.choice == Choice::On && describing.rests();
+    let row = SearchRow {
+        line: SearchLine::Item,
+        kind: SearchKind::Describe,
+        count: describing.megabytes(),
+        act: SearchAct::Open,
+        ..SearchRow::default()
+    };
+    let thing = Thing::Setting(SettingsPage::Looking, String::new());
+    (is_open && is_phrase(wanted.text())).then_some((row, Some(thing)))
 }
 
 /// What was not found may be on a picture that nobody has looked at yet.
@@ -1930,8 +2104,49 @@ fn is_there(controller: &Controller, page: SettingsPage) -> bool {
         SettingsPage::Picker => nimb_shell::DRAWS_EMOJI,
         SettingsPage::World => zones::support().is_available(),
         SettingsPage::Cleaning => nimb_shell::SHIELDS,
+        SettingsPage::Presenting => nimb_shell::SEES_INPUT,
         _ => true,
     }
+}
+
+/// Where an arrow leads.
+#[derive(Debug, PartialEq, Eq)]
+enum Landing {
+    Row(usize),
+    Field,
+    Nowhere,
+}
+
+/// The field and the rows are two places. The first press goes to the row that Return would open,
+/// and above the first row is the field again.
+fn landing<T>(
+    things: &[Option<T>],
+    chosen: Option<usize>,
+    in_list: bool,
+    forward: bool,
+) -> Landing {
+    let first = || things.iter().position(Option::is_some);
+    let next = match chosen {
+        _ if !in_list && !forward => None,
+        Some(chosen) if !in_list => Some(chosen),
+        Some(chosen) if forward => {
+            let below = things.iter().skip(chosen + 1).position(Option::is_some);
+            below.map(|index| chosen + 1 + index)
+        }
+        Some(chosen) => things.iter().take(chosen).rposition(Option::is_some),
+        None => first(),
+    };
+    match next {
+        Some(next) => Landing::Row(next),
+        None if in_list && !forward => Landing::Field,
+        None => Landing::Nowhere,
+    }
+}
+
+/// The place after or before `at`.
+fn beside(places: &[(usize, usize)], at: (usize, usize), forward: bool) -> Option<(usize, usize)> {
+    let mut places = places.iter().copied();
+    if forward { places.find(|place| *place > at) } else { places.rfind(|place| *place < at) }
 }
 
 fn act_on(weak: &Weak<Controller>, action: fn(&Rc<Controller>, i32)) -> impl Fn(i32) + 'static {
@@ -1965,6 +2180,7 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
             }
         }
     });
+    window.on_page(act_on(&weak, |controller, step| controller.search().page(controller, step)));
     window.on_pressed({
         let weak = weak.clone();
         move |index, other| {
@@ -2130,4 +2346,36 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
         }
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const THINGS: [Option<u8>; 6] = [None, Some(1), Some(2), None, Some(4), None];
+
+    #[test]
+    fn the_arrows_go_into_the_list_and_back_to_the_field() {
+        let go = |chosen, in_list, forward| landing(&THINGS, chosen, in_list, forward);
+        assert_eq!(go(Some(1), false, true), Landing::Row(1), "the one that Return would open");
+        assert_eq!(go(Some(1), true, true), Landing::Row(2));
+        assert_eq!(go(Some(2), true, true), Landing::Row(4), "a caption is no row");
+        assert_eq!(go(Some(4), true, true), Landing::Nowhere);
+        assert_eq!(go(Some(4), true, false), Landing::Row(2));
+        assert_eq!(go(Some(1), true, false), Landing::Field);
+        assert_eq!(go(Some(1), false, false), Landing::Nowhere, "it is there already");
+        assert_eq!(go(None, false, true), Landing::Row(1));
+        assert_eq!(landing::<u8>(&[], None, true, false), Landing::Field);
+        assert_eq!(landing::<u8>(&[], None, false, true), Landing::Nowhere);
+    }
+
+    #[test]
+    fn whatever_can_be_shown_comes_one_after_the_other() {
+        let places = [(1, 0), (4, 0), (4, 2), (7, 0)];
+        assert_eq!(beside(&places, (1, 0), true), Some((4, 0)));
+        assert_eq!(beside(&places, (4, 0), true), Some((4, 2)), "one picture is in the cloud");
+        assert_eq!(beside(&places, (7, 0), true), None);
+        assert_eq!(beside(&places, (7, 0), false), Some((4, 2)));
+        assert_eq!(beside(&places, (1, 0), false), None);
+    }
 }

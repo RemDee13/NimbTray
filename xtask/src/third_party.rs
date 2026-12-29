@@ -111,6 +111,8 @@ The interface is made with [Slint](https://slint.dev), copyright SixtyFPS GmbH, 
 
 The languages that can be downloaded for translations are not in the program. They are models of [Firefox Translations](https://github.com/mozilla/firefox-translations-models) by Mozilla, under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 
+The model that finds pictures by a description can be downloaded too. It is [SigLIP 2](https://huggingface.co/google/siglip2-base-patch32-256) by Google, made smaller, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
 ## Crates
 
 Crates that only help to build the program, such as build scripts and procedural macros, are not part of it and are not listed.

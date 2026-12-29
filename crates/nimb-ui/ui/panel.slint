@@ -298,7 +298,8 @@ export global Pages {
 }
 
 component Tabs inherits Rectangle {
-    in-out property <PageKind> page;
+    in property <PageKind> page;
+    callback turned(PageKind);
     private property <length> between: 4px;
     private property <int> count: 1 + (Limits.enabled ? 1 : 0) + (System.enabled ? 1 : 0) + (Countdown.enabled ? 1 : 0)
         + (Clips.enabled ? 1 : 0) + (Shelf.enabled ? 1 : 0) + (Notes.enabled ? 1 : 0) + (Calendar.enabled ? 1 : 0)
@@ -319,7 +320,7 @@ component Tabs inherits Rectangle {
                 // These pages have no tab of their own.
                 selected: root.page == page || (page == PageKind.home && root.page == PageKind.sound)
                     || (page == PageKind.system && (root.page == PageKind.load || root.page == PageKind.speed));
-                picked => { root.page = page; }
+                picked => { root.turned(page); }
             }
         }
     }
@@ -328,7 +329,8 @@ component Tabs inherits Rectangle {
 // Everything except the home page. As high as that one, so the tabs below stay where they are. Only
 // the map of the world and the sound of several programs need more.
 component StoredPage inherits Rectangle {
-    in-out property <PageKind> page;
+    in property <PageKind> page;
+    callback turned(PageKind);
     in property <bool> compact;
     in property <length> room;
     height: max(root.page == PageKind.sound ? max(SoundRoom.needed, 264px) : root.page != PageKind.world ? 264px : self.width < 480px ? 480px : self.width < 960px ? 376px : 330px, root.room);
@@ -339,12 +341,12 @@ component StoredPage inherits Rectangle {
         height: 100%;
         load(by-memory) => {
             Load.by-memory = by-memory;
-            root.page = PageKind.load;
+            root.turned(PageKind.load);
         }
-        test => { root.page = PageKind.speed; }
+        test => { root.turned(PageKind.speed); }
     }
-    if root.page == PageKind.speed: SpeedPage { width: 100%; height: 100%; back => { root.page = PageKind.system; } }
-    if root.page == PageKind.load: LoadPage { width: 100%; height: 100%; back => { root.page = PageKind.system; } }
+    if root.page == PageKind.speed: SpeedPage { width: 100%; height: 100%; back => { root.turned(PageKind.system); } }
+    if root.page == PageKind.load: LoadPage { width: 100%; height: 100%; back => { root.turned(PageKind.system); } }
     if root.page == PageKind.timer: TimerPage { width: 100%; height: 100%; }
     if root.page == PageKind.clipboard: ClipboardPage { width: 100%; height: 100%; }
     if root.page == PageKind.shelf: ShelfPage { width: 100%; height: 100%; }
@@ -352,7 +354,7 @@ component StoredPage inherits Rectangle {
     if root.page == PageKind.world: WorldPage { width: 100%; height: 100%; }
     if root.page == PageKind.calendar: CalendarPage { width: 100%; height: 100%; compact: root.compact; }
     if root.page == PageKind.calculator: CalculatorPage { width: 100%; height: 100%; }
-    if root.page == PageKind.sound: SoundPage { width: 100%; height: 100%; back => { root.page = PageKind.home; } }
+    if root.page == PageKind.sound: SoundPage { width: 100%; height: 100%; back => { root.turned(PageKind.home); } }
 }
 
 component SettingsButton inherits IconButton {
@@ -420,6 +422,16 @@ export component Panel inherits Window {
         Typing.wanted = false;
         idle.focus();
     }
+    // A field hands over what was typed when it loses the keyboard, a moment later. So the page
+    // goes after that. If the field went with the keyboard, Escape would do nothing any more.
+    private property <PageKind> next-page;
+    private property <int> turns;
+    function turn-to(page: PageKind) {
+        root.stop-typing();
+        root.next-page = page;
+        root.turns += 1;
+    }
+    changed turns => { root.page = root.next-page; }
 
     // Keys come faster than the panel, so their letters wait here for the field.
     private property <bool> early: Typing.wanted && !Typing.ready;
@@ -443,9 +455,14 @@ export component Panel inherits Window {
                     Mixer.part = MixPart.list;
                     return accept;
                 }
+                // A question about a program is answered with no.
+                if (root.page == PageKind.load && Load.asked >= 0) {
+                    Load.asked = -1;
+                    return accept;
+                }
                 // A page behind another one leads back to it first.
                 if (root.page == PageKind.load || root.page == PageKind.speed) {
-                    root.page = PageKind.system;
+                    root.turn-to(PageKind.system);
                     return accept;
                 }
                 root.dismissed();
@@ -509,7 +526,7 @@ export component Panel inherits Window {
                         height: 32px;
                         spacing: root.compact ? 4px : 14px;
                         if root.empty && root.home: EmptyNote { }
-                        if Home.heads && !root.compact: ReadingsRow { picked => { root.page = PageKind.system; } }
+                        if Home.heads && !root.compact: ReadingsRow { picked => { root.turn-to(PageKind.system); } }
                         Rectangle { horizontal-stretch: 1; }
                         HorizontalLayout {
                             if root.page == PageKind.limits && Limits.cards.length > 0: RefreshButton { }
@@ -524,13 +541,13 @@ export component Panel inherits Window {
                             stacked: root.columns == 1;
                             compact: root.compact;
                             named: root.width >= 540px;
-                            turned(page) => { root.page = page; }
+                            turned(page) => { root.turn-to(page); }
                         }
                     }
-                    if root.columns < 3 && !root.home: StoredPage { page <=> root.page; compact: root.compact; room: root.home-room - 32px - Theme.gap; }
+                    if root.columns < 3 && !root.home: StoredPage { page: root.page; turned(page) => { root.turn-to(page); } compact: root.compact; room: root.home-room - 32px - Theme.gap; }
                     if root.columns >= 3: HorizontalLayout {
                         spacing: 28px;
-                        if !root.home: StoredPage { page <=> root.page; horizontal-stretch: 1; room: root.home-room; }
+                        if !root.home: StoredPage { page: root.page; turned(page) => { root.turn-to(page); } horizontal-stretch: 1; room: root.home-room; }
                         if root.home: HorizontalLayout {
                             horizontal-stretch: 1;
                             if root.empty: EmptyNote { }
@@ -538,7 +555,7 @@ export component Panel inherits Window {
                                 part: part;
                                 shown: Home.stands-above(index);
                                 gap: self.shown && Home.follows-above(index) ? 28px : 0px;
-                                turned(page) => { root.page = page; }
+                                turned(page) => { root.turn-to(page); }
                             }
                             if !Home.shown(HomePart.music) && !Home.shown(HomePart.levels): Rectangle { horizontal-stretch: 1; }
                         }
@@ -554,7 +571,7 @@ export component Panel inherits Window {
                     if root.columns >= 3 && root.home && Home.shown(HomePart.quick): QuickRow { }
                     if root.columns >= 3 && root.home && (root.briefs || root.awake || root.timer): HorizontalLayout {
                         spacing: 28px;
-                        if root.briefs && root.briefs-first: Briefs { picked => { root.page = PageKind.limits; } }
+                        if root.briefs && root.briefs-first: Briefs { picked => { root.turn-to(PageKind.limits); } }
                         if root.timer && root.roomy && root.timer-first: WideCountdown { }
                         // One width, so the limits do not move when it is turned on.
                         if root.awake || (root.timer && !root.roomy): VerticalLayout {
@@ -566,7 +583,7 @@ export component Panel inherits Window {
                             if root.timer && !root.roomy && !root.timer-first: CountdownRow { named: true; }
                         }
                         if root.timer && root.roomy && !root.timer-first: WideCountdown { }
-                        if root.briefs && !root.briefs-first: Briefs { picked => { root.page = PageKind.limits; } }
+                        if root.briefs && !root.briefs-first: Briefs { picked => { root.turn-to(PageKind.limits); } }
                         if !root.briefs: Rectangle { horizontal-stretch: 1; }
                     }
                 }
@@ -577,7 +594,8 @@ export component Panel inherits Window {
                 y: shape.height - self.height;
                 width: root.width;
                 opacity: clamp((shape.progress - 0.4) / 0.5, 0, 1);
-                page <=> root.page;
+                page: root.page;
+                turned(page) => { root.turn-to(page); }
             }
         }
     }

@@ -22,7 +22,7 @@
    - A display is remembered by its screen, not by its number. Whoever has chosen one in 0.2.0 has to choose it again.
    - The search: only its types are checked, and nobody has seen it there. The names of languages for its translations come from the ICU of Windows, and which language a text is in is asked there too. The engine of the downloaded languages runs there, with 36 to 125 ms for a sentence on a virtual processor of GitHub. A real computer is not measured.
    - Copies are not lost while another program holds the clipboard, a player that tells its track late shows up, and a tool for the AI limits ends together with everything it started.
-5. **Asked for on 2026-12-29, the logic is written down first:** a button that relieves the computer at once, ending a program by force, a mode that shows keys and clicks to an audience together with a pointer, and the search for photos and videos by a description.
+5. **Version 0.4.0, asked for on 2026-12-29:** the search for photos and videos by a description, the button that relieves the computer, force quit, the presenter mode and the space bar in the search, see the live checks below. The files of the model have to be public as `models-1` before the version that wants them, see [releasing.md](releasing.md).
 6. **Bugs that are left from the search of 2026-12-28:** a headset with a microphone that is pulled out while it is off, which needs a real one. Whole numbers from 1e15 on are rounded in the calculator. "Отпуск с 11 января 3 дня" becomes 15:00. In the twelve newer languages the date of World time is taken only in numbers, not with the name of a month. Holidays of a program that runs for months are not asked for again.
 
 ## M0 spike
@@ -162,10 +162,17 @@
 - [ ] Quick buttons: "Do Not Disturb" after giving it keys in macOS
 - [x] Cleaning mode on macOS and Windows: block, black displays, card, settings, shortcut
 - [ ] Cleaning mode: with two displays, with a real cloth, and on Windows
+- [x] Presenter mode: keys, clicks, pointer, places, displays, settings, shortcuts
+- [x] Presenter mode with real keys, clicks and a held key on a Mac, 2026-12-29
+- [ ] Presenter mode, live: a lesson over a shared display, two displays, passwords in several programs, and on Windows
+- [x] Relief with a button, force quit, sessions of Claude Code one by one
+- [ ] Relief and force quit on Windows
+- [x] Search: the arrows lead into the list, the space bar shows a file, the arrows go on from there
 - [x] Text of a picture in the clipboard history and on the shelf
 - [x] Text from screen: tried on 2026-12-29, slow the first time. Now it gets ready in the background, and a reading that hangs is replaced
 - [ ] Text from screen: once more by a person, with 0.3.1, a long text in paragraphs
-- [ ] The dot of a new version in the icon: on Windows, and on a Mac with the next version
+- [x] The dot of a new version in the icon: seen in the menu bar of a Mac, with a made-up newer version
+- [ ] The same dot on Windows, and on a Mac with the next real version
 - [ ] Text of pictures on Windows, with the reader of the system
 - [x] Disks: names, room, taking one out. Tried on 2026-12-28 with a disk image: a free one goes, a busy one says so
 - [ ] Disks: a real external one, one of the network, and disks on Windows

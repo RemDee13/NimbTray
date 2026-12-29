@@ -7,9 +7,6 @@
 
 mod catalogue;
 mod engine;
-mod process;
-mod sha256;
-mod store;
 
 use std::{path::PathBuf, sync::Arc};
 
@@ -17,7 +14,7 @@ pub use catalogue::{Language, find, languages};
 pub use engine::helper;
 use engine::{Engine, Way};
 use nimb_core::search::translate::same;
-pub use store::{Installed, Stop, Store, Trouble};
+pub use nimb_extras::{Installed, Stop, Store, Trouble};
 
 #[cfg(target_os = "macos")]
 #[path = "macos.rs"]
@@ -25,6 +22,16 @@ mod backend;
 #[cfg(not(target_os = "macos"))]
 #[path = "other.rs"]
 mod backend;
+
+/// The languages in a folder. They come from the releases of the program, or from another `server`
+/// for a trial.
+pub fn store(folder: PathBuf, server: Option<String>) -> Store {
+    let store = Store::new(folder, catalogue::release(), find);
+    match server {
+        Some(server) => store.from(server),
+        None => store,
+    }
+}
 
 const ENGLISH: &str = "en";
 /// Longer texts take too long here, in letters.
@@ -172,12 +179,11 @@ pub fn name(language: &str, shown_in: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::store::tests::Folder;
 
     #[test]
     fn a_language_that_is_not_here_has_to_come() {
-        let folder = Folder::new("session");
-        let session = Session::new(Store::new(folder.0.clone()));
+        let folder = std::env::temp_dir().join("no such languages");
+        let session = Session::new(store(folder, None));
         // The system knows neither of them.
         let of = |from, to| session.translate("text", from, to);
         assert_eq!(of("el", "is"), Answer::Missing(vec!["el", "is"]));

@@ -2,6 +2,7 @@
 // part of the window that the pointer is in chooses, so nobody has to aim at a drop. The list of
 // texts is the middle drop, grown.
 
+import { LoadIcons } from "load-icons.slint";
 import { PickerIcons } from "picker-icons.slint";
 import { QuickIcons } from "quick-icons.slint";
 import { Theme } from "theme.slint";
@@ -9,7 +10,7 @@ import { CountdownIcons } from "countdown.slint";
 import { Icon, Icons, PressScope, Thumb } from "controls.slint";
 import { Sign } from "tiles.slint";
 
-export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, microphone, sound-output, screen-off, keys-light, focus, dark, screenshot, screen-text, lock, cleaning, night-shift, folder, open, link, keys }
+export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, microphone, sound-output, screen-off, keys-light, focus, dark, screenshot, screen-text, lock, cleaning, relief, presenting, night-shift, folder, open, link, keys }
 
 export struct WheelItem {
     kind: WheelKind,
@@ -75,6 +76,8 @@ export global WheelWords {
             : item.kind == WheelKind.screen-text ? @tr("Text from screen")
             : item.kind == WheelKind.lock ? @tr("Lock")
             : item.kind == WheelKind.cleaning ? @tr("Cleaning")
+            : item.kind == WheelKind.relief ? @tr("Ease load")
+            : item.kind == WheelKind.presenting ? @tr("Presenting")
             : item.kind == WheelKind.night-shift ? "Night Shift"
             : item.kind == WheelKind.folder ? @tr("Folder") : ""
     }
@@ -104,6 +107,8 @@ export global WheelWords {
             : kind == WheelKind.screen-text ? Icons.scan
             : kind == WheelKind.lock ? QuickIcons.lock
             : kind == WheelKind.cleaning ? QuickIcons.wipe
+            : kind == WheelKind.relief ? LoadIcons.leaf
+            : kind == WheelKind.presenting ? QuickIcons.present
             : kind == WheelKind.night-shift ? QuickIcons.warm
             : kind == WheelKind.folder ? Icons.folder
             : kind == WheelKind.link ? Icons.link

@@ -222,6 +222,10 @@ export component Dropdown inherits Rectangle {
     in property <string> first;
     in property <[string]> options;
     in property <int> current: -1;
+    // Stands there while nothing is chosen.
+    in property <string> hint;
+    // One of several controls for the same choice, and this one has it.
+    in property <bool> lit;
     callback picked(int);
     private property <int> before: root.first == "" ? 0 : 1;
     private property <int> count: root.before + root.options.length;
@@ -242,7 +246,7 @@ export component Dropdown inherits Rectangle {
     border-radius: 9px;
     border-width: scope.has-focus ? 2px : 0px;
     border-color: Theme.accent;
-    background: Theme.trough;
+    background: root.lit ? Theme.light : Theme.trough;
     accessible-role: combobox;
     accessible-label: root.label;
     accessible-value: name.text;
@@ -254,8 +258,8 @@ export component Dropdown inherits Rectangle {
         padding-right: 9px;
         spacing: 8px;
         name := Text {
-            text: root.text-of(root.current);
-            color: Theme.text;
+            text: root.current < 0 ? root.hint : root.text-of(root.current);
+            color: root.lit ? Theme.on-light : root.current < 0 ? Theme.muted : Theme.text;
             font-size: 13px;
             vertical-alignment: center;
             overflow: elide;
@@ -264,7 +268,7 @@ export component Dropdown inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.more; width: 14px; height: 14px; }
+            Icon { commands: Icons.more; tone: root.lit ? Theme.on-light : Theme.text; width: 14px; height: 14px; }
         }
     }
     scope := PressScope { pressed => { root.open(); } }

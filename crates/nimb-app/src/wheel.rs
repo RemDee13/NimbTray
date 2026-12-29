@@ -445,6 +445,8 @@ pub fn kind(item: &Item) -> WheelKind {
         Item::ScreenText => WheelKind::ScreenText,
         Item::Lock => WheelKind::Lock,
         Item::Cleaning => WheelKind::Cleaning,
+        Item::Relief => WheelKind::Relief,
+        Item::Presenting => WheelKind::Presenting,
         Item::NightShift => WheelKind::NightShift,
         Item::Folder(_) => WheelKind::Folder,
         Item::Open(_) => WheelKind::Open,

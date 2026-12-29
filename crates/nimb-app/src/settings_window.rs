@@ -14,8 +14,8 @@ use crate::{
     controller::Controller,
     mixer,
     modules::report,
-    picker_options, program_options, quick_options, search_options, sign_options,
-    translation_options, tray, work_options, world_options,
+    picker_options, presenting_options, program_options, quick_options, search_options,
+    sign_options, translation_options, tray, work_options, world_options,
 };
 
 /// The width is that of settings.slint.
@@ -50,6 +50,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     program_options::connect(controller, &window);
     calendar_options::connect(controller, &window);
     cleaning::connect(controller, &window);
+    presenting_options::connect(controller, &window.global());
 
     let options = window.global::<Options>();
     nimb_ui::connect_search(&options);
@@ -164,4 +165,5 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     program_options::show(window, settings);
     calendar_options::show(window, settings);
     cleaning::show(window, settings);
+    presenting_options::show(controller, &window.global(), &settings.presenting);
 }

@@ -29,6 +29,8 @@ crates/
   nimb-clipboard/  clipboard history, shelf and notes storage
   nimb-pictures/   search for GIFs and pictures, exchange rates, through the curl of the system
   nimb-search/     names of files, the index of the system, what is on pictures and videos, questions to Wikipedia
+  nimb-describe/   pictures and phrases as numbers that can be compared, with a model that can be downloaded
+  nimb-extras/     downloads with checked sums for the languages and the model, and helper processes that answer line by line
   nimb-translate/  translations and voices of the system through a small Swift program, languages that can be downloaded
   nimb-calendar/   calendars of the system behind a trait, invented ones for tests, holidays
   nimb-limits/     AI plan limits, one file per service, and usage from local logs
@@ -117,6 +119,15 @@ Since macOS 15.4, regular apps cannot read "now playing" data directly. We use t
 - The library of the helper must lie beside the program or in `Contents/Frameworks`. Without it the module only writes one line to the log, so a copied program shows no music.
 
 Applications that never report a track are found with Core Audio: it lists the processes that use sound and announces when one starts or stops. This needs no permission and no polling. Only the path of the application is read, and nothing is stored.
+
+## Pictures by a description
+
+`nimb-describe` turns pictures and phrases into 768 numbers each, and `nimb-core::search::alike` compares them. The model runs with `rten` on the processor, never in the main process:
+
+- `nimbtray --look` opens the half for pictures and describes them in groups of eight. `nimb-search` keeps the numbers beside what the system has seen. Neighbours of a video that look alike share one line.
+- `nimbtray --describe-lines` opens the half for phrases with the first one of a search window, answers one line for each line, and ends with the window.
+- `nimb-app/src/describing.rs` downloads the model with `nimb-extras`, which the languages use too, and knows whether it is here.
+- `packaging/model/model.py` made the files. They have a release of their own, see [releasing.md](releasing.md).
 
 ## Downloaded languages
 

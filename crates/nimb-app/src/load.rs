@@ -12,20 +12,23 @@ use std::{
     path::{Path, PathBuf},
     rc::{Rc, Weak},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use nimb_controls::audio::{SoundUser, sound_users};
 use nimb_core::load::{
-    CLAUDE_CODE, Choices, Id, Limit, Meter, Process, Program, Reason, Relief, Strain, programs,
+    Calm, Choices, Id, Limit, Meter, Process, Program, Reason, Relief, Session, Strain, heaviest,
+    programs, session_tree,
 };
 use nimb_shell::FrontWatch;
 use nimb_system::{
     Group, MemoryPressure, MemoryUse, Sampler,
     holder::{self, Holder, Order},
-    programs::{LISTS, PAUSES, Programs},
+    programs::{self as system, LISTS, PAUSES, Programs},
 };
-use nimb_ui::{Load as Page, LoadLine, LoadReason, Panel, Rest};
+use nimb_ui::{
+    CalmText, Load as Page, LoadLine, LoadPart, LoadReason, Panel, Rest, System as SystemPage,
+};
 use slint::{ComponentHandle, Image, ModelRc, Timer, TimerMode};
 
 use crate::{
@@ -45,6 +48,18 @@ const PATIENCE: Duration = Duration::from_millis(1500);
 const ENDS: u32 = 3;
 /// Nobody reads further than this.
 const LINES: usize = 40;
+/// So many names fit beside the button.
+const NAMES: usize = 3;
+/// Beside the button nobody needs new numbers more often.
+const SLOWLY: u32 = 2;
+/// Numbers of this age still say who is busy.
+const FRESH: Duration = Duration::from_secs(3);
+/// The computer moves its memory in bursts, and the text beside the button must not jump.
+const STILL_SHORT: Duration = Duration::from_secs(20);
+/// A session may put its terminal in order before it is ended by force.
+const POLITE: Duration = Duration::from_secs(2);
+/// Whoever is still there after this does not end.
+const STUCK: Duration = Duration::from_secs(5);
 const ICON_SIDE: u32 = 48;
 const GIBIBYTE: f32 = (1_u64 << 30) as f32;
 
@@ -52,6 +67,33 @@ const GIBIBYTE: f32 = (1_u64 << 30) as f32;
 type Edit = Rc<dyn Fn(&dyn Fn(&mut Choices))>;
 /// Shows the list, by the memory or by the processor.
 type Open = Rc<dyn Fn(bool)>;
+/// How the page writes a number.
+type Words<'a> = &'a dyn Fn(f32) -> String;
+
+/// Who has chosen the limit of a program.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum By {
+    User,
+    /// The button, as long as it is on.
+    Button,
+    /// NimbTray itself.
+    Relief,
+}
+
+/// Programs that were told to end.
+struct Ending {
+    key: String,
+    /// The number of a session, or 0 for all of the program.
+    part: u32,
+    ids: Vec<Id>,
+    since: Instant,
+}
+
+impl Ending {
+    fn is_stuck(&self) -> bool {
+        self.since.elapsed() >= STUCK
+    }
+}
 
 pub struct Load {
     panel: slint::Weak<Panel>,
@@ -62,12 +104,17 @@ pub struct Load {
     open: RefCell<Option<Open>>,
     /// The relief has begun to hold something back.
     relieves: RefCell<Option<Rc<dyn Fn()>>>,
+    /// The button is on or off now.
+    switched: RefCell<Option<Rc<dyn Fn()>>>,
     choices: RefCell<Choices>,
     enabled: Cell<bool>,
     /// The page is in front, perhaps before the module has begun.
     in_front: Cell<bool>,
     /// The list is seen, and gets new numbers every so many seconds.
     shown: Cell<bool>,
+    /// The page with the button is in front, and whether it is seen with it.
+    button_in_front: Cell<bool>,
+    button_shown: Cell<bool>,
     every: Cell<u32>,
     state: RefCell<State>,
     holder: RefCell<Option<Holder>>,
@@ -91,6 +138,14 @@ struct State {
     memory: Option<MemoryUse>,
     swapped: u64,
     relief: Relief,
+    calm: Calm,
+    /// Nobody has seen yet what the button has done.
+    calm_is_new: bool,
+    /// When the computer has waited for its memory last.
+    short: Option<Instant>,
+    ending: Vec<Ending>,
+    /// Where the sessions work.
+    folders: HashMap<Id, Option<PathBuf>>,
     /// Until the program ends.
     now: Vec<(String, Limit)>,
     programs: Vec<Program>,
@@ -121,6 +176,11 @@ impl Default for State {
             memory: None,
             swapped: 0,
             relief: Relief::default(),
+            calm: Calm::default(),
+            calm_is_new: false,
+            short: None,
+            ending: Vec::new(),
+            folders: HashMap::new(),
             now: Vec::new(),
             programs: Vec::new(),
             read: Instant::now(),
@@ -147,10 +207,13 @@ impl Load {
             edit: RefCell::default(),
             open: RefCell::default(),
             relieves: RefCell::default(),
+            switched: RefCell::default(),
             choices: RefCell::default(),
             enabled: Cell::new(false),
             in_front: Cell::new(false),
             shown: Cell::new(false),
+            button_in_front: Cell::new(false),
+            button_shown: Cell::new(false),
             every: Cell::new(1),
             state: RefCell::default(),
             holder: RefCell::default(),
@@ -181,8 +244,27 @@ impl Load {
         self.relieves.replace(Some(Rc::new(relieves)));
     }
 
+    pub fn on_switched(&self, switched: impl Fn() + 'static) {
+        self.switched.replace(Some(Rc::new(switched)));
+    }
+
     fn connect(self: &Rc<Self>, panel: &Panel) {
         let page = panel.global::<Page>();
+        let weak = Rc::downgrade(self);
+        panel.global::<SystemPage>().on_toggle_calm(move || {
+            if let Some(this) = weak.upgrade() {
+                this.toggle_calm(false);
+            }
+        });
+        let weak = Rc::downgrade(self);
+        page.on_end(move |key, part| {
+            let weak = weak.clone();
+            Timer::single_shot(Duration::ZERO, move || {
+                if let Some(this) = weak.upgrade() {
+                    this.end(&key, part.try_into().unwrap_or(0));
+                }
+            });
+        });
         // Later, because the line that is pressed may go.
         let later = |action: fn(&Rc<Self>, &str)| {
             let weak = Rc::downgrade(self);
@@ -268,7 +350,9 @@ impl Load {
             let page = panel.global::<Page>();
             page.set_available(enabled);
             page.set_relief(choices.relief);
-            panel.global::<nimb_ui::System>().set_lists(enabled);
+            let system = panel.global::<SystemPage>();
+            system.set_lists(enabled);
+            system.set_calms(enabled && choices.button);
         }
         self.ends.set(0);
         self.follow();
@@ -280,6 +364,75 @@ impl Load {
             self.show();
         }
         self.set_shown(self.in_front.get());
+        self.set_button_shown(self.button_in_front.get());
+        self.tell_switched();
+    }
+
+    /// The page about the system, where the button is.
+    pub fn set_button_shown(self: &Rc<Self>, in_front: bool) {
+        self.button_in_front.set(in_front);
+        let shown = in_front && self.enabled.get() && self.choices.borrow().button;
+        if self.button_shown.replace(shown) == shown {
+            return;
+        }
+        self.follow();
+        if shown {
+            self.look_twice();
+        }
+    }
+
+    pub fn is_calm(&self) -> bool {
+        self.state.borrow().calm.is_on()
+    }
+
+    /// The button. `tells` if it was pressed where nobody sees what comes of it.
+    pub fn toggle_calm(self: &Rc<Self>, tells: bool) {
+        if !self.enabled.get() {
+            return;
+        }
+        let mut state = self.state.borrow_mut();
+        let on = !state.calm.is_on();
+        state.calm_is_new = on && tells;
+        if on {
+            let held: Vec<_> = state.relief.held().map(str::to_owned).collect();
+            state.calm.begin(held);
+        } else {
+            state.calm.end();
+        }
+        // It begins anew afterwards, if there is still too much to do.
+        state.relief = Relief::default();
+        let known = state.programs.iter().any(|program| program.share > 0.0);
+        let fresh = known && state.read.elapsed() < FRESH;
+        drop(state);
+        self.ends.set(0);
+        if !on {
+            self.withdraw();
+            self.changed();
+        } else if fresh {
+            self.follow();
+            self.decide(true);
+        } else {
+            self.look_twice();
+        }
+        self.tell_switched();
+    }
+
+    fn tell_switched(&self) {
+        let switched = self.switched.borrow().clone();
+        if let Some(switched) = switched {
+            switched();
+        }
+    }
+
+    /// Shares are the difference between two looks.
+    fn look_twice(self: &Rc<Self>) {
+        self.look();
+        let weak = Rc::downgrade(self);
+        self.second.start(TimerMode::SingleShot, SECOND_LOOK, move || {
+            if let Some(this) = weak.upgrade() {
+                this.look();
+            }
+        });
     }
 
     pub fn set_shown(self: &Rc<Self>, in_front: bool) {
@@ -289,7 +442,6 @@ impl Load {
             return;
         }
         if !shown {
-            self.second.stop();
             let mut state = self.state.borrow_mut();
             state.icons.clear();
             state.order.clear();
@@ -299,18 +451,13 @@ impl Load {
                 let page = panel.global::<Page>();
                 page.set_lines(ModelRc::default());
                 page.set_opened("".into());
+                page.set_asked(-1);
             }
             self.follow();
             return;
         }
         self.follow();
-        self.look();
-        let weak = Rc::downgrade(self);
-        self.second.start(TimerMode::SingleShot, SECOND_LOOK, move || {
-            if let Some(this) = weak.upgrade() {
-                this.look();
-            }
-        });
+        self.look_twice();
     }
 
     /// The programs with the most memory, such as `Browser 3.3 GB, Editor 1.8 GB`.
@@ -322,13 +469,50 @@ impl Load {
         let mut state = self.state.borrow_mut();
         // The meter does not learn of this look, or its next shares would be of another time.
         let processes = state.reader.look();
-        let mut found = programs(&processes, &HashMap::new(), std::process::id());
-        found.retain(|program| !program.is_system());
-        found.sort_by_key(|program| std::cmp::Reverse(program.memory));
-        let name = |program: &Program| {
-            format!("{} {}", program.name, page.invoke_size(program.memory as f32 / GIBIBYTE))
-        };
-        found.iter().take(count).map(name).collect::<Vec<_>>().join(", ")
+        let found = programs(&processes, &HashMap::new(), std::process::id());
+        with_memory(&found, count, &|size| page.invoke_size(size).into())
+    }
+
+    /// Ends a program, or one of its sessions. Everything it has started from its own folder goes
+    /// along.
+    fn end(self: &Rc<Self>, key: &str, part: u32) {
+        let mut state = self.state.borrow_mut();
+        // Some have started and others have ended since the last look.
+        let processes = state.reader.look();
+        let own = std::process::id();
+        let found = programs(&processes, &HashMap::new(), own);
+        let Some(program) = found.iter().find(|program| program.key == key) else { return };
+        if program.is_system() || program.own {
+            return;
+        }
+        let sessions =
+            program.sessions.iter().filter(|session| part == 0 || session.id.number == part);
+        let mut ids: Vec<Id> =
+            sessions.flat_map(|session| session_tree(&processes, session.id, own)).collect();
+        if ids.is_empty() && part == 0 {
+            ids.clone_from(&program.members);
+        }
+        // Whoever has started the others would start them again.
+        ids.sort_by_key(|id| id.started);
+        // The terminal of a session is left in disorder by force.
+        let by_force = program.sessions.is_empty();
+        state.ending.retain(|ending| ending.key != key || ending.part != part);
+        let since = Instant::now();
+        state.ending.push(Ending { key: key.to_owned(), part, ids: ids.clone(), since });
+        drop(state);
+        end_all(&ids, by_force);
+        if !by_force {
+            Timer::single_shot(POLITE, move || end_all(&ids, true));
+        }
+        for wait in [SECOND_LOOK, STUCK + SECOND_LOOK] {
+            let weak = Rc::downgrade(self);
+            Timer::single_shot(wait, move || {
+                if let Some(this) = weak.upgrade().filter(|this| this.shown.get()) {
+                    this.look();
+                }
+            });
+        }
+        self.show();
     }
 
     /// Shows the list, by the memory or by the processor.
@@ -375,6 +559,7 @@ impl Load {
         if state.relief.holds(key) {
             state.relief.give_back(key, at);
         }
+        state.calm.give_back(key);
         // A lasting limit may have been written by its name.
         let program = state.programs.iter().find(|program| program.key == key).cloned();
         drop(state);
@@ -394,6 +579,9 @@ impl Load {
     }
 
     fn give_all_back(self: &Rc<Self>) {
+        if self.is_calm() {
+            self.toggle_calm(false);
+        }
         let keys: Vec<_> = self.state.borrow().held.iter().map(|(key, _)| key.clone()).collect();
         let waiting = self.state.borrow().now.iter().map(|(key, _)| key.clone()).collect();
         for key in [keys, waiting].concat() {
@@ -403,6 +591,9 @@ impl Load {
 
     /// Only what the relief holds.
     fn end_relief(self: &Rc<Self>) {
+        if self.is_calm() {
+            return self.toggle_calm(false);
+        }
         let mut state = self.state.borrow_mut();
         let at = state.start.elapsed();
         state.relief.give_all_back(at);
@@ -423,8 +614,9 @@ impl Load {
     /// The timer runs only while there is something to look at.
     fn follow(self: &Rc<Self>) {
         let enabled = self.enabled.get();
-        let wanted =
-            enabled && (self.shown.get() || self.choices.borrow().relief || self.has_limits());
+        let seen = self.shown.get() || self.button_shown.get();
+        let wanted = enabled
+            && (seen || self.choices.borrow().relief || self.has_limits() || self.is_calm());
         if !wanted {
             self.timer.stop();
             self.front.take();
@@ -437,8 +629,13 @@ impl Load {
             return;
         }
         self.state.borrow_mut().sampler.get_or_insert_with(Sampler::new);
-        let every =
-            if self.shown.get() { Duration::from_secs(self.every.get().into()) } else { EVERY };
+        let every = if self.shown.get() {
+            Duration::from_secs(self.every.get().into())
+        } else if self.button_shown.get() {
+            Duration::from_secs(self.every.get().max(SLOWLY).into())
+        } else {
+            EVERY
+        };
         if !self.timer.running() || self.timer.interval() != every {
             let weak = Rc::downgrade(self);
             self.timer.start(TimerMode::Repeated, every, move || {
@@ -455,6 +652,8 @@ impl Load {
         state.read_strain();
         let rules = choices.rules();
         let needed = self.shown.get()
+            || self.button_shown.get()
+            || state.calm.is_on()
             || !state.now.is_empty()
             || !choices.always.is_empty()
             || choices.relief && state.relief.needs_programs(state.strain, rules);
@@ -464,9 +663,23 @@ impl Load {
             state.programs.clear();
             state.meter = Meter::default();
         }
+        drop(state);
+        self.decide(needed);
+    }
+
+    /// Finds out what to hold back now, with the numbers that are there.
+    fn decide(self: &Rc<Self>, needed: bool) {
+        let choices = self.choices.borrow().clone();
+        let mut state = self.state.borrow_mut();
+        let rules = choices.rules();
         state.find_reasons(&choices);
         let mut started = Vec::new();
-        if choices.relief {
+        if state.calm.is_on() {
+            let State { calm, programs, reasons, .. } = &mut *state;
+            started = calm.step(programs, |program| {
+                !reasons.contains_key(&program.key) && program.eased.len() < program.members.len()
+            });
+        } else if choices.relief {
             let before: HashSet<String> = state.relief.held().map(str::to_owned).collect();
             let at = state.start.elapsed();
             let State { relief, strain, programs, reasons, .. } = &mut *state;
@@ -575,22 +788,35 @@ impl Load {
         }
     }
 
+    fn withdraw(&self) {
+        if let Some(notices) = self.notices.borrow().upgrade() {
+            notices.withdraw(Source::Relief);
+        }
+    }
+
     /// Says once that something is held back, and who.
     fn tell(self: &Rc<Self>, started: Vec<String>) {
         let mut state = self.state.borrow_mut();
-        let holds = state.relief.held().next().is_some();
+        let calm = state.calm.is_on();
+        let holds = calm || state.relief.held().next().is_some();
         let Some(notices) = self.notices.borrow().upgrade() else { return };
         if !holds {
             drop(state);
             notices.withdraw(Source::Relief);
             return;
         }
-        let recently = state.noticed.is_some_and(|at| at.elapsed() < NOTICE_AGAIN);
+        // Whoever has pressed the button knows it, unless it was done by keys.
+        let recently = if calm {
+            !state.calm_is_new
+        } else {
+            state.noticed.is_some_and(|at| at.elapsed() < NOTICE_AGAIN)
+        };
         if started.is_empty() || recently || !self.choices.borrow().notify {
             return;
         }
+        state.calm_is_new = false;
         state.noticed = Some(Instant::now());
-        let for_memory = state.strain.swaps() && state.strain.processor < self.start();
+        let for_memory = !calm && state.strain.swaps() && state.strain.processor < self.start();
         drop(state);
         if for_memory {
             notices.show(Notice {
@@ -609,7 +835,7 @@ impl Load {
         };
         let label = panel.global::<Page>().get_give_back_name().into();
         notices.show(Notice {
-            text: started.join(", "),
+            text: started.iter().take(NAMES).cloned().collect::<Vec<_>>().join(", "),
             action: self.open(false),
             buttons: vec![Button { label, minutes: 0, run: Rc::new(back) }],
             ..Notice::new(Source::Relief)
@@ -626,9 +852,19 @@ impl Load {
         let page = panel.global::<Page>();
         let choices = self.choices.borrow();
         let mut state = self.state.borrow_mut();
+        let calm = state.calm.is_on();
         let relieving = state.held.iter().any(|(key, _)| state.relief.holds(key));
-        page.set_relieving(relieving);
-        rest.set_relieving(relieving && choices.sign);
+        page.set_relieving(relieving || calm);
+        rest.set_relieving((relieving || calm) && choices.sign);
+        if self.button_shown.get() || calm != panel.global::<SystemPage>().get_calm() {
+            let system = panel.global::<SystemPage>();
+            system.set_calm(calm);
+            let size = |size| page.invoke_size(size).into();
+            let percent = |share| page.invoke_percent(share).into();
+            let (what, names) = state.beside_the_button(choices.rules().start, &size, &percent);
+            system.set_calm_text(what);
+            system.set_calm_names(names.into());
+        }
         // The large numbers above the pages have the same colour.
         page.set_busy(state.strain.processor >= choices.rules().start);
         page.set_short(state.strain.swaps());
@@ -645,6 +881,26 @@ impl Load {
         let lines = state.lines(&choices, page.get_by_memory(), gone);
         page.set_lines(ModelRc::from(&*lines));
     }
+}
+
+fn end_all(ids: &[Id], by_force: bool) {
+    for id in ids {
+        // Many have ended with the first one, and those are no failure.
+        if let Err(error) = system::end(*id, by_force)
+            && system::is_alive(*id)
+        {
+            eprintln!("a program does not end: {error}");
+        }
+    }
+}
+
+/// The largest programs and their memory, such as `Browser 3.3 GB, Editor 1.8 GB`.
+fn with_memory(programs: &[Program], count: usize, size: Words) -> String {
+    let mut found: Vec<_> = programs.iter().filter(|program| !program.is_system()).collect();
+    found.sort_by_key(|program| std::cmp::Reverse(program.memory));
+    let name =
+        |program: &&Program| format!("{} {}", program.name, size(program.memory as f32 / GIBIBYTE));
+    found.iter().take(count).map(name).collect::<Vec<_>>().join(", ")
 }
 
 /// What the other process was told to ease. The rest of what is eased is so without us.
@@ -675,6 +931,37 @@ impl State {
                 .is_some_and(|pressure| pressure != MemoryPressure::Normal),
             swapping,
         };
+        if self.strain.swaps() {
+            self.short = Some(now);
+        }
+    }
+
+    /// What stands beside the button, and the names that belong to it.
+    fn beside_the_button(&self, start: f32, size: Words, percent: Words) -> (CalmText, String) {
+        if !self.programs.iter().any(|program| program.share > 0.0) {
+            return (CalmText::Nothing, String::new());
+        }
+        // Holding programs back does not give any memory back, so whoever has it is named.
+        let short = self.short.is_some_and(|at| at.elapsed() < STILL_SHORT);
+        if short && self.strain.processor < start {
+            return (CalmText::Memory, with_memory(&self.programs, 2, size));
+        }
+        let held =
+            self.held.iter().filter(|(key, _)| self.calm.holds(key) || self.relief.holds(key));
+        let find = |key: &str| self.programs.iter().find(|program| program.key == key);
+        let mut held: Vec<_> = held.filter_map(|(key, _)| find(key)).collect();
+        held.sort_by(|one, other| in_order(one, other, false));
+        if !held.is_empty() {
+            let names: Vec<_> = held.iter().take(NAMES).map(|program| &*program.name).collect();
+            return (CalmText::Held, names.join(", "));
+        }
+        let heavy = heaviest(&self.programs, |program| !self.reasons.contains_key(&program.key));
+        if self.calm.is_on() || heavy.is_empty() {
+            return (CalmText::Quiet, String::new());
+        }
+        let name = |program: &&Program| format!("{} {}", program.name, percent(program.share));
+        let names: Vec<_> = heavy.iter().take(NAMES).map(name).collect();
+        (CalmText::Heaviest, names.join(", "))
     }
 
     fn read_programs(&mut self) {
@@ -711,11 +998,11 @@ impl State {
         let mut held = Vec::new();
         let mut orders = Vec::new();
         for program in &self.programs {
-            let Some((limit, unasked)) = self.limit_of(program, choices) else { continue };
+            let Some((limit, by)) = self.limit_of(program, choices) else { continue };
             let waits = match self.reasons.get(&program.key) {
                 None => false,
                 // The list of the user is for the relief. A limit was asked for by name.
-                Some(Reason::Kept) => unasked,
+                Some(Reason::Kept) => by != By::User,
                 Some(_) => true,
             };
             if waits {
@@ -747,22 +1034,64 @@ impl State {
         (held, orders)
     }
 
-    /// The limit of a program, and whether NimbTray has chosen it by itself.
-    fn limit_of(&self, program: &Program, choices: &Choices) -> Option<(Limit, bool)> {
+    /// The limit of a program, and who has chosen it.
+    fn limit_of(&self, program: &Program, choices: &Choices) -> Option<(Limit, By)> {
         if program.is_system() || program.own {
             return None;
         }
         let now = self.now.iter().find(|(key, _)| *key == program.key).map(|(_, limit)| *limit);
         now.or_else(|| choices.limit_of(program))
-            .map(|limit| (limit, false))
-            .or_else(|| self.relief.holds(&program.key).then_some((choices.slow, true)))
+            .map(|limit| (limit, By::User))
+            .or_else(|| self.calm.holds(&program.key).then_some((choices.slow, By::Button)))
+            .or_else(|| self.relief.holds(&program.key).then_some((choices.slow, By::Relief)))
+    }
+
+    /// The sessions of a program, the largest one first. One alone has only a folder.
+    fn parts(&mut self, program: &Program, known: bool) -> Vec<LoadPart> {
+        let folders = &mut self.folders;
+        let mut sessions: Vec<_> = program
+            .sessions
+            .iter()
+            .map(|session| {
+                let folder =
+                    folders.entry(session.id).or_insert_with(|| system::folder(session.id));
+                (session, folder.as_deref().map(folder_name).unwrap_or_default())
+            })
+            .collect();
+        sessions.sort_by(|(one, _), (other, _)| {
+            other.memory.cmp(&one.memory).then_with(|| one.id.cmp(&other.id))
+        });
+        let is_alone = |name: &str| sessions.iter().filter(|(_, other)| other == name).count() < 2;
+        let part = |(session, name): &(&Session, String)| {
+            let ending = self
+                .ending
+                .iter()
+                .find(|ending| ending.key == program.key && ending.part == session.id.number);
+            LoadPart {
+                number: session.id.number.try_into().unwrap_or(0),
+                name: name.into(),
+                // Two of them in one folder have only their beginning to tell them apart.
+                minutes: if is_alone(name) { -1 } else { minutes_since(session.id.started) },
+                share: if known { session.share } else { -1.0 },
+                memory: session.memory as f32 / GIBIBYTE,
+                ending: ending.is_some(),
+                stuck: ending.is_some_and(Ending::is_stuck),
+            }
+        };
+        sessions.iter().map(part).collect()
     }
 
     fn lines(&mut self, choices: &Choices, by_memory: bool, gone: bool) -> Vec<LoadLine> {
         let windows = nimb_shell::processes_with_windows();
-        let known = self.programs.iter().any(|program| program.share > 0.0);
-        let mut sorted: Vec<_> =
-            self.programs.iter().filter(|program| !program.is_system()).collect();
+        self.ending.retain(|ending| ending.ids.iter().any(|id| system::is_alive(*id)));
+        self.folders.retain(|id, _| {
+            let sessions = self.programs.iter().flat_map(|program| &program.sessions);
+            sessions.into_iter().any(|session| session.id == *id)
+        });
+        // Out of the way of everything else that is changed below.
+        let all = std::mem::take(&mut self.programs);
+        let known = all.iter().any(|program| program.share > 0.0);
+        let mut sorted: Vec<_> = all.iter().filter(|program| !program.is_system()).collect();
         sorted.sort_by(|one, other| in_order(one, other, by_memory));
         if self.touched {
             // Whatever is under the pointer stays there.
@@ -794,7 +1123,12 @@ impl State {
             let is_held = self.held.iter().any(|(key, _)| *key == program.key);
             let stays = matches!(limit, Some((Limit::Ease, _)))
                 && program.members.iter().any(|id| !is_new(id) && !program.eased.contains(id));
-            let sessions = if program.name == CLAUDE_CODE { program.times } else { 0 };
+            let sessions = program.sessions.len();
+            let ending =
+                self.ending.iter().find(|ending| ending.key == program.key && ending.part == 0);
+            let (is_ending, is_stuck) = (ending.is_some(), ending.is_some_and(Ending::is_stuck));
+            let windowed = program.members.iter().any(|id| windows.contains(&id.number));
+            let reason = self.reasons.get(&program.key).map_or(LoadReason::Nothing, shown);
             lines.push(LoadLine {
                 key: (&program.key).into(),
                 name: (&program.name).into(),
@@ -806,11 +1140,14 @@ impl State {
                 sessions: if sessions > 1 { sessions.try_into().unwrap_or(0) } else { 0 },
                 limit: limit.map_or(-1, |(limit, _)| u32::from(limit).try_into().unwrap_or(0)),
                 lasting,
-                unasked: limit.is_some_and(|(_, unasked)| unasked),
+                unasked: limit.is_some_and(|(_, by)| by == By::Relief),
                 failed: is_held && (gone || stays),
-                reason: self.reasons.get(&program.key).map_or(LoadReason::Nothing, shown),
+                reason,
                 shares: PAUSES && program.in_terminal.is_empty(),
-                windowed: program.members.iter().any(|id| windows.contains(&id.number)),
+                windowed,
+                ending: is_ending,
+                stuck: is_stuck,
+                parts: ModelRc::from(&*self.parts(program, known)),
             });
         }
         lines.push(LoadLine {
@@ -823,7 +1160,28 @@ impl State {
             ..LoadLine::default()
         });
         self.order = order;
+        self.programs = all;
         lines
+    }
+}
+
+/// `started` is in microseconds since 1970.
+fn minutes_since(started: u64) -> i32 {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    let age = now.saturating_sub(Duration::from_micros(started));
+    (age.as_secs() / 60).try_into().unwrap_or(i32::MAX)
+}
+
+/// How somebody knows the place of a session. A copy of a project that was made for one piece of
+/// work lies inside of the project and is called by both names.
+fn folder_name(folder: &Path) -> String {
+    let name = |path: &Path| path.file_name().map(|name| name.to_string_lossy().into_owned());
+    let own = name(folder).unwrap_or_default();
+    let mut above = folder.ancestors().skip(1);
+    let copies = above.next().is_some_and(|path| path.ends_with(Path::new(".claude/worktrees")));
+    match above.nth(1).filter(|_| copies).and_then(name) {
+        Some(project) => format!("{project}, {own}"),
+        None => own,
     }
 }
 
@@ -896,6 +1254,7 @@ pub fn helper(mut arguments: impl Iterator<Item = String>) -> Option<bool> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -999,6 +1358,88 @@ mod tests {
         assert_eq!(keys(&mut state, false), ["a", "b", "c", ""], "a new one comes last");
         state.touched = false;
         assert_eq!(keys(&mut state, false), ["c", "b", "a", ""]);
+    }
+
+    #[test]
+    fn the_button_holds_back_but_not_what_is_in_use() {
+        let busy = |key: &str, number, share| Program { share, ..program(key, &[number]) };
+        let mut state = state(vec![busy("build", 3, 0.5), busy("editor", 4, 0.3)]);
+        state.calm.begin([]);
+        state.calm.step(&state.programs, |_| true);
+        state.reasons.insert("editor".into(), Reason::Front);
+        let (held, orders) = state.orders(&Choices::default(), &HashSet::new());
+        assert_eq!(held, [("build".to_owned(), Limit::Ease)]);
+        assert_eq!(orders.iter().map(|order| order.id.number).collect::<Vec<_>>(), [3]);
+        state.reasons.clear();
+        assert_eq!(state.orders(&Choices::default(), &HashSet::new()).0.len(), 2, "not in front");
+        state.now = vec![("build".into(), Limit::Share(25))];
+        let (held, _) = state.orders(&Choices::default(), &HashSet::new());
+        assert_eq!(held[0].1, Limit::Share(25), "the user has said more");
+        state.calm.end();
+        let (held, _) = state.orders(&Choices::default(), &HashSet::new());
+        assert_eq!(held, [("build".to_owned(), Limit::Share(25))], "and that stays");
+    }
+
+    #[test]
+    fn beside_the_button_is_who_it_is_about() {
+        let with = |key: &str, share, memory| Program { share, memory, ..program(key, &[]) };
+        let percent = |share: f32| format!("{:.0}%", share * 100.0);
+        let size = |size: f32| format!("{size:.1} GB");
+        let said = |state: &State| state.beside_the_button(0.85, &size, &percent);
+        let mut state = state(vec![with("build", 0.0, 0)]);
+        assert_eq!(said(&state).0, CalmText::Nothing, "one look says nothing");
+        state.programs = vec![
+            with("editor", 0.3, 3 << 30),
+            with("sync", 0.05, 1 << 29),
+            with("build", 0.4, 1 << 30),
+            with("chat", 0.01, 5 << 30),
+        ];
+        state.reasons.insert("editor".into(), Reason::Front);
+        assert_eq!(said(&state), (CalmText::Heaviest, "build 40%, sync 5%".into()));
+        state.calm.begin([]);
+        assert_eq!(said(&state).0, CalmText::Quiet);
+        state.calm.step(&state.programs, |program| program.key != "editor");
+        state.held = vec![("sync".into(), Limit::Ease), ("build".into(), Limit::Ease)];
+        assert_eq!(said(&state), (CalmText::Held, "build, sync".into()));
+        state.short = Some(Instant::now());
+        assert_eq!(said(&state), (CalmText::Memory, "chat 5.0 GB, editor 3.0 GB".into()));
+        state.strain.processor = 0.9;
+        assert_eq!(said(&state).0, CalmText::Held, "the processor is what hurts");
+    }
+
+    #[test]
+    fn sessions_are_known_by_their_folders() {
+        assert_eq!(folder_name(Path::new("/Users/me/Projects/Bot")), "Bot");
+        let copy = Path::new("/Users/me/Projects/Bot/.claude/worktrees/quick-fox");
+        assert_eq!(folder_name(copy), "Bot, quick-fox");
+        assert_eq!(folder_name(Path::new("/Users/me/worktrees/fox")), "fox");
+        assert_eq!(folder_name(Path::new("/")), "");
+    }
+
+    #[test]
+    fn two_sessions_of_one_folder_have_their_age() {
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+        let started = |minutes: u64| (now.as_micros() as u64) - minutes * 60_000_000 - 1_000_000;
+        let session = |number, minutes, memory| Session {
+            id: Id { number, started: started(minutes) },
+            share: 0.1,
+            memory,
+        };
+        let sessions = vec![session(5, 10, 1), session(6, 90, 3), session(7, 1, 2)];
+        let tool = Program { sessions: sessions.clone(), ..program("tool", &[5, 6, 7]) };
+        let mut state = state(vec![]);
+        for (session, folder) in sessions.iter().zip(["/a/Bot", "/b/Bot", "/a/Site"]) {
+            state.folders.insert(session.id, Some(folder.into()));
+        }
+        let since = Instant::now().checked_sub(STUCK).unwrap();
+        let ids = vec![sessions[2].id];
+        state.ending.push(Ending { key: "tool".into(), part: 7, ids, since });
+        let parts = state.parts(&tool, true);
+        let seen: Vec<_> =
+            parts.iter().map(|part| (part.number, &*part.name, part.minutes)).collect();
+        assert_eq!(seen, [(6, "Bot", 90), (7, "Site", -1), (5, "Bot", 10)]);
+        assert!(parts[1].ending && parts[1].stuck && !parts[0].ending);
+        assert!(state.parts(&tool, false)[0].share < 0.0, "nothing is known yet");
     }
 
     #[test]

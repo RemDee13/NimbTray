@@ -59,7 +59,7 @@ impl Default for QuickButtons {
 
 impl QuickButtons {
     /// The buttons of a new installation, in their order.
-    pub const READY: [Item; 18] = [
+    pub const READY: [Item; 20] = [
         Item::Microphone,
         Item::KeysLight,
         Item::Focus,
@@ -75,6 +75,8 @@ impl QuickButtons {
         Item::Emoji,
         Item::Phrases,
         Item::Cleaning,
+        Item::Presenting,
+        Item::Relief,
         Item::PlayPause,
         Item::PreviousTrack,
         Item::NextTrack,

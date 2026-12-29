@@ -527,12 +527,13 @@ mod tests {
     use std::path::PathBuf;
 
     use nimb_core::search::translate::read;
+    use nimb_translate::store;
     use slint::Model;
 
     use super::*;
 
     fn translator() -> Translator {
-        let mut translator = Translator::new(Language::Russian, Store::new(PathBuf::new()));
+        let mut translator = Translator::new(Language::Russian, store(PathBuf::new(), None));
         translator.works = true;
         translator
     }
@@ -736,7 +737,7 @@ mod tests {
         ];
         let (likely, others) = guesses("ru", &[], &[]);
         for start in 0..8 {
-            let session = Session::new(Store::new(PathBuf::new()));
+            let session = Session::new(store(PathBuf::new(), None));
             for (word, language) in words {
                 let found = session.detect(word, &likely, &others);
                 assert_eq!(found.as_deref(), Some(language), "{word}, start {start}");
@@ -752,7 +753,7 @@ mod tests {
             return;
         }
         let request = Request { text: "привет".to_owned(), from: None, to: None };
-        let session = Session::new(Store::new(PathBuf::new()));
+        let session = Session::new(store(PathBuf::new(), None));
         let outcome = work(&session, &request, &Translate::default(), "ru", &[]);
         assert_eq!(outcome, come("ru", "en", Came::Nothing));
     }

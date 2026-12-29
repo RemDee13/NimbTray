@@ -19,6 +19,7 @@ nimb-calendar.workspace = true
 nimb-clipboard.workspace = true
 nimb-controls.workspace = true
 nimb-core.workspace = true
+nimb-describe.workspace = true
 nimb-limits.workspace = true
 nimb-media.workspace = true
 nimb-pictures.workspace = true

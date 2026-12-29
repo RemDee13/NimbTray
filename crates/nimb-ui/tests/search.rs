@@ -68,6 +68,7 @@ enum Said {
     Pressed(i32, bool),
     Nth(i32),
     Step(i32),
+    Page(i32),
     Dragged(i32),
     Copy,
     CopyRow(i32),
@@ -250,7 +251,7 @@ fn files() -> Vec<SearchRow> {
     let long = "A very long name of a file about the lease of a flat by the sea in 2025.pages";
     vec![
         caption(SearchGroup::Files, 57),
-        file("Lease agreement.pdf", "Documents"),
+        SearchRow { previews: true, ..file("Lease agreement.pdf", "Documents") },
         SearchRow { state: SearchState::Cloud, date_year: 2024, ..file("Lease.docx", "iCloud") },
         SearchRow { state: SearchState::Away, ..file(long, "Archive ▸ 2025 ▸ Flats") },
         caption(SearchGroup::Text, 0),
@@ -274,7 +275,7 @@ fn tiles(names: &[&str]) -> ModelRc<SearchTile> {
         picture: if index == 1 { Image::default() } else { picture() },
         name: SharedString::from(*name),
         place: (index as f32 + 0.5) / names.len() as f32,
-        size: 0,
+        ..SearchTile::default()
     };
     ModelRc::from(names.iter().enumerate().map(tile).collect::<Vec<_>>().as_slice())
 }
@@ -312,6 +313,56 @@ fn seen() -> Vec<SearchRow> {
             ..SearchRow::default()
         },
     ]
+}
+
+/// What the model has found. A time makes a video of a tile, and a number says how often after that.
+fn described() -> Vec<SearchRow> {
+    let several = |line, files: &[(&str, &str, i32)]| {
+        let tile = |(index, (name, time, more)): (usize, &(&str, &str, i32))| SearchTile {
+            picture: if index == 1 { Image::default() } else { picture() },
+            name: SharedString::from(*name),
+            time: SharedString::from(*time),
+            more: *more,
+            ..SearchTile::default()
+        };
+        let tiles = files.iter().enumerate().map(tile).collect::<Vec<_>>();
+        SearchRow {
+            line,
+            tiles: ModelRc::from(tiles.as_slice()),
+            doubtful: true,
+            previews: true,
+            act: SearchAct::Open,
+            other: SearchAct::Folder,
+            ..SearchRow::default()
+        }
+    };
+    let videos = [
+        ("By the sea in August.mov", "4:12", 0),
+        ("DJI_0482.mp4", "1:04:18", 3),
+        ("A holiday with a very long name of its own.mp4", "0:00", 12),
+    ];
+    let pictures = ["one.jpg", "two.jpg", "three.png", "four.heic", "five.jpg"];
+    let similar =
+        ["6.jpg", "7.jpg", "8.jpg", "9.jpg", "10.jpg", "11.jpg"].map(|name| (name, "", 0));
+    let similar: Vec<_> = [("Autumn.mov", "0:48", 1)].into_iter().chain(similar).collect();
+    vec![
+        caption(SearchGroup::Videos, 0),
+        several(SearchLine::Videos, &videos),
+        caption(SearchGroup::Pictures, 23),
+        several(SearchLine::Pictures, &pictures.map(|name| (name, "", 0))),
+        caption(SearchGroup::Similar, 0),
+        several(SearchLine::Similar, &similar),
+    ]
+}
+
+/// Where a tile of such a row is, in the order of [`described`].
+fn tile_at(row: usize, tile: usize) -> (f32, f32) {
+    let (captions, above, wide) = match row {
+        1 => (1.0, 0.0, 193.0),
+        3 => (2.0, 160.0, 112.0),
+        _ => (3.0, 160.0 + 122.0, 72.0),
+    };
+    (20.0 + (wide + 10.0) * tile as f32 + wide / 2.0, TOP + CAPTION * captions + above + 40.0)
 }
 
 fn languages(names: &[&str], current: i32) -> SearchRow {
@@ -505,6 +556,7 @@ impl Hands {
         search.on_step_tile(say(Said::Tile));
         search.on_show_preview(say(Said::Preview));
         search.on_step(say(Said::Step));
+        search.on_page(say(Said::Page));
         search.on_copy_row(say(Said::CopyRow));
         search.on_pressed_nth(say(Said::Nth));
         search.on_say_row(say(Said::Aloud));
@@ -910,7 +962,7 @@ fn a_time_and_a_picture_can_be_chosen() {
     hands.search.set_chosen(2);
     assert_eq!(hands.key(Key::RightArrow), []);
 
-    let (first, second) = (20.0 + 57.0, 20.0 + 121.5 + 57.0);
+    let (first, second) = (20.0 + 56.0, 20.0 + 122.0 + 56.0);
     let y = TOP + CAPTION + 66.0 * 2.0 + CAPTION + 44.0;
     assert_eq!(hands.press(first, y), [Said::Picked(4, 0), Said::Pressed(4, false)]);
     let right = PointerEventButton::Right;
@@ -921,6 +973,40 @@ fn a_time_and_a_picture_can_be_chosen() {
     hands.settle();
     let foot = hands.search.get_high() - 20.0;
     assert_eq!(hands.press(60.0, foot), [Said::Wrong]);
+}
+
+#[test]
+fn what_was_found_by_a_description_can_be_chosen() {
+    start();
+    let hands = Hands::new();
+    let rows = described();
+    hands.show("red coat", &rows);
+    let right = PointerEventButton::Right;
+    for row in [1, 3, 5] {
+        for tile in 0..rows[row].tiles.row_count() {
+            let ((x, y), (row, tile)) = (tile_at(row, tile), (row as i32, tile as i32));
+            assert_eq!(hands.press(x, y), [Said::Picked(row, tile), Said::Pressed(row, false)]);
+            assert_eq!(hands.press_with(right, x, y), [Said::Doubted(row, tile)]);
+        }
+        hands.search.set_chosen(row as i32);
+        hands.search.set_tile(1);
+        hands.search.invoke_go_to_list();
+        hands.settle();
+        assert_eq!(hands.key(Key::RightArrow), [Said::Tile(1)]);
+        assert_eq!(hands.key(Key::LeftArrow), [Said::Tile(-1)]);
+        assert_eq!(hands.key(" "), [Said::Preview(row as i32)]);
+        assert_eq!(hands.key(Key::Return), [Said::Pressed(row as i32, false)]);
+    }
+    // Each of them looks like the chosen one when it is.
+    for row in [1, 3, 5] {
+        hands.search.set_chosen(row);
+        let looks = [0, 2].map(|tile| {
+            hands.search.set_tile(tile);
+            hands.settle();
+            hands.draw()
+        });
+        assert_ne!(looks[0], looks[1], "row {row}");
+    }
 }
 
 #[test]
@@ -947,10 +1033,16 @@ fn a_video_is_shown_in_the_window() {
     assert_ne!(at(x + 0.5, y + 0.5).alpha, 0, "its corners are round");
     assert_ne!(at(4.0, y + 60.0).alpha, 0);
 
-    assert_eq!(hands.key(" "), [Said::Play]);
+    for letter in ["k", "л"] {
+        assert_eq!(hands.key(letter), [Said::Play], "{letter}");
+    }
     assert_eq!(hands.key(Key::RightArrow), [Said::Tile(1)]);
     assert_eq!(hands.key(Key::LeftArrow), [Said::Tile(-1)]);
-    assert_eq!(hands.key(Key::Escape), [Said::Rows]);
+    assert_eq!(hands.key(Key::DownArrow), [Said::Page(1)]);
+    assert_eq!(hands.key(Key::UpArrow), [Said::Page(-1)]);
+    for key in [SharedString::from(" "), Key::Escape.into()] {
+        assert_eq!(hands.key(key), [Said::Rows]);
+    }
     assert_eq!(hands.with_command("y"), [Said::Rows]);
     assert_eq!(hands.press(x + wide / 2.0, y + 60.0), [Said::Play]);
     assert_eq!(hands.press(x + 160.0, y + high + 70.0), [Said::Picked(-1, 1)]);
@@ -958,6 +1050,60 @@ fn a_video_is_shown_in_the_window() {
         panic!("the line shows the place")
     };
     assert!((40..60).contains(&place), "{place}");
+}
+
+#[test]
+fn the_space_bar_shows_a_file_and_the_arrows_go_on() {
+    start();
+    let hands = Hands::new();
+    hands.show("lease", &files());
+    assert_eq!(hands.key(" "), [Said::Edited("lease ".into())], "the cursor is in the text");
+    hands.show("lease", &files());
+    hands.search.invoke_go_to_list();
+    hands.settle();
+    let shows = hands.search.get_rows().iter().map(|row| row.previews).collect::<Vec<_>>();
+    let shown = shows.iter().position(|shows| *shows).unwrap() as i32;
+    let other = files().iter().position(|row| row.line == SearchLine::Item && !row.previews);
+    hands.search.set_chosen(shown);
+    // Nothing is written now, whatever is pressed.
+    for text in ["a", "1", "л", "\u{8}"] {
+        assert_eq!(hands.key(text), [], "{text:?}");
+    }
+    for text in ["v", "x", "a"] {
+        assert_eq!(hands.with_command(text), [], "{text}");
+    }
+    assert_eq!(hands.search.get_query(), "lease");
+    assert_eq!(hands.key(Key::Return), [Said::Pressed(shown, false)]);
+    assert_eq!(hands.with_command("c"), [Said::Copy]);
+    assert_eq!(hands.key(" "), [Said::Preview(shown)]);
+    hands.send(WindowEvent::KeyPressRepeated { text: " ".into() });
+    assert_eq!(hands.said.take(), [], "it is still held");
+    if let Some(other) = other {
+        hands.search.set_chosen(other as i32);
+        assert_eq!(hands.key(" "), [], "there is nothing to show");
+    }
+
+    hands.search.set_preview(file("lease.pdf", "Documents"));
+    hands.search.set_view(SearchView::Document);
+    hands.settle();
+    assert_eq!(hands.key("a"), []);
+    assert_eq!(hands.key(Key::Tab), []);
+    for (key, step) in [(Key::DownArrow, 1), (Key::RightArrow, 1), (Key::UpArrow, -1)] {
+        assert_eq!(hands.key(key), [Said::Page(step)]);
+    }
+    assert_eq!(hands.key(" "), [Said::Rows]);
+    // A press on the text is for typing again.
+    assert_eq!(hands.press(300.0, 29.0), [Said::Rows]);
+    assert!(!hands.search.get_in_list());
+    hands.search.set_view(SearchView::Rows);
+    hands.settle();
+    assert_eq!(hands.key("s").len(), 1, "it is written");
+
+    hands.search.invoke_go_to_list();
+    hands.settle();
+    assert_eq!(hands.key(Key::Escape), [Said::Edited("".into())]);
+    assert!(!hands.search.get_in_list());
+    assert_eq!(hands.key("s"), [Said::Edited("s".into())]);
 }
 
 #[test]
@@ -1000,6 +1146,10 @@ fn everything_looks_right() {
             hands.search.set_tabs(tabs());
             hands.show("lease", &files());
             hands.save(&format!("files-{name}"));
+            hands.search.invoke_go_to_list();
+            hands.settle();
+            hands.save(&format!("list-{name}"));
+            hands.search.invoke_go_to_field();
             hands.show("pineapple", &seen());
             hands.save(&format!("seen-{name}"));
             hands.search.set_doubts(true);
@@ -1009,12 +1159,19 @@ fn everything_looks_right() {
             hands.search.set_tile(2);
             hands.settle();
             hands.save(&format!("pictures-{name}"));
+            hands.show("red coat", &described());
+            hands.search.set_chosen(1);
+            hands.search.set_tile(1);
+            hands.settle();
+            hands.save(&format!("described-{name}"));
+            hands.search.set_tile(2);
             let times = ["12:34", "14:02", "31:10", "40:05", "44:44", "47:00"];
             hands.search.set_preview(video("Holiday in the south.mp4", &times));
             hands.search.set_time("31:10".into());
             hands.search.set_length("48:12".into());
             hands.search.set_place(0.62);
             hands.search.set_opens_at_time(true);
+            hands.search.set_has_more(true);
             hands.search.set_view(SearchView::Video);
             hands.settle();
             hands.save(&format!("video-{name}"));
