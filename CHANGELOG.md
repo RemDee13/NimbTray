@@ -2,6 +2,19 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.3.1
+
+### Added
+
+- The icon shows when a new version is there: a dot stands in a gap of its halo. NimbTray looks for one once a day while it runs, also when the panel stays closed. On Windows nobody has tried it yet
+- Text from screen: "How to copy" has three choices, in paragraphs, in one line, or as on screen. It is in the settings and in the details of the button
+
+### Fixed
+
+- Text from screen is copied in whole paragraphs, not with a break after every line
+- Icons in the panel and in the settings are as bright as the words beside them. Many were grey
+- In sizes other than 100%, a thin line no longer stays behind the pointer in the calendar and in the list of programs
+
 ## 0.3.0
 
 ### Added
