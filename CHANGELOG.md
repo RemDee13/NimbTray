@@ -2,6 +2,25 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.4.1
+
+### Fixed
+
+- The panel opens also over an application in full screen, such as a browser. Whether the island hides there is a choice of its own, and it works at once
+- Windows: the search window grows with what it finds. It stayed one line high, and the rows lay on top of each other
+- Windows: the panel stays open after a double or a quick press and after a press into it
+- Windows: files, programs and pictures have their own icons and small pictures in the lists
+- Windows: the shortcut for emoji opens the emoji of the system, the settings come to the front again, and the first notification is as wide as its text
+- Search: the filters above the list no longer show "Nothing" every second time, and Return does not wait for files longer than a moment
+- Search: a date, a time and a phone number are no longer taken for a sum, and "Remove" beside a folder removes that folder also when an external disk is in the list
+- The field in the emoji window takes the keys again after you were in a browser or have inserted an emoji
+- After the settings are closed, the keyboard goes back to the application that you used before
+- An automatic update waits until the presenter mode, the cleaning mode, a speed test or a picture of the screen is over, and "Check now" stays when GitHub did not answer
+- "Ease load" lets the programs go when you hide its button, and it wakes no program that you have stopped yourself
+- The island rests while an application in full screen covers it, also while music plays
+- Calculator: whole numbers are shown with all digits, up to 21 of them
+- Calendar and World time: "today at midnight" is the coming night, and a day of December typed in January is the one that has passed
+
 ## 0.4.0
 
 ### Added
