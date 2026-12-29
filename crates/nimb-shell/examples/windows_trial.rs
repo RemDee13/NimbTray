@@ -436,24 +436,32 @@ asked = true
 
         fn others(&mut self) {
             move_to((self.display.0 / 2, self.display.1 / 2));
-            for (name, letter) in [("wheel", VK_W), ("emoji", VK_E)] {
-                keys(&[VK_CONTROL, VK_MENU, letter]);
-                wait(1500);
-                self.picture(name);
-                // The window for emoji belongs to the system.
-                let open = self.open().is_some();
-                self.check(&format!("the shortcut opens the {name}"), open == (name == "wheel"));
-                keys(&[VK_ESCAPE]);
-                wait(900);
-                let away = self.open().is_none();
-                self.check(&format!("Escape closes the {name}"), away);
-            }
-            // What the picture of the emoji has to look like on this machine.
-            keys(&[VK_LWIN, VK_OEM_PERIOD]);
+            keys(&[VK_CONTROL, VK_MENU, VK_W]);
             wait(1500);
-            self.picture("emoji-of-the-system");
+            self.picture("wheel");
+            let open = self.open().is_some();
+            self.check("the shortcut opens the wheel", open);
             keys(&[VK_ESCAPE]);
             wait(900);
+            let away = self.open().is_none();
+            self.check("Escape closes the wheel", away);
+
+            // The window for emoji belongs to the system, which needs a while for the first one.
+            // Its own keys come first, and show what there is to see on this machine.
+            let own: &[VIRTUAL_KEY] = &[VK_LWIN, VK_OEM_PERIOD];
+            let ours: &[VIRTUAL_KEY] = &[VK_CONTROL, VK_MENU, VK_E];
+            for (name, shortcut) in [("the system", own), ("the program", ours)] {
+                let before = self.picture("no-emoji");
+                keys(shortcut);
+                wait(5000);
+                let after = self.picture("emoji");
+                let changed = before.chunks(4).zip(after.chunks(4)).filter(|(a, b)| a != b).count();
+                let share = changed * 400 / before.len();
+                let text = format!("the shortcut of {name} opens the emoji, {share}% are new");
+                self.check(&text, share >= 5);
+                keys(&[VK_ESCAPE]);
+                wait(1500);
+            }
 
             keys(&[VK_CONTROL, VK_MENU, VK_K]);
             wait(1200);
@@ -489,7 +497,7 @@ asked = true
         }
 
         /// The whole screen, as a file that needs no library.
-        fn picture(&mut self, name: &str) {
+        fn picture(&mut self, name: &str) -> Vec<u8> {
             let (width, height) = self.display;
             let mut points = vec![0_u8; width as usize * height as usize * 4];
             let header = BITMAPINFOHEADER {
@@ -527,11 +535,12 @@ asked = true
             file.extend(1_u16.to_le_bytes());
             file.extend(32_u16.to_le_bytes());
             file.extend([0; 24]);
-            file.extend(points);
+            file.extend(&points);
             let path = self.folder.join(format!("{:02}-{name}.bmp", self.pictures));
             if let Err(error) = fs::write(path, file) {
                 eprintln!("cannot keep the picture: {error}");
             }
+            points
         }
     }
 }
