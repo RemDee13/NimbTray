@@ -46,7 +46,7 @@ mod trial {
                     INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
                     KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MOUSE_EVENT_FLAGS, MOUSEEVENTF_LEFTDOWN,
                     MOUSEEVENTF_LEFTUP, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_A, VK_B, VK_CONTROL,
-                    VK_E, VK_ESCAPE, VK_K, VK_MENU, VK_SPACE, VK_W,
+                    VK_E, VK_ESCAPE, VK_K, VK_LWIN, VK_MENU, VK_OEM_PERIOD, VK_SPACE, VK_W,
                 },
                 WindowsAndMessaging::{
                     EnumWindows, GetForegroundWindow, GetSystemMetrics, GetWindowRect,
@@ -147,6 +147,8 @@ mod trial {
 
     fn keys(keys: &[VIRTUAL_KEY]) {
         keys.iter().for_each(|it| key(*it, 0, KEYBD_EVENT_FLAGS(0)));
+        // Nobody lets go of a shortcut at once.
+        wait(if keys.len() > 1 { 150 } else { 0 });
         keys.iter().rev().for_each(|it| key(*it, 0, KEYEVENTF_KEYUP));
     }
 
@@ -446,6 +448,13 @@ asked = true
                 let away = self.open().is_none();
                 self.check(&format!("Escape closes the {name}"), away);
             }
+            // What the picture of the emoji has to look like on this machine.
+            keys(&[VK_LWIN, VK_OEM_PERIOD]);
+            wait(1500);
+            self.picture("emoji-of-the-system");
+            keys(&[VK_ESCAPE]);
+            wait(900);
+
             keys(&[VK_CONTROL, VK_MENU, VK_K]);
             wait(1200);
             keys(&[VK_CONTROL, VK_B]);

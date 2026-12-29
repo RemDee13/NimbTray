@@ -89,7 +89,7 @@ pub use shield::{SHIELDS, Shield, set_above_shield};
 pub use system_keys::{LOCKS, lock_screen, open_system_keys, press_system_keys, system_keys};
 pub use touch::{FEELS_FINGERS, FingerWatch};
 pub use tune::{play_tune, tunes};
-pub use typing::{TYPES, press_keys, type_text};
+pub use typing::{TYPES, holds_keys, press_keys, type_text};
 pub use video::{PLAYS_VIDEOS, Player, video_frame};
 
 /// Height of the window buttons, which sit on top of the content.

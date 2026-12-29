@@ -35,6 +35,8 @@ const ICON_SIDE: u32 = 72;
 const HIDE_DELAY: Duration = Duration::from_millis(150);
 /// The application in front needs a moment to get the keyboard back.
 pub const KEYBOARD_DELAY: Duration = Duration::from_millis(60);
+/// So often it is asked whether the keys of the shortcut are still held, for two seconds at most.
+const HOLDS: u32 = 33;
 /// Opens the window of the system with all emoji, where the own one cannot draw them.
 pub const EMOJI: &str = if cfg!(windows) { "cmd+." } else { "ctrl+cmd+Space" };
 
@@ -310,10 +312,16 @@ pub fn open(item: &Item) {
     }
 }
 
-/// `run` needs the keyboard to be back in the application in front.
+/// `run` needs the keyboard to be back in the application in front, and no key held.
 pub fn type_soon(controller: &Weak<Controller>, run: impl FnOnce() -> bool + 'static) {
-    let weak = controller.clone();
+    type_after(controller.clone(), HOLDS, run);
+}
+
+fn type_after(weak: Weak<Controller>, times: u32, run: impl FnOnce() -> bool + 'static) {
     Timer::single_shot(KEYBOARD_DELAY, move || {
+        if times > 0 && nimb_shell::holds_keys() {
+            return type_after(weak, times - 1, run);
+        }
         let Some(controller) = weak.upgrade() else { return };
         // A sample must not write into what the user is doing.
         if controller.shows_samples() {

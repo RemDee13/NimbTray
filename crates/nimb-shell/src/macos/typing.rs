@@ -84,6 +84,11 @@ pub(super) fn press(key: u16, flags: CGEventFlags) -> bool {
 }
 
 /// False without [`crate::Permission::Keys`].
+/// Keys that are sent say themselves what is held with them, so nothing has to be waited for.
+pub fn holds_keys() -> bool {
+    false
+}
+
 pub fn press_keys(shortcut: &Shortcut) -> bool {
     let held = [
         (shortcut.control, CGEventFlags::MaskControl),

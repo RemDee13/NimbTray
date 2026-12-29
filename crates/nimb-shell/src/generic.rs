@@ -721,6 +721,14 @@ pub fn press_keys(shortcut: &Shortcut) -> bool {
     }
 }
 
+/// The keys of a shortcut are still down when it acts, and the system adds them to what is sent.
+pub fn holds_keys() -> bool {
+    #[cfg(windows)]
+    return win::holds_keys();
+    #[cfg(not(windows))]
+    false
+}
+
 /// The renderer has no coloured letters, so the window of the system with all emoji is used.
 pub const DRAWS_EMOJI: bool = false;
 

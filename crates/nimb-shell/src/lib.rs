@@ -45,8 +45,8 @@ pub use imp::{
 pub use imp::{
     CATCHES_MESSAGES, CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS,
     KEEPS_KEYS, KeyRecorder, TYPES, choose_file, choose_folder, choose_pictures, choose_program,
-    main_screen, move_bubble, place_on, play_tune, pointer, press_keys, save_file, set_bubbles,
-    tunes, type_text,
+    holds_keys, main_screen, move_bubble, place_on, play_tune, pointer, press_keys, save_file,
+    set_bubbles, tunes, type_text,
 };
 
 pub use imp::{

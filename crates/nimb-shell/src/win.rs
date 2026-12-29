@@ -15,10 +15,11 @@ use windows::{
         },
         UI::{
             Input::KeyboardAndMouse::{
-                GetLastInputInfo, HOT_KEY_MODIFIERS, INPUT, INPUT_0, INPUT_KEYBOARD,
-                KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO,
-                MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, SendInput,
-                UnregisterHotKey, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RETURN, VK_SHIFT,
+                GetAsyncKeyState, GetLastInputInfo, HOT_KEY_MODIFIERS, INPUT, INPUT_0,
+                INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+                LASTINPUTINFO, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN,
+                RegisterHotKey, SendInput, UnregisterHotKey, VIRTUAL_KEY, VK_CONTROL, VK_LWIN,
+                VK_MENU, VK_RETURN, VK_RWIN, VK_SHIFT,
             },
             WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, EnumWindows, GW_OWNER,
@@ -237,6 +238,13 @@ pub fn type_text(text: &str) -> bool {
         }
     }
     send(&inputs)
+}
+
+/// Somebody holds a key that would change the meaning of the keys that are sent now.
+pub fn holds_keys() -> bool {
+    // SAFETY: a plain system call. The highest bit says that the key is down.
+    let is_down = |key: &VIRTUAL_KEY| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0;
+    [VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN].iter().any(is_down)
 }
 
 pub fn press_keys(shortcut: &Shortcut) -> bool {
