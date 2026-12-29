@@ -53,6 +53,7 @@ impl Picture {
         nimb_shell::once_there(&this.rest, move |rest| {
             if let Some(this) = weak.upgrade() {
                 nimb_shell::pin(rest.window(), &this.display());
+                nimb_shell::keep_inactive(rest.window());
                 later(&controller, Controller::draw_pictures);
             }
         });

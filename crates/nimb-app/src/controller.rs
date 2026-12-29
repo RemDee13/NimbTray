@@ -85,6 +85,8 @@ const SLIDER_MARGIN: f64 = 28.0;
 const COVER_PAUSE: Duration = Duration::from_millis(600);
 /// The pointer often crosses the island on its way to a menu.
 const DETAILS_DELAY: Duration = Duration::from_millis(300);
+/// Many people press twice where once is enough. The second press must not undo the first.
+const DOUBLE_PRESS: Duration = Duration::from_millis(400);
 /// The old version may still hold the keys right after an update.
 const KEYS_AGAIN: Duration = Duration::from_secs(1);
 /// Lets the first frame appear before the modules start talking to the system.
@@ -146,6 +148,8 @@ pub struct Controller {
     over_panel: Cell<bool>,
     /// Opened by a press, so it stays until the next one.
     held: Cell<bool>,
+    /// The last press on the island that counted.
+    pressed: Cell<Option<Instant>>,
     /// When a press somewhere else has closed it, and what it showed.
     pressed_away: Cell<Option<(Instant, PageKind)>>,
     /// Keys go to the panel, so it stays open without the pointer.
@@ -260,6 +264,7 @@ impl Controller {
             over_rest: Cell::new(false),
             over_panel: Cell::new(false),
             held: Cell::new(false),
+            pressed: Cell::default(),
             pressed_away: Cell::default(),
             typing: Cell::new(false),
             paste_keys: RefCell::default(),
@@ -369,7 +374,9 @@ impl Controller {
         }
         nimb_shell::once_there(&this.rest, {
             let weak = weak.clone();
-            move |_| {
+            move |rest| {
+                // The panel closes when it loses the keyboard, so a press here must not take it.
+                nimb_shell::keep_inactive(rest.window());
                 with(&weak, |this| {
                     this.watch_displays();
                     this.place_rest();
@@ -865,8 +872,11 @@ impl Controller {
                 if !self.over_rest.get() {
                     // Later, because closing ends the watch that is reporting this.
                     later(&Rc::downgrade(self), |this| {
+                        // Where only the loss of the keyboard is seen, the panel itself may have
+                        // it by now, and then the press was on the panel.
+                        let inside = !nimb_shell::SEES_PRESSES && this.typing.get();
                         // The press was on the slider that shows the panel.
-                        if !this.previews.get() {
+                        if !inside && !this.previews.get() {
                             if this.open.get() {
                                 let page = this.panel.get_page();
                                 this.pressed_away.set(Some((Instant::now(), page)));
@@ -932,6 +942,10 @@ impl Controller {
 
     /// Opens the page that belongs to the pressed value, or closes the panel.
     fn press_rest(self: &Rc<Self>, on: SlotKind) {
+        if self.pressed.get().is_some_and(|at| at.elapsed() < DOUBLE_PRESS) {
+            return;
+        }
+        self.pressed.set(Some(Instant::now()));
         self.hover.stop();
         // Touch input sends no hover, so there a second press has to close the panel.
         let by_click = self.settings.borrow().trigger == Trigger::Click;
@@ -952,7 +966,12 @@ impl Controller {
             self.panel.set_page(page);
         }
         self.held.set(open && !self.settings.borrow().closes_on_leave());
+        let was_open = self.open.get();
         self.set_open(open);
+        if was_open && self.held.get() {
+            // The pointer has opened it, and from now on a press somewhere else closes it.
+            nimb_shell::watch_presses(self.panel.window(), true);
+        }
         self.type_sum();
     }
 
@@ -1066,8 +1085,6 @@ impl Controller {
         self.follow_display();
         self.hover.stop();
         self.held.set(true);
-        // Asked for by hand, so it has to be seen there as well.
-        nimb_shell::set_over_full_screen(self.panel.window(), true);
         if self.open.get() {
             // It was only following the pointer.
             nimb_shell::watch_presses(self.panel.window(), true);
@@ -1347,8 +1364,6 @@ impl Controller {
         self.over_panel.set(false);
         // Hiding a window that is already hidden is harmless.
         let _ = self.panel.hide();
-        let hides = self.settings.borrow().island.hide_full_screen;
-        nimb_shell::set_over_full_screen(self.panel.window(), !hides);
         // Pages without a tab of their own are not expected the next time.
         let page = self.panel.get_page();
         if page == PageKind::Speed && self.modules.speed.is_wanted() {
@@ -2167,11 +2182,12 @@ impl Controller {
         Ok(())
     }
 
-    /// The island and the panel are over an application in full screen only if the user wants it.
+    /// The island is over an application in full screen only if the user wants it. The panel opens
+    /// everywhere, because it comes only when it is asked for.
     fn follow_full_screen(self: &Rc<Self>) {
         let hides = self.settings.borrow().island.hide_full_screen;
         nimb_shell::set_over_full_screen(self.rest.window(), !hides);
-        nimb_shell::set_over_full_screen(self.panel.window(), !hides || self.open.get());
+        nimb_shell::set_over_full_screen(self.panel.window(), true);
         let watches = hides && nimb_shell::SEES_FULL_SCREEN;
         if watches == self.cover.borrow().is_some() {
             return;

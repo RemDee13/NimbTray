@@ -389,7 +389,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - What is on the left and on the right at rest, and **hide while nothing goes on.** The pointer at the upper edge brings it back. A display with a camera has nothing to hide.
 - **With the pointer on it:** the notifications or what goes on, each with a small picture. For the list, whether the AI limits are above it and how many rows are visible.
 - **What goes on, the most important first:** seven lines that are dragged or moved with the arrow keys, each with a switch, and time or tokens for the AI tasks.
-- The place, and **hide in full screen apps,** which is on at first.
+- The place, and **hide in full screen apps,** which is on at first. This is about the island only: the panel opens over every application when it is asked for.
 
 ### Menu bar
 

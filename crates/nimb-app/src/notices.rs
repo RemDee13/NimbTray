@@ -650,6 +650,7 @@ impl Notices {
             if new {
                 nimb_shell::once_there(banner, |banner| {
                     nimb_shell::prepare_banner(banner.window());
+                    nimb_shell::keep_inactive(banner.window());
                 });
             }
         }

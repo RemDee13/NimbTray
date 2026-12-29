@@ -9,6 +9,8 @@
 | Layout images | [Matrix](ui-ux-flow.md#test-matrix) of styles, sizes, scales and languages | same |
 | Package | `cargo xtask package`, then the program has to start and keep running | every run of the [Packages](../.github/workflows/packages.yml) workflow |
 | Platform smoke | Real OS calls, ignored by default | by hand on a real machine |
+| Full screen on macOS | A small window is allowed and forbidden over an application in full screen, in every order | `cargo run -p nimb-shell --example full_screen`, by hand with such an application in front |
+| Trial on Windows | The finished program is pressed and typed into, with pictures of the screen | the [Windows trial](../.github/workflows/windows-trial.yml) workflow, started by hand |
 | Budgets | [Performance](performance.md) | by hand before release |
 
 The [Checks](../.github/workflows/checks.yml) workflow also runs the formatter, Clippy, the licence check, a release build and a compile check for Linux. Its jobs run in parallel, and a normal pull request should finish in a few minutes.
@@ -29,7 +31,7 @@ The [guide for testers](windows-testing.md) explains the download, the warnings 
 
 1. App starts, and the island appears at the top centre of the main display.
 2. The island shows the chosen values on both sides, and none is under the camera. While music plays, or Claude Code or Codex works on a question, it shows that instead. Under the pointer the details hang below, and they leave with it.
-3. A click on the island opens the panel. A click outside, a second click and `Esc` close it. With "On hover" in the settings, the pointer alone opens it, and leaving closes it.
+3. A click on the island opens the panel. A click outside, a second click and `Esc` close it. Clicks inside do not, also many of them, and a double click on the island opens it as one click does. With "On hover" in the settings, the pointer alone opens it, and leaving closes it.
 4. Hold the capsule for two seconds. It gives way, jumps back and follows the pointer. Leave it at the side and in the middle of the screen, open the panel there, and bring it back with "Centre" under "Island" in the settings.
 5. While typing in another app, opening the panel does not steal the cursor.
 6. Title-bar buttons of maximized windows still work.
@@ -50,6 +52,7 @@ The [guide for testers](windows-testing.md) explains the download, the warnings 
 20. World time: the left clock shows the time of the computer and a city of your country. Lisbon, New York and Tokyo show the right time. The first look at the map is not slow. After a change of the time zone in the settings of Windows, the page shows the new one when it is opened again.
 21. Quit from the settings window. No process remains.
 22. Windows Security, Protection history: nothing from NimbTray was blocked.
+23. Ctrl, Alt and Space open the search. It is one line at first and grows with what it finds. Programs, folders and files have their icons, photos and videos a small picture. A photo taken with a phone stands upright there.
 
 Report: item number, what happened, screenshot. Hide private content first.
 

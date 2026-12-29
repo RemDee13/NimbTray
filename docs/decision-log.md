@@ -2,6 +2,20 @@
 
 Newest first.
 
+## 2026-12-30: The panel opens over every application in full screen
+
+- **What happened:** the user turned "Hide in full screen apps" off, saw the island over a browser in full screen, pressed it, and no panel came. After a new start of the program it did.
+- **The cause:** macOS keeps the spaces that a window had when it was first shown. The change from "never over full screen" to "also there" did nothing for a window that had been shown before, also after it was hidden and shown again. The other way round it was the same, so the switch did nothing in either direction until the next start. A shortcut and a press on the icon had the same fault.
+- **Decision:** the window stops belonging to all spaces for 50 ms and then gets the new rule. In a trial on macOS 27.2 with five spaces a small window was then on all five or only on the desktop, as asked, both when it was hidden and when it was shown. Without the pause the system does not notice the first step. `cargo run -p nimb-shell --example full_screen` repeats the trial with the code of the program.
+- **The panel itself has no such rule any more.** It comes only when it is asked for, so it may open everywhere. The switch is only about the island.
+
+## 2026-12-30: On Windows the island never takes the keyboard
+
+- **What happened:** the panel closed by itself after a few presses. Windows shows a program no presses outside its windows, so the panel closes when it loses the keyboard. A press on the island gave the keyboard to the island, and its loss there looked like a press outside.
+- **Decision:** the island and the notifications answer to a press without taking the keyboard. When the keyboard goes to the panel itself, nothing closes. A second press on the island within 0.4 seconds belongs to the first one, on every system.
+- **The window procedure is replaced with the functions of `user32`.** The newer helpers of `comctl32` are missing under their names in the library that a program without a manifest gets, and then it would not start at all.
+- **A trial on a real Windows machine:** [windows-trial.yml](../.github/workflows/windows-trial.yml) presses and types like a person and keeps pictures of the screen. It is started by hand, also for a published version.
+
 ## 2026-12-29: A description finds pictures and videos, with a model that is downloaded
 
 - **Context:** the user wants to find a picture or a second of a video by what is on it, "a person in a red coat by the sea", on macOS and on Windows. The system knows single things only, and Windows not even those.

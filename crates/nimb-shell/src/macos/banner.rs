@@ -10,7 +10,7 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSApplication, NSApplicationDidChangeScreenParametersNotification,
-    NSApplicationPresentationOptions, NSScreen, NSWindowCollectionBehavior, NSWorkspace,
+    NSApplicationPresentationOptions, NSScreen, NSWorkspace,
     NSWorkspaceActiveSpaceDidChangeNotification, NSWorkspaceDidActivateApplicationNotification,
     NSWorkspaceScreensDidWakeNotification,
 };
@@ -63,9 +63,7 @@ pub fn prepare_banner(window: &slint::Window) {
 /// Whether a window appears over applications in full screen as well. The system does the rest.
 pub fn set_over_full_screen(window: &slint::Window, over: bool) {
     if let Some(host) = window::find(window) {
-        host.set_behavior(NSWindowCollectionBehavior::FullScreenAuxiliary, over);
-        // Without it the system shows a window of all desktops there as well.
-        host.set_behavior(NSWindowCollectionBehavior::FullScreenNone, !over);
+        host.set_over_full_screen(over);
     }
 }
 

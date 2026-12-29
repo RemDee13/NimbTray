@@ -2827,6 +2827,7 @@ dependencies = [
  "objc2-vision",
  "slint",
  "windows",
+ "windows-future",
 ]
 
 [[package]]

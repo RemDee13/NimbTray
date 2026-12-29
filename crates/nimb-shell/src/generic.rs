@@ -33,6 +33,8 @@ use crate::{
     Permission, Recorded, Screen, SoundSettings, SystemAction,
 };
 
+#[cfg(any(windows, test))]
+mod cut;
 #[cfg(windows)]
 #[path = "win.rs"]
 mod win;
@@ -42,8 +44,14 @@ mod win_apps;
 #[path = "win_files.rs"]
 mod win_files;
 #[cfg(windows)]
+#[path = "win_focus.rs"]
+mod win_focus;
+#[cfg(windows)]
 #[path = "win_marks.rs"]
 mod win_marks;
+#[cfg(windows)]
+#[path = "win_pictures.rs"]
+mod win_pictures;
 #[cfg(windows)]
 #[path = "win_presenting.rs"]
 mod win_presenting;
@@ -89,14 +97,19 @@ pub fn create_standard_window<T>(
 }
 
 /// Whether [`thumbnail`] works.
-pub const READS_PICTURES: bool = false;
+pub const READS_PICTURES: bool = cfg!(windows);
+
+#[cfg(windows)]
+pub use win_pictures::{cover, file_icon, thumbnail, video_frame};
 
 /// Not implemented yet: the interface shows its own symbol instead of a picture.
+#[cfg(not(windows))]
 pub fn thumbnail(_encoded: &[u8], _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     None
 }
 
 /// Not implemented yet, as [`thumbnail`].
+#[cfg(not(windows))]
 pub fn cover(
     _encoded: &[u8],
     _size: (u32, u32),
@@ -118,6 +131,8 @@ pub fn animate(
 /// Not implemented yet.
 pub const PLAYS_VIDEOS: bool = false;
 
+/// Not implemented yet, as [`thumbnail`].
+#[cfg(not(windows))]
 pub fn video_frame(
     _path: &Path,
     _second: f64,
@@ -203,7 +218,18 @@ pub fn escape_pressed() -> bool {
     false
 }
 
+/// Opens the folder with this file chosen in it.
+#[cfg(windows)]
+pub fn show_file(path: &Path) -> bool {
+    use std::os::windows::process::CommandExt;
+
+    // It does not take the path in quotes together with the word before it. A path has none.
+    let wanted = format!("/select,\"{}\"", path.display());
+    Command::new(OPENER).raw_arg(wanted).spawn().is_ok()
+}
+
 /// Not implemented yet.
+#[cfg(not(windows))]
 pub fn show_file(_path: &Path) -> bool {
     false
 }
@@ -218,6 +244,7 @@ pub fn play_tune(_tune: &str, _volume: f32) -> bool {
 }
 
 /// Not implemented yet: the interface shows its own symbol instead of an icon.
+#[cfg(not(windows))]
 pub fn file_icon(_path: &Path, _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     None
 }
@@ -560,11 +587,13 @@ impl BarItem {
     pub fn show(&self, _parts: Vec<Part>) {}
 }
 
-/// The window has a size of its own here.
+/// Works before the window is there as well.
 pub fn place_on(window: &slint::Window, screen: &Screen, rect: Rect) {
     let along = |origin: f64, place: f64| (origin + place * screen.scale).round() as i32;
     let (left, top) = screen.origin;
     window.set_position(PhysicalPosition::new(along(left, rect.x), along(top, rect.y)));
+    // Not in pixels: a new window begins on another display and may change its scale on the way.
+    window.set_size(slint::LogicalSize::new(rect.width as f32, rect.height as f32));
 }
 
 pub const HAS_SHORTCUTS: bool = cfg!(windows);
@@ -834,7 +863,19 @@ pub fn move_bubble(_window: &slint::Window, _index: usize, _rect: Rect, _radius:
 
 /// Directs the keyboard to this window. It has to be there, see [`once_there`].
 pub fn take_keyboard(window: &slint::Window) {
+    #[cfg(windows)]
+    window.with_winit_window(win_focus::come_forward);
+    #[cfg(not(windows))]
     window.with_winit_window(Window::focus_window);
+}
+
+/// A press on this window leaves the keyboard where it is. The window has to be there, see
+/// [`once_there`].
+pub fn keep_inactive(window: &slint::Window) {
+    #[cfg(windows)]
+    window.with_winit_window(win_focus::keep_inactive);
+    #[cfg(not(windows))]
+    let _ = window;
 }
 
 /// The window has to close instead.
@@ -1102,14 +1143,8 @@ pub fn set_above_panels(window: &slint::Window, above: bool) {
 /// Windows shown later are in front here.
 pub fn set_in_front(_window: &slint::Window, _front: bool) {}
 
-/// Keeps the keyboard with the user's application when the banner is pressed. The window has to be
-/// there, see [`once_there`].
-pub fn prepare_banner(window: &slint::Window) {
-    #[cfg(windows)]
-    window.with_winit_window(banner::keep_inactive);
-    #[cfg(not(windows))]
-    let _ = window;
-}
+/// Windows of this program are in front of every application here.
+pub fn prepare_banner(_window: &slint::Window) {}
 
 pub fn play_sound() {
     #[cfg(windows)]
@@ -1158,16 +1193,8 @@ pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
     QuietWatch(timer)
 }
 
-/// Four functions do not justify another crate.
 #[cfg(windows)]
 mod banner {
-    use slint::winit_030::winit::{
-        raw_window_handle::{HasWindowHandle, RawWindowHandle},
-        window::Window,
-    };
-
-    const GWL_EXSTYLE: i32 = -20;
-    const WS_EX_NOACTIVATE: isize = 0x0800_0000;
     const MB_ICONINFORMATION: u32 = 0x40;
     const LOCKED: i32 = 1;
     /// An application in full screen, a game in full screen, a presentation.
@@ -1175,26 +1202,12 @@ mod banner {
 
     #[link(name = "user32")]
     unsafe extern "system" {
-        fn GetWindowLongPtrW(window: isize, index: i32) -> isize;
-        fn SetWindowLongPtrW(window: isize, index: i32, value: isize) -> isize;
         fn MessageBeep(kind: u32) -> i32;
     }
 
     #[link(name = "shell32")]
     unsafe extern "system" {
         fn SHQueryUserNotificationState(state: *mut i32) -> i32;
-    }
-
-    pub fn keep_inactive(window: &Window) {
-        let Ok(handle) = window.window_handle() else { return };
-        if let RawWindowHandle::Win32(handle) = handle.as_raw() {
-            let window = handle.hwnd.get();
-            // SAFETY: the handle belongs to a living window of this thread.
-            unsafe {
-                let style = GetWindowLongPtrW(window, GWL_EXSTYLE);
-                SetWindowLongPtrW(window, GWL_EXSTYLE, style | WS_EX_NOACTIVATE);
-            }
-        }
     }
 
     pub fn play_sound() {

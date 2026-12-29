@@ -54,7 +54,7 @@ pub use imp::{
     press_state, show_file, throw_away,
 };
 pub use imp::{Document, PLAYS_VIDEOS, Player, SHOWS_DOCUMENTS, app_for, video_frame};
-pub use imp::{EJECTS, eject};
+pub use imp::{EJECTS, eject, keep_inactive};
 pub use imp::{READS_TEXT, prepare_text, read_languages, read_text};
 pub use imp::{SEES_INPUT, front_monitor, screen_with, set_above_all};
 pub use imp::{SHIELDS, set_above_shield};

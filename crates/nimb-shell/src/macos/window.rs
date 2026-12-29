@@ -4,6 +4,7 @@ use std::{
     cell::{Cell, RefCell},
     ptr::{self, NonNull},
     rc::{Rc, Weak},
+    time::Duration,
 };
 
 use block2::RcBlock;
@@ -28,7 +29,7 @@ use objc2_core_graphics::{
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use objc2_quartz_core::{CADisplayLink, CATransaction};
 use slint::{
-    LogicalSize, PhysicalSize, PlatformError, Window,
+    LogicalSize, PhysicalSize, PlatformError, Timer, TimerMode, Window,
     platform::{
         Renderer, WindowAdapter, WindowEvent,
         software_renderer::{
@@ -46,6 +47,9 @@ use crate::{Backdrop, DragItem, Drops, Event, Screen};
 thread_local! {
     static WINDOWS: RefCell<Vec<Weak<PanelWindow>>> = const { RefCell::new(Vec::new()) };
 }
+
+/// The system notices a change of the spaces of a window only between two turns of the program.
+const NOTICED: Duration = Duration::from_millis(50);
 
 type EventCallback = Rc<dyn Fn(Event)>;
 
@@ -156,6 +160,12 @@ pub(super) struct PanelWindow {
     on_screen: Cell<bool>,
     /// The first picture has to be there before the system gives the keyboard to a window.
     waits_for_keyboard: Cell<bool>,
+    /// Whether it may be seen over an application in full screen, once somebody has said it.
+    over_full_screen: Cell<Option<bool>>,
+    /// The second step of a change of that.
+    settles: Timer,
+    /// The system has shown it before, so it remembers where.
+    was_shown: Cell<bool>,
     hovered: Cell<bool>,
     callback: RefCell<Option<EventCallback>>,
     /// Tell about presses in other applications and in our own ordinary windows.
@@ -174,6 +184,13 @@ pub(super) fn render_all() {
         host.render();
         host.link.setPaused(!(host.visible.get() && host.window.has_active_animations()));
     }
+}
+
+/// A panel belongs to every space.
+fn everywhere() -> NSWindowCollectionBehavior {
+    NSWindowCollectionBehavior::CanJoinAllSpaces
+        | NSWindowCollectionBehavior::Stationary
+        | NSWindowCollectionBehavior::IgnoresCycle
 }
 
 fn all() -> Vec<Rc<PanelWindow>> {
@@ -221,11 +238,7 @@ impl PanelWindow {
                 // Set explicitly, or AppKit lets clicks fall through transparent pixels.
                 panel.setIgnoresMouseEvents(false);
                 panel.setLevel(NSStatusWindowLevel + 1);
-                panel.setCollectionBehavior(
-                    NSWindowCollectionBehavior::CanJoinAllSpaces
-                        | NSWindowCollectionBehavior::Stationary
-                        | NSWindowCollectionBehavior::IgnoresCycle,
-                );
+                panel.setCollectionBehavior(everywhere());
             } else {
                 panel.setTitlebarAppearsTransparent(true);
                 panel.setTitleVisibility(NSWindowTitleVisibility::Hidden);
@@ -259,6 +272,9 @@ impl PanelWindow {
                 visible: Cell::new(false),
                 on_screen: Cell::new(false),
                 waits_for_keyboard: Cell::new(false),
+                over_full_screen: Cell::default(),
+                settles: Timer::default(),
+                was_shown: Cell::new(false),
                 hovered: Cell::new(false),
                 callback: RefCell::default(),
                 monitors: RefCell::default(),
@@ -438,10 +454,30 @@ impl PanelWindow {
         self.panel.setAppearance(NSAppearance::appearanceNamed(name).as_deref());
     }
 
-    pub(super) fn set_behavior(&self, behavior: NSWindowCollectionBehavior, on: bool) {
-        let mut now = self.panel.collectionBehavior();
-        now.set(behavior, on);
-        self.panel.setCollectionBehavior(now);
+    /// A window that was shown before keeps the spaces it had, whatever is said here, also after
+    /// it was away. The system gives it new ones only when it stops being a window of all spaces
+    /// for a moment, and it has to notice that.
+    pub(super) fn set_over_full_screen(self: &Rc<Self>, over: bool) {
+        if self.over_full_screen.replace(Some(over)) == Some(over) {
+            return;
+        }
+        let rule = if over {
+            NSWindowCollectionBehavior::FullScreenAuxiliary
+        } else {
+            // Without it the system shows a window of all desktops there as well.
+            NSWindowCollectionBehavior::FullScreenNone
+        };
+        if !self.was_shown.get() {
+            self.panel.setCollectionBehavior(everywhere() | rule);
+            return;
+        }
+        self.panel.setCollectionBehavior(rule);
+        let weak = Rc::downgrade(self);
+        self.settles.start(TimerMode::SingleShot, NOTICED, move || {
+            if let Some(host) = weak.upgrade() {
+                host.panel.setCollectionBehavior(everywhere() | rule);
+            }
+        });
     }
 
     pub(super) fn take_keyboard(&self) {
@@ -575,6 +611,7 @@ impl PanelWindow {
         if !self.on_screen.replace(true) {
             match self.kind {
                 Kind::Panel => {
+                    self.was_shown.set(true);
                     self.panel.orderFrontRegardless();
                     if self.waits_for_keyboard.take() {
                         self.panel.makeKeyWindow();

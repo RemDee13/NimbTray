@@ -8,13 +8,7 @@ use std::{
 };
 
 use nimb_core::cleaning::{Downs, Press};
-use slint::{
-    Timer, TimerMode,
-    winit_030::winit::{
-        raw_window_handle::{HasWindowHandle, RawWindowHandle},
-        window::Window,
-    },
-};
+use slint::{Timer, TimerMode, winit_030::winit::window::Window};
 use windows::{
     Win32::{
         Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
@@ -313,10 +307,8 @@ unsafe extern "system" fn mouse_arrived(code: i32, first: WPARAM, second: LPARAM
 
 /// Lets a window appear in front of the shield.
 pub fn raise(window: &Window) {
-    let Ok(handle) = window.window_handle() else { return };
-    if let RawWindowHandle::Win32(handle) = handle.as_raw() {
+    if let Some(window) = super::win_focus::handle(window) {
         let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
-        let window = HWND(handle.hwnd.get() as *mut _);
         // SAFETY: the handle belongs to a living window of this thread.
         let _ = unsafe { SetWindowPos(window, Some(HWND_TOPMOST), 0, 0, 0, 0, flags) };
     }

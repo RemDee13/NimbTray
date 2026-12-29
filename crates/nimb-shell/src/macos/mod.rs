@@ -175,6 +175,9 @@ pub fn take_keyboard(window: &slint::Window) {
     }
 }
 
+/// A press on this window leaves the keyboard where it is. All panels are like that here.
+pub fn keep_inactive(_window: &slint::Window) {}
+
 /// Gives the keyboard back to the application in front. The window stays where it is.
 pub fn return_keyboard(window: &slint::Window) {
     if let Some(host) = window::find(window) {
