@@ -12,7 +12,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Open by hover, click, hotkey | ✅ | ✅ | ⚠️ Wayland hotkeys go through a portal | none |
 | Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS | none |
 | Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
-| Radial menu with a shortcut | ✅ | ✅ not tried | ❌ not done yet | Accessibility on macOS, only to type and to press keys |
+| Radial menu with a shortcut | ✅ | ✅ opens in the trial on a Windows machine, not used by a person yet | ❌ not done yet | Accessibility on macOS, only to type and to press keys |
 | Radial menu with four fingers | ✅ gesture events | ❌ no public API that sees the touchpad from outside | ❌ | Accessibility on macOS |
 | Emoji in a window of our own | ✅ | ❌ not done yet, the window of the system opens | ❌ not done yet | Accessibility on macOS, only to insert. Without it a press copies |
 | GIFs from Giphy and pictures from Pexels, with a key of the user | ✅ | ❌ not done yet | ❌ not done yet | the same |
@@ -38,7 +38,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Night Shift with a button | ⚠️ private `CBBlueLightClient` in CoreBrightness, read on a real Mac, not changed yet | ❌ not done yet | ❌ not done yet | none |
 | Screenshot with a button | ✅ presses the keys of the system, not tried by a person | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
 | Cleaning mode: no key, click or gesture reaches a program, and the displays are black | ✅ event tap, except for the power button | ✅ low-level hooks, except for Ctrl+Alt+Del, not tried | Later | Accessibility on macOS |
-| Presenter mode: keys, clicks and a pointer for the audience | ✅ event tap that only listens | ✅ low-level hooks, not tried. Not for programs that run as administrator | Later | Accessibility on macOS |
+| Presenter mode: keys, clicks and a pointer for the audience | ✅ event tap that only listens | ✅ low-level hooks, works in the trial on a Windows machine. Not for programs that run as administrator | Later | Accessibility on macOS |
 | Lock with a button | ✅ the entry in the menu with the apple, not tried by a person | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
 | Do Not Disturb with a button | ⚠️ only with keys that the user has chosen for it in macOS, not tried by a person | ❌ | ❌ | Accessibility on macOS |
 | Battery | ✅ IOKit | ✅ power status API | ✅ UPower | none |
@@ -84,18 +84,18 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
-| Time in two places, map of the zones, search | ✅ | ❌ needs time zone data of its own, see the [decision](decision-log.md#2026-12-28-world-time-reads-the-time-zone-files-of-the-system) | ✅ same files as on macOS, not run | none |
-| Country of a phone number | ✅ | ❌ with the page | ✅ not run | none |
+| Time in two places, map of the zones, search | ✅ | ✅ with the zones of its own library, opens in the trial on a Windows machine, not used by a person yet | ✅ same files as on macOS, not run | none |
+| Country of a phone number | ✅ | ✅ not tried | ✅ not run | none |
 
 ## Search
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
-| Window: sums, time, pages and buttons of NimbTray | ✅ | ✅ not run there yet | ✅ not run | none |
-| Applications | ✅ | ✅ not run there yet | ❌ not done yet | none |
+| Window: sums, time, pages and buttons of NimbTray | ✅ | ✅ sums and pages work in the trial on a Windows machine | ✅ not run | none |
+| Applications | ✅ | ✅ works in the trial on a Windows machine | ❌ not done yet | none |
 | Questions to Wikipedia and Wikidata | ✅ | ✅ not run there yet | ✅ not run | none |
 | Translation | ✅ by macOS 26 and newer, and in 57 languages that can be downloaded | ✅ in 57 languages that can be downloaded, not run there yet | ⚠️ in the browser, not run | none, Accessibility on macOS to insert it |
-| Files by their name | ✅ | ✅ not run there yet | ✅ not run | the folders on macOS |
+| Files by their name | ✅ | ✅ works in the trial on a Windows machine | ✅ not run | the folders on macOS |
 | Text in documents | ✅ index of the system | ✅ index of the system, not run there yet | ❌ | Full Disk Access on macOS |
 | Text on pictures | ✅ Vision | ✅ OCR of the system, not run there yet | ❌ | the folders on macOS |
 | Things on pictures, things and text in videos | ✅ Vision and AVFoundation | ❌ things need a model | ❌ | the folders on macOS |
