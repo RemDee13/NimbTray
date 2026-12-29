@@ -2,6 +2,8 @@
 
 use std::{ffi::OsString, path::Path};
 
+use nimb_core::version::Version;
+
 use crate::{Problem, Release, Updates};
 
 /// Never exists here.
@@ -14,6 +16,10 @@ impl Updates {
 }
 
 impl Prepared {
+    pub fn version(&self) -> Version {
+        match *self {}
+    }
+
     pub fn install(self, _arguments: &[OsString]) {
         match self {}
     }
