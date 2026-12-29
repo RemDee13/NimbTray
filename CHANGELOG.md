@@ -2,6 +2,21 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.4.0
+
+### Added
+
+- Pictures and videos by a description: "a person in a red coat by the sea" finds them, and a video opens at that second. In Russian and in English, on a Mac and on Windows, and everything stays on your computer. The model for it is downloaded with one press in the settings, 119 MB. On Windows nobody has tried it yet
+- A preview in the search with the space bar: go down with the arrow, press Space, and the arrows show the next file. Nothing is typed meanwhile. A press on the field brings the typing back
+- "Ease load" on the page "System": programs in the background take less of the processor until you press it again. Beside it stands who is busy
+- Programs in the list of the load can be forced to quit, one or all processes of them, after a second press
+- Presenter mode: the keys that you press and rings around your clicks, for a lesson or a recording. The place, the display and the look can be chosen. On Windows nobody has tried it yet
+- A pointer for the audience while you hold a key of your choice
+
+### Fixed
+
+- Escape closes the panel also after you leave a page with a text field, and a number that you typed is kept
+
 ## 0.3.1
 
 ### Added

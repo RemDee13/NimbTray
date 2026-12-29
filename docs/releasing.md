@@ -57,10 +57,18 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
 4. macOS checklist passed. Windows checklist passed by a tester, or the changelog names what was not tried there.
 5. Tag pushed by the maintainer. It must match the version in `Cargo.toml`. CI builds the packages into a draft release and never publishes it.
    The languages for translations are in a release of their own, `languages-1`. The [Languages](../.github/workflows/languages.yml) workflow makes its draft, started by hand, only when the models have changed. It then needs a new name in `languages.txt`, and it has to be public before the version that names it. It is a pre-release, so that the update check, Homebrew and npm pass it by.
+   The model for descriptions is in `models-1` in the same way, but its files are made on the computer of the maintainer, because that takes the packages `onnx`, `onnx_ir` and `onnxruntime`. `packaging/model/model.py pack` writes them and the list in `model.txt`. The sums in that list belong to exactly these files, so the release gets them and no others. The second line downloads them as the program does and asks for colours:
+
+   ```sh
+   python3 -I packaging/model/model.py pack <folder with the model> dist/model
+   NIMBTRAY_MODELS="file://$PWD/dist/model/" cargo test --release -p nimb-describe the_model_knows_colours -- --ignored
+   gh release create models-1 --draft --prerelease --latest=false --title "Model for descriptions" --notes-file packaging/model/notes.md dist/model/describe-*.gz
+   ```
+
 6. **Try the draft:** download it, install from the disk image and start it.
 
    ```sh
-   gh release download v0.3.1 --dir dist/release
+   gh release download v0.4.0 --dir dist/release
    ```
 
 7. **Sign it for the updater.** Minisign asks twice for the password of the update key.
@@ -70,7 +78,7 @@ Only the maintainer can do these, because they need accounts, passwords or keys.
    ```
 
    ```sh
-   gh release upload v0.3.1 dist/release/update.toml dist/release/update.toml.minisig
+   gh release upload v0.4.0 dist/release/update.toml dist/release/update.toml.minisig
    ```
 
 8. **Publish the draft.** Releases are immutable: afterwards no file can be added or exchanged, and a mistake needs a higher version.
