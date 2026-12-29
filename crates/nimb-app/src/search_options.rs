@@ -220,7 +220,14 @@ fn connect_files(page: &SearchOptions, weak: &Weak<Controller>, window: &Setting
     });
     page.on_remove_place({
         let weak = weak.clone();
-        move |index| later(&weak, move |rules| remove(&mut rules.files.places, index))
+        move |index| {
+            let Ok(index) = usize::try_from(index) else { return };
+            later(&weak, move |rules| {
+                let disks = disks();
+                let listed = listed(&rules.files.places, &disks).nth(index).cloned();
+                rules.files.places.retain(|place| Some(place) != listed.as_ref());
+            });
+        }
     });
     page.on_set_disk({
         let weak = weak.clone();
@@ -481,11 +488,17 @@ fn disks() -> Vec<PathBuf> {
     disks.filter(|disk| !is_system(disk)).map(|disk| disk.path).collect()
 }
 
+/// The places that have a line of their own. Disks have switches, and some folders are not on every
+/// computer.
+fn listed<'a>(places: &'a [Place], disks: &'a [PathBuf]) -> impl Iterator<Item = &'a Place> {
+    let is_disk = |place: &Place| matches!(place, Place::Folder(path) if disks.contains(path));
+    places.iter().filter(move |place| !is_disk(place) && nimb_shell::path_of(place).is_some())
+}
+
 fn show_places(page: &SearchOptions, rules: &Rules) {
     let allowed = nimb_shell::sees_whole_disk();
     page.set_disk_allowed(allowed);
     let disks = disks();
-    let is_disk = |place: &Place| matches!(place, Place::Folder(path) if disks.contains(path));
     let line = |place: &Place| {
         let path = nimb_shell::path_of(place)?;
         let is_guarded = !allowed && nimb_shell::is_guarded(&path);
@@ -495,10 +508,7 @@ fn show_places(page: &SearchOptions, rules: &Rules) {
         Some(SearchPlace { name: nimb_shell::folder_name(&path).into(), closed: is_closed })
     };
     let places = &rules.files.places;
-    follow(
-        &page.get_places(),
-        places.iter().filter(|place| !is_disk(place)).filter_map(line).collect(),
-    );
+    follow(&page.get_places(), listed(places, &disks).filter_map(line).collect());
     let disk = |path: &PathBuf| SearchDisk {
         name: nimb_shell::folder_name(path).into(),
         on: places.contains(&Place::Folder(path.clone())),

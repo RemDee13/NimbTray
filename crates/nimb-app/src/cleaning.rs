@@ -148,6 +148,10 @@ impl Cleaner {
         Ok(true)
     }
 
+    pub fn is_running(&self) -> bool {
+        self.running.borrow().is_some()
+    }
+
     fn running(&self) -> Option<Rc<Running>> {
         self.running.borrow().clone()
     }

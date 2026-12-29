@@ -248,6 +248,11 @@ impl Reading {
         });
     }
 
+    /// The user has the cross of the system.
+    pub fn is_taking(&self) -> bool {
+        self.cross.borrow().is_some()
+    }
+
     fn look(&self, controller: &Rc<Controller>) {
         let board = controller.modules().clips.board();
         let (changed, waits) = {

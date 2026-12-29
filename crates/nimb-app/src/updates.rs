@@ -151,6 +151,11 @@ impl Updates {
                     // The wish does not count for a version of another day.
                     self.wanted.set(false);
                 }
+                // What waits for a quiet moment can be older than what is out now.
+                let waits_for = self.prepared.borrow().as_ref().map(Prepared::version);
+                if waits_for.is_some() && waits_for != release.as_ref().map(|new| new.version) {
+                    self.prepared.take();
+                }
                 self.state.set(state_of(release.as_ref(), UpdateState::Newest));
                 self.release.replace(release);
                 self.prepare_by_itself();
@@ -163,6 +168,8 @@ impl Updates {
             Some(Outcome::Checked(Err(problem)) | Outcome::Prepared(Err(problem))) => {
                 self.wanted.set(false);
                 self.state.set(match problem {
+                    // What was found before can still be installed.
+                    Problem::NoAnswer if self.has_news() => UpdateState::Available,
                     Problem::NoAnswer => UpdateState::NoAnswer,
                     Problem::NotVerified => UpdateState::NotVerified,
                     Problem::NotInstalled => UpdateState::NotInstalled,
@@ -175,9 +182,15 @@ impl Updates {
     /// Whether the new version takes over now, and then the event loop has to end. Without a press
     /// it waits until it disturbs nobody.
     pub fn hand_over(&self, disturbs: bool) -> bool {
-        let ready = self.prepared.borrow().is_some() && (self.wanted.get() || !disturbs);
+        // By itself only as long as the user wants that.
+        let may = self.wanted.get() || (self.choices.get().install && !disturbs);
+        let ready = self.is_prepared() && may;
         self.handing_over.set(ready);
         ready
+    }
+
+    pub fn is_prepared(&self) -> bool {
+        self.prepared.borrow().is_some()
     }
 
     /// The version to install after the event loop has ended.

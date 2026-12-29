@@ -144,6 +144,8 @@ struct Reader<'a> {
     day: Option<Date>,
     /// The last day, if there are several.
     until: Option<Date>,
+    /// The day is the first one of several: "с 11 января".
+    since: bool,
     /// The day comes from "каждый понедельник".
     weekly: bool,
     start: Option<Clock>,
@@ -176,6 +178,7 @@ impl<'a> Reader<'a> {
             russian,
             day: None,
             until: None,
+            since: false,
             weekly: false,
             start: None,
             end: None,
@@ -407,8 +410,10 @@ impl<'a> Reader<'a> {
         }
         let (amount, next) = self.amount(at)?;
         if next > at + 1 && self.is(next - 1, &["дня"]) {
-            // "Отпуск 3 дня", but "завтра 3 дня" and "до 3 дня" are times of the day.
-            let time = !self.is_open()
+            // "Отпуск 3 дня" and "с 11 января 3 дня", but "завтра 3 дня" and "до 3 дня" are times
+            // of the day.
+            let has_time = self.start.is_some() || self.part.is_some();
+            let time = !(self.is_open() || self.since && !has_time)
                 || self.repeat != Repeat::Never
                 || at > 0 && self.is(at - 1, &["до", "после"]);
             return (!time).then_some((amount, next));
@@ -500,6 +505,7 @@ impl<'a> Reader<'a> {
             return None;
         }
         let before = ["в", "во", "на", "к", "on", "с", "со", "from", "by"];
+        let since = self.is(at, &["с", "со", "from"]);
         let at = self.skip(at, &before);
         let (first, next) = self.date(at)?;
         if self.is(at, &["tonight"]) {
@@ -519,6 +525,7 @@ impl<'a> Reader<'a> {
             return Some(after);
         }
         self.day = Some(first.0);
+        self.since = since;
         Some(next)
     }
 
@@ -898,6 +905,9 @@ impl<'a> Reader<'a> {
                     minutes = later;
                 } else if self.day.is_none() {
                     date = fitting(date.plus(1));
+                } else if minutes == 0 || clock.half == Some(Half::Night) {
+                    // "сегодня в полночь" and "сегодня в 2 ночи" mean the night that comes.
+                    date = date.plus(1);
                 }
             }
             Some(Moment { date, minute: 0 }.plus(minutes))
@@ -1228,6 +1238,8 @@ mod tests {
             ("Trip 5 Jan - 8 Jan", "Trip", "27-01-05 > 27-01-08"),
             ("Trip from friday to sunday", "Trip", "27-01-01 > 27-01-03"),
             ("Отпуск с 11 января на 2 недели", "Отпуск", "27-01-11 > 27-01-24"),
+            ("Отпуск с 11 января 3 дня", "Отпуск", "27-01-11 > 27-01-13"),
+            ("Кофе завтра 3 дня", "Кофе", "12-29 15:00 > 12-29 16:00"),
             // Times.
             ("Кофе завтра в 3", "Кофе", "12-29 15:00 > 12-29 16:00"),
             ("Кофе завтра в три часа дня", "Кофе", "12-29 15:00 > 12-29 16:00"),
@@ -1389,6 +1401,10 @@ mod tests {
             (MONDAY, "7:30", "Call today at 8", "Call", "12-28 08:00 > 12-28 09:00"),
             (MONDAY, "14:30", "Call today at 8", "Call", "12-28 20:00 > 12-28 21:00"),
             (MONDAY, "14:30", "Ужин сегодня в 7", "Ужин", "12-28 19:00 > 12-28 20:00"),
+            (MONDAY, "14:30", "Салют сегодня в полночь", "Салют", "12-29 00:00 > 12-29 01:00"),
+            (MONDAY, "14:30", "Салют сегодня в 12 ночи", "Салют", "12-29 00:00 > 12-29 01:00"),
+            (MONDAY, "14:30", "Поезд сегодня в 2 ночи", "Поезд", "12-29 02:00 > 12-29 03:00"),
+            (MONDAY, "0:30", "Поезд сегодня в 2 ночи", "Поезд", "12-28 02:00 > 12-28 03:00"),
         ]);
     }
 

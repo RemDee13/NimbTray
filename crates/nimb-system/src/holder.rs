@@ -126,9 +126,7 @@ pub fn is_left_over(folder: &Path) -> bool {
 /// Lets go what `orders` name, and their children. For an app whose process has ended too early.
 pub fn release(orders: &[Order]) {
     let held: Vec<_> = orders.iter().map(|order| order.id).collect();
-    for id in &held {
-        let _ = programs::pause(*id, false);
-    }
+    go_on(&paused(orders).collect::<Vec<_>>());
     let since = held.iter().map(|id| id.started).min().unwrap_or(u64::MAX);
     sweep(&held, since, &[]);
 }
@@ -153,6 +151,8 @@ struct Keeper {
     since: Option<u64>,
     /// All that were ever held.
     held: Vec<Id>,
+    /// Those of them that had to stop now and then. The others are stopped only if the user did it.
+    paused: Vec<Id>,
     wanted: Vec<Order>,
     shares: Vec<Share>,
 }
@@ -178,13 +178,16 @@ impl Keeper {
             cores,
             since: None,
             held: Vec::new(),
+            paused: Vec::new(),
             wanted: Vec::new(),
             shares: Vec::new(),
         };
         let text = fs::read_to_string(path)?;
         let (since, left) = text.split_once('\n').unwrap_or_default();
         if let Ok(since) = since.parse() {
-            this.held = read(left).iter().map(|order| order.id).collect();
+            let left = read(left);
+            this.held = left.iter().map(|order| order.id).collect();
+            this.paused = paused(&left).collect();
             this.since = Some(since);
             this.let_go()?;
         }
@@ -217,9 +220,12 @@ impl Keeper {
     fn obey(&mut self, orders: Vec<Order>) -> io::Result<()> {
         let is_new = |order: &&Order| !self.held.contains(&order.id);
         let new: Vec<_> = orders.iter().filter(is_new).map(|order| order.id).collect();
-        if !new.is_empty() {
-            self.held.retain(|id| programs::is_alive(*id));
-            self.held.extend(new);
+        let stops: Vec<_> = paused(&orders).filter(|id| !self.paused.contains(id)).collect();
+        if !new.is_empty() || !stops.is_empty() {
+            for (all, new) in [(&mut self.held, new), (&mut self.paused, stops)] {
+                all.retain(|id| programs::is_alive(*id));
+                all.extend(new);
+            }
             // Before anything happens to them, or a crash in between would leave them so.
             self.remember()?;
         }
@@ -290,7 +296,9 @@ impl Keeper {
 
     fn remember(&mut self) -> io::Result<()> {
         let since = *self.since.get_or_insert_with(now);
-        let order = |id: &Id| Order { id: *id, limit: Limit::Ease, program: 0 };
+        let limit =
+            |id: &Id| if self.paused.contains(id) { Limit::Share(100) } else { Limit::Ease };
+        let order = |id: &Id| Order { id: *id, limit: limit(id), program: 0 };
         let orders: Vec<_> = self.held.iter().map(order).collect();
         self.forget()?;
         self.list.write_all(format!("{since}\n{}", write(&orders)).as_bytes())?;
@@ -303,13 +311,12 @@ impl Keeper {
     }
 
     fn let_go(&mut self) -> io::Result<()> {
-        for id in &self.held {
-            let _ = programs::pause(*id, false);
-        }
+        go_on(&self.paused);
         if let Some(since) = self.since.take() {
             sweep(&self.held, since, &[]);
         }
         self.held.clear();
+        self.paused.clear();
         self.wanted.clear();
         self.shares.clear();
         self.forget()
@@ -329,14 +336,23 @@ impl Share {
     }
 }
 
+/// Those that have to stop now and then.
+fn paused(orders: &[Order]) -> impl Iterator<Item = Id> {
+    orders.iter().filter(|order| order.limit != Limit::Ease).map(|order| order.id)
+}
+
+fn go_on(ids: &[Id]) {
+    for id in ids {
+        let _ = programs::pause(*id, false);
+    }
+}
+
 /// They go on when this ends, whatever it ends from.
 struct Paused(Vec<Id>);
 
 impl Drop for Paused {
     fn drop(&mut self) {
-        for id in &self.0 {
-            let _ = programs::pause(*id, false);
-        }
+        go_on(&self.0);
     }
 }
 
@@ -416,13 +432,17 @@ mod tests {
         let keeper = Keeper::new(&folder.join(FILE), 8).unwrap();
         let running = thread::spawn(move || keeper.run(reader));
         writer.write_all(write(&[ease(id)]).as_bytes()).unwrap();
-        thread::sleep(Duration::from_millis(700));
         let ours = |process: &Process| process.id == id || process.parent == id.number;
         let eased = || {
             let all = Programs::new().look();
             let ours: Vec<_> = all.into_iter().filter(ours).collect();
             (ours.len(), ours.iter().filter(|process| process.eased).count())
         };
+        // Both are slower than usual, because they are held back.
+        let begun = Instant::now();
+        while eased() != (2, 2) && begun.elapsed() < Duration::from_secs(8) {
+            thread::sleep(Duration::from_millis(100));
+        }
         assert_eq!(eased(), (2, 2));
         assert!(fs::read_to_string(folder.join(FILE)).unwrap().contains(&id.started.to_string()));
         drop(writer);
@@ -439,7 +459,8 @@ mod tests {
         let folder = folder("crash");
         let (_child, id) = start("sleep 20 & wait");
         let mut keeper = Keeper::new(&folder.join(FILE), 8).unwrap();
-        keeper.obey(vec![ease(id)]).unwrap();
+        let share = Order { id, limit: Limit::Share(25), program: 2 };
+        keeper.obey(vec![ease(id), share]).unwrap();
         programs::pause(id, true).unwrap();
         // Nothing of it runs any more, and nothing was taken back.
         drop(keeper);

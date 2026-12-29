@@ -39,6 +39,12 @@ impl Picture {
         nimb_shell::on_event(this.rest.window(), {
             let (weak, controller) = (weak.clone(), controller.clone());
             move |event| {
+                if let Event::Seen(seen) = event
+                    && let Some(this) = weak.upgrade()
+                {
+                    this.rest.global::<Island>().set_seen(seen);
+                    later(&controller, Controller::see_island);
+                }
                 if let Event::Hover(true) | Event::DragOver(true) = event
                     && let Some(display) = weak.upgrade().map(|this| this.display())
                 {
@@ -100,6 +106,10 @@ pub struct Pictures {
 impl Pictures {
     pub fn all(&self) -> Vec<Rc<Picture>> {
         self.all.borrow().clone()
+    }
+
+    pub fn are_seen(&self) -> bool {
+        self.all.borrow().iter().any(|picture| picture.rest.global::<Island>().get_seen())
     }
 
     /// One for each of these displays. A picture that is not needed on its display any more goes

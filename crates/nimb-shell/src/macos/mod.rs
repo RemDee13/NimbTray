@@ -175,6 +175,18 @@ pub fn take_keyboard(window: &slint::Window) {
     }
 }
 
+/// Brings an open window back to the front. False if it is not there.
+pub fn come_back(window: &slint::Window) -> bool {
+    window::find(window).is_some_and(|host| host.come_back())
+}
+
+/// A press on this window gives it the keyboard, although it is a panel.
+pub fn take_keys_on_press(window: &slint::Window) {
+    if let Some(host) = window::find(window) {
+        host.take_keys_on_press();
+    }
+}
+
 /// A press on this window leaves the keyboard where it is. All panels are like that here.
 pub fn keep_inactive(_window: &slint::Window) {}
 

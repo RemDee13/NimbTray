@@ -25,7 +25,7 @@ jobs:
     name: Publish
     if: vars.NPM_PUBLISH == 'true' && !github.event.release.prerelease
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write
@@ -59,12 +59,30 @@ jobs:
       - name: Publish
         working-directory: dist/npm
         run: |
-          # A version that is there already is left out, so that a failed run can be started again.
-          for folder in nimbtray-*-* nimbtray; do
-            name=$(node -p "require('./$folder/package.json').name")
-            if curl -fso /dev/null "https://registry.npmjs.org/$name/${TAG#v}"; then
-              echo "$name ${TAG#v} is on npm already"
+          version=${TAG#v}
+          name_of() { node -p "require('./$1/package.json').name"; }
+          # The question mark gets a fresh answer. Otherwise npm repeats "not found" for minutes.
+          answers() { curl -fso /dev/null "https://registry.npmjs.org/$1?$RANDOM"; }
+          publish() {
+            # A version that is there already is left out, so that a failed run can be started again.
+            if answers "$(name_of "$1")/$version"; then
+              echo "$1 $version is on npm already"
             else
-              npm publish "./$folder" --access public
+              npm publish "./$1" --access public
             fi
+          }
+          for folder in nimbtray-*-*; do publish "$folder"; done
+          # npm accepts a package some minutes before anybody can download it. Until then an
+          # installation of `nimbtray` would leave its program out without a word.
+          for folder in nimbtray-*-*; do
+            name=$(name_of "$folder")
+            for attempt in {1..60}; do
+              answers "$name/-/${name##*/}-$version.tgz" && break
+              if [ "$attempt" = 60 ]; then
+                echo "::error::$name $version cannot be downloaded after 15 minutes"
+                exit 1
+              fi
+              sleep 15
+            done
           done
+          publish nimbtray

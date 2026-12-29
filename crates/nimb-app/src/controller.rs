@@ -26,6 +26,7 @@ use nimb_core::{
     settings::{KeyAction, Modules as Functions, OnPress, Settings, Spot, Trigger},
     theme::Theme as ThemeChoice,
     version::Version,
+    wheel,
 };
 use nimb_shell::{
     Backdrop, BackdropKind, BarPress, DragItem, Event, HotKey, PointerWatch, QuietWatch, Screen,
@@ -83,6 +84,8 @@ const LOOK_STAYS: Duration = Duration::from_secs(2);
 const SLIDER_MARGIN: f64 = 28.0;
 /// The system reports a change a moment before it is complete.
 const COVER_PAUSE: Duration = Duration::from_millis(600);
+/// Longer than the pasting, the cross for a picture and the cleaning need to begin.
+const INSTALL_PAUSE: Duration = Duration::from_secs(2);
 /// The pointer often crosses the island on its way to a menu.
 const DETAILS_DELAY: Duration = Duration::from_millis(300);
 /// Many people press twice where once is enough. The second press must not undo the first.
@@ -894,6 +897,15 @@ impl Controller {
                 }
                 return;
             }
+            Event::Seen(seen) => {
+                if rest {
+                    self.rest.global::<Island>().set_seen(seen);
+                    self.see_island();
+                }
+                return;
+            }
+            // Some systems cannot be told that a window takes nothing.
+            Event::DragOver(_) | Event::Dropped(_) if !self.takes_drags(rest) => return,
             Event::DragOver(over) => {
                 self.set_dragging(over);
                 if over {
@@ -1118,6 +1130,10 @@ impl Controller {
             KeyAction::Panel => self.toggle_by_keys(),
             KeyAction::Search => self.search.toggle(self),
             KeyAction::Wheel => self.wheel.toggle(self, true),
+            // Where there is no window of ours for them, the one of the system opens.
+            KeyAction::Picker if !nimb_shell::DRAWS_EMOJI => {
+                quick::press(self, &wheel::Item::Emoji)
+            }
             KeyAction::Picker => self.picker.toggle(self, PickerTab::Emoji),
             KeyAction::Awake => self.switch_awake(),
             KeyAction::Timer => self.switch_timer(),
@@ -1359,7 +1375,7 @@ impl Controller {
     }
 
     /// Frees the picture and the glass, so a closed panel costs nothing.
-    fn put_away(&self) {
+    fn put_away(self: &Rc<Self>) {
         nimb_shell::set_backdrop(self.panel.window(), None);
         self.over_panel.set(false);
         // Hiding a window that is already hidden is harmless.
@@ -1374,7 +1390,7 @@ impl Controller {
             self.panel.set_page(PageKind::System);
         }
         self.typing.set(false);
-        self.install_update();
+        self.install_soon();
         if !self.demo {
             self.modules.show_page(false);
         }
@@ -1436,6 +1452,7 @@ impl Controller {
         }
         self.pictures.keep(&Rc::downgrade(self), &others);
         self.draw_pictures();
+        self.see_island();
         if moved {
             self.notices.refresh();
             nimb_shell::feel_pointer(self.rest.window());
@@ -1489,9 +1506,19 @@ impl Controller {
         }
     }
 
+    /// A window covers the island or a picture of it, or does no more.
+    pub fn see_island(self: &Rc<Self>) {
+        self.modules.island.look_at(self.pictures.are_seen());
+    }
+
     fn opens_on_drag(&self) -> bool {
         let settings = self.settings.borrow();
         !self.demo && settings.modules.shelf && settings.shelf.open_on_drag
+    }
+
+    /// Whether something can be dropped on the island, which is `rest`, or on the panel.
+    fn takes_drags(&self, rest: bool) -> bool {
+        if rest { self.opens_on_drag() } else { self.settings.borrow().modules.shelf }
     }
 
     /// The open settings name the displays.
@@ -1706,9 +1733,17 @@ impl Controller {
         // Nothing is borrowed here, because showing a window first ends what was typed in this one
         // or in the menu, and that changes the settings.
         //
-        // Hiding first brings a window that is already open back to the front.
-        if let Err(error) = window.hide().and_then(|()| window.show()) {
-            eprintln!("cannot show the settings: {error}");
+        // Where nothing else does it, hiding first brings an open window back to the front.
+        if !nimb_shell::come_back(window.window()) {
+            if let Err(error) = window.hide().and_then(|()| window.show()) {
+                eprintln!("cannot show the settings: {error}");
+            }
+            if self.shift == 0.0 {
+                // Some systems show a window without giving it the keyboard.
+                nimb_shell::once_there(&window, |window| {
+                    nimb_shell::come_back(window.window());
+                });
+            }
         }
         if self.shift != 0.0 {
             // A copy for tests stays out of the user's way.
@@ -1770,6 +1805,7 @@ impl Controller {
                 }
                 // It may have been closed while it was waiting for new keys.
                 this.pause_shortcuts(false);
+                this.install_soon();
             });
         });
     }
@@ -1981,6 +2017,15 @@ impl Controller {
         self.follow_updates();
     }
 
+    /// The panel was the last thing in the way, but what was pressed in it can still be on its way,
+    /// such as the keys that paste.
+    fn install_soon(self: &Rc<Self>) {
+        if self.updates.is_prepared() {
+            let weak = Rc::downgrade(self);
+            Timer::single_shot(INSTALL_PAUSE, move || with(&weak, |this| this.install_update()));
+        }
+    }
+
     /// Ends this version if a new one is ready to take its place, see `main`.
     fn install_update(&self) {
         let disturbs = self.open.get()
@@ -1991,6 +2036,12 @@ impl Controller {
             || self.settings_window.borrow().is_some()
             // They would be on again, and the user may be in a call.
             || self.modules.is_microphone_off()
+            // They would end in the middle.
+            || self.presenter.is_used()
+            || self.cleaner.is_running()
+            || self.reading.is_taking()
+            || self.modules.speed.is_wanted()
+            || self.moving.get().is_some()
             // What runs goes on in the new version, but a finished one still waits to be seen.
             || matches!(self.modules.countdown.state(), State::Finished { .. });
         if self.updates.hand_over(disturbs) {
@@ -2215,6 +2266,7 @@ impl Controller {
             // The pointer over it cannot leave it any more.
             self.over_rest.set(false);
             self.grow_island(false);
+            self.follow_pointer();
         } else {
             modules::report("show the island", self.rest.show());
             self.place_rest();
@@ -2269,8 +2321,8 @@ impl Controller {
         self.looking.apply(self, &settings);
         self.updates.apply(settings.updates);
         self.show_updates();
-        nimb_shell::accept_drags(self.rest.window(), self.opens_on_drag());
-        nimb_shell::accept_drags(self.panel.window(), settings.modules.shelf);
+        nimb_shell::accept_drags(self.rest.window(), self.takes_drags(true));
+        nimb_shell::accept_drags(self.panel.window(), self.takes_drags(false));
         self.draw_pictures();
     }
 
@@ -2333,6 +2385,10 @@ impl Controller {
 
     /// Keeps the system glass the same size as the visible part of the panel.
     fn fit_backdrop(&self) {
+        if !self.open.get() && !self.hide.running() {
+            // Whatever has changed, a closed panel has none.
+            return nimb_shell::set_backdrop(self.panel.window(), None);
+        }
         let (theme, zoom) = (self.theme(), self.settings.borrow().look.zoom());
         let size = |size: f32| f64::from(size) * zoom;
         let backdrop = theme.is_glass().then(|| Backdrop {

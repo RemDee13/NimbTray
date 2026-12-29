@@ -31,7 +31,7 @@ pub struct Files {
     pub filter: Filter,
     /// What the threads were asked last, as [`Wanted::text`] writes it.
     asked: String,
-    names: (String, Vec<File>, Counts),
+    names: (String, Filter, Vec<File>, Counts),
     elsewhere: (String, Vec<File>),
     texts: (String, Vec<Text>, usize),
     /// Pictures and videos by what they show.
@@ -94,7 +94,7 @@ impl Files {
     pub fn arrive(&mut self, news: News) {
         match news {
             News::Closed(folders) => self.closed = folders,
-            News::Names(text, files, counts) => self.names = (text, files, counts),
+            News::Names(text, filter, files, counts) => self.names = (text, filter, files, counts),
             News::Elsewhere(text, files) => self.elsewhere = (text, files),
             News::Texts(text, texts, count) => self.texts = (text, texts, count),
             News::Shown(text, mut shown, mut counts, more) => {
@@ -123,7 +123,12 @@ impl Files {
 
     /// Whether the names of files that fit are there.
     pub fn knows_names(&self, wanted: &Wanted) -> bool {
-        self.finder.is_none() || self.names.0 == wanted.text()
+        self.finder.is_none() || self.is_answered(wanted)
+    }
+
+    /// The answer for one tab says nothing about another one.
+    fn is_answered(&self, wanted: &Wanted) -> bool {
+        self.names.0 == wanted.text() && self.names.1 == self.filter
     }
 
     pub fn knows_all(&self, wanted: &Wanted) -> bool {
@@ -139,7 +144,7 @@ impl Files {
 
     /// Those that fit. While the threads are looking, that is what is left of the last answer.
     pub fn names<'a>(&'a self, wanted: &'a Wanted) -> impl Iterator<Item = File> + 'a {
-        let files = self.names.1.iter().chain(&self.elsewhere.1);
+        let files = self.names.2.iter().chain(&self.elsewhere.1);
         files.filter(|file| self.filter.takes(Group::of(file.kind))).filter_map(|file| {
             let fit = wanted.fit(file.path.file_name()?.to_str()?)?;
             Some(File { fit, ..file.clone() })
@@ -165,13 +170,13 @@ impl Files {
         let elsewhere = self.elsewhere.1.iter().filter(|file| Group::of(file.kind) == group);
         // Some of them have the word in their name too.
         let is_named = |shown: &&Shown| {
-            let mut files = self.names.1.iter().chain(&self.elsewhere.1);
+            let mut files = self.names.2.iter().chain(&self.elsewhere.1);
             Group::of(shown.file.kind) == group
                 && !shown.is_similar
                 && files.any(|file| file.path == shown.file.path)
         };
         let twice = self.shown.1.iter().filter(is_named).count();
-        let (counts, shown) = (self.names.2, self.shown.2);
+        let (counts, shown) = (self.names.3, self.shown.2);
         let own = match group {
             Group::Files => counts.files,
             Group::Pictures => counts.pictures + shown.pictures,
@@ -393,7 +398,7 @@ mod tests {
         let mut files = Files::default();
         let list = vec![file("Report 1.txt"), file("Repair.png")];
         let counts = Counts { files: 7, pictures: 1, videos: 0 };
-        files.arrive(News::Names("rep".into(), list, counts));
+        files.arrive(News::Names("rep".into(), Filter::All, list, counts));
         files.arrive(News::Elsewhere("rep".into(), vec![file("Old report.txt")]));
         assert_eq!(files.names(&wanted("rep")).count(), 3);
         let left: Vec<_> = files.names(&wanted("repo")).map(|file| file.fit).collect();
@@ -401,6 +406,9 @@ mod tests {
         assert_eq!((files.count(Group::Files), files.count(Group::Pictures)), (8, 1));
         files.filter = Filter::Pictures;
         assert_eq!(files.names(&wanted("rep")).count(), 1);
+        assert!(!files.is_answered(&wanted("rep")), "the answer was for all kinds");
+        files.arrive(News::Names("rep".into(), Filter::Pictures, Vec::new(), counts));
+        assert!(files.is_answered(&wanted("rep")));
     }
 
     #[test]

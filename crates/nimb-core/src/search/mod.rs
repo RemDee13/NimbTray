@@ -316,8 +316,26 @@ pub fn in_address(text: &str) -> String {
 /// Whether an answer of the calculator is one that somebody has asked for. "m" is also a metre, but
 /// here it begins a word.
 pub fn is_sum(text: &str) -> bool {
-    text.contains(|letter: char| letter.is_ascii_digit())
-        || text.split_whitespace().nth(1).is_some()
+    let text = text.trim();
+    (text.contains(|letter: char| letter.is_ascii_digit())
+        || text.split_whitespace().nth(1).is_some())
+        && !is_only_written_so(text)
+}
+
+/// A date, a time or a phone number looks like a sum: "2026-12-30", "10:30", "8-800-555-35-35".
+/// With spaces between them the numbers are one.
+fn is_only_written_so(text: &str) -> bool {
+    let lengths = |sign: char| -> Option<Vec<usize>> {
+        let is_number = |part: &str| part.bytes().all(|letter| letter.is_ascii_digit());
+        text.split(sign).map(|part| is_number(part).then_some(part.len())).collect()
+    };
+    let is_time = matches!(lengths(':').as_deref(), Some([1 | 2, 2] | [1 | 2, 2, 2]));
+    is_time
+        || lengths('-').is_some_and(|parts| match parts[..] {
+            [4, 1 | 2, 1 | 2] | [1 | 2, 1 | 2, 4] => true,
+            [1, 3, ..] => parts.len() > 3 && parts.iter().sum::<usize>() == 11,
+            _ => false,
+        })
 }
 
 /// What stands together in the list. The answer comes before all of them, and the internet after.
@@ -557,10 +575,20 @@ mod tests {
 
     #[test]
     fn a_unit_alone_is_no_sum() {
-        for text in ["2+2", "5 km", "сто рублей", "eur usd", "15% от 4200"] {
+        for text in ["2+2", "5 km", "сто рублей", "eur usd", "15% от 4200", "100-20-30", "10 : 30"]
+        {
             assert!(is_sum(text), "{text}");
         }
         for text in ["", "m", " usd ", "евро"] {
+            assert!(!is_sum(text), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_date_a_time_and_a_phone_number_are_no_sums() {
+        for text in
+            ["2026-12-30", "30-12-2026", "10:30", "9:05:10", "8-800-555-35-35", "1-800-555-0199"]
+        {
             assert!(!is_sum(text), "{text}");
         }
     }

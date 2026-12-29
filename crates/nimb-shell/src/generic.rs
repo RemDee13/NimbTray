@@ -1,6 +1,7 @@
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
+    ffi::OsStr,
     path::{Path, PathBuf},
     process::Command,
     rc::Rc,
@@ -278,6 +279,8 @@ thread_local! {
     /// The display for all windows that have none of their own.
     static AIM: RefCell<Option<String>> = const { RefCell::new(None) };
     static PINNED: RefCell<HashMap<WindowId, String>> = RefCell::default();
+    /// See [`set_zoom`].
+    static ZOOMS: RefCell<HashMap<WindowId, f64>> = RefCell::default();
     /// See [`id_of`].
     #[cfg(windows)]
     static IDS: RefCell<HashMap<String, String>> = RefCell::default();
@@ -426,8 +429,16 @@ pub fn place(window: &slint::Window, rect: Rect) {
 }
 
 pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
-    window.on_winit_window_event(move |_, event| {
+    window.on_winit_window_event(move |window, event| {
         if record(event) {
+            return EventResult::PreventDefault;
+        }
+        // The window backend would forget the size that the user has chosen.
+        if let WindowEvent::ScaleFactorChanged { scale_factor, .. } = event
+            && let Some(id) = window.with_winit_window(Window::id)
+            && let Some(zoom) = ZOOMS.with_borrow(|zooms| zooms.get(&id).copied())
+        {
+            zoom_to(window, scale_factor * zoom);
             return EventResult::PreventDefault;
         }
         match event {
@@ -614,28 +625,35 @@ impl HotKey {
 }
 
 struct Recording {
+    number: u32,
     on_key: Rc<dyn Fn(Recorded)>,
     held: ModifiersState,
 }
 
 thread_local! {
     static RECORDING: RefCell<Option<Recording>> = const { RefCell::new(None) };
+    static RECORDINGS: Cell<u32> = const { Cell::new(0) };
 }
 
 /// Gets every key of the windows that report events while it lives.
-pub struct KeyRecorder(());
+pub struct KeyRecorder(u32);
 
 impl KeyRecorder {
     pub fn new(on_key: impl Fn(Recorded) + 'static) -> Self {
+        let number = RECORDINGS.get().wrapping_add(1);
+        RECORDINGS.set(number);
         let held = ModifiersState::empty();
-        RECORDING.set(Some(Recording { on_key: Rc::new(on_key), held }));
-        Self(())
+        RECORDING.set(Some(Recording { number, on_key: Rc::new(on_key), held }));
+        Self(number)
     }
 }
 
 impl Drop for KeyRecorder {
     fn drop(&mut self) {
-        RECORDING.take();
+        // The next one may have begun already.
+        RECORDING.with_borrow_mut(|recording| {
+            recording.take_if(|recording| recording.number == self.0);
+        });
     }
 }
 
@@ -838,14 +856,21 @@ fn free_place(folder: &Path, name: &str) -> PathBuf {
 
 /// Everything that arrives from the system is measured with this scale as well.
 pub fn set_zoom(window: &slint::Window, zoom: f64) {
-    let scale = window.with_winit_window(|window| Some(target_monitor(window)?.scale_factor()));
+    let scale = window.with_winit_window(|window| {
+        ZOOMS.with_borrow_mut(|zooms| zooms.insert(window.id(), zoom));
+        Some(target_monitor(window)?.scale_factor())
+    });
     if let Some(scale) = scale.flatten() {
-        let scale_factor = (scale * zoom) as f32;
-        if window.scale_factor() != scale_factor {
-            // A window that does not want it keeps its scale, and nothing else depends on it.
-            let event = slint::platform::WindowEvent::ScaleFactorChanged { scale_factor };
-            let _ = window.dispatch_event_with_result(event);
-        }
+        zoom_to(window, scale * zoom);
+    }
+}
+
+fn zoom_to(window: &slint::Window, scale: f64) {
+    let scale_factor = scale as f32;
+    if window.scale_factor() != scale_factor {
+        // A window that does not want it keeps its scale, and nothing else depends on it.
+        let event = slint::platform::WindowEvent::ScaleFactorChanged { scale_factor };
+        let _ = window.dispatch_event_with_result(event);
     }
 }
 
@@ -868,6 +893,27 @@ pub fn take_keyboard(window: &slint::Window) {
     #[cfg(not(windows))]
     window.with_winit_window(Window::focus_window);
 }
+
+/// Brings an open window back to the front. False if it has to be hidden and shown for that.
+pub fn come_back(window: &slint::Window) -> bool {
+    let come = |window: &Window| {
+        let is_there = window.is_visible() == Some(true);
+        if is_there {
+            if window.is_minimized() == Some(true) {
+                window.set_minimized(false);
+            }
+            #[cfg(windows)]
+            win_focus::come_forward(window);
+            #[cfg(not(windows))]
+            window.focus_window();
+        }
+        is_there
+    };
+    window.with_winit_window(come) == Some(true)
+}
+
+/// A press on this window gives it the keyboard. All windows are like that here.
+pub fn take_keys_on_press(_window: &slint::Window) {}
 
 /// A press on this window leaves the keyboard where it is. The window has to be there, see
 /// [`once_there`].
@@ -919,8 +965,25 @@ pub fn bundle_name(_app: &Path) -> Option<String> {
     None
 }
 
+#[cfg(windows)]
+fn open(what: &OsStr) -> bool {
+    use std::{ffi::OsString, os::windows::process::CommandExt};
+
+    // Without quotes a comma ends the name for it.
+    let mut quoted = OsString::from("\"");
+    quoted.push(what);
+    quoted.push("\"");
+    let is_one = !what.to_string_lossy().contains('"');
+    is_one && Command::new(OPENER).raw_arg(quoted).spawn().is_ok()
+}
+
+#[cfg(not(windows))]
+fn open(what: &OsStr) -> bool {
+    Command::new(OPENER).arg(what).spawn().is_ok()
+}
+
 pub fn open_file(path: &Path) -> bool {
-    Command::new(OPENER).arg(path).spawn().is_ok()
+    open(path.as_os_str())
 }
 
 /// Not implemented yet.
@@ -1064,7 +1127,7 @@ pub fn open_sound_settings(page: SoundSettings) -> bool {
 
 /// Takes every kind of address, so it must not get one from outside.
 pub fn open_address(address: &str) -> bool {
-    Command::new(OPENER).arg(address).spawn().is_ok()
+    open(OsStr::new(address))
 }
 
 pub fn backdrop_kind() -> BackdropKind {

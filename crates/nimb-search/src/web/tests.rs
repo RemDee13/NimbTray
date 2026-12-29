@@ -191,3 +191,25 @@ fn wikipedia_knows_the_answers() {
         assert!(told.text.contains(expected), "{text}: {}", told.text);
     }
 }
+
+#[test]
+fn a_name_can_be_the_same_in_every_language() {
+    let answer = r#"{"entities":{
+        "Q1":{"labels":{"mul":{"language":"mul","value":"Ada"}}},
+        "Q2":{"labels":{"en":{"language":"en","value":"Bea"},
+                        "mul":{"language":"mul","value":"Beatrice"}}}}}"#;
+    assert_eq!(read_names(answer.as_bytes(), &["Q1", "Q2"], true).unwrap(), ["Ada", "Bea"]);
+}
+
+#[test]
+fn a_death_without_a_date_is_known() {
+    let read = |kind: &str| {
+        let answer = format!(r#"{{"claims":{{"P570":[{{"rank":"normal","mainsnak":{kind}}}]}}}}"#);
+        read_claims(answer.as_bytes()).unwrap().into_iter().map(|claim| claim.value).next()
+    };
+    assert_eq!(read(r#"{"snaktype":"somevalue"}"#), Some(Value::Unknown));
+    assert_eq!(read(r#"{"snaktype":"novalue"}"#), None);
+    let decade = r#"{"snaktype":"value","datavalue":{"type":"time","value":{
+        "time":"+1950-00-00T00:00:00Z","precision":8}}}"#;
+    assert_eq!(read(decade), Some(Value::Unknown));
+}

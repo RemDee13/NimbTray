@@ -816,7 +816,7 @@ export component SearchWindow inherits Window {
             return accept;
         }
         // Without a selection there is nothing in the field to copy.
-        if (event.text == "c" && (root.in-list || field.cursor-position-byte-offset == field.anchor-position-byte-offset)) {
+        if ((event.text == "c" || event.text == "с") && (root.in-list || field.cursor-position-byte-offset == field.anchor-position-byte-offset)) {
             root.copy();
             return accept;
         }

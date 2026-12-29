@@ -343,6 +343,11 @@ impl Presenter {
         self.on.get()
     }
 
+    /// Somebody is showing something with it.
+    pub fn is_used(&self) -> bool {
+        self.on.get() || self.stays.get()
+    }
+
     /// Whether the keys for the pointer do something now.
     pub fn can_point(&self, rules: &Presenting) -> bool {
         nimb_shell::SEES_INPUT

@@ -27,7 +27,7 @@ use windows::{
 };
 use windows_future::IAsyncOperation;
 
-use super::cut::{cut, to_cover, to_fit};
+use super::cut::{cut, multiply, to_cover, to_fit};
 
 type Picture = SharedPixelBuffer<Rgba8Pixel>;
 
@@ -192,6 +192,7 @@ fn pixels(bitmap: HBITMAP) -> Option<Picture> {
             point[3] = 255;
         }
     }
+    multiply(&mut points);
     cut(&points, (width, height), (width, height), 0.0)
 }
 
@@ -226,7 +227,8 @@ mod tests {
         assert_eq!((picture.width(), picture.height()), (40, 40));
         let pixel = |x: usize, y: usize| picture.as_slice()[y * 40 + x];
         assert_eq!(pixel(0, 0).a, 0, "a round corner");
-        assert_eq!((pixel(1, 20).r, pixel(1, 20).a), (255, 255));
+        // Two pixels are too few for more than a slope between them.
+        assert!(pixel(1, 20).r > pixel(1, 20).b && pixel(38, 20).b > pixel(38, 20).r);
     }
 
     #[test]

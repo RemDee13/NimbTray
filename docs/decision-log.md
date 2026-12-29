@@ -2,6 +2,17 @@
 
 Newest first.
 
+## 2026-12-30: An automatic update waits for more, and two seconds longer
+
+- **What happened:** found by reading the code. An update that was ready installed itself in the moment the panel closed. What had been pressed in the panel was still on its way then: the keys that paste an entry, the cross for a picture, the cleaning mode. The presenter mode and a speed test ended in the middle.
+- **Decision:** it waits for the end of all of these, and starts two seconds after the panel or the settings have closed. A press on "Install" still installs at once.
+- **A version that waits is thrown away when a newer one is out,** and nothing installs itself after the user has switched that off.
+
+## 2026-12-30: npm gets the programs first and the command last
+
+- **What happened:** for some minutes after 0.4.0 the package `nimbtray` was there and its programs were not. npm answers "not found" for up to five minutes more once somebody has asked too early.
+- **Decision:** the workflow publishes the packages with the programs, waits until each can be downloaded, and only then publishes `nimbtray`.
+
 ## 2026-12-30: The panel opens over every application in full screen
 
 - **What happened:** the user turned "Hide in full screen apps" off, saw the island over a browser in full screen, pressed it, and no panel came. After a new start of the program it did.

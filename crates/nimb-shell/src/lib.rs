@@ -54,7 +54,7 @@ pub use imp::{
     press_state, show_file, throw_away,
 };
 pub use imp::{Document, PLAYS_VIDEOS, Player, SHOWS_DOCUMENTS, app_for, video_frame};
-pub use imp::{EJECTS, eject, keep_inactive};
+pub use imp::{EJECTS, come_back, eject, keep_inactive, take_keys_on_press};
 pub use imp::{READS_TEXT, prepare_text, read_languages, read_text};
 pub use imp::{SEES_INPUT, front_monitor, screen_with, set_above_all};
 pub use imp::{SHIELDS, set_above_shield};
@@ -110,6 +110,9 @@ pub enum Event {
     Keyboard(bool),
     /// The system has changed between light and dark, see [`is_dark`].
     Appearance,
+    /// Somebody can see the window, or nobody can: something else is over it, or the display is
+    /// dark. Only some systems tell.
+    Seen(bool),
     /// The user pressed somewhere else. Comes only while [`watch_presses`] is on.
     PressedOutside,
     /// Something is being dragged over the window, or no longer is.

@@ -109,6 +109,8 @@ const PROGRAMS_HAVE_FOLDERS: bool = cfg!(target_os = "macos");
 const STILL: Duration = Duration::from_millis(700);
 /// A translation costs nothing, so it does not wait that long.
 const SOON: Duration = Duration::from_millis(300);
+/// So long a Return waits for the files.
+const PATIENCE: Duration = Duration::from_millis(600);
 
 pub struct Search {
     open: RefCell<Option<Open>>,
@@ -120,6 +122,8 @@ pub struct Search {
     still: Timer,
     /// Runs after a letter of a text that has to be translated.
     soon: Timer,
+    /// Runs after a Return that has come before the answers.
+    patience: Timer,
     /// A sample shows the first file as soon as it is found.
     previews: Cell<bool>,
 }
@@ -163,6 +167,8 @@ struct Open {
     steered: bool,
     /// Return came before the programs. The value is true with the key for the second thing.
     waits: Option<bool>,
+    /// It has waited long enough.
+    is_late: bool,
 }
 
 /// What other threads have found.
@@ -303,6 +309,7 @@ impl Search {
             copied: Timer::default(),
             still: Timer::default(),
             soon: Timer::default(),
+            patience: Timer::default(),
             previews: Cell::new(false),
         }
     }
@@ -391,6 +398,7 @@ impl Search {
             recent: false,
             steered: false,
             waits: None,
+            is_late: false,
             window: window.clone_strong(),
         };
         open.fit();
@@ -586,10 +594,13 @@ impl Search {
                         | Thing::NoRoom(_)
                 )
             );
-            let is_early = !open.is_ready() && !open.steered && !answers;
+            let is_early = !open.is_ready() && !open.is_late && !open.steered && !answers;
             if is_early || thing == Some(Thing::Translating) {
                 // Something better may be about to come.
                 open.waits = Some(other);
+                if is_early {
+                    self.press_later(controller);
+                }
                 thing = None;
             }
         });
@@ -616,6 +627,23 @@ impl Search {
         }
         self.remember(controller, &thing);
         self.act(controller, thing, other);
+    }
+
+    /// A disk that does not answer must not hold what is known.
+    fn press_later(&self, controller: &Rc<Controller>) {
+        let weak = Rc::downgrade(controller);
+        self.patience.start(TimerMode::SingleShot, PATIENCE, move || {
+            let Some(controller) = weak.upgrade() else { return };
+            let mut press = None;
+            controller.search().change(|open| {
+                press = open.waits.take();
+                // Another text has its own time.
+                open.is_late = press.is_some();
+            });
+            if let Some(other) = press {
+                controller.search().press(&controller, None, other);
+            }
+        });
     }
 
     fn open_shown(&self, controller: &Rc<Controller>, thing: Thing, path: PathBuf, second: u32) {
@@ -1234,6 +1262,7 @@ impl Open {
         self.recent = false;
         self.steered = false;
         self.waits = None;
+        self.is_late = false;
         self.window.set_copied(false);
         self.end_preview();
         self.window.set_tile(0);

@@ -346,8 +346,9 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
         let of = if shortcuts.get_recording() == of { ShortcutOf::Nothing } else { of };
         shortcuts.set_recording(of);
         controller.pause_shortcuts(of != ShortcutOf::Nothing);
+        // The one for another field ends before the next begins.
+        recorder.take();
         if of == ShortcutOf::Nothing {
-            recorder.take();
             return;
         }
         let (window, weak, store) = (window.clone(), weak.clone(), store.clone());

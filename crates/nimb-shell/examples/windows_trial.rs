@@ -28,7 +28,7 @@ mod trial {
     use std::{
         fs, io,
         path::Path,
-        process::{Child, Command},
+        process::{Child, Command, ExitStatus},
         thread::sleep,
         time::{Duration, Instant},
     };
@@ -103,7 +103,9 @@ mod trial {
                 GetWindowThreadProcessId(window, Some(&raw mut process));
                 IsWindowVisible(window).as_bool() && GetWindowRect(window, &raw mut place).is_ok()
             };
-            if is_seen && process == search.process && place.right > place.left + 1 {
+            // The library for windows has a small one of its own that nobody sees.
+            let is_ours = process == search.process && place.right > place.left + 16;
+            if is_seen && is_ours {
                 search.found.push(Seen { window, place });
             }
             true.into()
@@ -237,10 +239,12 @@ asked = true
         let display = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
         println!("display {display:?}");
         let mut trial = Trial { path, folder, program: None, display, failed: 0, pictures: 0 };
-        trial.start("en", &[])?;
+        trial.start("english", &[])?;
         if trial.begin() {
             trial.panel();
+            trial.go_on()?;
             trial.search();
+            trial.go_on()?;
             trial.others();
         }
         trial.look_around()?;
@@ -256,6 +260,20 @@ asked = true
             let mut program = Command::new(self.path);
             program.arg("--allow-multiple").arg("--data-dir").arg(&data).args(arguments);
             self.program = Some(program.spawn()?);
+            Ok(())
+        }
+
+        /// The status of a program that has ended by itself, which it never should.
+        fn ended(&mut self) -> Option<ExitStatus> {
+            self.program.as_mut()?.try_wait().ok()?
+        }
+
+        /// The next part can be right although the program did not get through the one before.
+        fn go_on(&mut self) -> io::Result<()> {
+            if self.ended().is_some() {
+                self.start("english", &[])?;
+                self.begin();
+            }
             Ok(())
         }
 
@@ -305,6 +323,9 @@ asked = true
                 self.windows().iter().map(|seen| (seen.window, seen.place)).collect();
             println!("{} {what}", if is_right { "ok    " } else { "FAILED" });
             println!("         in front {front:?}, windows {windows:?}");
+            if let Some(status) = self.ended() {
+                println!("         the program has ended, {status}");
+            }
             self.failed += usize::from(!is_right);
             is_right
         }
@@ -417,8 +438,9 @@ asked = true
                 keys(&[VK_CONTROL, VK_MENU, letter]);
                 wait(1500);
                 self.picture(name);
+                // The window for emoji belongs to the system.
                 let open = self.open().is_some();
-                self.check(&format!("the shortcut opens the {name}"), open);
+                self.check(&format!("the shortcut opens the {name}"), open == (name == "wheel"));
                 keys(&[VK_ESCAPE]);
                 wait(900);
                 let away = self.open().is_none();
@@ -433,6 +455,8 @@ asked = true
             keys(&[VK_CONTROL, VK_MENU, VK_K]);
             wait(2500);
             self.picture("presenter-off");
+            let lives = self.ended().is_none();
+            self.check("the program got through all of it", lives);
         }
 
         /// Pictures of everything, in the longer language.
@@ -441,7 +465,7 @@ asked = true
             let pages = PAGES.map(|page| (vec!["--open", "--page", page], page));
             let settings = SETTINGS_PAGES.map(|page| (vec!["--settings", page], page));
             for (arguments, page) in pages.into_iter().chain(settings) {
-                self.start("ru", &arguments)?;
+                self.start("russian", &arguments)?;
                 let begun = Instant::now();
                 while self.open().is_none() && begun.elapsed() < Duration::from_secs(15) {
                     wait(100);

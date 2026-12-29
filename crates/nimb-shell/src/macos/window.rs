@@ -488,6 +488,19 @@ impl PanelWindow {
         }
     }
 
+    pub(super) fn take_keys_on_press(&self) {
+        self.panel.setBecomesKeyOnlyIfNeeded(false);
+    }
+
+    /// The application that was in front before keeps its place in the memory.
+    pub(super) fn come_back(&self) -> bool {
+        let is_there = self.kind != Kind::Panel && self.on_screen.get();
+        if is_there {
+            self.take_focus();
+        }
+        is_there
+    }
+
     /// The system offers no other way than to take the window away for a moment.
     pub(super) fn return_keyboard(&self) {
         self.waits_for_keyboard.set(false);
@@ -560,9 +573,8 @@ impl PanelWindow {
 
     /// A window that has just come under the pointer hears about it only when the pointer moves.
     pub(super) fn feel_pointer(&self) {
-        if self.pointer_inside() {
-            self.set_hovered(true);
-        }
+        // It can also have been taken away from under the pointer, and nobody says that.
+        self.set_hovered(self.pointer_inside());
     }
 
     pub(super) fn dispatch(&self, event: WindowEvent) {
@@ -623,7 +635,12 @@ impl PanelWindow {
     }
 
     fn take_focus(&self) {
-        self.previous_app.replace(NSWorkspace::sharedWorkspace().frontmostApplication());
+        let front = NSWorkspace::sharedWorkspace().frontmostApplication();
+        // Going back to ourselves would leave the keyboard with nobody.
+        let ourselves = NSRunningApplication::currentApplication();
+        if let Some(front) = front.filter(|front| *front != ourselves) {
+            self.previous_app.replace(Some(front));
+        }
         #[allow(
             deprecated,
             reason = "the replacement may be refused for apps without a Dock icon"

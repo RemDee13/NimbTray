@@ -28,7 +28,7 @@ const SLOWEST: &str = "1000";
 const SILENCE: &str = "30";
 /// `curl` ends with these when it does not find the server or cannot reach it, and when the line
 /// breaks.
-const NO_LINE: [i32; 6] = [5, 6, 7, 28, 52, 56];
+const NO_LINE: [i32; 10] = [5, 6, 7, 16, 18, 28, 35, 52, 56, 92];
 
 /// What belongs together, such as the files of one package. It is known by its `code`.
 #[derive(Debug, PartialEq, Eq)]

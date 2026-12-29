@@ -54,6 +54,8 @@ pub enum Value {
     Amount(f64, Option<String>),
     /// Another entry, whose name has to be asked for.
     Entry(String),
+    /// It is so, but nobody knows more.
+    Unknown,
 }
 
 /// One statement, as far as it matters here.
@@ -116,6 +118,7 @@ pub fn tell(
             let text = names.join(", ");
             (!text.is_empty()).then(|| Told { text, note: String::new() })
         }
+        Value::Unknown => None,
     }
 }
 
@@ -149,7 +152,8 @@ fn age(claims: &[Claim], today: Date, russian: bool) -> Option<Told> {
     let died = when(DIED);
     let (low, high) = born.years_until(died.unwrap_or(When { year, month, day }))?;
     // Nobody is older. The day of the death is not known then.
-    if died.is_none() && high > 125 {
+    let is_dead = best(claims, DIED).next().is_some() || high > 125;
+    if died.is_none() && is_dead {
         return Some(Told { text: born.write(russian), note: String::new() });
     }
     let years =
@@ -429,6 +433,8 @@ mod tests {
         // Nobody wrote down when, but that person is not alive.
         let list = [claim(BORN, Value::When(when(1700, 0, 0)))];
         assert_eq!(told(Fact::Age, &list, true).unwrap().0, "1700 год");
+        let list = [claim(BORN, Value::When(when(1930, 0, 0))), claim(DIED, Value::Unknown)];
+        assert_eq!(told(Fact::Age, &list, true), Some(("1930 год".to_owned(), String::new())));
     }
 
     #[test]

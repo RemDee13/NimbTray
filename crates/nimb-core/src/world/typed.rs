@@ -70,7 +70,7 @@ pub fn date(text: &str, today: Date) -> Option<Date> {
             let near = |year| {
                 Date::new(year, month, day).filter(|date| date.days() >= today.days() - LATELY)
             };
-            (today.year..today.year + 9).find_map(near)
+            (today.year - 1..today.year + 9).find_map(near)
         }
         [day, month, year] => {
             let (day, month) = day_and_month(day, month)?;
@@ -223,6 +223,15 @@ mod tests {
         {
             assert_eq!(date(text, today), None, "{text}");
         }
+    }
+
+    #[test]
+    fn a_day_that_has_just_passed_is_that_one() {
+        let new_year = |day| Date::new(2027, 1, day).unwrap();
+        let december = |day| Date::new(2026, 12, day);
+        assert_eq!(date("28.12", new_year(5)), december(28));
+        assert_eq!(date("28 дек", new_year(27)), december(28));
+        assert_eq!(date("5.12", new_year(5)), Date::new(2027, 12, 5));
     }
 
     #[test]

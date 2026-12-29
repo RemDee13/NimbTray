@@ -123,7 +123,8 @@ impl Web {
         let query = format!(
             "/w/api.php?action=wbgetentities&format=json&ids={}&props=labels&languages={}",
             entries.join("|"),
-            if russian { "ru|en" } else { "en" }
+            // The last one is a name that is the same everywhere.
+            if russian { "ru|en|mul" } else { "en|mul" }
         );
         let answer = self.load(WIKIDATA, &query)?;
         read_names(&answer, entries, russian).ok_or(Problem::NoAnswer)
@@ -231,12 +232,15 @@ fn read_claims(answer: &[u8]) -> Option<Vec<Claim>> {
     }
     #[derive(Deserialize)]
     struct Snak {
+        #[serde(default)]
+        snaktype: String,
         datavalue: Option<serde_json::Value>,
     }
     // Since when, until when, and on which day it was counted.
     const SINCE: &str = "P580";
     const UNTIL: &str = "P582";
     const AT: &str = "P585";
+    const DIED: &str = "P570";
 
     let answer: Answer = serde_json::from_slice(answer).ok()?;
     if answer.claims.is_array() {
@@ -247,9 +251,11 @@ fn read_claims(answer: &[u8]) -> Option<Vec<Claim>> {
     let mut read = Vec::new();
     for (property, statements) in claims {
         for statement in statements.into_iter().filter(|statement| statement.rank != "deprecated") {
-            let Some(value) = statement.mainsnak.datavalue.as_ref().and_then(read_value) else {
-                continue;
-            };
+            let snak = &statement.mainsnak;
+            let value = snak.datavalue.as_ref().and_then(read_value);
+            // Somebody has died, even if nobody knows when.
+            let is_unknown = property == DIED && snak.snaktype != "novalue";
+            let Some(value) = value.or(is_unknown.then_some(Value::Unknown)) else { continue };
             let when = |name: &str| {
                 let snak = statement.qualifiers.get(name)?.first()?;
                 match read_value(snak.datavalue.as_ref()?)? {
@@ -312,7 +318,7 @@ fn read_names(answer: &[u8], entries: &[&str], russian: bool) -> Option<Vec<Stri
         let labels = &answer["entities"][*entry]["labels"];
         let label = |language: &str| labels[language]["value"].as_str();
         let own = if russian { label("ru") } else { None };
-        own.or_else(|| label("en")).map(str::to_owned)
+        own.or_else(|| label("en")).or_else(|| label("mul")).map(str::to_owned)
     };
     Some(entries.iter().filter_map(name).collect())
 }

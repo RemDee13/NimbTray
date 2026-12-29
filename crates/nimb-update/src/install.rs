@@ -89,6 +89,10 @@ impl Updates {
 }
 
 impl Prepared {
+    pub fn version(&self) -> Version {
+        self.version
+    }
+
     /// Our signature is the proof. This only finds mistakes of a release, such as a damaged
     /// application or an old one under a new name.
     fn inspect(&self) -> Result<(), Problem> {

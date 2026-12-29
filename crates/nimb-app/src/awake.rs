@@ -48,6 +48,8 @@ const EARLY: Duration = Duration::from_secs(1);
 const LATE: Duration = Duration::from_millis(50);
 /// One question to an AI tool often follows another, and the computer should not doze in between.
 const AFTER_WORK: Duration = Duration::from_secs(60);
+/// Longer than the helper of the version before holds on without it.
+const CLEAN_UP_AFTER: Duration = Duration::from_secs(40);
 
 const FILE: &str = "keep-awake";
 
@@ -250,9 +252,16 @@ impl Awake {
         }
         if !self.started.replace(true) {
             self.go_on();
-            if let Some(lid) = &self.lid {
-                lid.clean_up();
-            }
+            // Not at once. After an update the reason to stay awake may still have to come back, and
+            // until then the helper of the version before keeps the computer awake.
+            let weak = Rc::downgrade(self);
+            Timer::single_shot(CLEAN_UP_AFTER, move || {
+                if let Some(this) = weak.upgrade()
+                    && let Some(lid) = &this.lid
+                {
+                    lid.clean_up();
+                }
+            });
         }
     }
 

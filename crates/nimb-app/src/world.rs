@@ -7,7 +7,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     rc::Rc,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use nimb_clipboard::{Board, Content, paste};
@@ -52,7 +52,8 @@ pub struct World {
     rules: RefCell<Rules>,
     russian: Cell<bool>,
     shown: Cell<bool>,
-    hidden_at: Cell<Option<Instant>>,
+    /// Time that passes in sleep counts as well.
+    hidden_at: Cell<Option<SystemTime>>,
     zones: RefCell<HashMap<String, Option<Rc<Zone>>>>,
     /// The moment that was typed. `None` is the present.
     planned: Cell<Option<i64>>,
@@ -177,7 +178,8 @@ impl World {
             return;
         }
         if shown {
-            if self.hidden_at.take().is_some_and(|since| since.elapsed() > KEEP_TIME) {
+            let is_over = |since: SystemTime| since.elapsed().map_or(true, |time| time > KEEP_TIME);
+            if self.hidden_at.take().is_some_and(is_over) {
                 self.planned.set(None);
                 self.away.set(None);
             }
@@ -186,7 +188,7 @@ impl World {
             self.show();
             self.draw_later();
         } else {
-            self.hidden_at.set(Some(Instant::now()));
+            self.hidden_at.set(Some(SystemTime::now()));
             self.minute.stop();
             self.drawing.stop();
             self.zones.take();

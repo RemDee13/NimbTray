@@ -132,6 +132,8 @@ pub struct Island {
     sampler: RefCell<Option<Sampler>>,
     snapshot: RefCell<Snapshot>,
     sample: Timer,
+    /// A picture of the island on another display can be seen.
+    elsewhere: Cell<bool>,
     /// Tells when somebody can see the values again.
     watch: RefCell<Option<QuietWatch>>,
     /// Seconds between two samples.
@@ -183,6 +185,7 @@ impl Island {
             sampler: RefCell::default(),
             snapshot: RefCell::default(),
             sample: Timer::default(),
+            elsewhere: Cell::default(),
             watch: RefCell::default(),
             every: Cell::default(),
             quiet: Timer::default(),
@@ -620,8 +623,17 @@ impl Island {
                 });
             })
         });
-        let shown = self.rest.upgrade().is_some_and(|rest| rest.window().is_visible());
+        let shown = self.rest.upgrade().is_some_and(|rest| {
+            let uncovered = rest.global::<Page>().get_seen() || self.elsewhere.get();
+            rest.window().is_visible() && uncovered
+        });
         shown && !nimb_shell::is_unseen()
+    }
+
+    /// The same after a window has covered it or gone. A picture of it can be seen `elsewhere`.
+    pub fn look_at(self: &Rc<Self>, elsewhere: bool) {
+        self.elsewhere.set(elsewhere);
+        self.look();
     }
 
     /// Goes on with the values if somebody can see them again.

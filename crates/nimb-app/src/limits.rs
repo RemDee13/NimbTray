@@ -239,10 +239,11 @@ fn options(choices: &Choices) -> Options {
 fn sign_in_command(status: &Status) -> Option<String> {
     let Some(Problem::SignedOut { program }) = &status.problem else { return None };
     let program = program.to_str()?;
-    let plain = |c: char| c.is_ascii_alphanumeric() || "/._-:\\".contains(c);
+    let plain = |c: char| c.is_alphanumeric() || "/._-:\\".contains(c);
     let program = match program {
         _ if program.chars().all(plain) => program.to_owned(),
-        _ if cfg!(windows) => format!("\"{program}\""),
+        // One terminal takes a program in quotes for a text, and this works in both.
+        _ if cfg!(windows) => format!("cmd /c \"{program}\""),
         _ => format!("'{}'", program.replace('\'', r"'\''")),
     };
     Some(match status.service {
@@ -527,6 +528,15 @@ mod tests {
             command(Service::Claude, "/My Apps/it's; rm/claude"),
             r"'/My Apps/it'\''s; rm/claude' auth login"
         );
+        #[cfg(windows)]
+        {
+            let own = r"C:\Users\Иван\claude.exe";
+            assert_eq!(command(Service::Gemini, own), own);
+            assert_eq!(
+                command(Service::Claude, r"C:\My Apps\claude.exe"),
+                r#"cmd /c "C:\My Apps\claude.exe" auth login"#
+            );
+        }
         assert_eq!(sign_in_command(&status(Vec::new(), None)), None);
     }
 

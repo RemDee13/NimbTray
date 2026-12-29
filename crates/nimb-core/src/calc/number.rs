@@ -96,6 +96,15 @@ impl Number {
         matches!(self, Self::Exact(_, 1))
     }
 
+    /// A whole number with more than so many digits before its last zeros.
+    pub(super) fn has_more_digits(self, most: u32) -> bool {
+        let Self::Exact(mut rest, 1) = self else { return false };
+        while rest != 0 && rest % 10 == 0 {
+            rest /= 10;
+        }
+        10_u128.checked_pow(most).is_some_and(|limit| rest.unsigned_abs() >= limit)
+    }
+
     pub fn negate(self) -> Self {
         match self {
             Self::Exact(numerator, denominator) => {

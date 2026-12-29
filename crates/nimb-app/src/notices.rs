@@ -636,9 +636,7 @@ impl Notices {
         self.hovered.set(false);
         self.pulled.set(0.0);
         self.scrolled.set(0.0);
-        let Some((stage, spot)) = self.place.get() else { return };
-        let motion = stage.arrive(self.animation(), &spot, None);
-        self.draw(motion.at(0.0), motion.window(&motion.at(0.0)));
+        self.draw_first();
         if let Some(banner) = &*self.banner.borrow() {
             banner.invoke_forget_pointer();
             // It comes out from behind the island, but an open panel would hide it.
@@ -648,9 +646,13 @@ impl Notices {
                 eprintln!("cannot show a notification: {error}");
             }
             if new {
-                nimb_shell::once_there(banner, |banner| {
+                let weak = Rc::downgrade(self);
+                nimb_shell::once_there(banner, move |banner| {
                     nimb_shell::prepare_banner(banner.window());
                     nimb_shell::keep_inactive(banner.window());
+                    if let Some(this) = weak.upgrade() {
+                        this.fit_again();
+                    }
                 });
             }
         }
@@ -726,6 +728,24 @@ impl Notices {
             }
         });
         Ok(banner)
+    }
+
+    /// The place from which the movement begins.
+    fn draw_first(&self) {
+        let Some((stage, spot)) = self.place.get() else { return };
+        let motion = stage.arrive(self.animation(), &spot, None);
+        self.draw(motion.at(0.0), motion.window(&motion.at(0.0)));
+    }
+
+    /// Some systems make a window only after it was shown. Before that nobody knew how large a
+    /// pixel is, and nothing could be placed.
+    fn fit_again(&self) {
+        if self.state.get() == State::Arriving {
+            self.window.set(None);
+            if self.run.get().is_none() && self.fill() {
+                self.draw_first();
+            }
+        }
     }
 
     /// Puts the current notice into the banner and finds its place. Nothing moves yet.

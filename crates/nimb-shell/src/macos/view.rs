@@ -10,7 +10,7 @@ use objc2_app_kit::{
     NSApplication, NSDragOperation, NSDraggingContext, NSDraggingDestination, NSDraggingInfo,
     NSDraggingSession, NSDraggingSource, NSEvent, NSEventModifierFlags, NSEventType,
     NSTrackingArea, NSTrackingAreaOptions, NSView, NSViewLayerContentsRedrawPolicy, NSWindow,
-    NSWindowDelegate,
+    NSWindowDelegate, NSWindowOcclusionState,
 };
 use objc2_foundation::{
     NSArray, NSNotification, NSObjectProtocol, NSPoint, NSRect, NSRunLoop, NSRunLoopCommonModes,
@@ -65,6 +65,14 @@ define_class!(
         fn window_did_become_key(&self, _notification: &NSNotification) {
             self.send(WindowEvent::WindowActiveChanged(true));
             self.report(Event::Keyboard(true));
+        }
+
+        #[unsafe(method(windowDidChangeOcclusionState:))]
+        fn window_did_change_occlusion_state(&self, _notification: &NSNotification) {
+            if let Some(window) = self.window() {
+                let state = window.occlusionState();
+                self.report(Event::Seen(state.contains(NSWindowOcclusionState::Visible)));
+            }
         }
 
         #[unsafe(method(windowDidResignKey:))]

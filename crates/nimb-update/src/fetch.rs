@@ -90,7 +90,11 @@ fn curl() -> Option<PathBuf> {
 
 fn report(error: io::Error) -> Problem {
     eprintln!("cannot download: {error}");
-    Problem::NoAnswer
+    match error.kind() {
+        // The server has nothing to do with a full disk.
+        io::ErrorKind::StorageFull => Problem::NotInstalled,
+        _ => Problem::NoAnswer,
+    }
 }
 
 /// Ends the download when nobody waits for it any more.

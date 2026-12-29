@@ -93,20 +93,28 @@ impl Session {
     }
 
     pub fn translate(&self, text: &str, from: &str, to: &str) -> Answer {
-        let Parts { system, engine, store } = &*self.0;
+        let system = &self.0.system;
         match system.translate(text, from, to) {
-            Reply::Done(text) => return Answer::Done(text),
-            Reply::Failed => return Answer::Failed,
-            Reply::Cannot => {}
+            Reply::Done(text) => Answer::Done(text),
+            Reply::Cannot => self.go_our_way(text, from, to, true),
+            // Our own languages can be there as well.
+            Reply::Failed => match self.go_our_way(text, from, to, false) {
+                Answer::Done(text) => Answer::Done(text),
+                _ => Answer::Failed,
+            },
         }
-        // The system has just said that it cannot go the whole way.
+    }
+
+    /// The system does not go the whole way, but a half of it if it `works`.
+    fn go_our_way(&self, text: &str, from: &str, to: &str, works: bool) -> Answer {
+        let Parts { system, engine, store } = &*self.0;
         let is_whole = same(from, ENGLISH) || same(to, ENGLISH);
         let halves = if is_whole { vec![(from, to)] } else { vec![(from, ENGLISH), (ENGLISH, to)] };
         let (mut plan, mut missing) = (Vec::new(), Vec::new());
         for (from, to) in halves {
             let (foreign, way) =
                 if same(to, ENGLISH) { (from, Way::ToEnglish) } else { (to, Way::FromEnglish) };
-            let half = if !is_whole && system.can(from, to) {
+            let half = if works && !is_whole && system.can(from, to) {
                 Half::System
             } else if let Some(folder) = store.place_of(foreign) {
                 Half::Own(folder, way)

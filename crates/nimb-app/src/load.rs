@@ -340,11 +340,18 @@ impl Load {
         if enabled == was_enabled && !changed && every.max(1) == was_every {
             return;
         }
-        let relieved = self.choices.replace(choices.clone()).relief;
+        let before = self.choices.replace(choices.clone());
         if !enabled {
             *self.state.borrow_mut() = State::default();
-        } else if relieved && !choices.relief {
-            self.state.borrow_mut().relief = Relief::default();
+        } else {
+            let mut state = self.state.borrow_mut();
+            if before.relief && !choices.relief {
+                state.relief = Relief::default();
+            }
+            // Without the button nothing on that page would tell that programs are held back.
+            if before.button && !choices.button {
+                state.calm.end();
+            }
         }
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();

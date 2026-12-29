@@ -55,6 +55,17 @@ jobs:
           Copy-Item $picture.FullName "$HOME\Pictures\trial picture.jpg"
           Set-Content "$HOME\Documents\trial notes.txt" "A note for the trial"
           New-Item -ItemType Directory "$HOME\Documents\trial folder" | Out-Null
+      # The command that the panel gives for a program in a folder with a space, in both terminals.
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory "C:\with space" | Out-Null
+          Copy-Item "$env:WINDIR\System32\whoami.exe" "C:\with space\it.exe"
+          Set-Content trial.cmd 'cmd /c "C:\with space\it.exe" /user'
+          Set-Content trial.ps1 'cmd /c "C:\with space\it.exe" /user; exit $LASTEXITCODE'
+          cmd /c trial.cmd | Out-Null
+          if ($LASTEXITCODE) { throw "cmd does not take the command" }
+          powershell -File trial.ps1 | Out-Null
+          if ($LASTEXITCODE) { throw "PowerShell does not take the command" }
       - run: target/debug/examples/windows_trial.exe "$(find program -iname 'nimbtray.exe' | head -1)" trial
       # Also when it fails, because then the pictures show why.
       - if: always()

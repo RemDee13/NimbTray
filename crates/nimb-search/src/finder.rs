@@ -99,8 +99,8 @@ pub type Read = Box<dyn FnMut(&str) -> Option<Numbers> + Send>;
 pub enum News {
     /// Folders of the user that the system keeps closed.
     Closed(Vec<PathBuf>),
-    /// From the folders of the user, with the number of all of them.
-    Names(String, Vec<File>, Counts),
+    /// From the folders of the user, of the kinds that were asked for, with the number of all.
+    Names(String, Filter, Vec<File>, Counts),
     /// From the rest of the disk.
     Elsewhere(String, Vec<File>),
     /// The newest documents with the words inside, and the number of all of them. It comes again
@@ -183,7 +183,14 @@ fn look_at_names(
 ) {
     let mut names = match Names::open(base) {
         Ok(names) => names.without(without),
-        Err(error) => return eprintln!("cannot open the names of files: {error}"),
+        Err(error) => {
+            eprintln!("cannot open the names of files: {error}");
+            // Without an answer the window would wait for it.
+            return answer_all(asked, |Ask { wanted, filter, .. }| {
+                let text = wanted.text().to_owned();
+                tell(News::Names(text, *filter, Vec::new(), Counts::default()))
+            });
+        }
     };
     let say = |names: &Names, Ask { wanted, filter, .. }: &Ask| {
         let (found, mut counts) = names.find(wanted, *filter, MOST);
@@ -205,7 +212,7 @@ fn look_at_names(
                 })
             })
             .collect();
-        tell(News::Names(wanted.text().to_owned(), files, counts))
+        tell(News::Names(wanted.text().to_owned(), *filter, files, counts))
     };
     let mut wanted: Option<Ask> = None;
     let mut told = Instant::now();
@@ -216,7 +223,7 @@ fn look_at_names(
         loop {
             match asked.try_recv() {
                 Ok(next) => {
-                    is_other = wanted.as_ref() != Some(&next);
+                    is_other |= wanted.as_ref() != Some(&next);
                     wanted = Some(next);
                 }
                 Err(TryRecvError::Empty) => break,
@@ -235,10 +242,14 @@ fn look_at_names(
     if !names.closed().is_empty() && !tell(News::Closed(names.closed().to_vec())) {
         return;
     }
+    answer_all(asked, |next| say(&names, next));
+}
+
+/// Answers until nobody listens any more.
+fn answer_all(asked: &Receiver<Ask>, mut answer: impl FnMut(&Ask) -> bool) {
     while let Ok(next) = asked.recv() {
         // Only the last one is still of interest.
-        let next = asked.try_iter().last().unwrap_or(next);
-        if !say(&names, &next) {
+        if !answer(&asked.try_iter().last().unwrap_or(next)) {
             return;
         }
     }
@@ -261,7 +272,17 @@ fn look_at_pictures(
             Some(open) => open,
             None => match Seen::open(base) {
                 Ok(seen) => open.insert((seen, Things::default())),
-                Err(error) => return eprintln!("cannot open what was seen: {error}"),
+                Err(error) => {
+                    eprintln!("cannot open what was seen: {error}");
+                    let nothing = |wanted: &Wanted| {
+                        let text = wanted.text().to_owned();
+                        tell(News::Shown(text, Vec::new(), Counts::default(), false))
+                    };
+                    if nothing(&wanted) {
+                        answer_all(asked, |ask| nothing(&ask.wanted));
+                    }
+                    return;
+                }
             },
         };
         let say = |phrase: Option<&Numbers>, more: bool| {
@@ -562,7 +583,7 @@ mod tests {
         ask("report 7");
         let next = || news.recv_timeout(Duration::from_secs(20)).unwrap();
         loop {
-            let News::Names(text, files, counts) = next() else { panic!("only names") };
+            let News::Names(text, _, files, counts) = next() else { panic!("only names") };
             // The number is inside 17 and 27 too.
             if text == "report 7" && counts.files == 3 {
                 assert!(files[0].path.ends_with("7/Report 7.txt"));
@@ -575,7 +596,7 @@ mod tests {
         fs::remove_file(folder.0.join("d/8/Report 8.txt")).unwrap();
         ask("report 8");
         loop {
-            let News::Names(text, files, counts) = next() else { panic!("only names") };
+            let News::Names(text, _, files, counts) = next() else { panic!("only names") };
             if text == "report 8" {
                 assert_eq!((files.len(), counts.files), (2, 2), "18 and 28");
                 break;

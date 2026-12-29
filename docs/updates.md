@@ -26,7 +26,7 @@ Two cases on macOS cannot be updated in place, and NimbTray then opens the relea
 
 ## Check
 
-- **When:** the panel opens, and the last check was more than 24 hours ago by the wall clock. A check that failed counts too. "Check for updates" in the menu asks at once.
+- **When:** the panel opens, and the last check was more than 24 hours ago by the wall clock. A check that failed counts too. "Check now" in the settings under "General" asks at once.
 - **No resident updater.** NimbTray itself looks when the panel opens and, for somebody who does not open it, once an hour whether a day has passed. That is one small file on the disk, and the network is asked once a day at most.
 - **A dot in the icon** says that there is a new version: the halo in the menu bar opens at its upper right end, and a dot of the accent stands in the gap. It goes with the update. A screen reader says it too.
 - **How:** the `curl` that macOS and Windows include, started once and stopped after 20 seconds at most. Only `https`, also after a redirect, and never more than 64 KB.

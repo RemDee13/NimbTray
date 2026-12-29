@@ -131,7 +131,7 @@ component UpdateRow inherits Row {
     if root.available && Updates.replaceable: TextButton { small: true; label: @tr("Install"); prominent: true; clicked => { Updates.install(); } }
     if root.available && Updates.command != "": TextButton { small: true; label: @tr("Copy"); prominent: true; clicked => { Updates.copy-command(); } }
     if root.failed || (root.available && !Updates.replaceable && Updates.command == ""): TextButton { small: true; label: @tr("Open page"); prominent: root.available; clicked => { Updates.open-page(); } }
-    if Updates.state == UpdateState.idle || Updates.state == UpdateState.newest: TextButton { small: true; label: @tr("Check now"); clicked => { Updates.check(); } }
+    if Updates.state == UpdateState.idle || Updates.state == UpdateState.newest || Updates.state == UpdateState.no-answer: TextButton { small: true; label: @tr("Check now"); clicked => { Updates.check(); } }
 }
 
 component GeneralPage inherits Sheet {

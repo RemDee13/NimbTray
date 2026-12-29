@@ -137,14 +137,21 @@ pub fn left_behind(processes: &[Process], since: u64, held: &[Id], wanted: &[Id]
         processes.iter().map(|process| (process.id.number, process)).collect();
     let is_ours = |process: &Process| {
         let mut next = Some(process);
+        // One whose parent is not held back has it from somebody else. Without the parent nobody
+        // knows.
+        let mut inherited = true;
         // A circle cannot happen, but it would be the end of the program.
         for _ in 0..64 {
-            let Some(process) = next else { return true };
+            let Some(process) = next else { return inherited };
             if wanted.contains(&process.id) {
                 return false;
             }
-            if held.contains(&process.id) || process.parent <= 1 {
+            if held.contains(&process.id) {
                 return true;
+            }
+            inherited &= process.eased;
+            if process.parent <= 1 {
+                return inherited;
             }
             next = by_number.get(&process.parent).copied();
         }
@@ -215,6 +222,8 @@ pub(crate) mod tests {
             // Somebody who uses the same means by hand.
             process(24, 1, "/shell"),
             process(25, 24, "/shell"),
+            eased(26, 24),
+            eased(27, 26),
         ];
         let left = |held: &[Id], wanted: &[Id]| {
             let left = left_behind(&all, 10, held, wanted);

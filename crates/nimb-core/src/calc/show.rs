@@ -8,6 +8,8 @@ use super::number::Number;
 const SPACE: char = '\u{a0}';
 /// From here on the zeros say less than the power.
 const LARGEST: f64 = 1e15;
+/// Nobody reads more digits than this has.
+const LONGEST: f64 = 1e21;
 const SMALLEST: f64 = 1e-9;
 
 #[derive(Debug, Clone, Copy)]
@@ -80,7 +82,9 @@ impl Style {
     fn parts(self, amount: Amount, book: &Book) -> (String, String, Option<i32>) {
         let number = amount.number;
         let size = number.to_f64().abs();
-        if size != 0.0 && !(SMALLEST..LARGEST).contains(&size) {
+        // A whole number whose digits would be lost is written in full.
+        let is_exact = size < LONGEST && number.has_more_digits(self.decimals + 1);
+        if size != 0.0 && !(SMALLEST..LARGEST).contains(&size) && !is_exact {
             let text = format!("{size:.*e}", self.decimals as usize);
             let (digits, power) = text.split_once('e').unwrap_or((&text, "0"));
             let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));

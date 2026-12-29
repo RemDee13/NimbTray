@@ -2,6 +2,9 @@
 
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
+/// A color can be so much above the alpha without meaning anything.
+const ROUNDING: u8 = 4;
+
 /// The middle of a picture with premultiplied pixels, in the wanted size and with round corners.
 /// `None` if the picture is smaller than that, or if its size does not fit its pixels.
 pub fn cut(
@@ -24,11 +27,30 @@ pub fn cut(
         for ((x, pixel), point) in (0..width).zip(row).zip(from) {
             let share = covered((x, y), (width, height), radius);
             let part = |value: u8| (f64::from(value) * share).round() as u8;
-            *pixel =
-                Rgba8Pixel::new(part(point[0]), part(point[1]), part(point[2]), part(point[3]));
+            // A color above the alpha would make the renderer count beyond 255.
+            let alpha = part(point[3]);
+            let color = |value: u8| part(value).min(alpha);
+            *pixel = Rgba8Pixel::new(color(point[0]), color(point[1]), color(point[2]), alpha);
         }
     }
     Some(picture)
+}
+
+/// Multiplies the colors with the alpha where that was not done yet. Icons come in both ways, and
+/// nothing says which one it is. Some are a little off because of rounding.
+#[cfg_attr(not(windows), allow(dead_code, reason = "only Windows has such icons"))]
+pub fn multiply(points: &mut [u8]) {
+    let points = points.as_chunks_mut::<4>().0;
+    let is_plain = |[red, green, blue, alpha]: &[u8; 4]| {
+        *red.max(green).max(blue) > alpha.saturating_add(ROUNDING)
+    };
+    if points.iter().any(is_plain) {
+        for [red, green, blue, alpha] in points {
+            for color in [red, green, blue] {
+                *color = ((u16::from(*color) * u16::from(*alpha) + 127) / 255) as u8;
+            }
+        }
+    }
 }
 
 /// How much of a pixel is inside the round corners, from 0 to 1.
@@ -82,6 +104,18 @@ mod tests {
         // Still premultiplied.
         assert!(pixels.iter().all(|pixel| pixel.b == pixel.a));
         assert!(pixels.iter().any(|pixel| (1..255).contains(&pixel.a)), "with soft edges");
+    }
+
+    #[test]
+    fn colors_never_exceed_the_alpha() {
+        let mut plain = [255, 100, 0, 128, 0, 0, 0, 0];
+        multiply(&mut plain);
+        assert_eq!(plain, [128, 50, 0, 128, 0, 0, 0, 0]);
+        let mut ready = [130, 50, 0, 128, 255, 255, 255, 255];
+        multiply(&mut ready);
+        assert_eq!(ready, [130, 50, 0, 128, 255, 255, 255, 255], "it was ready");
+        let picture = cut(&ready, (2, 1), (2, 1), 0.0).unwrap();
+        assert_eq!((picture.as_slice()[0].r, picture.as_slice()[0].a), (128, 128));
     }
 
     #[test]

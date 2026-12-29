@@ -84,6 +84,8 @@ export global Island {
     in property <LevelKind> level;
     in property <float> volume;
     in property <float> brightness;
+    // Not while something is over it, such as an application in full screen.
+    in property <bool> seen: true;
     // Something has changed in the background.
     callback outdated();
     // From 0 to 1, by a key or in the settings of the system.
@@ -107,7 +109,7 @@ component Bars inherits Rectangle {
     }
     Timer {
         interval: 240ms;
-        running: root.moving && root.visible;
+        running: root.moving && Island.seen && root.visible;
         triggered => { root.beat = mod(root.beat + 1, 9); }
     }
 }

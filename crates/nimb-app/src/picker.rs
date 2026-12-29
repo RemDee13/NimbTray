@@ -191,6 +191,8 @@ impl Picker {
         let window = window.clone_strong();
         nimb_shell::set_opacity(window.window(), 0.0);
         nimb_shell::prepare_banner(window.window());
+        // After the way to a web page or into a text, its field has to work again.
+        nimb_shell::take_keys_on_press(window.window());
         window.show()?;
         if !sample {
             nimb_shell::once_there(&window, |window| {
