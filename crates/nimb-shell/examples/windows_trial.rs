@@ -446,10 +446,14 @@ asked = true
             let away = self.open().is_none();
             self.check("Escape closes the wheel", away);
 
-            // The window for emoji belongs to the system, which needs a while for the first one.
-            // Its own keys come first, and show what there is to see on this machine.
+            // The window for emoji belongs to the system, which loses the first press on a new
+            // machine. Its own keys come before ours, and show what there is to see here.
             let own: &[VIRTUAL_KEY] = &[VK_LWIN, VK_OEM_PERIOD];
             let ours: &[VIRTUAL_KEY] = &[VK_CONTROL, VK_MENU, VK_E];
+            keys(own);
+            wait(5000);
+            keys(&[VK_ESCAPE]);
+            wait(1500);
             for (name, shortcut) in [("the system", own), ("the program", ours)] {
                 let before = self.picture("no-emoji");
                 keys(shortcut);

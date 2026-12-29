@@ -537,7 +537,8 @@ component ShortcutsPage inherits Sheet {
         ShortcutRow { first: true; icon: Icons.panel; title: @tr("Panel"); of: ShortcutOf.panel; }
         if SearchOptions.enabled: ShortcutRow { icon: Icons.lens; title: @tr("page" => "Search"); of: ShortcutOf.search; }
         if WheelOptions.available: ShortcutRow { icon: Icons.wheel; title: @tr("Radial menu"); of: ShortcutOf.wheel; }
-        if PickerOptions.available: ShortcutRow { icon: Icons.smile; title: @tr("Emoji"); of: ShortcutOf.picker; }
+        // Also without a window of our own, because then it opens the one of the system.
+        ShortcutRow { icon: Icons.smile; title: @tr("Emoji"); of: ShortcutOf.picker; }
         if !AwakeOptions.unavailable: ShortcutRow { icon: Icons.cup; title: @tr("Keep awake: on and off"); of: ShortcutOf.awake; }
         ShortcutRow { icon: Icons.clock; title: @tr("Timer: start and pause"); of: ShortcutOf.timer; }
         if !Options.clipboard-unavailable: ShortcutRow { icon: Icons.clipboard; title: @tr("Clipboard"); of: ShortcutOf.clipboard; }

@@ -14,7 +14,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
 | Radial menu with a shortcut | ✅ | ✅ opens in the trial on a Windows machine, not used by a person yet | ❌ not done yet | Accessibility on macOS, only to type and to press keys |
 | Radial menu with four fingers | ✅ gesture events | ❌ no public API that sees the touchpad from outside | ❌ | Accessibility on macOS |
-| Emoji in a window of our own | ✅ | ❌ not done yet, the window of the system opens | ❌ not done yet | Accessibility on macOS, only to insert. Without it a press copies |
+| Emoji in a window of our own | ✅ | ❌ not done yet, the window of the system opens, also with a shortcut | ❌ not done yet | Accessibility on macOS, only to insert. Without it a press copies |
 | GIFs from Giphy and pictures from Pexels, with a key of the user | ✅ | ❌ not done yet | ❌ not done yet | the same |
 | Stickers of the user in sets | ✅ | ❌ not done yet | ❌ not done yet | the same |
 | Stickers that macOS keeps | ❌ no public API | ❌ | ❌ | |

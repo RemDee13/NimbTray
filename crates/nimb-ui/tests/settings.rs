@@ -1088,6 +1088,7 @@ fn keys_are_recorded_for_every_action() {
             ShortcutOf::Panel,
             ShortcutOf::Search,
             ShortcutOf::Wheel,
+            ShortcutOf::Picker,
             ShortcutOf::Awake,
             ShortcutOf::Timer,
             ShortcutOf::Clipboard,

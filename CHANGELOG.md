@@ -10,7 +10,7 @@ The app shows these lines under "About" and once after an update. The Russian te
 - Windows: the search window grows with what it finds. It stayed one line high, and the rows lay on top of each other
 - Windows: the panel stays open after a double or a quick press and after a press into it
 - Windows: files, programs and pictures have their own icons and small pictures in the lists
-- Windows: the shortcut for emoji opens the emoji of the system, the settings come to the front again, and the first notification is as wide as its text
+- Windows: emoji can have a shortcut, which opens the emoji of the system, the settings come to the front again, and the first notification is as wide as its text
 - Search: the filters above the list no longer show "Nothing" every second time, and Return does not wait for files longer than a moment
 - Search: a date, a time and a phone number are no longer taken for a sum, and "Remove" beside a folder removes that folder also when an external disk is in the list
 - The field in the emoji window takes the keys again after you were in a browser or have inserted an emoji
