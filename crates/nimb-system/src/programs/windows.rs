@@ -20,9 +20,9 @@ use windows::{
             },
             RemoteDesktop::ProcessIdToSessionId,
             Threading::{
-                BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcessId, GetPriorityClass,
-                GetProcessInformation, GetProcessTimes, IDLE_PRIORITY_CLASS, OpenProcess,
-                PROCESS_ACCESS_RIGHTS, PROCESS_BASIC_INFORMATION, PROCESS_NAME_WIN32,
+                BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcessId, GetExitCodeProcess,
+                GetPriorityClass, GetProcessInformation, GetProcessTimes, IDLE_PRIORITY_CLASS,
+                OpenProcess, PROCESS_ACCESS_RIGHTS, PROCESS_BASIC_INFORMATION, PROCESS_NAME_WIN32,
                 PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
                 PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_INFORMATION,
                 PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_TERMINATE,
@@ -127,7 +127,17 @@ impl Open {
     }
 
     /// When it started, and how long it has worked.
+    /// Nothing for a program that has ended. Windows keeps its number as long as anybody has a
+    /// handle to it, for example the program that has started it.
     fn times(&self) -> Option<(u64, Duration)> {
+        /// Stands there instead of a result.
+        const RUNS: u32 = 259;
+        let mut code = 0;
+        // SAFETY: the call fills in one number.
+        unsafe { GetExitCodeProcess(self.0, &mut code) }.ok()?;
+        if code != RUNS {
+            return None;
+        }
         let mut times = [FILETIME::default(); 4];
         let [created, ended, kernel, user] = &mut times;
         // SAFETY: the call fills in four times.

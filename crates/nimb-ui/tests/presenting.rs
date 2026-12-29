@@ -125,7 +125,13 @@ fn every_line_has_room_for_its_keys() {
 fn every_sign_is_drawn() {
     let keys = Keys::new();
     keys.keys.set_look(KeyLook::Plain);
-    for sign in "⌘⌃⌥⇧⇪⏎⌫⌦←→↑↓↖↘".chars() {
+    // Everywhere else the other keys have words.
+    let signs = if cfg!(target_os = "macos") {
+        "⌘⌃⌥⇧⇪⏎⌫⌦←→↑↓↖↘"
+    } else {
+        "←→↑↓"
+    };
+    for sign in signs.chars() {
         keys.keys.set_caps(caps(&[(&sign.to_string(), 1)]));
         let (_, pixels) = keys.draw(&format!("sign-{}", sign as u32));
         let drawn = pixels.iter().filter(|pixel| pixel.r > 240 && pixel.g > 240).count();

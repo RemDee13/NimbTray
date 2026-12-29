@@ -1128,10 +1128,10 @@ msgid "Pause before it opens"
 msgstr "열기 전 지연 시간"
 
 msgid "With the pointer"
-msgstr "포인터가 있는 디스플레이"
+msgstr "포인터 위치"
 
 msgid "Main"
-msgstr "주 디스플레이"
+msgstr "메인"
 
 msgid "Page"
 msgstr "페이지"
@@ -1826,7 +1826,7 @@ msgid "Where the island is"
 msgstr "아일랜드를 표시할 디스플레이"
 
 msgid "On all"
-msgstr "모든 디스플레이"
+msgstr "모두"
 
 msgid "All"
 msgstr "전체"
