@@ -1940,12 +1940,6 @@ msgstr "Tekst na obrazach"
 msgid "Copy the text of a picture"
 msgstr "Kopiuj tekst z obrazu"
 
-msgid "Line breaks"
-msgstr "Podziały wierszy"
-
-msgid "Join into paragraphs"
-msgstr "Połącz w akapity"
-
 msgid "Language of the text"
 msgstr "Język tekstu"
 
@@ -3402,3 +3396,15 @@ msgstr "Do pobrania {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "Przeglądaj"
+
+msgid "How to copy"
+msgstr "Sposób kopiowania"
+
+msgid "In paragraphs"
+msgstr "Akapitami"
+
+msgid "In one line"
+msgstr "W jednym wierszu"
+
+msgid "As on screen"
+msgstr "Jak na ekranie"

@@ -313,7 +313,7 @@ component Rate inherits HorizontalLayout {
     spacing: 4px;
     VerticalLayout {
         alignment: center;
-        Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+        Icon { commands: root.icon; width: 16px; height: 16px; }
     }
     Reading { value: System.rate(root.bytes); small: true; }
 }

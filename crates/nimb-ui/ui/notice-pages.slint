@@ -255,7 +255,7 @@ component LinkRow inherits Rectangle {
                 height: self.width;
                 opacity: root.quiet ? 0.5 : 1;
                 if root.picture.width > 0: Image { source: root.picture; width: 100%; height: 100%; image-fit: contain; }
-                if root.picture.width == 0: Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+                if root.picture.width == 0: Icon { commands: root.icon; width: 16px; height: 16px; }
             }
         }
         VerticalLayout {
@@ -276,7 +276,7 @@ component LinkRow inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.next-item; tone: scope.hovered ? Theme.text : Theme.muted; width: 13px; height: 13px; }
+            Icon { commands: Icons.next-item; width: 13px; height: 13px; }
         }
     }
 }
@@ -339,7 +339,7 @@ component TuneRow inherits VerticalLayout {
             Text { text: root.state; color: Theme.muted; font-size: 13px; vertical-alignment: center; max-width: 150px; overflow: elide; }
             VerticalLayout {
                 alignment: center;
-                Icon { commands: root.open ? Icons.less : Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+                Icon { commands: root.open ? Icons.less : Icons.more; width: 14px; height: 14px; }
             }
         }
         Rectangle {
@@ -603,7 +603,7 @@ component PartTitle inherits VerticalLayout {
                 spacing: 3px;
                 VerticalLayout {
                     alignment: center;
-                    Icon { commands: Icons.previous-item; tone: scope.hovered ? Theme.text : Theme.muted; width: 14px; height: 14px; }
+                    Icon { commands: Icons.previous-item; width: 14px; height: 14px; }
                 }
                 Text { text: @tr("Notifications"); color: scope.hovered ? Theme.text : Theme.muted; font-size: 13px; vertical-alignment: center; }
             }

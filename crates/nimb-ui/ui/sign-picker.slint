@@ -80,7 +80,7 @@ export component SignPicker inherits Rectangle {
             }
             VerticalLayout {
                 alignment: center;
-                IconButton { icon: Icons.cross; tone: Theme.muted; label: @tr("Close"); clicked => { SignOptions.closed(); } }
+                IconButton { icon: Icons.cross; label: @tr("Close"); clicked => { SignOptions.closed(); } }
             }
         }
         Rectangle { height: 8px; }

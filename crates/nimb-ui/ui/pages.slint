@@ -183,7 +183,6 @@ component Symbol inherits Icon {
     in property <ItemKind> kind;
     commands: root.kind == ItemKind.text ? Icons.lines : root.kind == ItemKind.link ? Icons.link
         : root.kind == ItemKind.picture ? Icons.picture : root.kind == ItemKind.folder ? Icons.folder : Icons.file;
-    tone: Theme.muted;
 }
 
 component ClipCell inherits Rectangle {
@@ -255,14 +254,12 @@ component ClipCell inherits Rectangle {
                     if Clips.reads && root.entry.kind == ItemKind.picture: IconButton {
                         small: true;
                         icon: Icons.scan;
-                        tone: Theme.muted;
                         label: @tr("Copy the text");
                         clicked => { root.read(); }
                     }
                     if Shelf.enabled && root.entry.kind != ItemKind.picture: IconButton {
                         small: true;
                         icon: Icons.tray;
-                        tone: Theme.muted;
                         label: @tr("Put on the shelf");
                         clicked => { root.keep(); }
                     }
@@ -276,7 +273,6 @@ component ClipCell inherits Rectangle {
                     IconButton {
                         small: true;
                         icon: Icons.bin;
-                        tone: Theme.muted;
                         label: @tr("Delete");
                         clicked => { root.remove(); }
                     }
@@ -287,7 +283,7 @@ component ClipCell inherits Rectangle {
                 spacing: 4px;
                 if root.entry.pinned: VerticalLayout {
                     alignment: center;
-                    Icon { commands: Icons.pin; tone: Theme.muted; width: 14px; height: 14px; }
+                    Icon { commands: Icons.pin; width: 14px; height: 14px; }
                 }
                 Text {
                     text: root.entry.age-unit == 0 ? @tr("now")
@@ -339,7 +335,7 @@ export component ClipboardPage inherits VerticalLayout {
             spacing: root.narrow ? 10px : 18px;
             VerticalLayout {
                 alignment: center;
-                Icon { commands: Icons.lens; tone: Theme.muted; width: 16px; height: 16px; }
+                Icon { commands: Icons.lens; width: 16px; height: 16px; }
             }
             Rectangle {
                 horizontal-stretch: 1;
@@ -373,7 +369,6 @@ export component ClipboardPage inherits VerticalLayout {
                 IconButton {
                     small: true;
                     icon: Icons.cross;
-                    tone: Theme.muted;
                     label: @tr("Clear the search");
                     clicked => {
                         search.text = "";
@@ -601,7 +596,7 @@ component ShelfField inherits HorizontalLayout {
             spacing: 9px;
             VerticalLayout {
                 alignment: center;
-                Icon { commands: Icons.link; tone: Theme.muted; width: 16px; height: 16px; }
+                Icon { commands: Icons.link; width: 16px; height: 16px; }
             }
             Rectangle {
                 horizontal-stretch: 1;
@@ -851,7 +846,6 @@ component NoteEditor inherits Rectangle {
                 IconButton {
                     small: true;
                     icon: Icons.bin;
-                    tone: Theme.muted;
                     label: @tr("Delete the note");
                     clicked => { root.confirming = true; }
                 }

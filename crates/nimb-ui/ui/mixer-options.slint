@@ -59,7 +59,7 @@ component ChangedRow inherits Rectangle {
         Text { text: root.program.note; color: Theme.muted; font-size: 12px; vertical-alignment: center; horizontal-alignment: right; overflow: elide; max-width: 220px; }
         VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", root.program.name); clicked => { MixerOptions.forget(root.program.id); } }
+            IconButton { small: true; icon: Icons.cross; label: @tr("Remove {}", root.program.name); clicked => { MixerOptions.forget(root.program.id); } }
         }
     }
 }

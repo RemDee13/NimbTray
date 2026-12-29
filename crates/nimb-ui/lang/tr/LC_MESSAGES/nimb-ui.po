@@ -1938,12 +1938,6 @@ msgstr "Görsellerdeki metin"
 msgid "Copy the text of a picture"
 msgstr "Görseldeki metni kopyala"
 
-msgid "Line breaks"
-msgstr "Satır sonları"
-
-msgid "Join into paragraphs"
-msgstr "Paragraflara birleştir"
-
 msgid "Language of the text"
 msgstr "Metnin dili"
 
@@ -3398,3 +3392,15 @@ msgstr "İndir {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "Bak"
+
+msgid "How to copy"
+msgstr "Kopyalama biçimi"
+
+msgid "In paragraphs"
+msgstr "Paragraflar"
+
+msgid "In one line"
+msgstr "Tek satır"
+
+msgid "As on screen"
+msgstr "Ekrandaki gibi"

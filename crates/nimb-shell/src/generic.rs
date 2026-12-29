@@ -545,6 +545,8 @@ impl BarItem {
         None
     }
 
+    pub fn set_icons(&self, _icons: [SharedPixelBuffer<Rgba8Pixel>; 2], _news: &str) {}
+
     pub fn show(&self, _parts: Vec<Part>) {}
 }
 

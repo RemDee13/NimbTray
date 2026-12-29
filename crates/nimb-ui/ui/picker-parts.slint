@@ -42,7 +42,7 @@ export component SearchField inherits Rectangle {
     border-width: field.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: Theme.trough;
-    Sign { x: 10px; commands: PickerIcons.lens; tone: Theme.muted; width: 15px; height: 15px; }
+    Sign { x: 10px; commands: PickerIcons.lens; width: 15px; height: 15px; }
     if field.text == "": Text {
         x: 34px;
         width: parent.width - 44px;
@@ -66,7 +66,6 @@ export component SearchField inherits Rectangle {
         x: root.width - self.width - 4px;
         small: true;
         icon: Icons.cross;
-        tone: Theme.muted;
         label: @tr("Clear");
         clicked => {
             field.text = "";
@@ -89,7 +88,7 @@ export component Message inherits VerticalLayout {
     padding-right: 24px;
     HorizontalLayout {
         alignment: center;
-        Sign { commands: root.sign; tone: Theme.muted; width: 30px; height: 30px; }
+        Sign { commands: root.sign; width: 30px; height: 30px; }
     }
     VerticalLayout {
         spacing: 3px;
@@ -274,7 +273,6 @@ export component KeyField inherits Rectangle {
         x: root.width - self.width - 3px;
         small: true;
         icon: Icons.cross;
-        tone: Theme.muted;
         label: @tr("Remove");
         clicked => { root.done(""); }
     }

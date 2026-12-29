@@ -314,7 +314,6 @@ export component SystemSettings inherits Sheet {
             IconButton {
                 small: true;
                 icon: Icons.cross;
-                tone: Theme.muted;
                 label: @tr("Remove {}", line.name);
                 clicked => { ComputerOptions.remove-limit(index); }
             }

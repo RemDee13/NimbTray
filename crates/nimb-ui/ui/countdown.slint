@@ -139,7 +139,7 @@ component ModeButton inherits Rectangle {
                 mode: root.mode;
                 width: 18px;
                 height: 18px;
-                tone: root.chosen ? Theme.on-light : Theme.muted;
+                tone: root.chosen ? Theme.on-light : Theme.text;
             }
         }
         if root.named: Text {
@@ -601,7 +601,7 @@ component QuickLength inherits Rectangle {
         Text { text: root.minutes; color: Theme.text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.cross; tone: Theme.muted; width: 11px; height: 11px; }
+            Icon { commands: Icons.cross; width: 11px; height: 11px; }
         }
     }
     scope := PressScope { pressed => { CountdownOptions.remove-quick(root.minutes); } }

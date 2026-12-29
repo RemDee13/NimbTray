@@ -56,7 +56,7 @@ export component Cover inherits Rectangle {
         height: 100%;
         image-fit: cover;
     }
-    if Media.artwork.width == 0: Icon { commands: Icons.note; tone: Theme.muted; width: root.sign; height: root.sign; }
+    if Media.artwork.width == 0: Icon { commands: Icons.note; width: root.sign; height: root.sign; }
 }
 
 // A press or a drag goes to that place in the track.

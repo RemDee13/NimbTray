@@ -65,7 +65,7 @@ component SearchField inherits Rectangle {
     border-width: query.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: Theme.trough;
-    Icon { x: 14px; commands: Icons.lens; tone: Theme.muted; width: 18px; height: 18px; }
+    Icon { x: 14px; commands: Icons.lens; width: 18px; height: 18px; }
     if query.text == "": Text {
         x: 43px;
         width: parent.width - 58px;
@@ -281,7 +281,7 @@ export component SoundPage inherits VerticalLayout {
         left => { root.back(); }
         if Mixer.changed: HeadingButton { label: @tr("Reset"); clicked => { Mixer.reset-all(); } }
         if Mixer.can-undo && !Mixer.changed: HeadingButton { label: @tr("Put back"); clicked => { Mixer.undo(); } }
-        IconButton { icon: Icons.gear; label: @tr("Settings"); tone: Theme.muted; clicked => { Mixer.open-settings(); } }
+        IconButton { icon: Icons.gear; label: @tr("Settings"); clicked => { Mixer.open-settings(); } }
     }
     if Mixer.part != MixPart.list: Heading {
         icon: Mixer.part == MixPart.output ? Mixer.sign(Controls.headphones) : Mixer.part == MixPart.microphone ? Icons.microphone : "";

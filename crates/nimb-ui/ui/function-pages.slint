@@ -86,7 +86,7 @@ component ServiceTile inherits Rectangle {
             alignment: center;
             Icon {
                 commands: root.checked ? Icons.check : Icons.plus;
-                tone: root.checked ? Theme.on-light : Theme.muted;
+                tone: root.checked ? Theme.on-light : Theme.text;
                 width: 16px;
                 height: 16px;
             }
@@ -100,7 +100,7 @@ component GaugeTile inherits Rectangle {
     in property <GaugeKind> kind;
     in property <string> name;
     private property <bool> chosen: Options.gauge == root.kind;
-    private property <color> tone: root.chosen ? Theme.on-light : Theme.muted;
+    private property <color> tone: root.chosen ? Theme.on-light : Theme.text;
     height: 56px;
     // Equal widths, whatever the names say.
     preferred-width: 80px;
@@ -160,7 +160,7 @@ component ProgramRow inherits Row {
     note: !WorkOptions.chooses-apps ? "" : root.path != "" ? root.path
         : root.state == ProgramState.found ? @tr("Found by itself")
         : root.state == ProgramState.missing ? @tr("Not found") : "";
-    if WorkOptions.chooses-apps && root.path != "": IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove"); clicked => { root.changed-path(""); } }
+    if WorkOptions.chooses-apps && root.path != "": IconButton { small: true; icon: Icons.cross; label: @tr("Remove"); clicked => { root.changed-path(""); } }
     if WorkOptions.chooses-apps: TextButton { small: true; label: @tr("Choose"); clicked => { WorkOptions.choose-program(root.kind); } }
     if !WorkOptions.chooses-apps: ProgramField {
         width: 300px;
@@ -478,11 +478,11 @@ export component ClipboardSettings inherits Sheet {
         SwitchRow { first: true; title: @tr("Copy the text of a picture"); checked: WorkOptions.reads; toggled(on) => { WorkOptions.set-reads(on); } }
         if WorkOptions.reads && Shortcuts.available: ShortcutRow { title: @tr("Text from screen"); of: ShortcutOf.screen-text; }
         if WorkOptions.reads: Row {
-            title: @tr("Line breaks");
+            title: @tr("How to copy");
             Choices {
-                options: [@tr("Keep"), @tr("Join into paragraphs")];
-                current: WorkOptions.joins-lines ? 1 : 0;
-                picked(index) => { WorkOptions.set-joins-lines(index == 1); }
+                options: [@tr("In paragraphs"), @tr("In one line"), @tr("As on screen")];
+                current: WorkOptions.lines;
+                picked(index) => { WorkOptions.pick-lines(index); }
             }
         }
         if WorkOptions.reads: Row {

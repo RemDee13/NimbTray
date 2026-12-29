@@ -10,6 +10,7 @@ use nimb_controls::{
 use nimb_core::{
     panel::HomePart,
     quick::Shot,
+    screen_text::Lines,
     settings::Settings,
     wheel::{Button, Item},
 };
@@ -33,6 +34,7 @@ use crate::{
 
 /// Names of the list in the interface, in its order.
 const SHOTS: [Shot; 3] = [Shot::Area, Shot::Window, Shot::Screen];
+const LINES: [Lines; 3] = [Lines::Paragraphs, Lines::One, Lines::Keep];
 
 /// The panel must not be in the picture.
 pub const PANEL_GONE: Duration = Duration::from_millis(450);
@@ -161,6 +163,10 @@ pub fn connect(controller: &Rc<Controller>, panel: &Panel) {
         let weak = weak.clone();
         move |index| edit(&weak, |settings| settings.quick.shot = shot(index))
     });
+    quick.on_pick_lines({
+        let weak = weak.clone();
+        move |index| edit(&weak, |settings| settings.screen_text.lines = lines(index))
+    });
     quick.on_set_shot_to_file({
         let weak = weak.clone();
         move |on| edit(&weak, |settings| settings.quick.shot_to_file = on)
@@ -189,6 +195,14 @@ pub fn shot(index: i32) -> Shot {
 
 pub fn shot_index(shot: Shot) -> i32 {
     SHOTS.iter().position(|known| *known == shot).and_then(|at| at.try_into().ok()).unwrap_or(0)
+}
+
+pub fn lines(index: i32) -> Lines {
+    usize::try_from(index).ok().and_then(|index| LINES.get(index)).copied().unwrap_or_default()
+}
+
+pub fn lines_index(lines: Lines) -> i32 {
+    LINES.iter().position(|known| *known == lines).and_then(|at| at.try_into().ok()).unwrap_or(0)
 }
 
 pub fn press(controller: &Rc<Controller>, item: &Item) {
@@ -346,6 +360,7 @@ fn show(controller: &Controller) {
     quick.set_minutes(number(settings.quick.timer_minutes()));
     quick.set_shot(shot_index(settings.quick.shot));
     quick.set_shot_to_file(settings.quick.shot_to_file);
+    quick.set_lines(lines_index(settings.screen_text.lines));
 }
 
 /// The row as the panel opens. Only now somebody sees which microphone there is.
@@ -511,5 +526,10 @@ mod tests {
             assert_eq!(shot(shot_index(known)), known);
         }
         assert_eq!(shot(9), Shot::Area);
+        for (index, known) in LINES.into_iter().enumerate() {
+            assert_eq!(lines_index(known), i32::try_from(index).unwrap());
+            assert_eq!(lines(lines_index(known)), known);
+        }
+        assert_eq!(lines(-1), Lines::Paragraphs);
     }
 }

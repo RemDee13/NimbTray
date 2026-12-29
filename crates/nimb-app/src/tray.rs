@@ -1,5 +1,6 @@
 //! The icon in the menu bar of macOS or in the notification area of Windows: a halo.
 
+use nimb_core::look::{Colour, Look};
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 /// Linux has one as well, but it needs a library of its own.
@@ -19,6 +20,12 @@ const OUTER: (f32, f32) = (8.4, 5.3);
 const HOLE: (f32, f32) = (6.3, 3.4);
 const HOLE_UP: f32 = 0.35;
 
+/// A new version is a dot in the halo, at its upper right end. The halo ends before it on both
+/// sides, so the two can be told apart at this size and without the colour.
+const DOT: (f32, f32) = (15.3, 5.4);
+const DOT_RADIUS: f32 = 2.3;
+const DOT_ROOM: f32 = 3.9;
+
 /// How far a point is from the edge of the halo, below zero inside.
 fn halo(x: f32, y: f32) -> f32 {
     let (x, y) = (x - SIZE / 2.0, y - SIZE / 2.0);
@@ -34,19 +41,35 @@ fn ellipse(x: f32, y: f32, (width, height): (f32, f32)) -> f32 {
     share * (share - 1.0) / (x / width).hypot(y / height).max(f32::EPSILON)
 }
 
+/// For a dark bar and for a light one. With `news` there is a dot of the accent in the halo.
+pub fn icons(look: &Look, news: bool) -> [SharedPixelBuffer<Rgba8Pixel>; 2] {
+    let (on_dark, on_light) = look.accents();
+    [icon(true, news.then_some(on_dark)), icon(false, news.then_some(on_light))]
+}
+
 /// White for a dark bar, black for a light one. The colours are multiplied by their strength.
-pub fn icon(white: bool) -> SharedPixelBuffer<Rgba8Pixel> {
+fn icon(white: bool, dot: Option<Colour>) -> SharedPixelBuffer<Rgba8Pixel> {
     let side = (SIZE * SCALE) as u32;
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(side, side);
+    let cover = |distance: f32| (0.5 - distance * SCALE).clamp(0.0, 1.0);
     for (index, pixel) in buffer.make_mut_slice().iter_mut().enumerate() {
         let index = index as u32;
         let (x, y) = (index % side, index / side);
         let (x, y) = ((x as f32 + 0.5) / SCALE, (y as f32 + 0.5) / SCALE);
-        let distance = halo(x, y);
-        let cover = (0.5 - distance * SCALE).clamp(0.0, 1.0);
-        let strength = (cover * STRENGTH).round() as u8;
+        let from_dot = (x - DOT.0).hypot(y - DOT.1);
+        let ring = match dot {
+            Some(_) => halo(x, y).max(DOT_ROOM - from_dot),
+            None => halo(x, y),
+        };
+        let strength = (cover(ring) * STRENGTH).round() as u8;
         let tone = if white { strength } else { 0 };
         *pixel = Rgba8Pixel::new(tone, tone, tone, strength);
+        let covered = cover(from_dot - DOT_RADIUS);
+        if let Some(Colour(colour)) = dot.filter(|_| covered > 0.0) {
+            // Nothing else is there.
+            let [red, green, blue] = colour.map(|part| (f32::from(part) * covered).round() as u8);
+            *pixel = Rgba8Pixel::new(red, green, blue, (covered * 255.0).round() as u8);
+        }
     }
     buffer
 }
@@ -57,7 +80,7 @@ mod tests {
 
     #[test]
     fn the_halo_is_whole_and_empty_inside() {
-        let icon = icon(true);
+        let icon = icon(true, None);
         assert_eq!((icon.width(), icon.height()), (36, 36));
         if let Some(path) = std::env::var_os("NIMB_ICON") {
             let alpha: Vec<_> = icon.as_slice().iter().map(|pixel| pixel.a).collect();
@@ -74,6 +97,41 @@ mod tests {
         for edge in 0..36 {
             for (x, y) in [(edge, 0), (edge, 35), (0, edge), (35, edge)] {
                 assert_eq!(covered(x, y), 0, "nothing is cut off: {x} {y}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_new_version_is_a_dot_in_the_halo() {
+        let look = Look::default();
+        let [plain, _] = icons(&look, false);
+        let [dark, light] = icons(&look, true);
+        if let Some(folder) = std::env::var_os("NIMB_ICONS") {
+            for (name, icon) in [("plain", &plain), ("dark", &dark), ("light", &light)] {
+                let path = std::path::Path::new(&folder).join(format!("{name}.rgba"));
+                std::fs::write(path, icon.as_bytes()).expect("a picture");
+            }
+        }
+        let at = |icon: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize| {
+            let pixel = icon.as_slice()[y * 36 + x];
+            [pixel.r, pixel.g, pixel.b, pixel.a]
+        };
+        let (on_dark, on_light) = look.accents();
+        let whole = |Colour([red, green, blue])| [red, green, blue, 255];
+        assert_eq!(at(&dark, 30, 10), whole(on_dark));
+        assert_eq!(at(&light, 30, 10), whole(on_light));
+        // Around the dot the halo is gone, on both sides of it.
+        for (x, y) in [(24, 7), (29, 17)] {
+            assert_eq!(at(&dark, x, y)[3], 0, "no gap at {x}, {y}");
+            assert!(at(&plain, x, y)[3] > 200, "the halo was never at {x}, {y}");
+        }
+        // The rest of it is the same.
+        for (x, y) in [(22, 26), (13, 9), (4, 25)] {
+            assert_eq!(at(&dark, x, y), at(&plain, x, y));
+        }
+        for edge in 0..36 {
+            for (x, y) in [(edge, 0), (edge, 35), (0, edge), (35, edge)] {
+                assert!(at(&dark, x, y)[3] < 128, "cut off at {x}, {y}");
             }
         }
     }

@@ -208,7 +208,7 @@ component Head inherits HorizontalLayout {
     @children
     VerticalLayout {
         alignment: center;
-        IconButton { small: true; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { Speed.set-up(); } }
+        IconButton { small: true; icon: Icons.gear; label: @tr("Settings"); clicked => { Speed.set-up(); } }
     }
 }
 
@@ -226,7 +226,7 @@ component Line inherits HorizontalLayout {
     in property <bool> vpn: Speed.vpn;
     in property <string> text;
     spacing: 6px;
-    VerticalLayout { alignment: center; Drawn { commands: Speed.network-icon(root.network); tone: Theme.muted; size: 16; } }
+    VerticalLayout { alignment: center; Drawn { commands: Speed.network-icon(root.network); size: 16; } }
     if root.vpn: VerticalLayout { alignment: center; VpnMark { } }
     if root.text != "": Small { text: root.text; }
 }
@@ -253,7 +253,7 @@ component Number inherits VerticalLayout {
         height: 17px;
         alignment: start;
         spacing: 3px;
-        if root.icon != "": VerticalLayout { alignment: center; Icon { commands: root.icon; tone: Theme.muted; width: 14px; height: 14px; } }
+        if root.icon != "": VerticalLayout { alignment: center; Icon { commands: root.icon; width: 14px; height: 14px; } }
         Small { text: root.label; }
     }
 }
@@ -320,7 +320,7 @@ component MarkRow inherits Rectangle {
     }
     HorizontalLayout {
         spacing: 9px;
-        VerticalLayout { alignment: center; Drawn { commands: Speed.task-icon(root.mark.task); tone: Theme.muted; } }
+        VerticalLayout { alignment: center; Drawn { commands: Speed.task-icon(root.mark.task); } }
         Text {
             text: Speed.task-name(root.mark.task);
             color: Theme.text;
@@ -418,7 +418,7 @@ component ListLink inherits Rectangle {
     accessible-action-default => { root.pressed(); }
     HorizontalLayout {
         Small { text: @tr("All tests"); horizontal-stretch: 1; }
-        VerticalLayout { alignment: center; Icon { commands: Icons.next-item; tone: Theme.muted; width: 14px; height: 14px; } }
+        VerticalLayout { alignment: center; Icon { commands: Icons.next-item; width: 14px; height: 14px; } }
     }
     scope := PressScope { pressed => { root.pressed(); } }
     if scope.has-focus: Rectangle { x: -4px; width: parent.width + 8px; border-width: 2px; border-radius: 7px; border-color: Theme.accent; }
@@ -437,8 +437,8 @@ component PastHead inherits HorizontalLayout {
     height: 24px;
     spacing: 8px;
     Small { text: root.brief ? @tr("Earlier") : ""; horizontal-stretch: 1; }
-    Rectangle { width: Widths.speed; Icon { x: parent.width - 16px; commands: Icons.down; tone: Theme.muted; width: 14px; height: 14px; } }
-    Rectangle { width: Widths.speed; Icon { x: parent.width - 16px; commands: Icons.up; tone: Theme.muted; width: 14px; height: 14px; } }
+    Rectangle { width: Widths.speed; Icon { x: parent.width - 16px; commands: Icons.down; width: 14px; height: 14px; } }
+    Rectangle { width: Widths.speed; Icon { x: parent.width - 16px; commands: Icons.up; width: 14px; height: 14px; } }
     Small { width: Widths.time; text: @tr("Latency"); horizontal-alignment: right; }
     if root.roomy: Small { width: Widths.loaded; text: @tr("Under load"); horizontal-alignment: right; }
     if root.roomy: Rectangle { width: Widths.marks; }
@@ -486,7 +486,7 @@ component PastRow inherits Rectangle {
     scope := PressScope { pressed => { root.opened(); } }
     HorizontalLayout {
         spacing: 8px;
-        if !root.brief: VerticalLayout { alignment: center; Drawn { commands: Speed.network-icon(root.past.network); tone: Theme.muted; size: 16; } }
+        if !root.brief: VerticalLayout { alignment: center; Drawn { commands: Speed.network-icon(root.past.network); size: 16; } }
         HorizontalLayout {
             horizontal-stretch: 1;
             min-width: 0;
@@ -690,7 +690,7 @@ component Trouble inherits VerticalLayout {
     in property <string> icon;
     alignment: center;
     spacing: 14px;
-    HorizontalLayout { alignment: center; Drawn { commands: root.icon; tone: Theme.muted; size: 32; } }
+    HorizontalLayout { alignment: center; Drawn { commands: root.icon; size: 32; } }
     Text { text: root.text; color: Theme.text; font-size: 17px; font-weight: 600; horizontal-alignment: center; overflow: elide; min-width: 0; }
     HorizontalLayout { alignment: center; TextButton { label: @tr("Again"); clicked => { Speed.start(); } } }
 }

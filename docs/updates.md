@@ -27,7 +27,8 @@ Two cases on macOS cannot be updated in place, and NimbTray then opens the relea
 ## Check
 
 - **When:** the panel opens, and the last check was more than 24 hours ago by the wall clock. A check that failed counts too. "Check for updates" in the menu asks at once.
-- **No timer and no resident updater.** Somebody who never opens the panel does not need the news.
+- **No resident updater.** NimbTray itself looks when the panel opens and, for somebody who does not open it, once an hour whether a day has passed. That is one small file on the disk, and the network is asked once a day at most.
+- **A dot in the icon** says that there is a new version: the halo in the menu bar opens at its upper right end, and a dot of the accent stands in the gap. It goes with the update. A screen reader says it too.
 - **How:** the `curl` that macOS and Windows include, started once and stopped after 20 seconds at most. Only `https`, also after a redirect, and never more than 64 KB.
 - **What it asks for:** `https://github.com/RemDee13/NimbTray/releases/latest/download/update.toml`. GitHub leads this address to the newest published release. Drafts and [prereleases do not count](https://docs.github.com/en/rest/releases/releases).
 - **Cost:** 0.3 to 0.9 s and 4.7 MB of memory for the helper, measured on 2026-12-26 with a file of 2 KB in another project's release.

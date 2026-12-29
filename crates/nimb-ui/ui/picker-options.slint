@@ -73,7 +73,7 @@ component SetRow inherits Rectangle {
         spacing: 10px;
         VerticalLayout {
             alignment: center;
-            Sign { commands: PickerIcons.sticker; tone: Theme.muted; width: 17px; height: 17px; }
+            Sign { commands: PickerIcons.sticker; width: 17px; height: 17px; }
         }
         Rectangle {
             horizontal-stretch: 1;
@@ -95,7 +95,7 @@ component SetRow inherits Rectangle {
         Text { text: root.set.count; color: Theme.muted; font-size: 13px; vertical-alignment: center; }
         VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: Icons.bin; tone: Theme.muted; label: @tr("Remove") + " " + root.set.name; clicked => { root.removed(); } }
+            IconButton { small: true; icon: Icons.bin; label: @tr("Remove") + " " + root.set.name; clicked => { root.removed(); } }
         }
     }
     function keep() {

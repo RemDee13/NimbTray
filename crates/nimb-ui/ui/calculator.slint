@@ -258,7 +258,7 @@ component Converter inherits VerticalLayout {
         Amount { side: Side.left; label: @tr("First amount"); unit: Calculator.left-unit; sign: Calculator.left-sign; narrow: root.narrow; text <=> Calculator.left; }
         VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: CalculatorIcons.swap; tone: Theme.muted; label: @tr("Swap"); clicked => { Calculator.swap(); } }
+            IconButton { small: true; icon: CalculatorIcons.swap; label: @tr("Swap"); clicked => { Calculator.swap(); } }
         }
         Amount { side: Side.right; label: @tr("Second amount"); unit: Calculator.right-unit; sign: Calculator.right-sign; narrow: root.narrow; text <=> Calculator.right; }
     }
@@ -293,7 +293,7 @@ component HistoryLine inherits HorizontalLayout {
     VerticalLayout {
         alignment: center;
         padding-right: 2px;
-        Icon { commands: Icons.clock; tone: Theme.muted; width: 14px; height: 14px; }
+        Icon { commands: Icons.clock; width: 14px; height: 14px; }
     }
     for index in root.count: Past {
         max-width: (root.room - 22px) / root.count - 6px;
@@ -314,7 +314,7 @@ component UnitPicker inherits VerticalLayout {
             spacing: 12px;
             VerticalLayout {
                 alignment: center;
-                Icon { commands: Icons.lens; tone: Theme.muted; width: 16px; height: 16px; }
+                Icon { commands: Icons.lens; width: 16px; height: 16px; }
             }
             Rectangle {
                 horizontal-stretch: 1;
@@ -348,7 +348,7 @@ component UnitPicker inherits VerticalLayout {
             }
             VerticalLayout {
                 alignment: center;
-                IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Back"); clicked => { Calculator.choosing = Side.none; } }
+                IconButton { small: true; icon: Icons.cross; label: @tr("Back"); clicked => { Calculator.choosing = Side.none; } }
             }
         }
     }
@@ -454,7 +454,6 @@ export component CalculatorPage inherits VerticalLayout {
             x: parent.width - self.width - 8px;
             small: true;
             icon: Icons.cross;
-            tone: Theme.muted;
             label: @tr("Clear");
             clicked => {
                 input.text = "";

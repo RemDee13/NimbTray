@@ -281,7 +281,7 @@ component AccentCard inherits Rectangle {
             HorizontalLayout {
                 height: 28px;
                 Rectangle { horizontal-stretch: 1; }
-                IconButton { icon: Icons.cross; tone: Theme.muted; label: @tr("Close"); clicked => { root.closed(); } }
+                IconButton { icon: Icons.cross; label: @tr("Close"); clicked => { root.closed(); } }
             }
             HorizontalLayout {
                 height: 28px;
@@ -666,7 +666,7 @@ component SideItem inherits Rectangle {
         spacing: 9px;
         VerticalLayout {
             alignment: center;
-            Icon { commands: root.link.icon; tone: root.selected ? Theme.on-light : Theme.muted; width: 16px; height: 16px; }
+            Icon { commands: root.link.icon; tone: root.selected ? Theme.on-light : Theme.text; width: 16px; height: 16px; }
         }
         Text {
             text: root.link.name;
@@ -731,7 +731,7 @@ component Search inherits Rectangle {
     border-width: field.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     background: Theme.trough;
-    Icon { x: 9px; commands: Icons.lens; tone: Theme.muted; width: 15px; height: 15px; }
+    Icon { x: 9px; commands: Icons.lens; width: 15px; height: 15px; }
     if field.text == "": Text { x: 32px; width: parent.width - 40px; text: @tr("Search"); color: Theme.muted; font-size: 13px; overflow: elide; }
     Rectangle {
         x: 32px;
@@ -752,7 +752,7 @@ component Search inherits Rectangle {
             }
         }
     }
-    if field.text != "": IconButton { x: parent.width - self.width - 2px; small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Clear the search"); clicked => { field.text = ""; } }
+    if field.text != "": IconButton { x: parent.width - self.width - 2px; small: true; icon: Icons.cross; label: @tr("Clear the search"); clicked => { field.text = ""; } }
 }
 
 export component Settings inherits Window {

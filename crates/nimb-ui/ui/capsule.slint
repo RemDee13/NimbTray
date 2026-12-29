@@ -31,7 +31,7 @@ component SlotChoice inherits Rectangle {
             Icon {
                 width: 16px;
                 height: 16px;
-                tone: root.selected ? Theme.on-light : Theme.muted;
+                tone: root.selected ? Theme.on-light : Theme.text;
                 commands: Options.slot-sign(root.kind);
             }
         }
@@ -85,7 +85,7 @@ export component SideRow inherits VerticalLayout {
             Text { horizontal-stretch: 0; text: Options.slot-name(root.kind); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
             VerticalLayout {
                 alignment: center;
-                Icon { commands: root.open ? Icons.less : Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+                Icon { commands: root.open ? Icons.less : Icons.more; width: 14px; height: 14px; }
             }
         }
         scope := PressScope { pressed => { root.clicked(); } }

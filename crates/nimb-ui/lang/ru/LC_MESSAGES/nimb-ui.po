@@ -1937,12 +1937,6 @@ msgstr "Текст на картинках"
 msgid "Copy the text of a picture"
 msgstr "Копировать текст с картинки"
 
-msgid "Line breaks"
-msgstr "Переносы строк"
-
-msgid "Join into paragraphs"
-msgstr "Склеить в абзацы"
-
 msgid "Language of the text"
 msgstr "Язык текста"
 
@@ -3402,3 +3396,15 @@ msgstr "Скачать {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "Смотреть"
+
+msgid "How to copy"
+msgstr "Как копировать"
+
+msgid "In paragraphs"
+msgstr "Абзацами"
+
+msgid "In one line"
+msgstr "Одной строкой"
+
+msgid "As on screen"
+msgstr "Как на экране"

@@ -1023,9 +1023,9 @@ fn the_text_of_pictures_has_its_choices() {
         let seen = seen.clone();
         move |what: String| seen.borrow_mut().push(what)
     };
-    let (reads, joins, language) = (log(), log(), log());
+    let (reads, lines, language) = (log(), log(), log());
     page.on_set_reads(move |on| reads(format!("reads {on}")));
-    page.on_set_joins_lines(move |on| joins(format!("joins {on}")));
+    page.on_pick_lines(move |index| lines(format!("lines {index}")));
     page.on_pick_language(move |index| language(format!("language {index}")));
     nimb_ui::settle(hands.settings.window());
     hands.scroll(-2000.0);
@@ -1040,7 +1040,7 @@ fn the_text_of_pictures_has_its_choices() {
     }
     let mut seen = seen.take();
     seen.dedup();
-    assert_eq!(seen, ["reads false", "joins true", "language 1"]);
+    assert_eq!(seen, ["reads false", "lines 2", "language 1"]);
 }
 
 #[test]

@@ -276,7 +276,7 @@ component Search inherits Rectangle {
         spacing: 9px;
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.lens; tone: Theme.muted; width: 15px; height: 15px; }
+            Icon { commands: Icons.lens; width: 15px; height: 15px; }
         }
         Rectangle {
             horizontal-stretch: 1;
@@ -315,7 +315,7 @@ component Search inherits Rectangle {
         }
         if field.text != "": VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Clear the search"); clicked => { root.clear(); } }
+            IconButton { small: true; icon: Icons.cross; label: @tr("Clear the search"); clicked => { root.clear(); } }
         }
     }
     function clear() {
@@ -535,7 +535,7 @@ component Card inherits Rectangle {
             }
             if root.own && !World.at-home: VerticalLayout {
                 alignment: center;
-                IconButton { small: true; icon: Icons.home; tone: Theme.muted; label: @tr("Back to my place"); clicked => { World.go-home(); } }
+                IconButton { small: true; icon: Icons.home; label: @tr("Back to my place"); clicked => { World.go-home(); } }
             }
             if !root.own: VerticalLayout {
                 alignment: center;
@@ -600,7 +600,7 @@ component Between inherits Rectangle {
         y: root.stacked ? (root.height - self.height) / 2 : root.height / 2 - 4px;
         width: self.preferred-width;
         height: 28px;
-        if !World.at-now: IconButton { small: true; icon: Icons.clock; tone: Theme.muted; label: @tr("Now"); clicked => { World.go-now(); } }
+        if !World.at-now: IconButton { small: true; icon: Icons.clock; label: @tr("Now"); clicked => { World.go-now(); } }
         IconButton {
             small: true;
             icon: World.copied ? Icons.check : Icons.copy;

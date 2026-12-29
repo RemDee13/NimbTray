@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2026-12-29: What the first evening with 0.3.0 changed
+
+- **A new version is a dot in the halo.** The icon of the menu bar keeps its shape, the halo opens at its upper right end and a dot of the accent stands in the gap. It can be told apart without its colour. It needs a look once a day in a program that runs for weeks, so there is a timer of one hour that compares the clock and nothing else.
+- **A text from the screen comes in paragraphs.** Lines of one paragraph are joined at first, because most texts are pasted into a message or a document. One line, and every line as on screen, can be chosen. The old switch `breaks` is not taken over: whoever had it on had only seen the old default.
+- **Icons are white everywhere.** They were grey until the pointer came, which looked like something that is off. Grey is left for what is off, missing or at rest.
+- **Neighbours keep a gap of one point.** In sizes other than 100% Slint clears whole pixels, but draws only what touches the changed part before it is rounded. Of two things that share an edge, one then lost a line of pixels. A test now moves the pointer over every page and looks for what stays. One thing is left to Slint 1.19: where two changed parts overlap it draws an icon twice, and its soft edges are a little heavier until the next time.
+
 ## 2026-12-29: macOS may not end the application on its own
 
 - **What happened:** on macOS 27.2 the application was gone half a minute after the user had taken a text from the screen. There was no crash. The log of the system shows `linkd`, the service behind Siri and Shortcuts: it had looked up the running application on its own account, let go of it, and after 30 s sent it the event "quit", as it does with applications that it has opened itself in the background.

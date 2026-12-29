@@ -36,7 +36,7 @@ export component Row inherits Rectangle {
             spacing: 10px;
             if root.icon != "": VerticalLayout {
                 alignment: center;
-                Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+                Icon { commands: root.icon; width: 16px; height: 16px; }
             }
             VerticalLayout {
                 horizontal-stretch: 1;
@@ -73,7 +73,7 @@ export component ListLine inherits HorizontalLayout {
     Text { text: root.name; color: Theme.muted; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
     VerticalLayout {
         alignment: center;
-        IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", root.name); clicked => { root.remove(); } }
+        IconButton { small: true; icon: Icons.cross; label: @tr("Remove {}", root.name); clicked => { root.remove(); } }
     }
 }
 
@@ -264,7 +264,7 @@ export component Dropdown inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.more; tone: Theme.muted; width: 14px; height: 14px; }
+            Icon { commands: Icons.more; width: 14px; height: 14px; }
         }
     }
     scope := PressScope { pressed => { root.open(); } }

@@ -227,7 +227,6 @@ export component Picker inherits Window {
                 accessible-action-default => { root.go-to-group(index); }
                 Sign {
                     commands: parent.chosen ? PickerIcons.solid[index] : PickerIcons.lines[index];
-                    tone: parent.chosen ? Theme.text : Theme.muted;
                     width: 17px;
                     height: 17px;
                 }

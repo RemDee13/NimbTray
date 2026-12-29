@@ -1936,12 +1936,6 @@ msgstr "图片中的文字"
 msgid "Copy the text of a picture"
 msgstr "拷贝图片中的文字"
 
-msgid "Line breaks"
-msgstr "换行"
-
-msgid "Join into paragraphs"
-msgstr "合并为段落"
-
 msgid "Language of the text"
 msgstr "文字的语言"
 
@@ -3394,3 +3388,15 @@ msgstr "可下载 {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "查看"
+
+msgid "How to copy"
+msgstr "复制方式"
+
+msgid "In paragraphs"
+msgstr "按段落"
+
+msgid "In one line"
+msgstr "合成一行"
+
+msgid "As on screen"
+msgstr "与屏幕一致"

@@ -1940,12 +1940,6 @@ msgstr "Текст на картинках"
 msgid "Copy the text of a picture"
 msgstr "Копіювати текст із картинки"
 
-msgid "Line breaks"
-msgstr "Переноси рядків"
-
-msgid "Join into paragraphs"
-msgstr "З’єднати в абзаци"
-
 msgid "Language of the text"
 msgstr "Мова тексту"
 
@@ -3402,3 +3396,15 @@ msgstr "Завантажити {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "Дивитися"
+
+msgid "How to copy"
+msgstr "Як копіювати"
+
+msgid "In paragraphs"
+msgstr "Абзацами"
+
+msgid "In one line"
+msgstr "Одним рядком"
+
+msgid "As on screen"
+msgstr "Як на екрані"

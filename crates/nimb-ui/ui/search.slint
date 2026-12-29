@@ -263,7 +263,7 @@ component Cap inherits Rectangle {
         }
         if root.enter: VerticalLayout {
             alignment: center;
-            Icon { commands: SearchIcons.enter; tone: Theme.muted; width: 14px; height: 14px; }
+            Icon { commands: SearchIcons.enter; width: 14px; height: 14px; }
         }
     }
 }
@@ -438,7 +438,7 @@ component LanguageChip inherits Rectangle {
         if root.size > 0 && root.counts: Text { text: @tr("{} MB", root.size); color: root.on ? root.tone : Theme.muted; font-size: 12px; vertical-alignment: center; }
         if root.size > 0 && !root.counts: VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.get; tone: root.on ? root.tone.with-alpha(0.6) : Theme.muted; width: 12px; height: 12px; }
+            Icon { commands: Icons.get; tone: root.on ? root.tone.with-alpha(0.6) : Theme.text; width: 12px; height: 12px; }
         }
     }
 }
@@ -733,7 +733,7 @@ export component SearchWindow inherits Window {
         Rectangle {
             y: 0;
             height: 58px;
-            Icon { x: 20px; commands: Icons.lens; tone: Theme.muted; width: 20px; height: 20px; }
+            Icon { x: 20px; commands: Icons.lens; width: 20px; height: 20px; }
             if field.text == "": Text {
                 x: 52px;
                 width: parent.width - 72px;
@@ -958,7 +958,7 @@ export component SearchWindow inherits Window {
                             accessible-item-selected: self.on;
                             accessible-action-default => { root.pick-tile(index, place); root.pressed(index, false); }
                             // A picture that is not there yet, or that nobody can draw.
-                            if tile.picture.width == 0: Icon { commands: Icons.picture; tone: Theme.muted; width: 24px; height: 24px; }
+                            if tile.picture.width == 0: Icon { commands: Icons.picture; width: 24px; height: 24px; }
                             TouchArea {
                                 clicked => {
                                     if (!parent.away) {
@@ -1139,7 +1139,7 @@ export component SearchWindow inherits Window {
                         }
                         if row.state != SearchState.here: VerticalLayout {
                             alignment: center;
-                            Icon { commands: row.state == SearchState.cloud ? SearchIcons.cloud : Icons.eject; tone: Theme.muted; width: 18px; height: 18px; }
+                            Icon { commands: row.state == SearchState.cloud ? SearchIcons.cloud : Icons.eject; width: 18px; height: 18px; }
                         }
                         if row.act == SearchAct.allow: VerticalLayout {
                             alignment: center;
@@ -1259,7 +1259,7 @@ export component SearchWindow inherits Window {
                 Rectangle { horizontal-stretch: 1; }
                 VerticalLayout {
                     alignment: center;
-                    IconButton { small: true; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { root.open-settings(); } }
+                    IconButton { small: true; icon: Icons.gear; label: @tr("Settings"); clicked => { root.open-settings(); } }
                 }
             }
         }

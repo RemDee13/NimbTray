@@ -1938,12 +1938,6 @@ msgstr "Texto en imágenes"
 msgid "Copy the text of a picture"
 msgstr "Copiar el texto de una imagen"
 
-msgid "Line breaks"
-msgstr "Saltos de línea"
-
-msgid "Join into paragraphs"
-msgstr "Unir en párrafos"
-
 msgid "Language of the text"
 msgstr "Idioma del texto"
 
@@ -3398,3 +3392,15 @@ msgstr "Descargar {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "Mirar"
+
+msgid "How to copy"
+msgstr "Cómo copiar"
+
+msgid "In paragraphs"
+msgstr "En párrafos"
+
+msgid "In one line"
+msgstr "En una línea"
+
+msgid "As on screen"
+msgstr "Como en pantalla"

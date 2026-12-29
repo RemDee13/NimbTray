@@ -149,6 +149,13 @@ struct Icon {
     for_light: Option<Retained<NSImage>>,
 }
 
+impl Icon {
+    fn new(icons: [SharedPixelBuffer<Rgba8Pixel>; 2]) -> Rc<Self> {
+        let [for_dark, for_light] = icons.map(|icon| image(&icon));
+        Rc::new(Self { for_dark, for_light })
+    }
+}
+
 fn image(icon: &SharedPixelBuffer<Rgba8Pixel>) -> Option<Retained<NSImage>> {
     let (width, height) = (icon.width() as usize, icon.height() as usize);
     let provider = CGDataProvider::with_cf_data(Some(&CFData::from_bytes(icon.as_bytes())));
@@ -297,7 +304,9 @@ struct Inner {
     item: Retained<NSStatusItem>,
     /// The button does not keep it.
     target: Retained<Target>,
-    icon: Rc<Icon>,
+    icon: RefCell<Rc<Icon>>,
+    /// What the icon says besides the name, for those who hear it.
+    news: RefCell<String>,
     fonts: Rc<Fonts>,
     /// All that are wanted, and how wide they are.
     parts: RefCell<Vec<Part>>,
@@ -333,11 +342,11 @@ impl BarItem {
             button.setAction(Some(sel!(press:)));
         }
         button.sendActionOn(NSEventMask::LeftMouseUp | NSEventMask::RightMouseUp);
-        let [for_dark, for_light] = icons.map(|icon| image(&icon));
         let inner = Rc::new(Inner {
             item,
             target,
-            icon: Rc::new(Icon { for_dark, for_light }),
+            icon: RefCell::new(Icon::new(icons)),
+            news: RefCell::default(),
             fonts: Rc::new(Fonts::new()),
             parts: RefCell::default(),
             widths: RefCell::default(),
@@ -359,6 +368,17 @@ impl BarItem {
         })));
         inner.fit();
         Some(Self(inner))
+    }
+
+    /// Another icon of the same size, and what it says.
+    pub fn set_icons(&self, icons: [SharedPixelBuffer<Rgba8Pixel>; 2], news: &str) {
+        self.0.icon.replace(Icon::new(icons));
+        self.0.news.replace(news.to_owned());
+        let parts = self.0.drawn.borrow().clone();
+        if let Some(parts) = parts {
+            let widths = self.0.shown.borrow().clone();
+            self.0.draw(&parts, &widths);
+        }
     }
 
     /// Shows these readings, as many of them as there is room for.
@@ -555,7 +575,7 @@ impl Inner {
     fn draw(&self, parts: &[Part], widths: &[f64]) {
         let Some(button) = self.button() else { return };
         let drawing = Drawing {
-            icon: self.icon.clone(),
+            icon: self.icon.borrow().clone(),
             parts: parts.to_vec(),
             widths: widths.to_vec(),
             fonts: self.fonts.clone(),
@@ -569,7 +589,9 @@ impl Inner {
         });
         button.setImage(Some(&NSImage::imageWithSize_flipped_drawingHandler(size, true, &draw)));
         let spoken = parts.iter().map(|part| &*part.spoken);
-        let spoken: Vec<_> = std::iter::once("NimbTray").chain(spoken).collect();
+        let news = self.news.borrow();
+        let news = Some(&**news).filter(|news| !news.is_empty());
+        let spoken: Vec<_> = std::iter::once("NimbTray").chain(news).chain(spoken).collect();
         button.setAccessibilityLabel(Some(&NSString::from_str(&spoken.join(", "))));
         self.drawn.replace(Some(parts.to_vec()));
     }

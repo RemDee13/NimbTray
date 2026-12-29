@@ -47,7 +47,7 @@ component FoundLine inherits Rectangle {
         spacing: 10px;
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.plus; tone: Theme.muted; width: 14px; height: 14px; }
+            Icon { commands: Icons.plus; width: 14px; height: 14px; }
         }
         Text { width: 38px; text: root.currency.code; color: Theme.muted; font-size: 12px; vertical-alignment: center; }
         Text { text: root.currency.name; color: Theme.text; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
@@ -80,7 +80,7 @@ export component CalculatorSettings inherits Sheet {
                 border-color: Theme.accent;
                 background: Theme.trough;
                 clip: true;
-                Icon { x: 8px; commands: Icons.lens; tone: Theme.muted; width: 14px; height: 14px; }
+                Icon { x: 8px; commands: Icons.lens; width: 14px; height: 14px; }
                 Rectangle {
                     x: 28px;
                     width: parent.width - 36px;

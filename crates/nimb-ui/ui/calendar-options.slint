@@ -129,7 +129,7 @@ component Holidays inherits VerticalLayout {
             title: country.name;
             note: country.missing ? @tr("Not loaded yet") : "";
             Switch { label: country.name; checked: country.shown; toggled(on) => { CalendarOptions.show-country(index, on); } }
-            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", country.name); clicked => { CalendarOptions.remove-country(index); } }
+            IconButton { small: true; icon: Icons.cross; label: @tr("Remove {}", country.name); clicked => { CalendarOptions.remove-country(index); } }
         }
         Row {
             first: CalendarOptions.countries.length == 0;

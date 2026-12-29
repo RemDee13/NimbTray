@@ -274,7 +274,7 @@ For wiping the keyboard, the trackpad and the screen without pressing anything b
 
 ## Icon in the bar
 
-- An icon in the menu bar of macOS and in the notification area of Windows. On Windows a left click opens the panel at once, and a right click opens a menu of the system.
+- An icon in the menu bar of macOS and in the notification area of Windows. It is a halo. While there is a new version, the halo has a gap at its upper right end, and a dot of the accent stands in it. On Windows a left click opens the panel at once, and a right click opens a menu of the system.
 - On macOS a press opens our own menu under the icon, in the look of the panel. Escape, a press outside or a second press on the icon closes it. Tab and Return work.
 - On by default, with a switch under "General". Linux: later, because it needs one more library.
 
@@ -452,7 +452,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Never keep copies from:** a list of applications. They are chosen in a window of the system, or typed on Linux.
 - **A press on an entry** copies it or pastes it. Pasting sends the keys for it to the application in front, needs the same permission as the quick texts, and only copies until it has it. The entry stays in the clipboard.
 
-- **Text in pictures** (macOS): a switch for the button that copies the text of a picture. **Line breaks** stay, or the lines are joined into paragraphs. **Language of the text** is detected, or one of 29. **Text from screen** has a shortcut here, none at first, and is on the radial menu and among the quick buttons as well. Escape changes nothing. Without a text the clipboard stays as it was.
+- **Text in pictures** (macOS): a switch for the button that copies the text of a picture. **How to copy:** in paragraphs, which is the choice at first, in one line, or as on screen, with every line break. A paragraph ends where the space below a line is clearly larger than between the others, and headings and entries of a list stay on their own. The same choice is in the details of the quick button. **Language of the text** is detected, or one of 29. **Text from screen** has a shortcut here, none at first, and is on the radial menu and among the quick buttons as well. Escape changes nothing. Without a text the clipboard stays as it was.
 
 ### Shelf
 

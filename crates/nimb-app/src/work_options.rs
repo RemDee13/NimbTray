@@ -7,7 +7,7 @@ use std::{
 };
 
 use nimb_core::{
-    screen_text::{Breaks, LANGUAGES},
+    screen_text::LANGUAGES,
     settings::{OnPress, Settings as Stored},
 };
 use nimb_limits::{Problem, Service};
@@ -17,6 +17,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, Timer};
 use crate::{
     choices::{APPLICATIONS, edit, number},
     controller::Controller,
+    quick::{lines, lines_index},
 };
 
 const NOTES_FILE: &str = "NimbTray notes.txt";
@@ -52,13 +53,9 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     page.on_set_notes_list(change(|settings| &mut settings.notes.open_list));
     page.set_reads_available(nimb_shell::READS_TEXT);
     page.on_set_reads(change(|settings| &mut settings.modules.screen_text));
-    page.on_set_joins_lines({
+    page.on_pick_lines({
         let weak = weak.clone();
-        move |joins| {
-            edit(&weak, |settings| {
-                settings.screen_text.breaks = if joins { Breaks::Join } else { Breaks::Keep };
-            });
-        }
+        move |index| edit(&weak, |settings| settings.screen_text.lines = lines(index))
     });
     let names = LANGUAGES.map(|(_, name)| SharedString::from(name));
     page.set_languages(ModelRc::from(&names[..]));
@@ -222,7 +219,7 @@ pub fn show(window: &Settings, settings: &Stored) {
     let apps: Vec<_> = clipboard.excluded_apps.iter().map(name).collect();
     page.set_excluded(ModelRc::from(&*apps));
     page.set_reads(settings.modules.screen_text);
-    page.set_joins_lines(settings.screen_text.breaks == Breaks::Join);
+    page.set_lines(lines_index(settings.screen_text.lines));
     let chosen = settings.screen_text.language();
     let chosen = LANGUAGES.iter().position(|(code, _)| Some(*code) == chosen);
     page.set_language(chosen.map_or(0, |index| number(index as u32 + 1)));

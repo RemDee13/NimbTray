@@ -581,9 +581,11 @@ impl Notices {
     /// Who may come now.
     pub fn quiet(&self) -> Quiet {
         let full_screen = self.choices.borrow().quiet_full_screen;
-        if self.held.get() || self.quiet_for().is_some() || nimb_shell::is_quiet(false) {
+        // The tests have the same result while the display of the computer sleeps.
+        let is_quiet = |full_screen| !cfg!(test) && nimb_shell::is_quiet(full_screen);
+        if self.held.get() || self.quiet_for().is_some() || is_quiet(false) {
             Quiet::Always
-        } else if full_screen && nimb_shell::is_quiet(true) {
+        } else if full_screen && is_quiet(true) {
             Quiet::FullScreen
         } else {
             Quiet::No

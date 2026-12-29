@@ -226,6 +226,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Search, the time of a video in its preview | 200 ms, only while it plays | the time runs |
 | Search, only after a letter of a text that has to be translated | one single-shot timer of 0.3 s | not every letter is worth a translation |
 | Search, after something was copied | one single-shot timer of 1.2 s | the sign that says so has to leave again |
+| Updates | 1 h: whether a day has passed since the last check. Only then the network is used | the dot in the icon has to appear without a restart |
 | Tap with four fingers, only while a finger is on the trackpad | one single-shot timer of 100 ms, again and again until the finger goes | it listens again after a pause, see [radial menu](#radial-menu) |
 
 Any new entry needs a line here and a note in the [decision log](decision-log.md).

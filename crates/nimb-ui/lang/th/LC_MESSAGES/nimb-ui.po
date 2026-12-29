@@ -1936,12 +1936,6 @@ msgstr "ข้อความในรูปภาพ"
 msgid "Copy the text of a picture"
 msgstr "คัดลอกข้อความจากรูปภาพ"
 
-msgid "Line breaks"
-msgstr "การขึ้นบรรทัดใหม่"
-
-msgid "Join into paragraphs"
-msgstr "รวมเป็นย่อหน้า"
-
 msgid "Language of the text"
 msgstr "ภาษาของข้อความ"
 
@@ -3394,3 +3388,15 @@ msgstr "ดาวน์โหลด {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "ดู"
+
+msgid "How to copy"
+msgstr "วิธีคัดลอก"
+
+msgid "In paragraphs"
+msgstr "เป็นย่อหน้า"
+
+msgid "In one line"
+msgstr "บรรทัดเดียว"
+
+msgid "As on screen"
+msgstr "ตามหน้าจอ"

@@ -297,7 +297,7 @@ impl Reading {
         let last = answers.into_iter().find(|(number, _)| *number == self.started.get());
         let Some((_, lines)) = last else { return };
         self.slow.stop();
-        let text = screen_text::compose(&lines.unwrap_or_default(), rules.breaks);
+        let text = screen_text::compose(&lines.unwrap_or_default(), rules.lines);
         let copied = !text.is_empty() && controller.modules().clips.copy_text(&text);
         let empty = Notice::new(Source::PictureText);
         controller.notices().show(if copied {

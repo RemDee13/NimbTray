@@ -17,6 +17,8 @@ export global BarWords {
     out property <string> terabytes: @tr("TB");
     out property <string> minutes: @tr("min");
     out property <string> seconds: @tr("s");
+    // What the dot in the icon says.
+    public pure function news(version: string) -> string { @tr("Update to {}", version) }
     // Asks for another look at the battery. It may come from any thread.
     callback outdated();
 

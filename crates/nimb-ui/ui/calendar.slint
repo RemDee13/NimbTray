@@ -253,9 +253,10 @@ component Days inherits FocusScope {
         overflow: elide;
     }
     for day[index] in Calendar.days: Rectangle {
-        x: mod(index, 7) * root.cell;
+        // Neighbours without a gap would leave traces of each other in sizes other than 100%.
+        x: mod(index, 7) * root.cell + 0.5px;
         y: 20px + floor(index / 7) * root.step;
-        width: root.cell;
+        width: root.cell - 1px;
         height: root.step - 3px;
         border-radius: 11px;
         // Today keeps an edge when another day is chosen.
@@ -302,8 +303,8 @@ component Month inherits VerticalLayout {
         VerticalLayout {
             alignment: center;
             HorizontalLayout {
-                IconButton { small: true; icon: Icons.previous-item; label: @tr("Previous month"); tone: Theme.muted; clicked => { Calendar.turn(-1); } }
-                IconButton { small: true; icon: Icons.next-item; label: @tr("Next month"); tone: Theme.muted; clicked => { Calendar.turn(1); } }
+                IconButton { small: true; icon: Icons.previous-item; label: @tr("Previous month"); clicked => { Calendar.turn(-1); } }
+                IconButton { small: true; icon: Icons.next-item; label: @tr("Next month"); clicked => { Calendar.turn(1); } }
             }
         }
     }
@@ -428,7 +429,7 @@ component Following inherits VerticalLayout {
         Note { text: @tr("Holidays are not loaded"); wrap: no-wrap; overflow: elide; min-width: 0; horizontal-stretch: 1; }
         VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: Icons.refresh; tone: Theme.muted; label: @tr("Refresh"); clicked => { Calendar.refresh-holidays(); } }
+            IconButton { small: true; icon: Icons.refresh; label: @tr("Refresh"); clicked => { Calendar.refresh-holidays(); } }
         }
     }
 }
@@ -671,7 +672,7 @@ component Writer inherits VerticalLayout {
         Heading { text: root.draft.fresh ? @tr("New event") : @tr("Event"); }
         VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Close"); clicked => { Calendar.close(); } }
+            IconButton { small: true; icon: Icons.cross; label: @tr("Close"); clicked => { Calendar.close(); } }
         }
     }
     sheet := Scrolled {
@@ -834,7 +835,7 @@ component Writer inherits VerticalLayout {
                 if !root.draft.row: TextButton { small: true; label: @tr("Keep"); horizontal-stretch: 1; clicked => { root.asks = 0; } }
                 if root.draft.row: VerticalLayout {
                     alignment: center;
-                    IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Cancel"); clicked => { root.asks = 0; } }
+                    IconButton { small: true; icon: Icons.cross; label: @tr("Cancel"); clicked => { root.asks = 0; } }
                 }
             }
         }

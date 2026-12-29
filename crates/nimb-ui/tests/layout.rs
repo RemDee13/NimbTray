@@ -40,7 +40,7 @@ use slint::{
     SharedPixelBuffer,
     platform::{
         Platform, WindowAdapter, WindowEvent,
-        software_renderer::{MinimalSoftwareWindow, RepaintBufferType},
+        software_renderer::{MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType},
     },
 };
 
@@ -1276,9 +1276,9 @@ fn check_panel(
     }
 }
 
-fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
+/// The settings with something on every page.
+fn full_settings() -> Settings {
     let settings = Settings::new().unwrap();
-    let window = WINDOW.take().unwrap();
     settings.show().unwrap();
     let options = settings.global::<Options>();
     options.set_version("0.1.0".into());
@@ -1375,6 +1375,12 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
     fill_search(&settings);
     fill_translation(&settings);
     nimb_ui::connect_search(&options);
+    settings
+}
+
+fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
+    let settings = full_settings();
+    let window = WINDOW.take().unwrap();
     let (width, height) = (760.0, 660.0);
     let others = Language::ALL.map(Language::code).into_iter();
     let others = others.filter(|language| !LANGUAGES.contains(language));
@@ -1449,6 +1455,129 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 save(&window, &folder.join(format!("{case}-{}-{step}.bmp", THEMES[3].1)));
             }
         }
+    }
+}
+
+/// What a pointer lights up belongs to the thing below it. The rest of the window stays as it is.
+#[test]
+fn pointing_at_one_thing_changes_nothing_else() {
+    check(|_, problems| {
+        let settings = full_settings();
+        let window = WINDOW.take().unwrap();
+        settings.global::<Theme>().set_pace(0.0);
+        fill_bar(&settings);
+        for (name, page) in SETTINGS_PAGES {
+            settings.set_page(page);
+            nimb_ui::settle(settings.window());
+            point_everywhere(name, &window, 1.0, (760.0, 660.0), problems);
+        }
+    });
+}
+
+#[test]
+fn pointing_at_one_thing_changes_nothing_else_in_the_panel() {
+    check(|_, problems| {
+        let panel = Panel::new().unwrap();
+        let window = WINDOW.take().unwrap();
+        panel.global::<Theme>().set_pace(0.0);
+        // The glass of the system lies below it.
+        panel.global::<Theme>().set_fill_opacity(0.5);
+        panel.set_open(true);
+        panel.show().unwrap();
+        fill(&panel, Content::Full, "");
+        fill_pages(&panel, Content::Full, "");
+        for (page, name) in PAGES {
+            panel.set_page(page);
+            resize(&window, 640.0, 1.0);
+            nimb_ui::settle(panel.window());
+            let height = panel.get_content_height();
+            // Of 92 percent, where hardly anything begins at a whole pixel.
+            point_everywhere(name, &window, 0.92, (640.0, height), problems);
+        }
+    });
+}
+
+/// Moves the pointer over the whole window. Only a small part of the picture may change, and nothing
+/// may stay behind. Only the changed part is drawn anew, as on macOS.
+fn point_everywhere(
+    name: &str,
+    window: &Rc<MinimalSoftwareWindow>,
+    zoom: f32,
+    (width, height): (f32, f32),
+    problems: &mut Vec<String>,
+) {
+    // The highest thing that lights up as a whole, such as a card.
+    const HIGHEST: usize = 130;
+    let scale = WindowEvent::ScaleFactorChanged { scale_factor: SCALE * zoom };
+    window.window().dispatch_event_with_result(scale).unwrap();
+    window.window().set_size(LogicalSize::new(width, height));
+    window.window().dispatch_event_with_result(WindowEvent::PointerExited).unwrap();
+    let size = window.window().size();
+    let (columns, rows) = (size.width as usize, size.height as usize);
+    let mut pixels = vec![PremultipliedRgbaColor::default(); columns * rows];
+    // Returns the lines that were drawn.
+    let paint = |pixels: &mut Vec<PremultipliedRgbaColor>, kind| {
+        let mut drawn = 0..0;
+        nimb_ui::settle(window.window());
+        slint::platform::update_timers_and_animations();
+        window.draw_if_needed(|renderer| {
+            renderer.set_repaint_buffer_type(kind);
+            let mut region = renderer.render(pixels, columns);
+            if region.bounding_box_size() == size {
+                // Nothing from before is left. But where two changed parts overlap, Slint draws an
+                // icon twice, and its soft edges are a little heavier until the next time.
+                renderer.set_repaint_buffer_type(RepaintBufferType::NewBuffer);
+                region = renderer.render(pixels, columns);
+            }
+            let (first, height) =
+                (region.bounding_box_origin().y, region.bounding_box_size().height);
+            let first = first.max(0) as usize;
+            drawn = first..(first + height as usize).min(rows);
+        });
+        drawn
+    };
+    // A page finds its place with the first picture.
+    for _ in 0..2 {
+        window.request_redraw();
+        paint(&mut pixels, RepaintBufferType::NewBuffer);
+    }
+    let rest = pixels.clone();
+    let differs = |pixels: &[PremultipliedRgbaColor], row: usize| {
+        let line = row * columns..(row + 1) * columns;
+        let colour = |of: &PremultipliedRgbaColor| [of.red, of.green, of.blue, of.alpha];
+        let mut both = pixels[line.clone()].iter().zip(&rest[line]);
+        both.position(|(now, before)| colour(now) != colour(before))
+    };
+    let mut worst = (0, String::new());
+    for (row, y) in (4..height as usize).step_by(14).enumerate() {
+        // Each row begins beside the one before, which finds as much in half the time.
+        for x in (4 + row % 2 * 24..width as usize).step_by(48) {
+            let position = slint::LogicalPosition::new(x as f32, y as f32);
+            let moved = WindowEvent::PointerMoved { position };
+            window.window().dispatch_event_with_result(moved).unwrap();
+            // Whatever is drawn stays within these lines, together with what goes back.
+            let drawn = paint(&mut pixels, RepaintBufferType::ReusedBuffer);
+            if drawn.len() <= worst.0.max(HIGHEST) {
+                continue;
+            }
+            let first = drawn.clone().find(|row| differs(&pixels, *row).is_some());
+            let last = drawn.rev().find(|row| differs(&pixels, *row).is_some());
+            let changed = first.zip(last).map_or(0, |(first, last)| last + 1 - first);
+            if changed > worst.0 {
+                worst = (changed, format!("{name}: {changed} of {rows} lines change at {x}, {y}"));
+            }
+        }
+    }
+    window.window().dispatch_event_with_result(WindowEvent::PointerExited).unwrap();
+    paint(&mut pixels, RepaintBufferType::ReusedBuffer);
+    let traces = (0..rows).filter_map(|row| Some((differs(&pixels, row)?, row)));
+    let traces: Vec<_> = traces.collect();
+    if let Some(first) = traces.first() {
+        let count = traces.len();
+        problems.push(format!("{name}: {count} lines keep a trace of the pointer, from {first:?}"));
+    }
+    if worst.0 > HIGHEST {
+        problems.push(worst.1);
     }
 }
 

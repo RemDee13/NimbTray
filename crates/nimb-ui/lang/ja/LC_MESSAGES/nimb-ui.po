@@ -1936,12 +1936,6 @@ msgstr "画像内のテキスト"
 msgid "Copy the text of a picture"
 msgstr "画像のテキストをコピー"
 
-msgid "Line breaks"
-msgstr "改行"
-
-msgid "Join into paragraphs"
-msgstr "段落にまとめる"
-
 msgid "Language of the text"
 msgstr "テキストの言語"
 
@@ -3394,3 +3388,15 @@ msgstr "ダウンロード {}"
 msgctxt "verb"
 msgid "Look"
 msgstr "確認"
+
+msgid "How to copy"
+msgstr "コピーのしかた"
+
+msgid "In paragraphs"
+msgstr "段落ごと"
+
+msgid "In one line"
+msgstr "1行で"
+
+msgid "As on screen"
+msgstr "画面のまま"

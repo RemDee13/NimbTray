@@ -37,11 +37,11 @@ component OrderFace inherits Rectangle {
         spacing: 10px;
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.grip; tone: root.grabbed ? Theme.text : Theme.muted; width: 14px; height: 14px; }
+            Icon { commands: Icons.grip; width: 14px; height: 14px; }
         }
         VerticalLayout {
             alignment: center;
-            if root.line.picture.width == 0: Icon { commands: root.line.icon; tone: Theme.muted; width: 16px; height: 16px; }
+            if root.line.picture.width == 0: Icon { commands: root.line.icon; width: 16px; height: 16px; }
             if root.line.picture.width > 0: Image { source: root.line.picture; width: 16px; height: 16px; }
         }
         Text {
@@ -61,7 +61,7 @@ component OrderFace inherits Rectangle {
         }
         if root.line.removable: VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: @tr("Remove {}", root.line.title); clicked => { root.removed(); } }
+            IconButton { small: true; icon: Icons.cross; label: @tr("Remove {}", root.line.title); clicked => { root.removed(); } }
         }
         if root.line.options.length > 0: VerticalLayout {
             alignment: center;

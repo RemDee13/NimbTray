@@ -44,6 +44,8 @@ export global QuickPanel {
     // 0 an area, 1 a window, 2 the whole screen.
     in property <int> shot;
     in property <bool> shot-to-file;
+    // What becomes of the lines of a text: 0 paragraphs, 1 a single line, 2 as in the picture.
+    in property <int> lines;
     in property <int> minutes: 25;
 
     callback press(int);
@@ -59,11 +61,12 @@ export global QuickPanel {
     callback edit-warmth(float);
     callback pick-shot(int);
     callback set-shot-to-file(bool);
+    callback pick-lines(int);
     callback pick-minutes(int);
 
     public pure function has-details(kind: WheelKind) -> bool {
         kind == WheelKind.microphone || kind == WheelKind.keys-light || kind == WheelKind.screenshot
-            || kind == WheelKind.timer || kind == WheelKind.night-shift
+            || kind == WheelKind.screen-text || kind == WheelKind.timer || kind == WheelKind.night-shift
     }
     // Short enough to stand under a sign.
     public pure function caption(item: WheelItem) -> string {
@@ -240,6 +243,16 @@ component Details inherits HorizontalLayout {
             options: [@tr("Copy"), @tr("File")];
             current: QuickPanel.shot-to-file ? 1 : 0;
             picked(index) => { QuickPanel.set-shot-to-file(index == 1); }
+        }
+    }
+    if QuickPanel.kind == WheelKind.screen-text: VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Choices {
+            wide: true;
+            options: [@tr("In paragraphs"), @tr("In one line"), @tr("As on screen")];
+            current: QuickPanel.lines;
+            picked(index) => { QuickPanel.pick-lines(index); }
         }
     }
     if QuickPanel.kind == WheelKind.timer: Named { icon: WheelWords.sign(WheelKind.timer); text: @tr("Timer"); }

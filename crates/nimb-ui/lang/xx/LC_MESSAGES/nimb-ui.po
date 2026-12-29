@@ -1933,12 +1933,6 @@ msgstr "Text in pictures lorem"
 msgid "Copy the text of a picture"
 msgstr "Copy the text of a picture lorem ips"
 
-msgid "Line breaks"
-msgstr "Line breaks lor"
-
-msgid "Join into paragraphs"
-msgstr "Join into paragraphs lorem i"
-
 msgid "Language of the text"
 msgstr "Language of the text lorem i"
 
@@ -3394,3 +3388,15 @@ msgstr "Download {} lor"
 msgctxt "verb"
 msgid "Look"
 msgstr "Look lor"
+
+msgid "How to copy"
+msgstr "How to copy lor"
+
+msgid "In paragraphs"
+msgstr "In paragraphs lore"
+
+msgid "In one line"
+msgstr "In one line lor"
+
+msgid "As on screen"
+msgstr "As on screen lore"

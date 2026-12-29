@@ -26,12 +26,13 @@ export global WorkOptions {
     // The text of pictures.
     in property <bool> reads-available;
     in property <bool> reads;
-    in property <bool> joins-lines;
+    // 0 paragraphs, 1 a single line, 2 as in the picture.
+    in property <int> lines;
     // The names of the languages after "Detect", and the chosen one.
     in property <[string]> languages;
     in property <int> language;
     callback set-reads(bool);
-    callback set-joins-lines(bool);
+    callback pick-lines(int);
     callback pick-language(int);
 
     // Days on the shelf. 0 means for ever.

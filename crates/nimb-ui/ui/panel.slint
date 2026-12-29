@@ -254,7 +254,7 @@ component Tab inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.selected;
     accessible-action-default => { root.picked(); }
-    Icon { commands: root.icon; tone: root.selected ? Theme.on-light : Theme.muted; width: 18px; height: 18px; }
+    Icon { commands: root.icon; tone: root.selected ? Theme.on-light : Theme.text; width: 18px; height: 18px; }
     scope := PressScope { pressed => { root.picked(); } }
 }
 
@@ -358,13 +358,11 @@ component StoredPage inherits Rectangle {
 component SettingsButton inherits IconButton {
     icon: Icons.gear;
     label: @tr("Settings");
-    tone: Theme.muted;
 }
 
 component RefreshButton inherits IconButton {
     icon: Icons.refresh;
     label: @tr("Refresh");
-    tone: Theme.muted;
     clicked => { Limits.refresh(); }
 }
 

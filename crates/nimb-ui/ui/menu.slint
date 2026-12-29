@@ -71,7 +71,7 @@ component MenuRow inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            Icon { commands: Icons.next-item; tone: Theme.muted; width: 14px; height: 14px; }
+            Icon { commands: Icons.next-item; width: 14px; height: 14px; }
         }
     }
 }
@@ -116,7 +116,7 @@ component Foot inherits Rectangle {
         spacing: 7px;
         VerticalLayout {
             alignment: center;
-            Icon { commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+            Icon { commands: root.icon; width: 16px; height: 16px; }
         }
         Text {
             text: root.label;
@@ -359,7 +359,7 @@ component PageHead inherits Rectangle {
     height: 36px;
     IconButton { x: 0; icon: Icons.previous-item; label: @tr("Back"); clicked => { root.back(); } }
     Text { width: parent.width - 80px; text: root.title; color: Theme.text; font-size: 14px; font-weight: 600; horizontal-alignment: center; overflow: elide; }
-    IconButton { x: parent.width - self.width; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { root.open-settings(); } }
+    IconButton { x: parent.width - self.width; icon: Icons.gear; label: @tr("Settings"); clicked => { root.open-settings(); } }
 }
 
 export component BarMenu inherits Window {

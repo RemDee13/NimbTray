@@ -8,17 +8,21 @@ use serde::{Deserialize, Serialize};
 /// What happens to the ends of the lines.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Breaks {
+pub enum Lines {
+    /// One line for every paragraph, heading and entry of a list.
     #[default]
+    Paragraphs,
+    /// Everything in a single line.
+    One,
+    /// As in the picture.
     Keep,
-    /// One line for every paragraph.
-    Join,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct ScreenText {
-    pub breaks: Breaks,
+    /// Until 0.3.0 this was `breaks`, which kept every line unless somebody found the choice.
+    pub lines: Lines,
     /// One of [`LANGUAGES`]. Without it the language is detected.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
@@ -77,6 +81,10 @@ pub struct Line {
 
 /// More empty space than this is the end of a paragraph. In heights of a line.
 const PARAGRAPH_GAP: f32 = 0.85;
+/// In a longer text it is so much more than between its other lines.
+const PARAGRAPH_MORE: f32 = 0.4;
+/// So many spaces between lines tell what is usual in a text.
+const FEW: usize = 3;
 /// A line that is so much taller or lower than the one before is a heading, or follows one.
 const OTHER_SIZE: f32 = 1.35;
 
@@ -93,7 +101,7 @@ impl Line {
 }
 
 /// Puts the lines together. They come in the order of reading.
-pub fn compose(lines: &[Line], breaks: Breaks) -> String {
+pub fn compose(lines: &[Line], wanted: Lines) -> String {
     let mut rows: Vec<Line> = Vec::new();
     for line in lines {
         let words = line.text.trim();
@@ -111,13 +119,19 @@ pub fn compose(lines: &[Line], breaks: Breaks) -> String {
             None => rows.push(Line { text: words.to_owned(), ..*line }),
         }
     }
+    let usual = usual_gap(&rows);
     let mut text = String::new();
     for (index, row) in rows.iter().enumerate() {
         let Some(before) = index.checked_sub(1).map(|index| &rows[index]) else {
             text.push_str(&row.text);
             continue;
         };
-        if breaks == Breaks::Keep || starts_anew(before, row) {
+        let breaks = match wanted {
+            Lines::Keep => true,
+            Lines::Paragraphs => starts_anew(before, row, usual),
+            Lines::One => false,
+        };
+        if breaks {
             text.push('\n');
         } else if is_divided(&text, &row.text) {
             text.pop();
@@ -129,14 +143,37 @@ pub fn compose(lines: &[Line], breaks: Breaks) -> String {
     text
 }
 
-fn starts_anew(before: &Line, line: &Line) -> bool {
-    let lower = before.height.min(line.height);
-    let gap = line.top - before.bottom();
+/// The space between two lines, in heights of the higher one. The system measures the letters, so
+/// a line of a few low ones says little about the size of the text.
+fn gap(before: &Line, line: &Line) -> f32 {
+    (line.top - before.bottom()) / before.height.max(line.height)
+}
+
+/// How far apart the lines of this text are. Pages in a browser often leave as much room between
+/// their lines as others leave between paragraphs.
+fn usual_gap(rows: &[Line]) -> Option<f32> {
+    let gaps = rows.windows(2).map(|pair| gap(&pair[0], &pair[1]));
+    let mut gaps: Vec<_> = gaps.filter(|gap| *gap > -1.0).collect();
+    gaps.sort_by(f32::total_cmp);
+    // Of a few lines nobody can say what is usual.
+    (gaps.len() >= FEW).then(|| gaps[(gaps.len() - 1) / 2].max(0.0))
+}
+
+fn starts_anew(before: &Line, line: &Line, usual: Option<f32>) -> bool {
+    let gap = gap(before, line);
+    let most = usual.map_or(PARAGRAPH_GAP, |usual| usual + PARAGRAPH_MORE);
+    let resized = before.height.max(line.height) > before.height.min(line.height) * OTHER_SIZE;
     // Upwards is the next column.
-    gap > lower * PARAGRAPH_GAP
-        || gap < -lower
-        || before.height.max(line.height) > lower * OTHER_SIZE
+    gap > most
+        || gap < -1.0
+        || (resized && !goes_on(&before.text, &line.text))
         || is_item(&line.text)
+}
+
+/// A sentence that has not ended goes on, also when its last word has only low letters and looks
+/// like a text of another size.
+fn goes_on(text: &str, next: &str) -> bool {
+    !text.ends_with(['.', '!', '?', ':', ';', '…']) && next.starts_with(char::is_lowercase)
 }
 
 /// An entry of a list, such as "• Milk" or "2. Milk".
@@ -249,8 +286,8 @@ mod tests {
     fn lines_stay_as_they_were() {
         let page =
             page(&[(0.0, "Кафе «Маяк»"), (0.3, " Ежедневно "), (2.0, "+351 21"), (0.3, " ")]);
-        assert_eq!(compose(&page, Breaks::Keep), "Кафе «Маяк»\nЕжедневно\n+351 21");
-        assert_eq!(compose(&[], Breaks::Keep), "");
+        assert_eq!(compose(&page, Lines::Keep), "Кафе «Маяк»\nЕжедневно\n+351 21");
+        assert_eq!(compose(&[], Lines::Keep), "");
     }
 
     #[test]
@@ -271,7 +308,7 @@ mod tests {
             // Below, and not beside.
             part(0.7, 0.23, "Later"),
         ];
-        let text = compose(&table, Breaks::Keep);
+        let text = compose(&table, Lines::Keep);
         assert_eq!(text, "Keys ⌥⇧T\nLanguage Detect Choose\nLater");
     }
 
@@ -286,10 +323,78 @@ mod tests {
             (0.4, "Known, and 1-"),
             (0.4, "2 more."),
         ]);
-        let text = compose(&page, Breaks::Join);
+        let text = compose(&page, Lines::Paragraphs);
         let joined = "The panel opens at the top of the screen, and it closes again.\n\
             Next paragraph, well- Known, and 1- 2 more.";
         assert_eq!(text, joined);
+    }
+
+    #[test]
+    fn everything_can_become_one_line() {
+        let page = page(&[
+            (0.0, "Heading"),
+            (2.0, "The panel opens at the"),
+            (0.4, "top of the scr-"),
+            (0.4, "een."),
+            (1.5, "• Milk"),
+        ]);
+        let one = "Heading The panel opens at the top of the screen. • Milk";
+        assert_eq!(compose(&page, Lines::One), one);
+    }
+
+    #[test]
+    fn a_last_line_of_low_letters_stays_with_its_paragraph() {
+        // As macOS has measured them in a picture of a page.
+        let line = |top, width, height, text: &str| Line {
+            left: 0.037,
+            top,
+            width,
+            height,
+            text: text.to_owned(),
+        };
+        let lines = [
+            line(0.0707, 0.317, 0.0617, "Как устроен маяк"),
+            line(0.1683, 0.899, 0.0394, "Свет маяка собирает линза Френеля, она"),
+            line(0.2217, 0.919, 0.0363, "видна за тридцать"),
+            line(0.2804, 0.139, 0.0261, "километров."),
+            line(0.3630, 0.837, 0.0348, "Раньше смотритель поднимался к лампе"),
+            line(0.4139, 0.847, 0.0343, "каждые четыре часа."),
+        ];
+        let joined = "Как устроен маяк\nСвет маяка собирает линза Френеля, она видна за тридцать \
+            километров.\nРаньше смотритель поднимался к лампе каждые четыре часа.";
+        assert_eq!(compose(&lines, Lines::Paragraphs), joined);
+        let lines = [
+            line(0.0991, 0.879, 0.0634, "Привет! Скинь адрес студии"),
+            line(0.1896, 0.837, 0.0723, "и напиши, во сколько"),
+            line(0.2750, 0.896, 0.0625, "завтра приехать и поставить"),
+            line(0.3708, 0.065, 0.0458, "свет."),
+        ];
+        let joined =
+            "Привет! Скинь адрес студии и напиши, во сколько завтра приехать и поставить свет.";
+        assert_eq!(compose(&lines, Lines::Paragraphs), joined);
+    }
+
+    #[test]
+    fn a_text_with_much_room_between_its_lines_is_not_torn() {
+        // As on a page with lines twice as high as the letters.
+        let airy = page(&[
+            (0.0, "The panel opens"),
+            (0.95, "at the top"),
+            (0.9, "of the screen."),
+            (1.6, "It closes"),
+            (0.95, "again."),
+        ]);
+        let joined = "The panel opens at the top of the screen.\nIt closes again.";
+        assert_eq!(compose(&airy, Lines::Paragraphs), joined);
+        // And one whose lines nearly touch ends its paragraphs with less.
+        let tight = page(&[
+            (0.0, "The panel opens"),
+            (0.05, "at the top"),
+            (0.1, "of the screen."),
+            (0.6, "It closes"),
+            (0.05, "again."),
+        ]);
+        assert_eq!(compose(&tight, Lines::Paragraphs), joined);
     }
 
     #[test]
@@ -302,18 +407,19 @@ mod tests {
             (0.4, "1999. was a year"),
         ]);
         assert_eq!(
-            compose(&lines, Breaks::Join),
+            compose(&lines, Lines::Paragraphs),
             "Shopping\n• Milk and bread\n2. Tea 1999. was a year"
         );
         lines.truncate(1);
         lines.push(Line { height: 0.08, top: 0.06, text: "Heading".into(), ..lines[0].clone() });
         lines.push(Line { left: 0.7, top: 0.0, text: "Column".into(), ..lines[0].clone() });
-        assert_eq!(compose(&lines, Breaks::Join), "Shopping\nHeading\nColumn");
+        assert_eq!(compose(&lines, Lines::Paragraphs), "Shopping\nHeading\nColumn");
     }
 
     #[test]
     fn some_languages_have_no_spaces() {
-        let joined = |first, second| compose(&page(&[(0.0, first), (0.4, second)]), Breaks::Join);
+        let joined =
+            |first, second| compose(&page(&[(0.0, first), (0.4, second)]), Lines::Paragraphs);
         assert_eq!(joined("屏幕顶部", "的面板"), "屏幕顶部的面板");
         assert_eq!(joined("パネルを", "開く"), "パネルを開く");
         assert_eq!(joined("แผงด้านบน", "ของจอ"), "แผงด้านบนของจอ");

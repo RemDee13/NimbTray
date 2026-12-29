@@ -14,6 +14,7 @@ use std::{
 use nimb_controls::battery::{self, Battery, ChargeState, PowerMonitor};
 use nimb_core::{
     bar::{Bar as Rules, Charge, Clock, Lasting, Reading, Value, Words},
+    look::Look,
     settings::{Settings, System},
 };
 use nimb_limits::{Service, Status};
@@ -257,6 +258,8 @@ pub struct Bar {
     words: RefCell<Option<Words>>,
     signs: RefCell<Vec<(Reading, String)>>,
     item: RefCell<Option<BarItem>>,
+    /// The new version that the icon tells of, and the colours of its dot.
+    news: RefCell<(String, Look)>,
     sampler: RefCell<Option<Sampler>>,
     /// Only while the bar shows another disk than that of the system.
     disks: RefCell<Option<Disks>>,
@@ -291,6 +294,7 @@ impl Bar {
             words: RefCell::default(),
             signs: RefCell::default(),
             item: RefCell::default(),
+            news: RefCell::default(),
             sampler: RefCell::default(),
             disks: RefCell::default(),
             seen: RefCell::default(),
@@ -329,9 +333,26 @@ impl Bar {
         if !shown {
             self.item.take();
         } else if self.item.borrow().is_none() {
-            // White for a dark bar and black for a light one.
-            self.item.replace(BarItem::new([tray::icon(true), tray::icon(false)], on_press));
+            let (version, look) = self.news.borrow().clone();
+            let icons = tray::icons(&look, !version.is_empty());
+            self.item.replace(BarItem::new(icons, on_press));
             self.look();
+        }
+    }
+
+    /// The icon gets a dot while there is a new version. It is empty without one.
+    pub fn set_news(&self, version: &str, look: &Look) {
+        let news = (version.to_owned(), *look);
+        if self.news.replace(news.clone()) == news {
+            return;
+        }
+        let Some(panel) = self.panel.upgrade() else { return };
+        if let Some(item) = &*self.item.borrow() {
+            let words = match version {
+                "" => String::new(),
+                _ => panel.global::<BarWords>().invoke_news(version.into()).into(),
+            };
+            item.set_icons(tray::icons(look, !version.is_empty()), &words);
         }
     }
 

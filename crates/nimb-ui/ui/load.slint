@@ -224,7 +224,7 @@ component Line inherits Rectangle {
                 if root.limited && !root.open: VerticalLayout {
                     alignment: center;
                     if root.roomy: TextButton { small: true; label: Load.give-back-name; clicked => { Load.give-back(root.line.key); } }
-                    if !root.roomy: IconButton { small: true; icon: Icons.cross; tone: Theme.muted; label: Load.give-back-name; clicked => { Load.give-back(root.line.key); } }
+                    if !root.roomy: IconButton { small: true; icon: Icons.cross; label: Load.give-back-name; clicked => { Load.give-back(root.line.key); } }
                 }
                 if root.heavy && root.chooses && !root.locked && !root.open: VerticalLayout {
                     alignment: center;
@@ -232,7 +232,7 @@ component Line inherits Rectangle {
                 }
                 if root.locked && !root.limited && (Load.busy || Load.short || Load.relieving): VerticalLayout {
                     alignment: center;
-                    Icon { commands: LoadIcons.lock; tone: Theme.muted; width: 14px; height: 14px; }
+                    Icon { commands: LoadIcons.lock; width: 14px; height: 14px; }
                 }
                 if root.roomy: VerticalLayout {
                     alignment: center;
@@ -350,7 +350,7 @@ export component LoadPage inherits VerticalLayout {
         }
         VerticalLayout {
             alignment: center;
-            IconButton { small: true; icon: Icons.gear; tone: Theme.muted; label: @tr("Settings"); clicked => { Load.set-up(); } }
+            IconButton { small: true; icon: Icons.gear; label: @tr("Settings"); clicked => { Load.set-up(); } }
         }
     }
     HorizontalLayout {
@@ -393,6 +393,8 @@ export component LoadPage inherits VerticalLayout {
             height: 100%;
             content-height: max(rows.preferred-height, self.height);
             rows := VerticalLayout {
+                // Without it a line leaves a trace on the next one in sizes other than 100%.
+                spacing: 1px;
                 x: 0;
                 y: 0;
                 width: flick.width;

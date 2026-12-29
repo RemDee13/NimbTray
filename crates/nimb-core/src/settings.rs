@@ -1317,7 +1317,7 @@ mod tests {
                 ..Default::default()
             },
             screen_text: ScreenText {
-                breaks: crate::screen_text::Breaks::Join,
+                lines: crate::screen_text::Lines::One,
                 language: Some("ru-RU".into()),
             },
             cleaning: Cleaning { dark: false, dark_again: 12, end_after: 0 },

@@ -265,7 +265,7 @@ export component WheelSample inherits Rectangle {
             wrap: word-wrap;
             overflow: elide;
         }
-        if self.says == "": Icon { commands: Icons.wheel; tone: Theme.muted; width: 26px; height: 26px; }
+        if self.says == "": Icon { commands: Icons.wheel; width: 26px; height: 26px; }
     }
     path := Rectangle {
         x: 10px;
@@ -280,7 +280,7 @@ export component WheelSample inherits Rectangle {
             spacing: 4px;
             if WheelOptions.folder >= 0: VerticalLayout {
                 alignment: center;
-                Icon { commands: Icons.previous-item; tone: root.over-path ? Theme.on-light : Theme.muted; width: 13px; height: 13px; }
+                Icon { commands: Icons.previous-item; tone: root.over-path ? Theme.on-light : Theme.text; width: 13px; height: 13px; }
             }
             Text { text: @tr("Menu"); color: root.over-path ? Theme.on-light : Theme.text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
             if WheelOptions.folder >= 0: Text {
@@ -333,7 +333,7 @@ component AddTile inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
-    Icon { x: 10px; commands: root.icon; tone: Theme.muted; width: 16px; height: 16px; }
+    Icon { x: 10px; commands: root.icon; width: 16px; height: 16px; }
     Text {
         x: 34px;
         width: parent.width - 42px;
@@ -480,7 +480,7 @@ component ButtonCard inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            IconButton { icon: Icons.bin; tone: Theme.muted; label: @tr("Remove"); clicked => { root.remove(); } }
+            IconButton { icon: Icons.bin; label: @tr("Remove"); clicked => { root.remove(); } }
         }
     }
 }
@@ -546,7 +546,7 @@ component ColourCard inherits Rectangle {
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }
-                IconButton { icon: Icons.cross; tone: Theme.muted; label: @tr("Close"); clicked => { root.closed(); } }
+                IconButton { icon: Icons.cross; label: @tr("Close"); clicked => { root.closed(); } }
             }
             HorizontalLayout {
                 height: 28px;

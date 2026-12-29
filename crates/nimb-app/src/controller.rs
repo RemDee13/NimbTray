@@ -86,11 +86,13 @@ const DETAILS_DELAY: Duration = Duration::from_millis(300);
 const KEYS_AGAIN: Duration = Duration::from_secs(1);
 /// Lets the first frame appear before the modules start talking to the system.
 const MODULE_DELAY: Duration = Duration::from_millis(50);
+/// How often it is asked whether a day has passed since the last look for a new version.
+const LOOK_FOR_NEWS: Duration = Duration::from_secs(60 * 60);
 /// How often to try to read the settings, and how long to wait in between.
 const LOADS: u32 = 4;
 const LOAD_PAUSE: Duration = Duration::from_millis(60);
 
-/// Uses single-shot timers only, so nothing ticks while the panel rests.
+/// Uses single-shot timers and one that ticks once an hour, so nothing runs while the panel rests.
 pub struct Controller {
     panel: Panel,
     rest: Rest,
@@ -111,6 +113,7 @@ pub struct Controller {
     languages: Languages,
     signs: Signs,
     keys: HotKeys,
+    news_timer: Timer,
     updates: Updates,
     reading: Reading,
     data_dir: Option<PathBuf>,
@@ -232,6 +235,7 @@ impl Controller {
             languages,
             signs: Signs::new(options.data_dir.clone()),
             keys: HotKeys::default(),
+            news_timer: Timer::default(),
             updates,
             reading: Reading::default(),
             data_dir: options.data_dir.clone(),
@@ -322,6 +326,15 @@ impl Controller {
         this.modules.ask_keys.on_allowed(move || with(&weak, |this| this.keys_allowed()));
         let weak = Rc::downgrade(&this);
         this.updates.connect(move || with(&weak, Self::follow_updates));
+        let weak = Rc::downgrade(&this);
+        this.news_timer.start(TimerMode::Repeated, LOOK_FOR_NEWS, move || {
+            with(&weak, |this| {
+                if !this.demo {
+                    this.updates.look();
+                    this.show_updates();
+                }
+            });
+        });
         this.watch_displays();
         this.apply_settings();
         this.rest.show()?;
@@ -1802,10 +1815,24 @@ impl Controller {
         if let Some(window) = &*self.settings_window.borrow() {
             self.updates.show(&window.global());
         }
-        if let Some(tray) = &*self.tray.borrow() {
-            tray.set_new_version(self.updates.version());
-        }
+        self.show_new_version();
         self.menu.refresh(self);
+    }
+
+    /// The dot in the icon, for those who do not open the panel.
+    fn show_new_version(&self) {
+        let version = self.updates.version();
+        let look = &self.settings.borrow().look;
+        if nimb_shell::HOLDS_READINGS {
+            self.modules.bar.set_news(&version, look);
+        }
+        if let Some(tray) = &*self.tray.borrow() {
+            let icons = tray::icons(look, !version.is_empty());
+            let [for_dark, for_light] = icons.map(Image::from_rgba8_premultiplied);
+            tray.set_for_dark_bar(for_dark);
+            tray.set_for_light_bar(for_light);
+            tray.set_new_version(version);
+        }
     }
 
     /// Lets go of the keys while the user chooses new ones, or takes them again.
@@ -1885,6 +1912,7 @@ impl Controller {
         if nimb_shell::HOLDS_READINGS {
             // Nothing is borrowed then, because the readings come at once.
             drop(settings);
+            self.show_new_version();
             let weak = Rc::downgrade(self);
             self.modules.bar.set_icon(wanted, move |press| {
                 later(&weak, move |this| this.press_bar(press));
@@ -1899,14 +1927,13 @@ impl Controller {
         }
         if let Some(tray) = &*slot {
             tray.set_awake_available(self.modules.awake.is_available());
-            tray.set_new_version(self.updates.version());
         }
+        drop((slot, settings));
+        self.show_new_version();
     }
 
     fn create_tray(self: &Rc<Self>) -> Result<Tray, PlatformError> {
         let tray = Tray::new()?;
-        tray.set_for_dark_bar(Image::from_rgba8_premultiplied(tray::icon(true)));
-        tray.set_for_light_bar(Image::from_rgba8_premultiplied(tray::icon(false)));
         let weak = Rc::downgrade(self);
         let on = |action: fn(&Rc<Self>)| {
             let weak = weak.clone();

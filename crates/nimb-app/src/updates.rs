@@ -76,7 +76,7 @@ impl Updates {
         }
     }
 
-    /// The panel opens. Somebody who never opens it does not need the news.
+    /// The panel opens, or another hour has passed.
     pub fn look(&self) {
         let is_due = |updater: &Arc<Updater>| updater.is_due(SystemTime::now());
         if self.choices.get().check && self.updater.as_ref().is_some_and(is_due) {
