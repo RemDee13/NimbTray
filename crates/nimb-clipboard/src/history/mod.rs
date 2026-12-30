@@ -165,8 +165,17 @@ impl HistoryStore {
         self.add_at(content, source, now())
     }
 
+    /// The same for contents that were made ready before, so that nobody waits for that.
+    pub fn add_ready(&mut self, ready: Ready, source: Option<&SourceApp>) -> Result<Added> {
+        self.store(ready, source, now())
+    }
+
     fn add_at(&mut self, content: &Content, source: Option<&SourceApp>, now: i64) -> Result<Added> {
-        let record = Record::new(content)?;
+        self.store(Ready::new(content)?, source, now)
+    }
+
+    fn store(&mut self, ready: Ready, source: Option<&SourceApp>, now: i64) -> Result<Added> {
+        let Ready { content, record } = ready;
         let size = content.size();
         let limit = self.limits.max_entry_bytes.min(self.limits.max_total_bytes);
         if size > limit {
@@ -401,6 +410,18 @@ impl HistoryStore {
         }
         transaction.commit()?;
         failed.map_or(Ok(()), |error| Err(error.into()))
+    }
+}
+
+/// Contents with everything that is derived from them. For a large picture this takes a while.
+pub struct Ready<'a> {
+    content: &'a Content,
+    record: Record,
+}
+
+impl<'a> Ready<'a> {
+    pub fn new(content: &'a Content) -> Result<Self> {
+        Ok(Self { content, record: Record::new(content)? })
     }
 }
 

@@ -52,12 +52,12 @@ pub fn load(folder: &Path, country: &Country, russian: bool) -> Loaded {
                 files::write_atomic(&file(folder, country, russian), text.as_bytes())
             });
             if let Err(error) = kept {
-                eprintln!("cannot store the holidays: {error}");
+                nimb_core::log_error!("cannot store the holidays: {error}");
             }
             Loaded { days: holidays::read(&text, russian), stale: false }
         }
         Err(error) => {
-            eprintln!("cannot load the holidays: {error}");
+            nimb_core::log_error!("cannot load the holidays: {error}");
             Loaded { days: stored.map(|stored| stored.days).unwrap_or_default(), stale: true }
         }
     }

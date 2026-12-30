@@ -81,13 +81,16 @@ impl Eye {
     /// `folder` is that of [`place`].
     pub fn open(folder: &Path) -> Option<Self> {
         let model = Pictures::open(&folder.join(PICTURES));
-        model.map(Self).map_err(|error| eprintln!("cannot open the model: {error}")).ok()
+        model
+            .map(Self)
+            .map_err(|error| nimb_core::log_error!("cannot open the model: {error}"))
+            .ok()
     }
 
     /// `None` if it cannot say anything about them.
     pub fn describe(&self, pictures: &[Pixels]) -> Option<Vec<Numbers>> {
         let done = self.0.describe(pictures);
-        done.map_err(|error| eprintln!("cannot describe a picture: {error}")).ok()
+        done.map_err(|error| nimb_core::log_error!("cannot describe a picture: {error}")).ok()
     }
 }
 

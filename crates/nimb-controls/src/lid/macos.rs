@@ -282,8 +282,8 @@ impl<Look: Fn(&'static str) -> Option<bool>> Keeper<Look> {
             .status();
         match status {
             Ok(status) if status.success() => return true,
-            Ok(status) => eprintln!("pmset disablesleep {value} has failed: {status}"),
-            Err(error) => eprintln!("cannot run sudo: {error}"),
+            Ok(status) => nimb_core::log_error!("pmset disablesleep {value} has failed: {status}"),
+            Err(error) => nimb_core::log_error!("cannot run sudo: {error}"),
         }
         false
     }

@@ -17,7 +17,7 @@ use std::{
 
 use nimb_clipboard::{
     Board, Content, Kind,
-    history::{Clear, HistoryStore, Limits, Query, Summary},
+    history::{Clear, HistoryStore, Limits, Query, Ready, Summary},
     paste,
     privacy::ExcludedApps,
     shelf::Item,
@@ -153,7 +153,10 @@ impl Clips {
                 if let Event::Copied { content, source } = event
                     && !(foreign.load(Ordering::Relaxed) && content.kind() == Kind::Image)
                 {
-                    report("store a copy", lock(&store).add(&content, source.as_ref()));
+                    // A small picture of a large one is made first, while the page can be opened.
+                    let added = Ready::new(&content)
+                        .and_then(|ready| lock(&store).add_ready(ready, source.as_ref()));
+                    report("store a copy", added);
                 }
                 // Fails only when the event loop has ended.
                 let _ = panel.upgrade_in_event_loop(move |panel| {

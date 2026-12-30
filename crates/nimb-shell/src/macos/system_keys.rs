@@ -149,7 +149,7 @@ pub fn lock_screen() -> bool {
     // The answer of another program can take a while.
     let lock = || {
         if !lock_entry().is_some_and(|entry| entry.perform(PRESS)) {
-            eprintln!("cannot lock the screen");
+            nimb_core::log_error!("cannot lock the screen");
         }
     };
     keys_allowed() && thread::Builder::new().name("lock".into()).spawn(lock).is_ok()

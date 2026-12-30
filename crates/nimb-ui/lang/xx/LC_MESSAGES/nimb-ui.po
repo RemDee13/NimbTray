@@ -3581,3 +3581,27 @@ msgstr "Delete the model? lorem"
 msgctxt "a window"
 msgid "Move"
 msgstr "Move lor"
+
+msgid "Log"
+msgstr "Log lor"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "Errors today: {0}, the last one at {1} lorem ipsum do"
+
+msgid "No errors today"
+msgstr "No errors today lorem"
+
+msgid "Write down"
+msgstr "Write down lor"
+
+msgid "Only errors"
+msgstr "Only errors lor"
+
+msgid "Errors and actions"
+msgstr "Errors and actions lorem"
+
+msgid "Show in the folder"
+msgstr "Show in the folder lorem"
+
+msgid "Show in Finder"
+msgstr "Show in Finder lorem"

@@ -29,7 +29,7 @@ pub fn programs() -> Vec<Program> {
     // SAFETY: belongs to the successful call above.
     unsafe { CoUninitialize() };
     found.unwrap_or_else(|error| {
-        eprintln!("cannot list the applications: {error}");
+        nimb_core::log_error!("cannot list the applications: {error}");
         Vec::new()
     })
 }

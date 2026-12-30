@@ -163,6 +163,10 @@ struct Open {
     things: Vec<Option<Thing>>,
     /// The empty field shows what was opened last.
     recent: bool,
+    /// What was opened last on other disks. Empty until a thread has asked them.
+    elsewhere: HashMap<String, File>,
+    /// The folder of the user, which is on the disk that always answers.
+    home: PathBuf,
     /// The user has chosen a row, so it stays the chosen one.
     steered: bool,
     /// Return came before the programs. The value is true with the key for the second thing.
@@ -185,6 +189,8 @@ enum Incoming {
     Ready(Vec<String>),
     /// Whether the system can read this language aloud.
     Voice(String, bool),
+    /// Files on other disks that are still there, with their keys.
+    Elsewhere(HashMap<String, File>),
 }
 
 /// A question that has gone to Wikipedia.
@@ -337,6 +343,7 @@ impl Search {
     }
 
     fn show(&self, controller: &Rc<Controller>) -> Result<(), PlatformError> {
+        nimb_core::log_event!("the search opens");
         let rest = controller.rest().window();
         let screen = match controller.settings().search.display {
             Display::Pointer => nimb_shell::pointer(rest).map(|(screen, _, _)| screen),
@@ -396,6 +403,8 @@ impl Search {
             doubt: None,
             things: Vec::new(),
             recent: false,
+            elsewhere: HashMap::new(),
+            home: std::env::home_dir().unwrap_or_default(),
             steered: false,
             waits: None,
             is_late: false,
@@ -445,6 +454,7 @@ impl Search {
         let open = self.open.borrow();
         // It may be closing already, and what comes after that must not be forgotten.
         let Some(open) = open.as_ref().filter(|_| !self.hide.running()) else { return };
+        nimb_core::log_event!("the search closes");
         nimb_shell::watch_presses(open.window.window(), false);
         open.window.set_open(false);
         let weak = Rc::downgrade(controller);
@@ -548,6 +558,7 @@ impl Search {
                     }
                 }
                 Ok(Incoming::Voice(language, speaks)) => open.translator.speaks(language, speaks),
+                Ok(Incoming::Elsewhere(files)) => open.elsewhere = files,
                 Err(_) => return,
             }
             open.fill(controller);
@@ -854,7 +865,7 @@ impl Search {
             Thing::Again(_) => return self.change(|open| open.translate_again(controller)),
             Thing::NoRoom(_) => {
                 if !nimb_shell::open_storage() {
-                    eprintln!("cannot open the settings of the system");
+                    nimb_core::log_error!("cannot open the settings of the system");
                 }
                 None
             }
@@ -920,7 +931,7 @@ impl Search {
         if permission == Permission::Folders {
             search_options::allow_folders(controller, || {});
         } else if !nimb_shell::open_permission(permission) {
-            eprintln!("cannot open the settings of the system");
+            nimb_core::log_error!("cannot open the settings of the system");
         }
     }
 
@@ -1829,6 +1840,25 @@ impl Open {
         (lines, known)
     }
 
+    /// A server that does not answer must not stop the window.
+    fn look_elsewhere(&self) {
+        let path = |key: &str| Some(PathBuf::from(key.strip_prefix(FILE)?));
+        let files: Vec<_> = self
+            .memory
+            .recent()
+            .filter_map(|key| Some((key.to_owned(), path(key)?)))
+            .filter(|(_, path)| finder::can_wait(path, &self.home))
+            .collect();
+        if files.is_empty() {
+            return;
+        }
+        look(&self.window, &self.sender, "other disks", move || {
+            let found =
+                files.into_iter().filter_map(|(key, path)| Some((key, finder::look(&path)?)));
+            Incoming::Elsewhere(found.collect())
+        });
+    }
+
     fn last_opened(&mut self) -> Vec<Line> {
         let mut sources = Vec::new();
         for key in self.memory.recent() {
@@ -1838,7 +1868,14 @@ impl Open {
             let program = self.programs.iter().flatten().position(is_program);
             let own = || self.own.iter().position(|own| own.thing.key().as_deref() == Some(key));
             // What is gone since then has no row.
-            let file = || Some(Source::File(finder::look(Path::new(key.strip_prefix(FILE)?))?));
+            let file = || match self.elsewhere.get(key) {
+                Some(file) => Some(Source::File(file.clone())),
+                None => {
+                    let path = Path::new(key.strip_prefix(FILE)?);
+                    let here = !finder::can_wait(path, &self.home);
+                    here.then(|| finder::look(path)).flatten().map(Source::File)
+                }
+            };
             let source = program.map(Source::Program).or_else(|| own().map(Source::Own));
             sources.extend(source.or_else(file));
             if sources.len() == MOST_RECENT {
@@ -1860,6 +1897,7 @@ impl Open {
                 return;
             }
             self.recent = true;
+            self.look_elsewhere();
             self.fill(controller);
         }
         let chosen = usize::try_from(self.window.get_chosen()).ok();
@@ -1991,14 +2029,14 @@ fn look(
 
 fn open_address(address: &str) {
     if !nimb_shell::open_link(address) {
-        eprintln!("cannot open the browser");
+        nimb_core::log_error!("cannot open the browser");
     }
 }
 
 fn open_file(path: &Path, in_folder: bool) {
     let done = if in_folder { nimb_shell::show_file(path) } else { nimb_shell::open_file(path) };
     if !done {
-        eprintln!("cannot open a file");
+        nimb_core::log_error!("cannot open a file");
     }
 }
 

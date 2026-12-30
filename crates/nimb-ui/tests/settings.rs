@@ -9,9 +9,9 @@ use std::{
 
 use nimb_ui::{
     AwakeOptions, BarOptions, BarReading, ComputerOptions, ComputerSwitch, CountdownOptions,
-    DiskChoice, DisplayLine, Happening, HappeningLine, HomeLine, HomePart, NoticeOptions,
-    NoticeSource, Options, OrderLine, PanelOptions, ProgramOptions, QuickOptions, Settings,
-    SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
+    DiskChoice, DisplayLine, Happening, HappeningLine, HomeLine, HomePart, LogOptions,
+    NoticeOptions, NoticeSource, Options, OrderLine, PanelOptions, ProgramOptions, QuickOptions,
+    Settings, SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, SharedString,
@@ -1130,6 +1130,46 @@ fn quick_texts_are_typed_and_shortcuts_recorded() {
 }
 
 #[test]
+fn the_log_can_be_switched_off_copied_and_cleared() {
+    let hands = Hands::new(SettingsPage::About);
+    let page = hands.settings.global::<LogOptions>();
+    page.set_filled(true);
+    let done = Rc::new(Cell::new(None));
+    let tell = |what: &'static str| {
+        let done = done.clone();
+        move || done.set(Some(what))
+    };
+    page.on_copy(tell("copy"));
+    page.on_reveal(tell("show"));
+    page.on_clear(tell("clear"));
+    page.on_set_events({
+        let done = done.clone();
+        move |events| done.set(Some(if events { "events" } else { "errors" }))
+    });
+    page.on_set_on({
+        let done = done.clone();
+        move |on| done.set(Some(if on { "on" } else { "off" }))
+    });
+    nimb_ui::settle(hands.settings.window());
+    let names = |x: i32| {
+        let found = hands.press_down(x, || done.take());
+        found.into_iter().map(|(what, _)| what).collect::<Vec<_>>()
+    };
+    // The buttons begin at the left edge of the surface, and the last one ends at the right.
+    assert_eq!(names(SIDE + 60), ["copy"]);
+    assert_eq!(names(SIDE + 130), ["show"]);
+    let right = SIZE.0 as i32 - 24 - 13;
+    assert_eq!(names(right - 170), ["errors"]);
+    assert_eq!(names(right - 20), ["off", "events", "clear"]);
+    page.set_on(false);
+    nimb_ui::settle(hands.settings.window());
+    assert_eq!(names(right - 20), ["on", "clear"], "without the choice, when it is off");
+    page.set_filled(false);
+    nimb_ui::settle(hands.settings.window());
+    assert_eq!(names(SIDE + 60), [""; 0], "nothing is written, so there is nothing to copy");
+}
+
+#[test]
 fn the_search_finds_a_page_by_what_is_on_it() {
     let hands = Hands::new(SettingsPage::General);
     let settings = &hands.settings;
@@ -1143,6 +1183,7 @@ fn the_search_finds_a_page_by_what_is_on_it() {
         ("ЭМОДЗИ", SettingsPage::Wheel),
         ("автомат", SettingsPage::General),
         ("кофе", SettingsPage::About),
+        ("журнал", SettingsPage::About),
     ] {
         settings.set_page(SettingsPage::Shelf);
         hands.press(search);

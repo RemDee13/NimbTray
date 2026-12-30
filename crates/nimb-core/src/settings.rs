@@ -16,7 +16,7 @@ use crate::{
     files,
     language::Language,
     layout::ShellStyle,
-    load,
+    load, log,
     look::Look,
     messages::Messages,
     mixer::Mixer,
@@ -84,6 +84,7 @@ pub struct Settings {
     pub world: World,
     pub calendar: Calendar,
     pub updates: Updates,
+    pub log: log::Choices,
 }
 
 /// What opens the panel.
@@ -902,6 +903,7 @@ impl Default for Settings {
             world: World::default(),
             calendar: Calendar::default(),
             updates: Updates::default(),
+            log: log::Choices::default(),
         }
     }
 }
@@ -1030,6 +1032,17 @@ impl Settings {
         // The next start needs them too. If this fails, the copy is still there.
         let _ = settings.save(folder);
         Ok(settings)
+    }
+
+    /// Only what the log needs, because it is there before everything else.
+    pub fn log_choices(folder: &Path) -> log::Choices {
+        #[derive(Default, Deserialize)]
+        #[serde(default)]
+        struct Part {
+            log: log::Choices,
+        }
+        let text = fs::read_to_string(folder.join(FILE_NAME)).unwrap_or_default();
+        toml::from_str::<Part>(&text).unwrap_or_default().log
     }
 
     /// Keeps a file that could not be read as `settings.toml.bak`, so that saving does not lose it.
@@ -1436,6 +1449,7 @@ mod tests {
                 work_to: 6,
             },
             updates: Updates { check: false, install: true },
+            log: log::Choices { on: false, events: false },
             ..Default::default()
         };
         settings.save(&folder).unwrap();

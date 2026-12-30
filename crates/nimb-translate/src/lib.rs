@@ -167,7 +167,7 @@ impl Session {
         self.0.system.speaks(language)
     }
 
-    /// Reads a text aloud, or stops if it is reading. True if there is something to hear now.
+    /// Reads a text aloud, or stops if it is reading this one. True if there is something to hear now.
     pub fn say(&self, text: &str, language: &str) -> bool {
         self.0.system.say(text, language, 1.0)
     }

@@ -167,7 +167,7 @@ pub fn look(
             _ => eyes.picture(&task.path, task.part).map(|view| still(view, own)),
         };
         if own.is_some() && sight.as_ref().is_some_and(|sight| sight.views.is_none()) {
-            eprintln!("the model does not work, so nothing more is described");
+            nimb_core::log_error!("the model does not work, so nothing more is described");
             describe = None;
         }
         let is_stopped = sight.as_ref().is_some_and(|sight| sight.reached < sight.length);

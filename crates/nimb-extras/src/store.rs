@@ -155,7 +155,7 @@ impl Store {
             let is_rest =
                 name.to_str().is_some_and(|name| [NEW, OLD].iter().any(|end| name.ends_with(end)));
             if is_rest && let Err(error) = fs::remove_dir_all(entry.path()) {
-                eprintln!("cannot remove a part of a package: {error}");
+                nimb_core::log_error!("cannot remove a part of a package: {error}");
             }
         }
     }
@@ -226,7 +226,7 @@ impl Store {
         });
         for rest in [&new, &old] {
             if let Err(error) = remove(rest) {
-                eprintln!("cannot remove a part of a package: {error}");
+                nimb_core::log_error!("cannot remove a part of a package: {error}");
             }
         }
         if stop.is_now() { done.map_err(|_| Trouble::Stopped) } else { done }
@@ -290,7 +290,7 @@ impl Store {
                     Trouble::Offline
                 } else {
                     if !stop.is_now() {
-                        eprintln!("cannot download {address}: {error}, curl: {code:?}");
+                        nimb_core::log_error!("cannot download {address}: {error}, curl: {code:?}");
                     }
                     Trouble::Failed
                 });
@@ -300,7 +300,9 @@ impl Store {
             Some(0) if sum == file.sum => sink.sync_all().map_err(report),
             Some(code) if NO_LINE.contains(&code) => Err(Trouble::Offline),
             code => {
-                eprintln!("{address} is not the file that was expected, curl: {code:?}");
+                nimb_core::log_error!(
+                    "{address} is not the file that was expected, curl: {code:?}"
+                );
                 Err(Trouble::Failed)
             }
         }
@@ -361,7 +363,7 @@ fn remove(folder: &Path) -> io::Result<()> {
 }
 
 fn report(error: io::Error) -> Trouble {
-    eprintln!("cannot get a package: {error}");
+    nimb_core::log_error!("cannot get a package: {error}");
     Trouble::Failed
 }
 

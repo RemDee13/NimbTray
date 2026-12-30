@@ -305,9 +305,11 @@ impl Wheel {
 pub fn open(item: &Item) {
     match item {
         Item::Open(path) if !nimb_shell::open_file(path) => {
-            eprintln!("cannot open {}", path.display());
+            nimb_core::log_error!("cannot open a file of the radial menu");
         }
-        Item::Link(link) if !nimb_shell::open_link(link) => eprintln!("cannot open a web page"),
+        Item::Link(link) if !nimb_shell::open_link(link) => {
+            nimb_core::log_error!("cannot open a web page")
+        }
         _ => {}
     }
 }

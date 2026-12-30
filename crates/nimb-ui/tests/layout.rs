@@ -23,17 +23,17 @@ use nimb_ui::{
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine,
     DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
     Happening, HappeningLine, HomeLine, HomePart, ItemKind, LanguageLine, LanguageState, LimitLine,
-    LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadPart, LoadReason, LookState, Media,
-    MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions, NewsBlock, NewsKind,
-    NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind, Pages, Panel,
-    PanelOptions, PastSum, PresentingOptions, Pressure, ProgramLine, ProgramOptions, ProgramState,
-    QuickOptions, Readouts, SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions, SearchPlace,
-    ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys,
-    Shortcuts, SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork,
-    SpeedNumber, SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind,
-    TranslationOptions, UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork,
-    WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit,
-    WorldOptions, WorldSide,
+    LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadPart, LoadReason, LogOptions,
+    LookState, Media, MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions,
+    NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind,
+    Pages, Panel, PanelOptions, PastSum, PresentingOptions, Pressure, ProgramLine, ProgramOptions,
+    ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions,
+    SearchPlace, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem,
+    ShortcutKeys, Shortcuts, SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment,
+    SpeedNetwork, SpeedNumber, SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice,
+    Theme, ThemeKind, TranslationOptions, UpdateState, Updates, Usage, UsageBar, UsageDay,
+    UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World,
+    WorldFavourite, WorldHit, WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -1446,6 +1446,7 @@ fn full_settings() -> Settings {
     fill_presenting(&settings);
     fill_program(&settings);
     fill_calendar_options(&settings);
+    fill_log_options(&settings);
     fill_calculator_options(&settings);
     fill_search(&settings);
     fill_translation(&settings);
@@ -1852,6 +1853,13 @@ fn fill_work(settings: &Settings) {
     let timer = settings.global::<CountdownOptions>();
     timer.set_quick(ModelRc::from([5, 10, 15, 100, 120, 180]));
     timer.set_quick_full(true);
+}
+
+fn fill_log_options(settings: &Settings) {
+    let page = settings.global::<LogOptions>();
+    page.set_errors(1234);
+    page.set_last("23:59".into());
+    page.set_filled(true);
 }
 
 fn fill_calendar_options(settings: &Settings) {

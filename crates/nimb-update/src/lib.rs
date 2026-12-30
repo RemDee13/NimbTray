@@ -125,7 +125,7 @@ impl Updates {
             state.manifest = Some(text.clone());
         }
         if let Err(error) = state.save(&self.folder) {
-            eprintln!("cannot remember the check for updates: {error}");
+            nimb_core::log_error!("cannot remember the check for updates: {error}");
         }
         answer.map(|text| self.read(&text, state.failed.as_deref()))
     }

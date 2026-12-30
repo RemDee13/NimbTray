@@ -255,7 +255,7 @@ impl State {
                     continue;
                 }
                 if let Err(error) = policy.send(session.process, output) {
-                    eprintln!("cannot send {id} to another device: {error}");
+                    nimb_core::log_error!("cannot send {id} to another device: {error}");
                 }
             }
         }

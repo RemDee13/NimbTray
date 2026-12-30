@@ -3581,3 +3581,27 @@ msgstr "删除模型？"
 msgctxt "a window"
 msgid "Move"
 msgstr "移动"
+
+msgid "Log"
+msgstr "日志"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "今天的错误：{0}，最近一次在 {1}"
+
+msgid "No errors today"
+msgstr "今天没有错误"
+
+msgid "Write down"
+msgstr "记录内容"
+
+msgid "Only errors"
+msgstr "仅错误"
+
+msgid "Errors and actions"
+msgstr "错误和操作"
+
+msgid "Show in the folder"
+msgstr "在文件夹中显示"
+
+msgid "Show in Finder"
+msgstr "在访达中显示"

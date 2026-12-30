@@ -225,7 +225,7 @@ impl Picker {
         let tab: Box<dyn Tab> = match tab {
             PickerTab::Emoji => {
                 let Some(version) = self.version.get().or_else(emoji_tab::newest) else {
-                    eprintln!("cannot read the font with the emoji");
+                    nimb_core::log_error!("cannot read the font with the emoji");
                     return None;
                 };
                 self.version.set(Some(version));
@@ -535,7 +535,7 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
     window.on_show_file(act(|open| {
         open.window.set_held(-1);
         if !open.tab.show_file() {
-            eprintln!("cannot show the file");
+            nimb_core::log_error!("cannot show the file");
         }
         None
     }));
@@ -546,7 +546,7 @@ fn connect(controller: &Rc<Controller>, window: &Window) {
     }));
     window.on_open_home(act(|open| {
         if open.tab.service().is_some_and(|service| !nimb_shell::open_link(service.home())) {
-            eprintln!("cannot open a web page");
+            nimb_core::log_error!("cannot open a web page");
         }
         None
     }));

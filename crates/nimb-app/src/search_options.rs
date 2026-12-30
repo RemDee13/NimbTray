@@ -188,7 +188,7 @@ fn connect_files(page: &SearchOptions, weak: &Weak<Controller>, window: &Setting
     });
     page.on_allow_disk(|| {
         if !nimb_shell::open_permission(Permission::WholeDisk) {
-            eprintln!("cannot open the settings of the system");
+            nimb_core::log_error!("cannot open the settings of the system");
         }
     });
     page.on_allow_folders({
@@ -304,7 +304,7 @@ pub fn allow_folders(controller: &Rc<Controller>, done: impl FnOnce() + Send + '
     };
     if asked {
         if !nimb_shell::open_permission(Permission::Folders) {
-            eprintln!("cannot open the settings of the system");
+            nimb_core::log_error!("cannot open the settings of the system");
         }
         return;
     }
@@ -321,7 +321,7 @@ fn connect_looking(page: &SearchOptions, weak: &Weak<Controller>) {
     page.set_model_available(nimb_describe::IS_AVAILABLE);
     page.on_get_language(|| {
         if !nimb_shell::open_languages() {
-            eprintln!("cannot open the settings of Windows");
+            nimb_core::log_error!("cannot open the settings of Windows");
         }
     });
     let act = |action: fn(&Rc<Controller>)| {

@@ -3581,3 +3581,27 @@ msgstr "ลบโมเดลหรือไม่"
 msgctxt "a window"
 msgid "Move"
 msgstr "ย้าย"
+
+msgid "Log"
+msgstr "บันทึกการทำงาน"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "ข้อผิดพลาดวันนี้: {0} ครั้งล่าสุดเวลา {1}"
+
+msgid "No errors today"
+msgstr "วันนี้ไม่มีข้อผิดพลาด"
+
+msgid "Write down"
+msgstr "สิ่งที่บันทึก"
+
+msgid "Only errors"
+msgstr "เฉพาะข้อผิดพลาด"
+
+msgid "Errors and actions"
+msgstr "ข้อผิดพลาดและการทำงาน"
+
+msgid "Show in the folder"
+msgstr "แสดงในโฟลเดอร์"
+
+msgid "Show in Finder"
+msgstr "แสดงใน Finder"

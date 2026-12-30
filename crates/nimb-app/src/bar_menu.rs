@@ -83,6 +83,7 @@ impl Menu {
             });
         }
         menu.set_open(true);
+        nimb_core::log_event!("the menu opens");
         self.window.replace(Some(menu));
         Ok(())
     }
@@ -123,6 +124,7 @@ impl Menu {
 
     pub fn close(&self, controller: &Rc<Controller>) {
         let Some(menu) = &*self.window.borrow() else { return };
+        nimb_core::log_event!("the menu closes");
         nimb_shell::watch_presses(menu.window(), false);
         // Takes over what was typed.
         menu.invoke_finish_typing();
@@ -321,7 +323,9 @@ fn connect(controller: &Rc<Controller>, menu: &BarMenu) {
         if event == Event::PressedOutside {
             // Later, because closing ends the watch that is reporting this.
             later(&weak, |controller| {
-                controller.menu().closed.set(Some(Instant::now()));
+                // Another press closes it too, and then the icon has to open it at once.
+                let on_icon = nimb_shell::pointer_in_bar();
+                controller.menu().closed.set(on_icon.then(Instant::now));
                 controller.menu().close(controller);
             });
         }

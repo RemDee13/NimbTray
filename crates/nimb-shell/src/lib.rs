@@ -35,7 +35,7 @@ pub use imp::{
     take_keyboard, target_display, thumbnail, watch_presses,
 };
 
-pub use imp::{BarItem, HOLDS_READINGS, is_unseen};
+pub use imp::{BarItem, HOLDS_READINGS, is_unseen, pointer_in_bar};
 
 pub use imp::{
     AppWatch, FOLLOWS_APPS, FOLLOWS_POINTER, FrontWatch, PointerWatch, aim, bundle_id, front_app,
@@ -61,6 +61,7 @@ pub use imp::{SHIELDS, set_above_shield};
 pub use imp::{app_path, open_sound_settings};
 pub use imp::{ask_to_quit, bring_forward, front_process, input_filters, processes_with_windows};
 pub use imp::{display_off, is_hot, step_back, untouched, watch_dark};
+pub use imp::{log_surroundings, system_version};
 
 pub use imp::{LOCKS, focus_is_on, lock_screen, open_system_keys, press_system_keys, system_keys};
 

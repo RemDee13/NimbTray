@@ -49,7 +49,7 @@ impl DiskList {
             if let Some(disk) = disk
                 && !nimb_shell::open_file(&disk.path)
             {
-                eprintln!("cannot open a disk");
+                nimb_core::log_error!("cannot open a disk");
             }
         });
         let weak = Rc::downgrade(&this);

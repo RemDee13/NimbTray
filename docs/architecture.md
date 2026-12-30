@@ -38,7 +38,7 @@ crates/
 xtask/             developer tasks: measuring idle cost, packages, installers, signing a release, licence list, the tables of cities and land
 ```
 
-`nimb-core` never depends on an OS crate. `nimb-ui` never calls the OS directly. `unsafe` code lives in `nimb-shell` and the module crates, and every block has a `SAFETY` comment.
+Every crate reports errors with `nimb_core::log_error!` and events with `log_event!`, never with `eprintln!`. Without a data folder, as in tests, errors go to the terminal only. `nimb-core` never depends on an OS crate. `nimb-ui` never calls the OS directly. `unsafe` code lives in `nimb-shell` and the module crates, and every block has a `SAFETY` comment.
 
 ## Module crates
 

@@ -7,6 +7,7 @@ import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { BarSettings } from "bar-options.slint";
 import { CleaningOptions, CleaningSettings } from "cleaning.slint";
 import { CountdownSettings } from "countdown.slint";
+import { LogOptions, LogSettings } from "log-options.slint";
 import { MessageOptions, MessagesPart } from "message-options.slint";
 import { News } from "news.slint";
 import { NoticeSettings } from "notice-pages.slint";
@@ -644,6 +645,7 @@ component AboutPage inherits Sheet {
         Text { text: @tr("Version {}", Options.version); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
     }
     CoffeeButton { clicked => { Options.donate(); } }
+    LogSettings { }
     News { padding-top: 8px; parts: Options.news; }
     VerticalLayout {
         padding-top: 8px;
@@ -778,6 +780,9 @@ export component Settings inherits Window {
         MessageOptions.part = MessagesPart.all;
         ProgramOptions.file-note = FileNote.nothing;
         CalendarOptions.look(root.page == SettingsPage.calendar);
+        if (root.page == SettingsPage.about) {
+            LogOptions.look();
+        }
     }
 
     private property <[PageLink]> program: PageLinks.program;

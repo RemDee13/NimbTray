@@ -896,7 +896,7 @@ fn end_all(ids: &[Id], by_force: bool) {
         if let Err(error) = system::end(*id, by_force)
             && system::is_alive(*id)
         {
-            eprintln!("a program does not end: {error}");
+            nimb_core::log_error!("a program does not end: {error}");
         }
     }
 }

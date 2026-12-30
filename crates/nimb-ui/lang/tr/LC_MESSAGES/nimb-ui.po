@@ -3585,3 +3585,27 @@ msgstr "Model silinsin mi?"
 msgctxt "a window"
 msgid "Move"
 msgstr "Taşı"
+
+msgid "Log"
+msgstr "Günlük"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "Bugünkü hatalar: {0}, sonuncusu {1}"
+
+msgid "No errors today"
+msgstr "Bugün hata yok"
+
+msgid "Write down"
+msgstr "Kaydedilenler"
+
+msgid "Only errors"
+msgstr "Yalnızca hatalar"
+
+msgid "Errors and actions"
+msgstr "Hatalar ve işlemler"
+
+msgid "Show in the folder"
+msgstr "Klasörde göster"
+
+msgid "Show in Finder"
+msgstr "Finder’da göster"

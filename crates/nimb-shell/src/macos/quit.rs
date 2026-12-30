@@ -34,10 +34,15 @@ define_class!(
         fn should_terminate(&self, _app: &NSApplication) -> NSApplicationTerminateReply {
             match sender() {
                 Some(sender) if is_service(&sender) => {
-                    eprintln!("{} has asked to quit, and is refused", sender.display());
+                    nimb_core::log_event!("{} has asked to quit, and is refused", sender.display());
                     NSApplicationTerminateReply::TerminateCancel
                 }
-                _ => NSApplicationTerminateReply::TerminateNow,
+                sender => {
+                    if let Some(sender) = sender {
+                        nimb_core::log_event!("{} has asked to quit", sender.display());
+                    }
+                    NSApplicationTerminateReply::TerminateNow
+                }
             }
         }
 

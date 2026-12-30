@@ -11,7 +11,7 @@ pub(crate) fn check(keys: &[String], signature: &str, file: &mut dyn Read) -> Re
     let mut contents = Vec::new();
     file.read_to_end(&mut contents).map_err(|_| Problem::NotVerified)?;
     let signature = Signature::decode(signature).map_err(|error| {
-        eprintln!("the signature of the update cannot be read: {error}");
+        nimb_core::log_error!("the signature of the update cannot be read: {error}");
         Problem::NotVerified
     })?;
     // The last argument refuses the old form of signatures, which we never use.
@@ -22,7 +22,7 @@ pub(crate) fn check(keys: &[String], signature: &str, file: &mut dyn Read) -> Re
     if fits {
         Ok(())
     } else {
-        eprintln!("the signature of the update is not ours");
+        nimb_core::log_error!("the signature of the update is not ours");
         Err(Problem::NotVerified)
     }
 }

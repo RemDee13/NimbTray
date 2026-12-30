@@ -137,7 +137,7 @@ impl Updates {
             let _ = panel.upgrade_in_event_loop(|panel| panel.global::<Page>().invoke_finished());
         });
         if let Err(error) = started {
-            eprintln!("cannot start the update: {error}");
+            nimb_core::log_error!("cannot start the update: {error}");
             self.state.set(UpdateState::NotInstalled);
         }
     }

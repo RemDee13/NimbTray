@@ -128,7 +128,7 @@ fn download_with(address: &str, header: Option<&str>, limit: u64) -> Result<Vec<
     if answer.status == 200 {
         Ok(answer.body)
     } else {
-        eprintln!("the server answers with {}", answer.status);
+        nimb_core::log_error!("the server answers with {}", answer.status);
         Err(if answer.status == 429 { Problem::Limit } else { Problem::NoAnswer })
     }
 }
@@ -165,7 +165,7 @@ impl Network {
             401 | 403 => return Err(Problem::WrongKey),
             429 => return Err(Problem::Limit),
             status => {
-                eprintln!("{service:?} answers with {status}");
+                nimb_core::log_error!("{service:?} answers with {status}");
                 return Err(Problem::NoAnswer);
             }
         }
@@ -174,7 +174,7 @@ impl Network {
             Service::Pexels => pexels::read(&answer.body),
         };
         let mut found = found.map_err(|error| {
-            eprintln!("cannot read the answer of {service:?}: {error}");
+            nimb_core::log_error!("cannot read the answer of {service:?}: {error}");
             Problem::NoAnswer
         })?;
         found.retain(|one| {

@@ -234,7 +234,7 @@ impl Reading {
             count: paste::count(board),
         };
         if !nimb_shell::press_system_keys(CROSS) {
-            eprintln!("the system has refused the keys for a picture");
+            nimb_core::log_error!("the system has refused the keys for a picture");
             return self.put_away(controller);
         }
         self.cross.replace(Some(cross));

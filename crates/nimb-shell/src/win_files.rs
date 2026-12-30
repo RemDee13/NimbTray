@@ -72,7 +72,7 @@ fn ask(wish: Wish, on_chosen: OnChosen) {
         });
     };
     if let Err(error) = thread::Builder::new().name("nimb-files".into()).spawn(work) {
-        eprintln!("cannot open the window for files: {error}");
+        nimb_core::log_error!("cannot open the window for files: {error}");
     }
 }
 

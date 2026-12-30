@@ -22,13 +22,12 @@
    - A display is remembered by its screen, not by its number. Whoever has chosen one in 0.2.0 has to choose it again.
    - The search: only its types are checked, and nobody has seen it there. The names of languages for its translations come from the ICU of Windows, and which language a text is in is asked there too. The engine of the downloaded languages runs there, with 36 to 125 ms for a sentence on a virtual processor of GitHub. A real computer is not measured.
    - Copies are not lost while another program holds the clipboard, a player that tells its track late shows up, and a tool for the AI limits ends together with everything it started.
-5. **Version 0.4.1 repairs what was reported from a Windows computer:** the search window stayed one line high, and the panel closed after a few presses. The trial on a Windows machine (`windows-trial.yml`) showed both in 0.4.0. Left is a look on the computer that showed them. Still missing there: the preview with the space bar, the dot of running programs, and a window of our own for emoji, GIFs and stickers.
+5. **Version 0.4.1 is out since 2026-12-30 and repairs what was reported from a Windows computer:** the search window stayed one line high, and the panel closed after a few presses. The trial on a Windows machine (`windows-trial.yml`) showed both in 0.4.0. Left is a look on the computer that showed them. Still missing there: the preview with the space bar, the dot of running programs, and a window of our own for emoji, GIFs and stickers.
 6. **Bugs that are left from the search of 2026-12-28:** a headset with a microphone that is pulled out while it is off, which needs a real one. In the twelve newer languages the date of World time is taken only in numbers, not with the name of a month. Holidays of a program that runs for months are not asked for again.
    Found by reading the code on 2026-12-30, and each needs a trial with the real thing first:
-   - A volume of a single program: a first look that fails, for example right after the start with wireless headphones, counts as a refused permission until the page "Sound" is opened.
+   - A volume of a single program: a first look that fails, for example right after the start with wireless headphones, counted as a refused permission. Since 0.4.2 there is a second look before that. Not tried with headphones.
    - "Keep awake while AI works" with a closed lid, over an update or a crash. The clean-up now waits for the reason to come back, but no real lid was closed for it.
-   - A game or a player that hides the menu bar later than 0.6 s after it came to the front keeps the island over it until the next change of application.
-   - A second press is needed to listen to another translation while the first one is still being read.
+   - A game or a player that hides the menu bar later than 0.6 s after it came to the front kept the island over it. Since 0.4.2 there is a second look after 5 s. Not tried with a game.
    - Windows: icons are read while the interface waits, which can be felt with files on a sleeping or a network disk.
 
 ## M0 spike
@@ -52,6 +51,9 @@
 - [x] AI limits: page, states, pace mark, short view on the home page, settings
 - [x] AI usage: amounts, current work, bars, models, projects, activity, from local logs
 - [x] A press on the island opens the panel, a press outside closes it
+- [ ] The panel opens over a browser in full screen on macOS. Version 0.4.1 did it at first and stopped after an application had left the full screen. Repaired after 0.4.1, to be confirmed by the user
+- [x] A log of errors and events in the data folder
+- [x] The log in the settings, page "About": a switch, what is written, copy, show the file, clear
 - [x] The island grows under the pointer, and the panel grows out of it. On Windows the capsule at the top centre does the same
 - [x] New look for the panel and the settings: light instead of colours and cards
 - [x] Island: what goes on at rest, chosen values, details under the pointer

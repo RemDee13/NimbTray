@@ -12,7 +12,7 @@ use crate::{
     choices::{self, edit},
     cleaning, computer_options,
     controller::Controller,
-    mixer,
+    log_options, mixer,
     modules::report,
     picker_options, presenting_options, program_options, quick_options, search_options,
     sign_options, translation_options, tray, work_options, world_options,
@@ -49,6 +49,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     quick_options::connect(controller, &window);
     program_options::connect(controller, &window);
     calendar_options::connect(controller, &window);
+    log_options::connect(controller, &window);
     cleaning::connect(controller, &window);
     presenting_options::connect(controller, &window.global());
 
@@ -164,6 +165,7 @@ pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     quick_options::show(window, settings, controller.signs());
     program_options::show(window, settings);
     calendar_options::show(window, settings);
+    log_options::show(window, settings);
     cleaning::show(window, settings);
     presenting_options::show(controller, &window.global(), &settings.presenting);
 }

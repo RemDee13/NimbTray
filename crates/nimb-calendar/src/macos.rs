@@ -502,7 +502,7 @@ fn rgb(colour: &CGColor) -> u32 {
 
 /// Only the kind of the error. Its description can name an event.
 fn report(action: &str, error: &NSError) -> Problem {
-    eprintln!("cannot {action}: {} {}", error.domain(), error.code());
+    nimb_core::log_error!("cannot {action}: {} {}", error.domain(), error.code());
     Problem::Failed
 }
 

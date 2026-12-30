@@ -105,7 +105,7 @@ impl AskKeys {
         Timer::single_shot(Duration::ZERO, || {
             nimb_shell::request_keys();
             if !nimb_shell::keys_allowed() && !nimb_shell::open_permission(Permission::Keys) {
-                eprintln!("cannot open the system settings");
+                nimb_core::log_error!("cannot open the system settings");
             }
         });
     }

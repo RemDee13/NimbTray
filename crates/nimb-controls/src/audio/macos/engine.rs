@@ -195,7 +195,9 @@ impl Inner {
                     voice.follow(want);
                     state.voices.push(voice);
                 }
-                Err(error) => eprintln!("cannot change the sound of {}: {error}", want.id),
+                Err(error) => {
+                    nimb_core::log_error!("cannot change the sound of {}: {error}", want.id)
+                }
             }
         }
         // Only now, or a program that got a new way would be heard as it is in between.
@@ -254,6 +256,14 @@ impl Inner {
 /// an answer. Nothing is muted meanwhile.
 fn look(wants: &[Want]) -> Access {
     let Some(want) = wants.first() else { return Access::Unknown };
+    // A device that has just changed, or a busy computer, looks like a refusal for a moment.
+    match look_once(want) {
+        Access::Granted => Access::Granted,
+        _ => look_once(want),
+    }
+}
+
+fn look_once(want: &Want) -> Access {
     let mut processes = want.processes.clone();
     // Ours is there as well, or a program that is silent at the moment would look like a refusal.
     processes.extend(own_process());
@@ -275,7 +285,7 @@ fn look(wants: &[Want]) -> Access {
         Ok(true) => Access::Granted,
         Ok(false) => Access::Refused,
         Err(error) => {
-            eprintln!("cannot hear other programs: {error}");
+            nimb_core::log_error!("cannot hear other programs: {error}");
             Access::Refused
         }
     }
@@ -355,7 +365,7 @@ impl Voice {
             let work = Work { blend: Blend::new(gain), signal: 0.0 };
             match Joint::new(&self.tap, &self.want.to.id, work) {
                 Ok(joint) => self.joint = Some(joint),
-                Err(error) => eprintln!("cannot play {}: {error}", self.want.id),
+                Err(error) => nimb_core::log_error!("cannot play {}: {error}", self.want.id),
             }
         }
         let Some(joint) = &mut self.joint else { return };
@@ -364,7 +374,7 @@ impl Voice {
         if plays && gain > 0.0 && !joint.runs {
             match joint.start() {
                 Ok(()) => joint.runs = true,
-                Err(error) => eprintln!("cannot play {}: {error}", self.want.id),
+                Err(error) => nimb_core::log_error!("cannot play {}: {error}", self.want.id),
             }
             self.buffers = joint.work.blend.buffers();
         } else if !plays && joint.runs {

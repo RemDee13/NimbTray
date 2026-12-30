@@ -74,6 +74,23 @@ struct Known {
     events: Vec<Event>,
 }
 
+/// The next events to remind of. All of them begin together.
+struct Next {
+    /// In seconds, because the wall clock may be another one by then, for example after a flight.
+    begins: i64,
+    start: Moment,
+    events: Vec<Event>,
+}
+
+impl Next {
+    /// What the clock says at that second where the events were read, and the minutes that are
+    /// left.
+    fn now(&self, seconds: i64) -> (Moment, u32) {
+        let now = self.start.plus((seconds - self.begins).div_euclid(60));
+        (now, self.start.since(now).try_into().unwrap_or(0))
+    }
+}
+
 /// Whether it has reminded.
 type Reminder = Box<dyn Fn(&Event, u32) -> bool>;
 
@@ -107,7 +124,9 @@ pub struct Calendar {
     lines: RefCell<Vec<Event>>,
     draft: RefCell<Option<Draft>>,
     problem: Cell<Option<Problem>>,
-    next: RefCell<Option<(Moment, Vec<Event>)>>,
+    next: RefCell<Option<Next>>,
+    /// An order to store something is on its way, and a second press must not repeat it.
+    storing: Cell<bool>,
     alarm: RefCell<Option<Alarm>>,
     reminded: RefCell<Reminded>,
     remind: RefCell<Option<Reminder>>,
@@ -142,6 +161,7 @@ impl Calendar {
             draft: RefCell::default(),
             problem: Cell::default(),
             next: RefCell::default(),
+            storing: Cell::default(),
             alarm: RefCell::default(),
             reminded: RefCell::default(),
             remind: RefCell::default(),
@@ -173,7 +193,7 @@ impl Calendar {
         }));
         page.on_open_permission(|| {
             if !nimb_shell::open_permission(Permission::Calendars) {
-                eprintln!("cannot open the system settings");
+                nimb_core::log_error!("cannot open the system settings");
             }
         });
         page.on_allow({
@@ -383,7 +403,7 @@ impl Calendar {
             let send = self.sender();
             self.system.ask(Box::new(move || send(News::Asked)));
         } else if !nimb_shell::open_permission(Permission::Calendars) {
-            eprintln!("cannot open the system settings");
+            nimb_core::log_error!("cannot open the system settings");
         }
     }
 
@@ -510,12 +530,14 @@ impl Calendar {
             }
             Answer::Next(next) => self.arm(next),
             Answer::Done(Ok(())) => {
+                self.storing.set(false);
                 self.close();
                 if self.shown.get() {
                     self.show_again();
                 }
             }
             Answer::Done(Err(problem)) => {
+                self.storing.set(false);
                 self.problem.set(Some(problem));
                 self.draw_draft();
             }
@@ -561,9 +583,10 @@ impl Calendar {
             self.look_after(Some(start));
             return;
         }
-        let ring = start.seconds(offset) - i64::from(self.choices.borrow().reminder()) * 60;
+        let begins = start.seconds(offset);
+        let ring = begins - i64::from(self.choices.borrow().reminder()) * 60;
         let at = UNIX_EPOCH + Duration::from_secs(ring.try_into().unwrap_or(0));
-        self.next.replace(Some((start, events)));
+        self.next.replace(Some(Next { begins, start, events }));
         let send = self.sender();
         let alarm = Alarm::new(at, move || send(News::Ring));
         self.alarm.replace(report("set the alarm for the next event", alarm));
@@ -573,19 +596,16 @@ impl Calendar {
     fn remind_if_due(&self) -> bool {
         let before = i64::from(self.choices.borrow().reminder());
         let seconds = seconds() + EARLY;
-        let due = self
-            .next
-            .borrow()
-            .as_ref()
-            .is_some_and(|(start, _)| start.seconds(offset) - before * 60 <= seconds);
+        let due =
+            self.next.borrow().as_ref().is_some_and(|next| next.begins - before * 60 <= seconds);
         if !due {
             return false;
         }
-        let Some((start, events)) = self.next.take() else { return false };
+        let Some(next) = self.next.take() else { return false };
         self.alarm.take();
-        let now = Moment::at(seconds, offset);
+        let (now, left) = next.now(seconds);
+        let events = next.events;
         self.reminded.borrow_mut().add(&events, now);
-        let left = start.since(now).try_into().unwrap_or(0);
         if let Some(remind) = self.remind.borrow().as_ref().filter(|_| self.reminds.get()) {
             // The computer may have slept until it was over.
             let still = events.iter().filter(|event| event.end > now || event.start >= now);
@@ -785,6 +805,7 @@ impl Calendar {
 
     fn close(&self) {
         self.draft.take();
+        self.storing.set(false);
         self.problem.take();
         self.draw_draft();
     }
@@ -821,7 +842,7 @@ impl Calendar {
     }
 
     fn save(self: &Rc<Self>, span: Span) {
-        let Some(panel) = self.panel.upgrade() else { return };
+        let Some(panel) = self.panel.upgrade().filter(|_| !self.storing.get()) else { return };
         let (mut event, is_new, changed) = match &*self.draft.borrow() {
             Some(draft) => (draft.event.clone(), draft.is_new(), draft.is_changed()),
             None => return,
@@ -838,12 +859,14 @@ impl Calendar {
             self.chosen.set(event.start.date);
             self.month.set(event.start.date.first_of_month());
         }
+        self.storing.set(true);
         self.order(Order::Save(Box::new(event), span));
     }
 
     fn remove(self: &Rc<Self>, span: Span) {
         let key = self.draft.borrow().as_ref().map(|draft| draft.event.key.clone());
-        if let Some(key) = key.filter(|key| !key.is_empty()) {
+        if let Some(key) = key.filter(|key| !key.is_empty() && !self.storing.get()) {
+            self.storing.set(true);
             self.order(Order::Remove(key, span));
         }
     }
@@ -1093,6 +1116,32 @@ mod tests {
     }
 
     #[test]
+    fn a_flight_does_not_move_a_reminder() {
+        let start = Moment::new(now().date, 10 * 60);
+        // Read in a place where it is five hours later than here.
+        let next = Next { begins: 1_800_000_000, start, events: Vec::new() };
+        assert_eq!(next.now(1_800_000_000 - 15 * 60), (start.plus(-15), 15));
+        assert_eq!(next.now(1_800_000_000 - 15 * 60 + 1), (start.plus(-15), 15));
+        assert_eq!(next.now(1_800_000_000 + 90), (start.plus(1), 0));
+    }
+
+    #[test]
+    fn a_second_press_does_not_add_a_second_event() {
+        let stage = Stage::new(State::Empty, now());
+        stage.apply(true, false, &Choices::default());
+        stage.calendar.set_shown(true);
+        stage.wait_for(|stage| stage.page().get_ready());
+        stage.page().invoke_add();
+        stage.page().invoke_typed("Lunch".into());
+        stage.page().invoke_save(true);
+        stage.page().invoke_save(true);
+        stage.wait_for(|stage| stage.titles().iter().any(|title| title == "Lunch"));
+        thread::sleep(Duration::from_millis(100));
+        stage.page().invoke_outdated();
+        assert_eq!(stage.titles().iter().filter(|title| *title == "Lunch").count(), 1);
+    }
+
+    #[test]
     fn a_reminder_comes_once() {
         // The first event of the samples is at 10:00 of the day that they are made for, so that
         // day is moved until this is in a few minutes.
@@ -1124,7 +1173,7 @@ mod tests {
         // The next one has its own alarm, and nothing comes twice.
         stage.wait_for(|stage| {
             let next = stage.calendar.next.borrow();
-            next.as_ref().is_some_and(|(at, _)| *at == start.plus(60))
+            next.as_ref().is_some_and(|next| next.start == start.plus(60))
         });
         assert!(stage.calendar.alarm.borrow().is_some());
         // An answer that was on its way when the reminder came.

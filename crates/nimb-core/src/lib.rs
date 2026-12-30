@@ -1,4 +1,5 @@
-//! Platform-independent logic. This crate makes no OS calls.
+//! Platform-independent logic. This crate makes no OS calls. Files are written with the standard
+//! library only, in `files` and `log`.
 
 pub mod bar;
 pub mod calc;
@@ -11,6 +12,7 @@ pub mod language;
 pub mod layout;
 pub mod link;
 pub mod load;
+pub mod log;
 pub mod look;
 pub mod messages;
 pub mod mixer;

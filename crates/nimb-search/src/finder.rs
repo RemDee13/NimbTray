@@ -138,7 +138,7 @@ impl Finder {
             let work = move || work(asked);
             match thread::Builder::new().name(name.into()).spawn(work) {
                 Ok(_) => asks.push(ask),
-                Err(error) => eprintln!("cannot look for files: {error}"),
+                Err(error) => nimb_core::log_error!("cannot look for files: {error}"),
             }
         };
         if let Some(base) = rules.base {
@@ -184,7 +184,7 @@ fn look_at_names(
     let mut names = match Names::open(base) {
         Ok(names) => names.without(without),
         Err(error) => {
-            eprintln!("cannot open the names of files: {error}");
+            nimb_core::log_error!("cannot open the names of files: {error}");
             // Without an answer the window would wait for it.
             return answer_all(asked, |Ask { wanted, filter, .. }| {
                 let text = wanted.text().to_owned();
@@ -273,7 +273,7 @@ fn look_at_pictures(
             None => match Seen::open(base) {
                 Ok(seen) => open.insert((seen, Things::default())),
                 Err(error) => {
-                    eprintln!("cannot open what was seen: {error}");
+                    nimb_core::log_error!("cannot open what was seen: {error}");
                     let nothing = |wanted: &Wanted| {
                         let text = wanted.text().to_owned();
                         tell(News::Shown(text, Vec::new(), Counts::default(), false))
@@ -290,7 +290,7 @@ fn look_at_pictures(
             let is_enough = wanted.text().chars().nth(1).is_some();
             let found = if is_enough { seen.find(things, &wanted, phrase) } else { Ok(Vec::new()) };
             let found = found.unwrap_or_else(|error| {
-                eprintln!("cannot look for pictures: {error}");
+                nimb_core::log_error!("cannot look for pictures: {error}");
                 Vec::new()
             });
             let (shown, counts) = there(found, places);
@@ -311,7 +311,7 @@ fn look_at_pictures(
             }
             let phrase = read.as_mut().and_then(|read| read(wanted.text()));
             if phrase.is_none() {
-                eprintln!("the model does not read any more");
+                nimb_core::log_error!("the model does not read any more");
                 read = None;
             }
             // Something newer has its own answer soon.
@@ -513,6 +513,12 @@ pub fn knock(folders: &[PathBuf]) -> Vec<PathBuf> {
         error.is_some_and(|error| error.kind() == io::ErrorKind::PermissionDenied)
     };
     folders.iter().filter(is_closed).cloned().collect()
+}
+
+/// Whether asking about this file can take seconds, because it is on another disk than the user,
+/// and a server may not answer.
+pub fn can_wait(path: &Path, home: &Path) -> bool {
+    disk(path).is_some_and(|other| disk(home) != Some(other))
 }
 
 /// Whether the disk of a path is not connected.
@@ -735,6 +741,9 @@ mod tests {
             assert_eq!(disk(Path::new(r"D:\letter.txt")), Some(Path::new(r"D:\")));
             let shared = Path::new(r"\\server\music\song.mp3");
             assert_eq!(disk(shared), Some(Path::new(r"\\server\music\")));
+            let home = Path::new(r"C:\Users\somebody");
+            assert!(can_wait(shared, home) && can_wait(Path::new(r"D:\letter.txt"), home));
+            assert!(!can_wait(Path::new(r"C:\letter.txt"), home));
         }
     }
 

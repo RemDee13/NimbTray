@@ -2,6 +2,24 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.4.2
+
+### Added
+
+- A log of what happens to NimbTray, under "About" in the settings. It says how many errors there were today, and one press copies it for a message. Nothing that you type, copy or search for is in it, and it never leaves your computer by itself
+
+### Fixed
+
+- The panel opens again after an application has left the full screen. Until now it could stay away until the next start of NimbTray
+- Volume of single programs: one look that fails, for example while headphones connect, is no longer taken for a refused permission
+- Translations: a press on another one reads it at once, also while the first one is still being read
+- The island also leaves a game that hides the menu bar only some seconds after it has started
+- The panel no longer opens again by itself right after you have closed it, and a press outside closes it also when the island has just become smaller under the pointer
+- A press on the icon or a reading in the menu bar works at once, also right after a press somewhere else
+- Search: a full disk no longer costs you what was learned about your pictures and videos, and a server that does not answer no longer stops the window
+- Calendar: a quick second press does not add the same event twice, and a reminder comes at the right time after you have changed the time zone
+- Clipboard: the list opens at once while a large picture is being stored
+
 ## 0.4.1
 
 ### Fixed

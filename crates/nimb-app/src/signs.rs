@@ -69,12 +69,12 @@ impl Signs {
         let folder = self.folder.as_ref()?;
         let size = report("read the picture", fs::metadata(path))?.len();
         if size > LARGEST_FILE {
-            eprintln!("the picture is too large");
+            nimb_core::log_error!("the picture is too large");
             return None;
         }
         let bytes = report("read the picture", fs::read(path))?;
         let Some(small) = nimb_shell::thumbnail(&bytes, KEPT_SIDE) else {
-            eprintln!("cannot understand the picture");
+            nimb_core::log_error!("cannot understand the picture");
             return None;
         };
         let png = from_premultiplied(small.width(), small.height(), small.as_bytes())?;

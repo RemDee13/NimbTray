@@ -112,7 +112,9 @@ impl Prepared {
         if is_whole && is_ours && runs {
             return Ok(());
         }
-        eprintln!("the new version is refused: whole {is_whole}, ours {is_ours}, runs {runs}");
+        nimb_core::log_error!(
+            "the new version is refused: whole {is_whole}, ours {is_ours}, runs {runs}"
+        );
         Err(Problem::NotInstalled)
     }
 
@@ -122,7 +124,7 @@ impl Prepared {
     /// The caller has closed its windows and given back its lock, and ends right after this.
     pub fn install(self, arguments: &[OsString]) {
         if let Err(error) = handover::clear(&self.folder).and_then(|()| self.swap()) {
-            eprintln!("cannot replace the application: {error}");
+            nimb_core::log_error!("cannot replace the application: {error}");
             self.remember_failure();
             start(&self.app, arguments, None);
             return;
@@ -131,14 +133,14 @@ impl Prepared {
             let _ = handover::clear(&self.folder);
             return;
         }
-        eprintln!("version {} did not start, going back", self.version);
+        nimb_core::log_error!("version {} did not start, going back", self.version);
         self.stop_new();
         self.remember_failure();
         if let Err(error) = handover::clear(&self.folder) {
-            eprintln!("cannot remove the sign of the new version: {error}");
+            nimb_core::log_error!("cannot remove the sign of the new version: {error}");
         }
         if let Err(error) = self.swap() {
-            eprintln!("cannot go back to the old version: {error}");
+            nimb_core::log_error!("cannot go back to the old version: {error}");
             // The old version is still in the workshop, and nothing may remove it.
             std::mem::forget(self);
             return;
@@ -151,7 +153,7 @@ impl Prepared {
         let mut state = State::load(&self.folder);
         state.failed = Some(self.version.to_string());
         if let Err(error) = state.save(&self.folder) {
-            eprintln!("cannot remember the version that did not start: {error}");
+            nimb_core::log_error!("cannot remember the version that did not start: {error}");
         }
     }
 
@@ -200,7 +202,7 @@ impl Drop for Prepared {
     /// Removes what is left over: the old application after an update, otherwise the new one.
     fn drop(&mut self) {
         if let Err(error) = clean(&self.workshop) {
-            eprintln!("cannot remove {}: {error}", self.workshop.display());
+            nimb_core::log_error!("cannot remove {}: {error}", self.workshop.display());
         }
     }
 }
@@ -245,7 +247,7 @@ fn answer<'a>(
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|error| eprintln!("cannot run {}: {error}", program.display()))
+        .map_err(|error| nimb_core::log_error!("cannot run {}: {error}", program.display()))
         .ok()?;
     let deadline = Instant::now() + TOOL_PATIENCE;
     let status = loop {
@@ -261,7 +263,7 @@ fn answer<'a>(
         let _ = child.wait();
     }
     if !status.is_some_and(|status| status.success()) {
-        eprintln!("{} failed", program.display());
+        nimb_core::log_error!("{} failed", program.display());
         return None;
     }
     // Every answer is short enough to wait in the pipe until the tool has ended.
@@ -271,7 +273,7 @@ fn answer<'a>(
 }
 
 fn not_installed(error: io::Error) -> Problem {
-    eprintln!("cannot prepare the update: {error}");
+    nimb_core::log_error!("cannot prepare the update: {error}");
     Problem::NotInstalled
 }
 

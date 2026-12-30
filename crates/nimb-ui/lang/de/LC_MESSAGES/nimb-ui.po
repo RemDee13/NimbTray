@@ -3585,3 +3585,27 @@ msgstr "Modell löschen?"
 msgctxt "a window"
 msgid "Move"
 msgstr "Verschieben"
+
+msgid "Log"
+msgstr "Protokoll"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "Fehler heute: {0}, der letzte um {1}"
+
+msgid "No errors today"
+msgstr "Heute keine Fehler"
+
+msgid "Write down"
+msgstr "Festhalten"
+
+msgid "Only errors"
+msgstr "Nur Fehler"
+
+msgid "Errors and actions"
+msgstr "Fehler und Aktionen"
+
+msgid "Show in the folder"
+msgstr "Im Ordner zeigen"
+
+msgid "Show in Finder"
+msgstr "Im Finder zeigen"

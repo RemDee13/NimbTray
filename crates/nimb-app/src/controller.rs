@@ -19,6 +19,7 @@ use nimb_controls::audio::{self, Microphones};
 use nimb_core::{
     language::Language,
     layout::{self, Display, Placement, Rect, ShellStyle, place_zoomed},
+    log, log_error, log_event,
     look::{Colour, Look},
     notice::{Size, Stage},
     panel::{FirstPage, Monitor, OnDisplay, PanelRules},
@@ -74,6 +75,10 @@ use crate::{
 const CLOSE_DELAY: Duration = Duration::from_millis(400);
 /// Slightly longer than the closing animation in panel.slint.
 const HIDE_DELAY: Duration = Duration::from_millis(240);
+/// Until then the system may not have told yet that a window can be seen.
+const SEEN_AFTER: Duration = Duration::from_millis(500);
+/// Elsewhere nobody says whether a window can be seen.
+const TELLS_WHAT_IS_SEEN: bool = cfg!(target_os = "macos");
 /// Slightly longer than the animation of the island in island.slint.
 const SHRINK_DELAY: Duration = Duration::from_millis(240);
 /// The part of such a delay that does not depend on the speed of the movements.
@@ -84,6 +89,8 @@ const LOOK_STAYS: Duration = Duration::from_secs(2);
 const SLIDER_MARGIN: f64 = 28.0;
 /// The system reports a change a moment before it is complete.
 const COVER_PAUSE: Duration = Duration::from_millis(600);
+/// A game may hide the menu bar only when it has loaded, and that comes without an event.
+const COVER_AGAIN: Duration = Duration::from_secs(5);
 /// Longer than the pasting, the cross for a picture and the cleaning need to begin.
 const INSTALL_PAUSE: Duration = Duration::from_secs(2);
 /// The pointer often crosses the island on its way to a menu.
@@ -149,12 +156,19 @@ pub struct Controller {
     open: Cell<bool>,
     over_rest: Cell<bool>,
     over_panel: Cell<bool>,
+    /// The user has closed it, so the pointer over what is left of it does not open it again.
+    sent_away: Cell<bool>,
     /// Opened by a press, so it stays until the next one.
     held: Cell<bool>,
     /// The last press on the island that counted.
     pressed: Cell<Option<Instant>>,
     /// When a press somewhere else has closed it, and what it showed.
     pressed_away: Cell<Option<(Instant, PageKind)>>,
+    /// Since when the panel is open.
+    shown_at: Cell<Option<Instant>>,
+    /// Whether the system says that the panel can be seen, and whether it has said so since then.
+    seen: Cell<bool>,
+    was_seen: Cell<bool>,
     /// Keys go to the panel, so it stays open without the pointer.
     typing: Cell<bool>,
     /// The keys for pasting, while they belong to the shelf.
@@ -186,6 +200,12 @@ pub struct Controller {
     look: Timer,
 }
 
+/// Of the displays, without their names.
+fn sizes(monitors: &[Monitor]) -> String {
+    let size = |monitor: &Monitor| format!("{}x{}", monitor.size.0, monitor.size.1);
+    monitors.iter().map(size).collect::<Vec<_>>().join(", ")
+}
+
 impl Controller {
     pub fn new(options: &Options) -> Result<Rc<Self>, PlatformError> {
         let mut unread = false;
@@ -195,7 +215,7 @@ impl Controller {
             .map(load_patiently)
             .transpose()
             .unwrap_or_else(|error| {
-                eprintln!("cannot read the settings, using defaults: {error}");
+                log_error!("cannot read the settings, using defaults: {error}");
                 unread = true;
                 None
             })
@@ -266,9 +286,13 @@ impl Controller {
             open: Cell::new(false),
             over_rest: Cell::new(false),
             over_panel: Cell::new(false),
+            sent_away: Cell::default(),
             held: Cell::new(false),
             pressed: Cell::default(),
             pressed_away: Cell::default(),
+            shown_at: Cell::default(),
+            seen: Cell::default(),
+            was_seen: Cell::default(),
             typing: Cell::new(false),
             paste_keys: RefCell::default(),
             unread: Cell::new(unread),
@@ -362,6 +386,7 @@ impl Controller {
         this.watch_displays();
         this.apply_settings();
         this.rest.show()?;
+        this.log_start();
         // Some systems know the displays only from a window that is there.
         let weak = Rc::downgrade(&this);
         if options.test_speed {
@@ -788,6 +813,7 @@ impl Controller {
                 // Its display is gone.
                 this.dismiss();
             }
+            log_event!("the displays have changed: {}", sizes(&monitors));
             this.watch_displays();
             this.draw_pictures();
             this.show_displays();
@@ -808,6 +834,7 @@ impl Controller {
             this.save();
             this.modules.free_microphone();
             this.modules.awake.leave();
+            log::end("the system has asked for it");
         }));
     }
 
@@ -870,6 +897,7 @@ impl Controller {
                 }
             }
             Event::PressedOutside => {
+                log_event!("a press outside of the panel");
                 // Where presses are not visible, a press on the island looks the same. The
                 // island handles its own.
                 if !self.over_rest.get() {
@@ -880,7 +908,7 @@ impl Controller {
                         let inside = !nimb_shell::SEES_PRESSES && this.typing.get();
                         // The press was on the slider that shows the panel.
                         if !inside && !this.previews.get() {
-                            if this.open.get() {
+                            if this.open.get() && nimb_shell::pointer_in_bar() {
                                 let page = this.panel.get_page();
                                 this.pressed_away.set(Some((Instant::now(), page)));
                             }
@@ -901,6 +929,9 @@ impl Controller {
                 if rest {
                     self.rest.global::<Island>().set_seen(seen);
                     self.see_island();
+                } else {
+                    self.seen.set(seen);
+                    self.was_seen.set(self.was_seen.get() || seen);
                 }
                 return;
             }
@@ -958,6 +989,10 @@ impl Controller {
             return;
         }
         self.pressed.set(Some(Instant::now()));
+        match on {
+            SlotKind::Nothing => log_event!("a press on the island"),
+            on => log_event!("a press on the island: {on:?}"),
+        }
         self.hover.stop();
         // Touch input sends no hover, so there a second press has to close the panel.
         let by_click = self.settings.borrow().trigger == Trigger::Click;
@@ -979,6 +1014,7 @@ impl Controller {
         }
         self.held.set(open && !self.settings.borrow().closes_on_leave());
         let was_open = self.open.get();
+        self.sent_away.set(!open);
         self.set_open(open);
         if was_open && self.held.get() {
             // The pointer has opened it, and from now on a press somewhere else closes it.
@@ -1094,6 +1130,7 @@ impl Controller {
 
     /// Opens the panel until the next press, because the pointer is somewhere else.
     pub fn keep_open(self: &Rc<Self>) {
+        self.leave_display();
         self.follow_display();
         self.hover.stop();
         self.held.set(true);
@@ -1104,7 +1141,18 @@ impl Controller {
         self.set_open(true);
     }
 
+    /// It can go to another display only when it is away.
+    fn leave_display(self: &Rc<Self>) {
+        let here = || nimb_shell::pointer_monitor(self.rest.window());
+        if self.hide.running() && here() != *self.at.borrow() {
+            self.hide.stop();
+            self.put_away();
+        }
+    }
+
     pub fn open_page(self: &Rc<Self>, page: PageKind) {
+        // Before the page is set, because this forgets it.
+        self.leave_display();
         if page != self.panel.get_page() {
             // A field of the old page would take the keyboard with it.
             self.panel.invoke_stop_typing();
@@ -1126,6 +1174,7 @@ impl Controller {
 
     /// Does what belongs to these keys.
     pub fn act(self: &Rc<Self>, action: KeyAction) {
+        log_event!("the keys for {action:?}");
         match action {
             KeyAction::Panel => self.toggle_by_keys(),
             KeyAction::Search => self.search.toggle(self),
@@ -1287,7 +1336,23 @@ impl Controller {
     pub fn dismiss(self: &Rc<Self>) {
         self.hover.stop();
         self.over_panel.set(false);
+        self.sent_away.set(true);
         self.set_open(false);
+    }
+
+    /// Whether the panel should be there now, as far as the pointer and what holds it say.
+    fn is_wanted(&self) -> bool {
+        // Resting on the edge keeps an open panel open, whatever opened it.
+        let by_hover = self.settings.borrow().trigger == Trigger::Hover;
+        let edge = self.over_rest.get() && (by_hover || self.open.get());
+        let over_panel = self.over_panel.get();
+        edge || self.dragging.get()
+            || if self.open.get() {
+                over_panel || self.typing.get() || self.held.get() || self.previews.get()
+            } else {
+                // It still moves away, and the pointer has come back to it.
+                over_panel && !self.sent_away.get()
+            }
     }
 
     fn follow_pointer(self: &Rc<Self>) {
@@ -1296,16 +1361,12 @@ impl Controller {
             self.hover.stop();
             return;
         }
-        let (by_hover, closes, after) = {
+        let (closes, after) = {
             let settings = self.settings.borrow();
             let after = Duration::from_millis(u64::from(settings.panel.open_after) * 100);
-            (settings.trigger == Trigger::Hover, settings.closes_on_leave(), after)
+            (settings.closes_on_leave(), after)
         };
-        // Resting on the edge keeps an open panel open, whatever opened it.
-        let edge = self.over_rest.get() && (by_hover || self.open.get());
-        let busy =
-            self.typing.get() || self.dragging.get() || self.held.get() || self.previews.get();
-        let open = edge || busy || self.over_panel.get();
+        let open = self.is_wanted();
         if open == self.open.get() {
             self.hover.stop();
             return;
@@ -1314,6 +1375,10 @@ impl Controller {
         let delay = if open { after } else { CLOSE_DELAY };
         self.hover.start(TimerMode::SingleShot, delay, move || {
             with(&weak, |this| {
+                // The panel may have gone from under the pointer in the meantime.
+                if this.is_wanted() != open {
+                    return;
+                }
                 // A press somewhere else closes it then.
                 this.held.set(this.held.get() || (open && !closes));
                 this.set_open(open);
@@ -1328,6 +1393,7 @@ impl Controller {
         }
         self.hide.stop();
         if open {
+            self.sent_away.set(false);
             self.menu.close(self);
             self.hide_details();
             quick::opened(self);
@@ -1339,9 +1405,19 @@ impl Controller {
             }
             self.place_panel();
             if let Err(error) = self.panel.show() {
-                eprintln!("cannot show the panel: {error}");
+                log_error!("cannot show the panel: {error}");
+                // Otherwise the next press would only close what is not there.
+                self.open.set(false);
+                self.held.set(false);
+                if !self.demo {
+                    self.modules.show_page(false);
+                }
                 return;
             }
+            log_event!("the panel opens: {:?}", self.panel.get_page());
+            // It may still be there, because it was just about to go.
+            self.was_seen.set(self.seen.get());
+            self.shown_at.set(Some(Instant::now()));
             // A panel that only follows the pointer must not take the keyboard for this.
             if self.held.get() || nimb_shell::SEES_PRESSES {
                 nimb_shell::watch_presses(self.panel.window(), true);
@@ -1350,6 +1426,7 @@ impl Controller {
             self.panel.get_shape_width();
             self.panel.get_shape_height();
         } else {
+            self.log_closing();
             self.held.set(false);
             nimb_shell::watch_presses(self.panel.window(), false);
             self.panel.invoke_stop_typing();
@@ -1372,6 +1449,26 @@ impl Controller {
             self.wheel.follow_fingers(self);
         }
         self.follow_paste();
+    }
+
+    fn log_start(&self) {
+        let monitors = sizes(&nimb_shell::monitors(self.rest.window()));
+        let settings = self.settings.borrow();
+        let (style, trigger) = (settings.style, settings.trigger);
+        log_event!("the look: {style:?}, opened by: {trigger:?}, displays: {monitors}");
+    }
+
+    /// The system can take a window for shown that nobody sees, and tells no error.
+    fn log_closing(&self) {
+        let Some(open) = self.shown_at.take().map(|at| at.elapsed()) else { return };
+        // A copy for tests is beside the display.
+        let hidden = TELLS_WHAT_IS_SEEN && self.shift == 0.0 && !self.was_seen.get();
+        let open_for = open.as_secs_f64();
+        if hidden && open > SEEN_AFTER {
+            log_error!("the panel closes after {open_for:.1} s, and it was never on the display");
+        } else {
+            log_event!("the panel closes after {open_for:.1} s");
+        }
     }
 
     /// Frees the picture and the glass, so a closed panel costs nothing.
@@ -1669,7 +1766,16 @@ impl Controller {
         if room != rect {
             let weak = Rc::downgrade(self);
             self.shrink.start(TimerMode::SingleShot, self.takes(SHRINK_DELAY), move || {
-                with(&weak, |this| this.place_rest());
+                with(&weak, |this| {
+                    this.place_rest();
+                    // It may have gone from under the pointer, and the system does not say so.
+                    later(&Rc::downgrade(this), |this| {
+                        let window = this.rest.window();
+                        if this.over_rest.get() && !nimb_shell::pointer_inside(window) {
+                            nimb_shell::feel_pointer(window);
+                        }
+                    });
+                });
             });
         }
     }
@@ -1702,6 +1808,7 @@ impl Controller {
     }
 
     pub fn open_settings(self: &Rc<Self>, page: Option<SettingsPage>) {
+        log_event!("the settings open");
         let open = self.settings_window.borrow().as_ref().map(SettingsWindow::clone_strong);
         let window = match open {
             Some(window) => {
@@ -1714,7 +1821,7 @@ impl Controller {
                 let window = match settings_window::create(self) {
                     Ok(window) => window,
                     Err(error) => {
-                        eprintln!("cannot open the settings: {error}");
+                        log_error!("cannot open the settings: {error}");
                         return;
                     }
                 };
@@ -1736,7 +1843,7 @@ impl Controller {
         // Where nothing else does it, hiding first brings an open window back to the front.
         if !nimb_shell::come_back(window.window()) {
             if let Err(error) = window.hide().and_then(|()| window.show()) {
-                eprintln!("cannot show the settings: {error}");
+                log_error!("cannot show the settings: {error}");
             }
             if self.shift == 0.0 {
                 // Some systems show a window without giving it the keyboard.
@@ -1900,12 +2007,6 @@ impl Controller {
         if closed || shown {
             self.dismiss();
         } else {
-            let display = nimb_shell::pointer_monitor(self.rest.window());
-            // It can go to another display only when it is away.
-            if self.hide.running() && display != *self.at.borrow() {
-                self.hide.stop();
-                self.put_away();
-            }
             self.open_page(page);
         }
     }
@@ -1913,6 +2014,8 @@ impl Controller {
     /// Something in the menu bar was pressed.
     fn press_bar(self: &Rc<Self>, press: BarPress) {
         let page = press.reading.filter(|_| !press.menu).map(bar::page);
+        let on = press.reading.map_or("the icon".to_owned(), |reading| format!("{reading:?}"));
+        log_event!("a press in the menu bar: {on}");
         match page {
             // Without its page, the panel shows what it has.
             Some(PageKind::System) if !self.settings.borrow().modules.system => {
@@ -2246,8 +2349,10 @@ impl Controller {
         let weak = Rc::downgrade(self);
         let watch = watches.then(|| {
             nimb_shell::watch_quiet(move || {
-                let weak = weak.clone();
-                Timer::single_shot(COVER_PAUSE, move || with(&weak, |this| this.fit_cover()));
+                for pause in [COVER_PAUSE, COVER_AGAIN] {
+                    let weak = weak.clone();
+                    Timer::single_shot(pause, move || with(&weak, |this| this.fit_cover()));
+                }
             })
         });
         self.cover.replace(watch);
@@ -2301,11 +2406,12 @@ impl Controller {
         });
         self.unsaved.set(saved.is_err());
         if let Err(error) = saved {
-            eprintln!("cannot save the settings: {error}");
+            log_error!("cannot save the settings: {error}");
         }
     }
 
     fn apply_modules(self: &Rc<Self>) {
+        modules::report("change the log", log::choose(self.settings.borrow().log));
         self.apply_notices();
         self.follow_full_screen();
         if self.demo {
@@ -2457,7 +2563,7 @@ pub fn spoken(language: Language) -> Language {
 
 fn apply_language(language: Language) {
     if let Err(error) = slint::select_bundled_translation(spoken(language).code()) {
-        eprintln!("cannot change the language: {error}");
+        log_error!("cannot change the language: {error}");
     }
 }
 

@@ -3589,3 +3589,27 @@ msgstr "Видалити модель?"
 msgctxt "a window"
 msgid "Move"
 msgstr "Пересунути"
+
+msgid "Log"
+msgstr "Журнал"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "Помилок сьогодні: {0}, остання о {1}"
+
+msgid "No errors today"
+msgstr "Сьогодні без помилок"
+
+msgid "Write down"
+msgstr "Записувати"
+
+msgid "Only errors"
+msgstr "Лише помилки"
+
+msgid "Errors and actions"
+msgstr "Помилки та дії"
+
+msgid "Show in the folder"
+msgstr "Показати в папці"
+
+msgid "Show in Finder"
+msgstr "Показати у Finder"

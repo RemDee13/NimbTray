@@ -52,7 +52,7 @@ struct List {
 /// been checked.
 pub(crate) fn read(text: &str, name: Option<&str>, system: Option<Vec<u32>>) -> Option<Release> {
     let mut list: List = toml::from_str(text)
-        .map_err(|error| eprintln!("the list of the release cannot be read: {error}"))
+        .map_err(|error| nimb_core::log_error!("the list of the release cannot be read: {error}"))
         .ok()?;
     // Exactly as we write it, because the address of the package is made from it.
     let version =

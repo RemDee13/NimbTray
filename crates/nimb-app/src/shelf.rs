@@ -439,7 +439,7 @@ impl Shelf {
             None => true,
         };
         if !opened {
-            eprintln!("cannot open an item from the shelf");
+            nimb_core::log_error!("cannot open an item from the shelf");
         }
     }
 

@@ -750,7 +750,7 @@ impl Modules {
         let key = if up { LevelKey::VolumeUp } else { LevelKey::VolumeDown };
         let changed = audio.as_ref().or(own.as_ref());
         if changed.and_then(|audio| self.change(audio, KeyPress { key, fine: false })).is_none() {
-            eprintln!("cannot change the volume");
+            nimb_core::log_error!("cannot change the volume");
         }
     }
 
@@ -1458,7 +1458,7 @@ pub fn tell(panel: &Panel) {
 
 /// One missing capability must not stop the others, so problems go to the log.
 pub fn report<T, E: Display>(action: &str, result: Result<T, E>) -> Option<T> {
-    result.map_err(|error| eprintln!("cannot {action}: {error}")).ok()
+    result.map_err(|error| nimb_core::log_error!("cannot {action}: {error}")).ok()
 }
 
 #[cfg(test)]

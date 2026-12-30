@@ -623,7 +623,7 @@ impl Notices {
                     self.banner.replace(Some(banner));
                 }
                 Err(error) => {
-                    eprintln!("cannot create a notification: {error}");
+                    nimb_core::log_error!("cannot create a notification: {error}");
                     self.queue.borrow_mut().clear();
                     return;
                 }
@@ -643,7 +643,7 @@ impl Notices {
             let open = self.panel.upgrade().is_some_and(|panel| panel.get_open());
             nimb_shell::set_in_front(banner.window(), open);
             if let Err(error) = banner.show() {
-                eprintln!("cannot show a notification: {error}");
+                nimb_core::log_error!("cannot show a notification: {error}");
             }
             if new {
                 let weak = Rc::downgrade(self);

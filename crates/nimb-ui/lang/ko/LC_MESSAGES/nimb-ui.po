@@ -3581,3 +3581,27 @@ msgstr "모델을 삭제할까요?"
 msgctxt "a window"
 msgid "Move"
 msgstr "이동"
+
+msgid "Log"
+msgstr "로그"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "오늘 오류: {0}, 마지막 {1}"
+
+msgid "No errors today"
+msgstr "오늘은 오류 없음"
+
+msgid "Write down"
+msgstr "기록할 내용"
+
+msgid "Only errors"
+msgstr "오류만"
+
+msgid "Errors and actions"
+msgstr "오류와 동작"
+
+msgid "Show in the folder"
+msgstr "폴더에서 보기"
+
+msgid "Show in Finder"
+msgstr "Finder에서 보기"

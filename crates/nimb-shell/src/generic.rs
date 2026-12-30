@@ -598,6 +598,11 @@ impl BarItem {
     pub fn show(&self, _parts: Vec<Part>) {}
 }
 
+/// Not known here, and the icon is somewhere else.
+pub fn pointer_in_bar() -> bool {
+    true
+}
+
 /// Works before the window is there as well.
 pub fn place_on(window: &slint::Window, screen: &Screen, rect: Rect) {
     let along = |origin: f64, place: f64| (origin + place * screen.scale).round() as i32;
@@ -1188,6 +1193,16 @@ pub fn run_as_administrator(_script: &str, _prompt: &str) -> bool {
 
 /// Not implemented yet: what was typed in the last seconds before the user logs out can be lost.
 pub fn on_terminate(_callback: impl Fn() + 'static) {}
+
+pub fn system_version() -> String {
+    #[cfg(windows)]
+    return format!("Windows, build {}", win::build().unwrap_or_default());
+    #[cfg(not(windows))]
+    std::env::consts::OS.to_owned()
+}
+
+/// Not implemented yet.
+pub fn log_surroundings() {}
 
 pub fn reduce_motion() -> bool {
     false

@@ -208,7 +208,7 @@ impl Names {
         };
         if let Err(error) = write() {
             // The next search reads these folders again.
-            eprintln!("cannot keep the names of files: {error}");
+            nimb_core::log_error!("cannot keep the names of files: {error}");
         }
     }
 
@@ -229,7 +229,7 @@ impl Names {
             self.base.execute_batch("PRAGMA incremental_vacuum;")
         };
         if let Err(error) = remove() {
-            eprintln!("cannot forget the names of files: {error}");
+            nimb_core::log_error!("cannot forget the names of files: {error}");
         }
     }
 

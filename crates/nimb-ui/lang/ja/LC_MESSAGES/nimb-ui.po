@@ -3581,3 +3581,27 @@ msgstr "モデルを削除しますか？"
 msgctxt "a window"
 msgid "Move"
 msgstr "移動"
+
+msgid "Log"
+msgstr "ログ"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "今日のエラー：{0}件、最後は{1}"
+
+msgid "No errors today"
+msgstr "今日はエラーなし"
+
+msgid "Write down"
+msgstr "記録する内容"
+
+msgid "Only errors"
+msgstr "エラーのみ"
+
+msgid "Errors and actions"
+msgstr "エラーと操作"
+
+msgid "Show in the folder"
+msgstr "フォルダに表示"
+
+msgid "Show in Finder"
+msgstr "Finderに表示"

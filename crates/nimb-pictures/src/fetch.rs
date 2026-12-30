@@ -189,6 +189,6 @@ fn curl() -> Option<PathBuf> {
 }
 
 fn report(error: io::Error) -> Problem {
-    eprintln!("cannot download: {error}");
+    nimb_core::log_error!("cannot download: {error}");
     Problem::NoAnswer
 }

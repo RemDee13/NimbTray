@@ -313,7 +313,7 @@ fn switch(controller: &Rc<Controller>, function: Function) {
     }
     let press = move || {
         if !computer.press(function) {
-            eprintln!("the system has refused: {function:?}");
+            nimb_core::log_error!("the system has refused: {function:?}");
         }
     };
     match function {

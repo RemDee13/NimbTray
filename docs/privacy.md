@@ -44,7 +44,8 @@ These are design rules for every module.
 - The version that ran last is kept in the data folder, so that the news of an update comes only once.
 - What was changed about the sound of a program is kept in the settings file: the identifier of the program, its name, the level and the device. Which other programs have played is known only until NimbTray ends.
 - NimbTray has no access to the microphone. It changes only which one the system uses, its level and its switch.
-- Logs contain no clipboard text, file names, window titles, track names or account details.
+- What happens to the program is written into `nimbtray.log` in the data folder, and into `nimbtray.old.log` when that is full, 2 MB together at most. Only the current user can read them, and NimbTray never sends them. They hold times, versions, errors, sizes of displays, sleep, and which part of NimbTray was opened or closed. In an error there can be the identifier of a program whose sound could not be changed, or the program that wanted NimbTray to quit.
+- Logs contain no clipboard text, file names, window titles, track names or account details, and nothing that was typed or searched for. What an error repeats in quotation marks is left out, and so is the name of the user in a path.
 - With the Accessibility permission NimbTray receives only media keys, the fact that a mouse button was pressed, and a few rare events of the system. It does not ask for ordinary keys, so it cannot see what is typed.
 - With the same permission, and only while the tap with four fingers is on, macOS tells NimbTray where fingers are on the trackpad. It looks only for that tap and keeps nothing.
 - A shortcut reaches NimbTray only as "these keys were pressed". While the settings wait for new keys, only that window sees them.

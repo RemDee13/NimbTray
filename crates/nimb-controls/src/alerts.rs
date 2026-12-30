@@ -109,7 +109,7 @@ impl Alerts {
         let state = Arc::clone(state);
         thread::spawn(move || {
             if let Err(error) = state.follow() {
-                eprintln!("cannot change the volume of the alerts: {error}");
+                nimb_core::log_error!("cannot change the volume of the alerts: {error}");
             }
         });
     }
@@ -126,7 +126,7 @@ impl Alerts {
         let Some(state) = &self.0 else { return };
         state.muted.store(false, Ordering::Release);
         if let Err(error) = state.follow() {
-            eprintln!("cannot bring back the volume of the alerts: {error}");
+            nimb_core::log_error!("cannot bring back the volume of the alerts: {error}");
         }
     }
 }

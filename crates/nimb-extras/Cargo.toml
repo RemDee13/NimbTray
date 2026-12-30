@@ -12,5 +12,6 @@ workspace = true
 
 [dependencies]
 flate2 = "1"
+nimb-core.workspace = true
 nimb-system.workspace = true
 serde_json = { version = "1", default-features = false, features = ["std"] }

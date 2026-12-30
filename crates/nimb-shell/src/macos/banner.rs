@@ -122,7 +122,7 @@ pub fn is_quiet(full_screen: bool) -> bool {
 }
 
 /// In full screen the system tells only the application itself, but the desktop is away.
-fn shows_desktop() -> bool {
+pub(super) fn shows_desktop() -> bool {
     let screen = MainThreadMarker::new().and_then(|mtm| NSScreen::screens(mtm).firstObject());
     screen.is_none_or(|screen| has_desktop(&screen))
 }

@@ -105,7 +105,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
                 if let Some((stickers, set)) = set(controller, index)
                     && !nimb_shell::throw_away(&stickers.folder().join(set))
                 {
-                    eprintln!("cannot move the set to the trash");
+                    nimb_core::log_error!("cannot move the set to the trash");
                 }
             });
         }
@@ -114,7 +114,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
         act(&|controller| {
             let stickers = controller.picker().stickers();
             if stickers.is_some_and(|stickers| !nimb_shell::open_file(stickers.folder())) {
-                eprintln!("cannot open the folder with the stickers");
+                nimb_core::log_error!("cannot open the folder with the stickers");
             }
         });
     });
@@ -122,7 +122,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
 
 fn open_key_page(service: Service) {
     if !nimb_shell::open_link(service.key_page()) {
-        eprintln!("cannot open a web page");
+        nimb_core::log_error!("cannot open a web page");
     }
 }
 

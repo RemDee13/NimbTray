@@ -2,6 +2,34 @@
 
 Newest first.
 
+## 2026-12-30: Faults found by reading the code before 0.4.2
+
+- **The panel opened again right after it was closed.** The pointer over the panel counted as a reason to open it, also while it was still moving away after a press or Escape. Now that opens it only if it was closing because the pointer had left it, and the reason is looked at again when the time to open has come.
+- **The island stayed "under the pointer"** when its window became smaller, because the system reports no exit then. A press outside did not close the panel after that. The window asks for itself now.
+- **A press on the icon was lost** for half a second after any press outside. Only a press in the menu bar counts as the one that has closed the menu or the panel.
+- **The search base was deleted for every error that was not known to be harmless,** which with a full disk would have cost hours of looking at pictures. It is the other way round now: only a file that is not a base, a damaged one and one of a newer version are begun again.
+- **What was opened last on other disks is looked up on a thread,** as the shelf does, because a server that does not answer can take a minute.
+- **Reminders are compared in seconds** and not by the wall clock, which is another one after a flight. An order to store an event is given once until it is answered.
+- **The log cannot end the program:** `eprintln` panics when the terminal is gone. A run without a last word is an error only on macOS, because on the other systems nobody tells the program that the user signs out.
+
+## 2026-12-30: A panel gets its spaces again each time it is shown
+
+- **What happened:** with version 0.4.1 the panel stopped opening, over a browser in full screen and on the desktop, until the next start of the program. The program itself was well: the menu of the icon opened, and it asked the system eleven times to show the panel.
+- **The cause,** from the log of macOS: when an application leaves the full screen, the Dock takes hidden windows from their spaces. The panel is hidden then. This time it lost all five, so it belonged to no space any more. In a trial later it lost only those of the applications in full screen. The system shows such a window without an error, and nobody sees it. The island is always visible and keeps its spaces.
+- **Decision:** whenever a window that was hidden is shown, it stops being a window of all spaces for 50 ms and then becomes one again. It is the same way in two steps that already changes the rule about the full screen, and both use it now. In a trial with a window that was on another space only, this brought it to the user at once and to all spaces 50 ms later. Without the pause it did nothing.
+- **It is done every time,** not only when `isOnActiveSpace` says no, because on the desktop it says yes while the other spaces are missing.
+- **The same for the marks of the presenter mode,** which hide and come back in the same way.
+- `cargo run -p nimb-shell --example full_screen -- leave` repeats it with a real full screen. **Tried on 2026-12-30 on macOS 27** with three other applications in full screen. After the window had left, the system took the hidden point from their three spaces and left it on the desktop, with the old way and with the new one. When the point was shown again, the old way left it there, and the new one brought it back to all three within 50 ms. Only the log of the system tells the difference, because the desktop is in front at that moment.
+
+## 2026-12-30: The program writes down what happens to it
+
+- **Context:** the panel did not open, and the program had nothing to say about it. Everything it reported went to a terminal that is not there when it is started from the Finder.
+- **Decision:** a file `nimbtray.log` in the data folder, and `nimbtray.old.log` with what was before it. Each holds 1 MB at most. No library: about 350 lines in `nimb-core::log`, which every crate can use. No thread and no timer: a line is written when something happens, and straight to the file, so that a crash does not lose it.
+- **What is in it:** the start with the version and the system, how the run ended, a crash with its place in the code, every error, and what helps to understand one: presses on the island and the menu bar, shortcuts, when the panel, the menu, the search and the settings open and close, another space, displays, sleep.
+- **Two errors that no system reports:** a panel that was open and never on the display, and an event loop that did not answer for more than a second.
+- **What is never in it:** anything typed, copied, searched for or received, and names of files. Errors can repeat what they were given, so only their first line is kept, without anything in quotation marks and without the folder of the user.
+- **The user decides,** on the page "About" of the settings: off, only errors, or also what happened before them, which is what it does after the installation. The row says how many errors there were today and when the last one was, and the log can be copied for a message, shown in its folder and cleared. There is no viewer, because whoever wants to read it has a text editor.
+
 ## 2026-12-30: An automatic update waits for more, and two seconds longer
 
 - **What happened:** found by reading the code. An update that was ready installed itself in the moment the panel closed. What had been pressed in the panel was still on its way then: the keys that paste an entry, the cross for a picture, the cleaning mode. The presenter mode and a speed test ended in the middle.

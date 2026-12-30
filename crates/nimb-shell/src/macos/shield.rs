@@ -25,6 +25,7 @@ use objc2_quartz_core::{CALayer, CATransaction};
 use super::{
     banner::{is_unseen, set_over_full_screen},
     keys::{MEDIA_KEYS, PRESSED, SYSTEM_DEFINED},
+    spaces::everywhere,
     tap::{Tap, one},
     window,
 };
@@ -216,12 +217,8 @@ impl Cover {
         window.setBackgroundColor(Some(&NSColor::clearColor()));
         window.setHasShadow(false);
         window.setLevel(level());
-        window.setCollectionBehavior(
-            NSWindowCollectionBehavior::CanJoinAllSpaces
-                | NSWindowCollectionBehavior::Stationary
-                | NSWindowCollectionBehavior::IgnoresCycle
-                | NSWindowCollectionBehavior::FullScreenAuxiliary,
-        );
+        window
+            .setCollectionBehavior(everywhere() | NSWindowCollectionBehavior::FullScreenAuxiliary);
         // One colour, so there is no picture as large as the display in the memory.
         let layer = CALayer::new();
         layer.setBackgroundColor(Some(&CGColor::new_generic_gray(0.0, 1.0)));

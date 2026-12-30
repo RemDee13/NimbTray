@@ -6,10 +6,11 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 use nimb_core::shortcut::Shortcut;
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM},
+        Foundation::{ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, WPARAM},
         Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME},
         Graphics::Gdi::{DISPLAY_DEVICEW, EnumDisplayDevicesW},
         System::{
+            Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW},
             SystemInformation::GetTickCount,
             Threading::{GetCurrentProcess, IDLE_PRIORITY_CLASS, SetPriorityClass},
         },
@@ -54,6 +55,29 @@ pub fn pointer() -> Option<(i32, i32)> {
     Some((point.x, point.y))
 }
 
+/// The number that tells one Windows from another. The functions for the version say whatever the
+/// program claims to know.
+pub fn build() -> Option<String> {
+    let mut text = [0_u16; 32];
+    let mut size = u32::try_from(size_of_val(&text)).ok()?;
+    let key = w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion");
+    let (name, data) = (w!("CurrentBuildNumber"), text.as_mut_ptr().cast());
+    // SAFETY: `size` is the length of the buffer, and the system writes no more than that.
+    let result = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            key,
+            name,
+            RRF_RT_REG_SZ,
+            None,
+            Some(data),
+            Some(&mut size),
+        )
+    };
+    let text = text.split(|unit| *unit == 0).next().unwrap_or_default();
+    (result == ERROR_SUCCESS).then(|| String::from_utf16_lossy(text))
+}
+
 /// How long nobody has touched a key or the mouse.
 pub fn untouched() -> Option<Duration> {
     let mut last =
@@ -70,7 +94,7 @@ pub fn step_back() {
     // SAFETY: the handle always stands for this process, and needs no closing.
     let done = unsafe { SetPriorityClass(GetCurrentProcess(), IDLE_PRIORITY_CLASS) };
     if let Err(error) = done {
-        eprintln!("cannot step back: {error}");
+        nimb_core::log_error!("cannot step back: {error}");
     }
 }
 

@@ -627,7 +627,7 @@ fn watch_input(
             thread::sleep(LAST_WORDS);
             let alive = Duration::from_secs(alive.load(Ordering::Relaxed));
             if begun.elapsed().saturating_sub(alive) > LONGEST {
-                eprintln!("a picture takes too long");
+                nimb_core::log_error!("a picture takes too long");
                 process::exit(1);
             }
         }

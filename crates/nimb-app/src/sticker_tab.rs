@@ -219,7 +219,7 @@ impl Tab for StickerSets {
     fn remove(&mut self, window: &Window) {
         let path = self.held.take().and_then(|key| self.stickers.path(&key));
         if path.is_some_and(|path| !nimb_shell::throw_away(&path)) {
-            eprintln!("cannot move the sticker to the trash");
+            nimb_core::log_error!("cannot move the sticker to the trash");
         }
         self.renew(window);
     }
@@ -264,7 +264,7 @@ pub fn content(path: &Path, side: u32) -> Option<Content> {
 
 pub fn picture(bytes: &[u8], side: u32) -> Option<Content> {
     let Some(picture) = nimb_shell::thumbnail(bytes, side) else {
-        eprintln!("cannot understand the picture");
+        nimb_core::log_error!("cannot understand the picture");
         return None;
     };
     let png = from_premultiplied(picture.width(), picture.height(), picture.as_bytes())?;

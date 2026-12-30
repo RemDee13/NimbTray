@@ -10,6 +10,7 @@
 | Package | `cargo xtask package`, then the program has to start and keep running | every run of the [Packages](../.github/workflows/packages.yml) workflow |
 | Platform smoke | Real OS calls, ignored by default | by hand on a real machine |
 | Full screen on macOS | A small window is allowed and forbidden over an application in full screen, in every order | `cargo run -p nimb-shell --example full_screen`, by hand with such an application in front |
+| Leaving a full screen on macOS | A hidden window is shown again after an application has left the full screen, also over another one that is still in full screen | `cargo run -p nimb-shell --example full_screen -- leave`, by hand. It fills the display for about two seconds |
 | Trial on Windows | The finished program is pressed and typed into, with pictures of the screen | the [Windows trial](../.github/workflows/windows-trial.yml) workflow, started by hand |
 | Budgets | [Performance](performance.md) | by hand before release |
 

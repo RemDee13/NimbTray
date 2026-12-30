@@ -40,11 +40,11 @@ pub(crate) fn file(
     let copied = io::copy(&mut stdout.take(limit + 1), sink).map_err(report)?;
     let status = if copied > limit { None } else { Some(child.0.wait().map_err(report)?) };
     let Some(status) = status.filter(|status| status.code() != Some(TOO_LARGE)) else {
-        eprintln!("the download is larger than expected: {address}");
+        nimb_core::log_error!("the download is larger than expected: {address}");
         return Err(Problem::NotVerified);
     };
     if !status.success() {
-        eprintln!("cannot download {address}: curl ended with {status}");
+        nimb_core::log_error!("cannot download {address}: curl ended with {status}");
         return Err(Problem::NoAnswer);
     }
     Ok(())
@@ -89,7 +89,7 @@ fn curl() -> Option<PathBuf> {
 }
 
 fn report(error: io::Error) -> Problem {
-    eprintln!("cannot download: {error}");
+    nimb_core::log_error!("cannot download: {error}");
     match error.kind() {
         // The server has nothing to do with a full disk.
         io::ErrorKind::StorageFull => Problem::NotInstalled,

@@ -472,7 +472,7 @@ pub fn allow_clipboard() {
         if watcher::access() != Access::Allowed
             && !nimb_shell::open_permission(Permission::Clipboard)
         {
-            eprintln!("cannot open the system settings");
+            nimb_core::log_error!("cannot open the system settings");
         }
     });
 }

@@ -4,7 +4,6 @@ use std::{
     cell::{Cell, RefCell},
     ptr::{self, NonNull},
     rc::{Rc, Weak},
-    time::Duration,
 };
 
 use block2::RcBlock;
@@ -29,7 +28,7 @@ use objc2_core_graphics::{
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use objc2_quartz_core::{CADisplayLink, CATransaction};
 use slint::{
-    LogicalSize, PhysicalSize, PlatformError, Timer, TimerMode, Window,
+    LogicalSize, PhysicalSize, PlatformError, Timer, Window,
     platform::{
         Renderer, WindowAdapter, WindowEvent,
         software_renderer::{
@@ -39,7 +38,12 @@ use slint::{
 };
 
 use super::{
-    backdrop::NativeBackdrop, bubbles::NativeBubbles, drag, drops::NativeDrops, follow, shield,
+    backdrop::NativeBackdrop,
+    bubbles::NativeBubbles,
+    drag,
+    drops::NativeDrops,
+    follow, shield,
+    spaces::{self, everywhere},
     view::SurfaceView,
 };
 use crate::{Backdrop, DragItem, Drops, Event, Screen};
@@ -47,9 +51,6 @@ use crate::{Backdrop, DragItem, Drops, Event, Screen};
 thread_local! {
     static WINDOWS: RefCell<Vec<Weak<PanelWindow>>> = const { RefCell::new(Vec::new()) };
 }
-
-/// The system notices a change of the spaces of a window only between two turns of the program.
-const NOTICED: Duration = Duration::from_millis(50);
 
 type EventCallback = Rc<dyn Fn(Event)>;
 
@@ -162,7 +163,7 @@ pub(super) struct PanelWindow {
     waits_for_keyboard: Cell<bool>,
     /// Whether it may be seen over an application in full screen, once somebody has said it.
     over_full_screen: Cell<Option<bool>>,
-    /// The second step of a change of that.
+    /// The second step of putting it on every space.
     settles: Timer,
     /// The system has shown it before, so it remembers where.
     was_shown: Cell<bool>,
@@ -184,13 +185,6 @@ pub(super) fn render_all() {
         host.render();
         host.link.setPaused(!(host.visible.get() && host.window.has_active_animations()));
     }
-}
-
-/// A panel belongs to every space.
-fn everywhere() -> NSWindowCollectionBehavior {
-    NSWindowCollectionBehavior::CanJoinAllSpaces
-        | NSWindowCollectionBehavior::Stationary
-        | NSWindowCollectionBehavior::IgnoresCycle
 }
 
 fn all() -> Vec<Rc<PanelWindow>> {
@@ -454,30 +448,29 @@ impl PanelWindow {
         self.panel.setAppearance(NSAppearance::appearanceNamed(name).as_deref());
     }
 
-    /// A window that was shown before keeps the spaces it had, whatever is said here, also after
-    /// it was away. The system gives it new ones only when it stops being a window of all spaces
-    /// for a moment, and it has to notice that.
-    pub(super) fn set_over_full_screen(self: &Rc<Self>, over: bool) {
+    pub(super) fn set_over_full_screen(&self, over: bool) {
         if self.over_full_screen.replace(Some(over)) == Some(over) {
             return;
         }
-        let rule = if over {
-            NSWindowCollectionBehavior::FullScreenAuxiliary
+        if self.was_shown.get() {
+            self.renew_spaces();
         } else {
-            // Without it the system shows a window of all desktops there as well.
-            NSWindowCollectionBehavior::FullScreenNone
-        };
-        if !self.was_shown.get() {
-            self.panel.setCollectionBehavior(everywhere() | rule);
-            return;
+            self.panel.setCollectionBehavior(everywhere() | self.rule());
         }
-        self.panel.setCollectionBehavior(rule);
-        let weak = Rc::downgrade(self);
-        self.settles.start(TimerMode::SingleShot, NOTICED, move || {
-            if let Some(host) = weak.upgrade() {
-                host.panel.setCollectionBehavior(everywhere() | rule);
-            }
-        });
+    }
+
+    /// Where a panel may be beside the desktops.
+    fn rule(&self) -> NSWindowCollectionBehavior {
+        match self.over_full_screen.get() {
+            Some(true) => NSWindowCollectionBehavior::FullScreenAuxiliary,
+            // Without it the system shows a window of all desktops there as well.
+            Some(false) => NSWindowCollectionBehavior::FullScreenNone,
+            None => NSWindowCollectionBehavior::Default,
+        }
+    }
+
+    fn renew_spaces(&self) {
+        spaces::renew(self.panel.clone().into_super(), self.rule(), &self.settles);
     }
 
     pub(super) fn take_keyboard(&self) {
@@ -623,8 +616,11 @@ impl PanelWindow {
         if !self.on_screen.replace(true) {
             match self.kind {
                 Kind::Panel => {
-                    self.was_shown.set(true);
                     self.panel.orderFrontRegardless();
+                    // While it was hidden, the system may have taken it from all of them.
+                    if self.was_shown.replace(true) {
+                        self.renew_spaces();
+                    }
                     if self.waits_for_keyboard.take() {
                         self.panel.makeKeyWindow();
                     }

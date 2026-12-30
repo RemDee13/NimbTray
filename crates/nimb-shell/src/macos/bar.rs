@@ -79,6 +79,16 @@ const NEAR_BAR: f64 = 60.0;
 /// The system needs a moment to move everything after a change.
 const SETTLED: Duration = Duration::from_millis(300);
 
+/// The highest menu bar is the one around a camera.
+const HIGHEST_BAR: f64 = 40.0;
+
+/// Whether a press now is one in the menu bar, on whatever display.
+pub fn pointer_in_bar() -> bool {
+    let point = NSEvent::mouseLocation();
+    let screen = MainThreadMarker::new().and_then(|mtm| screen_at(mtm, point));
+    screen.is_some_and(|screen| screen.frame().max().y - point.y < HIGHEST_BAR)
+}
+
 type OnPress = Box<dyn Fn(BarPress)>;
 type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
 

@@ -427,7 +427,7 @@ impl Presenter {
         let sample = controller.is_sample();
         let watch = if sample { None } else { InputWatch::new(hold, on_input) };
         if watch.is_none() && !sample {
-            eprintln!("the system does not show us the keys");
+            nimb_core::log_error!("the system does not show us the keys");
             self.on.set(false);
             return;
         }

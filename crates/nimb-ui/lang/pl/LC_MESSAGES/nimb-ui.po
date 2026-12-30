@@ -3589,3 +3589,27 @@ msgstr "Usunąć model?"
 msgctxt "a window"
 msgid "Move"
 msgstr "Przesuń"
+
+msgid "Log"
+msgstr "Dziennik"
+
+msgid "Errors today: {0}, the last one at {1}"
+msgstr "Błędy dzisiaj: {0}, ostatni o {1}"
+
+msgid "No errors today"
+msgstr "Dzisiaj bez błędów"
+
+msgid "Write down"
+msgstr "Zapisuj"
+
+msgid "Only errors"
+msgstr "Tylko błędy"
+
+msgid "Errors and actions"
+msgstr "Błędy i działania"
+
+msgid "Show in the folder"
+msgstr "Pokaż w folderze"
+
+msgid "Show in Finder"
+msgstr "Pokaż w Finderze"

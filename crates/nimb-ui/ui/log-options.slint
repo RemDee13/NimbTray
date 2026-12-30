@@ -1,0 +1,60 @@
+// What the program writes down about itself, on the page "About" of the settings window.
+
+import { Theme } from "theme.slint";
+import { Switch, TextButton } from "controls.slint";
+import { Choices, Group, Row } from "rows.slint";
+
+export global LogOptions {
+    in property <bool> on: true;
+    // Also what has happened before an error.
+    in property <bool> events: true;
+    // Today.
+    in property <int> errors;
+    // The time of the last one.
+    in property <string> last;
+    // There is something written, maybe from before it was switched off.
+    in property <bool> filled;
+    in property <bool> copied;
+    callback look();
+    callback set-on(bool);
+    callback set-events(bool);
+    callback copy();
+    callback reveal();
+    callback clear();
+}
+
+export component LogSettings inherits Group {
+    Row {
+        first: true;
+        title: @tr("Log");
+        note: LogOptions.errors > 0 ? @tr("Errors today: {0}, the last one at {1}", LogOptions.errors, LogOptions.last)
+            : LogOptions.on ? @tr("No errors today") : "";
+        warning: LogOptions.errors > 0;
+        Switch { label: @tr("Log"); checked: LogOptions.on; toggled(on) => { LogOptions.set-on(on); } }
+    }
+    if LogOptions.on: Row {
+        title: @tr("Write down");
+        Choices {
+            options: [@tr("Only errors"), @tr("Errors and actions")];
+            current: LogOptions.events ? 1 : 0;
+            picked(index) => { LogOptions.set-events(index == 1); }
+        }
+    }
+    if LogOptions.filled: Rectangle {
+        Rectangle { y: 0; height: 1px; background: Theme.seam; }
+        HorizontalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: 8px;
+            TextButton {
+                small: true;
+                prominent: LogOptions.errors > 0 && !LogOptions.copied;
+                label: LogOptions.copied ? @tr("Copied") : @tr("Copy");
+                clicked => { LogOptions.copy(); }
+            }
+            TextButton { small: true; label: Platform.os == OperatingSystemType.macos ? @tr("Show in Finder") : @tr("Show in the folder"); clicked => { LogOptions.reveal(); } }
+            Rectangle { horizontal-stretch: 1; }
+            TextButton { small: true; label: @tr("Clear"); clicked => { LogOptions.clear(); } }
+        }
+    }
+}

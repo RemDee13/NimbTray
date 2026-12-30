@@ -198,7 +198,7 @@ impl Worker {
             && store.changed
             && let Err(error) = store.save(folder)
         {
-            eprintln!("cannot save the AI usage: {error}");
+            nimb_core::log_error!("cannot save the AI usage: {error}");
         }
     }
 

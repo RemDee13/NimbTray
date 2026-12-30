@@ -202,6 +202,8 @@ mod tests {
         // Without a sound.
         assert!(session.say("olá, tudo bem?", "pt-BR", 0.0));
         thread::sleep(Duration::from_millis(400));
-        assert!(!session.say("olá, tudo bem?", "pt-BR", 0.0), "the second press ends it");
+        assert!(session.say("bom dia, tudo bem?", "pt-BR", 0.0), "another text comes at once");
+        thread::sleep(Duration::from_millis(400));
+        assert!(!session.say("bom dia, tudo bem?", "pt-BR", 0.0), "the second press ends it");
     }
 }

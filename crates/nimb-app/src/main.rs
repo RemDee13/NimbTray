@@ -32,6 +32,7 @@ mod languages;
 mod lid;
 mod limits;
 mod load;
+mod log_options;
 mod looking;
 mod message_options;
 mod messages;
@@ -80,7 +81,7 @@ use std::{
 };
 
 use controller::Controller;
-use nimb_core::files;
+use nimb_core::{files, log, log_error, settings::Settings};
 use nimb_update::handover;
 use options::Options;
 
@@ -112,15 +113,25 @@ fn main() -> Result<(), Box<dyn Error>> {
         Some(folder) if !options.allow_multiple => match lock(folder)? {
             Some(file) => Some(file),
             None => {
-                eprintln!("NimbTray is already running");
+                log_error!("NimbTray is already running");
                 return Ok(());
             }
         },
         _ => None,
     };
 
+    if let Some(folder) = &options.content_dir {
+        begin_log(folder, options.data_dir.as_deref());
+    }
+    run(&options, lock).inspect_err(|error| {
+        log_error!("cannot go on: {error}");
+        log::end("an error");
+    })
+}
+
+fn run(options: &Options, lock: Option<File>) -> Result<(), Box<dyn Error>> {
     nimb_shell::install(options.backdrop)?;
-    let controller = Controller::new(&options)?;
+    let controller = Controller::new(options)?;
     if options.demo {
         demo::fill(controller.panel(), controller.rest());
     }
@@ -128,6 +139,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     controller.save();
 
     if let Some(update) = controller.updates().take() {
+        log::end("a new version takes over");
         controller.hide();
         // The new version needs the lock, and nothing of this one may still be at work.
         drop(controller);
@@ -139,8 +151,17 @@ fn main() -> Result<(), Box<dyn Error>> {
         update.install(&arguments.collect::<Vec<OsString>>());
     } else {
         controller.let_sleep();
+        log::end("quit");
     }
     Ok(())
+}
+
+fn begin_log(folder: &Path, settings: Option<&Path>) {
+    let choices = settings.map(Settings::log_choices).unwrap_or_default();
+    let (version, system) = (env!("CARGO_PKG_VERSION"), nimb_shell::system_version());
+    let about = format!("NimbTray {version}, {system}, {}", std::env::consts::ARCH);
+    modules::report("open the log", log::open(folder, calendar::offset, choices, &about));
+    nimb_shell::log_surroundings();
 }
 
 /// Returns `None` when another copy holds the lock.

@@ -82,13 +82,14 @@ const STEPS: &[&str] = &[
 ",
 ];
 
-/// Opens the file or begins a new one. A broken one is of no use, so it goes.
+/// Opens the file or begins a new one. A broken one is of no use, so it goes. For every other
+/// error it stays, because hours of looking at pictures are in it.
 pub fn open(path: &Path) -> io::Result<Connection> {
     match connect(path) {
         Ok(connection) => Ok(connection),
-        Err(error) if is_busy(&error) => Err(io::Error::other(error)),
+        Err(error) if !is_broken(&error) => Err(io::Error::other(error)),
         Err(error) => {
-            eprintln!("begin the search base again: {error}");
+            nimb_core::log_error!("begin the search base again: {error}");
             remove(path)?;
             connect(path).map_err(io::Error::other)
         }
@@ -111,12 +112,12 @@ pub fn size(path: &Path) -> u64 {
     std::fs::metadata(path).map_or(0, |file| file.len())
 }
 
-fn is_busy(error: &rusqlite::Error) -> bool {
-    use rusqlite::ErrorCode::{CannotOpen, DatabaseBusy, DatabaseLocked, DiskFull, ReadOnly};
+/// Something else is in the file, or tables that this version does not know.
+fn is_broken(error: &rusqlite::Error) -> bool {
+    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase, Unknown};
     let code = error.sqlite_error_code();
-    code.is_some_and(|code| {
-        matches!(code, DatabaseBusy | DatabaseLocked | CannotOpen | DiskFull | ReadOnly)
-    })
+    matches!(error, rusqlite::Error::InvalidQuery)
+        || matches!(code, Some(DatabaseCorrupt | NotADatabase | Unknown))
 }
 
 fn connect(path: &Path) -> Result<Connection> {
@@ -205,6 +206,25 @@ pub mod tests {
         assert!(size(&path) > 0);
         remove(&path).unwrap();
         assert_eq!(fs::read_dir(&folder.0).unwrap().count(), 0);
+    }
+
+    /// Such as a full disk, where the files beside the base cannot be written.
+    #[test]
+    fn an_error_of_the_disk_deletes_nothing() {
+        let folder = Folder::new("disk");
+        let path = folder.0.join("base");
+        drop(open(&path).unwrap());
+        let before = fs::read(&path).unwrap();
+        let failure = |code| rusqlite::Error::SqliteFailure(rusqlite::ffi::Error::new(code), None);
+        assert!(!is_broken(&failure(rusqlite::ffi::SQLITE_IOERR)));
+        assert!(!is_broken(&failure(rusqlite::ffi::SQLITE_FULL)));
+        assert!(is_broken(&failure(rusqlite::ffi::SQLITE_NOTADB)));
+        // Nothing can be written there, whatever the reason is.
+        fs::create_dir(folder.0.join("base-wal")).unwrap();
+        assert!(open(&path).is_err());
+        assert_eq!(fs::read(&path).unwrap(), before);
+        fs::remove_dir(folder.0.join("base-wal")).unwrap();
+        assert!(open(&path).is_ok());
     }
 
     #[test]

@@ -116,13 +116,15 @@ private func detect(_ text: String, likely: [String], others: [String]) -> Strin
 
 private final class Speaker {
     private let voice = AVSpeechSynthesizer()
+    private var last = ""
 
-    /// Reads a text, or stops if it is reading. False if there is nothing to hear now.
+    /// Reads a text, or stops if it is reading this one. False if there is nothing to hear now.
     func toggle(_ text: String, language: String, volume: Float) -> Bool {
         if voice.isSpeaking {
             voice.stopSpeaking(at: .immediate)
-            return false
+            if text == last { return false }
         }
+        last = text
         guard let own = AVSpeechSynthesisVoice(language: language) else { return false }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = own

@@ -24,6 +24,8 @@ mod quit;
 mod reading;
 mod screen;
 mod shield;
+mod spaces;
+mod surroundings;
 mod system_keys;
 mod tap;
 mod touch;
@@ -66,7 +68,7 @@ pub use banner::{
     prepare_banner, set_above_panels, set_drops, set_in_front, set_opacity, set_over_full_screen,
     watch_quiet,
 };
-pub use bar::{BarItem, HOLDS_READINGS};
+pub use bar::{BarItem, HOLDS_READINGS, pointer_in_bar};
 pub use chooser::{
     CHOOSES_FILES, choose_file, choose_folder, choose_pictures, choose_program, save_file,
 };
@@ -86,6 +88,7 @@ pub use presenting::{InputWatch, Overlay, SEES_INPUT, front_monitor, screen_with
 pub use reading::{READS_TEXT, prepare_text, read_languages, read_text};
 pub use screen::{main_screen, place_on, pointer};
 pub use shield::{SHIELDS, Shield, set_above_shield};
+pub use surroundings::{log_surroundings, system_version};
 pub use system_keys::{LOCKS, lock_screen, open_system_keys, press_system_keys, system_keys};
 pub use touch::{FEELS_FINGERS, FingerWatch};
 pub use tune::{play_tune, tunes};

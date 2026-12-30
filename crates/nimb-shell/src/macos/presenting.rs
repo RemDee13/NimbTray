@@ -34,6 +34,7 @@ use super::{
     banner::{QuietWatch, observe_workspace},
     follow::{display_number, ids},
     shield,
+    spaces::{self, everywhere},
     tap::{Tap, one},
     window,
 };
@@ -335,7 +336,11 @@ pub struct Overlay {
     /// The soft edge of a spotlight.
     edge: RefCell<Option<Retained<CAGradientLayer>>>,
     screen: Cell<Option<Screen>>,
+    settles: Timer,
 }
+
+const OVER_FULL_SCREEN: NSWindowCollectionBehavior =
+    NSWindowCollectionBehavior::FullScreenAuxiliary;
 
 impl Overlay {
     pub fn new() -> Option<Self> {
@@ -357,12 +362,7 @@ impl Overlay {
         window.setHasShadow(false);
         window.setIgnoresMouseEvents(true);
         window.setLevel(shield::level());
-        window.setCollectionBehavior(
-            NSWindowCollectionBehavior::CanJoinAllSpaces
-                | NSWindowCollectionBehavior::Stationary
-                | NSWindowCollectionBehavior::IgnoresCycle
-                | NSWindowCollectionBehavior::FullScreenAuxiliary,
-        );
+        window.setCollectionBehavior(everywhere() | OVER_FULL_SCREEN);
         let view = window.contentView()?;
         view.setWantsLayer(true);
         let root = CALayer::new();
@@ -375,6 +375,7 @@ impl Overlay {
             shapes: RefCell::default(),
             edge: RefCell::default(),
             screen: Cell::default(),
+            settles: Timer::default(),
         })
     }
 
@@ -384,7 +385,8 @@ impl Overlay {
         }
         CATransaction::begin();
         CATransaction::setDisableActions(true);
-        let moved = self.screen.replace(Some(*screen)) != Some(*screen);
+        let before = self.screen.replace(Some(*screen));
+        let moved = before != Some(*screen);
         if moved {
             let (left, top) = screen.origin;
             let size = NSSize::new(screen.width, screen.height);
@@ -397,6 +399,9 @@ impl Overlay {
         CATransaction::commit();
         if moved {
             self.window.orderFrontRegardless();
+        }
+        if before.is_none() {
+            spaces::renew(self.window.clone(), OVER_FULL_SCREEN, &self.settles);
         }
     }
 

@@ -32,6 +32,7 @@ use slint::{
 
 use super::{
     quit::Delegate,
+    surroundings,
     window::{self, PanelWindow},
 };
 
@@ -206,26 +207,30 @@ fn sleep_observer(
     thread_local! {
         static TIMER: Cell<Option<CFRetained<CFRunLoopTimer>>> = const { Cell::new(None) };
     }
-    unsafe extern "C-unwind" fn before_sleep(
+    unsafe extern "C-unwind" fn around_sleep(
         _: *mut CFRunLoopObserver,
-        _: CFRunLoopActivity,
+        activity: CFRunLoopActivity,
         _: *mut c_void,
     ) {
+        if activity == CFRunLoopActivity::AfterWaiting {
+            return surroundings::wakes();
+        }
         // Taking the timer also stops a nested run loop from entering Slint twice.
         if let Some(timer) = TIMER.take() {
             work(&timer);
             TIMER.set(Some(timer));
         }
+        surroundings::sleeps();
     }
     TIMER.set(Some(timer.clone()));
     // SAFETY: the callback uses no context, so a null context is valid.
     unsafe {
         CFRunLoopObserver::new(
             None,
-            CFRunLoopActivity::BeforeWaiting.0,
+            CFRunLoopActivity::BeforeWaiting.0 | CFRunLoopActivity::AfterWaiting.0,
             true,
             0,
-            Some(before_sleep),
+            Some(around_sleep),
             ptr::null_mut(),
         )
     }

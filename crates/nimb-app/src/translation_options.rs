@@ -110,12 +110,12 @@ fn connect_languages(page: &TranslationOptions, weak: &Weak<Controller>, window:
     page.on_remove(act(|controller, languages, code| languages.remove(controller, code)));
     page.on_open_system(|| {
         if !nimb_shell::open_languages() {
-            eprintln!("cannot open the settings of the system");
+            nimb_core::log_error!("cannot open the settings of the system");
         }
     });
     page.on_open_storage(|| {
         if !nimb_shell::open_storage() {
-            eprintln!("cannot open the settings of the system");
+            nimb_core::log_error!("cannot open the settings of the system");
         }
     });
 }
