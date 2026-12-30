@@ -265,7 +265,7 @@ fn belongs(parent: &Path, child: &Path) -> bool {
     child.strip_prefix(folder).is_some_and(|rest| rest.starts_with('\\'))
 }
 
-fn is_system(path: &Path) -> bool {
+pub(super) fn is_system(path: &Path) -> bool {
     let text = path.to_string_lossy();
     if text.get(1..11).is_some_and(|rest| rest.eq_ignore_ascii_case(":\\windows\\")) {
         return !is_shell(path);

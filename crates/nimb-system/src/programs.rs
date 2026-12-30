@@ -208,6 +208,17 @@ mod tests {
         assert_eq!(folder(Id { started: 1, ..process.id }), None);
     }
 
+    /// Nobody is held back here, so nothing in the background can be left over from it.
+    #[test]
+    #[ignore = "looks at the programs of this computer"]
+    fn what_the_system_has_eased_stays_so() {
+        let all = Programs::new().look();
+        let left = nimb_core::load::left_behind(&all, 0, &[], &[]);
+        let left: Vec<_> = all.iter().filter(|process| left.contains(&process.id)).collect();
+        println!("{} in the background", all.iter().filter(|process| process.eased).count());
+        assert!(left.is_empty(), "{left:#?}");
+    }
+
     #[test]
     fn a_program_is_eased_and_let_go() {
         if !EASES {

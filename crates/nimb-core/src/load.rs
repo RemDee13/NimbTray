@@ -8,7 +8,11 @@ mod choices;
 mod programs;
 mod relief;
 
-use std::{collections::HashMap, path::PathBuf, time::Duration};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use serde::{Deserialize, Serialize};
 
@@ -41,6 +45,20 @@ pub struct Process {
     pub eased: bool,
     /// It works in the background by its own choice.
     pub modest: bool,
+    /// It is the first one of its group, as everything is that the system itself starts.
+    pub leads: bool,
+}
+
+impl Process {
+    /// The system has started it and puts it into the background itself. One of the user whose
+    /// parent has ended also belongs to nobody, but it is in another place or in the group of
+    /// somebody else.
+    fn is_service(&self) -> bool {
+        let is_extension = |path: &Path| path.extension() == Some("appex".as_ref());
+        let is_of_system = programs::is_system(&self.path);
+        let place = is_of_system || self.path.ancestors().any(is_extension);
+        self.parent <= 1 && self.leads && place
+    }
 }
 
 /// How a program is held back.
@@ -149,7 +167,7 @@ pub fn left_behind(processes: &[Process], since: u64, held: &[Id], wanted: &[Id]
             if held.contains(&process.id) {
                 return true;
             }
-            inherited &= process.eased;
+            inherited &= process.eased && !process.is_service();
             if process.parent <= 1 {
                 return inherited;
             }
@@ -181,6 +199,7 @@ pub(crate) mod tests {
             terminal: false,
             eased: false,
             modest: false,
+            leads: false,
         }
     }
 
@@ -232,5 +251,33 @@ pub(crate) mod tests {
         assert_eq!(left(&[id(20)], &[]), [20, 21, 22, 23]);
         assert_eq!(left(&[id(20)], &[id(20)]), [23], "they stay as long as the program does");
         assert_eq!(left(&[id(20), id(21)], &[id(20)]), [21, 22, 23]);
+    }
+
+    #[test]
+    fn what_the_system_has_started_is_not_ours() {
+        let eased = |number, parent, path, leads| Process {
+            eased: true,
+            leads,
+            ..process(number, parent, path)
+        };
+        let search = "/System/Library/ExtensionKit/Extensions/Search.appex/Contents/MacOS/Search";
+        let widget = "/Applications/Notes.app/Contents/PlugIns/Widget.appex/Contents/MacOS/Widget";
+        let all = [
+            eased(20, 1, "/Applications/Build.app/Contents/MacOS/Build", true),
+            eased(21, 1, search, true),
+            eased(22, 1, widget, true),
+            eased(23, 1, "/usr/libexec/indexer", true),
+            // A child of one of them.
+            eased(24, 21, "/bin/sh", false),
+            // Of a program that has ended: as it was born, and one that has a group of its own.
+            eased(25, 1, "/usr/bin/make", false),
+            eased(26, 1, "/opt/homebrew/bin/node", true),
+            eased(27, 1, "/System/Library/Frameworks/Some.framework/tool", false),
+        ];
+        let held = [all[0].id];
+        let left = left_behind(&all, 10, &held, &[]);
+        assert_eq!(left.iter().map(|id| id.number).collect::<Vec<_>>(), [20, 25, 26, 27]);
+        // Whoever was held back is let go, whatever it is.
+        assert!(left_behind(&all, 10, &[all[2].id], &[]).contains(&all[2].id));
     }
 }

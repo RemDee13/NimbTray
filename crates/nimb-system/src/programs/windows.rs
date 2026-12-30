@@ -74,6 +74,8 @@ impl Programs {
                     terminal: false,
                     eased: process.is_slowed(),
                     modest: process.is_modest(),
+                    // There are no groups like that here.
+                    leads: false,
                 })
             })
             .collect();

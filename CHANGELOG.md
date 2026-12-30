@@ -19,6 +19,7 @@ The app shows these lines under "About" and once after an update. The Russian te
 - Search: a full disk no longer costs you what was learned about your pictures and videos, and a server that does not answer no longer stops the window
 - Calendar: a quick second press does not add the same event twice, and a reminder comes at the right time after you have changed the time zone
 - Clipboard: the list opens at once while a large picture is being stored
+- "Ease load" gives back only the programs that it has held back. It could also take small helpers of macOS out of the background
 
 ## 0.4.1
 

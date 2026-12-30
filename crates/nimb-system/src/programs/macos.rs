@@ -59,6 +59,7 @@ impl Programs {
                     terminal: info.pbi_flags & HAS_TERMINAL != 0,
                     eased: info.pbi_flags & GIVEN_BACKGROUND != 0,
                     modest: info.pbi_flags & OWN_BACKGROUND != 0,
+                    leads: info.pbi_pgid == info.pbi_pid,
                 })
             })
             .collect();
