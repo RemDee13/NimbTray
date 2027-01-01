@@ -46,7 +46,17 @@ mod linux_desk;
 #[cfg(not(windows))]
 mod linux_files;
 #[cfg(not(windows))]
+mod linux_kde;
+#[cfg(not(windows))]
+mod linux_keys;
+#[cfg(not(windows))]
 mod linux_pictures;
+#[cfg(not(windows))]
+mod linux_portal;
+#[cfg(not(windows))]
+mod linux_sway;
+#[cfg(not(windows))]
+mod linux_typing;
 #[cfg(not(windows))]
 mod linux_x11;
 #[cfg(windows)]
@@ -97,11 +107,21 @@ impl LevelKeys {
     }
 }
 
+#[cfg(windows)]
 pub fn keys_allowed() -> bool {
     true
 }
 
+#[cfg(windows)]
 pub fn request_keys() {}
+
+#[cfg(not(windows))]
+pub use linux_typing::is_allowed as keys_allowed;
+
+#[cfg(not(windows))]
+pub fn request_keys() {
+    linux_typing::ask(|_| {});
+}
 
 /// Windows are ordinary ones here unless the interface asks for no frame. On Linux the window
 /// manager wants to know it before.
@@ -514,6 +534,10 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
             WindowEvent::MouseInput { state: ElementState::Pressed, .. } if !has_keyboard.get() => {
                 window.with_winit_window(linux_x11::pressed_inside);
             }
+            // It has only heard of keys that go to this program from everywhere.
+            #[cfg(not(windows))]
+            WindowEvent::Focused(false)
+                if window.with_winit_window(linux_x11::keeps_keyboard) == Some(true) => {}
             WindowEvent::Focused(focused) => {
                 #[cfg(not(windows))]
                 has_keyboard.set(*focused);
@@ -674,7 +698,7 @@ pub fn place_on(window: &slint::Window, screen: &Screen, rect: Rect) {
     });
 }
 
-pub const HAS_SHORTCUTS: bool = cfg!(windows);
+pub const HAS_SHORTCUTS: bool = true;
 /// Windows gives keys to one application only, whether it asks for that or not.
 pub const KEEPS_KEYS: bool = false;
 
@@ -682,14 +706,10 @@ pub const KEEPS_KEYS: bool = false;
 pub use win::HotKey;
 
 #[cfg(not(windows))]
-pub struct HotKey;
-
-#[cfg(not(windows))]
-impl HotKey {
-    pub fn new(_shortcut: &Shortcut, _alone: bool, _action: Rc<dyn Fn()>) -> Option<Self> {
-        None
-    }
-}
+pub use {
+    linux_desk::{ask_running, on_act},
+    linux_keys::{HotKey, by_command, on_answer},
+};
 
 struct Recording {
     number: u32,
@@ -766,35 +786,16 @@ fn read(key: PhysicalKey, held: ModifiersState) -> Option<Recorded> {
     shortcut.is_safe().then_some(Recorded::Keys(shortcut))
 }
 
-pub const TYPES: bool = cfg!(windows);
+pub const TYPES: bool = true;
 
-pub fn type_text(text: &str) -> bool {
-    #[cfg(windows)]
-    return win::type_text(text);
-    #[cfg(not(windows))]
-    {
-        let _ = text;
-        false
-    }
-}
+#[cfg(windows)]
+pub use win::{holds_keys, press_keys, type_text};
 
-pub fn press_keys(shortcut: &Shortcut) -> bool {
-    #[cfg(windows)]
-    return win::press_keys(shortcut);
-    #[cfg(not(windows))]
-    {
-        let _ = shortcut;
-        false
-    }
-}
-
-/// The keys of a shortcut are still down when it acts, and the system adds them to what is sent.
-pub fn holds_keys() -> bool {
-    #[cfg(windows)]
-    return win::holds_keys();
-    #[cfg(not(windows))]
-    false
-}
+#[cfg(not(windows))]
+pub use linux_typing::{
+    ask as ask_keys, has_to_ask as has_to_ask_keys, holds_keys, keep_permission, press_keys,
+    press_paste, type_text, types, writes,
+};
 
 /// The renderer has no coloured letters, so the window of the system with all emoji is used.
 pub const DRAWS_EMOJI: bool = false;
@@ -1236,8 +1237,9 @@ pub fn read_languages() -> Vec<&'static str> {
 }
 
 /// Nothing needs a permission here.
-pub fn open_permission(_permission: Permission) -> bool {
-    false
+pub fn open_permission(permission: Permission) -> bool {
+    // A desktop of Linux asks by itself, and there is no page for it.
+    cfg!(not(windows)) && permission == Permission::Keys
 }
 
 /// Other systems have a page for each desktop, and no address for it.

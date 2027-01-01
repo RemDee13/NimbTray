@@ -3,14 +3,13 @@
 use std::{
     cell::{Cell, RefCell},
     path::Path,
-    rc::{Rc, Weak},
+    rc::Rc,
     time::Duration,
 };
 
 use nimb_core::{
     layout::Rect,
     settings::Settings,
-    shortcut::Shortcut,
     wheel::{Button, Item, around},
 };
 use nimb_media::Command;
@@ -27,16 +26,13 @@ use crate::{
     picker::Place,
     quick,
     signs::Signs,
+    typing::{self, Typed},
 };
 
 /// Pixels of the icon of a file.
 const ICON_SIDE: u32 = 72;
 /// Slightly longer than the fading in wheel.slint.
 const HIDE_DELAY: Duration = Duration::from_millis(150);
-/// The application in front needs a moment to get the keyboard back.
-pub const KEYBOARD_DELAY: Duration = Duration::from_millis(60);
-/// So often it is asked whether the keys of the shortcut are still held, for two seconds at most.
-const HOLDS: u32 = 33;
 /// Opens the window of the system with all emoji, where the own one cannot draw them.
 pub const EMOJI: &str = if cfg!(windows) { "cmd+." } else { "ctrl+cmd+Space" };
 
@@ -56,13 +52,6 @@ pub struct Wheel {
     hide: Timer,
 }
 
-/// What happens when the wheel is gone.
-enum After {
-    Nothing,
-    Type(String),
-    Press(Shortcut),
-}
-
 impl Wheel {
     pub fn is_open(&self) -> bool {
         self.window.borrow().is_some()
@@ -73,7 +62,7 @@ impl Wheel {
         self.enabled.set(settings.modules.wheel && AVAILABLE);
         self.wants_fingers.set(self.enabled.get() && settings.wheel.four_fingers);
         if !self.enabled.get() {
-            self.close(controller, After::Nothing);
+            self.close(controller, None);
         }
         self.follow_fingers(controller);
     }
@@ -96,7 +85,7 @@ impl Wheel {
     /// `by_keys`: the hand is on the keyboard, so the arrows have to work.
     pub fn toggle(&self, controller: &Rc<Controller>, by_keys: bool) {
         if self.is_open() {
-            self.close(controller, After::Nothing);
+            self.close(controller, None);
         } else {
             self.open(controller, by_keys);
         }
@@ -202,7 +191,7 @@ impl Wheel {
 
     /// The window for emoji grows out of the middle while the drops go.
     fn go_on_with(&self, controller: &Rc<Controller>, tab: PickerTab) {
-        self.close(controller, After::Nothing);
+        self.close(controller, None);
         if let Some(place) = self.middle.get() {
             controller.picker().open(controller, place, tab);
         }
@@ -221,7 +210,8 @@ impl Wheel {
         let _ = self.window.take().map(|wheel| wheel.hide());
     }
 
-    fn close(&self, controller: &Rc<Controller>, after: After) {
+    /// `after` goes into the application in front when the wheel is gone.
+    fn close(&self, controller: &Rc<Controller>, after: Option<Typed>) {
         let Some(wheel) = &*self.window.borrow() else { return };
         // It is closing already, and what was picked must not be forgotten.
         if self.hide.running() {
@@ -234,12 +224,9 @@ impl Wheel {
         self.hide.start(TimerMode::SingleShot, controller.takes(HIDE_DELAY), move || {
             let Some(controller) = weak.upgrade() else { return };
             controller.wheel().hide();
-            let run: Box<dyn FnOnce() -> bool> = match after.replace(After::Nothing) {
-                After::Nothing => return,
-                After::Type(text) => Box::new(move || nimb_shell::type_text(&text)),
-                After::Press(keys) => Box::new(move || nimb_shell::press_keys(&keys)),
-            };
-            type_soon(&weak, run);
+            if let Some(typed) = after.take() {
+                typing::soon(&weak, typed);
+            }
         });
     }
 
@@ -275,13 +262,13 @@ impl Wheel {
             Item::Photos => return self.go_on_with(controller, PickerTab::Photos),
             Item::Stickers => return self.go_on_with(controller, PickerTab::Stickers),
             Item::Emoji => {
-                let keys = EMOJI.parse().map_or(After::Nothing, After::Press);
+                let keys = EMOJI.parse().map_or(None, |keys| Some(Typed::Keys(keys)));
                 return self.close(controller, keys);
             }
-            Item::Keys(keys) => return self.close(controller, After::Press(*keys)),
+            Item::Keys(keys) => return self.close(controller, Some(Typed::Keys(*keys))),
             _ => page(&item),
         };
-        self.close(controller, After::Nothing);
+        self.close(controller, None);
         match item {
             _ if page.is_some() => page.into_iter().for_each(|page| controller.open_page(page)),
             Item::Awake => controller.modules().awake.toggle(),
@@ -296,7 +283,7 @@ impl Wheel {
             return;
         }
         if let Some(text) = self.phrases.borrow().get(index) {
-            self.close(controller, After::Type(text.clone()));
+            self.close(controller, Some(Typed::Text(text.clone())));
         }
     }
 }
@@ -312,27 +299,6 @@ pub fn open(item: &Item) {
         }
         _ => {}
     }
-}
-
-/// `run` needs the keyboard to be back in the application in front, and no key held.
-pub fn type_soon(controller: &Weak<Controller>, run: impl FnOnce() -> bool + 'static) {
-    type_after(controller.clone(), HOLDS, run);
-}
-
-fn type_after(weak: Weak<Controller>, times: u32, run: impl FnOnce() -> bool + 'static) {
-    Timer::single_shot(KEYBOARD_DELAY, move || {
-        if times > 0 && nimb_shell::holds_keys() {
-            return type_after(weak, times - 1, run);
-        }
-        let Some(controller) = weak.upgrade() else { return };
-        // A sample must not write into what the user is doing.
-        if controller.shows_samples() {
-            println!("a sample presses no keys");
-        } else if !run() {
-            // It needs the permission, and this is the moment when the user knows why.
-            controller.allow_keys();
-        }
-    });
 }
 
 /// There is a way to open it on this system.
@@ -383,13 +349,13 @@ fn connect(controller: &Rc<Controller>, wheel: &Window) {
         let weak = weak.clone();
         move || {
             later(&weak, |controller| {
-                controller.wheel().close(controller, After::Nothing);
+                controller.wheel().close(controller, None);
                 controller.open_settings(Some(SettingsPage::Wheel));
             });
         }
     });
     let close = move || {
-        later(&weak, |controller| controller.wheel().close(controller, After::Nothing));
+        later(&weak, |controller| controller.wheel().close(controller, None));
     };
     wheel.on_dismissed(close.clone());
     nimb_shell::on_event(wheel.window(), move |event| {

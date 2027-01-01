@@ -23,7 +23,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<TranslationOptions>();
     let translators = Browser::READY.iter().filter_map(Browser::name).map(SharedString::from);
     page.set_translators(ModelRc::new(translators.collect::<VecModel<_>>()));
-    page.set_inserts_available(nimb_shell::TYPES);
+    page.set_inserts_available(nimb_shell::types());
     page.set_languages(ModelRc::new(VecModel::<SharedString>::default()));
     page.set_here(ModelRc::new(VecModel::<LanguageLine>::default()));
     page.set_away(ModelRc::new(VecModel::<LanguageLine>::default()));

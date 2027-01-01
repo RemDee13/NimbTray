@@ -30,6 +30,7 @@ use crate::{
     reading,
     signs::Signs,
     switches::{Computer, needs_permission},
+    typing::{self, Typed},
     wheel,
 };
 
@@ -266,7 +267,7 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
         Item::Emoji if !nimb_shell::DRAWS_EMOJI => {
             controller.dismiss();
             if let Ok(keys) = wheel::EMOJI.parse() {
-                wheel::type_soon(&Rc::downgrade(controller), move || nimb_shell::press_keys(&keys));
+                typing::soon(&Rc::downgrade(controller), Typed::Keys(keys));
             }
         }
         Item::Emoji | Item::Gifs | Item::Photos | Item::Stickers => {
@@ -279,8 +280,7 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
         }
         Item::Keys(keys) => {
             controller.dismiss();
-            let keys = *keys;
-            wheel::type_soon(&Rc::downgrade(controller), move || nimb_shell::press_keys(&keys));
+            typing::soon(&Rc::downgrade(controller), Typed::Keys(*keys));
         }
         Item::Open(_) | Item::Link(_) => {
             controller.dismiss();

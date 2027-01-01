@@ -13,13 +13,14 @@ use std::{
     mem::transmute,
     rc::{Rc, Weak},
     sync::{
-        OnceLock,
+        Mutex, OnceLock, PoisonError,
         atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
 };
 
+use nimb_core::shortcut::Shortcut;
 use slint::winit_030::winit::{
     dpi::{PhysicalPosition, PhysicalSize},
     platform::x11::{WindowAttributesExtX11, WindowType},
@@ -28,7 +29,7 @@ use slint::winit_030::winit::{
 };
 use x11rb::{
     CURRENT_TIME,
-    connection::Connection,
+    connection::{Connection, RequestConnection},
     errors::ReplyError,
     properties::{WmSizeHints, WmSizeHintsSpecification},
     protocol::{
@@ -36,18 +37,25 @@ use x11rb::{
         randr::{self, NotifyMask},
         res::{self, ClientIdMask, ClientIdSpec},
         xinput::{self, XIEventMask},
+        xkb,
         xproto::{
             self, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConfigureWindowAux,
-            ConnectionExt, EventMask, InputFocus, PropMode,
+            ConnectionExt, EventMask, GrabMode, InputFocus, ModMask, PropMode,
         },
+        xtest,
     },
     rust_connection::RustConnection,
     wrapper::ConnectionExt as _,
 };
 
+use super::{
+    linux_keys,
+    linux_typing::{self, BETWEEN, Key, LEARNS},
+};
+
 /// The name of the file that tells the desktop about this program. A window with this class gets
 /// its icon and its name from there.
-const CLASS: &str = "io.github.remdee13.nimbtray";
+pub const CLASS: &str = "io.github.remdee13.nimbtray";
 
 /// Window managers that leave a panel where it wants to be.
 const WITH_PANELS: [&str; 9] =
@@ -127,6 +135,19 @@ struct Hold {
     display: *mut c_void,
     end: EndHold,
 }
+
+/// The code of the kernel for a key begins later here.
+pub const FIRST_KEY: u16 = 8;
+
+/// Keys that go to this program from everywhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Grab {
+    code: xproto::Keycode,
+    held: ModMask,
+    number: u32,
+}
+
+static GRABS: Mutex<Vec<Grab>> = Mutex::new(Vec::new());
 
 /// How many want to know that another window is in front.
 static FRONT_WATCHES: AtomicUsize = AtomicUsize::new(0);
@@ -368,11 +389,50 @@ impl Desk {
         false
     }
 
+    /// Takes the keys, or gives them back. Caps Lock and Num Lock count as held keys here, so each
+    /// of them doubles the number of combinations.
+    fn grab(&self, grab: Grab, take: bool) -> Result<(), ReplyError> {
+        let locks = [ModMask::default(), ModMask::LOCK, NUM_LOCK, ModMask::LOCK | NUM_LOCK];
+        let (connection, root, code) = (&self.connection, self.root, grab.code);
+        let mut all = Vec::new();
+        for lock in locks {
+            let held = grab.held | lock;
+            all.push(if take {
+                let mode = GrabMode::ASYNC;
+                connection.grab_key(false, root, held, code, mode, mode)?
+            } else {
+                connection.ungrab_key(code, root, held)?
+            });
+        }
+        // Each of them has an answer of its own.
+        all.into_iter().map(|one| one.check()).collect::<Vec<_>>().into_iter().collect()
+    }
+
+    /// A key that is held comes only once, and not as if it was pressed again and again.
+    fn hear_keys(&self) -> Result<(), ReplyError> {
+        let (keyboard, once) = (xkb::ID::USE_CORE_KBD, xkb::PerClientFlag::DETECTABLE_AUTO_REPEAT);
+        let nothing = xkb::BoolCtrl::default();
+        xkb::use_extension(&self.connection, 1, 0)?.reply()?;
+        let flags = (keyboard.into(), once, once, nothing, nothing, nothing);
+        let (device, change, value, a, b, c) = flags;
+        xkb::per_client_flags(&self.connection, device, change, value, a, b, c)?.reply()?;
+        Ok(())
+    }
+
     /// Waits for what the others tell. Ends with the connection, and then the window backend has
     /// lost its one as well.
     fn listen(&self) {
+        let mut held = None;
         while let Ok(event) = self.connection.wait_for_event() {
             match event {
+                Event::KeyPress(event) => {
+                    if held.replace(event.detail) != Some(event.detail) {
+                        grabbed(event.detail, event.state.into());
+                    }
+                }
+                Event::KeyRelease(event) => {
+                    held.take_if(|held| *held == event.detail);
+                }
                 Event::RandrScreenChangeNotify(_) | Event::RandrNotify(_) => displays_changed(),
                 Event::PropertyNotify(event) if event.atom == self.atoms._NET_WORKAREA => {
                     displays_changed();
@@ -396,6 +456,189 @@ impl Desk {
             }
         }
     }
+}
+
+/// As every keyboard of X11 has it.
+const NUM_LOCK: ModMask = ModMask::M2;
+
+fn grabs() -> std::sync::MutexGuard<'static, Vec<Grab>> {
+    GRABS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The code of a key, and what is held with it.
+fn code_of(keys: &Shortcut) -> Option<(xproto::Keycode, ModMask)> {
+    let held = [
+        (keys.control, ModMask::CONTROL),
+        (keys.option, ModMask::M1),
+        (keys.shift, ModMask::SHIFT),
+        (keys.command, ModMask::M4),
+    ];
+    let held = held.iter().filter(|(on, _)| *on);
+    let held = held.fold(ModMask::default(), |all, (_, one)| all | *one);
+    Some(((keys.key.linux + FIRST_KEY).try_into().ok()?, held))
+}
+
+/// From now on the keys go to this program. False if another one has them.
+pub fn grab(keys: &Shortcut, number: u32) -> bool {
+    static HEARS: OnceLock<()> = OnceLock::new();
+
+    let (Some(desk), Some((code, held))) = (desk(), code_of(keys)) else { return false };
+    HEARS.get_or_init(|| {
+        if let Err(error) = desk.hear_keys() {
+            nimb_core::log_error!("held keys act again and again: {error}");
+        }
+    });
+    let grab = Grab { code, held, number };
+    // Known first, because somebody may press them at once.
+    grabs().push(grab);
+    listen(desk);
+    let is_ours = desk.grab(grab, true).is_ok();
+    if !is_ours {
+        let_go(number);
+    }
+    is_ours
+}
+
+pub fn let_go(number: u32) {
+    let found = {
+        let mut grabs = grabs();
+        let at = grabs.iter().position(|grab| grab.number == number);
+        at.map(|at| grabs.remove(at))
+    };
+    if let (Some(desk), Some(grab)) = (desk(), found) {
+        // Fails for those that were never given.
+        let _ = desk.grab(grab, false);
+    }
+}
+
+fn grabbed(code: xproto::Keycode, state: u16) {
+    let counts = ModMask::CONTROL | ModMask::M1 | ModMask::SHIFT | ModMask::M4;
+    let held = ModMask::from(state) & counts;
+    let number = grabs().iter().find(|grab| (grab.code, grab.held) == (code, held)).copied();
+    if let Some(grab) = number {
+        linux_keys::tell(grab.number);
+    }
+}
+
+/// Whether keys can be pressed for the user.
+pub fn presses() -> bool {
+    static PRESSES: OnceLock<bool> = OnceLock::new();
+    *PRESSES.get_or_init(|| {
+        let ask = || desk()?.connection.extension_information(xtest::X11_EXTENSION_NAME).ok()?;
+        ask().is_some()
+    })
+}
+
+impl Desk {
+    fn press_one(&self, code: xproto::Keycode, down: bool) -> Result<(), ReplyError> {
+        const NOW: u32 = 0;
+
+        let kind = if down { xproto::KEY_PRESS_EVENT } else { xproto::KEY_RELEASE_EVENT };
+        xtest::fake_input(&self.connection, kind, code, NOW, self.root, 0, 0, 0)?;
+        self.connection.flush()?;
+        thread::sleep(BETWEEN);
+        Ok(())
+    }
+
+    /// Presses them in this order and lets them go in the opposite one.
+    fn press_all(&self, codes: &[xproto::Keycode]) -> Result<(), ReplyError> {
+        for code in codes {
+            self.press_one(*code, true)?;
+        }
+        for code in codes.iter().rev() {
+            self.press_one(*code, false)?;
+        }
+        Ok(())
+    }
+
+    /// The keys that type nothing in any layout.
+    fn spare_keys(&self) -> Result<Vec<xproto::Keycode>, ReplyError> {
+        let setup = self.connection.setup();
+        let (first, last) = (setup.min_keycode, setup.max_keycode);
+        let map = self.connection.get_keyboard_mapping(first, last - first + 1)?.reply()?;
+        let width = usize::from(map.keysyms_per_keycode).max(1);
+        let keys = (first..=last).zip(map.keysyms.chunks(width));
+        // Those that this program has taught before are spare as well.
+        let is_spare =
+            |symbols: &[u32]| symbols.iter().all(|symbol| *symbol == 0) || is_taught(symbols);
+        Ok(keys.filter(|(_, symbols)| is_spare(symbols)).map(|(code, _)| code).collect())
+    }
+}
+
+/// Real keys never have the same letter four times.
+fn is_taught(symbols: &[u32]) -> bool {
+    symbols.len() >= TAUGHT && symbols[0] != 0 && symbols[..TAUGHT] == [symbols[0]; TAUGHT]
+}
+
+/// How many letters a taught key gets: with and without Shift, in two layouts.
+const TAUGHT: usize = 4;
+
+/// The codes of X11 for those of the kernel.
+fn with_first(codes: &[u16]) -> Vec<xproto::Keycode> {
+    codes.iter().filter_map(|code| (code + FIRST_KEY).try_into().ok()).collect()
+}
+
+type Done = Result<(), Box<dyn std::error::Error>>;
+
+/// Presses keys for the user, as the kernel counts them. Takes a moment.
+pub fn press(codes: &[u16]) -> Done {
+    Ok(desk().ok_or("there is no X11")?.press_all(&with_first(codes))?)
+}
+
+/// Types a text for the user. Keys without a meaning learn its letters. They keep them, because a
+/// program that is slow looks them up later.
+pub fn write(text: &str) -> Done {
+    const CAPS_LOCK: u16 = 58;
+
+    let desk = desk().ok_or("there is no X11")?;
+    let connection = &desk.connection;
+    let spare = desk.spare_keys()?;
+    if spare.is_empty() {
+        return Err("every key has a meaning".into());
+    }
+    let state = connection.query_pointer(desk.root)?.reply()?.mask;
+    let caps_lock = with_first(&[CAPS_LOCK]);
+    let is_locked = state.contains(xproto::KeyButMask::LOCK);
+    if is_locked {
+        desk.press_all(&caps_lock)?;
+    }
+    let new_line = with_first(&[linux_typing::SHIFT, linux_typing::RETURN]);
+    for (letters, keys) in linux_typing::lessons(text, spare.len()) {
+        for (letter, code) in letters.iter().zip(&spare) {
+            let symbols = [linux_typing::symbol_of(*letter); TAUGHT];
+            connection.change_keyboard_mapping(1, *code, TAUGHT as u8, &symbols)?;
+        }
+        connection.get_input_focus()?.reply()?;
+        thread::sleep(LEARNS);
+        for key in keys {
+            match key {
+                Key::Letter(at) => desk.press_all(&spare[at..=at])?,
+                Key::Line => desk.press_all(&new_line)?,
+            }
+        }
+        // The next lesson changes the keys.
+        thread::sleep(LEARNS);
+    }
+    if is_locked {
+        desk.press_all(&caps_lock)?;
+    }
+    Ok(())
+}
+
+/// Whether one of these keys is down.
+pub fn holds(codes: &[u16]) -> bool {
+    let ask = || Some(desk()?.connection.query_keymap().ok()?.reply().ok()?.keys);
+    let Some(down) = ask() else { return false };
+    let is_down = |code: &xproto::Keycode| down[usize::from(code / 8)] & (1 << (code % 8)) != 0;
+    with_first(codes).iter().any(is_down)
+}
+
+/// Whether this window still has the keyboard. While the keys of a [`grab`] are down, X11 tells a
+/// window that it has lost it.
+pub fn keeps_keyboard(window: &Window) -> bool {
+    !is_on_wayland()
+        && !grabs().is_empty()
+        && number(window).is_some_and(|own| desk().and_then(Desk::focused) == Some(own))
 }
 
 fn keeps_panels(manager: &str) -> bool {
@@ -469,7 +712,7 @@ fn hints_changed(own: xproto::Window) {
 }
 
 /// Compositors of Wayland do not let a window take the keyboard that they do not manage.
-fn is_on_wayland() -> bool {
+pub fn is_on_wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
 }
 
@@ -841,6 +1084,22 @@ mod tests {
         for manager in ["i3", "wlroots wm", "Hyprland", "bspwm", "awesome", ""] {
             assert!(!keeps_panels(manager), "{manager}");
         }
+    }
+
+    #[test]
+    fn keys_have_the_numbers_of_x11() {
+        let code = |text: &str| code_of(&text.parse().unwrap()).unwrap();
+        assert_eq!(code("ctrl+alt+Space"), (65, ModMask::CONTROL | ModMask::M1));
+        assert_eq!(code("shift+cmd+A"), (38, ModMask::SHIFT | ModMask::M4));
+        assert_eq!(code("F12"), (96, ModMask::default()));
+    }
+
+    #[test]
+    fn taught_keys_are_known_again() {
+        assert!(is_taught(&[0x61, 0x61, 0x61, 0x61, 0, 0]));
+        assert!(!is_taught(&[0x61, 0x41, 0x61, 0x41]));
+        assert!(!is_taught(&[0x20, 0x20]));
+        assert!(!is_taught(&[0, 0, 0, 0]));
     }
 
     #[test]

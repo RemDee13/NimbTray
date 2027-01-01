@@ -69,6 +69,7 @@ use crate::{
     modules::report,
     quick, search_options,
     signs::Signs,
+    typing::{self, Typed},
     wheel,
 };
 
@@ -835,7 +836,7 @@ impl Search {
             }
             Thing::Translation(text) => {
                 let inserts = controller.settings().search.translate.inserts != other;
-                if !inserts || !nimb_shell::TYPES {
+                if !inserts || !nimb_shell::types() {
                     self.copy(Content::text(text));
                     None
                 } else {
@@ -844,8 +845,7 @@ impl Search {
                         self.copy(Content::text(&text));
                     }
                     Some(Box::new(move |controller| {
-                        let weak = Rc::downgrade(controller);
-                        wheel::type_soon(&weak, move || nimb_shell::type_text(&text));
+                        typing::soon(&Rc::downgrade(controller), Typed::Text(text));
                     }))
                 }
             }

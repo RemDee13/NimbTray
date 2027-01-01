@@ -22,8 +22,8 @@ use crate::{
     modules::report,
     recent::Recent,
     sticker_tab::{self, StickerSets, Words},
+    typing::{self, Typed},
     web_tab::{Keys, Web},
-    wheel::type_soon,
 };
 
 const RECENT_EMOJI: &str = "emoji-recent";
@@ -32,8 +32,6 @@ const RECENT_STICKERS: &str = "sticker-recent";
 const STICKERS: &str = "stickers";
 /// Slightly longer than the fading in picker.slint.
 const HIDE_DELAY: Duration = Duration::from_millis(150);
-/// Pastes on every Mac, also with a Russian keyboard.
-const PASTE: &str = "cmd+V";
 /// How often the button of the mouse is looked at while something may be dragged here.
 const RELEASE: Duration = Duration::from_millis(60);
 /// The application in front has read the clipboard by then.
@@ -350,30 +348,34 @@ impl Picker {
     }
 
     fn put(&self, controller: &Rc<Controller>, pick: Pick) {
-        let weak = Rc::downgrade(controller);
-        let content = match pick {
-            Pick::Text(text) => return type_soon(&weak, move || nimb_shell::type_text(&text)),
-            Pick::Content(content) => content,
+        let typed = match pick {
+            Pick::Text(text) => Typed::Text(text),
+            Pick::Content(content) => Typed::Content(content),
         };
-        let own = weak.clone();
-        type_soon(&weak, move || {
-            let (Some(controller), Ok(keys)) = (own.upgrade(), PASTE.parse()) else { return true };
-            let board = controller.picker().board.clone();
-            let Some(lent) = report("copy the picture", paste::lend(&board, &content)) else {
-                return true;
-            };
-            let pressed = nimb_shell::press_keys(&keys);
-            if pressed {
-                let lent = Cell::new(Some(lent));
-                let give_back = move || {
-                    if let Some(lent) = lent.take() {
-                        report("bring back the clipboard", lent.give_back(&board));
-                    }
-                };
-                controller.picker().give_back.start(TimerMode::SingleShot, LENT_FOR, give_back);
-            }
-            pressed
-        });
+        typing::soon(&Rc::downgrade(controller), typed);
+    }
+
+    pub fn board(&self) -> &Board {
+        &self.board
+    }
+
+    /// Pastes it into the application in front. The clipboard has its old content back soon. False
+    /// if nobody may press the keys.
+    pub fn lend(&self, content: &Content) -> bool {
+        let board = self.board.clone();
+        let Some(lent) = report("copy the picture", paste::lend(&board, content)) else {
+            return true;
+        };
+        let pressed = nimb_shell::press_paste();
+        if pressed {
+            let lent = Cell::new(Some(lent));
+            self.give_back.start(TimerMode::SingleShot, LENT_FOR, move || {
+                if let Some(lent) = lent.take() {
+                    report("bring back the clipboard", lent.give_back(&board));
+                }
+            });
+        }
+        pressed
     }
 
     /// Lets the tab do something, and puts what comes out of it into the application in front.
@@ -455,7 +457,7 @@ impl Open {
 }
 
 fn can_type() -> bool {
-    nimb_shell::TYPES && nimb_shell::keys_allowed()
+    nimb_shell::types() && nimb_shell::keys_allowed()
 }
 
 fn connect(controller: &Rc<Controller>, window: &Window) {

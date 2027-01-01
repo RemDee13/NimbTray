@@ -99,6 +99,20 @@ pub fn app_of(program: &str) -> Option<PathBuf> {
     apps.get(program).cloned()
 }
 
+/// Whether a process is a terminal, where other keys paste.
+pub fn is_terminal(process: u32) -> bool {
+    /// Those whose window belongs to another program than the one that the user starts.
+    const OTHERS: [&str; 3] = ["gnome-terminal-server", "wezterm-gui", "kgx"];
+
+    let Ok(path) = fs::read_link(format!("/proc/{process}/exe")) else { return false };
+    let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
+    OTHERS.contains(&name)
+        || app_of(name).and_then(|app| fs::read_to_string(app).ok()).is_some_and(|text| {
+            let kinds = text.lines().filter_map(|line| line.strip_prefix("Categories="));
+            kinds.flat_map(|kinds| kinds.split(';')).any(|kind| kind == "TerminalEmulator")
+        })
+}
+
 /// The application with this name, as others write it: that of its file without the ending.
 pub fn app_path(id: &str) -> Option<PathBuf> {
     if id.contains('/') {

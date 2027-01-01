@@ -67,8 +67,9 @@ use crate::{
     search_options, settings_window,
     signs::Signs,
     translation_options, tray,
+    typing::{self, KEYBOARD_DELAY, Typed},
     updates::Updates,
-    wheel::{KEYBOARD_DELAY, Wheel},
+    wheel::Wheel,
 };
 
 /// Long enough to cross the menu bar between the top edge and the panel.
@@ -435,6 +436,14 @@ impl Controller {
                         Timer::single_shot(KEYS_AGAIN, again);
                     }
                 }
+                let weak = Rc::downgrade(this);
+                nimb_shell::on_key_answer(move || later(&weak, Self::follow_key_answers));
+                let weak = Rc::downgrade(this);
+                nimb_shell::on_act(move |name| {
+                    if let Some(action) = KeyAction::from_name(name) {
+                        later(&weak, move |this| this.act(action));
+                    }
+                });
                 this.look_for_news();
                 this.modules.ask_at_start();
                 if let Some(seconds) = clean {
@@ -1103,16 +1112,16 @@ impl Controller {
     /// Whether a press on an entry of the history also pastes it. Without the permission it can
     /// only be copied.
     pub fn pastes(&self) -> bool {
-        self.settings.borrow().clipboard.on_press == OnPress::Paste && nimb_shell::keys_allowed()
+        self.settings.borrow().clipboard.on_press == OnPress::Paste
+            && nimb_shell::types()
+            && nimb_shell::keys_allowed()
     }
 
     /// Pastes into the application in front, once our window has given the keyboard back.
-    pub fn paste_after(&self, delay: Duration) {
-        Timer::single_shot(delay + KEYBOARD_DELAY, || {
-            let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
-            if let Ok(keys) = keys.parse() {
-                nimb_shell::press_keys(&keys);
-            }
+    pub fn paste_after(self: &Rc<Self>, delay: Duration) {
+        let weak = Rc::downgrade(self);
+        Timer::single_shot(delay + KEYBOARD_DELAY, move || {
+            with(&weak, |this| typing::now(this, Typed::Paste));
         });
     }
 
@@ -1941,7 +1950,8 @@ impl Controller {
         self.modules.ask_keys.allow();
     }
 
-    fn keys_allowed(self: &Rc<Self>) {
+    /// The user has answered the system.
+    pub fn keys_allowed(self: &Rc<Self>) {
         self.follow_keys();
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show_access(window);
@@ -2108,6 +2118,20 @@ impl Controller {
 
     fn follow_shortcuts(self: &Rc<Self>) {
         self.keys.apply(self, &self.settings.borrow());
+        if let Some(window) = &*self.settings_window.borrow() {
+            self.show_shortcuts(window);
+        }
+    }
+
+    /// The desktop has decided about the keys, maybe together with the user.
+    fn follow_key_answers(self: &Rc<Self>) {
+        let refused = self.keys.refused();
+        if !refused.is_empty() {
+            // Otherwise it would ask again at every start.
+            choices::edit(&Rc::downgrade(self), |settings| {
+                refused.iter().for_each(|action| settings.set_keys(*action, None));
+            });
+        }
         if let Some(window) = &*self.settings_window.borrow() {
             self.show_shortcuts(window);
         }

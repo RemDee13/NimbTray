@@ -1,10 +1,7 @@
 //! The clipboard of X11, which programs hand over through properties of their windows. Everything
 //! about it is in chapter 2 of the Inter-Client Communication Conventions Manual.
 
-use super::{
-    linux_data::Part,
-    system::{Clipboard, Parts, Patience},
-};
+use super::system::{Clipboard, Parts, Patience};
 use crate::{Error, Result};
 use std::{
     collections::{HashMap, VecDeque},

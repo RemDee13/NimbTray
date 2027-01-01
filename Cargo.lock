@@ -2837,6 +2837,8 @@ dependencies = [
  "objc2-quick-look-ui",
  "objc2-vision",
  "slint",
+ "wayland-client",
+ "wayland-protocols-misc",
  "windows",
  "windows-future",
  "x11rb",
