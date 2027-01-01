@@ -13,6 +13,7 @@ use std::{
     process::{Command, Stdio},
     sync::atomic::{AtomicU32, Ordering},
     thread,
+    time::{Duration, Instant},
 };
 
 use zbus::{
@@ -27,6 +28,10 @@ use super::{
     linux_desk::{self, CHOOSER, PORTAL, PORTAL_PATH},
     linux_x11,
 };
+
+/// The portal gives the same answer when somebody closes the window and when it has crashed. Nobody
+/// closes a window so soon.
+const AT_ONCE: Duration = Duration::from_secs(1);
 
 type OnChosen = Box<dyn Fn(Vec<PathBuf>)>;
 
@@ -208,11 +213,12 @@ fn ask_portal(wish: &Wish, folder: Option<&Path>, above: &str) -> zbus::Result<V
         }
     };
     let about = (above, "NimbTray", options);
+    let asked = Instant::now();
     connection.call_method(Some(PORTAL), PORTAL_PATH, Some(CHOOSER), question, &about)?;
     for message in messages {
         let message = message?;
         if message.message_type() == Type::Signal
-            && let Some(answer) = answer_in(&message)
+            && let Some(answer) = answer_in(&message, asked.elapsed() < AT_ONCE)
         {
             return answer;
         }
@@ -220,14 +226,20 @@ fn ask_portal(wish: &Wish, folder: Option<&Path>, above: &str) -> zbus::Result<V
     Err(zbus::Error::Failure("the connection has ended".into()))
 }
 
-fn answer_in(message: &Message) -> Option<zbus::Result<Vec<PathBuf>>> {
+fn answer_in(message: &Message, at_once: bool) -> Option<zbus::Result<Vec<PathBuf>>> {
+    /// Neither a choice nor the button "Cancel".
+    const ENDED: u32 = 2;
+
     let (header, body) = (message.header(), message.body());
     match header.member()?.as_str() {
         "Response" => {
-            let (_, results): (u32, HashMap<String, OwnedValue>) = match body.deserialize() {
+            let (how, results): (u32, HashMap<String, OwnedValue>) = match body.deserialize() {
                 Ok(answer) => answer,
                 Err(error) => return Some(Err(error)),
             };
+            if how == ENDED && at_once {
+                return Some(Err(zbus::Error::Failure("its window has ended at once".into())));
+            }
             // Without a choice there are no addresses.
             let Some(Value::Array(addresses)) = results.get("uris").map(|value| &**value) else {
                 return Some(Ok(Vec::new()));
@@ -263,6 +275,7 @@ fn path_of(address: &str) -> Option<PathBuf> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -274,6 +287,23 @@ mod tests {
         assert_eq!(path("file:///tmp/100%"), Some("/tmp/100%".into()));
         assert_eq!(path("https://example.org/a"), None);
         assert_eq!(path("file://host"), None);
+    }
+
+    #[test]
+    fn a_window_that_ends_at_once_was_not_closed_by_the_user() {
+        let answer = |how: u32, addresses: Vec<&'static str>| {
+            let results = HashMap::from([("uris", Value::from(addresses))]);
+            let path = "/org/freedesktop/portal/desktop/request/1_2/nimbtray0";
+            let message = Message::signal(path, "org.freedesktop.portal.Request", "Response");
+            message.unwrap().build(&(how, results)).unwrap()
+        };
+        let chosen = answer(0, vec!["file:///a"]);
+        assert_eq!(answer_in(&chosen, true).unwrap().unwrap(), [PathBuf::from("/a")]);
+        assert!(answer_in(&answer(2, vec![]), true).unwrap().is_err());
+        for (how, at_once) in [(2, false), (1, true), (1, false)] {
+            let nothing = answer_in(&answer(how, vec![]), at_once).unwrap().unwrap();
+            assert!(nothing.is_empty(), "{how} {at_once}");
+        }
     }
 
     #[test]
