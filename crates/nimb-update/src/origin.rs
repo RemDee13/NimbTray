@@ -39,8 +39,7 @@ impl Origin {
         // Started from inside the archive, and gone soon.
         let is_passing = real(&std::env::temp_dir()).is_some_and(|temp| there.starts_with(temp));
         match Self::of_program(&there, is_ours && !is_passing, is_ours_to_change) {
-            Self::Own(_) if crate::REPLACES_ITSELF => Self::Own(program),
-            Self::Own(_) => Self::Unknown,
+            Self::Own(_) => Self::Own(program),
             other => other,
         }
     }

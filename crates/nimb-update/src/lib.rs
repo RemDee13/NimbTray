@@ -54,10 +54,6 @@ const KEYS: [&str; 2] = [
 /// Set only while a trial build is compiled: an address on this computer and a public key,
 /// separated by a space. `cargo xtask package` takes it away, so no release has it.
 const TRIAL: Option<&str> = option_env!("NIMBTRAY_TRIAL_UPDATES");
-/// Nobody has seen it on the computer of a user of Windows yet. Until then only trial builds do it
-/// there, see `docs/updates.md`.
-#[cfg(windows)]
-const REPLACES_ITSELF: bool = TRIAL.is_some();
 
 const PAUSE: Duration = Duration::from_secs(24 * 60 * 60);
 const MANIFEST: &str = "update.toml";

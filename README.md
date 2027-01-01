@@ -180,7 +180,7 @@ With npm, macOS does not ask.
 
 Now click the notch, or the top centre of the screen. That is all there is to learn.
 
-On a Mac, NimbTray installs a new version after one press, or by itself if you turn that on. On Windows it tells you about the version, and you download it. [What an update sends](docs/updates.md#what-goes-out).
+NimbTray installs a new version after one press, or by itself if you turn that on. On Windows, version 0.4.2 and older only tell you about it, and you download it. [What an update sends](docs/updates.md#what-goes-out).
 
 ## Every tool, on macOS and Windows
 
