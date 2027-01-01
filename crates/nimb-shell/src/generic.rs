@@ -441,7 +441,6 @@ pub fn pointer_monitor(window: &slint::Window) -> Option<String> {
     window.with_winit_window(|window| id_of(&under_pointer(window)?.0))?
 }
 
-#[cfg(windows)]
 fn monitor_at(window: &Window, x: i32, y: i32) -> Option<MonitorHandle> {
     window.available_monitors().find(|monitor| {
         let (origin, size) = (monitor.position(), monitor.size());
@@ -453,15 +452,10 @@ fn monitor_at(window: &Window, x: i32, y: i32) -> Option<MonitorHandle> {
 /// The display with the pointer, and where the pointer is on the whole desktop.
 fn under_pointer(window: &Window) -> Option<(MonitorHandle, (i32, i32))> {
     #[cfg(windows)]
-    {
-        let (x, y) = win::pointer()?;
-        Some((monitor_at(window, x, y)?, (x, y)))
-    }
+    let (x, y) = win::pointer()?;
     #[cfg(not(windows))]
-    {
-        let _ = window;
-        None
-    }
+    let (x, y) = linux_x11::pointer()?;
+    Some((monitor_at(window, x, y)?, (x, y)))
 }
 
 /// A bar at the upper edge does not belong to the display here: everything begins below it.

@@ -5,8 +5,8 @@
 //! in the folder, and fails if something did not go as it should. It needs `xdotool`, `xwininfo`,
 //! `xterm`, and `import` for the pictures. `TRIAL_PICTURE` is another command for a picture, for a
 //! compositor whose windows X11 does not see. `TRIAL_SHORT` leaves out the pictures of all pages.
-//! `TRIAL_WTYPE` types with `wtype`, so the compositor decides who gets the keys, and X11 is not
-//! asked about it.
+//! `TRIAL_WTYPE` is for a compositor that keeps from X11 who has the keyboard. There nobody asks
+//! X11 about it, and `wtype` presses Escape through the compositor.
 
 #[cfg(target_os = "linux")]
 fn main() {
@@ -95,26 +95,27 @@ mod trial {
         env::var_os("TRIAL_WTYPE").is_some()
     }
 
+    /// Every call brings a keyboard with its own keys, and X11 needs a moment to learn them.
     fn wtype(arguments: &[&str]) {
-        let done = Command::new("wtype").args(arguments).status();
+        let done = Command::new("wtype").args(["-s", "800", "-d", "30"]).args(arguments).status();
         if !done.is_ok_and(|status| status.success()) {
             println!("         wtype {arguments:?} has failed");
         }
     }
 
     fn key(name: &str) {
-        match name.split_once('+') {
-            _ if !asks_compositor() => hand(&["key", name]),
-            Some((held, name)) => wtype(&["-M", held, "-k", name, "-m", held]),
-            None => wtype(&["-k", name]),
-        }
+        hand(&["key", name]);
     }
 
     fn type_text(text: &str) {
+        hand(&["type", "--delay", "30", text]);
+    }
+
+    fn escape() {
         if asks_compositor() {
-            wtype(&["-d", "30", text]);
+            wtype(&["-k", "Escape"]);
         } else {
-            hand(&["type", "--delay", "30", text]);
+            key("Escape");
         }
     }
 
@@ -399,7 +400,7 @@ asked = true
 
             self.press_island();
             wait(1200);
-            key("Escape");
+            escape();
             wait(1200);
             let away = self.open().is_none();
             self.check("Escape closes it", away);
@@ -481,6 +482,11 @@ asked = true
             self.picture("calculator");
             let open = self.open().is_some();
             self.check("the calculator stays open while somebody types", open);
+            if asks_compositor() {
+                wtype(&["letters"]);
+                wait(1000);
+                self.picture("letters through the compositor");
+            }
             Ok(())
         }
 

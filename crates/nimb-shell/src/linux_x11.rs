@@ -362,6 +362,13 @@ pub fn prepare(attributes: WindowAttributes) -> WindowAttributes {
     attributes.with_override_redirect(true).with_x11_window_type(vec![kind])
 }
 
+/// Where the pointer is on the whole desktop. On Wayland this is where X11 has seen it last.
+pub fn pointer() -> Option<(i32, i32)> {
+    let desk = desk()?;
+    let place = desk.connection.query_pointer(desk.root).ok()?.reply().ok()?;
+    Some((place.root_x.into(), place.root_y.into()))
+}
+
 fn number(window: &Window) -> Option<xproto::Window> {
     match window.window_handle().ok()?.as_raw() {
         RawWindowHandle::Xlib(handle) => xproto::Window::try_from(handle.window).ok(),
