@@ -7,12 +7,14 @@ use std::{
     os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
     sync::OnceLock,
+    time::Duration,
 };
 
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
 use super::{
     cut::{cut, to_cover, to_fit},
+    gif::{Canvas, Gif},
     linux_apps, linux_desk,
 };
 use crate::icon_theme::{self, Theme};
@@ -37,7 +39,7 @@ pub fn thumbnail(encoded: &[u8], side: u32) -> Option<Picture> {
 
 fn fit(picture: &Points, side: u32) -> Option<Picture> {
     let size = to_fit(picture.size, side);
-    cut(&scaled(picture, size), size, size, 0.0)
+    cut(&scaled(&picture.points, picture.size, size), size, size, 0.0)
 }
 
 /// Decodes a picture so that it fills `width` by `height` pixels, with round corners.
@@ -46,12 +48,83 @@ fn fit(picture: &Points, side: u32) -> Option<Picture> {
 pub fn cover(encoded: &[u8], size: (u32, u32), radius: f64) -> Option<Picture> {
     let picture = decode(encoded)?;
     let drawn = to_cover(picture.size, size);
-    cut(&scaled(&picture, drawn), drawn, size, radius)
+    cut(&scaled(&picture.points, picture.size, drawn), drawn, size, radius)
+}
+
+/// Decodes a moving picture over and over, one frame after the other, as [`cover`] does. `show`
+/// gets each frame and how long it stays, and says whether to go on. False for a picture that does
+/// not move.
+pub fn animate(
+    encoded: &[u8],
+    size: (u32, u32),
+    radius: f64,
+    mut show: impl FnMut(Picture, Duration) -> bool,
+) -> bool {
+    let Some(gif) = Gif::read(encoded).filter(|gif| gif.frames.len() > 1) else { return false };
+    let drawn = to_cover(gif.size, size);
+    let mut canvas = Canvas::new(&gif);
+    loop {
+        for (index, frame) in gif.frames.iter().enumerate() {
+            canvas.draw(frame, index == 0);
+            let points = scaled(&canvas.points, gif.size, drawn);
+            let Some(picture) = cut(&points, drawn, size, radius) else { return false };
+            if !show(picture, frame.stays) {
+                return true;
+            }
+        }
+    }
 }
 
 fn decode(encoded: &[u8]) -> Option<Points> {
+    if let Some(gif) = Gif::read(encoded) {
+        let mut canvas = Canvas::new(&gif);
+        canvas.draw(gif.frames.first()?, true);
+        return Some(Points { points: canvas.points, size: gif.size });
+    }
+    if let Some(size) = webp_size(encoded) {
+        // The interface reads this format only inside of a drawing.
+        let drawing = around(encoded, size);
+        return points(&Image::load_from_data(drawing.as_bytes(), Some("svg")).ok()?);
+    }
     let picture = points(&Image::load_from_data(encoded, None).ok()?)?;
     Some(turned(picture, icon_theme::orientation(encoded)))
+}
+
+/// The size of a picture in the format WebP, which has three kinds.
+fn webp_size(encoded: &[u8]) -> Option<(u32, u32)> {
+    if encoded.get(..4)? != b"RIFF" || encoded.get(8..12)? != b"WEBP" {
+        return None;
+    }
+    let number = |at: usize| -> Option<u32> {
+        let [low, middle, high] = *encoded.get(at..at + 3)?.first_chunk()?;
+        Some(u32::from_le_bytes([low, middle, high, 0]))
+    };
+    match encoded.get(12..16)? {
+        b"VP8 " => Some((number(26)? & 0x3FFF, number(28)? & 0x3FFF)),
+        b"VP8L" => Some(((number(21)? & 0x3FFF) + 1, (number(22)? >> 6 & 0x3FFF) + 1)),
+        b"VP8X" => Some((number(24)? + 1, number(27)? + 1)),
+        _ => None,
+    }
+}
+
+/// A drawing with nothing but this picture.
+fn around(picture: &[u8], (width, height): (u32, u32)) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+    let size = format!("width=\"{width}\" height=\"{height}\"");
+    let mut drawing = format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" {size}><image {size} \
+         href=\"data:image/webp;base64,"
+    );
+    for three in picture.chunks(3) {
+        let bits = three.iter().fold(0, |all, byte| all << 8 | u32::from(*byte));
+        let bits = bits << (8 * (3 - three.len()));
+        for place in 0..4 {
+            let letter = LETTERS[(bits >> (18 - 6 * place) & 63) as usize];
+            drawing.push(if place <= three.len() { letter.into() } else { '=' });
+        }
+    }
+    drawing + "\"/></svg>"
 }
 
 fn points(image: &Image) -> Option<Points> {
@@ -105,10 +178,13 @@ fn shares(own: u32, new: u32) -> Vec<(usize, Vec<f32>)> {
 }
 
 /// The same picture in another size. Every new pixel is made of all those that it covers.
-fn scaled(picture: &Points, (width, height): (u32, u32)) -> Vec<u8> {
-    let (own_width, own_height) = picture.size;
-    if picture.size == (width, height) {
-        return picture.points.clone();
+fn scaled(
+    points: &[u8],
+    (own_width, own_height): (u32, u32),
+    (width, height): (u32, u32),
+) -> Vec<u8> {
+    if (own_width, own_height) == (width, height) {
+        return points.to_vec();
     }
     let sum = |from: &[[u8; 4]], first: usize, shares: &[f32], step: usize| {
         let mut all = [0.5_f32; 4];
@@ -123,7 +199,7 @@ fn scaled(picture: &Points, (width, height): (u32, u32)) -> Vec<u8> {
     };
     let across = shares(own_width, width);
     let mut narrow = Vec::with_capacity(width as usize * own_height as usize);
-    for row in picture.points.as_chunks::<4>().0.chunks_exact(own_width as usize) {
+    for row in points.as_chunks::<4>().0.chunks_exact(own_width as usize) {
         narrow.extend(across.iter().map(|(first, shares)| sum(row, *first, shares, 1)));
     }
     let wide = width as usize;
@@ -287,11 +363,11 @@ mod tests {
     fn a_picture_keeps_its_colours_in_another_size() {
         let picture = Points { points: [10, 20, 30, 40].repeat(7 * 5), size: (7, 5) };
         for size in [(3, 2), (1, 1), (14, 11), (7, 1)] {
-            let points = scaled(&picture, size);
+            let points = scaled(&picture.points, picture.size, size);
             assert_eq!(points.len(), (size.0 * size.1 * 4) as usize);
             assert!(points.as_chunks::<4>().0.iter().all(|point| *point == [10, 20, 30, 40]));
         }
-        let half = scaled(&stripes(), (2, 1));
+        let half = scaled(&stripes().points, (4, 2), (2, 1));
         let (left, right) = (at(&half, 2, 0, 0), at(&half, 2, 1, 0));
         assert!(left[0] > left[2] && right[2] > right[0], "red is at the left, blue at the right");
     }
@@ -332,6 +408,49 @@ mod tests {
         assert_eq!(filled.as_slice()[0].a, 0, "the corner is round");
         assert_eq!(filled.as_slice()[8 * 16 + 8].a, 255);
         assert!(thumbnail(b"no picture", 10).is_none());
+    }
+
+    #[test]
+    fn a_picture_from_the_web_is_decoded() {
+        // One pixel, without loss.
+        let small = [
+            0x52, 0x49, 0x46, 0x46, 0x1A, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4C,
+            0x0D, 0, 0, 0, 0x2F, 0, 0, 0, 0x10, 0x07, 0x10, 0x11, 0x11, 0x88, 0x88, 0xFE, 0x07, 0,
+        ];
+        assert_eq!(webp_size(&small), Some((1, 1)));
+        assert!(
+            around(&small, (1, 1))
+                .contains("base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==\"")
+        );
+        let picture = decode(&small).unwrap();
+        assert_eq!(picture.size, (1, 1));
+
+        let mut large = b"RIFF....WEBPVP8X............".to_vec();
+        large[24..].copy_from_slice(&[0xFF, 1, 0, 0x3F]);
+        large.extend([1, 0]);
+        assert_eq!(webp_size(&large), Some((512, 320)));
+        assert_eq!(webp_size(b"RIFF....WAVE"), None);
+    }
+
+    #[test]
+    fn a_picture_moves() {
+        // Two pixels wide. First red, then blue.
+        let mut file = b"GIF89a".to_vec();
+        file.extend([1, 0, 1, 0, 0x80, 0, 0, 255, 0, 0, 0, 0, 255]);
+        for colour in [0x44, 0x4C] {
+            file.extend([0x21, 0xF9, 4, 0, 7, 0, 0, 0, 0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0]);
+            file.extend([2, 2, colour, 1, 0]);
+        }
+        file.push(0x3B);
+        let mut seen = Vec::new();
+        let moves = animate(&file, (1, 1), 0.0, |picture, stays| {
+            seen.push((picture.as_slice()[0], stays.as_millis()));
+            seen.len() < 3
+        });
+        let (red, blue) = (Rgba8Pixel::new(255, 0, 0, 255), Rgba8Pixel::new(0, 0, 255, 255));
+        assert!(moves);
+        assert_eq!(seen, [(red, 70), (blue, 70), (red, 70)]);
+        assert!(thumbnail(&file, 8).is_some());
     }
 
     #[test]

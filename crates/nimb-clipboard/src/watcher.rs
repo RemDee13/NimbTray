@@ -73,6 +73,11 @@ pub fn support() -> Support {
     platform::support()
 }
 
+/// Whether the system tells which app has copied something. Without that nobody can be left out.
+pub fn knows_source() -> bool {
+    !cfg!(target_os = "linux") || std::env::var_os("WAYLAND_DISPLAY").is_none_or(|it| it.is_empty())
+}
+
 /// What the user has allowed in the system settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Access {

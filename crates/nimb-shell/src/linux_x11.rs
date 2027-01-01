@@ -14,7 +14,7 @@ use std::{
     rc::{Rc, Weak},
     sync::{
         Mutex, OnceLock, PoisonError,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
@@ -36,6 +36,7 @@ use x11rb::{
         Event,
         randr::{self, NotifyMask},
         res::{self, ClientIdMask, ClientIdSpec},
+        xfixes::{self, SelectionEventMask},
         xinput::{self, XIEventMask},
         xkb,
         xproto::{
@@ -97,6 +98,7 @@ x11rb::atom_manager! {
         _NET_WM_WINDOW_TYPE_DOCK,
         _NET_WORKAREA,
         UTF8_STRING,
+        XdndSelection,
     }
 }
 
@@ -408,6 +410,16 @@ impl Desk {
         all.into_iter().map(|one| one.check()).collect::<Vec<_>>().into_iter().collect()
     }
 
+    /// Whoever drags something owns it from then on.
+    fn hear_drags(&self) -> Result<(), ReplyError> {
+        let connection = &self.connection;
+        xfixes::query_version(connection, 5, 0)?.reply()?;
+        let owner = SelectionEventMask::SET_SELECTION_OWNER;
+        let dragged = self.atoms.XdndSelection;
+        xfixes::select_selection_input(connection, self.root, dragged, owner)?.check()?;
+        Ok(())
+    }
+
     /// A key that is held comes only once, and not as if it was pressed again and again.
     fn hear_keys(&self) -> Result<(), ReplyError> {
         let (keyboard, once) = (xkb::ID::USE_CORE_KBD, xkb::PerClientFlag::DETECTABLE_AUTO_REPEAT);
@@ -429,6 +441,9 @@ impl Desk {
                     if held.replace(event.detail) != Some(event.detail) {
                         grabbed(event.detail, event.state.into());
                     }
+                }
+                Event::XfixesSelectionNotify(_) => {
+                    DRAGS.fetch_add(1, Ordering::Relaxed);
                 }
                 Event::KeyRelease(event) => {
                     held.take_if(|held| *held == event.detail);
@@ -623,6 +638,29 @@ pub fn write(text: &str) -> Done {
         desk.press_all(&caps_lock)?;
     }
     Ok(())
+}
+
+/// How often something was dragged from one program to another.
+static DRAGS: AtomicIsize = AtomicIsize::new(0);
+
+/// Whether the main button of the mouse is down, and a number that changes with every drag between
+/// programs. On Wayland nobody tells about a button that is pressed over other windows.
+pub fn press_state() -> (bool, isize) {
+    static HEARS: OnceLock<()> = OnceLock::new();
+
+    let Some(desk) = desk() else { return (false, 0) };
+    HEARS.get_or_init(|| {
+        let _ = desk.hear_drags();
+        listen(desk);
+    });
+    let ask = || desk.connection.query_pointer(desk.root).ok()?.reply().ok();
+    let is_down = ask().is_some_and(|state| state.mask.contains(xproto::KeyButMask::BUTTON1));
+    (is_down, DRAGS.load(Ordering::Relaxed))
+}
+
+/// Whether the user holds the Escape key, in whatever program.
+pub fn escape_pressed() -> bool {
+    holds(&[linux_typing::ESCAPE])
 }
 
 /// Whether one of these keys is down.

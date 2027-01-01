@@ -42,6 +42,7 @@ use super::{
 };
 
 /// Codes of the kernel.
+pub const ESCAPE: u16 = 1;
 pub const CONTROL: u16 = 29;
 pub const ALT: u16 = 56;
 pub const SHIFT: u16 = 42;

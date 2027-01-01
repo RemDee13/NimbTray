@@ -445,9 +445,9 @@ export component ClipboardSettings inherits Sheet {
             confirmed => { Options.clear-history(); }
         }
     }
-    Section { text: @tr("Never keep copies from"); }
+    if WorkOptions.knows-source: Section { text: @tr("Never keep copies from"); }
     Group {
-        AppList {
+        if WorkOptions.knows-source: AppList {
             first: true;
             apps: WorkOptions.excluded;
             chooses: WorkOptions.chooses-apps;
@@ -455,7 +455,7 @@ export component ClipboardSettings inherits Sheet {
             typed(name) => { WorkOptions.type-app(name); }
             removed(index) => { WorkOptions.remove-app(index); }
         }
-        Row { icon: Icons.check; title: @tr("Copies marked as private, such as passwords, are never kept"); }
+        Row { first: !WorkOptions.knows-source; icon: Icons.check; title: @tr("Copies marked as private, such as passwords, are never kept"); }
         Row { icon: Icons.file; title: @tr("Stored only on this computer, not encrypted"); }
     }
     Section { text: @tr("Use"); }

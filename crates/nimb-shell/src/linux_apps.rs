@@ -99,6 +99,11 @@ pub fn app_of(program: &str) -> Option<PathBuf> {
     apps.get(program).cloned()
 }
 
+/// The name of the program that an application starts.
+pub fn program_of(app: &Path) -> Option<String> {
+    desktop_entry::program(&read(app)?.command).map(str::to_owned)
+}
+
 /// Whether a process is a terminal, where other keys paste.
 pub fn is_terminal(process: u32) -> bool {
     /// Those whose window belongs to another program than the one that the user starts.

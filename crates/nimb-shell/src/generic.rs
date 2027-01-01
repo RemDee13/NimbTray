@@ -40,9 +40,13 @@ use crate::{
 
 mod cut;
 #[cfg(not(windows))]
+mod gif;
+#[cfg(not(windows))]
 mod linux_apps;
 #[cfg(not(windows))]
 mod linux_desk;
+#[cfg(not(windows))]
+mod linux_emoji;
 #[cfg(not(windows))]
 mod linux_files;
 #[cfg(not(windows))]
@@ -53,6 +57,8 @@ mod linux_keys;
 mod linux_pictures;
 #[cfg(not(windows))]
 mod linux_portal;
+#[cfg(not(windows))]
+mod linux_running;
 #[cfg(not(windows))]
 mod linux_sway;
 #[cfg(not(windows))]
@@ -149,11 +155,12 @@ pub fn create_quiet_window<T>(
 pub const READS_PICTURES: bool = true;
 
 #[cfg(not(windows))]
-pub use linux_pictures::{cover, file_icon, thumbnail};
+pub use linux_pictures::{animate, cover, file_icon, thumbnail};
 #[cfg(windows)]
 pub use win_pictures::{cover, file_icon, thumbnail, video_frame};
 
 /// Not implemented yet, so nothing moves.
+#[cfg(windows)]
 pub fn animate(
     _encoded: &[u8],
     _size: (u32, u32),
@@ -249,14 +256,19 @@ pub fn choose_pictures(folder: &Path, on_done: impl Fn(Vec<PathBuf>) + 'static) 
 }
 
 /// Not implemented yet.
+#[cfg(windows)]
 pub fn press_state() -> (bool, isize) {
     (false, 0)
 }
 
 /// Not implemented yet.
+#[cfg(windows)]
 pub fn escape_pressed() -> bool {
     false
 }
+
+#[cfg(not(windows))]
+pub use linux_x11::{escape_pressed, press_state};
 
 /// Opens the folder with this file chosen in it.
 #[cfg(windows)]
@@ -581,13 +593,21 @@ impl PointerWatch {
     }
 }
 
+#[cfg(not(windows))]
+pub use linux_running::{
+    AppWatch, FOLLOWS_APPS, bundle_id, front_app, open_among, running_programs,
+};
+
 /// Not done yet: nobody tells when an application starts or ends.
+#[cfg(windows)]
 pub const FOLLOWS_APPS: bool = false;
 
+#[cfg(windows)]
 pub fn bundle_id(_app: &Path) -> Option<String> {
     None
 }
 
+#[cfg(windows)]
 pub fn open_among(_ids: &[String]) -> Vec<String> {
     Vec::new()
 }
@@ -598,18 +618,22 @@ pub use linux_apps::programs;
 pub use win_apps::programs;
 
 /// Not implemented yet.
+#[cfg(windows)]
 pub fn running_programs() -> Vec<PathBuf> {
     Vec::new()
 }
 
+#[cfg(windows)]
 pub struct AppWatch;
 
+#[cfg(windows)]
 impl AppWatch {
     pub fn new(_on_change: impl Fn() + 'static) -> Self {
         Self
     }
 }
 
+#[cfg(windows)]
 pub fn front_app() -> Option<PathBuf> {
     None
 }
@@ -786,6 +810,7 @@ fn read(key: PhysicalKey, held: ModifiersState) -> Option<Recorded> {
     shortcut.is_safe().then_some(Recorded::Keys(shortcut))
 }
 
+#[cfg(windows)]
 pub const TYPES: bool = true;
 
 #[cfg(windows)]
@@ -797,11 +822,16 @@ pub use linux_typing::{
     press_paste, type_text, types, writes,
 };
 
-/// The renderer has no coloured letters, so the window of the system with all emoji is used.
-pub const DRAWS_EMOJI: bool = false;
+/// The renderer has no coloured letters. Windows has a window of its own with all emoji.
+pub const DRAWS_EMOJI: bool = cfg!(not(windows));
 
+#[cfg(not(windows))]
+pub use linux_emoji::EmojiFont;
+
+#[cfg(windows)]
 pub struct EmojiFont;
 
+#[cfg(windows)]
 impl EmojiFont {
     pub fn open() -> Option<Self> {
         None

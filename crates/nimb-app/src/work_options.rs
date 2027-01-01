@@ -25,6 +25,7 @@ const NOTES_FILE: &str = "NimbTray notes.txt";
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<WorkOptions>();
     page.set_chooses_apps(nimb_shell::chooses_files());
+    page.set_knows_source(nimb_clipboard::watcher::knows_source());
     page.set_pastes_available(nimb_shell::types());
     page.set_drags_out(nimb_shell::DRAGS_OUT);
     let weak = Rc::downgrade(controller);

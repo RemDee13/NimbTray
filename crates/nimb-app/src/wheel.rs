@@ -10,6 +10,7 @@ use std::{
 use nimb_core::{
     layout::Rect,
     settings::Settings,
+    shortcut::Shortcut,
     wheel::{Button, Item, around},
 };
 use nimb_media::Command;
