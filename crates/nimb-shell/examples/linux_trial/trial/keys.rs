@@ -286,7 +286,9 @@ impl Trial<'_> {
     }
 
     fn history(&mut self, hands: &mut Hands, field: &Helper) {
+        println!("         keyboard {:?}", focused());
         copy(COPIED);
+        println!("         keyboard {:?}", focused());
         hands.press("ctrl+alt+C");
         let came = self.soon(5, |trial| trial.open().is_some());
         wait(1200);
@@ -452,7 +454,9 @@ impl Trial<'_> {
         wait(3000);
         if let Some(panel) = self.open() {
             // The empty edge, so that nothing else happens.
+            println!("         {}", said("xwininfo", &["-root", "-children"]));
             hands.click(panel.at(14, panel.height - 8));
+            println!("         {}", said("xwininfo", &["-root", "-children"]));
             wait(1000);
         }
         hands.press("ctrl+V");

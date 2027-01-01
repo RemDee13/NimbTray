@@ -161,6 +161,7 @@ shell=\$!
 for _ in \$(seq 300); do [ -S /tmp/.X11-unix/X0 ] && break; sleep 0.1; done
 sleep 5
 export DISPLAY=:0 XAUTHORITY=\$(ls "\$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.* | head -1)
+export WAYLAND_DISPLAY=\$(ls "\$XDG_RUNTIME_DIR" | grep -m1 '^wayland-[0-9]*\$')
 # It begins with its overview, and with a notification about the missing lock of the screen.
 gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
     --method org.gnome.Shell.Eval \

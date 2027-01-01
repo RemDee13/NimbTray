@@ -734,8 +734,14 @@ pub fn prepare(attributes: WindowAttributes) -> WindowAttributes {
     }
     // Some compositors give the keyboard to every new window of this sort, except for a few types.
     let kind = if role == Role::Quiet { WindowType::Notification } else { WindowType::Normal };
-    attributes.with_override_redirect(true).with_x11_window_type(vec![kind])
+    let attributes = attributes.with_override_redirect(true).with_x11_window_type(vec![kind]);
+    if attributes.position.is_some() { attributes } else { attributes.with_position(ASIDE) }
 }
+
+/// A new window is on the screen before it gets its place. In the upper left corner it would be
+/// seen there, and if the pointer is below it, i3 takes that for a movement of the pointer and gives
+/// the keyboard to the window that comes out again.
+const ASIDE: PhysicalPosition<i32> = PhysicalPosition::new(-10_000, -10_000);
 
 /// Where the pointer is on the whole desktop. On Wayland this is where X11 has seen it last.
 pub fn pointer() -> Option<(i32, i32)> {
@@ -892,6 +898,7 @@ impl Hold {
 /// Gives the keyboard to a window that is shown.
 pub fn take_keyboard(window: &Window) {
     let (Some(own), Some(desk)) = (number(window), desk()) else { return window.focus_window() };
+    nimb_core::log_event!("DIAG take {own} focus {:?} taken {:?}", desk.focused(), TAKEN.get());
     // The answer comes after everything that the window backend has asked for before, so the window
     // is on the screen by then, or its window manager knows about it.
     let _ = window.inner_size();
@@ -908,7 +915,10 @@ pub fn take_keyboard(window: &Window) {
         }
         // From one window of this program to another it goes without a pause.
         match Hold::begin(window, own) {
-            Some(hold) => TAKEN.set(Some((own, Taken::Held(hold)))),
+            Some(hold) => {
+                nimb_core::log_event!("DIAG held {own}");
+                TAKEN.set(Some((own, Taken::Held(hold))));
+            }
             None => nimb_core::log_error!("the keyboard is not free"),
         }
         return;
@@ -959,6 +969,7 @@ fn return_again() {
     };
     let is_chosen = CHOSEN.get().is_some_and(|when| when.elapsed() < MEANT);
     let Some(desk) = desk().filter(|_| !is_chosen && TAKEN.get().is_none()) else { return };
+    nimb_core::log_event!("DIAG again {before} focus {:?}", desk.focused());
     if desk.focused() != Some(before) && desk.is_there(before) {
         let _ = desk.focus(before);
     }
@@ -1126,6 +1137,12 @@ pub fn watch_presses(window: &Window, watch: bool) {
 
 fn pressed() {
     let (Some((window, own)), Some(desk)) = (WATCHED.get(), desk()) else { return };
+    let about = desk.connection.query_pointer(desk.root).ok().and_then(|it| it.reply().ok());
+    nimb_core::log_event!(
+        "DIAG pressed own {own} under {:?} focus {:?}",
+        about.map(|it| (it.child, it.root_x, it.root_y)),
+        desk.focused()
+    );
     if desk.is_pointer_on(own) {
         return;
     }

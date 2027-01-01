@@ -16,6 +16,7 @@ import fcntl
 import os
 import struct
 import sys
+import tempfile
 import time
 
 import gi
@@ -265,8 +266,8 @@ def be_a_field():
 
     field.get_buffer().connect("changed", changed)
     field.connect("paste-clipboard", pasted)
-    window.connect("focus-in-event", lambda *_: say("focus"))
-    window.connect("focus-out-event", lambda *_: say("away"))
+    window.connect("focus-in-event", lambda *_: say("focus", time.strftime("%H:%M:%S")))
+    window.connect("focus-out-event", lambda *_: say("away", time.strftime("%H:%M:%S")))
     window.show_all()
     window.present()
     Gtk.main()
@@ -287,6 +288,47 @@ class PortalHands:
         kinds = {"types": GLib.Variant("u", 3)}
         self.ask("SelectDevices", "(oa{sv})", [self.session], kinds)
         say("devices", self.ask("Start", "(osa{sv})", [self.session, ""], {}))
+        self.place = None
+        self.follow_pointer()
+
+    EYES = "org.trial.Hands"
+    LOOK = """
+        const tell = () => callDBus("org.trial.Hands", "/", "org.trial.Hands", "At",
+            `${workspace.cursorPos.x} ${workspace.cursorPos.y}`);
+        workspace.cursorPosChanged.connect(tell);
+        tell();
+    """
+
+    def follow_pointer(self):
+        """KWin runs a script that tells where the pointer is."""
+
+        def told(_bus, _sender, _path, _interface, _method, words, call):
+            self.place = tuple(map(int, words.unpack()[0].split()))
+            call.return_value(None)
+
+        about = f'<node><interface name="{self.EYES}"><method name="At">' \
+            '<arg type="s" direction="in"/></method></interface></node>'
+        offer(self.bus, "/", about, told, None)
+        Gio.bus_own_name_on_connection(self.bus, self.EYES, Gio.BusNameOwnerFlags.NONE, None, None)
+        self.look(0.3)
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as script:
+            script.write(self.LOOK)
+        number = self.kwin("/Scripting", "Scripting", "loadScript", "(ss)", script.name, "trial")
+        self.kwin(f"/Scripting/Script{number[0]}", "Script", "run", "()")
+        self.look(1)
+        say("the pointer is at", self.place)
+
+    def kwin(self, path, interface, method, kind, *words):
+        return self.bus.call_sync(
+            "org.kde.KWin", path, f"org.kde.kwin.{interface}", method, GLib.Variant(kind, words),
+            None, Gio.DBusCallFlags.NONE, 5000,
+        ).unpack()
+
+    def look(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if not GLib.MainContext.default().iteration(False):
+                time.sleep(0.002)
 
     def ask(self, method, kind, words, options):
         self.count += 1
@@ -321,9 +363,17 @@ class PortalHands:
         self.call("NotifyKeyboardKeycode", "(oa{sv}iu)", self.session, {}, code, int(down))
 
     def point(self, x, y):
-        # From the corner, because only the way can be told.
-        for way in ((-9000.0, -9000.0), (float(x), float(y))):
+        # Only a way can be told, and it is not the one that the pointer goes.
+        for _ in range(60):
+            self.look(0.02)
+            if self.place is None:
+                break
+            way = (x - self.place[0], y - self.place[1])
+            if way == (0, 0):
+                break
+            way = [step / 2 for step in way]
             self.call("NotifyPointerMotion", "(oa{sv}dd)", self.session, {}, *way)
+        say("the pointer is at", self.place)
 
     def button(self, down):
         self.call("NotifyPointerButton", "(oa{sv}iu)", self.session, {}, 0x110, int(down))
@@ -343,6 +393,10 @@ class ShellHands:
             global.trialPointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
             seat.toString()
         """))
+        # The first movement of a new mouse is lost.
+        for place in ((800, 890), (800, 900)):
+            self.point(*place)
+            time.sleep(0.3)
 
     def run(self, code):
         shell = "org.gnome.Shell"

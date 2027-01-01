@@ -95,5 +95,6 @@ fn keep(controller: &Rc<Controller>, typed: Typed) {
         Typed::Content(content) => content,
         Typed::Keys(_) | Typed::Paste => return,
     };
-    report("copy a text", paste::put(controller.picker().board(), &content));
+    // Lent, so that a sticker goes as a picture, and never given back.
+    report("copy a text", paste::lend(controller.picker().board(), &content).map(drop));
 }
