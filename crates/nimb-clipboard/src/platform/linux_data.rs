@@ -1,7 +1,7 @@
 //! The forms in which Linux programs hand over what is copied. X11 and Wayland use the same names.
 
 use crate::{Content, Error, Result, RichKind, privacy};
-use std::sync::Arc;
+use std::{fs, path::Path, sync::Arc};
 
 pub const PLAIN: &str = "text/plain;charset=utf-8";
 pub const HTML: &str = "text/html";
@@ -174,6 +174,38 @@ pub fn encode(content: &Content) -> Result<Vec<Part>> {
     Ok(parts)
 }
 
+/// The same for something that is pasted at once. A file with one picture goes as the picture too,
+/// and not as a path: a field for texts would take that instead.
+pub fn encode_lent(content: &Content) -> Result<Vec<Part>> {
+    let mut parts = encode(content)?;
+    if let Content::Files(paths) = content
+        && let [path] = &paths[..]
+        && let Some(picture) = picture(path)
+    {
+        parts.retain(|part| !TEXTS.contains(&part.name.as_str()));
+        parts.push(picture);
+    }
+    Ok(parts)
+}
+
+fn picture(path: &Path) -> Option<Part> {
+    /// More than any sticker has.
+    const MOST: u64 = 32 << 20;
+
+    if fs::metadata(path).ok()?.len() > MOST {
+        return None;
+    }
+    let data = fs::read(path).ok()?;
+    let name = match &data[..] {
+        [b'G', b'I', b'F', b'8', ..] => "image/gif",
+        [0x89, b'P', b'N', b'G', ..] => PNG,
+        [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => "image/webp",
+        _ => return None,
+    };
+    Some(Part::new(name, data))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,6 +264,28 @@ mod tests {
         let text = part(&parts, PLAIN).unwrap();
         assert_eq!(text, "/home/me/a b#1.txt\n/tmp/мой файл".as_bytes());
         assert!(matches!(encode(&Content::Files(Vec::new())), Err(Error::Empty)));
+    }
+
+    #[test]
+    fn a_lent_picture_goes_as_itself_and_not_as_a_path() {
+        let folder = std::env::temp_dir().join(format!("nimbtray-lent-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let (moving, note) = (folder.join("a.gif"), folder.join("a.txt"));
+        fs::write(&moving, b"GIF89a and more").unwrap();
+        fs::write(&note, b"a note").unwrap();
+        let lent = |files: &[&PathBuf]| {
+            encode_lent(&Content::Files(files.iter().map(|file| file.to_path_buf()).collect()))
+        };
+        let parts = lent(&[&moving]).unwrap();
+        assert_eq!(part(&parts, "image/gif"), Some(&b"GIF89a and more"[..]));
+        assert_eq!(decode_paths(part(&parts, FILES).unwrap()), Some(vec![moving.clone()]));
+        assert!(TEXTS.iter().all(|name| part(&parts, name).is_none()));
+        assert!(part(&parts, privacy::OWN_COPY).is_some());
+        for files in [&[&note][..], &[&moving, &note]] {
+            let parts = lent(files).unwrap();
+            assert!(part(&parts, PLAIN).is_some() && part(&parts, "image/gif").is_none());
+        }
+        fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

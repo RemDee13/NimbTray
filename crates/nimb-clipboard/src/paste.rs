@@ -38,7 +38,7 @@ pub struct Lent(Option<platform::Kept>);
 /// takes too long.
 pub fn lend(board: &Board, content: &Content) -> Result<Lent> {
     let kept = platform::keep(board);
-    platform::write(board, content)?;
+    platform::write_lent(board, content)?;
     Ok(Lent(kept.map(|kept| kept.replaced(board))))
 }
 

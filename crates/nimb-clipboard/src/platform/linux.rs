@@ -438,7 +438,15 @@ pub fn take(board: &Board) -> Result<Taken> {
 }
 
 pub fn write(board: &Board, content: &Content) -> Result<()> {
-    let parts = linux_data::encode(content)?.into();
+    offer(board, linux_data::encode(content)?)
+}
+
+pub fn write_lent(board: &Board, content: &Content) -> Result<()> {
+    offer(board, linux_data::encode_lent(content)?)
+}
+
+fn offer(board: &Board, parts: Vec<linux_data::Part>) -> Result<()> {
+    let parts = parts.into();
     service(board)?.ask(|answer| Order::Write(parts, answer))?
 }
 
