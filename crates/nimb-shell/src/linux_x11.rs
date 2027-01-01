@@ -1,0 +1,496 @@
+//! What the window backend leaves out on X11. On Wayland the windows are those of X11 too, and the
+//! compositor is their window manager.
+//!
+//! Large desktops know windows that are panels: these stand where they want, in front of ordinary
+//! ones, on every desktop, and get the keyboard only when they ask for it. A tiling window manager
+//! gives a panel a tile or stretches it over the whole display, so there the windows do not ask it
+//! at all. Then nobody else takes care of the keyboard either, and this does.
+
+use std::{
+    cell::{Cell, RefCell},
+    rc::{Rc, Weak},
+    sync::{
+        OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::Duration,
+};
+
+use slint::winit_030::winit::{
+    platform::x11::{WindowAttributesExtX11, WindowType},
+    raw_window_handle::{HasWindowHandle, RawWindowHandle},
+    window::{Window, WindowAttributes, WindowId},
+};
+use x11rb::{
+    CURRENT_TIME,
+    connection::Connection,
+    errors::ReplyError,
+    protocol::{
+        Event,
+        randr::{self, NotifyMask},
+        xinput::{self, XIEventMask},
+        xproto::{
+            self, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt,
+            EventMask, InputFocus, PropMode,
+        },
+    },
+    rust_connection::RustConnection,
+    wrapper::ConnectionExt as _,
+};
+
+/// The name of the file that tells the desktop about this program. A window with this class gets
+/// its icon and its name from there.
+const CLASS: &str = "io.github.remdee13.nimbtray";
+
+/// Window managers that leave a panel where it wants to be.
+const WITH_PANELS: [&str; 9] =
+    ["kwin", "gnome shell", "mutter", "muffin", "metacity", "marco", "xfwm4", "openbox", "compiz"];
+
+/// Several messages come for every change, and the window backend has to hear of it first.
+const SETTLES: Duration = Duration::from_millis(200);
+
+type Listener = dyn Fn(crate::Event);
+
+/// What a window is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    /// With a frame, and the user can move it.
+    Ordinary,
+    /// Has no frame, and the user can type into it.
+    Panel,
+    /// Has no frame and never gets the keyboard.
+    Quiet,
+}
+
+x11rb::atom_manager! {
+    Atoms: AtomsCookie {
+        _NET_ACTIVE_WINDOW,
+        _NET_CURRENT_DESKTOP,
+        _NET_SUPPORTING_WM_CHECK,
+        _NET_WM_NAME,
+        _NET_WORKAREA,
+        UTF8_STRING,
+    }
+}
+
+/// An own connection beside the one of the window backend, which keeps its one to itself.
+struct Desk {
+    connection: RustConnection,
+    root: xproto::Window,
+    atoms: Atoms,
+}
+
+/// A place on the whole desktop, in pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Area {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+thread_local! {
+    /// For the window that is created next.
+    static ROLE: Cell<Role> = const { Cell::new(Role::Panel) };
+    static ON_DISPLAYS: RefCell<Vec<Rc<dyn Fn()>>> = const { RefCell::new(Vec::new()) };
+    /// What the bars of the desktop leave free. Asked once after every change.
+    static FREE: Cell<Option<Option<Area>>> = const { Cell::new(None) };
+    /// The window that has taken the keyboard by itself, and who had it before.
+    static TAKEN: Cell<Option<(xproto::Window, xproto::Window)>> = const { Cell::new(None) };
+    /// Who hears of a window. The windows themselves keep them.
+    static LISTENERS: RefCell<Vec<(WindowId, Weak<Listener>)>> = const { RefCell::new(Vec::new()) };
+    /// The window that wants to know about presses elsewhere.
+    static WATCHED: Cell<Option<(WindowId, xproto::Window)>> = const { Cell::new(None) };
+}
+
+/// Whether windows of X11 can be had.
+pub fn is_there() -> bool {
+    std::env::var_os("DISPLAY").is_some_and(|display| !display.is_empty())
+}
+
+fn desk() -> Option<&'static Desk> {
+    static DESK: OnceLock<Option<Desk>> = OnceLock::new();
+    DESK.get_or_init(|| {
+        let desk = Desk::open();
+        desk.map_err(|error| nimb_core::log_error!("cannot talk to X11: {error}")).ok()
+    })
+    .as_ref()
+}
+
+impl Desk {
+    fn open() -> Result<Self, Box<dyn std::error::Error>> {
+        let (connection, screen) = x11rb::connect(None)?;
+        let root = connection.setup().roots[screen].root;
+        let atoms = Atoms::new(&connection)?.reply()?;
+        Ok(Self { connection, root, atoms })
+    }
+
+    fn numbers(
+        &self,
+        window: xproto::Window,
+        name: xproto::Atom,
+        kind: AtomEnum,
+    ) -> Result<Vec<u32>, ReplyError> {
+        let request = self.connection.get_property(false, window, name, kind, 0, 1024)?;
+        Ok(request.reply()?.value32().into_iter().flatten().collect())
+    }
+
+    /// The name of the window manager or compositor.
+    fn manager(&self) -> Option<String> {
+        let atoms = &self.atoms;
+        let own = self.numbers(self.root, atoms._NET_SUPPORTING_WM_CHECK, AtomEnum::WINDOW);
+        let own = *own.ok()?.first()?;
+        let request =
+            self.connection.get_property(false, own, atoms._NET_WM_NAME, atoms.UTF8_STRING, 0, 64);
+        let name = request.ok()?.reply().ok()?.value;
+        Some(String::from_utf8_lossy(&name).into_owned())
+    }
+
+    fn free_area(&self) -> Option<Area> {
+        let atoms = &self.atoms;
+        let areas = self.numbers(self.root, atoms._NET_WORKAREA, AtomEnum::CARDINAL).ok()?;
+        let current = self.numbers(self.root, atoms._NET_CURRENT_DESKTOP, AtomEnum::CARDINAL);
+        let current = current.ok().and_then(|numbers| numbers.first().copied()).unwrap_or(0);
+        let (areas, _) = areas.as_chunks::<4>();
+        // Some give a single area for all desktops.
+        let [x, y, width, height] = *areas.get(current as usize).or_else(|| areas.first())?;
+        Some(Area { x: x as i32, y: y as i32, width, height })
+    }
+
+    /// Whether the window manager knows nothing about this window.
+    fn is_free(&self, window: xproto::Window) -> bool {
+        let request = self.connection.get_window_attributes(window);
+        request
+            .ok()
+            .and_then(|request| request.reply().ok())
+            .is_some_and(|about| about.override_redirect)
+    }
+
+    fn focused(&self) -> Option<xproto::Window> {
+        Some(self.connection.get_input_focus().ok()?.reply().ok()?.focus)
+    }
+
+    /// Asks the window manager for the keyboard, in the way of a taskbar: the user has just
+    /// pressed something, so there is no doubt that it is wanted.
+    fn ask_for_keyboard(&self, window: xproto::Window) -> Result<(), ReplyError> {
+        const FROM_USER: u32 = 2;
+
+        let message = ClientMessageEvent::new(
+            32,
+            window,
+            self.atoms._NET_ACTIVE_WINDOW,
+            [FROM_USER, CURRENT_TIME, 0, 0, 0],
+        );
+        let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+        self.connection.send_event(false, self.root, to, message)?;
+        Ok(self.connection.flush()?)
+    }
+
+    fn focus(&self, window: xproto::Window) -> Result<(), ReplyError> {
+        self.connection.set_input_focus(InputFocus::POINTER_ROOT, window, CURRENT_TIME)?;
+        Ok(self.connection.flush()?)
+    }
+
+    /// Hears of presses anywhere or stops that.
+    fn hear_presses(&self, on: bool) -> Result<(), ReplyError> {
+        const ALL_POINTERS: u16 = 1;
+
+        let mask = if on { XIEventMask::RAW_BUTTON_PRESS } else { XIEventMask::default() };
+        let mask = xinput::EventMask { deviceid: ALL_POINTERS, mask: vec![mask] };
+        xinput::xi_query_version(&self.connection, 2, 2)?.reply()?;
+        xinput::xi_select_events(&self.connection, self.root, &[mask])?;
+        Ok(self.connection.flush()?)
+    }
+
+    /// Whether the pointer is over a window of this program, if `own` is one. All windows of a
+    /// program have the same beginning in their numbers. Most window managers put each one into
+    /// some of their own.
+    fn is_pointer_on(&self, own: xproto::Window) -> bool {
+        const DEPTH: usize = 5;
+
+        let rest = self.connection.setup().resource_id_mask;
+        let mut around = self.root;
+        for _ in 0..DEPTH {
+            let request = self.connection.query_pointer(around);
+            let inside = request.ok().and_then(|request| Some(request.reply().ok()?.child));
+            match inside {
+                None | Some(x11rb::NONE) => return false,
+                Some(inside) if (inside ^ own) & !rest == 0 => return true,
+                Some(inside) => around = inside,
+            }
+        }
+        false
+    }
+
+    /// Waits for what the others tell. Ends with the connection, and then the window backend has
+    /// lost its one as well.
+    fn listen(&self) {
+        while let Ok(event) = self.connection.wait_for_event() {
+            match event {
+                Event::RandrScreenChangeNotify(_) | Event::RandrNotify(_) => displays_changed(),
+                Event::PropertyNotify(event) if event.atom == self.atoms._NET_WORKAREA => {
+                    displays_changed();
+                }
+                Event::XinputRawButtonPress(_) => {
+                    // Fails only when the event loop has ended.
+                    let _ = slint::invoke_from_event_loop(pressed);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+fn keeps_panels(manager: &str) -> bool {
+    let manager = manager.to_lowercase();
+    WITH_PANELS.iter().any(|known| manager.contains(known))
+}
+
+/// Everything that `create` makes has this role.
+pub fn with_role<T>(role: Role, create: impl FnOnce() -> T) -> T {
+    let before = ROLE.replace(role);
+    let made = create();
+    ROLE.set(before);
+    made
+}
+
+/// What a new window tells the window manager before it is seen for the first time.
+pub fn prepare(attributes: WindowAttributes) -> WindowAttributes {
+    let attributes = WindowAttributesExtX11::with_name(attributes, CLASS, "nimbtray");
+    let role = ROLE.get();
+    if role == Role::Ordinary || !is_there() {
+        return attributes;
+    }
+    let manager = desk().and_then(Desk::manager).unwrap_or_default();
+    if keeps_panels(&manager) {
+        return attributes.with_x11_window_type(vec![WindowType::Dock]);
+    }
+    // Some compositors give the keyboard to every new window of this sort, except for a few types.
+    let kind = if role == Role::Quiet { WindowType::Notification } else { WindowType::Normal };
+    attributes.with_override_redirect(true).with_x11_window_type(vec![kind])
+}
+
+fn number(window: &Window) -> Option<xproto::Window> {
+    match window.window_handle().ok()?.as_raw() {
+        RawWindowHandle::Xlib(handle) => xproto::Window::try_from(handle.window).ok(),
+        RawWindowHandle::Xcb(handle) => Some(handle.window.get()),
+        _ => None,
+    }
+}
+
+/// Gives the keyboard to a window that is shown.
+pub fn take_keyboard(window: &Window) {
+    let (Some(own), Some(desk)) = (number(window), desk()) else { return window.focus_window() };
+    // The answer comes after everything that the window backend has asked for before, so the window
+    // is on the screen by then, or its window manager knows about it.
+    let _ = window.inner_size();
+    let done = if desk.is_free(own) {
+        let before = desk.focused().filter(|before| *before != own);
+        if let Some(before) = before {
+            // From one window of this program to another: the first one has it from somebody else.
+            let first = TAKEN.get().filter(|(taker, _)| *taker == before);
+            TAKEN.set(Some((own, first.map_or(before, |(_, first)| first))));
+        }
+        desk.focus(own)
+    } else {
+        desk.ask_for_keyboard(own)
+    };
+    if let Err(error) = done {
+        nimb_core::log_error!("cannot take the keyboard: {error}");
+    }
+}
+
+/// Gives the keyboard back to whom it belonged, if no window manager does that.
+fn give_back() {
+    let (Some((own, before)), Some(desk)) = (TAKEN.take(), desk()) else { return };
+    if desk.focused() == Some(own) {
+        // The other window may be gone. Then nobody has the keyboard until the next press.
+        let _ = desk.focus(before);
+    }
+}
+
+/// Remembers who hears of this window, for [`watch_presses`].
+pub fn hear(window: &Window, listener: &Rc<Listener>) {
+    LISTENERS.with_borrow_mut(|all| {
+        all.retain(|(known, listener)| *known != window.id() && listener.strong_count() > 0);
+        all.push((window.id(), Rc::downgrade(listener)));
+    });
+}
+
+/// Tells the window of every press outside the windows of this program. Not every one takes the
+/// keyboard away: on the empty desktop and on most bars there is nobody to get it. On Wayland only
+/// presses on windows of X11 are heard.
+pub fn watch_presses(window: &Window, watch: bool) {
+    let (Some(own), Some(desk)) = (number(window), desk()) else { return };
+    if watch {
+        WATCHED.set(Some((window.id(), own)));
+        listen(desk);
+    } else {
+        // Another one may be watched by now.
+        if WATCHED.get().is_none_or(|(watched, _)| watched != window.id()) {
+            return;
+        }
+        WATCHED.set(None);
+        give_back();
+    }
+    if let Err(error) = desk.hear_presses(watch) {
+        nimb_core::log_error!("cannot hear of presses: {error}");
+    }
+}
+
+fn pressed() {
+    let (Some((window, own)), Some(desk)) = (WATCHED.get(), desk()) else { return };
+    if desk.is_pointer_on(own) {
+        return;
+    }
+    let listener = LISTENERS.with_borrow(|all| {
+        let known = all.iter().find(|(known, _)| *known == window);
+        known.and_then(|(_, listener)| listener.upgrade())
+    });
+    if let Some(listener) = listener {
+        // In this order, as when somebody else takes the keyboard: with it a window takes the press
+        // for one inside.
+        listener(crate::Event::Keyboard(false));
+        listener(crate::Event::PressedOutside);
+    }
+}
+
+/// The window manager never gives the keyboard to this window.
+pub fn keep_inactive(window: &Window) {
+    const INPUT: u32 = 1;
+
+    let (Some(own), Some(desk)) = (number(window), desk()) else { return };
+    let (name, kind) = (AtomEnum::WM_HINTS, AtomEnum::WM_HINTS);
+    // The second number is the answer: no.
+    let hints = [INPUT, 0, 0, 0, 0, 0, 0, 0, 0];
+    let _ = desk.connection.change_property32(PropMode::REPLACE, own, name, kind, &hints);
+    let _ = desk.connection.flush();
+}
+
+/// Calls back when displays are added, removed or changed, and when a bar of the desktop comes or
+/// goes.
+pub fn watch_displays(action: Rc<dyn Fn()>) {
+    ON_DISPLAYS.with_borrow_mut(|all| all.push(action));
+    let Some(desk) = desk() else { return };
+    let ask = || -> Result<(), ReplyError> {
+        let connection = &desk.connection;
+        let properties = ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE);
+        connection.change_window_attributes(desk.root, &properties)?;
+        randr::query_version(connection, 1, 3)?.reply()?;
+        let changes = NotifyMask::SCREEN_CHANGE | NotifyMask::CRTC_CHANGE;
+        randr::select_input(connection, desk.root, changes)?;
+        Ok(connection.flush()?)
+    };
+    if let Err(error) = ask() {
+        nimb_core::log_error!("cannot follow the displays: {error}");
+    }
+    listen(desk);
+}
+
+/// One thread hears everything. It sleeps until something happens.
+fn listen(desk: &'static Desk) {
+    static LISTENS: AtomicBool = AtomicBool::new(false);
+    const ROOM: usize = 128 * 1024;
+
+    if LISTENS.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let thread = thread::Builder::new().name("x11".into()).stack_size(ROOM);
+    if let Err(error) = thread.spawn(|| desk.listen()) {
+        nimb_core::log_error!("cannot listen to X11: {error}");
+    }
+}
+
+fn displays_changed() {
+    static IS_COMING: AtomicBool = AtomicBool::new(false);
+
+    if IS_COMING.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    // Fails only when the event loop has ended.
+    let _ = slint::invoke_from_event_loop(|| {
+        slint::Timer::single_shot(SETTLES, || {
+            IS_COMING.store(false, Ordering::Relaxed);
+            FREE.set(None);
+            // Cloned first, because an action may add another one.
+            let all = ON_DISPLAYS.with_borrow(Clone::clone);
+            for action in all {
+                action();
+            }
+        });
+    });
+}
+
+/// How much of this display a bar of the desktop takes at the upper edge. On GNOME it is in front
+/// of every window, so nothing can stand in it.
+pub fn bar_above(display: Area) -> u32 {
+    let ask = || desk().and_then(Desk::free_area);
+    let free = FREE.get().unwrap_or_else(|| {
+        let free = ask();
+        FREE.set(Some(free));
+        free
+    });
+    free.map_or(0, |free| covered(display, free))
+}
+
+/// The free area is that of the whole desktop, so it says something about a display only if it
+/// begins inside.
+fn covered(display: Area, free: Area) -> u32 {
+    /// Nobody has a bar that is higher. Then it is the edge of another display.
+    const HIGHEST: u32 = 4;
+
+    let beside = free.x >= display.x.saturating_add_unsigned(display.width)
+        || free.x.saturating_add_unsigned(free.width) <= display.x;
+    let bar = u32::try_from(free.y.saturating_sub(display.y)).unwrap_or(0);
+    if beside || bar > display.height / HIGHEST { 0 } else { bar }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn area(x: i32, y: i32, width: u32, height: u32) -> Area {
+        Area { x, y, width, height }
+    }
+
+    #[test]
+    fn a_bar_at_the_upper_edge_takes_its_height() {
+        let display = area(0, 0, 1920, 1080);
+        assert_eq!(covered(display, area(0, 0, 1920, 1080)), 0);
+        assert_eq!(covered(display, area(0, 32, 1920, 1048)), 32);
+        // Below, or at the left.
+        assert_eq!(covered(display, area(0, 0, 1920, 1036)), 0);
+        assert_eq!(covered(display, area(60, 0, 1860, 1080)), 0);
+        assert_eq!(covered(display, area(60, 27, 1860, 1053)), 27);
+    }
+
+    #[test]
+    fn an_area_of_other_displays_says_nothing() {
+        // The second display is lower than the first one.
+        let second = area(1920, 300, 1280, 720);
+        assert_eq!(covered(second, area(0, 32, 3200, 1048)), 0);
+        assert_eq!(covered(second, area(0, 32, 1920, 1048)), 0);
+        // The free area begins far below the edge of this one.
+        assert_eq!(covered(area(0, 0, 1920, 1080), area(0, 600, 1920, 480)), 0);
+        assert_eq!(covered(area(0, 0, 1920, 1080), area(1920, 32, 1280, 720)), 0);
+    }
+
+    #[test]
+    fn panels_are_known_to_the_large_desktops() {
+        for manager in ["KWin", "GNOME Shell", "Mutter (Muffin)", "Xfwm4", "Openbox", "Marco"] {
+            assert!(keeps_panels(manager), "{manager}");
+        }
+        for manager in ["i3", "wlroots wm", "Hyprland", "bspwm", "awesome", ""] {
+            assert!(!keeps_panels(manager), "{manager}");
+        }
+    }
+
+    #[test]
+    fn a_role_ends_with_its_window() {
+        assert_eq!(ROLE.get(), Role::Panel);
+        let inside = with_role(Role::Ordinary, || with_role(Role::Quiet, || ROLE.get()));
+        assert_eq!(inside, Role::Quiet);
+        assert_eq!(ROLE.get(), Role::Panel);
+    }
+}

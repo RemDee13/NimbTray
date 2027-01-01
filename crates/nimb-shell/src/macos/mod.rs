@@ -131,6 +131,13 @@ pub fn create_standard_window<T>(
     window::with_kind(window::Kind::Standard { size }, create)
 }
 
+/// Runs `create` for a window that never gets the keyboard. Panels do not take it here anyway.
+pub fn create_quiet_window<T>(
+    create: impl FnOnce() -> Result<T, PlatformError>,
+) -> Result<T, PlatformError> {
+    create()
+}
+
 /// First choice of the user, such as `ru-RU`.
 pub fn preferred_language() -> Option<String> {
     NSLocale::preferredLanguages().firstObject().map(|language| language.to_string())

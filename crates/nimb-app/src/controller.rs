@@ -228,7 +228,7 @@ impl Controller {
         }
 
         let panel = Panel::new()?;
-        let rest = Rest::new()?;
+        let rest = nimb_shell::create_quiet_window(Rest::new)?;
         let (folder, board) = (options.content_dir.clone(), options.board.clone());
         let picker = Picker::new(folder.clone().filter(|_| !options.demo), board.clone());
         let search = Search::new(folder.clone().filter(|_| !options.demo), board.clone());

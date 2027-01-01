@@ -10,7 +10,7 @@
 | Window layer | Our own thin crate per OS | Top-edge panels need window levels, no-activate behaviour and layer-shell |
 | macOS | `objc2` crates with `block2`, `dispatch2`, `libc` | Direct system framework access |
 | Windows | `windows` crate with `windows-core`, `windows-future` | Official Microsoft bindings |
-| Linux | `zbus`, `pipewire`, Wayland and X11 clients | D-Bus, audio, layer-shell |
+| Linux | `x11rb`, `zbus`, `libc`, later PipeWire and Wayland clients | windows, D-Bus, alarms, later audio and layer shell, see the [plan](linux.md) |
 | Settings | TOML file, `serde` and `toml` | Readable, easy to keep in dotfiles |
 | Media helper messages (macOS) | `serde_json`, `base64` | The helper sends JSON with encoded artwork |
 | Translation (macOS) | A Swift program of about 200 lines, `serde_json` | Apple offers its translator only to Swift |

@@ -152,7 +152,7 @@ fn place(window: &KeysWindow, rules: &Presenting, screen: &Screen, rect: Rect) {
 
 impl Drop {
     fn new(controller: &Rc<Controller>, display: String) -> Result<Self, PlatformError> {
-        let window = KeysWindow::new()?;
+        let window = nimb_shell::create_quiet_window(KeysWindow::new)?;
         window.set_fades_itself(!nimb_shell::FADES_WINDOWS);
         let (weak, shown) = (Rc::downgrade(controller), window.as_weak());
         window.on_faded(move || {
@@ -684,7 +684,7 @@ impl Placing {
         let display = rules.displays(&monitors, pointer.as_deref()).first().map(|it| it.id.clone());
         let Some(display) = display else { return Ok(None) };
         let Some(screen) = nimb_shell::screen_with(own, &display) else { return Ok(None) };
-        let window = KeysWindow::new()?;
+        let window = nimb_shell::create_quiet_window(KeysWindow::new)?;
         window.set_movable(true);
         window.set_fades_itself(!nimb_shell::FADES_WINDOWS);
         window.set_caps(caps(&sample()));

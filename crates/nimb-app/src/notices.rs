@@ -684,7 +684,7 @@ impl Notices {
     }
 
     fn create(self: &Rc<Self>) -> Result<Banner, PlatformError> {
-        let banner = Banner::new()?;
+        let banner = nimb_shell::create_quiet_window(Banner::new)?;
         banner.on_tick(self.later(|this| this.tick()));
         banner.on_closed(self.later(|this| this.send_away()));
         banner.on_released(self.later(|this| this.let_go()));

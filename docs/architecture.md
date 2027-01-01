@@ -66,7 +66,7 @@ The panel must stay above other windows, not steal focus, follow the active disp
 |---|---|
 | macOS | Non-activating panel above the menu bar, on all Spaces. Geometry from the screen's safe area and auxiliary top areas |
 | Windows | Topmost tool window with no-activate style, per-monitor DPI v2 |
-| Linux | `zwlr_layer_shell_v1`, overlay layer, anchored to the top. X11 dock window. GNOME Wayland fallback decided before 0.5 |
+| Linux | X11 dock window, on Wayland through XWayland. Later `zwlr_layer_shell_v1` where the desktop has it, see the [plan](linux.md) |
 
 On macOS we host Slint ourselves, see the [decision](decision-log.md). The app has four kinds of window:
 

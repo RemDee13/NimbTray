@@ -15,19 +15,39 @@ pub fn path_of(place: &Place) -> Option<PathBuf> {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 fn known(place: &Place) -> Option<PathBuf> {
     let name = match place {
         Place::Desktop => "Desktop",
         Place::Documents => "Documents",
         Place::Downloads => "Downloads",
         Place::Pictures => "Pictures",
-        Place::Videos if cfg!(target_os = "macos") => "Movies",
-        Place::Videos => "Videos",
+        Place::Videos => "Movies",
         Place::Folder(_) => return None,
     };
     // The names on the disk are the same in every language.
     Some(std::env::home_dir()?.join(name))
+}
+
+/// The names on the disk are in the language that the user had at the first login, and a file
+/// tells them.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn known(place: &Place) -> Option<PathBuf> {
+    let (key, name) = match place {
+        Place::Desktop => ("XDG_DESKTOP_DIR", "Desktop"),
+        Place::Documents => ("XDG_DOCUMENTS_DIR", "Documents"),
+        Place::Downloads => ("XDG_DOWNLOAD_DIR", "Downloads"),
+        Place::Pictures => ("XDG_PICTURES_DIR", "Pictures"),
+        Place::Videos => ("XDG_VIDEOS_DIR", "Videos"),
+        Place::Folder(_) => return None,
+    };
+    let home = std::env::home_dir()?;
+    let settings = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    let settings = settings.filter(|path| path.is_absolute());
+    let settings = settings.unwrap_or_else(|| home.join(".config"));
+    let text = std::fs::read_to_string(settings.join("user-dirs.dirs")).unwrap_or_default();
+    let own = crate::desktop_entry::user_folder(&text, key, &home);
+    Some(own.unwrap_or_else(|| home.join(name))).filter(|path| *path != home)
 }
 
 /// The user can have moved them to another disk or into a cloud.

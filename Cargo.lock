@@ -2831,6 +2831,8 @@ dependencies = [
  "slint",
  "windows",
  "windows-future",
+ "x11rb",
+ "zbus",
 ]
 
 [[package]]

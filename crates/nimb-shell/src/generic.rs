@@ -3,7 +3,6 @@ use std::{
     collections::HashMap,
     ffi::OsStr,
     path::{Path, PathBuf},
-    process::Command,
     rc::Rc,
     time::Duration,
 };
@@ -29,6 +28,9 @@ use slint::{
     },
 };
 
+#[cfg(windows)]
+use std::process::Command;
+
 use crate::{
     Backdrop, BackdropKind, BarPress, Caught, DragItem, Drops, Event, KeyPress, Message,
     Permission, Recorded, Screen, SoundSettings, SystemAction,
@@ -36,6 +38,10 @@ use crate::{
 
 #[cfg(any(windows, test))]
 mod cut;
+#[cfg(not(windows))]
+mod linux_apps;
+#[cfg(not(windows))]
+mod linux_x11;
 #[cfg(windows)]
 #[path = "win.rs"]
 mod win;
@@ -60,7 +66,8 @@ mod win_presenting;
 #[path = "win_shield.rs"]
 mod win_shield;
 
-const OPENER: &str = if cfg!(windows) { "explorer" } else { "xdg-open" };
+#[cfg(windows)]
+const OPENER: &str = "explorer";
 
 /// The system draws the title bar outside the content.
 pub const TITLE_BAR: f64 = 0.0;
@@ -89,12 +96,26 @@ pub fn keys_allowed() -> bool {
 
 pub fn request_keys() {}
 
-/// Windows are ordinary ones here unless the interface asks for no frame.
+/// Windows are ordinary ones here unless the interface asks for no frame. On Linux the window
+/// manager wants to know it before.
 pub fn create_standard_window<T>(
     _size: (f64, f64),
     create: impl FnOnce() -> Result<T, PlatformError>,
 ) -> Result<T, PlatformError> {
-    create()
+    #[cfg(windows)]
+    return create();
+    #[cfg(not(windows))]
+    linux_x11::with_role(linux_x11::Role::Ordinary, create)
+}
+
+/// Runs `create` for a window that never gets the keyboard, see [`keep_inactive`].
+pub fn create_quiet_window<T>(
+    create: impl FnOnce() -> Result<T, PlatformError>,
+) -> Result<T, PlatformError> {
+    #[cfg(windows)]
+    return create();
+    #[cfg(not(windows))]
+    linux_x11::with_role(linux_x11::Role::Quiet, create)
 }
 
 /// Whether [`thumbnail`] works.
@@ -229,11 +250,8 @@ pub fn show_file(path: &Path) -> bool {
     Command::new(OPENER).raw_arg(wanted).spawn().is_ok()
 }
 
-/// Not implemented yet.
 #[cfg(not(windows))]
-pub fn show_file(_path: &Path) -> bool {
-    false
-}
+pub use linux_apps::show_file;
 
 /// The alert of the system is the only sound here.
 pub fn tunes() -> Vec<String> {
@@ -253,14 +271,29 @@ pub fn file_icon(_path: &Path, _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixe
 /// First choice of the user, such as `ru-RU`.
 pub fn preferred_language() -> Option<String> {
     #[cfg(windows)]
-    if let Some(language) = win::language() {
-        return Some(language);
-    }
-    std::env::var("LC_ALL").or_else(|_| std::env::var("LANG")).ok().filter(|v| !v.is_empty())
+    let language = win::language().or_else(|| {
+        std::env::var("LC_ALL").or_else(|_| std::env::var("LANG")).ok().filter(|v| !v.is_empty())
+    });
+    #[cfg(not(windows))]
+    let language = linux_apps::locale();
+    language
 }
 
 pub fn install(_backdrop: Option<BackdropKind>) -> Result<(), PlatformError> {
-    slint::BackendSelector::new()
+    let selector = slint::BackendSelector::new();
+    // Wayland lets no ordinary window say where it stands. Its windows of X11 can do that.
+    #[cfg(not(windows))]
+    let selector = if linux_x11::is_there() {
+        use slint::winit_030::winit::{
+            event_loop::EventLoop, platform::x11::EventLoopBuilderExtX11,
+        };
+        let mut events = EventLoop::with_user_event();
+        events.with_x11();
+        selector.with_winit_event_loop_builder(events)
+    } else {
+        selector
+    };
+    selector
         .backend_name("winit".into())
         .renderer_name("software".into())
         .with_winit_window_attributes_hook(|attributes| {
@@ -270,6 +303,8 @@ pub fn install(_backdrop: Option<BackdropKind>) -> Result<(), PlatformError> {
                 use slint::winit_030::winit::platform::windows::WindowAttributesExtWindows;
                 attributes.with_skip_taskbar(true)
             };
+            #[cfg(not(windows))]
+            let attributes = linux_x11::prepare(attributes);
             attributes
         })
         .select()
@@ -304,8 +339,34 @@ fn target_monitor(window: &Window) -> Option<MonitorHandle> {
     let own = PINNED.with_borrow(|pinned| pinned.get(&window.id()).cloned());
     own.and_then(find)
         .or_else(|| AIM.with_borrow(Clone::clone).and_then(find))
-        .or_else(|| window.primary_monitor())
-        .or_else(|| window.current_monitor())
+        .or_else(|| main_monitor(window))
+}
+
+fn main_monitor(window: &Window) -> Option<MonitorHandle> {
+    // Without a main display the window backend invents one of a single pixel on X11.
+    let is_real = |monitor: &MonitorHandle| monitor.size().width > 1;
+    let main = window.primary_monitor().filter(is_real);
+    let main = main.or_else(|| window.current_monitor().filter(is_real));
+    main.or_else(|| window.available_monitors().next())
+}
+
+/// What a bar at the upper edge takes of a display, in pixels. Only Linux has desktops with one.
+fn bar_above(monitor: &MonitorHandle) -> u32 {
+    #[cfg(windows)]
+    {
+        let _ = monitor;
+        0
+    }
+    #[cfg(not(windows))]
+    {
+        let (origin, size) = (monitor.position(), monitor.size());
+        linux_x11::bar_above(linux_x11::Area {
+            x: origin.x,
+            y: origin.y,
+            width: size.width,
+            height: size.height,
+        })
+    }
 }
 
 /// All displays, the main one first. `window` has to be visible. Only Windows lets a program put
@@ -314,7 +375,7 @@ pub fn monitors(window: &slint::Window) -> Vec<Monitor> {
     #[cfg(windows)]
     IDS.with_borrow_mut(HashMap::clear);
     let known = window.with_winit_window(|window| {
-        let primary = window.primary_monitor();
+        let primary = main_monitor(window);
         let mut known: Vec<_> = window
             .available_monitors()
             .filter_map(|monitor| {
@@ -407,11 +468,14 @@ fn under_pointer(window: &Window) -> Option<(MonitorHandle, (i32, i32))> {
     }
 }
 
+/// A bar at the upper edge does not belong to the display here: everything begins below it.
 pub fn target_display(window: &slint::Window) -> Option<Display> {
     window.with_winit_window(|window| {
         let monitor = target_monitor(window)?;
-        let size = monitor.size().to_logical::<f64>(monitor.scale_factor());
-        Some(Display { width: size.width, height: size.height, cutout: None, top_inset: 0.0 })
+        let scale = monitor.scale_factor();
+        let size = monitor.size().to_logical::<f64>(scale);
+        let height = size.height - f64::from(bar_above(&monitor)) / scale;
+        Some(Display { width: size.width, height, cutout: None, top_inset: 0.0 })
     })?
 }
 
@@ -420,7 +484,8 @@ pub fn place(window: &slint::Window, rect: Rect) {
         let Some(monitor) = target_monitor(window) else { return };
         let scale = monitor.scale_factor();
         let origin = monitor.position().to_logical::<f64>(scale);
-        let position = LogicalPosition::new(origin.x + rect.x, origin.y + rect.y);
+        let top = origin.y + f64::from(bar_above(&monitor)) / scale;
+        let position = LogicalPosition::new(origin.x + rect.x, top + rect.y);
         let size = LogicalSize::new(rect.width, rect.height);
         window.set_outer_position(position.to_physical::<i32>(scale));
         // The new size arrives later as a resize event, so the result is not needed.
@@ -429,7 +494,13 @@ pub fn place(window: &slint::Window, rect: Rect) {
 }
 
 pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
+    #[cfg(not(windows))]
+    let (callback, is_known) = (Rc::new(callback) as Rc<dyn Fn(Event)>, Cell::new(false));
     window.on_winit_window_event(move |window, event| {
+        #[cfg(not(windows))]
+        if !is_known.replace(true) {
+            window.with_winit_window(|window| linux_x11::hear(window, &callback));
+        }
         if record(event) {
             return EventResult::PreventDefault;
         }
@@ -496,14 +567,10 @@ pub fn open_among(_ids: &[String]) -> Vec<String> {
     Vec::new()
 }
 
+#[cfg(not(windows))]
+pub use linux_apps::programs;
 #[cfg(windows)]
 pub use win_apps::programs;
-
-/// Not implemented yet.
-#[cfg(not(windows))]
-pub fn programs() -> Vec<crate::Program> {
-    Vec::new()
-}
 
 /// Not implemented yet.
 pub fn running_programs() -> Vec<PathBuf> {
@@ -570,14 +637,15 @@ pub fn pointer(window: &slint::Window) -> Option<(Screen, f64, f64)> {
 
 /// The main display. `window` has to be visible.
 pub fn main_screen(window: &slint::Window) -> Option<Screen> {
-    window.with_winit_window(|window| Some(screen_of(&window.primary_monitor()?)))?
+    window.with_winit_window(|window| Some(screen_of(&main_monitor(window)?)))?
 }
 
 fn screen_of(monitor: &MonitorHandle) -> Screen {
     let scale = monitor.scale_factor();
     let size = monitor.size().to_logical::<f64>(scale);
     let origin = (f64::from(monitor.position().x), f64::from(monitor.position().y));
-    Screen { width: size.width, height: size.height, top_inset: 0.0, origin, scale }
+    let top_inset = f64::from(bar_above(monitor)) / scale;
+    Screen { width: size.width, height: size.height, top_inset, origin, scale }
 }
 
 /// The icon and its menu belong to the interface here, and there is no room beside it.
@@ -847,10 +915,13 @@ pub fn save_file(name: &str, on_chosen: impl Fn(PathBuf) + 'static) {
     #[cfg(windows)]
     win_files::save_file(name, on_chosen);
     #[cfg(not(windows))]
-    if let Some(home) = std::env::home_dir() {
-        let folder = Some(home.join("Downloads")).filter(|path| path.is_dir()).unwrap_or(home);
-        on_chosen(free_place(&folder, name));
-        open_file(&folder);
+    {
+        let downloads = crate::path_of(&nimb_core::search::files::Place::Downloads);
+        let folder = downloads.filter(|path| path.is_dir()).or_else(std::env::home_dir);
+        if let Some(folder) = folder {
+            on_chosen(free_place(&folder, name));
+            open_file(&folder);
+        }
     }
 }
 
@@ -904,7 +975,7 @@ pub fn take_keyboard(window: &slint::Window) {
     #[cfg(windows)]
     window.with_winit_window(win_focus::come_forward);
     #[cfg(not(windows))]
-    window.with_winit_window(Window::focus_window);
+    window.with_winit_window(linux_x11::take_keyboard);
 }
 
 /// Brings an open window back to the front. False if it has to be hidden and shown for that.
@@ -918,7 +989,7 @@ pub fn come_back(window: &slint::Window) -> bool {
             #[cfg(windows)]
             win_focus::come_forward(window);
             #[cfg(not(windows))]
-            window.focus_window();
+            linux_x11::take_keyboard(window);
         }
         is_there
     };
@@ -934,17 +1005,19 @@ pub fn keep_inactive(window: &slint::Window) {
     #[cfg(windows)]
     window.with_winit_window(win_focus::keep_inactive);
     #[cfg(not(windows))]
-    let _ = window;
+    window.with_winit_window(linux_x11::keep_inactive);
 }
 
 /// The window has to close instead.
 pub fn return_keyboard(_window: &slint::Window) {}
 
-/// Takes the keyboard, because losing it is the only sign of a press outside.
+/// Takes the keyboard, because losing it is a sign of a press outside, and on Windows the only one.
 pub fn watch_presses(window: &slint::Window, watch: bool) {
     if watch {
         take_keyboard(window);
     }
+    #[cfg(not(windows))]
+    window.with_winit_window(|window| linux_x11::watch_presses(window, watch));
 }
 
 /// Windows always accept files here. Links and texts are not implemented yet.
@@ -991,9 +1064,7 @@ fn open(what: &OsStr) -> bool {
 }
 
 #[cfg(not(windows))]
-fn open(what: &OsStr) -> bool {
-    Command::new(OPENER).arg(what).spawn().is_ok()
-}
+use linux_apps::open;
 
 pub fn open_file(path: &Path) -> bool {
     open(path.as_os_str())
@@ -1154,7 +1225,7 @@ pub fn on_display_change(callback: impl Fn() + 'static) {
     #[cfg(windows)]
     win::watch_displays(Rc::new(callback));
     #[cfg(not(windows))]
-    drop(callback);
+    linux_x11::watch_displays(Rc::new(callback));
 }
 
 /// How long nobody has touched a key or the mouse.
@@ -1198,7 +1269,7 @@ pub fn system_version() -> String {
     #[cfg(windows)]
     return format!("Windows, build {}", win::build().unwrap_or_default());
     #[cfg(not(windows))]
-    std::env::consts::OS.to_owned()
+    linux_apps::system_version()
 }
 
 /// Not implemented yet.

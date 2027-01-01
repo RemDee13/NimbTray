@@ -23,7 +23,8 @@ pub struct Picture {
 
 impl Picture {
     fn new(controller: &Weak<Controller>, display: &str) -> Result<Rc<Self>, PlatformError> {
-        let this = Rc::new(Self { rest: Rest::new()?, display: RefCell::new(display.to_owned()) });
+        let rest = nimb_shell::create_quiet_window(Rest::new)?;
+        let this = Rc::new(Self { rest, display: RefCell::new(display.to_owned()) });
         let weak = Rc::downgrade(&this);
         this.rest.on_pressed({
             let (weak, controller) = (weak.clone(), controller.clone());

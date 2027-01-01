@@ -3,6 +3,9 @@
 //! macOS uses its own window host, because the panel must be transparent and must never
 //! take focus. Other systems use the window backend that comes with Slint.
 
+#[cfg(any(target_os = "linux", test))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "only the tests use it here"))]
+mod desktop_entry;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod imp;
@@ -29,10 +32,10 @@ pub use imp::{
 pub use imp::{FOLLOWS_APPEARANCE, SEES_FULL_SCREEN, is_dark, set_above_panels, set_zoom};
 pub use imp::{
     SEES_PRESSES, TAKES_KEYS, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
-    create_standard_window, feel_pointer, file_icon, install, keys_allowed, on_display_change,
-    on_event, on_terminate, open_file, open_permission, place, pointer_inside, preferred_language,
-    reduce_motion, request_keys, return_keyboard, run_as_administrator, set_backdrop, start_drag,
-    take_keyboard, target_display, thumbnail, watch_presses,
+    create_quiet_window, create_standard_window, feel_pointer, file_icon, install, keys_allowed,
+    on_display_change, on_event, on_terminate, open_file, open_permission, place, pointer_inside,
+    preferred_language, reduce_motion, request_keys, return_keyboard, run_as_administrator,
+    set_backdrop, start_drag, take_keyboard, target_display, thumbnail, watch_presses,
 };
 
 pub use imp::{BarItem, HOLDS_READINGS, is_unseen, pointer_in_bar};

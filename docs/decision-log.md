@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2027-01-01: Linux begins with X11
+
+- **Context:** on Wayland an ordinary window has no say in where it stands. Our window library ignores the position there and draws without transparency. X11 has both, and every desktop on Wayland shows windows of X11 through XWayland.
+- **Decision:** on Linux the program asks for X11 whenever it is there, also on Wayland. A window layer of our own for Wayland comes later, see the [plan](linux.md).
+- **Two kinds of window managers.** KWin, GNOME, Xfce, Openbox and others like them know panels, so our windows are of the type "dock". A tiling one gives a dock a tile or stretches it over the display. There our windows do not ask it at all (`override_redirect`), and the program itself takes the keyboard, hears of presses elsewhere and gives the keyboard back. Which kind it is, the name of the window manager tells.
+- **Everything begins below a bar** at the upper edge, by `_NET_WORKAREA`, because GNOME shows its bar in front of all windows.
+- **An alarm of the kernel** (`timerfd` on the wall clock) for the timer and the reminders. All alarms share one thread that sleeps until the first of them. A second thread sleeps until X11 tells about displays and bars.
+- **Applications are read from their `.desktop` files** and started by the command inside. Only files in the folders for applications are started. Any other file with that ending opens as a file, because it could run anything.
+- **Libraries:** `x11rb`, `zbus` and `libc` directly. All three were already part of the program for Linux.
+
 ## 2026-12-30: Faults found by reading the code before 0.4.2
 
 - **The panel opened again right after it was closed.** The pointer over the panel counted as a reason to open it, also while it was still moving away after a press or Escape. Now that opens it only if it was closing because the pointer had left it, and the reason is looked at again when the time to open has come.
