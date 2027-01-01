@@ -4,18 +4,22 @@ use nimb_core::support::Support;
 
 use crate::{Result, unit};
 
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod unsupported;
 #[cfg(windows)]
 mod windows;
 #[cfg(any(windows, test))]
 mod windows_level;
 
+#[cfg(target_os = "linux")]
+use linux as backend;
 #[cfg(target_os = "macos")]
 use macos as backend;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 use unsupported as backend;
 #[cfg(windows)]
 use windows as backend;

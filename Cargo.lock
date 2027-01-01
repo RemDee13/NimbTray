@@ -2721,6 +2721,8 @@ dependencies = [
  "objc2-io-kit",
  "windows",
  "windows-core",
+ "x11rb",
+ "zbus",
 ]
 
 [[package]]
@@ -2774,6 +2776,7 @@ dependencies = [
  "serde_json",
  "windows",
  "windows-future",
+ "zbus",
 ]
 
 [[package]]

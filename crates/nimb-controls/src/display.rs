@@ -4,9 +4,9 @@ use nimb_core::support::Support;
 
 use crate::Result;
 
-/// Only macOS tells when a display comes or goes, see the module for windows.
+/// Whoever shows windows tells when a display comes or goes.
 pub fn support() -> Support {
-    if cfg!(target_os = "macos") {
+    if cfg!(any(target_os = "linux", target_os = "macos")) {
         Support::Full
     } else {
         Support::Unavailable("Following displays is not implemented for this system yet".into())
@@ -58,12 +58,36 @@ pub fn has_second() -> bool {
     is_second(connected.len(), own, laptop)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn has_second() -> bool {
+    let (connected, own) = connectors(std::path::Path::new("/sys/class/drm"));
+    let laptop = crate::battery::status().is_ok_and(|status| status.battery.is_some());
+    is_second(connected, own, laptop)
+}
+
+/// How many displays are connected, and how many of them are built in. The kernel has a folder for
+/// each place where one can be, such as `card1-eDP-1`.
+#[cfg(any(target_os = "linux", test))]
+fn connectors(folder: &std::path::Path) -> (usize, usize) {
+    let Ok(places) = std::fs::read_dir(folder) else { return (0, 0) };
+    let connected = places.flatten().filter(|place| {
+        let status = std::fs::read_to_string(place.path().join("status"));
+        status.is_ok_and(|status| status.trim() == "connected")
+    });
+    let names = connected.map(|place| place.file_name().to_string_lossy().into_owned());
+    names.fold((0, 0), |(all, own), name| {
+        let kind = name.split_once('-').map_or("", |(_, kind)| kind);
+        let is_own = ["eDP", "LVDS", "DSI"].iter().any(|own| kind.starts_with(own));
+        (all + 1, own + usize::from(is_own))
+    })
+}
+
+#[cfg(windows)]
 pub fn has_second() -> bool {
     false
 }
 
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
 fn is_second(connected: usize, own: usize, laptop: bool) -> bool {
     connected > own && (connected > 1 || laptop)
 }
@@ -71,6 +95,26 @@ fn is_second(connected: usize, own: usize, laptop: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_kernel_names_the_places_for_displays() {
+        let name = format!("nimbtray-displays-{}", std::process::id());
+        let folder = std::env::temp_dir().join(name);
+        for (place, status) in [
+            ("card1-eDP-1", "connected"),
+            ("card1-HDMI-A-1", "connected"),
+            ("card1-DP-1", "disconnected"),
+            ("card1-Writeback-1", "unknown"),
+        ] {
+            std::fs::create_dir_all(folder.join(place)).unwrap();
+            std::fs::write(folder.join(place).join("status"), format!("{status}\n")).unwrap();
+        }
+        // The graphics card itself.
+        std::fs::create_dir_all(folder.join("card1")).unwrap();
+        assert_eq!(connectors(&folder), (2, 1));
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(connectors(&folder), (0, 0));
+    }
 
     #[test]
     fn a_display_of_its_own_is_not_a_second_one() {
