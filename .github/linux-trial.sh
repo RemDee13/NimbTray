@@ -132,8 +132,7 @@ EOF
     ;;
 gnome)
     export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
-    export TRIAL_PICTURE='gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$1"; for _ in $(seq 30); do tail -c 12 "$1" | grep -aq IEND && exit; sleep 0.1; done; '"$work/picture.sh"' "$1"'
-    # It answers before the picture is written to its end.
+    export TRIAL_PICTURE='gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$1"; [ -s "$1" ] || '"$work/picture.sh"' "$1"'
     windows_of_x11
     cat > "$work/session.sh" <<EOF
 #!/bin/bash

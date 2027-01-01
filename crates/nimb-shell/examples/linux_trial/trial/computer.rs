@@ -254,8 +254,10 @@ impl Trial<'_> {
         let (width, height) = (seen.width - 20, seen.height - 20);
         let place = format!("{width}x{height}+{}+{}", seen.left + 10, seen.top + 10);
         let picture = picture.to_string_lossy();
-        let question = ["-crop", &place, "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"];
-        let light = said("convert", &[&[&*picture], &question[..]].concat());
+        // Transparency would count as light.
+        let grey = ["-alpha", "off", "-crop", &place, "-colorspace", "Gray"];
+        let question = ["-format", "%[fx:mean]", "info:"];
+        let light = said("convert", &[&[&*picture], &grey[..], &question].concat());
         println!("         light {light}");
         light.trim().parse().unwrap_or(0.5)
     }

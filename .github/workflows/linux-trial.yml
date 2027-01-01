@@ -106,7 +106,10 @@ jobs:
       - env:
           PACKAGES: ${{ matrix.packages }}
         run: |
-          sudo apt-get update
+          # A mirror sometimes takes the question and never answers.
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' |
+            sudo tee /etc/apt/apt.conf.d/99-trial
+          sudo timeout --kill-after 5 90 apt-get update || sudo apt-get update
           sudo apt-get install --yes --no-install-recommends $PACKAGES \
             xterm xdotool x11-utils imagemagick dbus dbus-bin dbus-daemon \
             libglib2.0-bin fontconfig libfontconfig1 libxkbcommon-x11-0 fonts-ubuntu xdg-utils \
