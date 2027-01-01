@@ -7,16 +7,20 @@ use std::time::SystemTime;
 
 use crate::Result;
 
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod unsupported;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(target_os = "linux")]
+use linux as backend;
 #[cfg(target_os = "macos")]
 use macos as backend;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 use unsupported as backend;
 #[cfg(windows)]
 use windows as backend;
@@ -33,7 +37,7 @@ impl Alarm {
     }
 }
 
-#[cfg(all(test, any(target_os = "macos", windows)))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos", windows)))]
 mod tests {
     use std::{sync::mpsc, time::Duration};
 
@@ -64,6 +68,17 @@ mod tests {
     fn a_moment_in_the_past_rings_right_away() {
         let (_alarm, rings) = alarm(SystemTime::now() - Duration::from_secs(60));
         assert!(rings.recv_timeout(WAIT).is_ok());
+    }
+
+    #[test]
+    fn a_later_alarm_does_not_wait_for_an_earlier_one() {
+        let now = SystemTime::now();
+        let (_later, later) = alarm(now + Duration::from_millis(600));
+        let (_sooner, sooner) = alarm(now + Duration::from_millis(200));
+        let first = sooner.recv_timeout(WAIT).unwrap();
+        let second = later.recv_timeout(WAIT).unwrap();
+        assert!(first < second);
+        assert!(second + Duration::from_millis(50) > now + Duration::from_millis(600));
     }
 
     #[test]

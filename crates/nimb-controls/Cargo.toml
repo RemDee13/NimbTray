@@ -24,6 +24,9 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSProcessInfo", "NSString", "NSUUID", "NSValue"] }
 objc2-io-kit = { version = "0.3", default-features = false, features = ["std", "libc", "ps", "pwr_mgt"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 # The `interface` and `implement` macros expand to `windows_core` paths.
 windows-core = "0.62"
