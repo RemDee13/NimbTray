@@ -1,6 +1,6 @@
 # Linux
 
-Status: **stage 1 runs in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
+Status: **stages 1 and 2 run in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
 
 ## What a desktop allows
 
@@ -36,13 +36,24 @@ On 2027-01-01 a debug build ran on Ubuntu 26.04 in the [Linux trial](../.github/
 - The settings open and stay open.
 - Nobody uses it: 0.00 to 0.01 s of the processor in 20 s.
 
+On 2027-01-02 the same five desktops had stage 2:
+
+- **Icon.** It comes when a bar starts after NimbTray, goes with it and comes back with the next one. A press opens the panel, the menu opens the settings. The bar was a small program of the trial, not that of the desktop.
+- **Music.** Title, artist, cover and time of a player, also in the capsule. Pause, play and next reach it.
+- **Light and dark.** The settings change their colours with the desktop.
+- **Choosing a file.** The window of the portal opens, and the chosen program becomes a quick button. All five had the window of GTK.
+- **Keep awake.** logind holds the computer as long as it is on, lets it go afterwards, and also when NimbTray was killed. It comes by itself when an AI tool works. A virtual lid was closed on all but GNOME: with "Keep awake" nothing happened, without it logind reacted. The session manager of GNOME, which NimbTray asks as well, was not there.
+- **Battery.** A virtual one of the kernel, with UPower and without it. The warning at 15% waited until the locked screen was open again.
+- **Programs.** A program that takes a whole core is at the top of the list. With a limit of 5% it got 1.99 to 2.01 s of four cores in 10 s, which is 5%. Without the limit it was as fast as before. "Ease" moved it to one core of four and back.
+- A panel that is open from the start closes by a press elsewhere.
+
 Only on Openbox: the capsule goes below a bar that comes later and back again, and all pages and settings were looked at in Russian.
 
 **Less is known about Sway.** It does not tell X11 who has the keyboard, so nobody could ask there whether the panel has it. Escape came through Sway and closed the panel. Letters came through X11: when they came through Sway, all of them reached the panel, but X11 read them by the keyboard layout before. So a change of the layout while the panel is open has to be tried.
 
 **Not seen anywhere:** a press on a window of Wayland itself, a display with a scale, several displays, opening by hover, things dragged to the shelf, a start at login, a second keyboard layout, and everything in the [list below](#how-it-is-tried-without-a-linux-computer) that no such trial can show.
 
-**Missing for a user:** neither the icon (stage 2) nor the shortcuts (stage 3) are there, so only `nimbtray --search` opens the search, at launch. NimbTray ends with the button in the settings.
+**Missing for a user:** the shortcuts (stage 3), so only `nimbtray --search` opens the search, at launch. Without a bar for icons NimbTray ends with the button in the settings.
 
 **Needed beside the program:** `libxkbcommon-x11.so.0`. Without it the program ends at launch, and Ubuntu with GNOME, Sway or Openbox alone does not bring it along. The package is called `libxkbcommon-x11-0`.
 
@@ -140,7 +151,7 @@ No GTK and no Qt: each of them would be larger than NimbTray.
 
 ## How it is tried without a Linux computer
 
-The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then one job for each desktop starts it, presses and types as a person would, fails if something did not go as it should, and keeps pictures of the screen for 7 days:
+The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then each desktop gets a job for the basics, one for what needs services of the desktop and one for what needs those of the system. They start the program, press and type as a person would, fail if something did not go as it should, and keep pictures of the screen for 7 days:
 
 | Job | Desktop | Pictures by |
 |---|---|---|
@@ -151,7 +162,9 @@ The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`
 
 The first two have to pass. The others show what XWayland is worth, and do not stop the workflow.
 
-**It cannot show** a real display with its scale, a graphics card, a laptop with battery, lid and brightness, sound that somebody hears, sleep, other keyboards and input methods, the whole session of a desktop with its settings, and whether it feels right.
+Everything runs in a session of its own, as after a login. The kernel plays a battery, the trial plays a lid, a bar for icons and a player of music.
+
+**It cannot show** a real display with its scale, a graphics card, a real laptop, the brightness, sound that somebody hears, sleep, other keyboards and input methods, the whole session of a desktop with its settings, and whether it feels right.
 
 ## What a person has to try
 
@@ -176,7 +189,7 @@ Please send the distribution, the desktop with its version, Wayland or X11, and 
 Each one is useful alone and ends with a report and pictures.
 
 1. **First start, X11.** Done, see [above](#what-the-trial-has-shown). The capsule stands at the top, the panel opens and closes, the settings open. Notes, calculator, world time, holidays, timer with its ring, search of applications and files. The trial workflow. Pictures from KDE, Sway and GNOME through XWayland for information.
-2. **The computer.** Icon, keep awake, battery, brightness, readings, programs, music, dark appearance, choosing files.
+2. **The computer.** Done, see [above](#what-the-trial-has-shown). Icon, keep awake, battery, brightness, readings, programs, music, dark appearance, choosing files.
 3. **Keys and clipboard.** Shortcuts, clipboard history, radial menu, emoji, pasting, each as far as the desktop allows it.
 4. **Sound** and translations.
 5. **Our own windows on Wayland** with layer shell, for KDE and the others that have it: sharp at every scale, in front of full screen, several displays. This is about as much code as the window layer for macOS. If a person finds nothing wrong with XWayland on KDE and Sway, it can move behind the packages.

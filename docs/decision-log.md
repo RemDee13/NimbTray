@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2027-01-02: Linux decides with the desktop, not for it
+
+- **Context:** on macOS and Windows one system decides about sleep, icons and files. On Linux each desktop does, and some leave it to single programs.
+- **Decision:** NimbTray asks whoever decides: the session of GNOME, logind for KDE and the rest, the portal for the appearance and the window for files. No administrator is needed for anything. What nobody offers is not shown, such as the switch for the icon without a bar that has icons.
+- **"Ease" chooses cores and not a priority.** A lower priority could be taken back only by an administrator, so a program would stay slow after "Give back". The cores and the class of its work with the disk can be given back by everybody.
+- **"Ease load" and auto relief wait for the sound.** They choose programs by themselves, and nothing tells yet who is heard or uses the microphone.
+- **Covers with an address on the internet are left out,** because NimbTray asks no server that the user has not chosen.
+- **A window for files that ends within a second has crashed.** The portal gives the same answer for that as for a closed window. Then `zenity` or `kdialog` is asked.
+
 ## 2027-01-01: Linux begins with X11
 
 - **Context:** on Wayland an ordinary window has no say in where it stands. Our window library ignores the position there and draws without transparency. X11 has both, and every desktop on Wayland shows windows of X11 through XWayland.
