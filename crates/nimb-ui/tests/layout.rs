@@ -1571,9 +1571,10 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 problems.push(format!("{case}: needs {needed} of {width}"));
             }
             let list = settings.get_list_min_height();
-            // Of the window on a large display. On a smaller one the list scrolls.
-            if list > 880.0 {
-                problems.push(format!("{case}: the list needs {list} of 880"));
+            // Of the window on a large display, without the title bar that macOS puts above it.
+            // On a smaller one the list scrolls.
+            if list > 898.0 {
+                problems.push(format!("{case}: the list needs {list} of 898"));
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.

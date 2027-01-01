@@ -40,15 +40,16 @@ impl Hands<'_> {
         self.send(WindowEvent::PointerReleased { position, button });
     }
 
-    /// Presses everywhere, and goes down in between until the end of a page that scrolls.
+    /// Presses everywhere, from the top of a page that scrolls and then further down in between.
     fn press_everywhere(&self, (width, height): (f32, f32), step: usize, pages: usize) {
+        let position = LogicalPosition::new(width / 2.0, height / 2.0);
+        self.send(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: 10_000.0 });
         for _ in 0..pages {
             for y in (4..height as usize).step_by(step) {
                 for x in (4..width as usize).step_by(step) {
                     self.click(x as f32, y as f32);
                 }
             }
-            let position = LogicalPosition::new(width / 2.0, height / 2.0);
             let (delta_x, delta_y) = (0.0, -height / 3.0);
             self.send(WindowEvent::PointerScrolled { position, delta_x, delta_y });
         }

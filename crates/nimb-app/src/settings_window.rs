@@ -21,7 +21,7 @@ use crate::{
 /// The width is that of settings.slint.
 const WIDTH: f64 = 760.0;
 /// The upper one shows every page of the list. Below it, the list scrolls.
-const HEIGHTS: (f64, f64) = (560.0, 875.0);
+const HEIGHTS: (f64, f64) = (560.0, 920.0);
 /// Left for the dock or the taskbar, and for some air.
 const AROUND: f64 = 120.0;
 const DONATE: &str = "https://buymeacoffee.com/remdee13";
