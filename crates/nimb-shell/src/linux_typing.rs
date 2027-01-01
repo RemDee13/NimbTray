@@ -32,6 +32,10 @@ use wayland_protocols_misc::zwp_virtual_keyboard_v1::client::{
     zwp_virtual_keyboard_manager_v1::ZwpVirtualKeyboardManagerV1 as Keyboards,
     zwp_virtual_keyboard_v1::ZwpVirtualKeyboardV1 as Keyboard,
 };
+use wayland_protocols_wlr::virtual_pointer::v1::client::{
+    zwlr_virtual_pointer_manager_v1::ZwlrVirtualPointerManagerV1 as Pointers,
+    zwlr_virtual_pointer_v1::ZwlrVirtualPointerV1 as Pointer,
+};
 use zbus::zvariant::{OwnedObjectPath, Value};
 
 use super::{
@@ -349,7 +353,42 @@ macro_rules! silent {
     };
 }
 
-silent!(WlRegistry, GlobalListContents; WlSeat, (); Keyboards, (); Keyboard, ());
+silent!(WlRegistry, GlobalListContents; WlSeat, (); Keyboards, (); Keyboard, (); Pointers, (); Pointer, ());
+
+/// A mouse that moves by nothing. Sway looks for the window under the pointer only when the pointer
+/// moves, and not when a window appears there.
+pub struct Nudge {
+    queue: EventQueue<Nothing>,
+    pointer: Pointer,
+}
+
+impl Nudge {
+    /// `None` where the compositor lets nobody have one.
+    pub fn new() -> Option<Self> {
+        let connection = Connection::connect_to_env().ok()?;
+        let (globals, queue) = registry_queue_init::<Nothing>(&connection).ok()?;
+        let handle = queue.handle();
+        let pointers: Pointers = globals.bind(&handle, 1..=1, ()).ok()?;
+        let pointer = pointers.create_virtual_pointer(None, &handle, ());
+        Some(Self { queue, pointer })
+    }
+
+    pub fn again(&mut self) {
+        const TIME: u32 = 0;
+
+        self.pointer.motion(TIME, 0.0, 0.0);
+        self.pointer.frame();
+        // Without an answer everything stays as it is.
+        let _ = self.queue.roundtrip(&mut Nothing);
+    }
+}
+
+impl Drop for Nudge {
+    fn drop(&mut self) {
+        self.pointer.destroy();
+        let _ = self.queue.roundtrip(&mut Nothing);
+    }
+}
 
 impl Virtual {
     /// `None` where the compositor lets nobody have one.

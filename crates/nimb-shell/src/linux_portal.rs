@@ -172,10 +172,10 @@ pub fn again() {
 }
 
 fn ask_for_keys() {
-    let wanted: Vec<_> = linux_keys::with_all(|all| all.iter().filter_map(Wanted::new).collect());
-    if !linux_desk::has_shortcuts() {
+    if !linux_keys::by_portal() || !linux_desk::has_shortcuts() {
         return;
     }
+    let wanted: Vec<_> = linux_keys::with_all(|all| all.iter().filter_map(Wanted::new).collect());
     if ASKED.with_borrow(|(asked, _)| *asked == wanted) {
         // The same keys can have a new number.
         return tell_answers();

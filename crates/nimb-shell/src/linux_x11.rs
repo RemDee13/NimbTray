@@ -777,7 +777,11 @@ fn cover_everything() -> Result<(), Box<dyn std::error::Error>> {
     connection.change_property32(PropMode::REPLACE, cover, kind, AtomEnum::ATOM, &kinds)?;
     connection.map_window(cover)?;
     let begun = Instant::now();
+    let mut nudge = linux_typing::Nudge::new();
     while place()? == before && begun.elapsed() < PATIENCE {
+        if let Some(nudge) = &mut nudge {
+            nudge.again();
+        }
         thread::sleep(Duration::from_millis(4));
     }
     connection.destroy_window(cover)?;
@@ -890,8 +894,9 @@ pub fn take_keyboard(window: &Window) {
         return;
     }
     if let Some(before) = desk.focused().filter(|before| *before != own) {
-        // The first window of this program has it from somebody else.
-        let first = TAKEN.get().filter(|(taker, _)| *taker == before);
+        // The first window of this program has it from somebody else. Where the keyboard follows the
+        // pointer, this one may have lost it on the way of the pointer over other windows.
+        let first = TAKEN.get().filter(|(taker, _)| [before, own].contains(taker));
         TAKEN.set(Some((own, first.map_or(Taken::From(before), |(_, first)| first))));
         // For `unmapped`.
         let its_own = ChangeWindowAttributesAux::new().event_mask(EventMask::STRUCTURE_NOTIFY);

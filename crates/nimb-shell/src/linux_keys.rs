@@ -53,9 +53,14 @@ fn way() -> Way {
     }
 }
 
+/// The portal is there on other desktops too, where it would ask the user for nothing.
+pub fn by_portal() -> bool {
+    way() == Way::Portal
+}
+
 /// The desktop tells no program about keys, so the user gives the keys to a command.
 pub fn by_command() -> bool {
-    way() == Way::Portal && !linux_desk::has_shortcuts()
+    by_portal() && !linux_desk::has_shortcuts()
 }
 
 /// Calls back when the desktop has answered later, see [`HotKey::answer`].
