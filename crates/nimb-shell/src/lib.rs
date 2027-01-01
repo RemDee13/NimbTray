@@ -6,6 +6,9 @@
 #[cfg(any(target_os = "linux", test))]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "only the tests use it here"))]
 mod desktop_entry;
+#[cfg(any(target_os = "linux", test))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "only the tests use it here"))]
+mod icon_theme;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod imp;
@@ -29,7 +32,7 @@ pub use imp::{
     FADES_WINDOWS, QuietWatch, is_covered, is_quiet, play_sound, prepare_banner, set_drops,
     set_in_front, set_opacity, set_over_full_screen, watch_quiet,
 };
-pub use imp::{FOLLOWS_APPEARANCE, SEES_FULL_SCREEN, is_dark, set_above_panels, set_zoom};
+pub use imp::{SEES_FULL_SCREEN, is_dark, set_above_panels, set_zoom};
 pub use imp::{
     SEES_PRESSES, TAKES_KEYS, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
     create_quiet_window, create_standard_window, feel_pointer, file_icon, install, keys_allowed,
@@ -46,10 +49,10 @@ pub use imp::{
 };
 
 pub use imp::{
-    CATCHES_MESSAGES, CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS,
-    KEEPS_KEYS, KeyRecorder, TYPES, choose_file, choose_folder, choose_pictures, choose_program,
-    holds_keys, main_screen, move_bubble, place_on, play_tune, pointer, press_keys, save_file,
-    set_bubbles, tunes, type_text,
+    CATCHES_MESSAGES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KEEPS_KEYS,
+    KeyRecorder, TYPES, choose_file, choose_folder, choose_pictures, choose_program, holds_keys,
+    main_screen, move_bubble, place_on, play_tune, pointer, press_keys, save_file, set_bubbles,
+    tunes, type_text,
 };
 
 pub use imp::{
@@ -75,6 +78,59 @@ pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_a
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].
 pub fn open_link(link: &str) -> bool {
     nimb_core::link::is_web(link) && imp::open_address(link)
+}
+
+/// Whether the system has a window for choosing files. On Linux that is up to the desktop.
+pub fn chooses_files() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::chooses_files();
+    #[cfg(not(target_os = "linux"))]
+    imp::CHOOSES_FILES
+}
+
+/// Whether the system tells if it is light or dark. On Linux that is up to the desktop.
+pub fn follows_appearance() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::follows_appearance();
+    #[cfg(not(target_os = "linux"))]
+    imp::FOLLOWS_APPEARANCE
+}
+
+/// Whether the system shows icons of programs. On Linux this can change at any time, see
+/// [`on_icons`].
+pub fn shows_icons() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::shows_icons();
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+
+/// Calls back when [`shows_icons`] has changed.
+pub fn on_icons(callback: impl Fn() + 'static) {
+    #[cfg(target_os = "linux")]
+    imp::on_icons(callback);
+    #[cfg(not(target_os = "linux"))]
+    drop(callback);
+}
+
+/// Whether the bar with the icons is dark also while everything else is light.
+pub fn has_dark_bar() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::has_dark_bar();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
+/// The application that a program belongs to, by the name of its file. Only Linux needs this: on
+/// other systems the path of a program says it.
+pub fn app_of(program: &str) -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    return imp::app_of(program);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = program;
+        None
+    }
 }
 
 /// Opens the page of the system with its languages: Windows gets there what it needs to read one,

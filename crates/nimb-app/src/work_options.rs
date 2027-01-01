@@ -24,7 +24,7 @@ const NOTES_FILE: &str = "NimbTray notes.txt";
 
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<WorkOptions>();
-    page.set_chooses_apps(nimb_shell::CHOOSES_FILES);
+    page.set_chooses_apps(nimb_shell::chooses_files());
     page.set_pastes_available(nimb_shell::TYPES);
     page.set_drags_out(nimb_shell::DRAGS_OUT);
     let weak = Rc::downgrade(controller);
@@ -180,6 +180,9 @@ fn exclude(controller: &Weak<Controller>, id: String) {
 pub fn app_id(path: &Path) -> Option<String> {
     if cfg!(target_os = "macos") {
         nimb_shell::bundle_id(path)
+    } else if cfg!(target_os = "linux") {
+        // An application is known there by the file about it, without the ending.
+        path.file_stem()?.to_str().map(str::to_owned)
     } else {
         path.file_name()?.to_str().map(str::to_owned)
     }

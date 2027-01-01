@@ -38,10 +38,15 @@ use crate::{
     Permission, Recorded, Screen, SoundSettings, SystemAction,
 };
 
-#[cfg(any(windows, test))]
 mod cut;
 #[cfg(not(windows))]
 mod linux_apps;
+#[cfg(not(windows))]
+mod linux_desk;
+#[cfg(not(windows))]
+mod linux_files;
+#[cfg(not(windows))]
+mod linux_pictures;
 #[cfg(not(windows))]
 mod linux_x11;
 #[cfg(windows)]
@@ -121,26 +126,12 @@ pub fn create_quiet_window<T>(
 }
 
 /// Whether [`thumbnail`] works.
-pub const READS_PICTURES: bool = cfg!(windows);
+pub const READS_PICTURES: bool = true;
 
+#[cfg(not(windows))]
+pub use linux_pictures::{cover, file_icon, thumbnail};
 #[cfg(windows)]
 pub use win_pictures::{cover, file_icon, thumbnail, video_frame};
-
-/// Not implemented yet: the interface shows its own symbol instead of a picture.
-#[cfg(not(windows))]
-pub fn thumbnail(_encoded: &[u8], _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    None
-}
-
-/// Not implemented yet, as [`thumbnail`].
-#[cfg(not(windows))]
-pub fn cover(
-    _encoded: &[u8],
-    _size: (u32, u32),
-    _radius: f64,
-) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    None
-}
 
 /// Not implemented yet, so nothing moves.
 pub fn animate(
@@ -155,7 +146,7 @@ pub fn animate(
 /// Not implemented yet.
 pub const PLAYS_VIDEOS: bool = false;
 
-/// Not implemented yet, as [`thumbnail`].
+/// Not implemented yet: the interface shows its own symbol instead of a picture.
 #[cfg(not(windows))]
 pub fn video_frame(
     _path: &Path,
@@ -229,8 +220,13 @@ pub fn throw_away(_path: &Path) -> bool {
     false
 }
 
-/// Not implemented yet.
-pub fn choose_pictures(_folder: &Path, _on_done: impl Fn(Vec<PathBuf>) + 'static) {}
+/// Not implemented on Windows yet.
+pub fn choose_pictures(folder: &Path, on_done: impl Fn(Vec<PathBuf>) + 'static) {
+    #[cfg(windows)]
+    let _ = (folder, on_done);
+    #[cfg(not(windows))]
+    linux_files::ask(linux_files::Wish::Files, folder, on_done);
+}
 
 /// Not implemented yet.
 pub fn press_state() -> (bool, isize) {
@@ -262,12 +258,6 @@ pub fn tunes() -> Vec<String> {
 
 pub fn play_tune(_tune: &str, _volume: f32) -> bool {
     false
-}
-
-/// Not implemented yet: the interface shows its own symbol instead of an icon.
-#[cfg(not(windows))]
-pub fn file_icon(_path: &Path, _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    None
 }
 
 /// First choice of the user, such as `ru-RU`.
@@ -309,7 +299,10 @@ pub fn install(_backdrop: Option<BackdropKind>) -> Result<(), PlatformError> {
             let attributes = linux_x11::prepare(attributes);
             attributes
         })
-        .select()
+        .select()?;
+    #[cfg(not(windows))]
+    linux_desk::start();
+    Ok(())
 }
 
 thread_local! {
@@ -601,32 +594,19 @@ pub fn front_app() -> Option<PathBuf> {
 pub use win::{ask_to_quit, bring_forward, front_process, processes_with_windows};
 
 #[cfg(not(windows))]
-pub fn front_process() -> Option<u32> {
-    None
-}
-
-#[cfg(not(windows))]
-pub fn processes_with_windows() -> Vec<u32> {
-    Vec::new()
-}
-
-#[cfg(not(windows))]
-pub fn bring_forward(_process: u32) -> bool {
-    false
-}
-
-#[cfg(not(windows))]
-pub fn ask_to_quit(_process: u32) -> bool {
-    false
-}
+pub use linux_x11::{
+    FrontWatch, ask_to_quit, bring_forward, front_process, processes_with_windows,
+};
 
 /// No other system tells who listens to the keys.
 pub fn input_filters() -> Vec<u32> {
     Vec::new()
 }
 
+#[cfg(windows)]
 pub struct FrontWatch;
 
+#[cfg(windows)]
 impl FrontWatch {
     pub fn new(_on_change: impl Fn() + 'static) -> Self {
         Self
@@ -902,22 +882,42 @@ impl FingerWatch {
     }
 }
 
-/// Not implemented on Linux yet: the path has to be typed.
-pub const CHOOSES_FILES: bool = cfg!(windows);
+#[cfg(windows)]
+pub const CHOOSES_FILES: bool = true;
 
-/// The window opens where the user was last.
-pub fn choose_file(_folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
+/// Without such a window the path has to be typed.
+#[cfg(not(windows))]
+pub use linux_files::is_there as chooses_files;
+
+/// On Windows it opens where the user was last.
+pub fn choose_file(folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
     #[cfg(windows)]
-    win_files::choose_file(on_chosen);
+    {
+        let _ = folder;
+        win_files::choose_file(on_chosen);
+    }
     #[cfg(not(windows))]
-    let _ = on_chosen;
+    linux_files::ask(linux_files::Wish::File, folder, first(on_chosen));
 }
 
-pub fn choose_folder(_folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
+pub fn choose_folder(folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
     #[cfg(windows)]
-    win_files::choose_folder(on_chosen);
+    {
+        let _ = folder;
+        win_files::choose_folder(on_chosen);
+    }
     #[cfg(not(windows))]
-    let _ = on_chosen;
+    linux_files::ask(linux_files::Wish::Folder, folder, first(on_chosen));
+}
+
+/// For a window that gives a single one.
+#[cfg(not(windows))]
+fn first(on_chosen: impl Fn(PathBuf) + 'static) -> impl Fn(Vec<PathBuf>) + 'static {
+    move |chosen| {
+        if let Some(path) = chosen.into_iter().next() {
+            on_chosen(path);
+        }
+    }
 }
 
 pub fn choose_program(on_chosen: impl Fn(PathBuf) + 'static) {
@@ -932,7 +932,10 @@ pub fn save_file(name: &str, on_chosen: impl Fn(PathBuf) + 'static) {
     {
         let downloads = crate::path_of(&nimb_core::search::files::Place::Downloads);
         let folder = downloads.filter(|path| path.is_dir()).or_else(std::env::home_dir);
-        if let Some(folder) = folder {
+        if chooses_files() {
+            let wish = linux_files::Wish::Place(name.to_owned());
+            linux_files::ask(wish, &folder.unwrap_or_default(), first(on_chosen));
+        } else if let Some(folder) = folder {
             on_chosen(free_place(&folder, name));
             open_file(&folder);
         }
@@ -972,13 +975,25 @@ fn zoom_to(window: &slint::Window, scale: f64) {
     }
 }
 
-/// On Linux the desktops do not agree on a way to tell it.
-pub const FOLLOWS_APPEARANCE: bool = cfg!(windows);
+#[cfg(windows)]
+pub const FOLLOWS_APPEARANCE: bool = true;
 
+#[cfg(windows)]
 pub fn is_dark(window: &slint::Window) -> bool {
     let theme = window.with_winit_window(Window::theme).flatten();
     theme == Some(slint::winit_030::winit::window::Theme::Dark)
 }
+
+/// The desktop says it for all windows at once.
+#[cfg(not(windows))]
+pub fn is_dark(_window: &slint::Window) -> bool {
+    linux_desk::is_dark()
+}
+
+#[cfg(not(windows))]
+pub use linux_apps::app_of;
+#[cfg(not(windows))]
+pub use linux_desk::{has_dark_bar, has_scheme as follows_appearance, on_icons, shows_icons};
 
 pub fn set_bubbles(_window: &slint::Window, _count: usize, _dark: bool) {}
 
@@ -1050,17 +1065,28 @@ pub fn pointer_inside(_window: &slint::Window) -> bool {
     false
 }
 
-/// Not implemented yet.
+/// Not implemented on Windows yet.
+#[cfg(windows)]
 pub fn app_name(_id: &str) -> Option<String> {
     None
 }
 
+#[cfg(not(windows))]
+pub fn app_name(id: &str) -> Option<String> {
+    bundle_name(&app_path(id)?)
+}
+
 /// The path is already what a program is known by.
+#[cfg(windows)]
 pub fn app_path(id: &str) -> Option<PathBuf> {
     Some(PathBuf::from(id)).filter(|path| path.is_file())
 }
 
-/// Not implemented yet.
+#[cfg(not(windows))]
+pub use linux_apps::{app_name as bundle_name, app_path};
+
+/// Not implemented on Windows yet.
+#[cfg(windows)]
 pub fn bundle_name(_app: &Path) -> Option<String> {
     None
 }
@@ -1262,7 +1288,10 @@ pub fn is_hot() -> bool {
 
 /// Never calls back, see [`display_off`].
 pub fn watch_dark(_callback: impl Fn() + 'static) -> QuietWatch {
-    QuietWatch(slint::Timer::default())
+    #[cfg(windows)]
+    return QuietWatch(slint::Timer::default());
+    #[cfg(not(windows))]
+    QuietWatch::never()
 }
 
 /// Lets everything else on the computer go first, for the rest of this process.
@@ -1344,7 +1373,7 @@ pub fn is_quiet(full_screen: bool) -> bool {
     #[cfg(not(windows))]
     {
         let _ = full_screen;
-        false
+        linux_desk::is_locked()
     }
 }
 
@@ -1353,11 +1382,22 @@ pub fn is_unseen() -> bool {
     false
 }
 
+#[cfg(not(windows))]
+pub use linux_desk::LockWatch as QuietWatch;
+
 /// Watches while it lives.
+#[cfg(windows)]
 pub struct QuietWatch(#[allow(dead_code, reason = "stops when it is dropped")] slint::Timer);
+
+/// Calls back when [`is_quiet`] has changed.
+#[cfg(not(windows))]
+pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
+    QuietWatch::new(callback)
+}
 
 /// Calls back whenever [`is_quiet`] or [`is_covered`] may have changed. Windows sends no event for
 /// that, so this asks again from time to time. Use it only while something depends on it.
+#[cfg(windows)]
 pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(10), callback);

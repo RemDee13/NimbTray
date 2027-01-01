@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
     rc::{Rc, Weak},
     thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use nimb_controls::audio::{SoundUser, sound_users};
@@ -35,6 +35,10 @@ use crate::{
     modules::report,
     notices::{Action, Button, Notice, Notices, Source},
 };
+
+/// Whether programs can be held back without a choice for each one. That must never hit a call, and
+/// on Linux nobody tells yet who uses the microphone.
+pub const RELIEVES: bool = LISTS && !cfg!(target_os = "linux");
 
 /// While nobody looks.
 const EVERY: Duration = Duration::from_secs(5);
@@ -334,6 +338,13 @@ impl Load {
     /// `every` is the time between two readings, in seconds.
     pub fn apply(self: &Rc<Self>, enabled: bool, choices: &Choices, every: u32) {
         let enabled = enabled && LISTS;
+        let without;
+        let choices = if RELIEVES {
+            choices
+        } else {
+            without = Choices { relief: false, button: false, ..choices.clone() };
+            &without
+        };
         let changed = *self.choices.borrow() != *choices;
         let was_enabled = self.enabled.replace(enabled);
         let was_every = self.every.replace(every.max(1));
@@ -356,6 +367,7 @@ impl Load {
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
             page.set_available(enabled);
+            page.set_relieves(enabled && RELIEVES);
             page.set_relief(choices.relief);
             let system = panel.global::<SystemPage>();
             system.set_lists(enabled);
@@ -1121,8 +1133,10 @@ impl State {
             let lasting = limit.is_some()
                 && !self.now.iter().any(|(key, _)| *key == program.key)
                 && choices.limit_of(program).is_some();
-            let icon = program.application.as_ref().and_then(|path| {
-                let icon = || nimb_shell::file_icon(path, ICON_SIDE).map(Image::from_rgba8);
+            let application = program.application.clone();
+            let application = application.or_else(|| nimb_shell::app_of(&program.key));
+            let icon = application.and_then(|path| {
+                let icon = || nimb_shell::file_icon(&path, ICON_SIDE).map(Image::from_rgba8);
                 self.icons.entry(path.clone()).or_insert_with(icon).clone()
             });
             // The last look at the programs came too early to tell.
@@ -1172,10 +1186,9 @@ impl State {
     }
 }
 
-/// `started` is in microseconds since 1970.
+/// `started` is the one of a process.
 fn minutes_since(started: u64) -> i32 {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-    let age = now.saturating_sub(Duration::from_micros(started));
+    let age = Duration::from_micros(system::now().saturating_sub(started));
     (age.as_secs() / 60).try_into().unwrap_or(i32::MAX)
 }
 
@@ -1192,7 +1205,13 @@ fn folder_name(folder: &Path) -> String {
     }
 }
 
-const SYSTEM: &str = if cfg!(windows) { "Windows" } else { "macOS" };
+const SYSTEM: &str = if cfg!(windows) {
+    "Windows"
+} else if cfg!(target_os = "linux") {
+    "Linux"
+} else {
+    "macOS"
+};
 
 fn in_order(one: &Program, other: &Program, by_memory: bool) -> Ordering {
     // Shares that look the same must not change their places all the time.
@@ -1425,8 +1444,7 @@ mod tests {
 
     #[test]
     fn two_sessions_of_one_folder_have_their_age() {
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
-        let started = |minutes: u64| (now.as_micros() as u64) - minutes * 60_000_000 - 1_000_000;
+        let started = |minutes: u64| system::now() - minutes * 60_000_000 - 1_000_000;
         let session = |number, minutes, memory| Session {
             id: Id { number, started: started(minutes) },
             share: 0.1,

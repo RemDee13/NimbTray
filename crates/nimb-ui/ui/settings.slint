@@ -547,7 +547,7 @@ component ShortcutsPage inherits Sheet {
         if Shortcuts.microphone-available: ShortcutRow { icon: Icons.microphone; title: @tr("Microphone: on and off"); of: ShortcutOf.microphone; }
         if WorkOptions.reads-available && WorkOptions.reads: ShortcutRow { icon: Icons.scan; title: @tr("Text from screen"); of: ShortcutOf.screen-text; }
         if CleaningOptions.available: ShortcutRow { icon: QuickIcons.wipe; title: @tr("Cleaning mode"); of: ShortcutOf.cleaning; }
-        if Load.available && Options.system: ShortcutRow { icon: LoadIcons.leaf; title: @tr("Ease load"); of: ShortcutOf.relief; }
+        if Load.relieves && Options.system: ShortcutRow { icon: LoadIcons.leaf; title: @tr("Ease load"); of: ShortcutOf.relief; }
         if PresentingOptions.available: ShortcutRow { icon: QuickIcons.present; title: @tr("Presenter mode"); of: ShortcutOf.presenting; }
         if PresentingOptions.available: ShortcutRow { icon: QuickIcons.present; title: @tr("Pointer for the audience"); of: ShortcutOf.laser; }
     }

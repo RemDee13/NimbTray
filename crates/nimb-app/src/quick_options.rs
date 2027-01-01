@@ -13,15 +13,13 @@ use nimb_ui::{OrderLine, QuickOptions, Settings, WheelWords};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::{
-    choices::{edit, number},
+    choices::{APPLICATIONS, edit, number},
     controller::{Controller, later},
     quick::{follow, shot, shot_index, works},
     signs::Signs,
     wheel::{look, written},
     wheel_options::address,
 };
-
-const APPLICATIONS: &str = "/Applications";
 
 /// What the list shows: every button that can do something here.
 fn listed(settings: &Stored) -> Vec<Button> {
@@ -32,7 +30,7 @@ fn listed(settings: &Stored) -> Vec<Button> {
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<QuickOptions>();
     page.set_lines(ModelRc::new(VecModel::<OrderLine>::default()));
-    page.set_chooses_apps(nimb_shell::CHOOSES_FILES);
+    page.set_chooses_apps(nimb_shell::chooses_files());
     let weak = Rc::downgrade(controller);
     // The buttons are kept while something else about them changes, and `works` needs the rest.
     let change = {

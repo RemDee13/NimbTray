@@ -15,7 +15,6 @@ use nimb_core::{
     wheel::{Button, Item},
 };
 use nimb_media::Command;
-use nimb_system::programs;
 use nimb_ui::{
     Controls, Media, PageKind, Panel, PickerTab, QuickFace, QuickPanel, SettingsPage, WheelItem,
     WheelKind,
@@ -26,6 +25,7 @@ use crate::{
     choices::{edit, number},
     controller::{Controller, later},
     countdown::State,
+    load::RELIEVES,
     modules::report,
     reading,
     signs::Signs,
@@ -52,7 +52,7 @@ pub fn can_do(item: &Item) -> bool {
         Item::Gifs | Item::Photos | Item::Stickers => nimb_shell::DRAWS_EMOJI,
         Item::ScreenText => nimb_shell::READS_TEXT,
         Item::Cleaning => nimb_shell::SHIELDS,
-        Item::Relief => programs::LISTS,
+        Item::Relief => RELIEVES,
         Item::Presenting => nimb_shell::SEES_INPUT,
         _ => function(item).is_none_or(|function| Computer::default().has(function)),
     }

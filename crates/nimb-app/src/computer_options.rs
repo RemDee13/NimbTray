@@ -22,15 +22,16 @@ use crate::{
     choices::{APPLICATIONS, edit, number},
     controller::Controller,
     disks::kind,
-    load::name_of,
+    load::{RELIEVES, name_of},
     speed::name as task_name,
     work_options::app_id,
 };
 
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<ComputerOptions>();
-    page.set_chooses_apps(nimb_shell::CHOOSES_FILES);
+    page.set_chooses_apps(nimb_shell::chooses_files());
     window.global::<Load>().set_available(programs::LISTS);
+    window.global::<Load>().set_relieves(RELIEVES);
     window.global::<Speed>().set_available(TESTS);
     let sampler = Sampler::new();
     page.set_temperatures_available(sampler.support(Group::CpuTemperature).is_available());

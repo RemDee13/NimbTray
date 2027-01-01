@@ -10,9 +10,11 @@ use nimb_core::{
     shortcut::Shortcut,
 };
 use nimb_shell::HotKey;
-use nimb_system::programs;
 
-use crate::controller::{Controller, later};
+use crate::{
+    controller::{Controller, later},
+    load::RELIEVES,
+};
 
 struct Registered {
     action: KeyAction,
@@ -40,7 +42,7 @@ impl HotKeys {
                 KeyAction::Wheel => settings.modules.wheel,
                 KeyAction::ScreenText => settings.modules.screen_text && nimb_shell::READS_TEXT,
                 KeyAction::Cleaning => nimb_shell::SHIELDS,
-                KeyAction::Relief => programs::LISTS && settings.modules.system,
+                KeyAction::Relief => RELIEVES && settings.modules.system,
                 KeyAction::Presenting => nimb_shell::SEES_INPUT,
                 KeyAction::Laser => controller.presenter().can_point(&settings.presenting),
                 _ => true,

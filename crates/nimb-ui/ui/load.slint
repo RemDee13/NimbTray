@@ -58,6 +58,8 @@ export struct LoadLine {
 export global Load {
     // Programs can be listed here.
     in property <bool> available;
+    // They can be held back without a choice for each one, see CalmRow.
+    in property <bool> relieves;
     in property <[LoadLine]> lines;
     // Gigabytes.
     in property <float> used;
@@ -515,8 +517,8 @@ export component LoadPage inherits VerticalLayout {
             alignment: center;
             TextButton { small: true; label: @tr("Give all back"); clicked => { Load.give-all-back(); } }
         }
-        if root.named: Small { text: @tr("Auto relief"); font-size: 13px; }
-        VerticalLayout {
+        if Load.relieves && root.named: Small { text: @tr("Auto relief"); font-size: 13px; }
+        if Load.relieves: VerticalLayout {
             alignment: center;
             Switch { label: @tr("Auto relief"); checked: Load.relief; toggled(on) => { Load.set-relief(on); } }
         }

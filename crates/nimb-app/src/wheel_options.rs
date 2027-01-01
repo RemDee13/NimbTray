@@ -17,7 +17,7 @@ use nimb_ui::{ShortcutOf, WheelAim, WheelItem, WheelKind, WheelOptions};
 use slint::{Model, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{
-    choices::{Choices, edit},
+    choices::{APPLICATIONS, Choices, edit},
     colours::stored,
     controller::{Controller, colour},
     gallery::number,
@@ -26,7 +26,6 @@ use crate::{
     wheel::{AVAILABLE, kind, look},
 };
 
-const APPLICATIONS: &str = "/Applications";
 /// How close to the middle of a folder a button has to be held to go into it.
 const NEAR_FOLDER: f64 = 26.0;
 /// Of the folder that begins with the buttons for music.
@@ -40,7 +39,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     let options = window.wheel_options();
     options.set_available(AVAILABLE);
     options.set_fingers_available(nimb_shell::FEELS_FINGERS);
-    options.set_chooses_files(nimb_shell::CHOOSES_FILES);
+    options.set_chooses_files(nimb_shell::chooses_files());
     options.set_phrases(ModelRc::new(VecModel::<SharedString>::default()));
     let weak = Rc::downgrade(controller);
     let change = |apply: fn(&mut Stored, bool)| {

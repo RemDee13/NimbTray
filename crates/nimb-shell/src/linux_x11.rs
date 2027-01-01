@@ -14,7 +14,7 @@ use std::{
     rc::{Rc, Weak},
     sync::{
         OnceLock,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
@@ -34,6 +34,7 @@ use x11rb::{
     protocol::{
         Event,
         randr::{self, NotifyMask},
+        res::{self, ClientIdMask, ClientIdSpec},
         xinput::{self, XIEventMask},
         xproto::{
             self, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConfigureWindowAux,
@@ -55,6 +56,9 @@ const WITH_PANELS: [&str; 9] =
 /// The first number of the hints for a window manager says with this that the second one counts.
 const INPUT: u32 = 1;
 
+/// Window managers obey a program that acts for the user, as a taskbar does.
+const FROM_USER: u32 = 2;
+
 /// Several messages come for every change, and the window backend has to hear of it first.
 const SETTLES: Duration = Duration::from_millis(200);
 
@@ -74,9 +78,13 @@ pub enum Role {
 x11rb::atom_manager! {
     Atoms: AtomsCookie {
         _NET_ACTIVE_WINDOW,
+        _NET_CLIENT_LIST,
+        _NET_CLIENT_LIST_STACKING,
+        _NET_CLOSE_WINDOW,
         _NET_CURRENT_DESKTOP,
         _NET_SUPPORTING_WM_CHECK,
         _NET_WM_NAME,
+        _NET_WM_PID,
         _NET_WM_WINDOW_TYPE,
         _NET_WM_WINDOW_TYPE_DOCK,
         _NET_WORKAREA,
@@ -120,6 +128,9 @@ struct Hold {
     end: EndHold,
 }
 
+/// How many want to know that another window is in front.
+static FRONT_WATCHES: AtomicUsize = AtomicUsize::new(0);
+
 type BeginHold = unsafe extern "C" fn(*mut c_void, c_ulong, c_int, c_int, c_int, c_ulong) -> c_int;
 type EndHold = unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int;
 
@@ -135,6 +146,8 @@ thread_local! {
     static PLACES: RefCell<HashMap<xproto::Window, Area>> = RefCell::new(HashMap::new());
     /// Who hears of a window. The windows themselves keep them.
     static LISTENERS: RefCell<Vec<(WindowId, Weak<Listener>)>> = const { RefCell::new(Vec::new()) };
+    /// Who wants to know that another window is in front.
+    static ON_FRONT: RefCell<Vec<Weak<dyn Fn()>>> = const { RefCell::new(Vec::new()) };
     /// The window that wants to know about presses elsewhere.
     static WATCHED: Cell<Option<(WindowId, xproto::Window)>> = const { Cell::new(None) };
 }
@@ -266,21 +279,61 @@ impl Desk {
     /// Asks the window manager for the keyboard, in the way of a taskbar: the user has just
     /// pressed something, so there is no doubt that it is wanted.
     fn ask_for_keyboard(&self, window: xproto::Window) -> Result<(), ReplyError> {
-        const FROM_USER: u32 = 2;
+        self.ask_manager(window, self.atoms._NET_ACTIVE_WINDOW, [FROM_USER, CURRENT_TIME])
+    }
 
-        let message = ClientMessageEvent::new(
-            32,
-            window,
-            self.atoms._NET_ACTIVE_WINDOW,
-            [FROM_USER, CURRENT_TIME, 0, 0, 0],
-        );
+    /// The same as a press on the cross of the window. The program may ask about its files then.
+    fn ask_to_close(&self, window: xproto::Window) -> Result<(), ReplyError> {
+        self.ask_manager(window, self.atoms._NET_CLOSE_WINDOW, [CURRENT_TIME, FROM_USER])
+    }
+
+    fn ask_manager(
+        &self,
+        window: xproto::Window,
+        question: xproto::Atom,
+        [first, second]: [u32; 2],
+    ) -> Result<(), ReplyError> {
+        let message = ClientMessageEvent::new(32, window, question, [first, second, 0, 0, 0]);
         let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
         self.connection.send_event(false, self.root, to, message)?;
         Ok(self.connection.flush()?)
     }
 
+    /// The windows of all programs that the window manager knows.
+    fn windows(&self) -> Vec<xproto::Window> {
+        self.numbers(self.root, self.atoms._NET_CLIENT_LIST, AtomEnum::WINDOW).unwrap_or_default()
+    }
+
+    /// The process that a window belongs to. The X server knows it best: a program in a sandbox
+    /// has other numbers inside.
+    fn process_of(&self, window: xproto::Window) -> Option<u32> {
+        let wanted = ClientIdSpec { client: window, mask: ClientIdMask::LOCAL_CLIENT_PID };
+        let told = || {
+            let answer = res::query_client_ids(&self.connection, &[wanted]).ok()?.reply().ok()?;
+            answer.ids.first()?.value.first().copied()
+        };
+        let written = || {
+            let numbers = self.numbers(window, self.atoms._NET_WM_PID, AtomEnum::CARDINAL);
+            numbers.ok()?.first().copied()
+        };
+        told().filter(|number| *number != 0).or_else(written)
+    }
+
+    /// The window with the keyboard, if the window manager says which one it is.
+    fn front(&self) -> Option<xproto::Window> {
+        let front = self.numbers(self.root, self.atoms._NET_ACTIVE_WINDOW, AtomEnum::WINDOW);
+        front.ok()?.first().copied().filter(|window| *window != x11rb::NONE)
+    }
+
     fn focus(&self, window: xproto::Window) -> Result<(), ReplyError> {
         self.connection.set_input_focus(InputFocus::POINTER_ROOT, window, CURRENT_TIME)?;
+        Ok(self.connection.flush()?)
+    }
+
+    /// Hears what the window manager writes down for everybody.
+    fn hear_changes(&self) -> Result<(), ReplyError> {
+        let properties = ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE);
+        self.connection.change_window_attributes(self.root, &properties)?;
         Ok(self.connection.flush()?)
     }
 
@@ -328,6 +381,12 @@ impl Desk {
                     if event.atom == u32::from(AtomEnum::WM_NORMAL_HINTS) =>
                 {
                     let _ = slint::invoke_from_event_loop(move || hints_changed(event.window));
+                }
+                Event::PropertyNotify(event)
+                    if event.atom == self.atoms._NET_ACTIVE_WINDOW
+                        && FRONT_WATCHES.load(Ordering::Relaxed) > 0 =>
+                {
+                    let _ = slint::invoke_from_event_loop(front_changed);
                 }
                 Event::XinputRawButtonPress(_) => {
                     // Fails only when the event loop has ended.
@@ -525,6 +584,100 @@ pub fn hear(window: &Window, listener: &Rc<Listener>) {
     }
 }
 
+/// Something has changed for the whole program.
+pub fn tell_all(event: &crate::Event) {
+    // Cloned first, because a listener may open a window.
+    let all: Vec<_> = LISTENERS
+        .with_borrow(|all| all.iter().filter_map(|(_, listener)| listener.upgrade()).collect());
+    for listener in all {
+        listener(event.clone());
+    }
+}
+
+/// The window of this program that has the keyboard.
+pub fn own_front() -> Option<u32> {
+    let desk = desk()?;
+    let front = desk.front()?;
+    (desk.process_of(front)? == std::process::id()).then_some(front)
+}
+
+/// The process whose window the user looks at. While a window of this program has the keyboard, it
+/// is the uppermost one of the others. On Wayland only windows of X11 are seen.
+pub fn front_process() -> Option<u32> {
+    let desk = desk()?;
+    let own = std::process::id();
+    let front = desk.process_of(desk.front()?)?;
+    if front != own {
+        return Some(front);
+    }
+    let windows =
+        desk.numbers(desk.root, desk.atoms._NET_CLIENT_LIST_STACKING, AtomEnum::WINDOW).ok()?;
+    let others = windows.into_iter().rev().filter(|window| !desk.is_dock(*window));
+    others.filter_map(|window| desk.process_of(window)).find(|process| *process != own)
+}
+
+/// Every process with a window.
+pub fn processes_with_windows() -> Vec<u32> {
+    let Some(desk) = desk() else { return Vec::new() };
+    desk.windows().into_iter().filter_map(|window| desk.process_of(window)).collect()
+}
+
+/// The windows of a process, the newest one last.
+fn windows_of(desk: &Desk, process: u32) -> Vec<xproto::Window> {
+    let mut windows = desk.windows();
+    windows.retain(|window| desk.process_of(*window) == Some(process));
+    windows
+}
+
+/// Shows the window of a process. False if it has none.
+pub fn bring_forward(process: u32) -> bool {
+    let Some(desk) = desk() else { return false };
+    let window = windows_of(desk, process).pop();
+    window.is_some_and(|window| desk.ask_for_keyboard(window).is_ok())
+}
+
+/// Closes the windows of a process as the user would. False if it has none.
+pub fn ask_to_quit(process: u32) -> bool {
+    let Some(desk) = desk() else { return false };
+    let windows = windows_of(desk, process);
+    !windows.is_empty() && windows.into_iter().all(|window| desk.ask_to_close(window).is_ok())
+}
+
+/// Calls back when another window is in front, while it lives.
+pub struct FrontWatch(#[allow(dead_code, reason = "stops when it is dropped")] Rc<dyn Fn()>);
+
+impl FrontWatch {
+    pub fn new(callback: impl Fn() + 'static) -> Self {
+        let callback: Rc<dyn Fn()> = Rc::new(callback);
+        ON_FRONT.with_borrow_mut(|all| all.push(Rc::downgrade(&callback)));
+        FRONT_WATCHES.fetch_add(1, Ordering::Relaxed);
+        if let Some(desk) = desk() {
+            if let Err(error) = desk.hear_changes() {
+                nimb_core::log_error!("cannot follow the windows: {error}");
+            }
+            listen(desk);
+        }
+        Self(callback)
+    }
+}
+
+impl Drop for FrontWatch {
+    fn drop(&mut self) {
+        FRONT_WATCHES.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+fn front_changed() {
+    // Cloned first, because a callback may begin or end a watch.
+    let all: Vec<_> = ON_FRONT.with_borrow_mut(|all| {
+        all.retain(|callback| callback.strong_count() > 0);
+        all.iter().filter_map(Weak::upgrade).collect()
+    });
+    for callback in all {
+        callback();
+    }
+}
+
 /// Tells the window of every press outside the windows of this program. Not every one takes the
 /// keyboard away: on the empty desktop and on most bars there is nobody to get it. On Wayland only
 /// presses on windows of X11 are heard.
@@ -580,8 +733,7 @@ pub fn watch_displays(action: Rc<dyn Fn()>) {
     let Some(desk) = desk() else { return };
     let ask = || -> Result<(), ReplyError> {
         let connection = &desk.connection;
-        let properties = ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE);
-        connection.change_window_attributes(desk.root, &properties)?;
+        desk.hear_changes()?;
         randr::query_version(connection, 1, 3)?.reply()?;
         let changes = NotifyMask::SCREEN_CHANGE | NotifyMask::CRTC_CHANGE;
         randr::select_input(connection, desk.root, changes)?;

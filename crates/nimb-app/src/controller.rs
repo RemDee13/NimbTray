@@ -418,6 +418,8 @@ impl Controller {
         Timer::single_shot(MODULE_DELAY, move || {
             with(&weak, |this| {
                 this.apply_modules();
+                let weak = Rc::downgrade(this);
+                nimb_shell::on_icons(move || with(&weak, Self::fit_tray));
                 this.fit_tray();
                 if !this.demo {
                     this.modules.resume_microphone();
@@ -2079,8 +2081,9 @@ impl Controller {
         if let Some(tray) = &*self.tray.borrow() {
             let icons = tray::icons(look, !version.is_empty());
             let [for_dark, for_light] = icons.map(Image::from_rgba8_premultiplied);
+            let is_dark = nimb_shell::has_dark_bar();
+            tray.set_for_light_bar(if is_dark { for_dark.clone() } else { for_light });
             tray.set_for_dark_bar(for_dark);
-            tray.set_for_light_bar(for_light);
             tray.set_new_version(version);
         }
     }
@@ -2173,7 +2176,7 @@ impl Controller {
     /// Puts the icon into the bar or takes it away.
     fn fit_tray(self: &Rc<Self>) {
         let settings = self.settings.borrow();
-        let wanted = tray::AVAILABLE && settings.tray && !self.demo;
+        let wanted = tray::is_available() && settings.tray && !self.demo;
         if nimb_shell::HOLDS_READINGS {
             // Nothing is borrowed then, because the readings come at once.
             drop(settings);

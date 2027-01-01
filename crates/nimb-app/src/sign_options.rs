@@ -51,7 +51,7 @@ type Slot = Rc<RefCell<Option<Open>>>;
 
 pub fn connect(controller: &Rc<Controller>, window: &Window) {
     let options = window.global::<SignOptions>();
-    options.set_chooses_files(nimb_shell::CHOOSES_FILES && nimb_shell::READS_PICTURES);
+    options.set_chooses_files(nimb_shell::chooses_files() && nimb_shell::READS_PICTURES);
     let slot = Slot::default();
     let (weak, shown) = (Rc::downgrade(controller), window.as_weak());
     options.on_start({
