@@ -11,7 +11,8 @@ The program that replaces a version is always the **old** one. What 0.1.0 cannot
 | Installed from | How NimbTray knows | A new version |
 |---|---|---|
 | DMG, macOS | `NimbTray.app` is in a folder that the user may write to, and no row below fits | NimbTray replaces itself |
-| Installer, Windows | The uninstall entry of the current user names the folder of the program | NimbTray runs the new installer. Not switched on yet, see [Windows](#windows) |
+| Installer, Windows | The uninstall entry of the current user names the folder of the program, and the user may write there | NimbTray replaces its program. Not switched on yet, see [Windows](#windows) |
+| Zip, Windows | Both texts of the archive are beside the program, and the user may write there | The same |
 | AppImage, Linux, from 0.5 | `APPIMAGE` is set and the file can be written | NimbTray replaces the file |
 | Homebrew | A folder `Caskroom/nimbtray` in `/opt/homebrew` or `/usr/local` | Shows `brew upgrade nimbtray` |
 | npm | `node_modules` is part of the path | Shows `npm install --global nimbtray@latest` |
@@ -72,7 +73,7 @@ signature = """
 - **Packages** have the names `macos-apple-silicon`, `macos-intel` and `windows-x64`. Every program knows only its own name and takes the file name from here, so files can be renamed or merged into a universal one later.
 - **`system`** is the oldest version of macOS or Windows that can run the package. On an older one the update is not offered.
 - **The address** is built by the program: our repository, the version, the file name. The file cannot send it anywhere else, and a file name with a slash is refused.
-- **macOS takes the zip,** not the DMG. It needs no mounting. Every release therefore has both.
+- **Both systems take the zip,** not the DMG and not the installer. It needs no mounting and runs nothing. Every release therefore has both.
 - **Unknown fields** are skipped. A higher `format` means: open the release page.
 
 ## Signature
@@ -82,7 +83,7 @@ An ad hoc signature on macOS and an unsigned program on Windows prove nothing ab
 1. `update.toml.minisig` holds the signature of `update.toml`. It is downloaded only when `update.toml` differs from the last one that was accepted.
 2. The signature is checked with a public key inside the program, **before the file is read**.
 3. The version must be higher than the running one. An old release with a valid signature therefore cannot come back.
-4. The package is downloaded into our private data folder, at most as large as `size` says, and its own signature is checked **before it is unpacked**.
+4. The package is downloaded into our private data folder, on Windows into the hidden folder beside the program, at most as large as `size` says, and its own signature is checked **before it is unpacked**.
 5. Any doubt stops the update and deletes the download. There is no "install anyway".
 
 **Format:** [minisign](https://jedisct1.github.io/minisign/) with Ed25519 keys, which its current version makes only with `-E`. Anybody can check `update.toml` by hand with the same tool.
@@ -159,15 +160,48 @@ We do not use the shortcut of an ad hoc signature with a fixed identity that nam
 
 ## Windows
 
-On Windows NimbTray **only says that there is a new version and opens the release page**, because nobody has tried there how it replaces itself. The new installer replaces the old version, because both have the same application identifier. The code below is switched on after a tester has seen it work.
+**Status: built on 2027-01-01, switched off for users.** A released version only says that there is a new one and opens the release page, until a tester has seen an update work on a real computer. Then `REPLACES_ITSELF` in `crates/nimb-update/src/lib.rs` becomes `true`. Trial builds do it already, see [Trials on Windows](#trials-on-windows).
 
-1. Rename the running `NimbTray.exe` to `NimbTray.old.exe`. Windows allows this for a running program, but not overwriting it.
-2. Run the new installer silently, for the current user and without administrator rights. It writes the program, the Start menu entry and the version in the list of installed apps.
-3. Start the new version and wait for its sign, as on macOS. The new version deletes the old file.
-4. If the installer reports an error or no sign comes, rename the old file back. The list of installed apps then shows the wrong version until the next update.
+NimbTray replaces its own program, as on macOS. **No installer runs.** The program is one file with two texts beside it, and the zip with them is already a part of every release and of the signed list. An installer would be a second program that an antivirus program can stop half way, and whether it puts the old version back after that is up to the installer. The way back with one file is ours alone.
 
-- **SmartScreen** looks at files that a browser has marked. `curl` does not mark them, so we expect no warning.
-- **Smart App Control** also judges [unmarked programs](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/overview) and may block an unsigned one. The old version then comes back.
+1. Make the hidden folder `.NimbTray-update` beside the program. Only inside one disk a file moves in one step.
+2. Download the zip into it, check size and signature, and unpack it with `tar.exe` of Windows. The archive goes in through the input of that tool, because it cannot read every user name in its arguments.
+3. Write the new program to the disk, then start it once with `--version`. Here Windows or an antivirus program says no if it ever does, and nothing has been replaced yet.
+4. Close the panel, stop all modules and give the lock back.
+5. Move the running `NimbTray.exe` into the hidden folder and the new one to its place. Windows allows a running program to be moved, but not to be overwritten. Each move is tried for 10 s, because an antivirus program may hold a file for a moment.
+6. Start the new version with `--after-update` and wait for its [sign](#installing-on-macos), up to 60 s. That is longer than on macOS, because the first start of an unknown program can wait for a scan.
+7. **With the sign,** the old version moves the two texts to their place and ends. The new one removes the hidden folder and writes its version into the list of installed programs, if the entry there names its folder.
+8. **Without it,** or when the new version has ended or cannot start, the old version stops it, moves everything back, remembers the version and starts again. It does not install this version by itself any more.
+
+The name and the place of the program stay the same, so the shortcut, the start with the system and the notification area notice nothing.
+
+- **The way back keeps trying.** If the old program cannot be moved back, it is copied. If that fails too, it starts from the hidden folder, and nothing is removed.
+- **After a power cut** the hidden folder is removed by the next version that has started completely. Between the two moves of step 5, a few milliseconds, there is no program in its place. Then, and if the new version has never shown that it runs, the installer has to be started by hand.
+- **Never replaced:** a program in a folder of `scoop`, `chocolatey`, `WinGet` or `WindowsApps`, one that runs from the folder for temporary files, for example from inside the archive, and one in a folder that only an administrator may change. NimbTray does not ask for administrator rights.
+- **An automatic update also waits** for the end of a game, a film or a presentation in full screen.
+- **Keep awake** goes on while the versions change, because the old process holds it until it ends.
+- **SmartScreen** looks at files that a browser has marked. `curl` does not mark them, so we expect no question.
+- **Smart App Control** and antivirus programs also judge [unmarked programs](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/overview) and may refuse an unsigned one. The row then says "Blocked by Windows" and has the button for the release page. We tell nobody to switch anything off.
+
+### Trials on Windows
+
+The job "Update" in [Windows trial](../.github/workflows/windows-trial.yml), started by hand, builds this branch twice, with its own version and with the next one. Both accept only a key that was made for this one run, and only from a server on the same machine. Nothing is published.
+
+`crates/nimb-update/examples/windows_update.rs` then goes through these cases and looks at the files, the running programs and the registry after each of them:
+
+| Case | What has to happen |
+|---|---|
+| Unpacked zip, in a path with a space and Cyrillic letters | The new version runs, nothing is left over |
+| Installed, automatic update | The same, with the new version in the list of installed programs. Shortcut, start with the system and settings are as before, and it can be removed |
+| A version that ends at once, and one that hangs | The old version is back and remembers it |
+| Another program holds the file | The old version goes on |
+| A list with another signature, a damaged package | Nothing is unpacked |
+| A folder that the user may not change | Nothing is downloaded |
+| Leftovers after a power cut | The next start removes them |
+
+If all of them work, the job keeps a folder for a tester: the same program without an argument leads through an update that works and one that does not, and writes `report.txt`.
+
+**Cannot be tried on GitHub:** Smart App Control, SmartScreen and the antivirus programs that people have, a sleeping computer and a real power cut.
 
 ## Linux, from 0.5
 
@@ -180,7 +214,7 @@ An AppImage is one file: write the new one beside it, rename it over the old one
 | **Check for updates** | Switch in General, on. When it is off, NimbTray asks GitHub only after a press on the menu entry |
 | **Update automatically** | Switch in General, off. Shown only where NimbTray can replace itself |
 | New version | One line in General: "New version 0.1.1" with "Install", or the command with a copy button. The menu has "Update to 0.1.1". The island shows nothing |
-| Problems | "No answer from GitHub", "The update is not genuine", "Could not be installed", each with a button for the release page |
+| Problems | "No answer from GitHub", "The update is not genuine", "Could not be installed", "Blocked by Windows", each with a button for the release page |
 
 The time of the last check, the version that did not start, and the last accepted `update.toml` are kept in `updates.toml` in the data folder.
 

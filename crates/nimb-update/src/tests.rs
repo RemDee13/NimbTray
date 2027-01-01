@@ -8,7 +8,7 @@ use std::{
     io::{self, BufRead, BufReader, Write},
     net::{Shutdown, TcpListener},
     path::PathBuf,
-    sync::{Arc, Mutex, atomic::AtomicU64},
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, SystemTime},
 };
@@ -79,9 +79,7 @@ impl Server {
                 let _ = io::copy(&mut stream, &mut io::sink());
             }
         });
-        let checked = AtomicU64::default();
-        let current = Version(0, 1, 0);
-        let updates = Updates { folder: folder.clone(), checked, source, current };
+        let updates = Updates::with(folder.clone(), source, Version(0, 1, 0));
         Self { updates, files, requests, folder }
     }
 

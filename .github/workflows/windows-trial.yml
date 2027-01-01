@@ -1,6 +1,7 @@
 name: Windows trial
 
 # Uses the program on a Windows machine as a person would, and keeps pictures of the screen.
+# The second job lets a trial build of this branch replace itself, see docs/updates.md.
 on:
   workflow_dispatch:
     inputs:
@@ -74,3 +75,89 @@ jobs:
           name: trial
           path: trial/*.bmp
           retention-days: 7
+
+  # Nothing here is published or asks GitHub for a release. The server is inside the trial, and its
+  # key is made here and never leaves this machine.
+  update:
+    name: Update
+    if: inputs.version == ''
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      BUILT: target/x86_64-pc-windows-msvc/measure
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target x86_64-pc-windows-msvc --no-self-update
+      - run: cargo test -p nimb-update --tests --locked
+      - name: Make a key for this trial
+        run: |
+          key=$(packaging/windows/trial/release.sh key "$RUNNER_TEMP/trial.pem")
+          echo "NIMBTRAY_TRIAL_UPDATES=http://127.0.0.1:47613 $key" >> "$GITHUB_ENV"
+          old=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          echo "OLD=$old" >> "$GITHUB_ENV"
+          echo "NEW=${old%.*}.$((${old##*.} + 1))" >> "$GITHUB_ENV"
+      # They differ only in the version.
+      - name: Build the old and the new version
+        env:
+          # As in `cargo xtask package`. A tester may not have the runtime.
+          RUSTFLAGS: -Ctarget-feature=+crt-static
+        run: |
+          build() {
+            cargo build --profile measure --target x86_64-pc-windows-msvc "$@"
+          }
+          keep() {
+            mkdir -p "trial/$1"
+            cp "$BUILT/nimbtray.exe" "trial/$1/NimbTray.exe"
+            cp LICENSE "trial/$1/LICENSE.txt"
+            cp THIRD-PARTY.md "trial/$1/"
+          }
+          build --locked -p nimb-update --example windows_update
+          cp "$BUILT/examples/windows_update.exe" trial.exe
+          build --locked -p nimb-app
+          keep old
+          sed -i "s/^version = \"$OLD\"$/version = \"$NEW\"/" Cargo.toml
+          build -p nimb-app
+          keep new
+          echo "trial $NEW" >> trial/new/LICENSE.txt
+      - name: Make the releases and the installer
+        run: |
+          release() {
+            packaging/windows/trial/release.sh pack "$RUNNER_TEMP/$1.pem" "$NEW" "$2" "trial/$3"
+          }
+          release trial trial/new good
+          cp -r trial/new broken
+          stub() {
+            printf 'fn main() { if std::env::args().nth(1).as_deref() == Some("--version") { println!("NimbTray %s") } else { %s } }' "$NEW" "$2" > stub.rs
+            rustc -Ctarget-feature=+crt-static -o broken/NimbTray.exe stub.rs
+            release trial broken "$1"
+          }
+          stub ends 'std::process::exit(1)'
+          stub hangs 'std::thread::sleep(std::time::Duration::from_secs(600))'
+          packaging/windows/trial/release.sh key "$RUNNER_TEMP/stranger.pem"
+          release stranger trial/new stranger
+          cp -r trial/good trial/damaged
+          printf XXXX | dd of="$(echo trial/damaged/releases/download/*/*.zip)" bs=1 seek=100000 conv=notrunc
+          # Otherwise the shell takes the options for paths.
+          export MSYS_NO_PATHCONV=1
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DVersion=$OLD" /DName=setup \
+            "/DSource=$(cygpath -w "$PWD/trial/old")" "/DOutput=$(cygpath -w "$PWD/trial")" \
+            "$(cygpath -w "$PWD/packaging/windows/nimbtray.iss")"
+      - run: ./trial.exe all trial
+      - if: failure()
+        run: |
+          find "$LOCALAPPDATA" "$APPDATA/NimbTray" -path '*NimbTray*' \( -name 'nimbtray*.log' -o -name updates.toml \) \
+            -exec tail -n 60 {} + || true
+      # Only when everything above has worked.
+      - name: Pack what a tester needs
+        run: |
+          mkdir kit
+          cp trial.exe kit/
+          cp -r trial/old trial/good trial/ends kit/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-trial
+          path: kit
+          if-no-files-found: error
+          retention-days: 30

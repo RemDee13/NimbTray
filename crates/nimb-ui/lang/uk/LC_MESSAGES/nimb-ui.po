@@ -775,6 +775,9 @@ msgstr "Оновлення не справжнє"
 msgid "Could not be installed"
 msgstr "Не вдалося встановити"
 
+msgid "Blocked by Windows"
+msgstr "Заблоковано Windows"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} — найновіша версія"
 

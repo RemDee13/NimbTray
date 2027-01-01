@@ -167,6 +167,7 @@ component News inherits Rectangle {
                 Text {
                     text: Updates.state == UpdateState.not-verified ? @tr("The update is not genuine")
                         : Updates.state == UpdateState.not-installed ? @tr("Could not be installed")
+                        : Updates.state == UpdateState.blocked ? @tr("Blocked by Windows")
                         : Updates.state == UpdateState.no-answer ? @tr("No answer from GitHub") : @tr("What is new");
                     color: Theme.on-light.with-alpha(0.65);
                     font-size: 11.5px;

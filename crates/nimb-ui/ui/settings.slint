@@ -119,13 +119,14 @@ component Tile inherits VerticalLayout {
 // What is known about a new version, and the one step that comes next.
 component UpdateRow inherits Row {
     private property <bool> available: Updates.state == UpdateState.available;
-    private property <bool> failed: Updates.state == UpdateState.no-answer || Updates.state == UpdateState.not-verified || Updates.state == UpdateState.not-installed;
+    private property <bool> failed: Updates.state == UpdateState.no-answer || Updates.state == UpdateState.not-verified || Updates.state == UpdateState.not-installed || Updates.state == UpdateState.blocked;
     title: root.available ? @tr("New version {}", Updates.version)
         : Updates.state == UpdateState.checking ? @tr("Checking…")
         : Updates.state == UpdateState.installing ? @tr("Installing {}…", Updates.version)
         : Updates.state == UpdateState.no-answer ? @tr("No answer from GitHub")
         : Updates.state == UpdateState.not-verified ? @tr("The update is not genuine")
         : Updates.state == UpdateState.not-installed ? @tr("Could not be installed")
+        : Updates.state == UpdateState.blocked ? @tr("Blocked by Windows")
         : Updates.state == UpdateState.newest ? @tr("NimbTray {} is the newest version", Options.version)
         : @tr("Version {}", Options.version);
     note: root.available ? Updates.command : "";

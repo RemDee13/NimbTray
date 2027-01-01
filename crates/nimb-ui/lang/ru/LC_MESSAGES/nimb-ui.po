@@ -775,6 +775,9 @@ msgstr "Подпись обновления не наша"
 msgid "Could not be installed"
 msgstr "Не удалось установить"
 
+msgid "Blocked by Windows"
+msgstr "Заблокировано Windows"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} – последняя версия"
 

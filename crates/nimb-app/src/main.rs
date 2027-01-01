@@ -141,6 +141,8 @@ fn run(options: &Options, lock: Option<File>) -> Result<(), Box<dyn Error>> {
     if let Some(update) = controller.updates().take() {
         log::end("a new version takes over");
         controller.hide();
+        #[cfg(windows)]
+        let _awake = controller.hold_on();
         // The new version needs the lock, and nothing of this one may still be at work.
         drop(controller);
         drop(lock);

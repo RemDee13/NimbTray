@@ -410,6 +410,16 @@ impl Awake {
         self.lid.is_some()
     }
 
+    /// Goes on without this object, until the new version has taken over. Otherwise a computer that
+    /// nobody has touched for a while could fall asleep in between.
+    #[cfg(windows)]
+    pub fn hold_on(&self) -> Option<KeepAwake> {
+        let display_off = self.choices.borrow().display_off;
+        let scope = if display_off { Scope::System } else { Scope::Display };
+        let hold = self.is_on().then(|| KeepAwake::new(scope))?;
+        report("keep the computer awake during the update", hold)
+    }
+
     /// The user ends the app, so the computer may sleep now. The session stays for the next start.
     pub fn let_sleep(&self) {
         if let Some(lid) = &self.lid {

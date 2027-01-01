@@ -28,7 +28,7 @@ fn write(folder: &Path, state: &str) -> io::Result<()> {
 }
 
 /// The process of the new version, and whether it has confirmed that it runs.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub(crate) fn read(folder: &Path) -> Option<(i32, bool)> {
     let text = fs::read_to_string(folder.join(FILE)).ok()?;
     let (process, state) = text.trim().split_once(' ')?;
@@ -36,7 +36,7 @@ pub(crate) fn read(folder: &Path) -> Option<(i32, bool)> {
     Some((process, state == RUNNING))
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub(crate) fn clear(folder: &Path) -> io::Result<()> {
     files::remove_if_exists(&folder.join(FILE))
 }

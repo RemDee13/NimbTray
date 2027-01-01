@@ -59,6 +59,13 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\NimbTray.exe"; Description: "{cm:LaunchProgram,NimbTray}"; Flags: nowait postinstall skipifsilent
 
+[InstallDelete]
+; An update from inside the program may have left the version before it there.
+Type: filesandordirs; Name: "{app}\.NimbTray-update"
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\.NimbTray-update"
+
 [UninstallRun]
 ; Otherwise the file of a running NimbTray stays behind.
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM NimbTray.exe"; Flags: runhidden; RunOnceId: "StopNimbTray"
