@@ -2696,13 +2696,18 @@ version = "0.4.2"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
+ "libc",
  "nimb-core",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "png",
  "rusqlite",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
  "windows",
+ "x11rb",
 ]
 
 [[package]]

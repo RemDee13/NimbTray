@@ -8,10 +8,19 @@ mod system;
 #[path = "windows.rs"]
 mod system;
 
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(target_os = "linux")]
+#[path = "linux.rs"]
+mod system;
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 #[path = "other.rs"]
 mod system;
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+mod linux_data;
+#[cfg(target_os = "linux")]
+mod linux_wayland;
+#[cfg(target_os = "linux")]
+mod linux_x11;
 #[cfg(any(windows, test))]
 mod windows_data;
 

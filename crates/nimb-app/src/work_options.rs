@@ -188,6 +188,11 @@ pub fn app_id(path: &Path) -> Option<String> {
     }
 }
 
+/// The same form for a program that has copied something, known by the name of its file.
+pub fn app_of(program: &str) -> Option<String> {
+    app_id(&nimb_shell::app_of(program)?)
+}
+
 /// What changes without a choice of the user.
 pub fn show_state(controller: &Controller, window: &Settings) {
     let (page, modules) = (window.global::<WorkOptions>(), controller.modules());

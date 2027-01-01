@@ -3,6 +3,7 @@
 //! | System | How a change is noticed | Cost while nothing changes |
 //! |---|---|---|
 //! | Windows | clipboard format listener | a sleeping thread |
+//! | Linux | an event of X11 or of the compositor | a sleeping thread |
 //! | macOS | change counter, about once a second, because there is no event | one counter read |
 //!
 //! Contents are read only after a change, and only if no app marked them as private. What was on
@@ -16,8 +17,11 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 pub struct Options {
     pub board: Board,
     /// Copies made in these apps are ignored, as far as the source is known: the app in front on
-    /// macOS, the owner of the clipboard on Windows.
+    /// macOS, the owner of the clipboard on Windows and X11. Wayland does not tell it.
     pub excluded: ExcludedApps,
+    /// Linux only: the application that an executable file belongs to. Without it a source has the
+    /// name of the file.
+    pub app_of: Option<fn(&str) -> Option<String>>,
     /// Copied pictures as well. Copied files that are pictures are files.
     pub pictures: bool,
     /// Larger contents are ignored.
@@ -29,6 +33,7 @@ impl Default for Options {
         Self {
             board: Board::System,
             excluded: ExcludedApps::default(),
+            app_of: None,
             pictures: true,
             max_bytes: crate::history::Limits::default().max_entry_bytes,
         }
@@ -126,7 +131,7 @@ impl Sink {
 }
 
 /// Keeps formatting only while it is small. Some apps attach megabytes of it to a few words.
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "macos", target_os = "linux", windows))]
 pub(crate) fn text_content(plain: String, rich: impl IntoIterator<Item = crate::Rich>) -> Content {
     const MAX_RICH_BYTES: usize = 1024 * 1024;
     let is_useful = |rich: &crate::Rich| (1..=MAX_RICH_BYTES).contains(&rich.data.len());

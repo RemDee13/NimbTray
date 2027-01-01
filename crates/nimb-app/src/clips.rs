@@ -27,7 +27,10 @@ use nimb_core::{link, settings::Clipboard};
 use nimb_ui::{Clip, Clips as Page, ItemKind, Panel};
 use slint::{ComponentHandle, Image, Model, ModelNotify, ModelRc, ModelTracker, Timer, TimerMode};
 
-use crate::modules::{report, tell};
+use crate::{
+    modules::{report, tell},
+    work_options::app_of,
+};
 
 /// Pictures are shown at 36 points, on displays with up to 2 pixels per point.
 const PICTURE_SIDE: u32 = 72;
@@ -142,6 +145,7 @@ impl Clips {
         let options = Options {
             board: self.board.clone(),
             excluded: ExcludedApps::new(&rules.excluded_apps),
+            app_of: cfg!(target_os = "linux").then_some(app_of),
             pictures: rules.pictures,
             ..Options::default()
         };

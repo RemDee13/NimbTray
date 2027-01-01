@@ -14,14 +14,15 @@ pub enum Board {
     /// The one the user copies to.
     #[default]
     System,
-    /// A named pasteboard that no other app looks at. macOS only, meant for tests.
+    /// A named pasteboard of macOS or selection of X11 that no other app looks at, for tests.
     Private(String),
 }
 
 /// The app that put something on the clipboard.
 #[derive(Clone, PartialEq, Eq)]
 pub struct SourceApp {
-    /// Bundle identifier on macOS, executable file name such as `notepad.exe` on Windows.
+    /// Bundle identifier on macOS, executable file name such as `notepad.exe` on Windows, name of
+    /// the desktop file without its ending on Linux.
     pub id: String,
 }
 
