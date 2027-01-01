@@ -153,7 +153,23 @@ The first two have to pass. The others show what XWayland is worth, and do not s
 
 **It cannot show** a real display with its scale, a graphics card, a laptop with battery, lid and brightness, sound that somebody hears, sleep, other keyboards and input methods, the whole session of a desktop with its settings, and whether it feels right.
 
-**A person with a real desktop is needed** after stage 2 for KDE and GNOME on Wayland, on a laptop if possible, and before every sentence in the README that says "works on Linux". A list such as [testing on Windows](windows-testing.md) will be written for that.
+## What a person has to try
+
+Before every sentence in the README that says "works on Linux", somebody has to sit at a real computer, with KDE and with GNOME on Wayland, on a laptop if possible. Until stage 6 that means to build the program: `cargo build --release -p nimb-app`.
+
+1. **The capsule** stands at the top centre and is sharp, also with a scale of 125% or 150%. With a second display it is where the pointer is.
+2. **The panel** opens by a press and closes by a press elsewhere: on the empty desktop, in a program of Wayland such as the file manager, and on the bar.
+3. **The icon** is in the bar. Its menu opens the panel and the settings, and quits.
+4. **Keep awake** for longer than the desktop waits before it darkens the display. Then with the lid closed. Then turn it off while the lid is closed: the computer has to fall asleep.
+5. **The battery** shows the same as the desktop, also right after the charger is connected.
+6. **The brightness** follows the slider, and the slider follows the keys.
+7. **Music** of a browser and of a player: title, cover, pause, next.
+8. **Programs:** a busy one is at the top of the list. "25%" slows it down, "No limit" gives everything back.
+9. **Dark and light** in the settings of the desktop change NimbTray with "Change with the system".
+10. **Choosing a file** shows the window of the desktop.
+11. **Lock the screen** and let a battery warning or a finished answer of an AI tool come. It has to wait until the screen is open.
+
+Please send the distribution, the desktop with its version, Wayland or X11, and the file `nimbtray.log` from `~/.local/share/nimbtray`.
 
 ## Stages
 
