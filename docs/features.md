@@ -105,7 +105,7 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
-| Window layouts | ✅ Accessibility API | ✅ Win32 | ⚠️ X11 only, ❌ on Wayland | Accessibility on macOS |
+| [Window layouts](functional-spec.md#window-layouts) | ✅ Accessibility API | ✅ Win32, not run there yet | ⚠️ X11 only, ❌ on Wayland | Accessibility on macOS |
 | Screenshot: area, window, screen | ✅ ScreenCaptureKit | ✅ Windows Graphics Capture | ⚠️ desktop portal | Screen Recording on macOS |
 
 v1 screenshots save to a file or the clipboard, with a simple crop. An annotation editor comes later.

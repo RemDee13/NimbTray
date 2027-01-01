@@ -1048,8 +1048,8 @@ msgstr "Працюють у кожній програмі"
 msgid "Accessibility"
 msgstr "Доступність"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "Сповіщення, клавіші гучності та яскравості, чотири пальці, емодзі, швидкі тексти"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "Сповіщення, клавіші гучності та яскравості, чотири пальці, емодзі, швидкі тексти, вікна"
 
 msgid "off"
 msgstr "вимк."
@@ -3613,3 +3613,175 @@ msgstr "Показати в папці"
 
 msgid "Show in Finder"
 msgstr "Показати у Finder"
+
+msgid "A press changes"
+msgstr "Натискання"
+
+msgid "Add a window place"
+msgstr "Додати місце вікна"
+
+msgid "Also at the edges of the display"
+msgstr "І біля країв екрана"
+
+msgid "As before"
+msgstr "Як було"
+
+msgid "Between windows"
+msgstr "Між вікнами"
+
+msgid "Bottom"
+msgstr "Знизу"
+
+msgid "Gaps"
+msgstr "Відступи"
+
+msgid "Halves"
+msgstr "Половини"
+
+msgid "Height"
+msgstr "Висота"
+
+msgid "Keep the strip in sight"
+msgstr "Не закривати стрічку"
+
+msgid "Left third"
+msgstr "Ліва третина"
+
+msgid "Left two thirds"
+msgstr "Ліві дві третини"
+
+msgid "Middle third"
+msgstr "Середня третина"
+
+msgid "Middle two thirds"
+msgstr "Середні дві третини"
+
+msgid "No window"
+msgstr "Немає вікна"
+
+msgid "Only one display"
+msgstr "Екран один"
+
+msgid "Opened as administrator"
+msgstr "Відкрито від адміністратора"
+
+msgid "Other display"
+msgstr "Інший екран"
+
+msgid "Own places"
+msgstr "Власні місця"
+
+msgid "Place it"
+msgstr "Поставити"
+
+msgid "Quarters"
+msgstr "Чверті"
+
+msgid "Ready set"
+msgstr "Готовий набір"
+
+msgid "Right third"
+msgstr "Права третина"
+
+msgid "Right two thirds"
+msgstr "Праві дві третини"
+
+msgid "Second size"
+msgstr "Другий розмір"
+
+msgid "Set them"
+msgstr "Поставити"
+
+msgid "Sizes in turn"
+msgstr "Розміри по колу"
+
+msgid "The same keys again"
+msgstr "Ті самі клавіші ще раз"
+
+msgid "The window does not move"
+msgstr "Вікно не рухається"
+
+msgid "The window is in full screen"
+msgstr "Вікно на весь екран"
+
+msgid "Third size"
+msgstr "Третій розмір"
+
+msgid "Thirds"
+msgstr "Третини"
+
+msgid "Top"
+msgstr "Зверху"
+
+msgid "Where"
+msgstr "Де"
+
+msgid "Whole"
+msgstr "Повністю"
+
+msgid "Whole screen"
+msgstr "Увесь екран"
+
+msgid "Width"
+msgstr "Ширина"
+
+msgid "Window place"
+msgstr "Місце вікна"
+
+msgid "Windows"
+msgstr "Вікна"
+
+msgid "Windows folder"
+msgstr "Вікна"
+
+msgid "keeps its size"
+msgstr "розмір не змінюється"
+
+msgid "points"
+msgstr "точки"
+
+msgid "{} with arrows and numbers"
+msgstr "{} зі стрілками й цифрами"
+
+msgid "{} × {} points"
+msgstr "{} × {} точок"
+
+msgid "⅓ centre"
+msgstr "⅓ у центрі"
+
+msgid "⅓ left"
+msgstr "⅓ ліворуч"
+
+msgid "⅓ right"
+msgstr "⅓ праворуч"
+
+msgid "⅔ centre"
+msgstr "⅔ у центрі"
+
+msgid "⅔ left"
+msgstr "⅔ ліворуч"
+
+msgid "⅔ right"
+msgstr "⅔ праворуч"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "Без"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "Додати місце"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "точок"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "Своє"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n} скорочення"
+msgstr[1] "{n} скорочення"
+msgstr[2] "{n} скорочень"

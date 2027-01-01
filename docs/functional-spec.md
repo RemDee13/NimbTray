@@ -227,6 +227,7 @@ One page: on the left how loud, on the right where. From top to bottom the whole
 | Ease load (macOS, Windows) | Holds back what works in the [background](#load-03-macos-and-windows), or gives it back | |
 | Focus mode (macOS) | "Do Not Disturb" on or off | |
 | Emoji, quick texts, play, back, next | As on the [radial menu](#radial-menu-01) | |
+| A place for the window in front (macOS, Windows) | Moves it there, see [window layouts](#window-layouts) | |
 | A program or a file of the user | Opens it | |
 
 - **Screenshot, lock, cleaning and Focus mode need Accessibility** on macOS. Without it a press opens the page "Permissions". Screen Recording is never asked for, because macOS takes the picture itself.
@@ -365,7 +366,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ## Settings window
 
 - On the left a search field and the pages in three groups. A function that is off says so. Each function has one page with its switch at the top and its choices in groups below. There is no list of bare switches.
-- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Music, System, Cleaning mode, Presenter mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time, Search. At the bottom "About".
+- **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Windows, Music, System, Cleaning mode, Presenter mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time, Search. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
 - Beside ready numbers there is a field that says "own" until a number is typed.
@@ -538,7 +539,7 @@ Works on macOS. The Windows code is type-checked only.
 
 - Drops of glass in a circle around the pointer, with the name of the chosen one in the middle. The direction of the pointer chooses, so it does not have to reach the drop. A press runs it. The middle, a press outside or Escape closes the menu.
 - **Opens** with a tap of four fingers on the trackpad of a Mac, or with a shortcut that the user sets. A second tap closes it. Fingers that move, stay longer than 0.35 s or do not come together within 0.15 s do nothing.
-- **What it can hold,** up to ten things in any order: emoji, GIFs, pictures, stickers, quick texts, the panel, AI limits, timer, clipboard, shelf, notes, keep awake, settings, music, any application or file, any web page, any shortcut and folders. At first: emoji, quick texts, notes, timer, keep awake and the panel. A module that is off is left out.
+- **What it can hold,** up to ten things in any order: emoji, GIFs, pictures, stickers, quick texts, the panel, AI limits, timer, clipboard, shelf, notes, keep awake, settings, music, any application or file, any web page, any shortcut, any [place for a window](#window-layouts) and folders. At first: emoji, quick texts, notes, timer, keep awake and the panel. A module that is off is left out.
 - **Folders** hold up to ten things as well, but no other folder. A press opens the folder in the place of the menu, and the middle or Escape goes back. A folder that has nothing to show is left out.
 - **Music** is offered as a folder: play and pause, the next and the previous track, louder and quieter. These buttons leave the menu open, so that they can be pressed again.
 - **Name and icon** of every button can be changed: an icon from the list, an emoji, or a picture from a file. "As before" brings back the usual one.
@@ -579,6 +580,7 @@ Works on macOS. Windows does not have it yet.
 | Ease load | Holds back what works in the background, or gives it back |
 | Presenter mode | Turns it on or off. Control, Option and K at first, on Windows Control, Alt, Shift and K |
 | Pointer for the audience | Turns it on or off, where holding a key is not enough |
+| Places for windows | Moves the window in front. They are on a [page of their own](#window-layouts) |
 
 - Keep awake, the timer and the microphone answer with a short notification without a sound. The one of the microphone names it. It comes after a press on the quick button as well, because nothing else on the screen would show what happened.
 - **Microphone** (macOS): all of them, because an application can use another one than the system does. While they are off, the island has a sign, a new microphone goes off too, and if another application turns one on, the sign goes and a notification says so. Quitting NimbTray turns them on again. An update or a crash does not: the new start knows what was turned off, shows the sign and can put everything back as it was. If one of them cannot be turned off, the others are turned on again, because nobody may believe that nobody hears.
@@ -841,9 +843,76 @@ Works on macOS 14 and newer, for things and text without a download. Windows rea
 - MKV, WebM, WMV and FLV are found by their name only, because macOS cannot open them.
 - **Not possible yet:** what is said in a video, and the library of Photos.
 
+## Window layouts
+
+Moves the window in front to a place on its display. Nothing runs, listens or is measured while nobody asks for it, apart from the shortcuts that the user has set.
+
+### From where
+
+| Where | What happens |
+|---|---|
+| Shortcut | The quickest way. Every place can have keys of its own |
+| Page "Windows" of the panel | Shows the application in front, all places as small pictures, "Other display" and "As before". The panel stays open, so that another place can be tried |
+| Radial menu | A ready folder with eight places. The direction of the hand is the direction of the window: up is the upper half, up and to the right the upper right quarter. Any other place can be put on the menu or into a folder |
+| Quick button | Any place, added with "Add a window place". None is there at first |
+| Search | The name of a place and Return |
+
+### Places
+
+- **Halves:** left, right, top, bottom. **Whole:** the whole screen without hiding the menu bar, and the middle with the size that the window has. **Quarters:** four corners. **Thirds:** a third or two thirds on the left, in the middle, on the right.
+- **Own places,** up to twelve: width and height, each in percent of the free room or in points, one of nine positions, and a name. The fields begin with the size of the window in front. "Place" only moves the window, "Save" keeps the place.
+- **Other display:** the same place there. A window that is in no place keeps its size and its relative position, and gets smaller only if it does not fit. With more than two displays they follow each other from left to right, then again from the first. With one display there is no button.
+- **As before:** the size and the place that the window had before NimbTray moved it, also after several moves in a row, and on the display where it was. If the user has moved it by hand since, that is the new "before". It is kept in memory only, for the last fifty windows.
+
+### The same shortcut again
+
+- **Size,** the choice at first: a half becomes two thirds, then one third, then a half again. For a quarter it is the width. The second and the third number can be typed. Or **other display,** or **nothing.**
+- It counts as "again" when the window still is where the last press has put it, however long ago that was, also if that press was in the panel or has moved it to the other display.
+- The whole screen again goes back to the size before. Thirds, the middle and own places stay as they are, or go to the other display with that choice. "Nothing" is meant for the whole screen as well.
+- In the panel, on the radial menu and in the search a press always does what the picture shows.
+
+### Shortcuts
+
+- None at first, because macOS gives the same keys to two programs without a word. **Ready set** gives keys to the places that have none: Control, Option and an arrow for the halves, Return for the whole screen, C for the middle, 1 to 4 for the quarters, Z for "As before", N for the other display. On Windows it is Control, Alt and Shift with the same keys, because Control and Alt write letters on many keyboards. Keys that do something else in NimbTray already are left out.
+- The tiling of the system stays as it is, with its own keys: Fn and Control on macOS, the Windows key on Windows. NimbTray takes none of them and changes no setting of the system.
+- All of them are on the page "Windows" of the settings. The page "Shortcuts" has one line that leads there.
+
+### Room
+
+- **Gaps** between windows: none, 8, 16 or a typed number of points up to 100, and a switch for the edges of the display. Without at first.
+- The menu bar, the Dock and the taskbar stay free, also at the side. One that hides itself takes no room.
+- **Stage Manager:** the strip with the other windows stays visible. A switch gives its room to the windows. It is there only while Stage Manager shows the strip.
+- **Several displays:** the window belongs to the one that has the largest part of it. Each display has its own scale.
+
+### Windows that are special
+
+| Window | What happens |
+|---|---|
+| Has a smallest size larger than the place | Gets as small as it can and stays at its edge. It never leaves the display |
+| Has a fixed size, as many dialogs do | Keeps it and goes to the edge or the corner of the place |
+| Changes its size only in steps, as a terminal does | The rest of the room is on the inner side |
+| A sheet or a question on a window | The window behind it moves with it |
+| Full screen on macOS | Leaves it first, then goes to its place |
+| Full screen on Windows | Stays, and a notification says so. Windows has no common way out of it |
+| Maximized or snapped on Windows | Is restored first |
+| Minimized or hidden | Is not in front, so it is left alone |
+| The desktop, the Dock, the taskbar, our own panel | Are no windows here |
+| Runs as administrator on Windows | Cannot be moved by NimbTray, and a notification says so |
+| The program does not answer | The attempt ends after half a second |
+
+### What the user is told
+
+- Nothing when it worked, because that is seen. Otherwise one short notification without a sound: no window, one display only, the window cannot be moved. On the page of the panel it is in the first line instead.
+- **Without Accessibility** on macOS the page shows one button for it. A shortcut, a quick button and the radial menu open the page "Permissions". Windows needs no permission.
+- The title of a window is read only while the page of the panel is open. It is never stored or written to the log.
+
+### Left out
+
+Dragging a window to an edge: macOS 15 and newer and Windows do it themselves, and it would mean to follow every movement of the mouse all the time.
+
 ## Windows, capture (0.4)
 
-- Window layouts by hotkey. Screenshot of an area, window or screen.
+- Screenshot of an area, window or screen. [Window layouts](#window-layouts) are there already.
 - A new screenshot waits on the island for a few seconds and can be dragged straight into another app.
 - Later: annotation, text and QR code recognition, colour picker, screen recording, camera check before a call.
 - Later: more [quick buttons](#quick-buttons), such as empty trash and eject drives.

@@ -213,11 +213,12 @@ On a Mac, NimbTray installs a new version after one press, or by itself if you t
 | **Timer, pomodoro, stopwatch** | From 1 minute to 3 hours, with pause and a sound at the end | Yes | Yes |
 | **Radial menu** | Emoji, quick texts, apps, web pages, shortcuts and functions around the pointer | Four fingers or keys | Keys, new |
 | **Emoji, GIFs, stickers** | A window of its own, GIFs and photos with your own free key | Yes | Emoji of the system |
+| **Window layouts** | The window in front goes to a half, a third, a quarter, the middle or a place of your own, with keys, from the panel or from the radial menu | New | New |
 | **Presenter mode** | Your keys and clicks on the display, with a dot or a spotlight while you hold a key | Yes | New |
 | **Cleaning mode** | Keyboard and trackpad do nothing, displays go dark. Five presses of the space bar end it | New | New |
 | **Shortcuts** | Your own keys for the panel and most tools | Yes | Yes |
 
-**New** means that it is written and in the installer, but hardly anybody has used it there yet. If something is off, [tell us](https://github.com/RemDee13/NimbTray/issues). Limits of each system are in the [feature list](docs/features.md). **Planned:** window layouts, screenshots with a crop, and Linux.
+**New** means that it is written and in the installer, but hardly anybody has used it there yet. If something is off, [tell us](https://github.com/RemDee13/NimbTray/issues). Limits of each system are in the [feature list](docs/features.md). **Planned:** screenshots with a crop, and Linux.
 
 ## Platforms
 

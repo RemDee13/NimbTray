@@ -183,7 +183,11 @@ impl Rules for Source {
     fn answers_keys(self) -> bool {
         matches!(
             self,
-            Self::AwakeSwitched | Self::TimerSwitched | Self::Microphone | Self::PictureText
+            Self::AwakeSwitched
+                | Self::TimerSwitched
+                | Self::Microphone
+                | Self::PictureText
+                | Self::Window
         )
     }
 
@@ -236,7 +240,8 @@ impl Rules for Source {
                 | Self::TimerSwitched
                 | Self::Microphone
                 | Self::PictureText
-                | Self::Sound => true,
+                | Self::Sound
+                | Self::Window => true,
             }
     }
 }

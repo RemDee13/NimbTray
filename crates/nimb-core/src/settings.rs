@@ -30,7 +30,8 @@ use crate::{
     shortcut::Shortcut,
     speed,
     theme::Theme,
-    wheel::Wheel,
+    tiling::{Keys, Layouts, Place},
+    wheel::{Item, Wheel},
 };
 
 const FILE_NAME: &str = "settings.toml";
@@ -70,6 +71,8 @@ pub struct Settings {
     pub screen_text: ScreenText,
     pub cleaning: Cleaning,
     pub presenting: Presenting,
+    /// Places for the windows of other applications.
+    pub layouts: Layouts,
     pub shelf: Shelf,
     pub notes: Notes,
     pub calculator: calc::Choices,
@@ -143,9 +146,12 @@ pub enum KeyAction {
     Laser,
     /// The search window.
     Search,
+    /// Moves the window in front there.
+    Window(Place),
 }
 
 impl KeyAction {
+    /// All but the places for windows, see [`Settings::key_actions`].
     pub const ALL: [Self; 14] = [
         Self::Panel,
         Self::Search,
@@ -387,6 +393,8 @@ pub struct Modules {
     pub world: bool,
     /// The window that finds things on this computer and answers questions.
     pub search: bool,
+    /// Moves the windows of other applications.
+    pub layouts: bool,
 }
 
 impl Default for Modules {
@@ -407,6 +415,7 @@ impl Default for Modules {
             screen_text: true,
             world: true,
             search: true,
+            layouts: true,
         }
     }
 }
@@ -890,6 +899,7 @@ impl Default for Settings {
             screen_text: ScreenText::default(),
             cleaning: Cleaning::default(),
             presenting: Presenting::default(),
+            layouts: Layouts::default(),
             shelf: Shelf::default(),
             notes: Notes::default(),
             calculator: calc::Choices::default(),
@@ -977,11 +987,12 @@ impl Settings {
             KeyAction::Presenting => self.presenting.shortcut,
             KeyAction::Laser => self.presenting.laser.shortcut,
             KeyAction::Search => self.search.shortcut,
+            KeyAction::Window(place) => self.layouts.keys.get(place),
         }
     }
 
-    fn keys_mut(&mut self, action: KeyAction) -> &mut Option<Shortcut> {
-        match action {
+    fn put_keys(&mut self, action: KeyAction, keys: Option<Shortcut>) {
+        let place = match action {
             KeyAction::Panel => &mut self.shortcut,
             KeyAction::Wheel => &mut self.wheel.shortcut,
             KeyAction::Picker => &mut self.picker.shortcut,
@@ -996,17 +1007,65 @@ impl Settings {
             KeyAction::Presenting => &mut self.presenting.shortcut,
             KeyAction::Laser => &mut self.presenting.laser.shortcut,
             KeyAction::Search => &mut self.search.shortcut,
-        }
+            KeyAction::Window(place) => return self.layouts.keys.set(place, keys),
+        };
+        *place = keys;
+    }
+
+    /// Everything that can have keys.
+    pub fn key_actions(&self) -> Vec<KeyAction> {
+        let own = self.layouts.own.iter().map(|own| Place::Own(own.id));
+        let places = Place::ready().chain(own).map(KeyAction::Window);
+        KeyAction::ALL.into_iter().chain(places).collect()
     }
 
     /// The same keys cannot do two things, so whatever had them before loses them.
     pub fn set_keys(&mut self, action: KeyAction, keys: Option<Shortcut>) {
-        for other in KeyAction::ALL {
+        for other in self.key_actions() {
             if keys.is_some() && self.keys(other) == keys {
-                *self.keys_mut(other) = None;
+                self.put_keys(other, None);
             }
         }
-        *self.keys_mut(action) = keys;
+        self.put_keys(action, keys);
+    }
+
+    /// The ready keys for windows whose place has none yet, without those that do something else.
+    fn missing_keys(&self, windows: bool) -> Vec<(Place, Shortcut)> {
+        let used: Vec<_> =
+            self.key_actions().into_iter().filter_map(|action| self.keys(action)).collect();
+        let free = |(place, keys): &(Place, Shortcut)| {
+            self.layouts.keys.get(*place).is_none() && !used.contains(keys)
+        };
+        Keys::ready(windows).filter(free).collect()
+    }
+
+    /// Whether the ready set would give keys to any place.
+    pub fn lacks_ready_keys(&self, windows: bool) -> bool {
+        !self.missing_keys(windows).is_empty()
+    }
+
+    /// Keys that the user has chosen stay as they are in both directions.
+    pub fn use_ready_keys(&mut self, on: bool, windows: bool) {
+        if on {
+            for (place, keys) in self.missing_keys(windows) {
+                self.layouts.keys.set(place, Some(keys));
+            }
+        } else {
+            for (place, keys) in Keys::ready(windows) {
+                if self.layouts.keys.get(place) == Some(keys) {
+                    self.layouts.keys.set(place, None);
+                }
+            }
+        }
+    }
+
+    /// Takes a place of the user away, with its keys and its buttons.
+    pub fn remove_own_place(&mut self, id: u32) {
+        let place = Place::Own(id);
+        self.layouts.own.retain(|own| own.id != id);
+        self.layouts.keys.set(place, None);
+        self.wheel.forget(&Item::Window(place));
+        self.quick.remove(&Item::Window(place));
     }
 
     /// Reads the settings from `folder`. A missing file gives the defaults.
@@ -1590,6 +1649,59 @@ mod tests {
         settings.set_keys(KeyAction::Note, None);
         assert_eq!(settings.keys(KeyAction::Note), None);
         assert_eq!(settings.keys(KeyAction::Search), keys("ctrl+b"));
+    }
+
+    #[test]
+    fn places_for_windows_have_keys_like_everything_else() {
+        use crate::tiling::Place;
+
+        let mut settings = Settings::default();
+        let keys = |text: &str| Some(text.parse().unwrap());
+        assert!(settings.lacks_ready_keys(false));
+        settings.set_keys(KeyAction::Presenting, keys("ctrl+alt+c"));
+        settings.set_keys(KeyAction::Window(Place::Full), keys("ctrl+alt+f"));
+        settings.use_ready_keys(true, false);
+        let of = |settings: &Settings, place| settings.keys(KeyAction::Window(place));
+        assert_eq!(of(&settings, Place::LeftHalf), keys("ctrl+alt+left"));
+        assert_eq!(of(&settings, Place::Full), keys("ctrl+alt+f"), "chosen by the user");
+        assert_eq!(of(&settings, Place::Middle), None, "the keys do something else");
+        assert!(!settings.lacks_ready_keys(false), "nothing more can be given");
+        settings.set_keys(KeyAction::Note, keys("ctrl+alt+left"));
+        assert_eq!(of(&settings, Place::LeftHalf), None, "the note has them now");
+        settings.use_ready_keys(false, false);
+        assert_eq!(settings.layouts.keys.count(), 1, "only the ones of the user are left");
+        assert_eq!(settings.keys(KeyAction::Presenting), keys("ctrl+alt+c"));
+    }
+
+    #[test]
+    fn a_place_of_the_user_goes_with_everything_that_leads_there() {
+        use crate::tiling::{Corner, Extent, Own, Place};
+
+        let mut settings = Settings::default();
+        let own = Own {
+            id: 0,
+            name: "Mail".into(),
+            width: Extent::Percent(60),
+            height: Extent::Points(900),
+            corner: Corner::Right,
+        };
+        let id = settings.layouts.save_own(own, None).unwrap();
+        let (place, item) = (Place::Own(id), Item::Window(Place::Own(id)));
+        settings.set_keys(KeyAction::Window(place), Some("ctrl+alt+5".parse().unwrap()));
+        settings.set_keys(KeyAction::Window(Place::Full), Some("ctrl+alt+5".parse().unwrap()));
+        assert_eq!(settings.keys(KeyAction::Window(place)), None, "one place for the keys");
+        settings.set_keys(KeyAction::Window(place), Some("ctrl+alt+5".parse().unwrap()));
+        settings.wheel.items = vec![
+            item.clone().into(),
+            Item::Folder(vec![item.clone().into(), Item::Window(Place::Full).into()]).into(),
+        ];
+        settings.quick.add(item.into(), |_| true);
+        let text = toml::to_string(&settings).unwrap();
+        assert_eq!(toml::from_str::<Settings>(&text).unwrap(), settings);
+        settings.remove_own_place(id);
+        assert!(!toml::to_string(&settings).unwrap().contains("own-"));
+        assert_eq!(settings.wheel.items.len(), 1);
+        assert_eq!(settings.wheel.buttons(Some(0)).len(), 1);
     }
 
     #[test]

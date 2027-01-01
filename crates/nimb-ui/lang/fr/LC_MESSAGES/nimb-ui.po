@@ -1046,8 +1046,8 @@ msgstr "Actifs dans toutes les apps"
 msgid "Accessibility"
 msgstr "Accessibilité"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "Notifications, touches de volume et de luminosité, quatre doigts, emoji, textes rapides"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "Notifications, touches de volume et de luminosité, quatre doigts, emoji, textes rapides, fenêtres"
 
 msgid "off"
 msgstr "non"
@@ -3609,3 +3609,174 @@ msgstr "Afficher dans le dossier"
 
 msgid "Show in Finder"
 msgstr "Afficher dans le Finder"
+
+msgid "A press changes"
+msgstr "Un appui change"
+
+msgid "Add a window place"
+msgstr "Ajouter une place de fenêtre"
+
+msgid "Also at the edges of the display"
+msgstr "Aussi aux bords de l’écran"
+
+msgid "As before"
+msgstr "Comme avant"
+
+msgid "Between windows"
+msgstr "Entre les fenêtres"
+
+msgid "Bottom"
+msgstr "En bas"
+
+msgid "Gaps"
+msgstr "Espaces"
+
+msgid "Halves"
+msgstr "Moitiés"
+
+msgid "Height"
+msgstr "Hauteur"
+
+msgid "Keep the strip in sight"
+msgstr "Garder la bande visible"
+
+msgid "Left third"
+msgstr "Tiers gauche"
+
+msgid "Left two thirds"
+msgstr "Deux tiers à gauche"
+
+msgid "Middle third"
+msgstr "Tiers central"
+
+msgid "Middle two thirds"
+msgstr "Deux tiers au centre"
+
+msgid "No window"
+msgstr "Aucune fenêtre"
+
+msgid "Only one display"
+msgstr "Un seul écran"
+
+msgid "Opened as administrator"
+msgstr "Ouverte en administrateur"
+
+msgid "Other display"
+msgstr "Autre écran"
+
+msgid "Own places"
+msgstr "Places personnelles"
+
+msgid "Place it"
+msgstr "Placer"
+
+msgid "Quarters"
+msgstr "Quarts"
+
+msgid "Ready set"
+msgstr "Jeu prêt"
+
+msgid "Right third"
+msgstr "Tiers droit"
+
+msgid "Right two thirds"
+msgstr "Deux tiers à droite"
+
+msgid "Second size"
+msgstr "Deuxième taille"
+
+msgid "Set them"
+msgstr "Attribuer"
+
+msgid "Sizes in turn"
+msgstr "Tailles à tour de rôle"
+
+msgid "The same keys again"
+msgstr "Les mêmes touches encore"
+
+msgid "The window does not move"
+msgstr "La fenêtre ne bouge pas"
+
+msgid "The window is in full screen"
+msgstr "La fenêtre est en plein écran"
+
+msgid "Third size"
+msgstr "Troisième taille"
+
+msgid "Thirds"
+msgstr "Tiers"
+
+msgid "Top"
+msgstr "En haut"
+
+msgid "Where"
+msgstr "Où"
+
+msgid "Whole"
+msgstr "Entier"
+
+msgid "Whole screen"
+msgstr "Tout l’écran"
+
+msgid "Width"
+msgstr "Largeur"
+
+msgid "Window place"
+msgstr "Place de fenêtre"
+
+msgid "Windows"
+msgstr "Fenêtres"
+
+msgid "Windows folder"
+msgstr "Fenêtres"
+
+msgid "keeps its size"
+msgstr "garde sa taille"
+
+msgid "points"
+msgstr "points"
+
+msgid "{} with arrows and numbers"
+msgstr "{} avec flèches et chiffres"
+
+msgid "{} × {} points"
+msgstr "{} × {} points"
+
+msgid "⅓ centre"
+msgstr "⅓ centre"
+
+msgid "⅓ left"
+msgstr "⅓ gauche"
+
+msgid "⅓ right"
+msgstr "⅓ droite"
+
+msgid "⅔ centre"
+msgstr "⅔ centre"
+
+msgid "⅔ left"
+msgstr "⅔ gauche"
+
+msgid "⅔ right"
+msgstr "⅔ droite"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "Sans"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "Ajouter une place"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "points"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "Perso"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n} raccourci"
+msgstr[1] "{n} raccourcis"

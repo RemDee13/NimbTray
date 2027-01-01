@@ -12,7 +12,10 @@ use nimb_core::{
 use nimb_shell::HotKey;
 use nimb_system::programs;
 
-use crate::controller::{Controller, later};
+use crate::{
+    controller::{Controller, later},
+    layouts,
+};
 
 struct Registered {
     action: KeyAction,
@@ -42,6 +45,7 @@ impl HotKeys {
                 KeyAction::Cleaning => nimb_shell::SHIELDS,
                 KeyAction::Relief => programs::LISTS && settings.modules.system,
                 KeyAction::Presenting => nimb_shell::SEES_INPUT,
+                KeyAction::Window(_) => layouts::are_on(settings),
                 KeyAction::Laser => controller.presenter().can_point(&settings.presenting),
                 _ => true,
             };
@@ -59,7 +63,7 @@ impl HotKeys {
                 && wanted(now.action) == Some(now.keys)
                 && now.alone == alone(now.action)
         });
-        for action in KeyAction::ALL {
+        for action in settings.key_actions() {
             let Some(keys) = wanted(action) else { continue };
             if registered.iter().any(|now| now.action == action) {
                 continue;

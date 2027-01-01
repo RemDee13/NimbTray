@@ -1,0 +1,295 @@
+// Places for the window of another application: their names, a small picture of each, and the
+// form for one of the user.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, Line, NumberField, PressScope, TextButton } from "controls.slint";
+import { Choices } from "rows.slint";
+
+export enum PlaceKind {
+    left-half, right-half, top-half, bottom-half, full, middle,
+    left-third, middle-third, right-third, left-two-thirds, middle-two-thirds, right-two-thirds,
+    top-left, top-right, bottom-left, bottom-right,
+    next-display, before, own
+}
+
+export struct WindowPlace {
+    kind: PlaceKind,
+    // Only of a place of the user: its name, or nothing, and its size in percent or in points.
+    name: string,
+    wide: int,
+    wide-in-points: bool,
+    high: int,
+    high-in-points: bool,
+    // From 0 to 8, row by row.
+    corner: int,
+    // Where it is on a display that is one unit wide and high.
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+}
+
+export global PlaceIcons {
+    out property <string> panes: "M3 5 H21 V19 H3 Z M4.5 6.5 V17.5 H12.2 V6.5 Z M13.7 6.5 V17.5 H19.5 V6.5 Z M6 8 H10.7 V16 H6 Z";
+}
+
+export global PlaceWords {
+    public pure function corner-name(index: int) -> string {
+        index == 0 ? @tr("Top left") : index == 1 ? @tr("Top") : index == 2 ? @tr("Top right")
+            : index == 3 ? @tr("Left") : index == 4 ? @tr("Centre") : index == 5 ? @tr("Right")
+            : index == 6 ? @tr("Bottom left") : index == 7 ? @tr("Bottom") : @tr("Bottom right")
+    }
+    public pure function size(place: WindowPlace) -> string {
+        place.wide-in-points && place.high-in-points ? @tr("{} × {} points", place.wide, place.high)
+            : !place.wide-in-points && !place.high-in-points ? place.wide + " × " + place.high + " %"
+            : place.wide + (place.wide-in-points ? "" : " %") + " × " + place.high + (place.high-in-points ? "" : " %")
+    }
+    // Under the name of a place of the user.
+    public pure function note(place: WindowPlace) -> string {
+        place.kind != PlaceKind.own ? "" : place.name == "" ? root.corner-name(place.corner)
+            : root.size(place) + ", " + root.corner-name(place.corner).to-lowercase()
+    }
+    public pure function name(place: WindowPlace) -> string {
+        place.kind == PlaceKind.left-half ? @tr("Left")
+            : place.kind == PlaceKind.right-half ? @tr("Right")
+            : place.kind == PlaceKind.top-half ? @tr("Top")
+            : place.kind == PlaceKind.bottom-half ? @tr("Bottom")
+            : place.kind == PlaceKind.full ? @tr("Whole screen")
+            : place.kind == PlaceKind.middle ? @tr("Centre")
+            : place.kind == PlaceKind.left-third ? @tr("⅓ left")
+            : place.kind == PlaceKind.middle-third ? @tr("⅓ centre")
+            : place.kind == PlaceKind.right-third ? @tr("⅓ right")
+            : place.kind == PlaceKind.left-two-thirds ? @tr("⅔ left")
+            : place.kind == PlaceKind.middle-two-thirds ? @tr("⅔ centre")
+            : place.kind == PlaceKind.right-two-thirds ? @tr("⅔ right")
+            : place.kind == PlaceKind.top-left ? @tr("Top left")
+            : place.kind == PlaceKind.top-right ? @tr("Top right")
+            : place.kind == PlaceKind.bottom-left ? @tr("Bottom left")
+            : place.kind == PlaceKind.bottom-right ? @tr("Bottom right")
+            : place.kind == PlaceKind.next-display ? @tr("Other display")
+            : place.kind == PlaceKind.before ? @tr("As before")
+            : place.name != "" ? place.name : root.size(place)
+    }
+    // As it is said aloud and typed in the search.
+    public pure function spoken(place: WindowPlace) -> string {
+        place.kind == PlaceKind.left-third ? @tr("Left third")
+            : place.kind == PlaceKind.middle-third ? @tr("Middle third")
+            : place.kind == PlaceKind.right-third ? @tr("Right third")
+            : place.kind == PlaceKind.left-two-thirds ? @tr("Left two thirds")
+            : place.kind == PlaceKind.middle-two-thirds ? @tr("Middle two thirds")
+            : place.kind == PlaceKind.right-two-thirds ? @tr("Right two thirds") : root.name(place)
+    }
+    public pure function sign(kind: PlaceKind) -> string {
+        kind == PlaceKind.next-display ? Icons.display : kind == PlaceKind.before ? Icons.back : ""
+    }
+}
+
+// A display, and where the window goes on it. What is no part of a display has a sign.
+export component PlacePicture inherits Rectangle {
+    in property <WindowPlace> place;
+    in property <color> tone: Theme.text;
+    private property <string> sign: PlaceWords.sign(root.place.kind);
+    private property <length> edge: max(1.3px, root.width / 24);
+    private property <length> inset: root.edge * 2;
+    height: root.width * 0.64;
+    if root.sign != "": Icon {
+        commands: root.sign;
+        tone: root.tone;
+        width: root.width * 0.72;
+        height: self.width;
+    }
+    if root.sign == "": Rectangle {
+        border-radius: root.width * 0.14;
+        border-width: root.edge;
+        border-color: root.tone.with-alpha(0.72);
+        Rectangle {
+            x: root.inset + (root.width - 2 * root.inset) * root.place.x;
+            y: root.inset + (root.height - 2 * root.inset) * root.place.y;
+            width: max(2px, (root.width - 2 * root.inset) * root.place.width);
+            height: max(2px, (root.height - 2 * root.inset) * root.place.height);
+            border-radius: max(1px, root.width * 0.06);
+            background: root.tone;
+        }
+    }
+}
+
+// The place that the user makes or changes now.
+export global PlaceDraft {
+    in property <bool> open;
+    // It is there already, so it can be removed.
+    in property <bool> known;
+    in property <WindowPlace> place;
+    in-out property <string> name;
+    // How wide the display is for its height.
+    in property <float> shape: 1.6;
+    // Moves the window without keeping the place.
+    in property <bool> can-try;
+    // Of the width, otherwise of the height.
+    callback pick-size(bool, int);
+    // In points, otherwise in percent.
+    callback pick-unit(bool, bool);
+    callback pick-corner(int);
+    callback place-it();
+    callback save();
+    callback remove();
+    callback cancel();
+}
+
+component DraftLine inherits HorizontalLayout {
+    in property <string> text;
+    in property <length> label-width;
+    spacing: 10px;
+    Text {
+        width: root.label-width;
+        text: root.text;
+        color: Theme.muted;
+        font-size: 13px;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    @children
+}
+
+component DraftSize inherits HorizontalLayout {
+    in property <string> label;
+    in property <bool> across;
+    private property <bool> in-points: root.across ? PlaceDraft.place.wide-in-points : PlaceDraft.place.high-in-points;
+    spacing: 8px;
+    alignment: start;
+    NumberField {
+        width: 54px;
+        height: 29px;
+        label: root.label;
+        value: root.across ? PlaceDraft.place.wide : PlaceDraft.place.high;
+        minimum: root.in-points ? 50 : 5;
+        maximum: root.in-points ? 10000 : 100;
+        patient: root.in-points;
+        picked(number) => { PlaceDraft.pick-size(root.across, number); }
+    }
+    Choices {
+        options: ["%", @tr("points")];
+        current: root.in-points ? 1 : 0;
+        picked(index) => { PlaceDraft.pick-unit(root.across, index == 1); }
+    }
+}
+
+component CornerCell inherits Rectangle {
+    in property <int> index;
+    private property <bool> chosen: PlaceDraft.place.corner == root.index;
+    width: 22px;
+    height: 16px;
+    border-radius: 4px;
+    border-width: scope.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.chosen ? Theme.light : scope.hovered ? Theme.hairline : Theme.trough;
+    accessible-role: radio-button;
+    accessible-label: PlaceWords.corner-name(root.index);
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { PlaceDraft.pick-corner(root.index); }
+    scope := PressScope { pressed => { PlaceDraft.pick-corner(root.index); } }
+}
+
+component DraftPicture inherits Rectangle {
+    in property <length> most-width;
+    in property <length> most-height;
+    private property <length> bar: max(4px, self.height * 0.06);
+    width: min(root.most-width, root.most-height * PlaceDraft.shape);
+    height: self.width / PlaceDraft.shape;
+    border-radius: 9px;
+    clip: true;
+    background: @linear-gradient(200deg, #274a7d 0%, #5d8dc4 62%, #e0a674 100%);
+    Rectangle { y: 0; height: root.bar; background: #0b1a33.with-alpha(0.5); }
+    Rectangle {
+        x: root.width * PlaceDraft.place.x;
+        y: root.bar + (root.height - root.bar) * PlaceDraft.place.y;
+        width: max(6px, root.width * PlaceDraft.place.width);
+        height: max(6px, (root.height - root.bar) * PlaceDraft.place.height);
+        border-radius: 5px;
+        border-width: 2px;
+        border-color: #ff9447;
+        background: #f4f5f7;
+        animate x, y, width, height { duration: 160ms * Theme.pace; easing: ease-out; }
+    }
+}
+
+// Shown in the page of the panel, and in the settings under the places of the user.
+export component PlaceForm inherits VerticalLayout {
+    // No room for the picture beside the fields.
+    in property <bool> narrow;
+    in property <length> room: self.width;
+    private property <length> label-width: root.narrow ? 74px : 84px;
+    spacing: 10px;
+    HorizontalLayout {
+        spacing: 22px;
+        if !root.narrow: VerticalLayout {
+            alignment: center;
+            DraftPicture { most-width: root.room * 0.4; most-height: 168px; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            DraftLine {
+                text: @tr("Width");
+                label-width: root.label-width;
+                DraftSize { label: @tr("Width"); across: true; }
+            }
+            DraftLine {
+                text: @tr("Height");
+                label-width: root.label-width;
+                DraftSize { label: @tr("Height"); across: false; }
+            }
+            DraftLine {
+                text: @tr("Where");
+                label-width: root.label-width;
+                Rectangle {
+                    height: 54px;
+                    for index in 9: CornerCell {
+                        index: index;
+                        x: mod(index, 3) * 25px;
+                        y: floor(index / 3) * 19px;
+                    }
+                }
+            }
+            DraftLine {
+                text: @tr("Name");
+                label-width: root.label-width;
+                Rectangle {
+                    height: 30px;
+                    horizontal-stretch: 1;
+                    border-radius: 8px;
+                    border-width: name.has-focus ? 2px : 0px;
+                    border-color: Theme.accent;
+                    background: Theme.trough;
+                    clip: true;
+                    if name.text == "": Text {
+                        x: 11px;
+                        width: parent.width - 22px;
+                        text: PlaceWords.size(PlaceDraft.place);
+                        color: Theme.muted;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    name := Line {
+                        x: 11px;
+                        width: parent.width - 22px;
+                        height: 100%;
+                        text <=> PlaceDraft.name;
+                        accessible-role: text-input;
+                        accessible-label: @tr("Name");
+                        accepted => { PlaceDraft.save(); }
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        if PlaceDraft.known: TextButton { label: @tr("Delete"); clicked => { PlaceDraft.remove(); } }
+        Rectangle { horizontal-stretch: 1; }
+        TextButton { label: @tr("Cancel"); clicked => { PlaceDraft.cancel(); } }
+        TextButton { prominent: !PlaceDraft.can-try; label: @tr("Save"); clicked => { PlaceDraft.save(); } }
+        if PlaceDraft.can-try: TextButton { prominent: true; label: @tr("Place it"); clicked => { PlaceDraft.place-it(); } }
+    }
+}

@@ -10,6 +10,7 @@ use nimb_core::{
     link,
     look::Colour,
     settings::{KeyAction, Settings as Stored},
+    tiling::Place,
     wheel::{Aim, Button, COLOURS, Item, MOST_ITEMS, Sign, aim},
 };
 use nimb_shell::{KeyRecorder, Recorded};
@@ -21,6 +22,7 @@ use crate::{
     colours::stored,
     controller::{Controller, colour},
     gallery::number,
+    layouts::{self, USUAL, all, drawn},
     quick::can_do,
     signs::Signs,
     wheel::{AVAILABLE, kind, look},
@@ -31,6 +33,8 @@ const APPLICATIONS: &str = "/Applications";
 const NEAR_FOLDER: f64 = 26.0;
 /// Of the folder that begins with the buttons for music.
 const MUSIC: &str = "music-notes";
+/// And of the one with the places for windows.
+const WINDOWS: &str = "app-window";
 
 /// A button that was removed, and where it was.
 type Removed = Rc<Cell<Option<(Option<usize>, usize, Button)>>>;
@@ -129,6 +133,28 @@ fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
             add(Button { name, sign, ..Item::Folder(inside).into() });
         }
     });
+    options.on_add_window_folder({
+        let add = add.clone();
+        move |name| {
+            let inside = Place::AROUND.map(|place| Item::Window(place).into()).to_vec();
+            let (name, sign) = (Some(name.into()), Some(Sign::Icon(WINDOWS.into())));
+            add(Button { name, sign, ..Item::Folder(inside).into() });
+        }
+    });
+    options.on_add_place({
+        let (weak, window) = (Rc::downgrade(controller), window.as_weak());
+        move |index| {
+            let Some(window) = window.upgrade() else { return };
+            let folder = folder(&window.wheel_options());
+            edit(&weak, |settings| {
+                let place = usize::try_from(index).ok();
+                let place = place.and_then(|at| offered(settings, folder).nth(at));
+                if let Some(place) = place {
+                    settings.wheel.add(folder, Item::Window(place).into());
+                }
+            });
+        }
+    });
     options.on_add_address({
         let add = add.clone();
         move |text| match address(&text) {
@@ -149,7 +175,7 @@ fn connect_buttons(controller: &Rc<Controller>, window: &impl Choices) {
         move |folder| {
             if let (Some(controller), Some(window)) = (weak.upgrade(), window.upgrade()) {
                 window.wheel_options().set_folder(folder);
-                show_buttons(&window.wheel_options(), &controller.settings(), controller.signs());
+                show_buttons(&window, &controller.settings(), controller.signs());
             }
         }
     });
@@ -285,8 +311,17 @@ pub fn address(text: &str) -> Option<Item> {
     link::typed(text).map(Item::Link)
 }
 
-/// What the keys of a row do. Those of the wheel's items are pressed, not waited for.
-fn key_action(of: ShortcutOf) -> Option<KeyAction> {
+/// The places for windows that the wheel or the folder does not have yet.
+fn offered(settings: &Stored, folder: Option<usize>) -> impl Iterator<Item = Place> + use<> {
+    let buttons = settings.wheel.buttons(folder).to_vec();
+    let is_there = move |item: Item| buttons.iter().any(|button| button.item == item);
+    let places = if layouts::are_on(settings) { all(&settings.layouts) } else { Vec::new() };
+    places.into_iter().filter(move |place| !is_there(Item::Window(*place)))
+}
+
+/// What the keys of a row do. Those of the wheel's items are pressed, not waited for. `line` is
+/// the one that is meant on the page about windows.
+fn key_action(of: ShortcutOf, line: i32, settings: &Stored) -> Option<KeyAction> {
     Some(match of {
         ShortcutOf::Panel => KeyAction::Panel,
         ShortcutOf::Search => KeyAction::Search,
@@ -302,6 +337,10 @@ fn key_action(of: ShortcutOf) -> Option<KeyAction> {
         ShortcutOf::Relief => KeyAction::Relief,
         ShortcutOf::Presenting => KeyAction::Presenting,
         ShortcutOf::Laser => KeyAction::Laser,
+        ShortcutOf::Place => {
+            let line = usize::try_from(line).ok()?;
+            KeyAction::Window(*all(&settings.layouts).get(line)?)
+        }
         ShortcutOf::Nothing | ShortcutOf::Item => return None,
     })
 }
@@ -313,7 +352,7 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
     let recorder = Rc::new(RefCell::new(None));
     let store = {
         let (weak, window) = (Rc::downgrade(controller), window.as_weak());
-        move |of: ShortcutOf, recorded: Recorded| {
+        move |of: ShortcutOf, line: i32, recorded: Recorded| {
             let keys = match recorded {
                 Recorded::Keys(keys) => Some(keys),
                 Recorded::Cleared => None,
@@ -327,7 +366,7 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
                     }
                 }
                 _ => {
-                    if let Some(action) = key_action(of) {
+                    if let Some(action) = key_action(of, line, settings) {
                         settings.set_keys(action, keys);
                     }
                 }
@@ -335,16 +374,22 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
         }
     };
     shortcuts.on_clear({
-        let store = store.clone();
-        move |of| store(of, Recorded::Cleared)
+        let (store, window) = (store.clone(), window.as_weak());
+        move |of| {
+            let line = window.upgrade().map_or(-1, |window| window.shortcuts().get_place());
+            store(of, line, Recorded::Cleared);
+        }
     });
     let (window, weak) = (window.as_weak(), Rc::downgrade(controller));
     shortcuts.on_record(move |of| {
         let (Some(shown), Some(controller)) = (window.upgrade(), weak.upgrade()) else { return };
         let shortcuts = shown.shortcuts();
         // A second press ends it.
-        let of = if shortcuts.get_recording() == of { ShortcutOf::Nothing } else { of };
+        let line = if of == ShortcutOf::Place { shortcuts.get_place() } else { -1 };
+        let now = (shortcuts.get_recording(), shortcuts.get_recording_place());
+        let (of, line) = if now == (of, line) { (ShortcutOf::Nothing, -1) } else { (of, line) };
         shortcuts.set_recording(of);
+        shortcuts.set_recording_place(line);
         controller.pause_shortcuts(of != ShortcutOf::Nothing);
         // The one for another field ends before the next begins.
         recorder.take();
@@ -363,8 +408,9 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
                 }
                 if let Some(window) = window.upgrade() {
                     window.shortcuts().set_recording(ShortcutOf::Nothing);
+                    window.shortcuts().set_recording_place(-1);
                 }
-                store(of, recorded);
+                store(of, line, recorded);
                 if let Some(controller) = weak.upgrade() {
                     controller.pause_shortcuts(false);
                 }
@@ -374,18 +420,19 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
 }
 
 /// Shows the buttons of the wheel or of the folder that is open.
-fn show_buttons(options: &WheelOptions, settings: &Stored, signs: &Signs) {
-    let wheel = &settings.wheel;
+fn show_buttons(window: &impl Choices, settings: &Stored, signs: &Signs) {
+    let (options, wheel) = (&window.wheel_options(), &settings.wheel);
+    let look = |button: &Button| look(button, signs, &settings.layouts);
     let opened = folder(options).and_then(|folder| wheel.items.get(folder));
     let opened = opened.filter(|button| button.item.is_folder());
     if opened.is_none() {
         options.set_folder(-1);
     }
-    options.set_opened(opened.map(|button| look(button, signs)).unwrap_or_default());
+    options.set_opened(opened.map(look).unwrap_or_default());
     let folder = folder(options);
     let buttons = wheel.buttons(folder);
     let all = |buttons: &mut dyn Iterator<Item = Button>| {
-        ModelRc::from(&*buttons.map(|button| look(&button, signs)).collect::<Vec<WheelItem>>())
+        ModelRc::from(&*buttons.map(|button| look(&button)).collect::<Vec<WheelItem>>())
     };
     options.set_items(all(&mut buttons.iter().cloned()));
     let is_there = |item: &Item| buttons.iter().any(|button| button.item == *item);
@@ -394,6 +441,9 @@ fn show_buttons(options: &WheelOptions, settings: &Stored, signs: &Signs) {
         |item: &Item| !is_there(item) && (folder.is_some() || !item.is_music()) && can_do(item);
     options.set_more(all(&mut Item::PLAIN.into_iter().filter(offered).map(Button::from)));
     options.set_full(buttons.len() >= MOST_ITEMS);
+    let names = window.place_words();
+    let name = |place| names.invoke_spoken(drawn(place, &settings.layouts, &USUAL));
+    options.set_places(ModelRc::from(&*offered(settings, folder).map(name).collect::<Vec<_>>()));
     let own: Vec<_> = wheel.own_colours().into_iter().map(colour).collect();
     options.set_own_colours(ModelRc::from(&*own));
 }
@@ -403,7 +453,7 @@ pub fn show(window: &impl Choices, settings: &Stored, signs: &Signs) {
     let options = window.wheel_options();
     options.set_enabled(settings.modules.wheel);
     options.set_four_fingers(settings.wheel.four_fingers);
-    show_buttons(&options, settings, signs);
+    show_buttons(window, settings, signs);
     let phrases = options.get_phrases();
     if let Some(model) = phrases.as_any().downcast_ref::<VecModel<SharedString>>() {
         follow(model, &settings.wheel.phrases);

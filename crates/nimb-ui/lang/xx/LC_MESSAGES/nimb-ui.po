@@ -1044,8 +1044,8 @@ msgstr "Work in every application lorem ips"
 msgid "Accessibility"
 msgstr "Accessibility lorem"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "Notifications, volume and brightness keys, four fingers, emoji, quick texts lorem ipsum dolor sit amet"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows lorem ipsum dolor sit amet consec"
 
 msgid "off"
 msgstr "off lo"
@@ -3605,3 +3605,173 @@ msgstr "Show in the folder lorem"
 
 msgid "Show in Finder"
 msgstr "Show in Finder lorem"
+
+msgid "A press changes"
+msgstr "A press changes lorem"
+
+msgid "Add a window place"
+msgstr "Add a window place lorem i"
+
+msgid "Also at the edges of the display"
+msgstr "Also at the edges of the display lorem ipsum"
+
+msgid "As before"
+msgstr "As before lor"
+
+msgid "Between windows"
+msgstr "Between windows lorem"
+
+msgid "Bottom"
+msgstr "Bottom lor"
+
+msgid "Gaps"
+msgstr "Gaps lor"
+
+msgid "Halves"
+msgstr "Halves lor"
+
+msgid "Height"
+msgstr "Height lor"
+
+msgid "Keep the strip in sight"
+msgstr "Keep the strip in sight lorem ips"
+
+msgid "Left third"
+msgstr "Left third lor"
+
+msgid "Left two thirds"
+msgstr "Left two thirds lorem"
+
+msgid "Middle third"
+msgstr "Middle third lore"
+
+msgid "Middle two thirds"
+msgstr "Middle two thirds lorem"
+
+msgid "No window"
+msgstr "No window lor"
+
+msgid "Only one display"
+msgstr "Only one display lorem"
+
+msgid "Opened as administrator"
+msgstr "Opened as administrator lorem ips"
+
+msgid "Other display"
+msgstr "Other display lorem"
+
+msgid "Own places"
+msgstr "Own places lor"
+
+msgid "Place it"
+msgstr "Place it lor"
+
+msgid "Quarters"
+msgstr "Quarters lor"
+
+msgid "Ready set"
+msgstr "Ready set lor"
+
+msgid "Right third"
+msgstr "Right third lore"
+
+msgid "Right two thirds"
+msgstr "Right two thirds lorem"
+
+msgid "Second size"
+msgstr "Second size lore"
+
+msgid "Set them"
+msgstr "Set them lor"
+
+msgid "Sizes in turn"
+msgstr "Sizes in turn lorem"
+
+msgid "The same keys again"
+msgstr "The same keys again lorem i"
+
+msgid "The window does not move"
+msgstr "The window does not move lorem ips"
+
+msgid "The window is in full screen"
+msgstr "The window is in full screen lorem ipsum"
+
+msgid "Third size"
+msgstr "Third size lor"
+
+msgid "Thirds"
+msgstr "Thirds lor"
+
+msgid "Top"
+msgstr "Top lor"
+
+msgid "Where"
+msgstr "Where lor"
+
+msgid "Whole"
+msgstr "Whole lor"
+
+msgid "Whole screen"
+msgstr "Whole screen lore"
+
+msgid "Width"
+msgstr "Width lor"
+
+msgid "Window place"
+msgstr "Window place lore"
+
+msgid "Windows"
+msgstr "Windows lor"
+
+msgid "Windows folder"
+msgstr "Windows folder lorem"
+
+msgid "keeps its size"
+msgstr "keeps its size lorem"
+
+msgid "points"
+msgstr "points lor"
+
+msgid "{} with arrows and numbers"
+msgstr "{} with arrows and numbers lorem ipsu"
+
+msgid "{} × {} points"
+msgstr "{} × {} points lorem"
+
+msgid "⅓ centre"
+msgstr "⅓ centre lor"
+
+msgid "⅓ left"
+msgstr "⅓ left lor"
+
+msgid "⅓ right"
+msgstr "⅓ right lor"
+
+msgid "⅔ centre"
+msgstr "⅔ centre lor"
+
+msgid "⅔ left"
+msgstr "⅔ left lor"
+
+msgid "⅔ right"
+msgstr "⅔ right lor"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "None lor"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "Add a place lore"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "points lor"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "Own lor"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n} shortcuts lorem"

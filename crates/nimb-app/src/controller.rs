@@ -36,7 +36,7 @@ use nimb_ui::{
     Awake, Calculator, Calendar, Clips, Controls, Countdown, Home, Island, Limits, Live, Load,
     Notes as NotesPage, NoticeWords, Options as SettingsOptions, PageKind, Pages, Panel,
     PasteProblem, PickerTab, Rest, Settings as SettingsWindow, SettingsPage, Shelf, SlotKind,
-    Speed, SpeedState, Theme, Tray, Typing,
+    Speed, SpeedState, Theme, Tray, Typing, Windows,
 };
 use nimb_update::handover;
 use slint::{Color, ComponentHandle, Image, Model, ModelRc, PlatformError, Timer, TimerMode};
@@ -52,6 +52,8 @@ use crate::{
     describing::Describing,
     hotkeys::HotKeys,
     languages::Languages,
+    layout_options,
+    layouts::{self, Layouts},
     looking::Looking,
     messages, mixer,
     modules::{self, COPIED_DELAY, MenuView, Modules},
@@ -118,6 +120,7 @@ pub struct Controller {
     tray: RefCell<Option<Tray>>,
     menu: Menu,
     quick_row: quick::Row,
+    layouts: Layouts,
     /// What the modules know is about to be shown in the other windows.
     live: Cell<bool>,
     wheel: Wheel,
@@ -259,6 +262,7 @@ impl Controller {
             tray: RefCell::default(),
             menu: Menu::default(),
             quick_row: quick::Row::default(),
+            layouts: Layouts::default(),
             live: Cell::new(false),
             wheel: Wheel::default(),
             picker,
@@ -514,6 +518,10 @@ impl Controller {
         self.demo || self.shows_samples()
     }
 
+    pub fn layouts(&self) -> &Layouts {
+        &self.layouts
+    }
+
     pub fn quick_row(&self) -> &quick::Row {
         &self.quick_row
     }
@@ -718,7 +726,10 @@ impl Controller {
             if this.open.get() && !this.demo {
                 this.modules.show_page(true);
                 // Later, because the interface is still handling the press on the tab.
-                later(&Rc::downgrade(this), |this| this.type_sum());
+                later(&Rc::downgrade(this), |this| {
+                    this.type_sum();
+                    layouts::opened(this);
+                });
             }
             this.follow_paste();
         }));
@@ -799,6 +810,7 @@ impl Controller {
             this.reading.finish(this, &this.settings.borrow().screen_text);
         }));
         quick::connect(self, &self.panel);
+        layouts::connect(self, &self.panel);
         mixer::connect(self, &self.panel);
         self.panel.global::<Controls>().on_microphone_changed(on(|this| {
             if let Some(now) = this.modules.microphone_changed() {
@@ -827,6 +839,7 @@ impl Controller {
             if !this.demo {
                 this.modules.display_changed();
             }
+            layouts::refresh(this);
             this.follow_live();
         }));
         nimb_shell::on_terminate(on(|this| {
@@ -1198,6 +1211,7 @@ impl Controller {
             KeyAction::Relief => self.modules.load.toggle_calm(!self.shows_load()),
             KeyAction::Presenting => self.presenter.toggle(self),
             KeyAction::Laser => self.presenter.toggle_pointer(self),
+            KeyAction::Window(place) => layouts::go(self, place, true),
         }
     }
 
@@ -1397,6 +1411,9 @@ impl Controller {
             self.menu.close(self);
             self.hide_details();
             quick::opened(self);
+            layouts::forget_draft(self);
+            // Later, because a program that does not answer must not hold the panel back.
+            later(&Rc::downgrade(self), |this| layouts::opened(this));
             self.fit_rest();
             if !self.demo {
                 self.modules.show_page(true);
@@ -1934,6 +1951,7 @@ impl Controller {
             settings_window::show_access(window);
         }
         self.picker.show_access();
+        layouts::refresh(self);
         self.menu.refresh(self);
     }
 
@@ -2039,6 +2057,7 @@ impl Controller {
             SettingsPage::Calendar => PageKind::Calendar,
             SettingsPage::Calculator => PageKind::Calculator,
             SettingsPage::Sound => PageKind::Sound,
+            SettingsPage::Windows => PageKind::Windows,
             _ => PageKind::Home,
         });
     }
@@ -2100,7 +2119,9 @@ impl Controller {
     }
 
     fn show_shortcuts(&self, window: &SettingsWindow) {
-        choices::show_shortcuts(window, &self.settings.borrow(), |action| self.is_taken(action));
+        let settings = self.settings.borrow();
+        choices::show_shortcuts(window, &settings, |action| self.is_taken(action));
+        layout_options::show_lines(self, window, &settings);
     }
 
     /// Whether another application has the keys.
@@ -2463,6 +2484,8 @@ impl Controller {
             tabs.set_order(ModelRc::from(&*order));
         }
         quick::refresh(self);
+        self.panel.global::<Windows>().set_enabled(layouts::are_on(&settings));
+        layouts::refresh(self);
         if !self.open.get() && self.begins_at_home() {
             self.panel.set_page(PageKind::Home);
         }

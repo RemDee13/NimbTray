@@ -30,11 +30,12 @@ The island hides over full-screen apps, and the panel does not open there by its
 | Calculator | A field for sums and conversions, the answer in favourite currencies, a converter with two fields, last calculations |
 | World time | Map of the zones, search by city, country or phone code, two clocks, favourites |
 | Search | Apps, commands |
-| Tools | Window layouts, screenshot |
+| Windows | The application in front, its places as small pictures, other display, as before, a form for an own place |
+| Tools | Screenshot |
 
 Settings open in a normal window from the gear in the panel, and from the gear on a page of the [menu under the icon](functional-spec.md#rows-of-the-menu) at the page of the same function. Every function has [one page](functional-spec.md#settings-window).
 
-Working pages: Home with music, volume, brightness, quick buttons, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf, Notes, Calendar, Calculator and World time. A row of equal buttons at the lower edge switches between them, in the order of the user. So do the arrow keys. Every page is as high as Home, so the buttons stay where they are. Only the map of World time needs more. The other pages are planned.
+Working pages: Home with music, volume, brightness, quick buttons, keep awake, battery, processor, memory and the short view of AI limits, then Limits, System without the speed test, Clipboard, Shelf, Notes, Calendar, Calculator, World time and Windows. A row of equal buttons at the lower edge switches between them, in the order of the user. So do the arrow keys. Every page is as high as Home, so the buttons stay where they are. Only the map of World time needs more. The other pages are planned.
 
 Texts are short: a name, a number, a few words, one button. Explanations belong in the documentation.
 

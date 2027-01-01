@@ -4,7 +4,7 @@ import { Theme } from "theme.slint";
 import { Icons, IconButton, PressScope } from "controls.slint";
 import { Row } from "rows.slint";
 
-export enum ShortcutOf { nothing, item, panel, search, wheel, picker, awake, timer, clipboard, note, microphone, screen-text, cleaning, relief, presenting, laser }
+export enum ShortcutOf { nothing, item, panel, search, wheel, picker, awake, timer, clipboard, note, microphone, screen-text, cleaning, relief, presenting, laser, place }
 
 export struct ShortcutKeys {
     // As the system writes them, or empty.
@@ -33,6 +33,9 @@ export global Shortcuts {
     in property <ShortcutKeys> laser;
     // What the next keys are for.
     in property <ShortcutOf> recording;
+    // With places for windows, which line of LayoutOptions is meant, and which one waits for keys.
+    in-out property <int> place;
+    in property <int> recording-place: -1;
     callback record(ShortcutOf);
     callback clear(ShortcutOf);
     public pure function of(action: ShortcutOf) -> ShortcutKeys {
@@ -52,16 +55,18 @@ export global Shortcuts {
     }
 }
 
-export component ShortcutRow inherits Row {
-    in property <ShortcutOf> of;
-    private property <string> keys: Shortcuts.of(root.of).keys;
-    private property <bool> taken: Shortcuts.of(root.of).taken;
-    private property <bool> recording: Shortcuts.recording == root.of;
-    note: root.taken ? @tr("Taken by another app") : "";
-    warning: root.taken;
+// Shows keys, and takes others after a press.
+export component KeysField inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> keys;
+    // The next keys are for it.
+    in property <bool> recording;
+    callback record();
+    callback clear();
+    spacing: 8px;
     VerticalLayout {
         alignment: center;
-        field := Rectangle {
+        Rectangle {
             height: 28px;
             min-width: 92px;
             border-radius: 8px;
@@ -69,9 +74,9 @@ export component ShortcutRow inherits Row {
             border-color: Theme.accent;
             background: Theme.trough;
             accessible-role: button;
-            accessible-label: root.title;
+            accessible-label: root.label;
             accessible-value: root.keys;
-            accessible-action-default => { Shortcuts.record(root.of); }
+            accessible-action-default => { root.record(); }
             HorizontalLayout {
                 padding-left: 14px;
                 padding-right: 14px;
@@ -84,11 +89,25 @@ export component ShortcutRow inherits Row {
                     vertical-alignment: center;
                 }
             }
-            scope := PressScope { pressed => { Shortcuts.record(root.of); } }
+            scope := PressScope { pressed => { root.record(); } }
         }
     }
     if root.keys != "" && !root.recording: VerticalLayout {
         alignment: center;
-        IconButton { small: true; icon: Icons.cross; label: @tr("Remove"); clicked => { Shortcuts.clear(root.of); } }
+        IconButton { small: true; icon: Icons.cross; label: @tr("Remove"); clicked => { root.clear(); } }
+    }
+}
+
+export component ShortcutRow inherits Row {
+    in property <ShortcutOf> of;
+    private property <bool> taken: Shortcuts.of(root.of).taken;
+    note: root.taken ? @tr("Taken by another app") : "";
+    warning: root.taken;
+    KeysField {
+        label: root.title;
+        keys: Shortcuts.of(root.of).keys;
+        recording: Shortcuts.recording == root.of;
+        record => { Shortcuts.record(root.of); }
+        clear => { Shortcuts.clear(root.of); }
     }
 }

@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--languages-from ADDRESS] [--models-from ADDRESS] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details|keys] [--clean SECONDS] [--demo] [--allow-multiple] \
+[--page home|limits|system|windows|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--languages-from ADDRESS] [--models-from ADDRESS] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details|keys] [--clean SECONDS] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -167,6 +167,7 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "home" => Ok(PageKind::Home),
         "limits" => Ok(PageKind::Limits),
         "system" => Ok(PageKind::System),
+        "windows" => Ok(PageKind::Windows),
         "timer" => Ok(PageKind::Timer),
         "clipboard" => Ok(PageKind::Clipboard),
         "shelf" => Ok(PageKind::Shelf),
@@ -178,8 +179,8 @@ fn parse_page(value: &str) -> Result<PageKind, String> {
         "load" => Ok(PageKind::Load),
         "speed" => Ok(PageKind::Speed),
         other => Err(format!(
-            "unknown page `{other}`, expected home, limits, system, timer, clipboard, shelf, notes, \
-             calendar, calculator, world, sound, load or speed"
+            "unknown page `{other}`, expected home, limits, system, windows, timer, clipboard, shelf, \
+             notes, calendar, calculator, world, sound, load or speed"
         )),
     }
 }
@@ -213,12 +214,13 @@ fn parse_notice(value: &str) -> Result<NoticeSource, String> {
         "focus" => Ok(NoticeSource::Focus),
         "sound" => Ok(NoticeSource::Sound),
         "language" => Ok(NoticeSource::Language),
+        "window" => Ok(NoticeSource::Window),
         "message" => Ok(NoticeSource::Message),
         "call" => Ok(NoticeSource::Alert),
         "preview" => Ok(NoticeSource::App),
         other => Err(format!(
             "unknown notification `{other}`, expected ai, limit, reset, timer, event, awake, \
-             battery-low, battery-full, microphone, focus, sound, language, keys, message, call or preview"
+             battery-low, battery-full, microphone, focus, sound, language, window, keys, message, call or preview"
         )),
     }
 }

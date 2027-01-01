@@ -2,12 +2,16 @@
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, NumberField, Switch } from "controls.slint";
+import { PlacePicture, WindowPlace } from "places.slint";
 import { Choices } from "rows.slint";
 
 export struct OrderLine {
     icon: string,
     // Instead of the sign.
     picture: image,
+    // Or a place for windows.
+    placed: bool,
+    place: WindowPlace,
     title: string,
     // For example the keys that do the same.
     note: string,
@@ -41,8 +45,9 @@ component OrderFace inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            if root.line.picture.width == 0: Icon { commands: root.line.icon; width: 16px; height: 16px; }
-            if root.line.picture.width > 0: Image { source: root.line.picture; width: 16px; height: 16px; }
+            if root.line.placed: PlacePicture { place: root.line.place; width: 20px; }
+            if !root.line.placed && root.line.picture.width == 0: Icon { commands: root.line.icon; width: 16px; height: 16px; }
+            if !root.line.placed && root.line.picture.width > 0: Image { source: root.line.picture; width: 16px; height: 16px; }
         }
         Text {
             text: root.line.title;

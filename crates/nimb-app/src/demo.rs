@@ -2,6 +2,7 @@
 
 use std::{path::Path, rc::Rc};
 
+use nimb_core::settings::Settings;
 use nimb_limits::{
     Service,
     usage::{Activity, Bar, Cell, Part, Period, Report, Start, WEEKS, Work},
@@ -15,12 +16,13 @@ use nimb_ui::{
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 
 use crate::{
+    layouts,
     messages::ICON_SIDE,
     notices::{Button, Notice, Source},
     usage,
 };
 
-pub fn fill(panel: &Panel, rest: &Rest) {
+pub fn fill(panel: &Panel, rest: &Rest, settings: &Settings) {
     for media in [panel.global::<Media>(), rest.global::<Media>()] {
         media.set_available(true);
         media.set_title("Northern Lights".into());
@@ -74,6 +76,8 @@ pub fn fill(panel: &Panel, rest: &Rest) {
     fill_usage(panel);
     fill_system(panel);
     fill_pages(panel);
+    let notes = icon("Notes.app").unwrap_or_default();
+    layouts::show_sample(panel, settings, "Notes", "Ideas for the trip", notes);
 }
 
 /// The sound of three programs, one of them on another device.
@@ -161,6 +165,7 @@ pub fn notice(source: Source) -> Notice {
             text: "translate hello to greek".into(),
             ..empty
         },
+        Source::Window => Notice { title: "Only one display".into(), ..empty },
         Source::App => empty,
         Source::Message => Notice {
             title: "Anna".into(),

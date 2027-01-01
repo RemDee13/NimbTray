@@ -2,6 +2,14 @@
 
 Newest first.
 
+## 2027-01-01: Window layouts move one window and watch nothing
+
+- **Decision:** a place is a part of the free room of a display, calculated in `nimb_core::tiling` without a call to the system. `nimb-shell` finds the window in front, asks how it stands and puts it there, on macOS through Accessibility and on Windows with `SetWindowPos`. No new permission, no library and no private API.
+- **Nothing runs while nobody asks.** A second press is known by where the window is, not by a clock: if it still stands where NimbTray has put it, the press means "again". Dragging to an edge is left to the systems, because it needs every movement of the mouse.
+- **The size is set before and after the place.** macOS makes a window only as large as the display that it is on, so one of the two alone fails on the way to a display of another size. What the program makes of it is read back, and a window with a size of its own goes to the edge or the corner of its place.
+- **No keys at first.** macOS gives the same keys to two programs without a word, and many people have a program for this already. One button gives the ready set, without the keys that something in NimbTray has.
+- **Full screen** is left only on macOS, where every window has the same way out. On Windows each program has its own, and some lose what they show.
+
 ## 2026-12-30: Faults found by reading the code before 0.4.2
 
 - **The panel opened again right after it was closed.** The pointer over the panel counted as a reason to open it, also while it was still moving away after a press or Escape. Now that opens it only if it was closing because the pointer had left it, and the reason is looked at again when the time to open has come.

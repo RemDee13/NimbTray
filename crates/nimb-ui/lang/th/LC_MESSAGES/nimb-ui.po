@@ -1044,8 +1044,8 @@ msgstr "ใช้ได้ในทุกแอป"
 msgid "Accessibility"
 msgstr "การช่วยการเข้าถึง"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "การแจ้งเตือน ปุ่มระดับเสียงและความสว่าง สี่นิ้ว อิโมจิ ข้อความด่วน"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "การแจ้งเตือน ปุ่มระดับเสียงและความสว่าง สี่นิ้ว อิโมจิ ข้อความด่วน หน้าต่าง"
 
 msgid "off"
 msgstr "ปิด"
@@ -3605,3 +3605,173 @@ msgstr "แสดงในโฟลเดอร์"
 
 msgid "Show in Finder"
 msgstr "แสดงใน Finder"
+
+msgid "A press changes"
+msgstr "กดแล้วเปลี่ยน"
+
+msgid "Add a window place"
+msgstr "เพิ่มตำแหน่งหน้าต่าง"
+
+msgid "Also at the edges of the display"
+msgstr "ที่ขอบจอด้วย"
+
+msgid "As before"
+msgstr "เหมือนเดิม"
+
+msgid "Between windows"
+msgstr "ระหว่างหน้าต่าง"
+
+msgid "Bottom"
+msgstr "ล่าง"
+
+msgid "Gaps"
+msgstr "ระยะห่าง"
+
+msgid "Halves"
+msgstr "ครึ่งจอ"
+
+msgid "Height"
+msgstr "ความสูง"
+
+msgid "Keep the strip in sight"
+msgstr "ไม่บังแถบหน้าต่าง"
+
+msgid "Left third"
+msgstr "หนึ่งในสามซ้าย"
+
+msgid "Left two thirds"
+msgstr "สองในสามซ้าย"
+
+msgid "Middle third"
+msgstr "หนึ่งในสามกลาง"
+
+msgid "Middle two thirds"
+msgstr "สองในสามกลาง"
+
+msgid "No window"
+msgstr "ไม่มีหน้าต่าง"
+
+msgid "Only one display"
+msgstr "มีจอเดียว"
+
+msgid "Opened as administrator"
+msgstr "เปิดในฐานะผู้ดูแลระบบ"
+
+msgid "Other display"
+msgstr "จออื่น"
+
+msgid "Own places"
+msgstr "ตำแหน่งของฉัน"
+
+msgid "Place it"
+msgstr "วาง"
+
+msgid "Quarters"
+msgstr "หนึ่งในสี่"
+
+msgid "Ready set"
+msgstr "ชุดสำเร็จ"
+
+msgid "Right third"
+msgstr "หนึ่งในสามขวา"
+
+msgid "Right two thirds"
+msgstr "สองในสามขวา"
+
+msgid "Second size"
+msgstr "ขนาดที่สอง"
+
+msgid "Set them"
+msgstr "ตั้งค่า"
+
+msgid "Sizes in turn"
+msgstr "ขนาดสลับกัน"
+
+msgid "The same keys again"
+msgstr "กดปุ่มเดิมอีกครั้ง"
+
+msgid "The window does not move"
+msgstr "หน้าต่างไม่ขยับ"
+
+msgid "The window is in full screen"
+msgstr "หน้าต่างอยู่ในโหมดเต็มจอ"
+
+msgid "Third size"
+msgstr "ขนาดที่สาม"
+
+msgid "Thirds"
+msgstr "หนึ่งในสาม"
+
+msgid "Top"
+msgstr "บน"
+
+msgid "Where"
+msgstr "ที่ไหน"
+
+msgid "Whole"
+msgstr "ทั้งหมด"
+
+msgid "Whole screen"
+msgstr "ทั้งจอ"
+
+msgid "Width"
+msgstr "ความกว้าง"
+
+msgid "Window place"
+msgstr "ตำแหน่งหน้าต่าง"
+
+msgid "Windows"
+msgstr "หน้าต่าง"
+
+msgid "Windows folder"
+msgstr "โฟลเดอร์หน้าต่าง"
+
+msgid "keeps its size"
+msgstr "ขนาดไม่เปลี่ยน"
+
+msgid "points"
+msgstr "พอยต์"
+
+msgid "{} with arrows and numbers"
+msgstr "{} กับลูกศรและตัวเลข"
+
+msgid "{} × {} points"
+msgstr "{} × {} พอยต์"
+
+msgid "⅓ centre"
+msgstr "⅓ กลาง"
+
+msgid "⅓ left"
+msgstr "⅓ ซ้าย"
+
+msgid "⅓ right"
+msgstr "⅓ ขวา"
+
+msgid "⅔ centre"
+msgstr "⅔ กลาง"
+
+msgid "⅔ left"
+msgstr "⅔ ซ้าย"
+
+msgid "⅔ right"
+msgstr "⅔ ขวา"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "ไม่มี"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "เพิ่มตำแหน่ง"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "พอยต์"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "ของฉัน"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n} ปุ่มลัด"

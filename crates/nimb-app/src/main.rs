@@ -29,6 +29,8 @@ mod hotkeys;
 mod island;
 mod kept;
 mod languages;
+mod layout_options;
+mod layouts;
 mod lid;
 mod limits;
 mod load;
@@ -133,7 +135,7 @@ fn run(options: &Options, lock: Option<File>) -> Result<(), Box<dyn Error>> {
     nimb_shell::install(options.backdrop)?;
     let controller = Controller::new(options)?;
     if options.demo {
-        demo::fill(controller.panel(), controller.rest());
+        demo::fill(controller.panel(), controller.rest(), &controller.settings());
     }
     slint::run_event_loop_until_quit()?;
     controller.save();

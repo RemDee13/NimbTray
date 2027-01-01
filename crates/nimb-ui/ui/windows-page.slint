@@ -1,0 +1,196 @@
+// The page for the window in front: where it can go, as small pictures.
+
+import { Theme } from "theme.slint";
+import { Icon, IconButton, Icons, PressScope, TextButton } from "controls.slint";
+import { Scrolled } from "mixer.slint";
+import { PlaceDraft, PlaceForm, PlaceIcons, PlacePicture, PlaceWords, WindowPlace } from "places.slint";
+
+// What came of the last press, if it was not what the picture shows.
+export enum WindowNote { nothing, no-window, keeps-size, refused, administrator, full-screen, one-display }
+
+export global Windows {
+    in property <bool> enabled;
+    // The system lets NimbTray move windows.
+    in property <bool> allowed: true;
+    // There is a window in front.
+    in property <bool> found;
+    in property <image> icon;
+    in property <string> app;
+    in property <string> title;
+    in property <WindowNote> note;
+    in property <bool> other-display;
+    in property <bool> can-go-back;
+    in property <[WindowPlace]> places;
+    // Where the window is now, or -1.
+    in property <int> current: -1;
+    // There is room for another place of the user.
+    in property <bool> has-room: true;
+    callback place(int);
+    callback go-to-other-display();
+    callback go-back();
+    callback make-own();
+    callback allow();
+    callback open-settings();
+
+    public pure function text(note: WindowNote) -> string {
+        note == WindowNote.no-window ? @tr("No window")
+            : note == WindowNote.keeps-size ? @tr("keeps its size")
+            : note == WindowNote.refused ? @tr("The window does not move")
+            : note == WindowNote.administrator ? @tr("Opened as administrator")
+            : note == WindowNote.full-screen ? @tr("The window is in full screen")
+            : note == WindowNote.one-display ? @tr("Only one display") : ""
+    }
+}
+
+component HeadButton inherits VerticalLayout {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> narrow;
+    callback clicked();
+    horizontal-stretch: 0;
+    alignment: center;
+    if root.narrow: IconButton { icon: root.icon; label: root.label; clicked => { root.clicked(); } }
+    if !root.narrow: TextButton { icon: root.icon; label: root.label; clicked => { root.clicked(); } }
+}
+
+component PlaceTile inherits Rectangle {
+    in property <string> label;
+    in property <string> spoken: root.label;
+    in property <bool> chosen;
+    in property <bool> enabled: true;
+    // It makes something new.
+    in property <bool> outlined;
+    callback pressed();
+    border-radius: Theme.inner-radius;
+    border-width: scope.has-focus ? 2px : root.outlined ? 1px : 0px;
+    border-color: scope.has-focus ? Theme.accent : Theme.hairline;
+    background: root.chosen ? Theme.light : scope.hovered ? Theme.hairline : root.outlined ? transparent : Theme.trough;
+    opacity: root.enabled ? 1 : 0.45;
+    animate background { duration: 120ms * Theme.pace; }
+    accessible-role: button;
+    accessible-label: root.spoken;
+    accessible-enabled: root.enabled;
+    accessible-checkable: !root.outlined;
+    accessible-checked: root.chosen;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.pressed();
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 7px;
+        HorizontalLayout { alignment: center; @children }
+        Text {
+            x: 5px;
+            width: root.width - 10px;
+            text: root.label;
+            color: root.chosen ? Theme.on-light : root.outlined ? Theme.muted : Theme.text;
+            font-size: 11px;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    scope := PressScope { enabled: root.enabled; pressed => { root.pressed(); } }
+}
+
+export component WindowsPage inherits Rectangle {
+    private property <bool> narrow: root.width < 560px;
+    private property <bool> ready: Windows.allowed && Windows.found;
+    private property <length> gap: 8px;
+    private property <int> columns: root.width < 420px ? 3 : root.width < 560px ? 4 : root.width < 1100px ? 6 : 9;
+    private property <int> count: Windows.places.length + (Windows.has-room ? 1 : 0);
+    private property <int> rows: ceil(root.count / root.columns);
+    // Two lines are higher, so that they fill the page.
+    private property <length> tile-height: clamp((root.height - 42px - (root.rows - 1) * root.gap) / max(1, root.rows), 68px, 84px);
+
+    VerticalLayout {
+        spacing: 10px;
+        HorizontalLayout {
+            height: 32px;
+            spacing: 10px;
+            if root.ready && Windows.icon.width > 0: VerticalLayout {
+                alignment: center;
+                Image { source: Windows.icon; width: 24px; height: 24px; image-fit: contain; }
+            }
+            if !root.ready || Windows.icon.width == 0: VerticalLayout {
+                alignment: center;
+                Icon { commands: PlaceIcons.panes; tone: Theme.muted; width: 20px; height: 20px; }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                min-width: 0;
+                spacing: 9px;
+                Text {
+                    text: !Windows.allowed ? @tr("Accessibility") : Windows.found ? Windows.app : @tr("No window");
+                    color: Theme.text;
+                    font-size: 15px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    min-width: 0;
+                }
+                // What went wrong says more than the title.
+                if root.ready: Text {
+                    horizontal-stretch: 1;
+                    text: Windows.note == WindowNote.nothing ? Windows.title : Windows.text(Windows.note);
+                    color: Theme.muted;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    min-width: 0;
+                }
+            }
+            if !Windows.allowed: VerticalLayout {
+                horizontal-stretch: 0;
+                alignment: center;
+                TextButton { prominent: true; label: @tr("Allow"); clicked => { Windows.allow(); } }
+            }
+            if root.ready && !PlaceDraft.open && Windows.other-display: HeadButton {
+                narrow: root.narrow;
+                icon: Icons.display;
+                label: @tr("Other display");
+                clicked => { Windows.go-to-other-display(); }
+            }
+            if root.ready && !PlaceDraft.open && Windows.can-go-back: HeadButton {
+                narrow: root.narrow;
+                icon: Icons.back;
+                label: @tr("As before");
+                clicked => { Windows.go-back(); }
+            }
+            IconButton { icon: Icons.gear; label: @tr("Settings"); tone: Theme.muted; clicked => { Windows.open-settings(); } }
+        }
+        if PlaceDraft.open: PlaceForm { narrow: root.narrow; room: root.width; }
+        if !PlaceDraft.open: Scrolled {
+            Rectangle {
+                private property <length> wide: (self.width - (root.columns - 1) * root.gap) / root.columns;
+                height: root.rows * (root.tile-height + root.gap) - root.gap;
+                for place[index] in Windows.places: PlaceTile {
+                    x: mod(index, root.columns) * (parent.wide + root.gap);
+                    y: floor(index / root.columns) * (root.tile-height + root.gap);
+                    width: parent.wide;
+                    height: root.tile-height;
+                    label: PlaceWords.name(place);
+                    spoken: PlaceWords.spoken(place);
+                    enabled: root.ready;
+                    chosen: root.ready && Windows.current == index;
+                    pressed => { Windows.place(index); }
+                    PlacePicture { width: 35px; place: place; tone: root.ready && Windows.current == index ? Theme.on-light : Theme.text; }
+                }
+                if Windows.has-room: PlaceTile {
+                    private property <int> index: Windows.places.length;
+                    x: mod(self.index, root.columns) * (parent.wide + root.gap);
+                    y: floor(self.index / root.columns) * (root.tile-height + root.gap);
+                    width: parent.wide;
+                    height: root.tile-height;
+                    label: @tr("a window" => "Own");
+                    spoken: @tr("Own place");
+                    enabled: root.ready;
+                    outlined: true;
+                    pressed => { Windows.make-own(); }
+                    Icon { commands: Icons.plus; tone: Theme.muted; width: 22px; height: 22px; }
+                }
+            }
+        }
+    }
+}

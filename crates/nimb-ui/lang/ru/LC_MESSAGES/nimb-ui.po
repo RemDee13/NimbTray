@@ -1048,8 +1048,8 @@ msgstr "Работают в любой программе"
 msgid "Accessibility"
 msgstr "Универсальный доступ"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "Уведомления, клавиши громкости и яркости, четыре пальца, эмодзи, частые сообщения"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "Уведомления, клавиши громкости и яркости, четыре пальца, эмодзи, частые сообщения, окна"
 
 msgid "off"
 msgstr "выкл."
@@ -3613,3 +3613,175 @@ msgstr "Показать в папке"
 
 msgid "Show in Finder"
 msgstr "Показать в Finder"
+
+msgid "A press changes"
+msgstr "Нажатие"
+
+msgid "Add a window place"
+msgstr "Добавить место окна"
+
+msgid "Also at the edges of the display"
+msgstr "И у краёв экрана"
+
+msgid "As before"
+msgstr "Как было"
+
+msgid "Between windows"
+msgstr "Между окнами"
+
+msgid "Bottom"
+msgstr "Снизу"
+
+msgid "Gaps"
+msgstr "Отступы"
+
+msgid "Halves"
+msgstr "Половины"
+
+msgid "Height"
+msgstr "Высота"
+
+msgid "Keep the strip in sight"
+msgstr "Не закрывать ленту"
+
+msgid "Left third"
+msgstr "Левая треть"
+
+msgid "Left two thirds"
+msgstr "Левые две трети"
+
+msgid "Middle third"
+msgstr "Средняя треть"
+
+msgid "Middle two thirds"
+msgstr "Средние две трети"
+
+msgid "No window"
+msgstr "Нет окна"
+
+msgid "Only one display"
+msgstr "Экран один"
+
+msgid "Opened as administrator"
+msgstr "Открыто от администратора"
+
+msgid "Other display"
+msgstr "Другой экран"
+
+msgid "Own places"
+msgstr "Свои места"
+
+msgid "Place it"
+msgstr "Поставить"
+
+msgid "Quarters"
+msgstr "Четверти"
+
+msgid "Ready set"
+msgstr "Готовый набор"
+
+msgid "Right third"
+msgstr "Правая треть"
+
+msgid "Right two thirds"
+msgstr "Правые две трети"
+
+msgid "Second size"
+msgstr "Второй размер"
+
+msgid "Set them"
+msgstr "Поставить"
+
+msgid "Sizes in turn"
+msgstr "Размеры по кругу"
+
+msgid "The same keys again"
+msgstr "То же сочетание ещё раз"
+
+msgid "The window does not move"
+msgstr "Окно не двигается"
+
+msgid "The window is in full screen"
+msgstr "Окно во весь экран"
+
+msgid "Third size"
+msgstr "Третий размер"
+
+msgid "Thirds"
+msgstr "Трети"
+
+msgid "Top"
+msgstr "Сверху"
+
+msgid "Where"
+msgstr "Где"
+
+msgid "Whole"
+msgstr "Целиком"
+
+msgid "Whole screen"
+msgstr "Весь экран"
+
+msgid "Width"
+msgstr "Ширина"
+
+msgid "Window place"
+msgstr "Место окна"
+
+msgid "Windows"
+msgstr "Окна"
+
+msgid "Windows folder"
+msgstr "Окна"
+
+msgid "keeps its size"
+msgstr "размер не меняется"
+
+msgid "points"
+msgstr "точки"
+
+msgid "{} with arrows and numbers"
+msgstr "{} со стрелками и цифрами"
+
+msgid "{} × {} points"
+msgstr "{} × {} точек"
+
+msgid "⅓ centre"
+msgstr "⅓ в центре"
+
+msgid "⅓ left"
+msgstr "⅓ слева"
+
+msgid "⅓ right"
+msgstr "⅓ справа"
+
+msgid "⅔ centre"
+msgstr "⅔ в центре"
+
+msgid "⅔ left"
+msgstr "⅔ слева"
+
+msgid "⅔ right"
+msgstr "⅔ справа"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "Без"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "Добавить место"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "точек"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "Своё"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n} сочетание"
+msgstr[1] "{n} сочетания"
+msgstr[2] "{n} сочетаний"

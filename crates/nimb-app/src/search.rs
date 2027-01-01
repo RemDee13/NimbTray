@@ -47,9 +47,9 @@ use nimb_search::{
 use nimb_shell::{DragItem, Event, Permission, Program, Screen};
 use nimb_system::zones;
 use nimb_ui::{
-    Calculator, Load, LookState, PageKind, PageLink, PageLinks, Pages, SearchAct, SearchDay,
-    SearchFilter, SearchGroup, SearchKind, SearchLine, SearchRow, SearchTile, SearchView,
-    SearchWindow as Window, SettingsPage, Speed, WheelWords,
+    Calculator, Load, LookState, PageKind, PageLink, PageLinks, Pages, PlaceWords, SearchAct,
+    SearchDay, SearchFilter, SearchGroup, SearchKind, SearchLine, SearchRow, SearchTile,
+    SearchView, SearchWindow as Window, SettingsPage, Speed, WheelKind, WheelWords,
 };
 use slint::{
     ComponentHandle, Image, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode, VecModel,
@@ -65,6 +65,7 @@ use crate::{
     calendar,
     controller::{Controller, later, spoken},
     languages::Languages,
+    layouts,
     looking::BASE,
     modules::report,
     quick, search_options,
@@ -2107,7 +2108,7 @@ fn own(controller: &Controller, window: &Window) -> Vec<Own> {
     let words = window.global::<WheelWords>();
     let signs = Signs::new(None);
     for item in QuickButtons::READY.into_iter().filter(|item| quick::works(item, &settings)) {
-        let look = wheel::look(&Button::from(item.clone()), &signs);
+        let look = wheel::look(&Button::from(item.clone()), &signs, &settings.layouts);
         let sign = words.invoke_sign(look.kind);
         let kind = SearchKind::Button;
         add(words.invoke_name(look), SharedString::default(), kind, sign, Thing::Button(item));
@@ -2116,6 +2117,16 @@ fn own(controller: &Controller, window: &Window) -> Vec<Own> {
     for page in pages.get_order().iter().filter(|page| is_on(*page, settings.modules)) {
         let (title, sign) = (pages.invoke_name(page), pages.invoke_icon(page));
         add(title, SharedString::default(), SearchKind::Page, sign, Thing::Page(page));
+    }
+    if layouts::are_on(&settings) {
+        let (names, choices) = (window.global::<PlaceWords>(), &settings.layouts);
+        let sign = words.invoke_sign(WheelKind::Window);
+        for place in layouts::all(choices) {
+            let title = names.invoke_spoken(layouts::drawn(place, choices, &layouts::USUAL));
+            let note = pages.invoke_name(PageKind::Windows);
+            let thing = Thing::Button(Item::Window(place));
+            add(title, note, SearchKind::Button, sign.clone(), thing);
+        }
     }
     // They have no tab of their own.
     let panel = controller.panel();
@@ -2157,6 +2168,7 @@ fn is_on(page: PageKind, modules: Modules) -> bool {
         PageKind::Calendar => modules.calendar,
         PageKind::Calculator => modules.calculator,
         PageKind::World => modules.world && zones::support().is_available(),
+        PageKind::Windows => modules.layouts && nimb_shell::MOVES_WINDOWS,
         PageKind::Sound | PageKind::Load | PageKind::Speed => false,
     }
 }
@@ -2172,6 +2184,7 @@ fn is_there(controller: &Controller, page: SettingsPage) -> bool {
         SettingsPage::World => zones::support().is_available(),
         SettingsPage::Cleaning => nimb_shell::SHIELDS,
         SettingsPage::Presenting => nimb_shell::SEES_INPUT,
+        SettingsPage::Windows => nimb_shell::MOVES_WINDOWS,
         _ => true,
     }
 }

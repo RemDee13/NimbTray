@@ -7,14 +7,16 @@ use nimb_core::{
     quick::QuickButtons,
     settings::Settings as Stored,
     shortcut::Shortcut,
+    tiling::Place,
     wheel::{Button, Item},
 };
-use nimb_ui::{OrderLine, QuickOptions, Settings, WheelWords};
+use nimb_ui::{OrderLine, PlaceWords, QuickOptions, Settings, WheelKind, WheelWords};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::{
     choices::{edit, number},
     controller::{Controller, later},
+    layouts::{self, USUAL, all, drawn},
     quick::{follow, shot, shot_index, works},
     signs::Signs,
     wheel::{look, written},
@@ -27,6 +29,14 @@ const APPLICATIONS: &str = "/Applications";
 fn listed(settings: &Stored) -> Vec<Button> {
     let order = settings.quick.order().into_iter();
     order.filter(|button| works(&button.item, settings)).collect()
+}
+
+/// The places for windows that are no buttons yet.
+fn offered(settings: &Stored) -> impl Iterator<Item = Place> + use<> {
+    let buttons = settings.quick.order();
+    let is_there = move |item: Item| buttons.iter().any(|button| button.item == item);
+    let places = if layouts::are_on(settings) { all(&settings.layouts) } else { Vec::new() };
+    places.into_iter().filter(move |place| !is_there(Item::Window(*place)))
 }
 
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
@@ -96,6 +106,18 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
         let add = add.clone();
         nimb_shell::choose_file(Path::new(APPLICATIONS), move |path| add(Item::Open(path)));
     });
+    page.on_add_place({
+        let weak = weak.clone();
+        move |index| {
+            edit(&weak, |settings| {
+                let place = usize::try_from(index).ok().and_then(|at| offered(settings).nth(at));
+                if let Some(place) = place {
+                    let known = settings.clone();
+                    settings.quick.add(Item::Window(place).into(), |item| works(item, &known));
+                }
+            });
+        }
+    });
     page.on_set_captions({
         let weak = weak.clone();
         move |on| edit(&weak, |settings| settings.quick.captions = on)
@@ -126,6 +148,7 @@ fn keys(item: &Item, settings: &Stored) -> Option<Shortcut> {
         Item::Microphone => settings.shortcuts.microphone,
         Item::Awake => settings.shortcuts.awake,
         Item::Timer => settings.shortcuts.timer,
+        Item::Window(place) => settings.layouts.keys.get(*place),
         _ => None,
     }
 }
@@ -135,10 +158,12 @@ pub fn show(window: &Settings, settings: &Stored, signs: &Signs) {
     let quick = &settings.quick;
     let on = quick.row(|item| works(item, settings));
     let lines = listed(settings).into_iter().map(|button| {
-        let face = look(&button, signs);
+        let face = look(&button, signs, &settings.layouts);
         OrderLine {
             icon: words.invoke_sign(face.kind),
             picture: face.picture.clone(),
+            placed: face.kind == WheelKind::Window,
+            place: face.place.clone(),
             title: words.invoke_name(face),
             note: keys(&button.item, settings)
                 .map(|keys| written(&keys))
@@ -150,6 +175,9 @@ pub fn show(window: &Settings, settings: &Stored, signs: &Signs) {
         }
     });
     follow(&page.get_lines(), lines.collect());
+    let names = window.global::<PlaceWords>();
+    let name = |place| names.invoke_spoken(drawn(place, &settings.layouts, &USUAL));
+    page.set_places(ModelRc::from(&*offered(settings).map(name).collect::<Vec<_>>()));
     page.set_on(settings.panel.shows(HomePart::Quick));
     page.set_captions(quick.captions);
     page.set_in_row(number(quick.columns()));

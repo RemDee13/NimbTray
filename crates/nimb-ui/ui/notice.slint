@@ -11,6 +11,7 @@ import { NoticeSource } from "notice-options.slint";
 import { Ring, ServiceKind, Services } from "services.slint";
 import { QuickIcons } from "quick-icons.slint";
 import { LoadIcons } from "load-icons.slint";
+import { PlaceIcons } from "places.slint";
 import { System } from "system.slint";
 
 export struct NoticeButton {
@@ -96,6 +97,7 @@ export global Words {
             : notice.source == NoticeSource.picture-text && notice.share > 0 ? @tr("Text copied")
             : notice.source == NoticeSource.picture-text && notice.share == 0 ? @tr("No text found")
             : notice.source == NoticeSource.picture-text ? @tr("Reading the text")
+            : notice.source == NoticeSource.window ? @tr("Windows")
             : notice.source == NoticeSource.sound ? @tr("Microphone") : @tr("Notifications")
     }
     public pure function text(notice: NoticeContent) -> string {
@@ -205,6 +207,7 @@ export component Sign inherits Rectangle {
             : root.source == NoticeSource.disk-low ? Icons.disk
             : root.source == NoticeSource.memory-low ? Icons.stick
             : root.source == NoticeSource.relief ? LoadIcons.leaf
+            : root.source == NoticeSource.window ? PlaceIcons.panes
             : root.source == NoticeSource.keys ? Icons.speaker
             : root.source == NoticeSource.picture-text ? Icons.scan
             : root.source == NoticeSource.language ? Icons.get

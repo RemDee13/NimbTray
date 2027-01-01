@@ -12,6 +12,7 @@ use nimb_core::{
     quick::Shot,
     screen_text::Lines,
     settings::Settings,
+    tiling::Layouts,
     wheel::{Button, Item},
 };
 use nimb_media::Command;
@@ -26,6 +27,7 @@ use crate::{
     choices::{edit, number},
     controller::{Controller, later},
     countdown::State,
+    layouts,
     modules::report,
     reading,
     signs::Signs,
@@ -54,6 +56,7 @@ pub fn can_do(item: &Item) -> bool {
         Item::Cleaning => nimb_shell::SHIELDS,
         Item::Relief => programs::LISTS,
         Item::Presenting => nimb_shell::SEES_INPUT,
+        Item::Window(_) => nimb_shell::MOVES_WINDOWS,
         _ => function(item).is_none_or(|function| Computer::default().has(function)),
     }
 }
@@ -75,6 +78,7 @@ pub fn works(item: &Item, settings: &Settings) -> bool {
             Item::PlayPause | Item::PreviousTrack | Item::NextTrack => modules.music,
             // The list of them belongs to the radial menu.
             Item::Phrases => modules.wheel && wheel::AVAILABLE,
+            Item::Window(place) => modules.layouts && settings.layouts.has(*place),
             _ => true,
         }
 }
@@ -103,13 +107,20 @@ pub struct Row {
 }
 
 impl Row {
-    fn show(&self, buttons: Vec<Button>, signs: &Signs) -> Vec<(Button, WheelItem)> {
+    fn show(
+        &self,
+        buttons: Vec<Button>,
+        signs: &Signs,
+        layouts: &Layouts,
+    ) -> Vec<(Button, WheelItem)> {
         let mut shown = self.shown.borrow_mut();
         let mut known = std::mem::take(&mut *shown);
+        // A place of the user can have changed behind the same button.
+        known.retain(|(button, _)| !matches!(button.item, Item::Window(_)));
         let face = |button: Button| match known.iter().position(|(before, _)| *before == button) {
             Some(place) => known.swap_remove(place),
             None => {
-                let item = wheel::look(&button, signs);
+                let item = wheel::look(&button, signs, layouts);
                 (button, item)
             }
         };
@@ -240,6 +251,7 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
         Item::Cleaning => later(&Rc::downgrade(controller), |controller| {
             controller.cleaner().start(controller);
         }),
+        Item::Window(place) => layouts::go(controller, *place, false),
         // Nothing here tells which programs are held back, so a notification does.
         Item::Relief => modules.load.toggle_calm(true),
         // Later, because the settings of the system may come to the front.
@@ -364,7 +376,7 @@ fn show(controller: &Controller) {
     let (panel, settings) = (controller.panel(), controller.settings());
     let quick = panel.global::<QuickPanel>();
     let buttons = if settings.panel.shows(HomePart::Quick) { row(&settings) } else { Vec::new() };
-    let row = controller.quick_row().show(buttons, controller.signs());
+    let row = controller.quick_row().show(buttons, controller.signs(), &settings.layouts);
     let faces = row.into_iter().map(|(button, item)| {
         let face = QuickFace { item, ..QuickFace::default() };
         state(&button.item, face, controller)

@@ -1044,8 +1044,8 @@ msgstr "모든 앱에서 작동"
 msgid "Accessibility"
 msgstr "손쉬운 사용"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "알림, 음량 및 밝기 키, 네 손가락, 이모티콘, 상용구"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "알림, 음량 및 밝기 키, 네 손가락, 이모티콘, 상용구, 윈도우"
 
 msgid "off"
 msgstr "끔"
@@ -3605,3 +3605,173 @@ msgstr "폴더에서 보기"
 
 msgid "Show in Finder"
 msgstr "Finder에서 보기"
+
+msgid "A press changes"
+msgstr "누르면 바뀌는 것"
+
+msgid "Add a window place"
+msgstr "윈도우 위치 추가"
+
+msgid "Also at the edges of the display"
+msgstr "화면 가장자리에도"
+
+msgid "As before"
+msgstr "이전대로"
+
+msgid "Between windows"
+msgstr "윈도우 사이"
+
+msgid "Bottom"
+msgstr "아래"
+
+msgid "Gaps"
+msgstr "간격"
+
+msgid "Halves"
+msgstr "절반"
+
+msgid "Height"
+msgstr "높이"
+
+msgid "Keep the strip in sight"
+msgstr "스트립 가리지 않기"
+
+msgid "Left third"
+msgstr "왼쪽 3분의 1"
+
+msgid "Left two thirds"
+msgstr "왼쪽 3분의 2"
+
+msgid "Middle third"
+msgstr "가운데 3분의 1"
+
+msgid "Middle two thirds"
+msgstr "가운데 3분의 2"
+
+msgid "No window"
+msgstr "윈도우 없음"
+
+msgid "Only one display"
+msgstr "화면이 하나뿐입니다"
+
+msgid "Opened as administrator"
+msgstr "관리자 권한으로 열림"
+
+msgid "Other display"
+msgstr "다른 화면"
+
+msgid "Own places"
+msgstr "내 위치"
+
+msgid "Place it"
+msgstr "배치"
+
+msgid "Quarters"
+msgstr "4분의 1"
+
+msgid "Ready set"
+msgstr "기본 세트"
+
+msgid "Right third"
+msgstr "오른쪽 3분의 1"
+
+msgid "Right two thirds"
+msgstr "오른쪽 3분의 2"
+
+msgid "Second size"
+msgstr "두 번째 크기"
+
+msgid "Set them"
+msgstr "설정"
+
+msgid "Sizes in turn"
+msgstr "차례로 바뀌는 크기"
+
+msgid "The same keys again"
+msgstr "같은 키를 다시 누르면"
+
+msgid "The window does not move"
+msgstr "윈도우가 움직이지 않습니다"
+
+msgid "The window is in full screen"
+msgstr "전체 화면 상태입니다"
+
+msgid "Third size"
+msgstr "세 번째 크기"
+
+msgid "Thirds"
+msgstr "3분의 1"
+
+msgid "Top"
+msgstr "위"
+
+msgid "Where"
+msgstr "위치"
+
+msgid "Whole"
+msgstr "전체"
+
+msgid "Whole screen"
+msgstr "화면 전체"
+
+msgid "Width"
+msgstr "너비"
+
+msgid "Window place"
+msgstr "윈도우 위치"
+
+msgid "Windows"
+msgstr "윈도우"
+
+msgid "Windows folder"
+msgstr "윈도우 폴더"
+
+msgid "keeps its size"
+msgstr "크기가 바뀌지 않음"
+
+msgid "points"
+msgstr "포인트"
+
+msgid "{} with arrows and numbers"
+msgstr "{} + 화살표와 숫자"
+
+msgid "{} × {} points"
+msgstr "{} × {}포인트"
+
+msgid "⅓ centre"
+msgstr "⅓ 가운데"
+
+msgid "⅓ left"
+msgstr "⅓ 왼쪽"
+
+msgid "⅓ right"
+msgstr "⅓ 오른쪽"
+
+msgid "⅔ centre"
+msgstr "⅔ 가운데"
+
+msgid "⅔ left"
+msgstr "⅔ 왼쪽"
+
+msgid "⅔ right"
+msgstr "⅔ 오른쪽"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "없음"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "위치 추가"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "포인트"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "내 위치"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "단축키 {n}개"
