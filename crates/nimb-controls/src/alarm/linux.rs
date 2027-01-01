@@ -33,17 +33,20 @@ struct Alarms {
 pub(super) struct Backend {
     id: u64,
     alarms: &'static Alarms,
+    /// Lives as long as the alarm, also after it has rung, as on the other systems.
+    _ring: Ring,
 }
 
 impl Backend {
     pub(super) fn new(at: SystemTime, ring: Box<dyn Fn() + Send + Sync>) -> Result<Self> {
         let alarms = alarms()?;
+        let ring: Ring = Arc::from(ring);
         let mut entries = alarms.entries.lock().unwrap_or_else(PoisonError::into_inner);
         entries.0 += 1;
         let id = entries.0;
-        entries.1.push(Entry { id, at, ring: Arc::from(ring) });
+        entries.1.push(Entry { id, at, ring: ring.clone() });
         // From here on the entry goes together with this.
-        let this = Self { id, alarms };
+        let this = Self { id, alarms, _ring: ring };
         let set = alarms.set(&entries.1);
         drop(entries);
         set.map_err(|error| os("timerfd_settime", &error))?;
