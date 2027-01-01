@@ -10,7 +10,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 |---|---|---|---|---|
 | Shell: island, hidden, wide | ✅ AppKit window | ✅ Win32 window | ⚠️ layer-shell; GNOME Wayland needs a fallback | none |
 | Open by hover, click, hotkey | ✅ | ✅ | ⚠️ Wayland hotkeys go through a portal | none |
-| Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS | none |
+| Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS, works in the trial. No covers from the internet | none |
 | Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
 | Radial menu with a shortcut | ✅ | ✅ opens in the trial on a Windows machine, not used by a person yet | ❌ not done yet | Accessibility on macOS, only to type and to press keys |
 | Radial menu with four fingers | ✅ gesture events | ❌ no public API that sees the touchpad from outside | ❌ | Accessibility on macOS |
@@ -18,7 +18,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | GIFs from Giphy and pictures from Pexels, with a key of the user | ✅ | ❌ not done yet | ❌ not done yet | the same |
 | Stickers of the user in sets | ✅ | ❌ not done yet | ❌ not done yet | the same |
 | Stickers that macOS keeps | ❌ no public API | ❌ | ❌ | |
-| Icon with a menu in the bar | ✅ | ✅ | ⚠️ needs one more library | none |
+| Icon with a menu in the bar | ✅ | ✅ | ⚠️ works in the trial, where the desktop shows icons of programs | none |
 | Readings beside that icon | ✅ status item of AppKit, time left from IOKit | ❌ not done yet, the notification area has only small icons | ❌ not done yet | none |
 | Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire | none |
 | Only the island shows the volume and the brightness | ✅ event tap | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
@@ -52,12 +52,12 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
-| CPU, memory, disk, network | ✅ | ✅ not tried | ✅ | none |
+| CPU, memory, disk, network | ✅ | ✅ not tried | ✅ works in the trial | none |
 | Temperatures | ⚠️ private sensors, best effort | ❌ no driver-free API that covers most PCs | ✅ hwmon | none |
 | Internet speed test | ✅ built-in `networkQuality`, the kind of the network from the Network library | ⚠️ provider not chosen | ⚠️ provider not chosen | none |
-| Programs with their load and memory | ✅ `proc_pid_rusage`, `proc_pidinfo`, own processes only | ✅ not tried | ❌ not done yet | none |
-| Ease a program | ⚠️ `setpriority` with the background class, described by Apple only for `taskpolicy` | ✅ EcoQoS, not tried | ❌ not done yet | none |
-| A percentage for a program | ✅ `SIGSTOP` and `SIGCONT`, not for programs from a terminal | ❌ not done yet, a job object could do it | ❌ not done yet | none |
+| Programs with their load and memory | ✅ `proc_pid_rusage`, `proc_pidinfo`, own processes only | ✅ not tried | ✅ `/proc`, works in the trial | none |
+| Ease a program | ⚠️ `setpriority` with the background class, described by Apple only for `taskpolicy` | ✅ EcoQoS, not tried | ⚠️ fewer cores and a disk that waits, works in the trial | none |
+| A percentage for a program | ✅ `SIGSTOP` and `SIGCONT`, not for programs from a terminal | ❌ not done yet, a job object could do it | ✅ the same, works in the trial | none |
 | Auto relief | ✅ | ✅ not tried | ❌ not done yet | none |
 | Volume of single programs | ⚠️ Core Audio process taps, 14.4+ | ✅ audio sessions, up to 100%, not tried | ✅ PipeWire, not done yet | System Audio Recording on macOS |
 | Device of single programs | ⚠️ the same, not on devices with a microphone of their own | ⚠️ undocumented `IAudioPolicyConfigFactory`, not tried. Without it a button opens the mixer of Windows | ✅ PipeWire, not done yet | the same |

@@ -62,21 +62,12 @@ Only on Openbox: the capsule goes below a bar that comes later and back again, a
 
 | Module | How | Stage |
 |---|---|---|
-| Icon in the bar | StatusNotifierItem | 2 |
-| Keep awake, also with the lid closed | an inhibitor of logind, which needs no administrator | 2 |
-| Battery | UPower | 2 |
-| Brightness of the built-in display | logind and `/sys/class/backlight` | 2 |
-| Processor, memory, disks, network, temperatures | `/proc`, `/sys`, hwmon | 2 |
-| Programs with their load, ease, limit | `/proc`, `SIGSTOP` and `SIGCONT` as on macOS, lower priority. The priority cannot be raised again without an administrator, so "ease" may need control groups | 2 |
-| Music | MPRIS over D-Bus | 2 |
-| Dark appearance, choosing files | desktop portal | 2 |
-| Live state of the AI tools | `inotify` | 2 |
-| Quiet while the screen is locked | logind | 2 |
+| "Ease load" and auto relief | they must not hold back what the user hears, so they come with the sound | 4 |
+| Keep awake "while these apps are open" | the same way as the list of programs | 3 |
 | Shortcuts | X11: key grabs. Wayland: portal, or a command for the settings of the desktop | 3 |
 | Clipboard history | X11: an event of XFixes. KDE, Sway, Hyprland: [data control](https://wayland.app/protocols/ext-data-control-v1) | 3 |
 | Typing and pasting into other programs, radial menu, emoji, GIFs, stickers | X11: XTest. Wayland: see below | 3 |
 | Volume, outputs, microphone, single programs, sounds of NimbTray | PipeWire | 4 |
-| Icons of files and pictures of covers | theme folders and our own decoder | 2 and 4 |
 | Downloaded languages for translations | the engine is not bound to a system. Needs only to be let in and tried | 4 |
 | Dragging things out of the shelf | X11: the drag and drop protocol. Wayland: with our own window layer | 5 |
 | Search by a description of a picture | our model, with pictures read by our own decoder | later |
@@ -97,6 +88,41 @@ Only on Openbox: the capsule goes below a bar that comes later and back again, a
 | Four fingers on the touchpad | everywhere | Needs the rights to read input devices | A shortcut |
 | Text of a picture | everywhere | The system has no reader | A library such as Tesseract, as a decision of its own |
 
+## The computer
+
+What stage 2 does, and what it cannot do.
+
+**Icon in the bar.** The desktop draws it and its menu. It appears as soon as something shows icons of programs, also when a bar starts later than NimbTray or starts again. Where nobody shows icons the switch for it is not there. GNOME needs the AppIndicator extension, which Ubuntu brings along.
+
+**Keep awake.**
+
+- GNOME asks only its own session, KDE and the others ask logind. NimbTray asks whoever decides, and the request ends together with NimbTray, also after a crash. No administrator is needed.
+- With the lid closed it goes on, if the user sits at the computer. Somebody who is connected from far away may not decide about the lid, and then the row says "Sleeps with the lid closed".
+- While it is on, the command "Sleep" of KDE asks for the password of an administrator, because that is how logind protects a request.
+- On Sway and the like the display is turned off by a program such as `swayidle`, which asks nobody on X11. There the computer stays awake, and the display goes dark until stage 5.
+- "While these apps are open" is not offered yet.
+
+**Battery.** UPower tells of every change. Where it is not installed, the kernel tells of the charger, and the charge is read once a minute.
+
+**Brightness.** The built-in display, through logind and without more rights. On a driver with many steps the lowest level is 1%, because 0 turns the light off.
+
+**Readings.** Processor, memory, disks, network and temperatures come from `/proc` and `/sys`. Nothing runs for them while nobody looks.
+
+**Programs.**
+
+- The list, the limits in percent, "Show", "Close" and "Force quit" are the same as on macOS.
+- "Ease" moves a program to the small cores, or to a quarter of them where all are alike, and lets its work with the disk wait. A lower priority would be simpler, but only an administrator can take it back. A program that has chosen its cores itself is left alone.
+- On Wayland nobody tells which program is in front. So a program with a lasting limit keeps it there, also while the user works with it. "Show" is missing for windows of Wayland.
+- "Ease load" and auto relief are not offered yet.
+
+**Music.** Every player that speaks MPRIS, which browsers do as well. A cover is shown if it is a file of up to 16 MB. Covers with an address on the internet are not loaded, because NimbTray asks no server that the user has not chosen.
+
+**Dark appearance and files.** The portal of the desktop tells which appearance the user wants, and shows its window for files. Without a portal `zenity` or `kdialog` show one, and without them the path is typed.
+
+**Locked screen.** Banners wait until logind hears that the screen is open again. GNOME and KDE tell it. `swaylock`, `i3lock` and others do not, and there banners come as if nobody had locked it.
+
+**Icons** of applications and files come from the theme of the desktop, as PNG or SVG.
+
 ## Libraries
 
 The Linux build already contains the first three, because our window library uses them. Using them ourselves adds no download and almost nothing to the program.
@@ -105,7 +131,7 @@ The Linux build already contains the first three, because our window library use
 |---|---|---|---|---|---|
 | `x11rb` 0.13 | MIT or Apache-2.0 | Type of the window, place below a bar, presses outside, later keys and clipboard | Our own protocol code | none | yes, stage 1 |
 | `libc` 0.2 | MIT or Apache-2.0 | The alarm | A thread that wakes up again and again | none | yes, stage 1 |
-| `zbus` 5 | MIT | Battery, lid, brightness, music, portals, the folder of a file | Starting `busctl` for each question, or the C library of D-Bus | none | yes, stage 1 |
+| `zbus` 5 | MIT | Battery, lid, brightness, music, portals, the lock of the screen, the folder of a file | Starting `busctl` for each question, or the C library of D-Bus | none | yes, stage 1 |
 | `ksni` 0.3, as a switch of Slint | Unlicense | Icon in the bar | About 600 lines of our own | 5 small ones: `ksni`, `arc-swap`, `crossbeam-queue`, `pastey`, `task-local` | yes, stage 2. The licence is a new one for our list and fits the GPL |
 | `smithay-client-toolkit` 0.20 and `wayland-protocols-wlr` | MIT | Our own windows on Wayland | Ready crates for Slint and layer shell. The best known one calls itself not ready and draws with the graphics card | none, other parts of them | yes, stage 5 |
 | PipeWire | to be chosen | Volume | | | Decided before stage 4, with numbers. `pipewire-rs` needs the C headers for a build |
