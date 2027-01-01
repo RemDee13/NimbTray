@@ -28,6 +28,8 @@ use slint::{
     },
 };
 
+#[cfg(not(windows))]
+use slint::winit_030::winit::event::ElementState;
 #[cfg(windows)]
 use std::process::Command;
 
@@ -359,13 +361,7 @@ fn bar_above(monitor: &MonitorHandle) -> u32 {
     }
     #[cfg(not(windows))]
     {
-        let (origin, size) = (monitor.position(), monitor.size());
-        linux_x11::bar_above(linux_x11::Area {
-            x: origin.x,
-            y: origin.y,
-            width: size.width,
-            height: size.height,
-        })
+        linux_x11::bar_above(linux_x11::Area::new(monitor.position(), monitor.size()))
     }
 }
 
@@ -487,9 +483,15 @@ pub fn place(window: &slint::Window, rect: Rect) {
         let top = origin.y + f64::from(bar_above(&monitor)) / scale;
         let position = LogicalPosition::new(origin.x + rect.x, top + rect.y);
         let size = LogicalSize::new(rect.width, rect.height);
-        window.set_outer_position(position.to_physical::<i32>(scale));
-        // The new size arrives later as a resize event, so the result is not needed.
-        let _ = window.request_inner_size(size.to_physical::<u32>(scale));
+        let (position, size) = (position.to_physical::<i32>(scale), size.to_physical::<u32>(scale));
+        #[cfg(windows)]
+        {
+            window.set_outer_position(position);
+            // The new size arrives later as a resize event, so the result is not needed.
+            let _ = window.request_inner_size(size);
+        }
+        #[cfg(not(windows))]
+        linux_x11::place(window, linux_x11::Area::new(position, size));
     });
 }
 
@@ -497,7 +499,7 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
     #[cfg(not(windows))]
     let (callback, is_known) = (Rc::new(callback) as Rc<dyn Fn(Event)>, Cell::new(false));
     #[cfg(not(windows))]
-    let had_keyboard = Cell::new(false);
+    let has_keyboard = Cell::new(false);
     window.on_winit_window_event(move |window, event| {
         #[cfg(not(windows))]
         if !is_known.replace(true) {
@@ -520,10 +522,14 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
             // X11 tells a window that has just been shown that it has no keyboard, before it gets it.
             // That is no loss, and nobody has pressed anything.
             #[cfg(not(windows))]
-            WindowEvent::Focused(false) if !had_keyboard.get() => {}
+            WindowEvent::Focused(false) if !has_keyboard.get() => {}
+            #[cfg(not(windows))]
+            WindowEvent::MouseInput { state: ElementState::Pressed, .. } if !has_keyboard.get() => {
+                window.with_winit_window(linux_x11::pressed_inside);
+            }
             WindowEvent::Focused(focused) => {
                 #[cfg(not(windows))]
-                had_keyboard.set(*focused);
+                has_keyboard.set(*focused);
                 callback(Event::Keyboard(*focused));
                 // A press elsewhere is seen only as a loss of the keyboard.
                 if !focused {
@@ -686,6 +692,12 @@ pub fn place_on(window: &slint::Window, screen: &Screen, rect: Rect) {
     window.set_position(PhysicalPosition::new(along(left, rect.x), along(top, rect.y)));
     // Not in pixels: a new window begins on another display and may change its scale on the way.
     window.set_size(slint::LogicalSize::new(rect.width as f32, rect.height as f32));
+    #[cfg(not(windows))]
+    window.with_winit_window(|window| {
+        let size = LogicalSize::new(rect.width, rect.height).to_physical(screen.scale);
+        let position = (along(left, rect.x), along(top, rect.y)).into();
+        linux_x11::place(window, linux_x11::Area::new(position, size));
+    });
 }
 
 pub const HAS_SHORTCUTS: bool = cfg!(windows);

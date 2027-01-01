@@ -412,7 +412,7 @@ impl Controller {
             }
         });
         let samples = options.notices.clone();
-        let update = options.update;
+        let (update, search) = (options.update, options.search);
         let clean = options.clean;
         let waiting = options.data_dir.clone().filter(|_| options.after_update);
         Timer::single_shot(MODULE_DELAY, move || {
@@ -441,6 +441,9 @@ impl Controller {
                 samples.iter().for_each(|source| this.notices.show(demo::notice(*source)));
                 if update {
                     this.updates.check_and_install();
+                }
+                if search {
+                    this.act(KeyAction::Search);
                 }
                 this.show_sample();
             });

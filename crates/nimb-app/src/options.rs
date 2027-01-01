@@ -11,7 +11,7 @@ use nimb_update::handover;
 
 pub const USAGE: &str = "nimbtray [--style island|hidden|wide] \
 [--theme night-glass|day-glass|ink|paper] [--backdrop glass|blur|none] [--open] [--keep-open] [--settings PAGE] \
-[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--find TEXT] [--languages-from ADDRESS] [--models-from ADDRESS] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details|keys] [--clean SECONDS] [--demo] [--allow-multiple] \
+[--page home|limits|system|timer|clipboard|shelf|notes|calendar|calculator|world|sound|load|speed] [--calculate TEXT] [--search] [--find TEXT] [--languages-from ADDRESS] [--models-from ADDRESS] [--test-speed] [--sample-calendar full|crowded|empty|ask|denied] [--notice SOURCE] [--show menu|wheel|emoji|search|preview|details|keys] [--clean SECONDS] [--demo] [--allow-multiple] \
 [--shift POINTS] [--no-camera] [--data-dir FOLDER] [--private-clipboard NAME] [--update] [--version]";
 
 pub const UPDATE: &str = "--update";
@@ -47,6 +47,9 @@ pub struct Options {
     pub calculate: String,
     /// Measure the line after launch, as if the button had been pressed.
     pub test_speed: bool,
+    /// Open the search at launch, as if its keys were pressed. For systems where NimbTray has no
+    /// shortcuts yet.
+    pub search: bool,
     /// What stands in the search window that `--show search` opens.
     pub find: String,
     /// Where the languages for translations come from, instead of the usual place. The checksums
@@ -141,6 +144,7 @@ impl Options {
                 }
                 "--calculate" => options.calculate = value()?,
                 "--test-speed" => options.test_speed = true,
+                "--search" => options.search = true,
                 "--find" => options.find = value()?,
                 "--languages-from" => options.languages_from = Some(value()?),
                 "--models-from" => options.models_from = Some(value()?),

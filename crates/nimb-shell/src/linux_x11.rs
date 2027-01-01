@@ -8,6 +8,9 @@
 
 use std::{
     cell::{Cell, RefCell},
+    collections::HashMap,
+    ffi::{CStr, c_int, c_ulong, c_void},
+    mem::transmute,
     rc::{Rc, Weak},
     sync::{
         OnceLock,
@@ -18,21 +21,23 @@ use std::{
 };
 
 use slint::winit_030::winit::{
+    dpi::{PhysicalPosition, PhysicalSize},
     platform::x11::{WindowAttributesExtX11, WindowType},
-    raw_window_handle::{HasWindowHandle, RawWindowHandle},
+    raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle},
     window::{Window, WindowAttributes, WindowId},
 };
 use x11rb::{
     CURRENT_TIME,
     connection::Connection,
     errors::ReplyError,
+    properties::WmSizeHints,
     protocol::{
         Event,
         randr::{self, NotifyMask},
         xinput::{self, XIEventMask},
         xproto::{
-            self, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt,
-            EventMask, InputFocus, PropMode,
+            self, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConfigureWindowAux,
+            ConnectionExt, EventMask, InputFocus, PropMode,
         },
     },
     rust_connection::RustConnection,
@@ -46,6 +51,9 @@ const CLASS: &str = "io.github.remdee13.nimbtray";
 /// Window managers that leave a panel where it wants to be.
 const WITH_PANELS: [&str; 9] =
     ["kwin", "gnome shell", "mutter", "muffin", "metacity", "marco", "xfwm4", "openbox", "compiz"];
+
+/// The first number of the hints for a window manager says with this that the second one counts.
+const INPUT: u32 = 1;
 
 /// Several messages come for every change, and the window backend has to hear of it first.
 const SETTLES: Duration = Duration::from_millis(200);
@@ -69,6 +77,8 @@ x11rb::atom_manager! {
         _NET_CURRENT_DESKTOP,
         _NET_SUPPORTING_WM_CHECK,
         _NET_WM_NAME,
+        _NET_WM_WINDOW_TYPE,
+        _NET_WM_WINDOW_TYPE_DOCK,
         _NET_WORKAREA,
         UTF8_STRING,
     }
@@ -90,14 +100,39 @@ pub struct Area {
     pub height: u32,
 }
 
+impl Area {
+    pub fn new(corner: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> Self {
+        Self { x: corner.x, y: corner.y, width: size.width, height: size.height }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Taken {
+    /// This window had it before.
+    From(xproto::Window),
+    Held(Hold),
+}
+
+/// All keys that reach X11 go to one window, whoever has the keyboard. Menus do the same.
+#[derive(Debug, Clone, Copy)]
+struct Hold {
+    display: *mut c_void,
+    end: EndHold,
+}
+
+type BeginHold = unsafe extern "C" fn(*mut c_void, c_ulong, c_int, c_int, c_int, c_ulong) -> c_int;
+type EndHold = unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int;
+
 thread_local! {
     /// For the window that is created next.
     static ROLE: Cell<Role> = const { Cell::new(Role::Panel) };
     static ON_DISPLAYS: RefCell<Vec<Rc<dyn Fn()>>> = const { RefCell::new(Vec::new()) };
     /// What the bars of the desktop leave free. Asked once after every change.
     static FREE: Cell<Option<Option<Area>>> = const { Cell::new(None) };
-    /// The window that has taken the keyboard by itself, and who had it before.
-    static TAKEN: Cell<Option<(xproto::Window, xproto::Window)>> = const { Cell::new(None) };
+    /// The window that has taken the keyboard by itself, and how it is given back.
+    static TAKEN: Cell<Option<(xproto::Window, Taken)>> = const { Cell::new(None) };
+    /// Where the windows without a frame belong.
+    static PLACES: RefCell<HashMap<xproto::Window, Area>> = RefCell::new(HashMap::new());
     /// Who hears of a window. The windows themselves keep them.
     static LISTENERS: RefCell<Vec<(WindowId, Weak<Listener>)>> = const { RefCell::new(Vec::new()) };
     /// The window that wants to know about presses elsewhere.
@@ -167,6 +202,57 @@ impl Desk {
             .is_some_and(|about| about.override_redirect)
     }
 
+    /// Whether the window manager takes this window for a panel.
+    fn is_dock(&self, window: xproto::Window) -> bool {
+        let kinds = self.numbers(window, self.atoms._NET_WM_WINDOW_TYPE, AtomEnum::ATOM);
+        kinds.is_ok_and(|kinds| kinds.contains(&self.atoms._NET_WM_WINDOW_TYPE_DOCK))
+    }
+
+    /// Whether this window never wants the keyboard, see [`keep_inactive`].
+    fn is_quiet(&self, window: xproto::Window) -> bool {
+        let hints = self.numbers(window, AtomEnum::WM_HINTS.into(), AtomEnum::WM_HINTS);
+        hints.is_ok_and(|hints| matches!(hints.as_slice(), [flags, 0, ..] if flags & INPUT != 0))
+    }
+
+    /// In one step, so that nobody sees the window with a new place and its old size.
+    fn put(&self, window: xproto::Window, place: Area) -> Result<(), ReplyError> {
+        let place = ConfigureWindowAux::new()
+            .x(place.x)
+            .y(place.y)
+            .width(place.width.max(1))
+            .height(place.height.max(1));
+        self.connection.configure_window(window, &place)?;
+        Ok(self.connection.flush()?)
+    }
+
+    /// Takes away the limits for the size of this window. True if there were any.
+    fn unbind(&self, window: xproto::Window) -> Result<bool, ReplyError> {
+        let hints = WmSizeHints::get_normal_hints(&self.connection, window)?.reply()?;
+        let Some(mut hints) = hints else { return Ok(false) };
+        if (hints.min_size.take(), hints.max_size.take()) == (None, None) {
+            return Ok(false);
+        }
+        hints.set_normal_hints(&self.connection, window)?;
+        self.connection.flush()?;
+        Ok(true)
+    }
+
+    /// From now on the window has no limits, and [`limits_changed`] hears of new ones.
+    fn adopt(&self, window: xproto::Window) -> Result<(), ReplyError> {
+        if self.is_dock(window) {
+            let properties =
+                ChangeWindowAttributesAux::new().event_mask(EventMask::PROPERTY_CHANGE);
+            self.connection.change_window_attributes(window, &properties)?;
+            self.unbind(window)?;
+        }
+        Ok(())
+    }
+
+    fn is_there(&self, window: xproto::Window) -> bool {
+        let request = self.connection.get_window_attributes(window);
+        request.is_ok_and(|request| request.reply().is_ok())
+    }
+
     fn focused(&self) -> Option<xproto::Window> {
         Some(self.connection.get_input_focus().ok()?.reply().ok()?.focus)
     }
@@ -232,6 +318,11 @@ impl Desk {
                 Event::PropertyNotify(event) if event.atom == self.atoms._NET_WORKAREA => {
                     displays_changed();
                 }
+                Event::PropertyNotify(event)
+                    if event.atom == u32::from(AtomEnum::WM_NORMAL_HINTS) =>
+                {
+                    let _ = slint::invoke_from_event_loop(move || limits_changed(event.window));
+                }
                 Event::XinputRawButtonPress(_) => {
                     // Fails only when the event loop has ended.
                     let _ = slint::invoke_from_event_loop(pressed);
@@ -279,43 +370,146 @@ fn number(window: &Window) -> Option<xproto::Window> {
     }
 }
 
+/// Puts a window without a frame where it belongs.
+pub fn place(window: &Window, place: Area) {
+    let (Some(own), Some(desk)) = (number(window), desk()) else { return };
+    let is_known = PLACES.with_borrow_mut(|places| places.insert(own, place).is_some());
+    let adopted = if is_known { Ok(()) } else { desk.adopt(own) };
+    if !is_known {
+        PLACES.with_borrow_mut(|places| places.retain(|known, _| desk.is_there(*known)));
+    }
+    if let Err(error) = adopted.and_then(|()| desk.put(own, place)) {
+        nimb_core::log_error!("cannot place a window: {error}");
+    }
+}
+
+/// The window backend makes the smallest and the largest size of a window from what is inside, and
+/// for some windows that is too little. A window manager insists on it. This program knows the size
+/// of its panels, so they have no limits.
+fn limits_changed(own: xproto::Window) {
+    let Some(desk) = desk() else { return };
+    // The window may be gone by now.
+    if let (Ok(true), Some(place)) =
+        (desk.unbind(own), PLACES.with_borrow(|places| places.get(&own).copied()))
+    {
+        let _ = desk.put(own, place);
+    }
+}
+
+/// Compositors of Wayland do not let a window take the keyboard that they do not manage.
+fn is_on_wayland() -> bool {
+    std::env::var_os("WAYLAND_DISPLAY").is_some_and(|display| !display.is_empty())
+}
+
+impl Hold {
+    /// Only the connection of the window backend can ask for it, because the keys go to who asks.
+    fn begin(window: &Window, own: xproto::Window) -> Option<Self> {
+        const WINDOW_ONLY: c_int = 0;
+        const GO_ON: c_int = 1;
+        const NOW: c_ulong = 0;
+        const DONE: c_int = 0;
+
+        let RawDisplayHandle::Xlib(display) = window.display_handle().ok()?.as_raw() else {
+            return None;
+        };
+        let display = display.display?.as_ptr();
+        // SAFETY: the window backend has loaded this library as well and keeps it until the end, so
+        // the functions stay valid. Their types are those of its header.
+        let (begin, end) = unsafe {
+            let library = libc::dlopen(c"libX11.so.6".as_ptr(), libc::RTLD_LAZY);
+            if library.is_null() {
+                return None;
+            }
+            let find = |name: &CStr| {
+                let found = libc::dlsym(library, name.as_ptr());
+                (!found.is_null()).then_some(found)
+            };
+            let (begin, end) = (find(c"XGrabKeyboard")?, find(c"XUngrabKeyboard")?);
+            (transmute::<*mut c_void, BeginHold>(begin), transmute::<*mut c_void, EndHold>(end))
+        };
+        // SAFETY: the connection belongs to the window backend, which never closes it. All windows
+        // live on this thread.
+        let answer = unsafe { begin(display, own.into(), WINDOW_ONLY, GO_ON, GO_ON, NOW) };
+        (answer == DONE).then_some(Self { display, end })
+    }
+
+    fn end(self) {
+        const NOW: c_ulong = 0;
+
+        // SAFETY: see `begin`.
+        unsafe { (self.end)(self.display, NOW) };
+    }
+}
+
 /// Gives the keyboard to a window that is shown.
 pub fn take_keyboard(window: &Window) {
     let (Some(own), Some(desk)) = (number(window), desk()) else { return window.focus_window() };
     // The answer comes after everything that the window backend has asked for before, so the window
     // is on the screen by then, or its window manager knows about it.
     let _ = window.inner_size();
-    let done = if desk.is_free(own) {
-        let before = desk.focused().filter(|before| *before != own);
-        if let Some(before) = before {
-            // From one window of this program to another: the first one has it from somebody else.
-            let first = TAKEN.get().filter(|(taker, _)| *taker == before);
-            TAKEN.set(Some((own, first.map_or(before, |(_, first)| first))));
+    if !desk.is_free(own) {
+        if let Err(error) = desk.ask_for_keyboard(own) {
+            nimb_core::log_error!("cannot ask for the keyboard: {error}");
         }
-        desk.focus(own)
-    } else {
-        desk.ask_for_keyboard(own)
-    };
-    if let Err(error) = done {
+        return;
+    }
+    if is_on_wayland() {
+        // Asking again would look like a loss to the window.
+        if TAKEN.get().is_some_and(|(taker, _)| taker == own) {
+            return;
+        }
+        // From one window of this program to another it goes without a pause.
+        match Hold::begin(window, own) {
+            Some(hold) => TAKEN.set(Some((own, Taken::Held(hold)))),
+            None => nimb_core::log_error!("the keyboard is not free"),
+        }
+        return;
+    }
+    if let Some(before) = desk.focused().filter(|before| *before != own) {
+        // The first window of this program has it from somebody else.
+        let first = TAKEN.get().filter(|(taker, _)| *taker == before);
+        TAKEN.set(Some((own, first.map_or(Taken::From(before), |(_, first)| first))));
+    }
+    if let Err(error) = desk.focus(own) {
         nimb_core::log_error!("cannot take the keyboard: {error}");
     }
 }
 
-/// Gives the keyboard back to whom it belonged, if no window manager does that.
-fn give_back() {
-    let (Some((own, before)), Some(desk)) = (TAKEN.take(), desk()) else { return };
-    if desk.focused() == Some(own) {
-        // The other window may be gone. Then nobody has the keyboard until the next press.
-        let _ = desk.focus(before);
+/// Gives the keyboard back to whom it belonged, if this window has taken it and no window manager
+/// does that.
+fn give_back(own: xproto::Window) {
+    let Some((_, before)) = TAKEN.get().filter(|(taker, _)| *taker == own) else { return };
+    TAKEN.set(None);
+    match (before, desk()) {
+        (Taken::Held(hold), _) => hold.end(),
+        (Taken::From(before), Some(desk)) if desk.focused() == Some(own) => {
+            // The other window may be gone. Then nobody has the keyboard until the next press.
+            let _ = desk.focus(before);
+        }
+        _ => {}
     }
 }
 
-/// Remembers who hears of this window, for [`watch_presses`].
+/// Somebody presses into a window that does not have the keyboard. A window manager gives it only to
+/// windows with a frame.
+pub fn pressed_inside(window: &Window) {
+    let (Some(own), Some(desk)) = (number(window), desk()) else { return };
+    if (desk.is_free(own) || desk.is_dock(own)) && !desk.is_quiet(own) {
+        take_keyboard(window);
+        watch_presses(window, true);
+    }
+}
+
+/// A new window is there, and this is who hears of it. For [`watch_presses`].
 pub fn hear(window: &Window, listener: &Rc<Listener>) {
     LISTENERS.with_borrow_mut(|all| {
         all.retain(|(known, listener)| *known != window.id() && listener.strong_count() > 0);
         all.push((window.id(), Rc::downgrade(listener)));
     });
+    if let (Some(own), Some(desk)) = (number(window), desk()) {
+        // Without that it only keeps its limits.
+        let _ = desk.adopt(own);
+    }
 }
 
 /// Tells the window of every press outside the windows of this program. Not every one takes the
@@ -327,12 +521,12 @@ pub fn watch_presses(window: &Window, watch: bool) {
         WATCHED.set(Some((window.id(), own)));
         listen(desk);
     } else {
+        give_back(own);
         // Another one may be watched by now.
         if WATCHED.get().is_none_or(|(watched, _)| watched != window.id()) {
             return;
         }
         WATCHED.set(None);
-        give_back();
     }
     if let Err(error) = desk.hear_presses(watch) {
         nimb_core::log_error!("cannot hear of presses: {error}");
@@ -358,8 +552,6 @@ fn pressed() {
 
 /// The window manager never gives the keyboard to this window.
 pub fn keep_inactive(window: &Window) {
-    const INPUT: u32 = 1;
-
     let (Some(own), Some(desk)) = (number(window), desk()) else { return };
     let (name, kind) = (AtomEnum::WM_HINTS, AtomEnum::WM_HINTS);
     // The second number is the answer: no.
