@@ -16,10 +16,13 @@ use crate::{Service, usage::seconds_now};
 
 mod tasks;
 
+#[cfg(target_os = "linux")]
+#[path = "activity/linux.rs"]
+mod backend;
 #[cfg(target_os = "macos")]
 #[path = "activity/macos.rs"]
 mod backend;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 #[path = "activity/unsupported.rs"]
 mod backend;
 #[cfg(windows)]
@@ -166,7 +169,6 @@ fn folders(service: Service, home: &Path) -> Vec<PathBuf> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    #[cfg(any(target_os = "macos", windows))]
     #[test]
     fn a_change_deep_inside_is_noticed() {
         use std::{fs, sync::mpsc};
@@ -195,6 +197,15 @@ mod tests {
         assert_eq!((tasks.len(), tasks[0].output), (1, None));
         assert!(activity.until_quiet().unwrap() <= QUIET);
         assert_eq!(activity.take_finished(), []);
+
+        // A tool makes a new folder for each project. What comes together is told once, later.
+        let new = folder.join("another/session");
+        fs::create_dir_all(&new).unwrap();
+        changes.recv_timeout(Duration::from_secs(10)).unwrap();
+        std::thread::sleep(Duration::from_secs(4));
+        while changes.try_recv().is_ok() {}
+        fs::write(new.join("log"), "1").unwrap();
+        changes.recv_timeout(Duration::from_secs(10)).unwrap();
 
         drop(activity);
         while changes.try_recv().is_ok() {}
