@@ -167,6 +167,10 @@ thread_local! {
     static FREE: Cell<Option<Option<Area>>> = const { Cell::new(None) };
     /// The window that has taken the keyboard by itself, and how it is given back.
     static TAKEN: Cell<Option<(xproto::Window, Taken)>> = const { Cell::new(None) };
+    /// A window that has given the keyboard back and is still on the screen, and who has it now.
+    static RETURNED: Cell<Option<(xproto::Window, xproto::Window)>> = const { Cell::new(None) };
+    /// When the user has chosen another window the last time.
+    static CHOSEN: Cell<Option<Instant>> = const { Cell::new(None) };
     /// Where the windows without a frame belong.
     static PLACES: RefCell<HashMap<xproto::Window, Area>> = RefCell::new(HashMap::new());
     /// Who hears of a window. The windows themselves keep them.
@@ -464,6 +468,9 @@ impl Desk {
                         && FRONT_WATCHES.load(Ordering::Relaxed) > 0 =>
                 {
                     let _ = slint::invoke_from_event_loop(front_changed);
+                }
+                Event::UnmapNotify(event) => {
+                    let _ = slint::invoke_from_event_loop(move || unmapped(event.window));
                 }
                 Event::XinputRawButtonPress(_) => {
                     // Fails only when the event loop has ended.
@@ -886,6 +893,10 @@ pub fn take_keyboard(window: &Window) {
         // The first window of this program has it from somebody else.
         let first = TAKEN.get().filter(|(taker, _)| *taker == before);
         TAKEN.set(Some((own, first.map_or(Taken::From(before), |(_, first)| first))));
+        // For `unmapped`.
+        let its_own = ChangeWindowAttributesAux::new().event_mask(EventMask::STRUCTURE_NOTIFY);
+        let _ = desk.connection.change_window_attributes(own, &its_own);
+        listen(desk);
     }
     if let Err(error) = desk.focus(own) {
         nimb_core::log_error!("cannot take the keyboard: {error}");
@@ -902,9 +913,30 @@ fn give_back(own: xproto::Window) {
         (Taken::From(before), Some(desk)) if desk.focused() == Some(own) => {
             // The other window may be gone. Then nobody has the keyboard until the next press.
             let _ = desk.focus(before);
+            RETURNED.set(Some((own, before)));
         }
         _ => {}
     }
+}
+
+/// A window has gone. Where the keyboard follows the pointer, the window manager takes that for a
+/// movement of the pointer and gives the keyboard to the window that comes out below it. The user
+/// has moved nothing, so it goes back to where it was.
+fn unmapped(window: xproto::Window) {
+    /// The window manager has done it by then, and nothing has been typed yet.
+    const ANSWERS: Duration = Duration::from_millis(30);
+    /// So long after a press the user wants the other window.
+    const MEANT: Duration = Duration::from_secs(1);
+
+    let Some((_, before)) = RETURNED.get().filter(|(own, _)| *own == window) else { return };
+    RETURNED.set(None);
+    slint::Timer::single_shot(ANSWERS, move || {
+        let is_chosen = CHOSEN.get().is_some_and(|when| when.elapsed() < MEANT);
+        let Some(desk) = desk().filter(|_| !is_chosen && TAKEN.get().is_none()) else { return };
+        if desk.focused() != Some(before) && desk.is_there(before) {
+            let _ = desk.focus(before);
+        }
+    });
 }
 
 /// Somebody presses into a window that does not have the keyboard. A window manager gives it only to
@@ -978,6 +1010,7 @@ fn windows_of(desk: &Desk, process: u32) -> Vec<xproto::Window> {
 pub fn bring_forward(process: u32) -> bool {
     let Some(desk) = desk() else { return false };
     let window = windows_of(desk, process).pop();
+    CHOSEN.set(Some(Instant::now()));
     window.is_some_and(|window| desk.ask_for_keyboard(window).is_ok())
 }
 
@@ -1049,6 +1082,7 @@ fn pressed() {
     if desk.is_pointer_on(own) {
         return;
     }
+    CHOSEN.set(Some(Instant::now()));
     let listener = LISTENERS.with_borrow(|all| {
         let known = all.iter().find(|(known, _)| *known == window);
         known.and_then(|(_, listener)| listener.upgrade())

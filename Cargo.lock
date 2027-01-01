@@ -2839,6 +2839,7 @@ dependencies = [
  "slint",
  "wayland-client",
  "wayland-protocols-misc",
+ "wayland-protocols-wlr",
  "windows",
  "windows-future",
  "x11rb",

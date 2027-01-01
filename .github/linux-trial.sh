@@ -131,6 +131,8 @@ i3)
     ;;
 kde)
     export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE
+    # A whole session knows which programs may do more than others. This one is only KWin.
+    if [ "$TRIAL_PART" = keys ]; then export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1; fi
     windows_of_x11
     export TRIAL_PICTURE="$work/picture.sh \"\$1\""
     dbus-run-session kwin_wayland --virtual --xwayland --no-lockscreen \

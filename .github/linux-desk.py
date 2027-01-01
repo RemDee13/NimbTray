@@ -242,6 +242,7 @@ class Player:
 def be_a_field():
     """Under Wayland this is a program of Wayland, and not one of X11 as NimbTray."""
     os.environ["GDK_BACKEND"] = os.environ.get("XDG_SESSION_TYPE", "x11")
+    gi.require_version("Gdk", "3.0")
     gi.require_version("Gtk", "3.0")
     from gi.repository import Gdk, Gtk
 

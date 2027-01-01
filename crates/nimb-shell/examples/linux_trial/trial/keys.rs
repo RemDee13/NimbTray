@@ -3,6 +3,15 @@
 use std::{fs::File, io::Write};
 
 use nimb_core::shortcut::Shortcut;
+use wayland_client::{
+    Connection, Dispatch, EventQueue, Proxy, QueueHandle,
+    globals::{GlobalListContents, registry_queue_init},
+    protocol::{wl_registry::WlRegistry, wl_seat::WlSeat},
+};
+use wayland_protocols_wlr::virtual_pointer::v1::client::{
+    zwlr_virtual_pointer_manager_v1::ZwlrVirtualPointerManagerV1 as Pointers,
+    zwlr_virtual_pointer_v1::ZwlrVirtualPointerV1 as Pointer,
+};
 
 use super::{
     computer::{Helper, holds as holds_awake},
@@ -16,6 +25,8 @@ const KEEPS_AWAKE: &str = "trial-app";
 /// The wheel is a square, and its buttons stand in a circle around the middle.
 const WHEEL: i32 = 340;
 const PICKER: (i32, i32) = (344, 390);
+/// The first of the texts in the wheel.
+const FIRST_TEXT: Point = (WHEEL / 2, 151);
 
 const KEYS: &str = r#"[modules]
 clipboard = true
@@ -34,7 +45,7 @@ shortcut = "ctrl+alt+E"
 /// Presses keys and moves the pointer where the desktop itself hears of it, and not only X11.
 enum Hands {
     X11,
-    Sway,
+    Sway(Mouse),
     /// See `.github/linux-desk.py`.
     Helper(Helper),
 }
@@ -55,7 +66,7 @@ impl Hands {
                 let codes: Vec<_> = codes.iter().map(|code| (code + 8).to_string()).collect();
                 hand(&["key", &codes.join("+")]);
             }
-            Self::Sway => _ = nimb_shell::press_keys(&keys),
+            Self::Sway(_) => _ = nimb_shell::press_keys(&keys),
             Self::Helper(helper) => {
                 let codes: Vec<_> = codes.iter().map(u16::to_string).collect();
                 helper.tell(&format!("keys {}", codes.join(" ")));
@@ -65,13 +76,72 @@ impl Hands {
     }
 
     fn point(&mut self, (x, y): Point) {
-        let (x, y) = (x.to_string(), y.to_string());
         match self {
-            Self::X11 => hand(&["mousemove", &x, &y]),
-            Self::Sway => _ = said("swaymsg", &["seat", "-", "cursor", "set", &x, &y]),
+            Self::X11 => move_to((x, y)),
+            Self::Sway(mouse) => mouse.point(x, y),
             Self::Helper(helper) => helper.tell(&format!("point {x} {y}")),
         }
         wait(300);
+    }
+}
+
+/// A computer without a mouse and a keyboard tells no program about them. So there is a mouse as
+/// long as this lives, and a keyboard that nobody uses.
+struct Mouse {
+    queue: EventQueue<Nothing>,
+    pointer: Pointer,
+    keyboard: Child,
+}
+
+struct Nothing;
+
+macro_rules! silent {
+    ($($kind:ty, $about:ty);*) => {
+        $(impl Dispatch<$kind, $about> for Nothing {
+            fn event(
+                _: &mut Self,
+                _: &$kind,
+                _: <$kind as Proxy>::Event,
+                _: &$about,
+                _: &Connection,
+                _: &QueueHandle<Self>,
+            ) {
+            }
+        })*
+    };
+}
+
+silent!(WlRegistry, GlobalListContents; WlSeat, (); Pointers, (); Pointer, ());
+
+impl Mouse {
+    fn new() -> io::Result<Self> {
+        let connection = Connection::connect_to_env().map_err(io::Error::other)?;
+        let (globals, queue) =
+            registry_queue_init::<Nothing>(&connection).map_err(io::Error::other)?;
+        let handle = queue.handle();
+        let pointers: Pointers = globals.bind(&handle, 1..=1, ()).map_err(io::Error::other)?;
+        let pointer = pointers.create_virtual_pointer(None, &handle, ());
+        let keyboard = Command::new("wtype").args(["-s", "1500000"]).spawn()?;
+        let mut mouse = Self { queue, pointer, keyboard };
+        mouse.point(800, 900);
+        Ok(mouse)
+    }
+
+    fn point(&mut self, x: i32, y: i32) {
+        const SIZE: (u32, u32) = (1600, 1000);
+
+        self.pointer.motion_absolute(0, x.unsigned_abs(), y.unsigned_abs(), SIZE.0, SIZE.1);
+        self.pointer.frame();
+        if let Err(error) = self.queue.roundtrip(&mut Nothing) {
+            println!("         the mouse does not move: {error}");
+        }
+    }
+}
+
+impl Drop for Mouse {
+    fn drop(&mut self) {
+        let _ = self.keyboard.kill();
+        let _ = self.keyboard.wait();
     }
 }
 
@@ -114,7 +184,7 @@ impl Trial<'_> {
     pub(super) fn keys(&mut self) -> io::Result<()> {
         let Some(desk) = env::var_os("TRIAL_DESK").map(PathBuf::from) else { return Ok(()) };
         let mut hands = match env::var("XDG_CURRENT_DESKTOP").as_deref() {
-            Ok("sway") => Hands::Sway,
+            Ok("sway") => Hands::Sway(Mouse::new()?),
             Ok(name @ ("KDE" | "GNOME")) => {
                 let helper = self.help(&desk, "hands", &[Path::new(name)])?;
                 let is_ready = self.soon(20, |_| helper.says("ready"));
@@ -205,7 +275,7 @@ impl Trial<'_> {
         press(wheel.at(WHEEL / 2, 70));
         wait(900);
         self.picture("wheel-texts");
-        press(wheel.at(WHEEL / 2, WHEEL / 2));
+        press(wheel.at(FIRST_TEXT.0, FIRST_TEXT.1));
         let typed = self.soon(15, |_| text_in(field).ends_with(PHRASE));
         self.picture("wheel-typed");
         println!("         the field has {}", text_in(field));
@@ -296,7 +366,7 @@ impl Trial<'_> {
         if let Some(wheel) = self.open_wheel(hands, (1100, 480)) {
             press(wheel.at(WHEEL / 2, 70));
             wait(900);
-            press(wheel.at(WHEEL / 2, WHEEL / 2));
+            press(wheel.at(FIRST_TEXT.0, FIRST_TEXT.1));
         }
         let typed = self.soon(15, |_| text_in(field) == format!("{before}{PHRASE}"));
         println!("         the field has {}", text_in(field));
@@ -342,7 +412,8 @@ impl Trial<'_> {
 
     fn awake_with(&mut self) -> io::Result<()> {
         let program = env::temp_dir().join(KEEPS_AWAKE);
-        fs::copy("/usr/bin/sleep", &program)?;
+        // Some tools are one program that looks at its own name, and this one is not.
+        fs::copy("/usr/bin/xdotool", &program)?;
         let Some(home) = env::home_dir() else { return Ok(()) };
         let entries = home.join(".local/share/applications");
         fs::create_dir_all(&entries)?;
@@ -354,7 +425,7 @@ impl Trial<'_> {
         self.soon(40, |trial| trial.island().is_some());
         wait(5000);
         self.check("the computer may sleep without the application", !holds_awake("sleep"));
-        let mut app = Command::new(&program).arg("300").spawn()?;
+        let mut app = Command::new(&program).args(["sleep", "300"]).spawn()?;
         let held = self.soon(20, |_| holds_awake("sleep"));
         self.picture("awake-with-app");
         self.check("it stays awake while the application is open", held);
