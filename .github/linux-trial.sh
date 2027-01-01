@@ -27,12 +27,25 @@ EOF
 chmod +x "$work/bin/xdg-open"
 export PATH="$work/bin:$PATH"
 
+export TRIAL_DESK=$(realpath "$(dirname "$0")/linux-desk.py")
+# A battery that the kernel has for tests.
+battery=/sys/module/test_power/parameters
+if [ -d "$battery" ]; then export TRIAL_BATTERY=$battery; fi
+
+# The windows of GTK stand in for those of every desktop.
+mkdir -p "$HOME/.config/xdg-desktop-portal"
+printf '[preferred]\ndefault=gtk\n' > "$HOME/.config/xdg-desktop-portal/portals.conf"
+
 # Who asks for a file in its folder is written down, because no file manager is there.
 inside=$work/inside.sh
 cat > "$inside" <<EOF
 #!/bin/bash
+# Services that the bus starts need to know the display as well.
+dbus-update-activation-environment DISPLAY XAUTHORITY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \
+    XDG_SESSION_TYPE XDG_RUNTIME_DIR PATH
+loginctl session-status auto --no-pager --lines 0
 dbus-monitor --session "interface='org.freedesktop.FileManager1'" > "$folder/bus.txt" 2>&1 &
-timeout 900 "$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
+timeout 1500 "$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
 echo "\${PIPESTATUS[0]}" > "$folder/status"
 EOF
 chmod +x "$inside"

@@ -99,6 +99,7 @@ impl Progress {
 
     /// Call when the rate changes without a new report, for example on a pause. The position
     /// reached at the old rate becomes the new starting point.
+    #[cfg_attr(target_os = "linux", allow(dead_code, reason = "the players there are asked again"))]
     pub fn change_rate(&mut self, old_rate: f64, duration: Option<Duration>, now: Instant) {
         self.report(self.position(old_rate, duration, now), now);
     }

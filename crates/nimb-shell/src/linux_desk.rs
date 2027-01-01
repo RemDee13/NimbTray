@@ -22,7 +22,7 @@ use zbus::{
     zvariant::{OwnedObjectPath, OwnedValue, Value},
 };
 
-use super::{linux_apps, linux_x11};
+use super::linux_x11;
 use crate::{Event, icon_theme};
 
 /// A service that hangs must not hang this program with it.

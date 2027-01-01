@@ -1,0 +1,375 @@
+//! What the computer and the rest of the desktop have to do with the program.
+
+use std::fs::File;
+
+use super::*;
+
+/// What a program looks like that has too much to do.
+const BUSY: &str = "trial-burner";
+/// The quick buttons of the home page, from its left side, and how far they are from its end.
+const AWAKE: i32 = 166;
+const PAUSE: i32 = 371;
+const NEXT: i32 = 576;
+const BUTTONS: i32 = 146;
+
+/// Another program that belongs to the trial, and what it writes.
+struct Helper {
+    child: Child,
+    said: PathBuf,
+}
+
+impl Helper {
+    fn lines(&self) -> String {
+        fs::read_to_string(&self.said).unwrap_or_default()
+    }
+
+    fn says(&self, word: &str) -> bool {
+        self.lines().lines().any(|line| line.split_whitespace().next() == Some(word))
+    }
+}
+
+impl Drop for Helper {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        println!("         {} said:", self.said.display());
+        for line in self.lines().lines() {
+            println!("           {line}");
+        }
+    }
+}
+
+/// Whether logind knows that the program forbids this.
+fn holds(what: &str) -> bool {
+    let held = said("systemd-inhibit", &["--list", "--no-legend", "--no-pager"]);
+    held.lines().any(|line| line.contains("NimbTray") && line.contains(what))
+}
+
+/// Hundredths of a second that a process has worked.
+fn worked(number: u32) -> u64 {
+    let text = fs::read_to_string(format!("/proc/{number}/stat")).unwrap_or_default();
+    let after = text.rsplit_once(')').map(|(_, after)| after.to_owned()).unwrap_or_default();
+    let words = after.split_whitespace().skip(11).take(2);
+    words.filter_map(|word| word.parse::<u64>().ok()).sum()
+}
+
+fn worked_during(number: u32, milliseconds: u64) -> u64 {
+    let before = worked(number);
+    wait(milliseconds);
+    worked(number) - before
+}
+
+/// The processor cores that a process may use.
+fn cores_of(number: u32) -> String {
+    let text = fs::read_to_string(format!("/proc/{number}/status")).unwrap_or_default();
+    let line = text.lines().find_map(|line| line.strip_prefix("Cpus_allowed_list:"));
+    line.unwrap_or_default().trim().to_owned()
+}
+
+/// The time as the logs of the AI tools have it.
+fn time_now() -> String {
+    said("date", &["--utc", "+%Y-%m-%dT%H:%M:%S.000Z"]).trim().to_owned()
+}
+
+impl Trial<'_> {
+    /// Everything here needs a service of the system or of the desktop.
+    pub(super) fn computer(&mut self) -> io::Result<()> {
+        if let Some(desk) = env::var_os("TRIAL_DESK").map(PathBuf::from) {
+            self.icon(&desk)?;
+            self.music(&desk)?;
+        }
+        self.colours()?;
+        self.awake()?;
+        self.work_of_ai()?;
+        self.lock()?;
+        self.battery()?;
+        self.busy()
+    }
+
+    fn help(&self, desk: &Path, what: &str, arguments: &[&Path]) -> io::Result<Helper> {
+        let said = self.folder.join(format!("desk-{what}.txt"));
+        let output = File::create(&said)?;
+        let errors = output.try_clone()?;
+        let mut program = Command::new(desk);
+        program.arg(what).args(arguments).stdout(output).stderr(errors);
+        Ok(Helper { child: program.spawn()?, said })
+    }
+
+    /// Presses a place of the home page that is counted from its lower edge.
+    fn press_button(&self, across: i32) {
+        if let Some(panel) = self.open() {
+            press(panel.at(across, panel.height - BUTTONS));
+            wait(1500);
+        }
+    }
+
+    fn icon(&mut self, desk: &Path) -> io::Result<()> {
+        self.start("english", &[])?;
+        self.soon(40, |trial| trial.island().is_some());
+        wait(3000);
+        // Programs start before the bar of the desktop at every login.
+        let bar = self.help(desk, "bar", &[])?;
+        let came = self.soon(10, |_| bar.says("icon") && bar.says("picture"));
+        self.check("the icon comes when there is a bar", came);
+        let lines = bar.lines();
+        let line = lines.lines().find(|line| line.starts_with("icon ")).unwrap_or_default();
+        let words: Vec<_> = line.split_whitespace().collect();
+        if let [_, owner, path, menu, ..] = words[..] {
+            let call = |path: &str, method: &str, words: &[&str]| {
+                let call = ["call", "--session", "--dest", owner, "--object-path", path];
+                let arguments = [&call[..], &["--method", method], words].concat();
+                said("gdbus", &arguments)
+            };
+            call(path, "org.kde.StatusNotifierItem.Activate", &["10", "10"]);
+            let open = self.soon(5, |trial| trial.open().is_some());
+            self.check("a press on the icon opens the panel", open);
+            self.press_outside();
+            let layout = "com.canonical.dbusmenu.GetLayout";
+            let entries = call(menu, layout, &["0", "-1", "[]"]);
+            println!("         menu {}", entries.trim());
+            let all = ["Open NimbTray", "Keep awake", "Settings", "Quit NimbTray"];
+            self.check("its menu is whole", all.iter().all(|entry| entries.contains(entry)));
+            // Each entry begins with its number.
+            let number = entries.split("Settings").next().and_then(|before| {
+                let at = before.rfind("<(")?;
+                before[at + 2..].split(',').next()
+            });
+            let number = number.unwrap_or_default().trim_start_matches("int32 ").to_owned();
+            let event = "com.canonical.dbusmenu.Event";
+            call(menu, event, &[&number, "clicked", "<int32 0>", "0"]);
+            let open = self.soon(8, |trial| trial.open().is_some());
+            wait(1000);
+            self.picture("icon-settings");
+            self.check("its menu opens the settings", open);
+        }
+        drop(bar);
+        // The bar of a desktop can end and come back.
+        wait(2000);
+        let bar = self.help(desk, "bar", &[])?;
+        let came = self.soon(10, |_| bar.says("icon"));
+        self.check("the icon comes back with the bar", came);
+        Ok(())
+    }
+
+    fn music(&mut self, desk: &Path) -> io::Result<()> {
+        let cover = self.folder.join("cover.png");
+        let size = ["-size", "300x300", "gradient:red-yellow"];
+        Command::new("convert").args(size).arg(&cover).status()?;
+        let player = self.help(desk, "player", &[&cover])?;
+        wait(1000);
+        self.start("english", &["--open", "--page", "home"])?;
+        self.soon(40, |trial| trial.open().is_some());
+        wait(4000);
+        self.picture("music");
+        self.press_button(PAUSE);
+        let is_paused = player.says("Pause") || player.says("PlayPause");
+        self.check("the player pauses", is_paused);
+        self.press_button(PAUSE);
+        let lines = player.lines();
+        let starts = ["Play", "PlayPause"];
+        let goes_on = lines.lines().filter(|line| starts.contains(line)).count();
+        self.check("the player goes on", goes_on > usize::from(!player.says("Pause")));
+        self.press_button(NEXT);
+        self.check("the player goes to the next track", player.says("Next"));
+        wait(1000);
+        self.picture("music-next");
+        self.press_outside();
+        wait(1000);
+        self.picture("music-island");
+        Ok(())
+    }
+
+    fn colours(&mut self) -> io::Result<()> {
+        let wish = |scheme: &str| {
+            let about = ["set", "org.gnome.desktop.interface", "color-scheme", scheme];
+            said("gsettings", &about);
+        };
+        wish("prefer-light");
+        let more = "[look]\nfollow-system = true\n";
+        self.start_with("english", more, &["--settings", "general"])?;
+        self.soon(40, |trial| trial.open().is_some());
+        wait(3000);
+        let light = self.light("light");
+        self.check("the settings are light with the desktop", light > 0.6);
+        wish("prefer-dark");
+        wait(2500);
+        let dark = self.light("dark");
+        self.check("they become dark with the desktop", dark < 0.4);
+        wish("prefer-light");
+        wait(2500);
+        let light = self.light("light");
+        self.check("they become light again", light > 0.6);
+        wish("default");
+        Ok(())
+    }
+
+    /// Takes a picture. How light the window is in it, from 0 to 1.
+    fn light(&mut self, name: &str) -> f64 {
+        let picture = self.picture(name);
+        let Some(seen) = self.open() else { return 0.5 };
+        let (width, height) = (seen.width - 20, seen.height - 20);
+        let place = format!("{width}x{height}+{}+{}", seen.left + 10, seen.top + 10);
+        let picture = picture.to_string_lossy();
+        let question = ["-crop", &place, "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"];
+        let light = said("convert", &[&[&*picture], &question[..]].concat());
+        println!("         light {light}");
+        light.trim().parse().unwrap_or(0.5)
+    }
+
+    fn awake(&mut self) -> io::Result<()> {
+        self.start("english", &["--open", "--page", "home"])?;
+        self.soon(40, |trial| trial.open().is_some());
+        wait(3000);
+        self.press_button(AWAKE);
+        self.picture("awake");
+        let held = self.soon(5, |_| holds("sleep"));
+        println!("{}", said("systemd-inhibit", &["--list", "--no-pager"]));
+        self.check("the computer stays awake", held);
+        self.press_button(AWAKE);
+        let free = self.soon(5, |_| !holds("sleep"));
+        self.check("the computer may sleep again", free);
+        self.press_button(AWAKE);
+        let held = self.soon(5, |_| holds("sleep"));
+        self.stop();
+        let free = self.soon(5, |_| !holds("sleep"));
+        self.check("it may sleep when the program has ended", held && free);
+        Ok(())
+    }
+
+    /// Claude Code writes down what it does, and this is how that looks.
+    fn work_of_ai(&mut self) -> io::Result<()> {
+        let Some(home) = env::home_dir() else { return Ok(()) };
+        let logs = home.join(".claude/projects/-trial");
+        fs::create_dir_all(&logs)?;
+        let more = "[awake]\nwhile-ai-works = true\n";
+        self.start_with("english", more, &[])?;
+        self.soon(40, |trial| trial.island().is_some());
+        wait(4000);
+        let asked = format!(
+            r#"{{"parentUuid":null,"isSidechain":false,"promptId":"p","type":"user","message":{{"role":"user","content":"Please"}},"uuid":"u","timestamp":"{}","cwd":"/trial"}}"#,
+            time_now()
+        );
+        let log = logs.join("trial.jsonl");
+        fs::write(&log, format!("{asked}\n"))?;
+        let held = self.soon(8, |_| holds("sleep"));
+        wait(1500);
+        self.picture("ai-works");
+        self.check("the computer stays awake while an AI tool works", held);
+        let answer = format!(
+            r#"{{"isSidechain":false,"message":{{"id":"m","type":"message","role":"assistant","content":[{{"type":"text","text":"x"}}],"stop_reason":"end_turn","usage":{{"input_tokens":2,"output_tokens":5}}}},"requestId":"r","type":"assistant","timestamp":"{}","cwd":"/trial"}}"#,
+            time_now()
+        );
+        fs::write(&log, format!("{asked}\n{answer}\n"))?;
+        wait(5000);
+        self.picture("ai-done");
+        fs::remove_dir_all(&logs)
+    }
+
+    /// Nobody sees a banner on a locked screen, so it waits.
+    fn lock(&mut self) -> io::Result<()> {
+        let lock = |on: &str| {
+            let service = "org.freedesktop.login1";
+            let session = "/org/freedesktop/login1/session/auto";
+            let about = ["org.freedesktop.login1.Session", "SetLockedHint", "b", on];
+            said("busctl", &[&["call", "--system", service, session], &about[..]].concat());
+        };
+        self.stop();
+        let data = self.data("english");
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+        let end = now + Duration::from_secs(12);
+        fs::write(data.join("timer"), format!("running timer {} 60000\n", end.as_millis()))?;
+        self.start("english", &[])?;
+        self.soon(15, |trial| trial.island().is_some());
+        wait(2000);
+        lock("true");
+        wait(14_000);
+        let waits = self.windows().len() == 1;
+        self.picture("locked");
+        self.check("no banner comes to a locked screen", waits);
+        lock("false");
+        let came = self.soon(8, |trial| trial.windows().len() > 1);
+        wait(1000);
+        self.picture("unlocked");
+        self.check("it comes when the screen is unlocked", came);
+        self.stop();
+        let _ = fs::remove_file(data.join("timer"));
+        Ok(())
+    }
+
+    fn battery(&mut self) -> io::Result<()> {
+        let Some(battery) = env::var_os("TRIAL_BATTERY").map(PathBuf::from) else {
+            println!("skip   the battery: the kernel has none for tests here");
+            return Ok(());
+        };
+        let set = |name: &str, value: &str| {
+            let command = format!("echo {value} | sudo tee {}", battery.join(name).display());
+            said("sh", &["-c", &command]);
+        };
+        set("ac_online", "off");
+        set("battery_status", "discharging");
+        set("battery_capacity", "50");
+        self.start("english", &["--open", "--page", "home"])?;
+        self.soon(40, |trial| trial.open().is_some());
+        wait(4000);
+        self.picture("battery");
+        println!("{}", said("upower", &["--dump"]));
+        self.press_outside();
+        set("battery_capacity", "15");
+        let told = self.soon(40, |trial| trial.windows().len() > 1);
+        wait(1000);
+        self.picture("battery-low");
+        self.check("a low battery is told", told);
+        set("battery_capacity", "90");
+        set("ac_online", "on");
+        set("battery_status", "charging");
+        Ok(())
+    }
+
+    /// A program that works all the time is listed, and held back if the user wants it.
+    fn busy(&mut self) -> io::Result<()> {
+        let program = env::temp_dir().join(BUSY);
+        fs::copy("/usr/bin/bash", &program)?;
+        let mut busy = Command::new(&program).args(["-c", "while :; do :; done"]).spawn()?;
+        let number = busy.id();
+        let result = self.hold_back(number);
+        busy.kill()?;
+        busy.wait()?;
+        fs::remove_file(&program)?;
+        result
+    }
+
+    fn hold_back(&mut self, number: u32) -> io::Result<()> {
+        let all = cores_of(number);
+        for page in ["system", "load"] {
+            self.start("english", &["--open", "--page", page])?;
+            self.soon(40, |trial| trial.open().is_some());
+            wait(7000);
+            self.picture(&format!("busy-{page}"));
+        }
+        let always =
+            |limit: u32| format!("[[load.always]]\nprogram = \"{BUSY}\"\nlimit = {limit}\n");
+        let free = worked_during(number, 3000);
+        self.start_with("english", &always(5), &["--open", "--page", "load"])?;
+        wait(12_000);
+        let limited = worked_during(number, 10_000);
+        self.picture("limited");
+        println!("         {free} in 3 s without a limit, {limited} in 10 s with one");
+        // Five of a hundred parts of the whole processor.
+        let count = std::thread::available_parallelism()?.get() as u64;
+        self.check("a program keeps to its limit", limited < 50 * count * 3 / 2 && limited > 0);
+        self.stop();
+        wait(3000);
+        let again = worked_during(number, 3000);
+        println!("         {again} in 3 s afterwards");
+        self.check("it is free when the program has ended", again > free * 7 / 10);
+
+        self.start_with("english", &always(0), &[])?;
+        let eased = self.soon(20, |_| cores_of(number) != all);
+        println!("         cores {all}, eased {}", cores_of(number));
+        self.check("a program is eased", eased);
+        self.stop();
+        let back = self.soon(10, |_| cores_of(number) == all);
+        self.check("it gets its cores back", back);
+        Ok(())
+    }
+}

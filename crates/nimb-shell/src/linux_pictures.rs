@@ -292,8 +292,8 @@ mod tests {
             assert!(points.as_chunks::<4>().0.iter().all(|point| *point == [10, 20, 30, 40]));
         }
         let half = scaled(&stripes(), (2, 1));
-        assert!(at(&half, 2, 0, 0)[0] > at(&half, 2, 1, 0)[0], "red is at the left");
-        assert!(at(&half, 2, 1, 0)[2] > at(&half, 2, 0, 0)[2], "blue is at the right");
+        let (left, right) = (at(&half, 2, 0, 0), at(&half, 2, 1, 0));
+        assert!(left[0] > left[2] && right[2] > right[0], "red is at the left, blue at the right");
     }
 
     #[test]
