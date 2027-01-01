@@ -9,14 +9,14 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
 | Shell: island, hidden, wide | ✅ AppKit window | ✅ Win32 window | ⚠️ layer-shell; GNOME Wayland needs a fallback | none |
-| Open by hover, click, hotkey | ✅ | ✅ | ⚠️ Wayland hotkeys go through a portal | none |
+| Open by hover, click, hotkey | ✅ | ✅ | ⚠️ click and hotkey work in the trial. Without a service for keys, as on Hyprland, the user gives a command to the keys | none. GNOME on Wayland asks once for each change |
 | Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS, works in the trial. No covers from the internet | none |
 | Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
-| Radial menu with a shortcut | ✅ | ✅ opens in the trial on a Windows machine, not used by a person yet | ❌ not done yet | Accessibility on macOS, only to type and to press keys |
+| Radial menu with a shortcut | ✅ | ✅ opens in the trial on a Windows machine, not used by a person yet | ✅ works in the trial | Accessibility on macOS, and remote control on KDE and GNOME with Wayland, only to type and to press keys |
 | Radial menu with four fingers | ✅ gesture events | ❌ no public API that sees the touchpad from outside | ❌ | Accessibility on macOS |
-| Emoji in a window of our own | ✅ | ❌ not done yet, the window of the system opens, also with a shortcut | ❌ not done yet | Accessibility on macOS, only to insert. Without it a press copies |
-| GIFs from Giphy and pictures from Pexels, with a key of the user | ✅ | ❌ not done yet | ❌ not done yet | the same |
-| Stickers of the user in sets | ✅ | ❌ not done yet | ❌ not done yet | the same |
+| Emoji in a window of our own | ✅ | ❌ not done yet, the window of the system opens, also with a shortcut | ✅ works in the trial, with Pango and a font for emoji of the system | the same. Without it a press copies |
+| GIFs from Giphy and pictures from Pexels, with a key of the user | ✅ | ❌ not done yet | ⚠️ written, not tried yet | the same |
+| Stickers of the user in sets | ✅ | ❌ not done yet | ✅ works in the trial | the same |
 | Stickers that macOS keeps | ❌ no public API | ❌ | ❌ | |
 | Icon with a menu in the bar | ✅ | ✅ | ⚠️ works in the trial, where the desktop shows icons of programs | none |
 | Readings beside that icon | ✅ status item of AppKit, time left from IOKit | ❌ not done yet, the notification area has only small icons | ❌ not done yet | none |
@@ -69,8 +69,8 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 
 | Feature | macOS | Windows | Linux (0.5) | Permission |
 |---|---|---|---|---|
-| Clipboard history: text, images, files | ⚠️ no change event, needs a slow poll | ✅ clipboard listener | ⚠️ depends on the compositor | possible paste prompt on macOS |
-| Paste as plain text | ✅ | ✅ | ⚠️ copy only on most Wayland desktops | Accessibility on macOS |
+| Clipboard history: text, images, files | ⚠️ no change event, needs a slow poll | ✅ clipboard listener | ⚠️ text works in the trial, pictures and files only in the tests | possible paste prompt on macOS |
+| Paste as plain text | ✅ | ✅ | ⚠️ not tried by itself, pasting works in the trial | Accessibility on macOS, remote control on KDE and GNOME with Wayland |
 | Text of a picture | ✅ Vision | ❌ not yet, the system has a reader | ❌ | none |
 | Text of a part of the screen | ✅ the cross of the system, then Vision | ❌ not yet | ❌ | Accessibility on macOS, to press the keys of the system |
 | Shelf: drop files in | ✅ | ✅ | ✅ | none |

@@ -1,6 +1,6 @@
 # Linux
 
-Status: **stages 1 and 2 run in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
+Status: **stages 1 to 3 run in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
 
 ## What a desktop allows
 
@@ -49,11 +49,22 @@ On 2027-01-02 the same five desktops had stage 2:
 
 Only on Openbox: the capsule goes below a bar that comes later and back again, and all pages and settings were looked at in Russian.
 
+**Keys and the clipboard** came with stage 3, on the same day and the same five desktops:
+
+- **Shortcuts** open the clipboard history, the radial menu and the emoji while another program has the keyboard. GNOME asked in its own window, once for each change, and showed our names for them.
+- **The command** `nimbtray --act wheel` opens the radial menu and closes it again. A wrong name says which ones there are.
+- **Pasting.** An entry of the history, a saved text with Russian letters, accents and an emoji, an emoji from the window and a moving sticker went into a text field of another program, and nothing else did. Afterwards the clipboard had what it had before. GNOME asked for remote control at the first of them and not again.
+- **The place.** The radial menu opened exactly around the pointer.
+- **Ctrl+V** puts a copied text on the shelf.
+- **Keep awake while an application is open** begins with the application and ends with it.
+
+Only on X11, where the trial can change the keyboard: with a Russian layout the shortcuts, a saved text and Ctrl+V in the panel work as before.
+
 **Less is known about Sway.** It does not tell X11 who has the keyboard, so nobody could ask there whether the panel has it. Escape came through Sway and closed the panel. Letters came through X11: when they came through Sway, all of them reached the panel, but X11 read them by the keyboard layout before. So a change of the layout while the panel is open has to be tried.
 
-**Not seen anywhere:** a press on a window of Wayland itself, a display with a scale, several displays, opening by hover, things dragged to the shelf, a start at login, a second keyboard layout, and everything in the [list below](#how-it-is-tried-without-a-linux-computer) that no such trial can show.
+**Not seen anywhere:** a press on a window of Wayland itself, a display with a scale, several displays, opening by hover, things dragged to the shelf, a start at login, a second keyboard layout on Wayland, pasting into a terminal, GIFs and pictures from the internet, and everything in the [list below](#how-it-is-tried-without-a-linux-computer) that no such trial can show.
 
-**Missing for a user:** the shortcuts (stage 3), so only `nimbtray --search` opens the search, at launch. Without a bar for icons NimbTray ends with the button in the settings.
+**Missing for a user:** the volume and everything else with sound (stage 4). Without a bar for icons NimbTray ends with the button in the settings.
 
 **Needed beside the program:** `libxkbcommon-x11.so.0`. Without it the program ends at launch, and Ubuntu with GNOME, Sway or Openbox alone does not bring it along. The package is called `libxkbcommon-x11-0`.
 
@@ -146,6 +157,8 @@ What stage 3 does, and what it cannot do.
 
 The command is `nimbtray --act wheel`, with the other names in `nimbtray --act help`. It tells the program that runs already, and works on every desktop. Keys belong to their places on the keyboard, so another language changes nothing.
 
+On GNOME a shortcut acts when it is let go. GNOME hides that moment from all windows, so a panel that had the keyboard already would write the letter again and again.
+
 **Clipboard history.** On X11 and on GNOME the X server tells of every copy: GNOME hands on those of Wayland. On KDE, Sway, Hyprland and others the compositor does, over [data control](https://wayland.app/protocols/ext-data-control-v1). Nothing looks at the clipboard in between. Passwords that a manager marks as such are left out everywhere.
 
 **Typing and pasting into other programs.**
@@ -156,7 +169,7 @@ The command is `nimbtray --act wheel`, with the other names in `nimbtray --act h
 | Sway, Hyprland and others with a [virtual keyboard](https://wayland.app/protocols/virtual-keyboard-unstable-v1) | the same with a keyboard that exists only for a moment |
 | KDE and GNOME on Wayland | the portal for remote control. A text goes over the clipboard, which has its content back after 1.5 s |
 
-- The portal asks the user at the first paste and not before. With a yes it gives NimbTray a key for the next time, which is kept in the private file `typing` of the data folder. The session is closed after every paste, because the desktop shows a sign for remote control as long as it is open.
+- The portal asks the user at the first paste and not before. With a yes it gives NimbTray a key for the next time, which is kept in the private file `typing` of the data folder. The session is closed after every paste, because the desktop shows a sign for remote control as long as it is open. GNOME leaves the sign there for a few seconds more.
 - After a no the text goes into the clipboard.
 - Terminals paste with Ctrl+Shift+V. On KDE and GNOME under Wayland nobody tells which program is in front, so there a terminal gets Ctrl+V, and the user pastes by hand.
 
@@ -187,7 +200,7 @@ No GTK and no Qt: each of them would be larger than NimbTray.
 
 ## How it is tried without a Linux computer
 
-The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then each desktop gets a job for the basics, one for what needs services of the desktop and one for what needs those of the system. They start the program, press and type as a person would, fail if something did not go as it should, and keep pictures of the screen for 7 days:
+The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then each desktop gets a job for the basics, one for what needs services of the desktop, one for what needs those of the system and one for keys and the clipboard. They start the program, press and type as a person would, fail if something did not go as it should, and keep pictures of the screen for 7 days:
 
 | Job | Desktop | Pictures by |
 |---|---|---|
@@ -198,7 +211,7 @@ The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`
 
 The first two have to pass. The others show what XWayland is worth, and do not stop the workflow.
 
-Everything runs in a session of its own, as after a login. The kernel plays a battery, the trial plays a lid, a bar for icons and a player of music.
+Everything runs in a session of its own, as after a login. The kernel plays a battery, the trial plays a lid, a bar for icons, a player of music and a program with a text field. Keys that have to reach the desktop itself come from a virtual keyboard on Sway, from the shell on GNOME and from the portal on KDE. On GNOME the trial also presses the buttons in the questions of the desktop. KDE gets its yes beforehand, so nobody has seen its question yet.
 
 **It cannot show** a real display with its scale, a graphics card, a real laptop, the brightness, sound that somebody hears, sleep, other keyboards and input methods, the whole session of a desktop with its settings, and whether it feels right.
 
@@ -218,6 +231,10 @@ Before every sentence in the README that says "works on Linux", somebody has to 
 10. **Choosing a file** shows the window of the desktop.
 11. **Lock the screen** and let a battery warning or a finished answer of an AI tool come. It has to wait until the screen is open.
 
+12. **Shortcuts** for the history, the radial menu and the emoji, from a program of Wayland and with every keyboard layout that is in use. GNOME asks once.
+13. **Pasting** an entry of the history, a saved text, an emoji, a sticker and a GIF: into a browser, a messenger, an office program and a terminal. KDE and GNOME ask at the first one. Then once more with "No", when the text has to be in the clipboard.
+14. **The radial menu** opens where the pointer is, also on the second display and with a scale.
+
 Please send the distribution, the desktop with its version, Wayland or X11, and the file `nimbtray.log` from `~/.local/share/nimbtray`.
 
 ## Stages
@@ -226,7 +243,7 @@ Each one is useful alone and ends with a report and pictures.
 
 1. **First start, X11.** Done, see [above](#what-the-trial-has-shown). The capsule stands at the top, the panel opens and closes, the settings open. Notes, calculator, world time, holidays, timer with its ring, search of applications and files. The trial workflow. Pictures from KDE, Sway and GNOME through XWayland for information.
 2. **The computer.** Done, see [above](#what-the-trial-has-shown). Icon, keep awake, battery, brightness, readings, programs, music, dark appearance, choosing files.
-3. **Keys and clipboard.** Shortcuts, clipboard history, radial menu, emoji, pasting, each as far as the desktop allows it.
+3. **Keys and clipboard.** Done, see [above](#what-the-trial-has-shown). Shortcuts, clipboard history, radial menu, emoji, pasting, each as far as the desktop allows it.
 4. **Sound** and translations.
 5. **Our own windows on Wayland** with layer shell, for KDE and the others that have it: sharp at every scale, in front of full screen, several displays. This is about as much code as the window layer for macOS. If a person finds nothing wrong with XWayland on KDE and Sway, it can move behind the packages.
 6. **Packages.** AppImage that updates itself, and `.deb`. `curl` is not part of every distribution: the `.deb` asks for it, and the AppImage says so where it is missing.
