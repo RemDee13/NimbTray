@@ -52,7 +52,7 @@ fn code(keys: &Shortcut) -> Option<i32> {
         _ => match function() {
             Some(number) => OTHERS + 0x2F + number,
             // As it is written on the key.
-            None => keys.key.letter()?.to_ascii_uppercase().into(),
+            None => u32::from(keys.key.letter()?.to_ascii_uppercase()).try_into().ok()?,
         },
     };
     let held =
