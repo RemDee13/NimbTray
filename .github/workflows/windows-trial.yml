@@ -76,11 +76,13 @@ jobs:
       - run: mkdir pictures
       # The panel in Russian, and the settings in every language.
       - run: cargo test --locked -p nimb-ui --test layout -- nothing_overflows_in_russian nothing_overflows_in_the_settings
+      - if: inputs.pictures == 'windows'
+        run: cargo test --locked -p nimb-ui --test windows
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pictures
-          path: pictures/*.bmp
+          path: pictures/*.*
           retention-days: 7
 
   # The same on macOS, where the system has to allow it.
