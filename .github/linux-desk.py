@@ -6,7 +6,8 @@ linux-desk.py player  plays a track that nobody hears, with the picture COVER
 linux-desk.py lid     is a lid that `close` and `open` on the input move. Needs root
 linux-desk.py field   is a window with a text, and tells what comes into it
 linux-desk.py hands KDE|GNOME
-                      presses keys and moves the pointer of the desktop: `keys 29 47`, `point 9 9`
+                      presses keys and uses the mouse of the desktop: `keys 29 47`, `point 9 9`,
+                      `click`
 
 Each line on the output is something that NimbTray has done.
 """
@@ -324,6 +325,9 @@ class PortalHands:
         for way in ((-9000.0, -9000.0), (float(x), float(y))):
             self.call("NotifyPointerMotion", "(oa{sv}dd)", self.session, {}, *way)
 
+    def button(self, down):
+        self.call("NotifyPointerButton", "(oa{sv}iu)", self.session, {}, 0x110, int(down))
+
 
 class ShellHands:
     """GNOME runs code for whoever asks in its mode for tests."""
@@ -355,6 +359,10 @@ class ShellHands:
         now = "imports.gi.GLib.get_monotonic_time()"
         say(self.run(f"global.trialPointer.notify_absolute_motion({now}, {x}, {y})"))
 
+    def button(self, down):
+        now = "imports.gi.GLib.get_monotonic_time()"
+        say(self.run(f"global.trialPointer.notify_button({now}, 1, {int(down)})"))
+
 
 def be_hands(bus, desktop):
     hands = {"KDE": PortalHands, "GNOME": ShellHands}[desktop](bus)
@@ -369,6 +377,10 @@ def be_hands(bus, desktop):
             for code in reversed(words):
                 hands.key(int(code), False)
                 time.sleep(0.02)
+        elif what == "click":
+            for down in (True, False):
+                hands.button(down)
+                time.sleep(0.06)
         elif what == "point":
             hands.point(*map(int, words))
 

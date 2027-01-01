@@ -6,7 +6,7 @@ use nimb_core::shortcut::Shortcut;
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle,
     globals::{GlobalListContents, registry_queue_init},
-    protocol::{wl_registry::WlRegistry, wl_seat::WlSeat},
+    protocol::{wl_pointer::ButtonState, wl_registry::WlRegistry},
 };
 use wayland_protocols_wlr::virtual_pointer::v1::client::{
     zwlr_virtual_pointer_manager_v1::ZwlrVirtualPointerManagerV1 as Pointers,
@@ -83,6 +83,27 @@ impl Hands {
         }
         wait(300);
     }
+
+    /// With the button of the mouse.
+    fn click(&mut self, place: Point) {
+        self.point(place);
+        match self {
+            Self::X11 => hand(&["click", "1"]),
+            Self::Sway(mouse) => mouse.click(),
+            Self::Helper(helper) => helper.tell("click"),
+        }
+        wait(300);
+    }
+
+    /// For a window of X11 that has the keyboard.
+    fn enter(&mut self) {
+        const RETURN: u16 = 28;
+
+        match self {
+            Self::X11 | Self::Sway(_) => key("Return"),
+            Self::Helper(helper) => helper.tell(&format!("keys {RETURN}")),
+        }
+    }
 }
 
 /// A computer without a mouse and a keyboard tells no program about them. So there is a mouse as
@@ -111,7 +132,7 @@ macro_rules! silent {
     };
 }
 
-silent!(WlRegistry, GlobalListContents; WlSeat, (); Pointers, (); Pointer, ());
+silent!(WlRegistry, GlobalListContents; Pointers, (); Pointer, ());
 
 impl Mouse {
     fn new() -> io::Result<Self> {
@@ -138,11 +159,28 @@ impl Mouse {
     }
 }
 
+impl Mouse {
+    fn click(&mut self) {
+        const LEFT: u32 = 0x110;
+
+        for state in [ButtonState::Pressed, ButtonState::Released] {
+            self.pointer.button(0, LEFT, state);
+            self.pointer.frame();
+            let _ = self.queue.roundtrip(&mut Nothing);
+            wait(60);
+        }
+    }
+}
+
 impl Drop for Mouse {
     fn drop(&mut self) {
         let _ = self.keyboard.kill();
         let _ = self.keyboard.wait();
     }
+}
+
+fn is_on_gnome() -> bool {
+    env::var("XDG_CURRENT_DESKTOP").is_ok_and(|name| name == "GNOME")
 }
 
 fn is_on_wayland() -> bool {
@@ -152,7 +190,7 @@ fn is_on_wayland() -> bool {
 /// As another program would do it.
 fn copy(text: &str) {
     let command = if is_on_wayland() {
-        "wl-copy -- \"$1\""
+        "timeout 10 wl-copy -- \"$1\""
     } else {
         "printf %s \"$1\" | xclip -selection clipboard"
     };
@@ -223,13 +261,34 @@ impl Trial<'_> {
         Ok(())
     }
 
-    /// Some desktops ask before they give keys to a program.
+    /// GNOME asks before it gives keys to a program. The trial itself has led to a second question
+    /// behind that one: XWayland has asked whether `xdotool` may press keys.
     fn agree(&mut self, hands: &mut Hands) {
-        if env::var("XDG_CURRENT_DESKTOP").is_ok_and(|name| name == "GNOME") {
+        const ADD: Point = (1000, 350);
+        const CANCEL: Point = (520, 289);
+
+        if is_on_gnome() {
             self.picture("question-keys");
-            hands.press("Return");
-            wait(2000);
+            hands.click(ADD);
+            wait(1500);
             self.picture("answer-keys");
+            hands.click(CANCEL);
+            wait(1500);
+        }
+    }
+
+    /// It also asks before the first paste.
+    fn agree_to_paste(&mut self, hands: &mut Hands) {
+        const ALLOW: Point = (1048, 371);
+        const SHARE: Point = (1082, 289);
+
+        if is_on_gnome() {
+            wait(2500);
+            self.picture("question-paste");
+            hands.click(ALLOW);
+            wait(700);
+            self.picture("answer-paste");
+            hands.click(SHARE);
         }
     }
 
@@ -241,7 +300,8 @@ impl Trial<'_> {
         self.picture("keys-history");
         self.check("keys open the history over another program", came);
         // The newest entry. The field for the search has the keyboard.
-        key("Return");
+        hands.enter();
+        self.agree_to_paste(hands);
         let pasted = self.soon(15, |_| text_in(field).ends_with(COPIED));
         self.picture("keys-pasted");
         println!("         the field has {}", text_in(field));
@@ -272,10 +332,10 @@ impl Trial<'_> {
         let (right, down) = (wheel.middle() - PLACE.0, wheel.top + wheel.height / 2 - PLACE.1);
         println!("         {right} to the right and {down} below the pointer");
         self.check("it is around the pointer", right.abs() <= 3 && down.abs() <= 3);
-        press(wheel.at(WHEEL / 2, 70));
+        hands.click(wheel.at(WHEEL / 2, 70));
         wait(900);
         self.picture("wheel-texts");
-        press(wheel.at(FIRST_TEXT.0, FIRST_TEXT.1));
+        hands.click(wheel.at(FIRST_TEXT.0, FIRST_TEXT.1));
         let typed = self.soon(15, |_| text_in(field).ends_with(PHRASE));
         self.picture("wheel-typed");
         println!("         the field has {}", text_in(field));
@@ -294,7 +354,7 @@ impl Trial<'_> {
         self.picture("emoji");
         self.check("keys open the emoji", came);
         // The first one. The field for the search has the keyboard.
-        key("Return");
+        hands.enter();
         let is_new = |text: &str| {
             let new = text.strip_prefix(&before);
             new.is_some_and(|new| new.chars().next().is_some_and(|first| u32::from(first) > 0x2000))
@@ -318,7 +378,7 @@ impl Trial<'_> {
 
     fn sticker(&mut self, hands: &mut Hands, field: &Helper) {
         let Some(wheel) = self.open_wheel(hands, (1000, 500)) else { return };
-        press(wheel.at(257, 220));
+        hands.click(wheel.at(257, 220));
         let came = self.soon(5, |trial| trial.square(PICKER).is_some());
         wait(1500);
         self.picture("stickers");
@@ -326,7 +386,7 @@ impl Trial<'_> {
         self.picture("stickers-later");
         self.check("the radial menu opens the stickers", came);
         if let Some(picker) = self.square(PICKER) {
-            press(picker.at(60, 100));
+            hands.click(picker.at(60, 100));
         }
         let pasted = self.soon(15, |_| field.says("picture"));
         self.check("a sticker goes into the other program", pasted);
@@ -364,9 +424,9 @@ impl Trial<'_> {
         wait(700);
         let before = text_in(field);
         if let Some(wheel) = self.open_wheel(hands, (1100, 480)) {
-            press(wheel.at(WHEEL / 2, 70));
+            hands.click(wheel.at(WHEEL / 2, 70));
             wait(900);
-            press(wheel.at(FIRST_TEXT.0, FIRST_TEXT.1));
+            hands.click(wheel.at(FIRST_TEXT.0, FIRST_TEXT.1));
         }
         let typed = self.soon(15, |_| text_in(field) == format!("{before}{PHRASE}"));
         println!("         the field has {}", text_in(field));
@@ -377,7 +437,7 @@ impl Trial<'_> {
         self.soon(40, |trial| trial.open().is_some());
         wait(3000);
         if let Some(panel) = self.open() {
-            press(panel.at(80, 79));
+            hands.click(panel.at(80, 79));
             wait(1000);
             hands.press("ctrl+V");
             wait(4000);
@@ -399,7 +459,7 @@ impl Trial<'_> {
         wait(3000);
         if let Some(panel) = self.open() {
             // The empty edge, so that nothing else happens.
-            press(panel.at(14, panel.height - 8));
+            hands.click(panel.at(14, panel.height - 8));
             wait(1000);
         }
         hands.press("ctrl+V");

@@ -96,7 +96,11 @@ jobs:
             passes: true
           - desktop: kde
             packages: upower kwin-wayland xwayland libgl1-mesa-dri
-            keys: xdg-desktop-portal-kde
+            # Without the rest its portal has neither Wayland nor windows.
+            keys: >-
+              xdg-desktop-portal-kde qt6-wayland qml6-module-org-kde-kirigami
+              qml6-module-org-kde-kcmutils qml6-module-org-kde-kquickcontrols
+              qml6-module-qtquick-controls qml6-module-qtquick-layouts
             passes: false
           - desktop: sway
             packages: sway xwayland grim wtype
