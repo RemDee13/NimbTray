@@ -227,6 +227,8 @@ impl Trial<'_> {
             }
             _ => Hands::X11,
         };
+        // The dialog with a single shortcut, from the start of the whole trial.
+        self.agree(&mut hands, (1000, 432));
         self.stickers()?;
         let field = self.help(&desk, "field", &[])?;
         let is_there = self.soon(10, |_| field.says("focus"));
@@ -235,7 +237,7 @@ impl Trial<'_> {
         self.start_with("english", KEYS, &[])?;
         self.soon(40, |trial| trial.island().is_some());
         wait(5000);
-        self.agree(&mut hands);
+        self.agree(&mut hands, (1000, 350));
         self.history(&mut hands, &field);
         self.wheel(&mut hands, &field);
         self.emoji(&mut hands, &field);
@@ -258,13 +260,11 @@ impl Trial<'_> {
     }
 
     /// GNOME asks before it gives keys to a program.
-    fn agree(&mut self, hands: &mut Hands) {
-        const ADD: Point = (1000, 350);
-
+    fn agree(&mut self, hands: &mut Hands, add: Point) {
         if is_on_gnome() {
             wait(3000);
             self.picture("question-keys");
-            hands.click(ADD);
+            hands.click(add);
             wait(1500);
             self.picture("answer-keys");
         }
@@ -454,15 +454,22 @@ impl Trial<'_> {
         wait(3000);
         if let Some(panel) = self.open() {
             // The empty edge, so that nothing else happens.
-            println!("         {}", said("xwininfo", &["-root", "-children"]));
+            let mouse = || println!("         mouse {}", said("xdotool", &["getmouselocation"]));
+            println!("         {panel:?}");
+            self.picture("keys-shelf-open");
+            mouse();
+            hands.point(panel.at(14, panel.height - 8));
+            mouse();
+            println!("         {}", said("swaymsg", &["-t", "get_tree"]));
             hands.click(panel.at(14, panel.height - 8));
-            println!("         {}", said("xwininfo", &["-root", "-children"]));
+            mouse();
             wait(1000);
         }
         hands.press("ctrl+V");
         let put = self.soon(5, |trial| super::holds(&trial.data("english"), TEXT));
         wait(700);
         self.picture("keys-shelf");
+        println!("         on the clipboard: {:?}", copied());
         self.check("Ctrl+V puts something on the shelf", put);
         Ok(())
     }

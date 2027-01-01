@@ -393,10 +393,12 @@ class ShellHands:
             global.trialPointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
             seat.toString()
         """))
-        # The first movement of a new mouse is lost.
+        # The first movement of a new mouse is lost, and in the corner it opens the overview.
         for place in ((800, 890), (800, 900)):
             self.point(*place)
             time.sleep(0.3)
+        say(self.run("Main.overview.hide()"))
+        time.sleep(1)
 
     def run(self, code):
         shell = "org.gnome.Shell"

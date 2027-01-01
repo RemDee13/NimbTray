@@ -762,8 +762,10 @@ pub fn look_for_pointer() {
 
 fn cover_everything() -> Result<(), Box<dyn std::error::Error>> {
     /// If it is where it was the last time, nobody says so.
-    const PATIENCE: Duration = Duration::from_millis(120);
+    const PATIENCE: Duration = Duration::from_millis(400);
     const TRANSPARENT: u8 = 32;
+    /// So many looks at the pointer before the next nudge by a window.
+    const LOOKS: u32 = 4;
 
     let (connection, screen) = x11rb::connect(None)?;
     let screen = &connection.setup().roots[screen];
@@ -776,40 +778,42 @@ fn cover_everything() -> Result<(), Box<dyn std::error::Error>> {
         Ok((place.root_x, place.root_y))
     };
     let before = place()?;
-    let (cover, colours) = (connection.generate_id()?, connection.generate_id()?);
+    let (cover, spot) = (connection.generate_id()?, connection.generate_id()?);
+    let colours = connection.generate_id()?;
     connection.create_colormap(ColormapAlloc::NONE, colours, screen.root, visual)?;
     let about = CreateWindowAux::new()
         .override_redirect(1)
         .background_pixel(0)
         .border_pixel(0)
         .colormap(colours);
-    let (width, height) = (screen.width_in_pixels, screen.height_in_pixels);
-    let class = WindowClass::INPUT_OUTPUT;
-    connection.create_window(
-        TRANSPARENT,
-        cover,
-        screen.root,
-        0,
-        0,
-        width,
-        height,
-        0,
-        class,
-        visual,
-        &about,
-    )?;
-    // A window of this kind never gets the keyboard.
-    let (kind, kinds) = (atoms._NET_WM_WINDOW_TYPE, [atoms._NET_WM_WINDOW_TYPE_TOOLTIP]);
-    connection.change_property32(PropMode::REPLACE, cover, kind, AtomEnum::ATOM, &kinds)?;
+    let everything = (screen.width_in_pixels, screen.height_in_pixels);
+    for (window, (width, height)) in [(cover, everything), (spot, (1, 1))] {
+        let class = WindowClass::INPUT_OUTPUT;
+        let (root, depth) = (screen.root, TRANSPARENT);
+        connection
+            .create_window(depth, window, root, 0, 0, width, height, 0, class, visual, &about)?;
+        // A window of this kind never gets the keyboard.
+        let (kind, kinds) = (atoms._NET_WM_WINDOW_TYPE, [atoms._NET_WM_WINDOW_TYPE_TOOLTIP]);
+        connection.change_property32(PropMode::REPLACE, window, kind, AtomEnum::ATOM, &kinds)?;
+    }
     connection.map_window(cover)?;
     let begun = Instant::now();
     let mut nudge = linux_typing::Nudge::new();
+    let mut looks = 0;
     while place()? == before && begun.elapsed() < PATIENCE {
+        looks += 1;
         if let Some(nudge) = &mut nudge {
             nudge.again();
+        } else if looks % LOOKS == 0 {
+            // KWin looks for the window under the pointer when a window appears, and by then that
+            // one is not drawn yet. So another one appears after it.
+            connection.unmap_window(spot)?;
+            connection.map_window(spot)?;
         }
         thread::sleep(Duration::from_millis(4));
     }
+    nimb_core::log_event!("DIAG pointer {before:?} {:?} after {:?}", place()?, begun.elapsed());
+    connection.destroy_window(spot)?;
     connection.destroy_window(cover)?;
     // The others see where it is from now on.
     connection.get_input_focus()?.reply()?;
