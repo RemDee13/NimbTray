@@ -83,10 +83,10 @@ jobs:
             packages: xvfb i3-wm picom
             passes: true
           - desktop: kde
-            packages: kwin-wayland xwayland libgl1-mesa-dri python3-dbus
+            packages: kwin-wayland xwayland libgl1-mesa-dri
             passes: false
           - desktop: sway
-            packages: sway xwayland grim
+            packages: sway xwayland grim wtype
             passes: false
           - desktop: gnome
             packages: gnome-shell xwayland libgl1-mesa-dri

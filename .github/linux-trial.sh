@@ -35,7 +35,7 @@ on_x11() {
     "$@" &
     sleep 1
     # Without a compositor nothing is transparent.
-    picom --backend xrender --config /dev/null &
+    picom --backend xrender --no-use-damage --config /dev/null &
     sleep 1
     dbus-run-session "$inside"
 }
@@ -64,40 +64,27 @@ i3)
     ;;
 kde)
     export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE TRIAL_SHORT=1
-    export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
-    cat > "$work/picture.py" <<'EOF'
-import os, subprocess, sys, threading, time
-import dbus
-
-reader, writer = os.pipe()
-pixels = bytearray()
-
-
-def read():
-    while part := os.read(reader, 1 << 20):
-        pixels.extend(part)
-
-
-threading.Thread(target=read, daemon=True).start()
-screen = dbus.SessionBus().get_object("org.kde.KWin", "/org/kde/KWin/ScreenShot2")
-screen = dbus.Interface(screen, "org.kde.KWin.ScreenShot2")
-about = screen.CaptureWorkspace({}, dbus.types.UnixFd(writer))
-# The end of the pipe is never seen here, because the library keeps the other side of it.
-whole = int(about["stride"]) * int(about["height"])
-while len(pixels) < whole:
-    time.sleep(0.02)
-size = f"{int(about['stride']) // 4}x{int(about['height'])}"
-convert = ["convert", "-size", size, "-depth", "8", "bgra:-", sys.argv[1]]
-subprocess.run(convert, input=bytes(pixels), check=True)
+    # Without a graphics card KWin takes no pictures. So these are the windows of X11 alone, each at
+    # its place, and what is transparent in them is black.
+    cat > "$work/picture.sh" <<EOF
+#!/bin/bash
+convert -size $size 'xc:#35506b' "\$1"
+for window in \$(xdotool search --onlyvisible --class 'xterm|nimbtray'); do
+    X=0 Y=0
+    eval "\$(xdotool getwindowgeometry --shell "\$window")"
+    import -window "\$window" "$work/window.png" || continue
+    convert "\$1" "$work/window.png" -geometry "+\$X+\$Y" -composite "\$1"
+done
 EOF
-    export TRIAL_PICTURE="python3 -I $work/picture.py \"\$1\""
+    chmod +x "$work/picture.sh"
+    export TRIAL_PICTURE="$work/picture.sh \"\$1\""
     dbus-run-session kwin_wayland --virtual --xwayland --no-lockscreen \
         --width "$width" --height "$height" --exit-with-session "$inside" || true
     ;;
 sway)
     export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway TRIAL_SHORT=1
     export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
-    export TRIAL_PICTURE='grim "$1"'
+    export TRIAL_PICTURE='grim "$1"' TRIAL_WTYPE=1
     cat > "$work/sway" <<EOF
 output HEADLESS-1 resolution $size
 output * bg #35506b solid_color
@@ -116,9 +103,10 @@ shell=\$!
 for _ in \$(seq 300); do [ -S /tmp/.X11-unix/X0 ] && break; sleep 0.1; done
 sleep 5
 export DISPLAY=:0 XAUTHORITY=\$(ls "\$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.* | head -1)
-# It begins with its overview.
+# It begins with its overview, and with a notification about the missing lock of the screen.
 gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
-    --method org.gnome.Shell.Eval 'Main.overview.hide()'
+    --method org.gnome.Shell.Eval \
+    'Main.overview.hide(); Main.messageTray.getSources().forEach(source => source.destroy())'
 "$inside"
 kill "\$shell"
 EOF

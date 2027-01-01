@@ -5,6 +5,8 @@
 //! in the folder, and fails if something did not go as it should. It needs `xdotool`, `xwininfo`,
 //! `xterm`, and `import` for the pictures. `TRIAL_PICTURE` is another command for a picture, for a
 //! compositor whose windows X11 does not see. `TRIAL_SHORT` leaves out the pictures of all pages.
+//! `TRIAL_WTYPE` types with `wtype`, so the compositor decides who gets the keys, and X11 is not
+//! asked about it.
 
 #[cfg(target_os = "linux")]
 fn main() {
@@ -88,12 +90,32 @@ mod trial {
         hand(&["click", "1"]);
     }
 
+    /// Whether the compositor gives the keys to a window, and X11 does not know it.
+    fn asks_compositor() -> bool {
+        env::var_os("TRIAL_WTYPE").is_some()
+    }
+
+    fn wtype(arguments: &[&str]) {
+        let done = Command::new("wtype").args(arguments).status();
+        if !done.is_ok_and(|status| status.success()) {
+            println!("         wtype {arguments:?} has failed");
+        }
+    }
+
     fn key(name: &str) {
-        hand(&["key", name]);
+        match name.split_once('+') {
+            _ if !asks_compositor() => hand(&["key", name]),
+            Some((held, name)) => wtype(&["-M", held, "-k", name, "-m", held]),
+            None => wtype(&["-k", name]),
+        }
     }
 
     fn type_text(text: &str) {
-        hand(&["type", "--delay", "30", text]);
+        if asks_compositor() {
+            wtype(&["-d", "30", text]);
+        } else {
+            hand(&["type", "--delay", "30", text]);
+        }
     }
 
     /// Who gets the keys.
@@ -296,6 +318,15 @@ asked = true
             window.is_some_and(|seen| focused() == Some(seen.number))
         }
 
+        fn check_keyboard(&mut self, what: &str, window: Option<Seen>) {
+            if asks_compositor() {
+                println!("skip   {what}: only what somebody types shows it here");
+            } else {
+                let has = self.has_keyboard(window);
+                self.check(what, has);
+            }
+        }
+
         fn check(&mut self, what: &str, is_right: bool) -> bool {
             println!("{} {what}", if is_right { "ok    " } else { "FAILED" });
             println!("         keyboard {:?}", focused());
@@ -350,8 +381,7 @@ asked = true
                     open.is_some(),
                 ) && let Some(panel) = open
                 {
-                    let has = self.has_keyboard(open);
-                    self.check(&format!("{round}: the panel has the keyboard"), has);
+                    self.check_keyboard(&format!("{round}: the panel has the keyboard"), open);
                     let aside = (panel.middle() - self.display.0 / 2).abs();
                     self.check(&format!("{round}: it is in the middle"), aside <= 2);
                     // The empty edges, so that nothing else happens.
@@ -429,8 +459,9 @@ asked = true
             self.soon(40, |trial| trial.open().is_some());
             wait(3000);
             if let Some(panel) = self.open() {
-                press(panel.at(panel.width / 2, panel.height / 2));
-                wait(500);
+                // It has come without a press, so somebody else has the keyboard until this one.
+                press(panel.at(80, 79));
+                wait(1000);
                 type_text(NOTE);
                 wait(4000);
             }
@@ -441,6 +472,10 @@ asked = true
             self.start("english", &["--open", "--page", "calculator"])?;
             self.soon(40, |trial| trial.open().is_some());
             wait(3000);
+            if let Some(panel) = self.open() {
+                press(panel.at(panel.width / 2, 86));
+                wait(500);
+            }
             type_text("12*12+6");
             wait(1000);
             self.picture("calculator");
@@ -463,15 +498,14 @@ asked = true
             let entry = apps.join("nimbtray-trial.desktop");
             fs::write(&entry, text)?;
 
-            self.start("english", &["--show", "search"])?;
+            self.start("english", &["--search"])?;
             self.soon(40, |trial| trial.open().is_some());
             wait(3000);
             self.picture("search");
             let open = self.open();
             let is_line = |seen: Seen| seen.width > 600 && (50..80).contains(&seen.height);
             self.check("the search is one line", open.is_some_and(is_line));
-            let has = self.has_keyboard(open);
-            self.check("the search has the keyboard", has);
+            self.check_keyboard("the search has the keyboard", open);
             type_text("trial");
             wait(3000);
             self.picture("search");
@@ -485,8 +519,10 @@ asked = true
             let has_run = self.soon(5, |_| started.exists());
             self.check("Return starts the application", has_run);
             fs::remove_file(entry)?;
+            let away = self.soon(5, |trial| trial.open().is_none());
+            self.check("the search goes away after that", away);
 
-            self.start("english", &["--show", "search"])?;
+            self.start("english", &["--search"])?;
             self.soon(40, |trial| trial.open().is_some());
             wait(3000);
             type_text("trial notes");
@@ -522,6 +558,8 @@ asked = true
             wait(1200);
             self.picture("timer");
             self.check("the timer rings at its end", rang && (-0.5..4.0).contains(&late));
+            let whole = self.open().is_some_and(|seen| seen.width > 250 && seen.height > 40);
+            self.check("its banner is whole", whole);
             let island = self.island();
             let is_quiet = !self.windows().iter().any(|seen| self.has_keyboard(Some(*seen)));
             self.check("its banner does not take the keyboard", island.is_some() && is_quiet);
@@ -537,8 +575,7 @@ asked = true
             wait(3000);
             self.picture("settings");
             self.check("the settings open", open);
-            let has = self.has_keyboard(self.open());
-            self.check("the settings have the keyboard", has);
+            self.check_keyboard("the settings have the keyboard", self.open());
             self.press_outside();
             let stays = self.open().is_some();
             self.check("they stay after a press on another window", stays);
