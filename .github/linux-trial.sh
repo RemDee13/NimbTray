@@ -32,6 +32,8 @@ export TRIAL_DESK=$(realpath "$(dirname "$0")/linux-desk.py")
 # A battery that the kernel has for tests.
 battery=/sys/module/test_power/parameters
 if [ -d "$battery" ]; then export TRIAL_BATTERY=$battery; fi
+# GNOME would really lock the screen.
+if [ "$desktop" != gnome ]; then export TRIAL_LID=1; fi
 
 # The windows of GTK stand in for those of every desktop.
 mkdir -p "$HOME/.config/xdg-desktop-portal"

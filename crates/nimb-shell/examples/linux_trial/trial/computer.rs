@@ -2,7 +2,7 @@
 
 use std::{
     fs::File,
-    io::{BufRead, BufReader},
+    io::{BufRead, BufReader, Write},
 };
 
 use super::*;
@@ -54,6 +54,24 @@ fn holds_text(file: &Path, text: &str) -> bool {
     fs::read_to_string(file).is_ok_and(|inside| inside.contains(text))
 }
 
+/// Returns whether logind takes the lid for a closed one, and whether it has done something. In the
+/// trial that is only a wish to lock the screen, which nobody fulfils.
+fn move_lid(lid: &mut Helper, close: bool) -> io::Result<(bool, bool)> {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    if let Some(input) = &mut lid.child.stdin {
+        writeln!(input, "{}", if close { "close" } else { "open" })?;
+    }
+    wait(3000);
+    let service = ["org.freedesktop.login1", "/org/freedesktop/login1"];
+    let property = ["org.freedesktop.login1.Manager", "LidClosed"];
+    let closed = said("busctl", &[&["get-property"], &service[..], &property].concat());
+    let since = format!("@{}.{:03}", now.as_secs(), now.subsec_millis());
+    let journal = ["journalctl", "--unit", "systemd-logind", "--no-pager", "--since", &since];
+    let journal = said("sudo", &journal);
+    println!("         lid {}, {}", closed.trim(), journal.trim());
+    Ok((closed.contains("true"), journal.contains("Locking")))
+}
+
 /// Hundredths of a second that a process has worked.
 fn worked(number: u32) -> u64 {
     let text = fs::read_to_string(format!("/proc/{number}/stat")).unwrap_or_default();
@@ -94,17 +112,21 @@ fn time_now() -> String {
 }
 
 impl Trial<'_> {
-    /// Everything here needs a service of the system or of the desktop.
-    pub(super) fn computer(&mut self) -> io::Result<()> {
+    /// Everything here needs a service of the desktop.
+    pub(super) fn desk(&mut self) -> io::Result<()> {
         if let Some(desk) = env::var_os("TRIAL_DESK").map(PathBuf::from) {
             self.icon(&desk)?;
             self.music(&desk)?;
         }
         self.colours()?;
+        self.choose()
+    }
+
+    /// Everything here needs a service of the system.
+    pub(super) fn computer(&mut self) -> io::Result<()> {
         self.awake()?;
         self.work_of_ai()?;
         self.battery()?;
-        self.choose()?;
         self.busy()
     }
 
@@ -238,7 +260,29 @@ impl Trial<'_> {
         light.trim().parse().unwrap_or(0.5)
     }
 
+    /// `TRIAL_LID` is there where nobody else answers to a lid.
+    fn lid(&self) -> io::Result<Option<Helper>> {
+        let Some(desk) = env::var_os("TRIAL_DESK").filter(|_| env::var_os("TRIAL_LID").is_some())
+        else {
+            return Ok(None);
+        };
+        let said = self.folder.join("desk-lid.txt");
+        let output = File::create(&said)?;
+        let errors = output.try_clone()?;
+        let mut program = Command::new("sudo");
+        program.arg(desk).arg("lid").stdin(Stdio::piped()).stdout(output).stderr(errors);
+        let lid = Helper { child: program.spawn()?, said };
+        let is_there = self.soon(10, |_| lid.says("lid"));
+        // logind needs a moment to find it.
+        wait(2000);
+        if !is_there {
+            println!("skip   the lid: nobody may make one here");
+        }
+        Ok(Some(lid).filter(|_| is_there))
+    }
+
     fn awake(&mut self) -> io::Result<()> {
+        let mut lid = self.lid()?;
         self.start("english", &["--open", "--page", "home"])?;
         self.soon(40, |trial| trial.open().is_some());
         wait(3000);
@@ -247,12 +291,19 @@ impl Trial<'_> {
         let held = self.soon(5, |_| holds("sleep"));
         println!("{}", said("systemd-inhibit", &["--list", "--no-pager"]));
         self.check("the computer stays awake", held);
-        if env::var_os("TRIAL_BATTERY").is_some() {
-            self.check("a closed lid does nothing", holds("handle-lid-switch"));
+        if let Some(lid) = &mut lid {
+            let told = move_lid(lid, true)?;
+            self.check("a closed lid does nothing", told == (true, false));
+            move_lid(lid, false)?;
         }
         self.press_button(AWAKE);
         let free = self.soon(5, |_| !holds("sleep"));
         self.check("the computer may sleep again", free);
+        if let Some(lid) = &mut lid {
+            let told = move_lid(lid, true)?;
+            self.check("a closed lid counts again", told == (true, true));
+            move_lid(lid, false)?;
+        }
         self.press_button(AWAKE);
         let held = self.soon(5, |_| holds("sleep"));
         self.stop();
@@ -266,6 +317,9 @@ impl Trial<'_> {
         let Some(home) = env::home_dir() else { return Ok(()) };
         let logs = home.join(".claude/projects/-trial");
         fs::create_dir_all(&logs)?;
+        // Otherwise it goes on after the restart.
+        self.stop();
+        let _ = fs::remove_file(self.data("english").join("keep-awake"));
         let more = "[awake]\nwhile-ai-works = true\n";
         self.start_with("english", more, &[])?;
         self.soon(40, |trial| trial.island().is_some());
@@ -275,11 +329,12 @@ impl Trial<'_> {
             time_now()
         );
         let log = logs.join("trial.jsonl");
+        let before = holds("sleep");
         fs::write(&log, format!("{asked}\n"))?;
         let held = self.soon(8, |_| holds("sleep"));
         wait(1500);
         self.picture("ai-works");
-        self.check("the computer stays awake while an AI tool works", held);
+        self.check("the computer stays awake while an AI tool works", held && !before);
         let answer = format!(
             r#"{{"isSidechain":false,"message":{{"id":"m","type":"message","role":"assistant","content":[{{"type":"text","text":"x"}}],"stop_reason":"end_turn","usage":{{"input_tokens":2,"output_tokens":5}}}},"requestId":"r","type":"assistant","timestamp":"{}","cwd":"/trial"}}"#,
             time_now()
@@ -309,6 +364,7 @@ impl Trial<'_> {
             println!("         {}", said("loginctl", &about).trim());
         };
         set("ac_online", "off");
+        set("usb_online", "off");
         set("battery_status", "discharging");
         set("battery_capacity", "50");
         self.start("english", &["--open", "--page", "home"])?;

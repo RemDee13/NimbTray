@@ -523,7 +523,8 @@ impl Awake {
                 lid.set(wanted);
                 !wanted || lid.state() == State::Refused
             }
-            None => has_battery(),
+            // On Linux every lid is known, so this computer has none.
+            None => !cfg!(target_os = "linux") && has_battery(),
         };
         let listeners = self.listeners.borrow().clone();
         listeners.iter().for_each(|listener| listener(on));

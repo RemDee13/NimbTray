@@ -3,10 +3,13 @@
 
 linux-desk.py bar     collects the icons of programs, as the bar of a desktop does
 linux-desk.py player  plays a track that nobody hears, with the picture COVER
+linux-desk.py lid     is a lid that `close` and `open` on the input move. Needs root
 
 Each line on the output is something that NimbTray has done.
 """
 
+import fcntl
+import struct
 import sys
 
 import gi
@@ -64,6 +67,16 @@ PLAYER = """
 
 SECOND = 1_000_000
 
+# From linux/uinput.h and linux/input-event-codes.h.
+UI_SET_EVBIT = 0x40045564
+UI_SET_SWBIT = 0x4004556D
+UI_DEV_SETUP = 0x405C5503
+UI_DEV_CREATE = 0x5501
+EV_SYN = 0
+EV_SW = 5
+SW_LID = 0
+BUS_VIRTUAL = 6
+
 
 def say(*words):
     print(*words, flush=True)
@@ -73,6 +86,21 @@ def offer(bus, path, text, called, asked):
     """Answers questions about everything in this description."""
     for interface in Gio.DBusNodeInfo.new_for_xml(text).interfaces:
         bus.register_object(path, interface, called, asked, None)
+
+
+def be_a_lid():
+    with open("/dev/uinput", "wb", buffering=0) as device:
+        fcntl.ioctl(device, UI_SET_EVBIT, EV_SW)
+        fcntl.ioctl(device, UI_SET_SWBIT, SW_LID)
+        about = struct.pack("HHHH80sI", BUS_VIRTUAL, 1, 1, 1, b"Lid of the trial", 0)
+        fcntl.ioctl(device, UI_DEV_SETUP, about)
+        fcntl.ioctl(device, UI_DEV_CREATE)
+        say("lid")
+        for line in sys.stdin:
+            closed = int(line.strip() == "close")
+            for event in ((EV_SW, SW_LID, closed), (EV_SYN, 0, 0)):
+                device.write(struct.pack("llHHi", 0, 0, *event))
+            say("closed" if closed else "opened")
 
 
 class Bar:
@@ -207,6 +235,9 @@ class Player:
 
 
 def main():
+    if sys.argv[1] == "lid":
+        be_a_lid()
+        return
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
     desk = {"bar": Bar, "player": Player}[sys.argv[1]](bus)
     lost = lambda _bus, name: sys.exit(f"somebody else has {name}")  # noqa: E731

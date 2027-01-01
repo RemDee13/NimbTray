@@ -76,7 +76,7 @@ jobs:
       fail-fast: false
       matrix:
         desktop: [openbox, i3, kde, sway, gnome]
-        part: [basics, computer, pages]
+        part: [basics, desk, computer, pages]
         # All pages look the same everywhere.
         exclude:
           - { desktop: i3, part: pages }
@@ -138,6 +138,14 @@ jobs:
         run: |
           # Only whoever is in front of the computer may decide about its lid.
           sudo chvt 7 || echo "there is no screen to switch to"
+          # A closed lid must not put the machine to sleep if something goes wrong.
+          sudo mkdir -p /etc/systemd/logind.conf.d
+          printf '[Login]\nHandleLidSwitch=lock\nHandleLidSwitchDocked=lock\nHoldoffTimeoutSec=0\n' |
+            sudo tee /etc/systemd/logind.conf.d/trial.conf
+          sudo systemctl reload systemd-logind
+          sudo modprobe uinput || true
+          # GTK reads pictures in a sandbox, which this machine forbids.
+          sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
           sudo systemd-run --wait --collect --pipe --quiet --uid="$(id -un)" \
             --property=PAMName=login --property=WorkingDirectory="$PWD" \
             --setenv=XDG_SESSION_TYPE=x11 --setenv=XDG_SESSION_CLASS=user \

@@ -217,6 +217,9 @@ pub fn run(path: &Path, folder: &Path) -> io::Result<usize> {
         trial.settings()?;
         trial.bar()?;
     }
+    if wants("desk") {
+        trial.desk()?;
+    }
     if wants("computer") {
         trial.computer()?;
     }
