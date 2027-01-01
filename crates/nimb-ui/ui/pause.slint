@@ -1,0 +1,168 @@
+// The notifications and the clipboard can be told to stand still for a while: how long is chosen
+// under the icon in the menu bar, and everybody who shows the function says until when.
+
+import { Theme } from "theme.slint";
+import { Icon, Icons, NumberField, TextButton } from "controls.slint";
+import { Choices, Group, Labelled, Row, Section, TimeField } from "rows.slint";
+import { Services } from "services.slint";
+
+export enum PauseKind { notices, clipboard }
+
+export struct PauseState {
+    // The user has started it. Otherwise only the hours of the day without notifications go on.
+    on: bool,
+    scheduled: bool,
+    // The ready time that was chosen, 4 for an own one and -1 for a time of day.
+    choice: int,
+    // Minutes until the end, or -1 without one.
+    left: int,
+    // The own time in minutes.
+    length: int,
+    // The time of the end, ready to show.
+    until: string,
+}
+
+export global Pauses {
+    in property <PauseState> notices: { on: false, scheduled: false, choice: -1, left: -1, length: 0, until: "" };
+    in property <PauseState> clipboard: { on: false, scheduled: false, choice: -1, left: -1, length: 0, until: "" };
+    callback pick(PauseKind, int);
+    callback pick-length(PauseKind, int);
+    // A time of day as it was typed. False if it is none.
+    callback pick-until(PauseKind, string) -> bool;
+    callback stop(PauseKind);
+    // Something may have ended.
+    callback outdated(PauseKind);
+    public pure function state(kind: PauseKind) -> PauseState {
+        kind == PauseKind.notices ? root.notices : root.clipboard
+    }
+    public pure function quiet(state: PauseState) -> bool { state.on || state.scheduled }
+    public pure function icon(kind: PauseKind) -> string {
+        kind == PauseKind.notices ? Icons.bell-off : Icons.clipboard-off
+    }
+    public pure function title(state: PauseState) -> string {
+        state.scheduled ? @tr("Do not disturb until {}", state.until)
+            : state.left >= 0 ? @tr("Paused until {}", state.until) : @tr("Paused until you end it")
+    }
+    public pure function line(state: PauseState) -> string {
+        state.on && state.left >= 0 ? @tr("Paused until {}, {} left", state.until, Services.span(state.left)) : root.title(state)
+    }
+}
+
+// How long, at the top of the page in the menu.
+export component PauseMenu inherits VerticalLayout {
+    in property <PauseKind> kind;
+    private property <PauseState> state: Pauses.state(root.kind);
+    if !Pauses.quiet(root.state): Section { tight: true; text: @tr("Pause"); }
+    if Pauses.quiet(root.state): HorizontalLayout {
+        padding-top: 4px;
+        padding-bottom: 14px;
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.state.on && root.state.left >= 0 ? @tr("Until {}", root.state.until) : Pauses.title(root.state);
+                color: Theme.text;
+                font-size: root.state.on && root.state.left >= 0 ? 23px : 17px;
+                font-weight: 600;
+                letter-spacing: -0.4px;
+                wrap: word-wrap;
+            }
+            if root.state.scheduled || root.state.left >= 0: Text {
+                text: root.state.scheduled ? @tr("At certain hours") : @tr("{} left", Services.span(root.state.left));
+                color: root.state.scheduled ? Theme.muted : Theme.accent;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            TextButton { label: @tr("pause" => "End"); clicked => { Pauses.stop(root.kind); } }
+        }
+    }
+    Choices {
+        wide: true;
+        options: [@tr("{} min", 30), @tr("{} h", 1), @tr("{} h", 2), "∞"];
+        current: root.state.on ? root.state.choice : -1;
+        picked(index) => { Pauses.pick(root.kind, index); }
+    }
+    HorizontalLayout {
+        padding-top: 12px;
+        padding-bottom: 14px;
+        spacing: 14px;
+        Labelled {
+            label: @tr("For a time of your own");
+            NumberField {
+                private property <bool> chosen: root.state.on && root.state.choice == 4;
+                width: 52px;
+                height: 29px;
+                label: @tr("For a time of your own");
+                value: self.chosen ? root.state.length : 0;
+                idle: !self.chosen;
+                maximum: 1440;
+                // Two digits are on the way to three, and each of them would begin a pause.
+                patient: true;
+                picked(minutes) => { Pauses.pick-length(root.kind, minutes); }
+            }
+            Text { text: @tr("min"); color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+        }
+        Labelled {
+            label: @tr("Until a time of day");
+            TimeField {
+                label: @tr("Until a time of day");
+                hint: "18:00";
+                value: root.state.on ? root.state.until : "";
+                picked(time) => { Pauses.pick-until(root.kind, time) }
+            }
+        }
+    }
+    Rectangle { height: 1px; background: Theme.seam; }
+    Rectangle { height: 8px; }
+}
+
+// Above what the pause keeps still, with the way out of it.
+export component PauseStrip inherits Rectangle {
+    in property <PauseKind> kind;
+    private property <PauseState> state: Pauses.state(root.kind);
+    height: 34px;
+    border-radius: 10px;
+    background: Theme.surface;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 4px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: Pauses.icon(root.kind); tone: root.state.on ? Theme.accent : Theme.muted; width: 16px; height: 16px; }
+        }
+        Text {
+            text: Pauses.title(root.state);
+            color: Theme.text;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+            min-width: 0;
+        }
+        VerticalLayout {
+            alignment: center;
+            TextButton { small: true; label: @tr("pause" => "End"); clicked => { Pauses.stop(root.kind); } }
+        }
+    }
+}
+
+// The same on a page of the settings, under its title. The hours have a row of their own there.
+export component PauseNote inherits VerticalLayout {
+    in property <PauseKind> kind;
+    if Pauses.state(root.kind).on: Group {
+        Row {
+            first: true;
+            icon: Pauses.icon(root.kind);
+            lit: true;
+            title: Pauses.title(Pauses.state(root.kind));
+            TextButton { small: true; label: @tr("pause" => "End"); clicked => { Pauses.stop(root.kind); } }
+        }
+    }
+}

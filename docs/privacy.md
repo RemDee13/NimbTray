@@ -24,6 +24,8 @@ These are design rules for every module.
 - Clipboard history is off until enabled. It is stored locally in a file only the current user can read. It is not encrypted, and the settings page says so.
 - Entries marked as concealed or transient by password managers are never stored. Apps can be excluded in the settings file. An app is recognised by being in front at the moment of copying.
 - Clipboard history has limits by count, size and age, plus a "clear all" button. Pinned entries stay until they are deleted.
+- During a pause of the history nothing reads the clipboard, and what lies there at the end is not stored. Files and pictures can be left out for good. Of a file that is left out not even the name is kept.
+- An application on the list of exclusions may have older entries. The settings say how many, and delete them only after a question.
 - Switching the history off keeps what is stored, and the settings then offer to delete it. The age limit still holds: it is applied every time NimbTray starts.
 - The last speed tests are kept in the data folder, 20 at first: the time, the numbers, the traffic, the kind of the network and whether a VPN was on. The name of a Wi-Fi network is neither read nor kept. The page clears them, and 0 in the settings keeps none.
 - The list of programs shows names, load and memory. What a program was started with is not read. The list stays in memory only. The settings keep the names of programs that have a lasting limit or are to be left alone. While a program is held back, a file in the data folder has the numbers of its processes, so that they are given back after a crash.

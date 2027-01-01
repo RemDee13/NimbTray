@@ -614,6 +614,10 @@ msgstr "Maintenez la capsule 2 secondes, puis faites-la glisser"
 msgid "Time is up"
 msgstr "Temps écoulé"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "à {}"
+
 msgid "Start"
 msgstr "Démarrer"
 
@@ -913,6 +917,12 @@ msgstr "Éléments : {}"
 
 msgid "Pinned entries stay"
 msgstr "Les éléments épinglés restent"
+
+msgid "Delete the entries of {}?"
+msgstr "Supprimer les éléments de {} ?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "Total : {}. Action irréversible. Les éléments épinglés restent."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Conservé uniquement sur cet ordinateur, non chiffré"
@@ -1360,8 +1370,30 @@ msgstr "Seulement si la durée dépasse"
 msgid "Do not disturb"
 msgstr "Ne pas déranger"
 
+msgid "Do not disturb until {}"
+msgstr "Ne pas déranger jusqu’à {}"
+
+msgid "Paused until {}"
+msgstr "En pause jusqu’à {}"
+
+msgid "Paused until {}, {} left"
+msgstr "En pause jusqu’à {}, reste {}"
+
+msgid "Paused until you end it"
+msgstr "En pause jusqu’à l’arrêt manuel"
+
+msgctxt "pause"
+msgid "End"
+msgstr "Arrêter"
+
 msgid "In full screen apps"
 msgstr "Dans les apps en plein écran"
+
+msgid "In a focus mode"
+msgstr "En mode de concentration"
+
+msgid "Needs Accessibility"
+msgstr "Accessibilité requise"
 
 msgid "At certain hours"
 msgstr "À certaines heures"
@@ -2640,6 +2672,9 @@ msgstr "Utilisé"
 
 msgid "Menu bar"
 msgstr "Barre des menus"
+
+msgid "Menu under the icon"
+msgstr "Menu sous l’icône"
 
 msgid "Sign and number"
 msgstr "Symbole et chiffre"

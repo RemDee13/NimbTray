@@ -614,6 +614,10 @@ msgstr "Mantén pulsada la cápsula 2 segundos y arrástrala"
 msgid "Time is up"
 msgstr "Tiempo cumplido"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "a las {}"
+
 msgid "Start"
 msgstr "Iniciar"
 
@@ -913,6 +917,12 @@ msgstr "Entradas: {}"
 
 msgid "Pinned entries stay"
 msgstr "Las entradas fijadas se quedan"
+
+msgid "Delete the entries of {}?"
+msgstr "¿Eliminar las entradas de {}?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "Total: {}. No se puede deshacer. Las fijadas se quedan."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Se guarda solo en este ordenador, sin cifrar"
@@ -1360,8 +1370,30 @@ msgstr "Solo si ha durado más de"
 msgid "Do not disturb"
 msgstr "No molestar"
 
+msgid "Do not disturb until {}"
+msgstr "No molestar hasta las {}"
+
+msgid "Paused until {}"
+msgstr "En pausa hasta las {}"
+
+msgid "Paused until {}, {} left"
+msgstr "En pausa hasta las {}, queda {}"
+
+msgid "Paused until you end it"
+msgstr "En pausa hasta que la quites"
+
+msgctxt "pause"
+msgid "End"
+msgstr "Quitar"
+
 msgid "In full screen apps"
 msgstr "En apps a pantalla completa"
+
+msgid "In a focus mode"
+msgstr "En un modo de concentración"
+
+msgid "Needs Accessibility"
+msgstr "Requiere Accesibilidad"
 
 msgid "At certain hours"
 msgstr "A ciertas horas"
@@ -2640,6 +2672,9 @@ msgstr "En uso"
 
 msgid "Menu bar"
 msgstr "Barra de menús"
+
+msgid "Menu under the icon"
+msgstr "Menú bajo el icono"
 
 msgid "Sign and number"
 msgstr "Símbolo y número"

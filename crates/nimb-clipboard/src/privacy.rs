@@ -83,7 +83,8 @@ impl std::fmt::Debug for ExcludedApps {
     }
 }
 
-fn normalize(id: &str) -> String {
+/// The same application may be written with other letters.
+pub fn normalize(id: &str) -> String {
     id.trim().to_lowercase()
 }
 

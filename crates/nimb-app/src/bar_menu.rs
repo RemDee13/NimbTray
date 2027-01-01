@@ -12,12 +12,13 @@ use std::{
 use nimb_core::layout::Rect;
 use nimb_shell::{Backdrop, Event, Screen};
 use nimb_ui::{
-    Awake, BarMenu, Clips, Controls, Countdown, Limits, Options, Panel, Shelf, Updates,
+    Awake, BarMenu, Clips, Controls, Countdown, Limits, Options, Panel, Pauses, Shelf, Updates,
     WheelOptions,
 };
-use slint::{ComponentHandle, Model, PlatformError, Timer, TimerMode};
+use slint::{ComponentHandle, Model, ModelRc, PlatformError, Timer, TimerMode};
 
 use crate::{
+    bar_options,
     choices::{self, allow_clipboard},
     controller::{Controller, later},
     limits,
@@ -147,6 +148,11 @@ impl Menu {
 fn fill(controller: &Controller, menu: &BarMenu) {
     let settings = controller.settings();
     controller.dress(&menu.global());
+    let rows = bar_options::menu_rows(&settings);
+    // A new list would take the keyboard away from the row that has it.
+    if !menu.get_rows().iter().eq(rows.iter().copied()) {
+        menu.set_rows(ModelRc::from(&*rows));
+    }
     choices::show(controller, menu, &settings);
     choices::show_state(controller, menu);
     presenting_options::show(controller, &menu.global(), &settings.presenting);
@@ -195,6 +201,11 @@ fn copy(panel: &Panel, menu: &BarMenu) {
         get_items set_items,
         get_copied set_copied,
         get_access_needed set_access_needed,
+    );
+    let (from, to) = (panel.global::<Pauses>(), menu.global::<Pauses>());
+    copy!(from, to:
+        get_notices set_notices,
+        get_clipboard set_clipboard,
     );
     // Its page of the clipboard can put an entry there.
     menu.global::<Shelf>().set_enabled(panel.global::<Shelf>().get_enabled());
@@ -348,6 +359,12 @@ fn hand_over(controller: &Rc<Controller>, menu: &BarMenu) {
         };
     }
     hand!(Awake: on_stop invoke_stop());
+    hand!(Pauses:
+        on_pick invoke_pick(kind, index),
+        on_pick_length invoke_pick_length(kind, minutes),
+        on_pick_until invoke_pick_until(kind, time),
+        on_stop invoke_stop(kind),
+    );
     hand!(Countdown:
         on_pick_mode invoke_pick_mode(mode),
         on_pick_length invoke_pick_length(minutes),

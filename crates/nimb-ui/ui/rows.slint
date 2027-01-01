@@ -2,7 +2,7 @@
 // menu under the icon.
 
 import { Theme } from "theme.slint";
-import { Icon, IconButton, Icons, Line, NumberField, Paragraph, PressScope, Switch, TextButton, Thumb } from "controls.slint";
+import { Icon, IconButton, Icons, Line, NumberField, Paragraph, PressScope, Switch, TextButton, Thumb, Typing } from "controls.slint";
 
 // Lines that belong together share one surface.
 export component Group inherits Rectangle {
@@ -18,10 +18,14 @@ export component Group inherits Rectangle {
 
 export component Row inherits Rectangle {
     in property <string> icon;
+    // It goes on just now.
+    in property <bool> lit;
     in property <string> title;
     in property <string> note;
     // Something is wrong with it.
     in property <bool> warning;
+    // It belongs to the row above.
+    in property <bool> faded;
     // Nothing stands above it, or there is no surface around it.
     in property <bool> first;
     // Closer together, for the menu.
@@ -36,13 +40,13 @@ export component Row inherits Rectangle {
             spacing: 10px;
             if root.icon != "": VerticalLayout {
                 alignment: center;
-                Icon { commands: root.icon; width: 16px; height: 16px; }
+                Icon { commands: root.icon; tone: root.lit ? Theme.accent : Theme.text; width: 16px; height: 16px; }
             }
             VerticalLayout {
                 horizontal-stretch: 1;
                 alignment: center;
                 spacing: 1px;
-                Text { text: root.title; color: Theme.text; font-size: 13px; wrap: word-wrap; }
+                Text { text: root.title; color: root.faded ? Theme.muted : Theme.text; font-size: 13px; wrap: word-wrap; }
                 if root.note != "": Text { text: root.note; color: root.warning ? Theme.accent : Theme.muted; font-size: 12px; wrap: word-wrap; }
             }
             VerticalLayout {
@@ -69,11 +73,72 @@ export component ListLine inherits HorizontalLayout {
     in property <length> inset: 26px;
     callback remove();
     padding-left: root.inset;
+    spacing: 8px;
     height: 32px;
     Text { text: root.name; color: Theme.muted; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; min-width: 0; }
+    @children
     VerticalLayout {
         alignment: center;
         IconButton { small: true; icon: Icons.cross; label: @tr("Remove {}", root.name); clicked => { root.remove(); } }
+    }
+}
+
+// An application whose entries can go. The answers wait a moment, so a double click does nothing.
+component EmptiedLine inherits Rectangle {
+    in property <string> name;
+    in property <int> length;
+    callback remove();
+    callback emptied();
+    private property <bool> asks;
+    private property <bool> ready;
+    Timer {
+        interval: 500ms;
+        running: root.asks && !root.ready;
+        triggered => { root.ready = true; }
+    }
+    VerticalLayout {
+        if !root.asks || root.length <= 0: ListLine {
+            inset: 0px;
+            name: root.name;
+            remove => { root.remove(); }
+            if root.length > 0: Text { text: @tr("Entries: {}", root.length); color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+            if root.length > 0: VerticalLayout {
+                alignment: center;
+                TextButton {
+                    small: true;
+                    label: @tr("Delete");
+                    clicked => {
+                        root.ready = false;
+                        root.asks = true;
+                    }
+                }
+            }
+        }
+        if root.asks && root.length > 0: Row {
+            first: true;
+            title: @tr("Delete the entries of {}?", root.name);
+            note: @tr("{} of them, gone for good. Pinned ones stay.", root.length);
+            TextButton {
+                small: true;
+                label: @tr("Delete");
+                clicked => {
+                    if (root.ready) {
+                        root.asks = false;
+                        root.emptied();
+                    }
+                }
+            }
+            TextButton {
+                small: true;
+                prominent: true;
+                label: @tr("Keep");
+                clicked => {
+                    if (root.ready) {
+                        root.asks = false;
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -83,10 +148,18 @@ export component AppList inherits VerticalLayout {
     in property <[string]> apps;
     // Whether the system can show its window for choosing a file. Otherwise the name is typed.
     in property <bool> chooses;
+    // How many things of each of them can be deleted, if there is something to delete.
+    in property <[int]> lengths;
     callback choose();
     callback typed(string);
     callback removed(int);
-    for app[index] in root.apps: ListLine { inset: 0px; name: app; remove => { root.removed(index); } }
+    callback emptied(int);
+    for app[index] in root.apps: EmptiedLine {
+        name: app;
+        length: index < root.lengths.length ? root.lengths[index] : 0;
+        remove => { root.removed(index); }
+        emptied => { root.emptied(index); }
+    }
     Row {
         first: root.first && root.apps.length == 0;
         title: @tr("Add an app");
@@ -490,6 +563,74 @@ export component Section inherits VerticalLayout {
     padding-top: root.tight ? 10px : 16px;
     padding-bottom: root.tight ? 5px : 7px;
     Text { text: root.text; color: Theme.muted; font-size: 12px; font-weight: 500; overflow: elide; min-width: 0; }
+}
+
+// A name above a control, half as wide as the line.
+export component Labelled inherits VerticalLayout {
+    in property <string> label;
+    preferred-width: 0;
+    min-width: 0;
+    horizontal-stretch: 1;
+    spacing: 5px;
+    Text { text: root.label; color: Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 7px;
+        @children
+    }
+}
+
+// A time of day that is typed, with a colon, a point or nothing between its parts.
+export component TimeField inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    // Stands there while nothing is chosen.
+    in property <string> hint: @tr("own");
+    // False if it is no time of day.
+    callback picked(string) -> bool;
+    private property <bool> wrong;
+    width: 62px;
+    height: 29px;
+    border-radius: 8px;
+    border-width: field.has-focus || root.wrong ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.trough;
+    changed value => {
+        if (!field.has-focus) {
+            field.text = root.value;
+        }
+    }
+    if field.text == "" && !field.has-focus: Text { text: root.hint; color: Theme.muted; font-size: 12px; }
+    field := Line {
+        x: 6px;
+        width: root.width - 12px;
+        height: 100%;
+        font-weight: 600;
+        horizontal-alignment: center;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        init => { self.text = root.value; }
+        edited => {
+            root.wrong = false;
+            root.picked(self.text);
+        }
+        accepted => {
+            // The hour alone is enough.
+            root.wrong = !root.picked(self.text) && !root.picked(self.text + ":00");
+            if (!root.wrong) {
+                self.clear-focus();
+                Typing.done += 1;
+            }
+        }
+        changed has-focus => {
+            if (self.has-focus) {
+                self.select-all();
+            } else {
+                root.wrong = false;
+                self.text = root.value;
+            }
+        }
+    }
 }
 
 // An address of the user, instead of one of the ready ones.

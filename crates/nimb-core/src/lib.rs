@@ -14,6 +14,7 @@ pub mod link;
 pub mod load;
 pub mod log;
 pub mod look;
+pub mod menu;
 pub mod messages;
 pub mod mixer;
 pub mod notice;

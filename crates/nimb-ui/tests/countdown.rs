@@ -561,15 +561,27 @@ fn any_number_can_be_typed_in_the_settings() {
     assert_eq!(log.take(), [7]);
     key("2".into());
     assert_eq!(log.take(), [72]);
-    // Too much is ignored, and letters are not taken at all.
+    // Too much becomes the most there is, and letters are not taken at all.
     key("5".into());
     key("a".into());
-    assert_eq!((log.take(), options.get_short_break()), (vec![], 72));
+    assert_eq!((log.take(), options.get_short_break()), (vec![180], 180));
+    // One more digit changes nothing any more.
+    key("5".into());
+    assert_eq!(log.take(), []);
     key(Key::Return.into());
-    // Leaving the field brings the last good number back, so the next one replaces that.
+    // Leaving the field without a number brings the last one back, so the next one replaces that.
     click(x, y);
     key(Key::Backspace.into());
-    assert_eq!(log.take(), []);
+    key(Key::Return.into());
+    assert_eq!((log.take(), options.get_short_break()), (vec![], 180));
+    click(x, y);
     key("4".into());
     assert_eq!(log.take(), [4]);
+    // Too little can be the beginning of a longer number, so it waits until the field is left.
+    key(Key::Return.into());
+    click(x, y);
+    key("0".into());
+    assert_eq!(log.take(), []);
+    key(Key::Return.into());
+    assert_eq!(log.take(), [1]);
 }

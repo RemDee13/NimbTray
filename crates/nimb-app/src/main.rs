@@ -42,6 +42,7 @@ mod news;
 mod notes;
 mod notices;
 mod options;
+mod pause;
 mod picker;
 mod picker_options;
 mod pictures;

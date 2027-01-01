@@ -727,7 +727,8 @@ mod tests {
         assert_eq!(next, Some(half + LATE), "the last minute counts the seconds");
         let paused = State::Paused { left: 90 * SECOND, part: Part::Timer };
         assert_eq!(timer_value(paused, now()).unwrap().1, None);
-        let (value, next) = timer_value(State::Finished { at: now() }, now()).unwrap();
+        let over = State::Finished { part: Part::Timer, end: now(), at: now() };
+        let (value, next) = timer_value(over, now()).unwrap();
         assert_eq!((value, next), (Value::Timer { clock: Clock::down(0), over: true }, None));
         let counting = State::Counting { since: now() - 100 * SECOND };
         let (value, next) = timer_value(counting, now()).unwrap();

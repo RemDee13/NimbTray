@@ -238,17 +238,13 @@ impl Controller {
         let describing = Describing::new(own(&options.data_dir), options.models_from.clone());
         let update_folder = options.data_dir.clone().filter(|_| !options.demo);
         let updates = Updates::new(&panel, update_folder, board.clone());
+        // Only one program can take what the system shows.
+        let catches = !options.allow_multiple;
+        let modules = Modules::new(&panel, &rest, folder, board, catches, calendars(options));
+        let pause = modules.pauses.notices.clone();
         let this = Rc::new_cyclic(|weak: &Weak<Self>| Self {
-            // Only one program can take what the system shows.
-            modules: Modules::new(
-                &panel,
-                &rest,
-                folder,
-                board,
-                !options.allow_multiple,
-                calendars(options),
-            ),
-            notices: Notices::new(&panel, options.shift, {
+            modules,
+            notices: Notices::new(&panel, options.shift, pause, {
                 let weak = weak.clone();
                 move || weak.upgrade()?.stage()
             }),

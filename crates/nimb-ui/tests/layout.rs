@@ -24,16 +24,17 @@ use nimb_ui::{
     DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
     Happening, HappeningLine, HomeLine, HomePart, ItemKind, LanguageLine, LanguageState, LimitLine,
     LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadPart, LoadReason, LogOptions,
-    LookState, Media, MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions,
-    NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind,
-    Pages, Panel, PanelOptions, PastSum, PresentingOptions, Pressure, ProgramLine, ProgramOptions,
-    ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions,
-    SearchPlace, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem,
-    ShortcutKeys, Shortcuts, SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment,
-    SpeedNetwork, SpeedNumber, SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice,
-    Theme, ThemeKind, TranslationOptions, UpdateState, Updates, Usage, UsageBar, UsageDay,
-    UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World,
-    WorldFavourite, WorldHit, WorldOptions, WorldSide,
+    LookState, Media, MenuPart, MessageOptions, MessagesPart, MixAccess, MixState, Mixer,
+    MixerOptions, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine,
+    OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, PauseState, Pauses,
+    PresentingOptions, Pressure, ProgramLine, ProgramOptions, ProgramState, QuickOptions, Readouts,
+    SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions, SearchPlace, ServiceBrief, ServiceCard,
+    ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput,
+    Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber, SpeedPast,
+    SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind, TranslationOptions,
+    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
+    WheelOptions, WheelWords, WorkOptions, World, WorldFavourite, WorldHit, WorldOptions,
+    WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -608,6 +609,9 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
 
     let clips = panel.global::<Clips>();
     clips.set_enabled(on);
+    if full {
+        panel.global::<Pauses>().set_clipboard(pause());
+    }
     clips.set_access_needed(!full);
     clips.set_copied(1);
     clips.set_reads(true);
@@ -1167,10 +1171,26 @@ fn fill_program(settings: &Settings) {
     notices.set_battery_full(true);
     notices.set_ai_after(600);
     notices.set_sees_full_screen(true);
+    notices.set_quiet_focus(true);
     notices.set_quiet_hours(true);
     notices.set_quiet_from("23:00".into());
     notices.set_quiet_to("08:00".into());
     fill_messages(settings);
+    let pauses = settings.global::<Pauses>();
+    pauses.set_notices(pause());
+    pauses.set_clipboard(pause());
+}
+
+/// The longest line there is.
+fn pause() -> PauseState {
+    PauseState {
+        on: true,
+        scheduled: false,
+        choice: 4,
+        left: 1439,
+        length: 1440,
+        until: "18:30".into(),
+    }
 }
 
 /// With a sound of its own, and with every kind of application.
@@ -1501,11 +1521,12 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Panel => 2.2,
                 // With three disks, both lists of programs and the speed test.
                 SettingsPage::System => 2.7,
-                SettingsPage::Clipboard => 1.5,
+                // In a pause, without the permission, and with two excluded programs.
+                SettingsPage::Clipboard => 1.65,
                 // Every choice about programs, and below it those that were changed.
                 SettingsPage::Sound => 1.6,
-                // Every reading, and every limit of them.
-                SettingsPage::Bar => 1.6,
+                // Every reading, every limit of them, and the nine rows of the menu.
+                SettingsPage::Bar => 2.1,
                 // Three blocks, and a version may have many lines.
                 SettingsPage::About => 1.6,
                 // The keys, every group and the pages in the browser.
@@ -1834,6 +1855,8 @@ fn fill_work(settings: &Settings) {
     page.set_languages(ModelRc::from(["English".into(), "Русский".into()]));
     let apps = ["Mail", "A password manager with a long name, version 2026"];
     page.set_excluded(ModelRc::from(apps.map(Into::into)));
+    page.set_excluded_lengths(ModelRc::from([1000, 14]));
+    page.set_files(true);
     page.set_drags_out(true);
     page.set_shelf_length(500);
     page.set_notes_length(500);
@@ -1911,6 +1934,21 @@ fn fill_bar(settings: &Settings) {
     page.set_readings(ModelRc::from(readings));
     page.set_faces(ModelRc::from(
         readings.map(|reading| page.invoke_face(reading, reading != BarReading::Disk, 0)),
+    ));
+    let rows = [
+        MenuPart::Awake,
+        MenuPart::Notices,
+        MenuPart::Timer,
+        MenuPart::Limits,
+        MenuPart::Sound,
+        MenuPart::Capsule,
+        MenuPart::Presenting,
+        MenuPart::Wheel,
+        MenuPart::Clipboard,
+    ];
+    page.set_menu(ModelRc::from(rows));
+    page.set_menu_faces(ModelRc::from(
+        rows.map(|row| page.invoke_menu_face(row, row != MenuPart::Capsule)),
     ));
     page.set_look(1);
     page.set_refresh(60);

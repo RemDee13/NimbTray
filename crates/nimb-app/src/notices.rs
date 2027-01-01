@@ -10,13 +10,10 @@ mod queue;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    time::{Duration, SystemTime},
+    time::Duration,
 };
 
-use nimb_controls::{
-    alarm::Alarm,
-    battery::{self as power, PowerMonitor},
-};
+use nimb_controls::battery::{self as power, PowerMonitor};
 use nimb_core::{
     layout::Rect,
     look::{Look, Motion as Speed},
@@ -25,7 +22,6 @@ use nimb_core::{
     settings::Settings,
     theme::Theme as ThemeChoice,
 };
-use nimb_limits::usage::local_offset;
 use nimb_shell::{BackdropKind, Drops, QuietWatch};
 use nimb_ui::{
     Banner, NoticeButton, NoticeContent, NoticeEvents, NoticeWords, Panel, ServiceKind, Theme,
@@ -34,7 +30,7 @@ use slint::{ComponentHandle, Image, ModelRc, PlatformError, Timer, TimerMode};
 
 pub use nimb_ui::NoticeSource as Source;
 
-use crate::{awake::minute_of_day, controller::paint, modules::report};
+use crate::{controller::paint, modules::report, pause::Pause};
 use queue::{Added, Queue};
 
 pub use queue::Quiet;
@@ -49,6 +45,8 @@ const RELEASE: Duration = Duration::from_secs(20);
 const SCROLL_PAUSE: Duration = Duration::from_millis(160);
 /// The system reports a change a moment before it is complete.
 const QUIET_PAUSE: Duration = Duration::from_millis(600);
+/// A Focus mode can only be looked at, and that is done only while something waits for its end.
+const FOCUS_LOOK: Duration = Duration::from_secs(30);
 /// Pulled this far, the banner goes away by itself. Less, and it comes back.
 const PULLED_AWAY: f64 = 24.0;
 /// How far a hand would have to move for the whole way back.
@@ -307,14 +305,21 @@ pub struct Notices {
     scroll_end: Timer,
     release: Timer,
     quiet: RefCell<Option<QuietWatch>>,
-    /// Rings at the end of the quiet hours while something waits for it.
-    morning: RefCell<Option<Alarm>>,
+    /// The pause of the user and the quiet hours.
+    pause: Rc<Pause>,
+    /// Runs while something waits for the end of a Focus mode.
+    focus: Timer,
     battery: Cell<battery::Watch>,
     power: RefCell<Option<PowerMonitor>>,
 }
 
 impl Notices {
-    pub fn new(panel: &Panel, shift: f64, stage: impl Fn() -> Option<Stage> + 'static) -> Rc<Self> {
+    pub fn new(
+        panel: &Panel,
+        shift: f64,
+        pause: Rc<Pause>,
+        stage: impl Fn() -> Option<Stage> + 'static,
+    ) -> Rc<Self> {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             stage: Box::new(stage),
@@ -344,22 +349,33 @@ impl Notices {
             scroll_end: Timer::default(),
             release: Timer::default(),
             quiet: RefCell::default(),
-            morning: RefCell::default(),
+            pause,
+            focus: Timer::default(),
             battery: Cell::default(),
             power: RefCell::default(),
         });
         let check = this.later(|this| this.check_battery());
         panel.global::<NoticeEvents>().on_power_changed(check);
-        panel.global::<NoticeEvents>().on_quiet_over(this.later(|this| this.come_back()));
+        let again = Rc::new(this.later(|this| this.come_back()));
+        this.pause.on_change(move || {
+            let again = again.clone();
+            // The sounds of the system need a moment to come back.
+            Timer::single_shot(QUIET_PAUSE, move || again());
+        });
         this
     }
 
     /// Without `events`, only what is shown by hand appears.
     pub fn apply(self: &Rc<Self>, settings: &Settings, theme: ThemeChoice, events: bool) {
         let before = self.choices.replace(settings.notices.clone());
+        self.pause.set_hours(&settings.notices);
         self.theme.set(theme);
         self.look.set(settings.look);
         self.follow_messages(settings);
+        if settings.notices.size == Size::Off && !self.all.get() {
+            // There is nothing left that it could hold back.
+            self.pause.forget();
+        }
         let wanted = |source: Source| source.wanted_by(&settings.notices);
         // One that rings stays until it is silenced.
         let rings = |notice: &Notice| notice.lasting && settings.notices.size != Size::Off;
@@ -544,15 +560,18 @@ impl Notices {
     /// Shows the next one that waits, if it is a good moment.
     fn go_on(self: &Rc<Self>) {
         self.quiet.take();
-        self.morning.take();
+        self.focus.stop();
         if self.held.get() || !self.queue.borrow().is_waiting() {
             return;
         }
-        let quiet = self.quiet();
+        let quiet = self.quiet_for_own();
         if self.queue.borrow_mut().go_on(quiet) {
             self.appear();
+        } else if quiet == Quiet::Focus {
+            let again = self.later(|this| this.come_back());
+            self.focus.start(TimerMode::SingleShot, FOCUS_LOOK, again);
         } else {
-            self.wait_for_morning();
+            // The pause tells by itself when it is over.
             let again = Rc::new(self.later(|this| this.come_back()));
             self.quiet.replace(Some(nimb_shell::watch_quiet(move || {
                 let again = again.clone();
@@ -578,12 +597,13 @@ impl Notices {
         self.held.get()
     }
 
-    /// Who may come now.
+    /// Who may come now. In a Focus mode the system decides about other applications, and whatever
+    /// it lets through may come.
     pub fn quiet(&self) -> Quiet {
         let full_screen = self.choices.borrow().quiet_full_screen;
         // The tests have the same result while the display of the computer sleeps.
         let is_quiet = |full_screen| !cfg!(test) && nimb_shell::is_quiet(full_screen);
-        if self.held.get() || self.quiet_for().is_some() || is_quiet(false) {
+        if self.held.get() || self.pause.is_quiet() || is_quiet(false) {
             Quiet::Always
         } else if full_screen && is_quiet(true) {
             Quiet::FullScreen
@@ -592,23 +612,19 @@ impl Notices {
         }
     }
 
-    /// What is left of the quiet hours in minutes.
-    fn quiet_for(&self) -> Option<u16> {
-        let now = minute_of_day(SystemTime::now(), local_offset);
-        self.choices.borrow().quiet_for(now.try_into().ok()?)
-    }
-
-    fn wait_for_morning(&self) {
-        let Some(minutes) = self.quiet_for() else { return };
-        let panel = self.panel.clone();
-        let end = full_minutes_later(SystemTime::now(), minutes);
-        let alarm = Alarm::new(end, move || {
-            // Fails only when the event loop has ended.
-            let _ = panel.upgrade_in_event_loop(|panel| {
-                panel.global::<NoticeEvents>().invoke_quiet_over();
-            });
-        });
-        self.morning.replace(report("wait for the end of the quiet hours", alarm));
+    /// The same for the notices of NimbTray, which wait for the end of a Focus mode. Looked at only
+    /// when one of them would come.
+    fn quiet_for_own(&self) -> Quiet {
+        let waits = || {
+            self.choices.borrow().quiet_focus
+                && self.queue.borrow().has_own()
+                && !cfg!(test)
+                && nimb_shell::focus_is_on() == Some(true)
+        };
+        match self.quiet() {
+            Quiet::No if waits() => Quiet::Focus,
+            quiet => quiet,
+        }
     }
 
     fn appear(self: &Rc<Self>) {
@@ -907,7 +923,7 @@ impl Notices {
             let queue = self.queue.borrow();
             let shown = queue.shown().filter(|notice| !notice.lasting);
             shown.and_then(|notice| {
-                let crowded = queue.is_waiting() && queue.has_next(self.quiet());
+                let crowded = queue.is_waiting() && queue.has_next(self.quiet_for_own());
                 let seconds = notice.stay.unwrap_or(self.choices.borrow().stay);
                 queue::stay(notice.source, seconds, crowded)
             })
@@ -918,7 +934,7 @@ impl Notices {
         };
         let stay = at_most.map_or(stay, |most| stay.min(most));
         let over = self.later(|this| {
-            let quiet = this.quiet();
+            let quiet = this.quiet_for_own();
             let next = this.queue.borrow_mut().take_turns(quiet);
             this.follow(next);
         });
@@ -927,7 +943,7 @@ impl Notices {
 
     /// This one is over. The next one takes its place without the banner going away.
     fn finish(self: &Rc<Self>) {
-        let quiet = self.quiet();
+        let quiet = self.quiet_for_own();
         let next = self.queue.borrow_mut().go_on(quiet);
         self.follow(next);
     }
@@ -1134,16 +1150,11 @@ pub mod testing {
     }
 }
 
-/// The clock on the wall changes then for the last time, however far the present minute is.
-fn full_minutes_later(now: SystemTime, minutes: u16) -> SystemTime {
-    let seconds = now.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
-    SystemTime::UNIX_EPOCH + Duration::from_secs((seconds / 60 + u64::from(minutes)) * 60)
-}
-
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use nimb_core::{layout::Display, notice::Place};
+    use nimb_ui::PauseKind;
     use slint::{
         LogicalPosition,
         platform::{PointerEventButton, WindowEvent},
@@ -1164,7 +1175,8 @@ mod tests {
         let panel = Panel::new().unwrap();
         let display = Display { width: 1470.0, height: 956.0, cutout: None, top_inset: 24.0 };
         let closed = Rect { x: 635.0, y: 0.0, width: 200.0, height: 24.0 };
-        let notices = Notices::new(&panel, 0.0, move || Some(Stage { display, closed }));
+        let pause = Pause::new(&panel, None, PauseKind::Notices, None);
+        let notices = Notices::new(&panel, 0.0, pause, move || Some(Stage { display, closed }));
         let mut settings = Settings::default();
         settings.notices.sound = false;
         change(&mut settings.notices);
@@ -1204,15 +1216,6 @@ mod tests {
             delta_x: 0.0,
             delta_y: -9.0,
         });
-    }
-
-    #[test]
-    fn the_quiet_hours_end_with_the_minute_and_not_later() {
-        let at = |seconds| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds);
-        // 18:48:41 with one minute left is 18:49:00.
-        assert_eq!(full_minutes_later(at(67_721), 1), at(67_740));
-        assert_eq!(full_minutes_later(at(67_680), 1), at(67_740));
-        assert_eq!(full_minutes_later(at(67_721), 540), at(67_680 + 540 * 60));
     }
 
     #[test]

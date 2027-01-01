@@ -9,9 +9,10 @@ use std::{
 
 use nimb_ui::{
     AwakeOptions, BarOptions, BarReading, ComputerOptions, ComputerSwitch, CountdownOptions,
-    DiskChoice, DisplayLine, Happening, HappeningLine, HomeLine, HomePart, LogOptions,
-    NoticeOptions, NoticeSource, Options, OrderLine, PanelOptions, ProgramOptions, QuickOptions,
-    Settings, SettingsPage, ShortcutOf, Shortcuts, Theme, WheelOptions, WorkOptions,
+    DiskChoice, DisplayLine, Happening, HappeningLine, HomeLine, HomePart, LogOptions, MenuPart,
+    NoticeOptions, NoticeSource, Options, OrderLine, PanelOptions, PauseKind, PauseState, Pauses,
+    ProgramOptions, QuickOptions, Settings, SettingsPage, ShortcutOf, Shortcuts, Theme,
+    WheelOptions, WorkOptions,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, SharedString,
@@ -912,6 +913,73 @@ fn what_goes_on_is_moved_and_switched() {
 }
 
 #[test]
+fn the_rows_of_the_menu_are_moved_and_hidden() {
+    let hands = Hands::new(SettingsPage::Bar);
+    let settings = &hands.settings;
+    let page = settings.global::<BarOptions>();
+    let rows = [MenuPart::Awake, MenuPart::Timer, MenuPart::Clipboard];
+    let faces = rows.map(|row| page.invoke_menu_face(row, row != MenuPart::Timer));
+    assert!(!faces[0].faded && faces[1].faded && !faces[1].checked);
+    page.set_menu(ModelRc::from(rows));
+    page.set_menu_faces(ModelRc::from(faces));
+    let (shown, moved) = (Rc::new(Cell::new(None)), Rc::new(Cell::new(None)));
+    page.on_show_row({
+        let shown = shown.clone();
+        move |row, on| shown.set(Some((row, on)))
+    });
+    page.on_move_row({
+        let moved = moved.clone();
+        move |from, to| moved.set(Some((from, to)))
+    });
+    nimb_ui::settle(settings.window());
+    hands.scroll(-4000.0);
+    let places = hands.press_down(SIZE.0 as i32 - 50, || shown.take());
+    let answers: Vec<_> = places.iter().map(|(answer, _)| *answer).collect();
+    let wanted = [(rows[0], false), (rows[1], true), (rows[2], false)];
+    assert_eq!(answers, wanted);
+    hands.drag((SIDE + 120, places[2].1), (SIDE + 120, places[0].1 - 30));
+    assert_eq!(moved.take(), Some((2, 0)));
+}
+
+#[test]
+fn a_pause_is_seen_and_ends_in_the_settings() {
+    let hands = Hands::new(SettingsPage::Notices);
+    let pauses = hands.settings.global::<Pauses>();
+    let stopped = Rc::new(Cell::new(None));
+    pauses.on_stop({
+        let stopped = stopped.clone();
+        move |kind| stopped.set(Some(kind))
+    });
+    for (page, kind) in [
+        (SettingsPage::Notices, PauseKind::Notices),
+        (SettingsPage::Clipboard, PauseKind::Clipboard),
+    ] {
+        pauses.set_clipboard(PauseState::default());
+        pauses.set_notices(PauseState::default());
+        hands.settings.set_page(page);
+        nimb_ui::settle(hands.settings.window());
+        let state = |on, scheduled| PauseState {
+            on,
+            scheduled,
+            choice: 1,
+            left: 40,
+            length: 0,
+            until: "18:30".into(),
+        };
+        let without = hands.settings.get_page_min_height();
+        pauses.set_notices(state(false, true));
+        nimb_ui::settle(hands.settings.window());
+        assert_eq!(hands.settings.get_page_min_height(), without, "the hours have their own row");
+        pauses.set_notices(state(kind == PauseKind::Notices, false));
+        pauses.set_clipboard(state(kind == PauseKind::Clipboard, false));
+        nimb_ui::settle(hands.settings.window());
+        assert!(hands.settings.get_page_min_height() > without + 30.0);
+        let places = hands.press_down(SIZE.0 as i32 - 60, || stopped.take());
+        assert_eq!(places.iter().map(|(kind, _)| *kind).collect::<Vec<_>>(), [kind]);
+    }
+}
+
+#[test]
 fn quiet_hours_and_levels_are_typed() {
     let hands = Hands::new(SettingsPage::Notices);
     let page = hands.settings.global::<NoticeOptions>();
@@ -1041,6 +1109,56 @@ fn the_text_of_pictures_has_its_choices() {
     let mut seen = seen.take();
     seen.dedup();
     assert_eq!(seen, ["reads false", "lines 2", "language 1"]);
+}
+
+#[test]
+fn the_entries_of_an_application_go_after_a_question() {
+    let hands = Hands::new(SettingsPage::Clipboard);
+    let page = hands.settings.global::<WorkOptions>();
+    page.set_excluded(ModelRc::from(["Mail", "Chat", "Vault"].map(Into::into)));
+    page.set_excluded_lengths(ModelRc::from([0, 14, 2]));
+    let (deleted, removed) = (Rc::new(Cell::new(None)), Rc::new(Cell::new(None)));
+    page.on_delete_entries({
+        let deleted = deleted.clone();
+        move |index| deleted.set(Some(index))
+    });
+    page.on_remove_app({
+        let removed = removed.clone();
+        move |index| removed.set(Some(index))
+    });
+    nimb_ui::settle(hands.settings.window());
+    let crosses = hands.press_down(SIZE.0 as i32 - 46, || removed.take());
+    assert_eq!(crosses.iter().map(|(index, _)| *index).collect::<Vec<_>>(), [0, 1, 2]);
+    assert_eq!(deleted.get(), None);
+
+    let press_line = |y: i32| {
+        for x in (SIZE.0 as i32 - 240..SIZE.0 as i32 - 70).step_by(8) {
+            hands.press((x, y));
+        }
+    };
+    // The question starts a clock, which runs only here.
+    let wait = || {
+        slint::platform::update_timers_and_animations();
+        std::thread::sleep(std::time::Duration::from_millis(520));
+        slint::platform::update_timers_and_animations();
+        nimb_ui::settle(hands.settings.window());
+    };
+    press_line(crosses[0].1 + 6);
+    wait();
+    press_line(crosses[0].1 + 6);
+    assert_eq!(deleted.get(), None, "there is nothing to delete");
+    let chat = crosses[1].1 + 6;
+    press_line(chat);
+    assert_eq!(deleted.get(), None, "the question comes first");
+    press_line(chat);
+    assert_eq!(deleted.get(), None, "a double click is no answer");
+    wait();
+    // The answers stand in the middle of a higher line.
+    let answer = (0..30).step_by(6).find(|more| {
+        press_line(chat + more);
+        deleted.get().is_some()
+    });
+    assert_eq!((answer.is_some(), deleted.take(), removed.take()), (true, Some(1), None));
 }
 
 #[test]

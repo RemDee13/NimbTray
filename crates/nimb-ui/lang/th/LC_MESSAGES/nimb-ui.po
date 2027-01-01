@@ -612,6 +612,10 @@ msgstr "กดแคปซูลค้าง 2 วินาที แล้ว�
 msgid "Time is up"
 msgstr "หมดเวลา"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "เวลา {}"
+
 msgid "Start"
 msgstr "เริ่ม"
 
@@ -911,6 +915,12 @@ msgstr "รายการ: {}"
 
 msgid "Pinned entries stay"
 msgstr "รายการที่ปักหมุดจะยังอยู่"
+
+msgid "Delete the entries of {}?"
+msgstr "ลบรายการจาก {} ไหม?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "{} รายการ เลิกทำไม่ได้ ที่ปักหมุดไว้จะยังอยู่"
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "เก็บในคอมพิวเตอร์นี้เท่านั้น ไม่เข้ารหัส"
@@ -1358,8 +1368,30 @@ msgstr "เฉพาะเมื่อทำงานนานเกิน"
 msgid "Do not disturb"
 msgstr "ห้ามรบกวน"
 
+msgid "Do not disturb until {}"
+msgstr "ห้ามรบกวนจนถึง {}"
+
+msgid "Paused until {}"
+msgstr "หยุดพักจนถึง {}"
+
+msgid "Paused until {}, {} left"
+msgstr "หยุดพักจนถึง {} เหลือ {}"
+
+msgid "Paused until you end it"
+msgstr "หยุดพักจนกว่าจะยกเลิก"
+
+msgctxt "pause"
+msgid "End"
+msgstr "ยกเลิก"
+
 msgid "In full screen apps"
 msgstr "ในแอปแบบเต็มหน้าจอ"
+
+msgid "In a focus mode"
+msgstr "ในโหมดโฟกัส"
+
+msgid "Needs Accessibility"
+msgstr "ต้องใช้การช่วยการเข้าถึง"
 
 msgid "At certain hours"
 msgstr "ในบางช่วงเวลา"
@@ -2637,6 +2669,9 @@ msgstr "ใช้ไป"
 
 msgid "Menu bar"
 msgstr "แถบเมนู"
+
+msgid "Menu under the icon"
+msgstr "เมนูใต้ไอคอน"
 
 msgid "Sign and number"
 msgstr "สัญลักษณ์และตัวเลข"

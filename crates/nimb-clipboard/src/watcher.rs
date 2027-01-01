@@ -20,6 +20,8 @@ pub struct Options {
     pub excluded: ExcludedApps,
     /// Copied pictures as well. Copied files that are pictures are files.
     pub pictures: bool,
+    /// Copied files as well. Otherwise nothing is left of them, not even their names.
+    pub files: bool,
     /// Larger contents are ignored.
     pub max_bytes: u64,
 }
@@ -30,6 +32,7 @@ impl Default for Options {
             board: Board::System,
             excluded: ExcludedApps::default(),
             pictures: true,
+            files: true,
             max_bytes: crate::history::Limits::default().max_entry_bytes,
         }
     }

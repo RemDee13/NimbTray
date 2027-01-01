@@ -3,10 +3,14 @@
 import { ComputerOptions } from "computer-options.slint";
 import { Icons } from "controls.slint";
 import { OrderLine, OrderList } from "order.slint";
+import { QuickIcons } from "quick-icons.slint";
 import { Choices, Dropdown, Group, Numbers, Row, Section, Sheet, Title } from "rows.slint";
 import { WorkOptions } from "work-options.slint";
 
 export enum BarReading { processor, memory, temperature, battery, network, disk, limits, timer, awake }
+
+// The rows of the menu under the icon.
+export enum MenuPart { awake, notices, timer, limits, sound, capsule, presenting, wheel, clipboard }
 
 // The system draws the menu bar itself, so the words and the signs are only taken from here.
 export global BarWords {
@@ -69,6 +73,9 @@ export global BarOptions {
     // The first one is the disk of the system.
     in property <[string]> disks;
     in property <int> disk-index;
+    // The menu under the icon. Its faces belong to the same places as well.
+    in property <[MenuPart]> menu;
+    in property <[OrderLine]> menu-faces;
 
     callback set-on(bool);
     callback move-line(int, int);
@@ -80,6 +87,8 @@ export global BarOptions {
     callback pick-busy(int);
     callback pick-busy-for(int);
     callback pick-battery-low(int);
+    callback move-row(int, int);
+    callback show-row(MenuPart, bool);
 
     pure function name(reading: BarReading) -> string {
         reading == BarReading.processor ? @tr("Processor")
@@ -90,6 +99,27 @@ export global BarOptions {
             : reading == BarReading.disk ? @tr("Disk")
             : reading == BarReading.limits ? @tr("AI limits")
             : reading == BarReading.timer ? @tr("Timer") : @tr("Keep awake")
+    }
+    public pure function menu-face(part: MenuPart, shown: bool) -> OrderLine {
+        {
+            icon: part == MenuPart.awake ? Icons.cup
+                : part == MenuPart.notices ? Icons.bell
+                : part == MenuPart.timer ? Icons.clock
+                : part == MenuPart.limits ? Icons.gauge
+                : part == MenuPart.sound ? Icons.speaker
+                : part == MenuPart.capsule ? Icons.capsule
+                : part == MenuPart.presenting ? QuickIcons.present
+                : part == MenuPart.wheel ? Icons.wheel : Icons.clipboard,
+            title: part == MenuPart.awake ? @tr("Keep awake")
+                : part == MenuPart.notices ? @tr("Notifications")
+                : part == MenuPart.timer ? @tr("Timer")
+                : part == MenuPart.limits ? @tr("AI limits")
+                : part == MenuPart.sound ? @tr("Sound and brightness")
+                : part == MenuPart.capsule ? @tr("Capsule")
+                : part == MenuPart.presenting ? @tr("Presenter mode")
+                : part == MenuPart.wheel ? @tr("Radial menu") : @tr("Clipboard"),
+            checked: shown, faded: !shown,
+        }
     }
     // In the order of the choices in the settings.
     pure function options(reading: BarReading) -> [string] {
@@ -236,6 +266,14 @@ export component BarSettings inherits Sheet {
             value: WorkOptions.warn-below;
             maximum: 90;
             picked(percent) => { WorkOptions.pick-warn-below(percent); }
+        }
+    }
+    Section { text: @tr("Menu under the icon"); }
+    Group {
+        OrderList {
+            lines: BarOptions.menu-faces;
+            moved(from, to) => { BarOptions.move-row(from, to); }
+            toggled(index, on) => { BarOptions.show-row(BarOptions.menu[index], on); }
         }
     }
 }

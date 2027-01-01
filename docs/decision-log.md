@@ -2,6 +2,35 @@
 
 Newest first.
 
+## 2027-01-01: Notifications and the clipboard can be paused
+
+- **Wish:** to have silence for an hour without opening the settings, and to copy something that the history must not see.
+- **Decision:** a pause is quiet hours that begin now, so both share one rule for what waits, what goes into the list and what still comes. `pause.rs` knows both and is the only one that is asked. It is started in the menu of the icon and nowhere else, because a second place would only repeat it. It can be ended wherever it is seen.
+- **It is always seen.** Somebody who has forgotten a pause would look for a fault. The quiet hours are not marked on the island, because a sign that is there every night says nothing.
+- **Only the end is stored,** as a moment of the wall clock, so restarts, updates and sleep need no rule of their own. One alarm waits for the next change, and nothing looks again and again.
+- **The clipboard is not polled during its pause.** The watcher ends instead of throwing away what it reads, and begins again with the next copy, not with what lies there.
+- **Ending the quiet hours** is for this night. Its end is stored, so a restart in the night does not bring the silence back.
+- **Left out:** a pause in the quick buttons, the radial menu and the shortcuts, a notification at its end, and other hours for every day of the week. On Windows the icon has a plain menu of the system, so a pause cannot be started there yet.
+
+## 2027-01-01: The sound of macOS is off in the quiet hours
+
+- **What happened:** with "as macOS plays it" the system played its own sound for a notification that we had kept quiet, because we only leave out our own.
+- **Decision:** during a pause and the quiet hours the volume of the alerts is off, in the same way as with a sound of our own, and it comes back at the end, when NimbTray ends, and after a crash. An application that is marked as urgent then sounds with a tune of ours.
+- **Not changed:** over an application in full screen the sound of macOS is still heard with this choice.
+
+## 2027-01-01: A Focus mode keeps our own notifications back
+
+- **Context:** macOS keeps the notifications of other applications back by itself. Ours are windows of our own, and nobody held them.
+- **Decision:** they wait for the end of the mode. Whether one is on is seen in the menu bar, as in "Focus modes". The question is asked only when there is something to tell, and every 30 seconds while something waits. An observer is out of the question, because it would also get what is typed in other applications.
+- **On at first,** because whoever turns a mode on wants silence. Without the Accessibility permission nothing is known, and the row in the settings says so.
+
+## 2027-01-01: Small repairs around numbers, the timer and quick texts
+
+- **A typed number above the limit** gives the limit and no longer its first digits: 25 hours became 2. Below the smallest one the field waits until it is left, because 1 may become 15.
+- **A timer that waits to be pressed** left after ten minutes and was lost in a restart. Now it waits as long as it is needed and says when the time was up. After a restart it comes without its sound, for a day at most.
+- **A long quick text** stopped the program while it was typed, and two in a row mixed their letters. They are typed one after the other on a thread that exists only while there is something to type.
+- **Rows of the menu under the icon** have an order and can be hidden. A row that a later version adds stands where it does by default.
+
 ## 2026-12-30: Faults found by reading the code before 0.4.2
 
 - **The panel opened again right after it was closed.** The pointer over the panel counted as a reason to open it, also while it was still moving away after a press or Escape. Now that opens it only if it was closing because the pointer had left it, and the reason is looked at again when the time to open has come.

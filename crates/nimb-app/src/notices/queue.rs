@@ -20,6 +20,8 @@ const MOST_MESSAGES: usize = 4;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Quiet {
     No,
+    /// A Focus mode of the system is on. Only the notices of NimbTray wait for its end.
+    Focus,
     /// An application is in full screen. Whoever waits for an answer comes even then.
     FullScreen,
     Always,
@@ -86,6 +88,11 @@ impl Queue {
 
     pub fn is_waiting(&self) -> bool {
         !self.waiting.is_empty()
+    }
+
+    /// Whether one of those waits that a Focus mode would hold back.
+    pub fn has_own(&self) -> bool {
+        self.waiting.iter().any(|notice| !may_come(notice, Quiet::Focus))
     }
 
     /// Whether another one could come now. Those who wait for an answer do not take turns.
@@ -155,6 +162,9 @@ pub fn may_come(notice: &Notice, quiet: Quiet) -> bool {
         || notice.source.breaks_quiet()
         || match quiet {
             Quiet::No => true,
+            Quiet::Focus => {
+                matches!(notice.source, Source::Message | Source::Alert | Source::Focus)
+            }
             Quiet::FullScreen => notice.source == Source::Alert,
             Quiet::Always => false,
         }
@@ -253,6 +263,26 @@ mod tests {
         assert!(!queue.has_next(Quiet::Always), "the other one does not hurry the timer");
         assert!(queue.go_on(Quiet::No));
         assert_eq!(shown(&queue), "a");
+    }
+
+    #[test]
+    fn a_focus_mode_holds_only_what_is_ours() {
+        let mut queue = Queue::default();
+        queue.add(named(Source::AiFinished, "a"));
+        assert!(queue.has_own());
+        assert!(!queue.go_on(Quiet::Focus));
+        // The system has let this one through.
+        queue.add(named(Source::Message, "mother"));
+        queue.add(named(Source::Focus, "Work"));
+        queue.add(named(Source::Timer, "tea"));
+        for title in ["mother", "Work", "tea"] {
+            assert!(queue.go_on(Quiet::Focus));
+            assert_eq!(shown(&queue), title);
+        }
+        assert!(!queue.go_on(Quiet::Focus) && queue.is_waiting());
+        assert!(queue.go_on(Quiet::No));
+        assert_eq!(shown(&queue), "a");
+        assert!(!queue.has_own());
     }
 
     #[test]

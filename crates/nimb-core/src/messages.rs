@@ -136,11 +136,12 @@ impl Messages {
         self.rule(app).words.unwrap_or(self.words)
     }
 
-    /// What NimbTray plays for this application, if it plays anything.
-    pub fn tune_of(&self, app: &str) -> Option<String> {
+    /// What NimbTray plays for this application, if it plays anything. `muted` while the system
+    /// has to be silent for a time, so that it cannot play the sound of the application.
+    pub fn tune_of(&self, app: &str, muted: bool) -> Option<String> {
         let tune = match self.sound {
-            Sound::System => return None,
-            Sound::Own => self.rule(app).tune.unwrap_or_else(|| self.tune.clone()),
+            Sound::System if !muted => return None,
+            Sound::System | Sound::Own => self.rule(app).tune.unwrap_or_else(|| self.tune.clone()),
             Sound::Silent => self.rule(app).tune?,
         };
         (!tune.is_empty()).then_some(tune)
@@ -190,15 +191,19 @@ mod tests {
         let mut messages = Messages::default();
         messages.change("Chat", |rule| rule.tune = Some("Pop".into()));
         messages.change("Mail", |rule| rule.tune = Some(String::new()));
-        assert!(!messages.mutes_system() && messages.tune_of("Chat").is_none());
+        assert!(!messages.mutes_system() && messages.tune_of("Chat", false).is_none());
+        // The pause of the notifications has turned the sounds of the system off.
+        assert_eq!(messages.tune_of("Chat", true).as_deref(), Some("Pop"));
+        assert_eq!(messages.tune_of("Notes", true).as_deref(), Some("Glass"));
+        assert_eq!(messages.tune_of("Mail", true), None);
         messages.sound = Sound::Own;
         assert!(messages.mutes_system());
-        assert_eq!(messages.tune_of("Chat").as_deref(), Some("Pop"));
-        assert_eq!(messages.tune_of("Mail"), None);
-        assert_eq!(messages.tune_of("Notes").as_deref(), Some("Glass"));
+        assert_eq!(messages.tune_of("Chat", false).as_deref(), Some("Pop"));
+        assert_eq!(messages.tune_of("Mail", false), None);
+        assert_eq!(messages.tune_of("Notes", false).as_deref(), Some("Glass"));
         messages.sound = Sound::Silent;
-        assert_eq!(messages.tune_of("Chat").as_deref(), Some("Pop"));
-        assert_eq!(messages.tune_of("Notes"), None);
+        assert_eq!(messages.tune_of("Chat", false).as_deref(), Some("Pop"));
+        assert_eq!(messages.tune_of("Notes", false), None);
         messages.on = false;
         assert!(!messages.mutes_system());
     }

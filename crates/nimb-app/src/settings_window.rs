@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use nimb_core::settings::Settings as Stored;
 use nimb_shell::{AtLogin, Event};
-use nimb_ui::{Options, Settings};
+use nimb_ui::{Options, Pauses, Settings};
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
 use crate::{
@@ -52,6 +52,14 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     log_options::connect(controller, &window);
     cleaning::connect(controller, &window);
     presenting_options::connect(controller, &window.global());
+    window.global::<Pauses>().on_stop({
+        let panel = controller.panel().as_weak();
+        move |kind| {
+            if let Some(panel) = panel.upgrade() {
+                panel.global::<Pauses>().invoke_stop(kind);
+            }
+        }
+    });
 
     let options = window.global::<Options>();
     nimb_ui::connect_search(&options);
@@ -135,6 +143,9 @@ fn show_login(window: &Settings) {
 /// What changes without a choice of the user.
 pub fn show_state(controller: &Controller, window: &Settings) {
     choices::show_state(controller, window);
+    let (from, to) = (controller.panel().global::<Pauses>(), window.global::<Pauses>());
+    to.set_notices(from.get_notices());
+    to.set_clipboard(from.get_clipboard());
     picker_options::show_state(controller, window);
     search_options::show_state(controller, window);
     translation_options::show_languages(controller, window);

@@ -94,6 +94,7 @@ fn usual() -> Vec<(&'static str, NoticeContent)> {
             NoticeContent {
                 buttons: ModelRc::from([more(5)]),
                 minutes: 25,
+                text: "14:58".into(),
                 ..content(NoticeSource::Timer)
             },
         ),

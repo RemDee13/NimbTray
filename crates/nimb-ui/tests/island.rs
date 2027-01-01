@@ -11,8 +11,8 @@ use std::{
 use nimb_core::layout::{Cutout, Display, ShellStyle, place};
 use nimb_ui::{
     GaugeKind, Island, IslandEvent, IslandRow, LevelKind, LimitWindow, Limits, Media, MessageLine,
-    Mixer, NoticeContent, NoticeSource, ProgramLine, Rest, ServiceBrief, ServiceKind, Slot,
-    SlotKind, Theme,
+    Mixer, NoticeContent, NoticeSource, PauseKind, PauseState, Pauses, ProgramLine, Rest,
+    ServiceBrief, ServiceKind, Slot, SlotKind, Theme,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, PlatformError, Rgb8Pixel,
@@ -575,6 +575,94 @@ fn the_notifications_hang_below() {
     }
     slint::select_bundled_translation("").unwrap();
     presses(&stage, width);
+}
+
+fn pause(on: bool) -> PauseState {
+    PauseState {
+        on,
+        scheduled: !on,
+        choice: if on { 1 } else { -1 },
+        left: 40,
+        length: 0,
+        until: "18:30".into(),
+    }
+}
+
+#[test]
+fn a_pause_is_marked_on_the_island() {
+    let stage = Stage::new();
+    stage.show(&Case::default());
+    let settle = || nimb_ui::settle(stage.rest.window());
+    let pauses = stage.rest.global::<Pauses>();
+    assert!(stage.rest.get_idle());
+    assert_eq!(stage.rest.get_room(), 0.0);
+    // The hours of every night are only in the list.
+    pauses.set_notices(pause(false));
+    settle();
+    assert!(stage.rest.get_idle());
+    pauses.set_notices(pause(true));
+    settle();
+    assert!(!stage.rest.get_idle(), "somebody has to see why nothing comes");
+    let one = stage.rest.get_room();
+    assert!(one > CAMERA);
+    stage.bright_columns(one, HEIGHT, "pause-notices");
+    pauses.set_clipboard(pause(true));
+    settle();
+    let both = stage.rest.get_room();
+    assert!(both > one + 20.0, "{both} after {one}");
+    let bright = stage.bright_columns(both, HEIGHT, "pause-both");
+    let camera = ((both - CAMERA) / 2.0 * SCALE) as usize;
+    let right = camera + (CAMERA * SCALE) as usize;
+    assert!(!bright[camera..right].contains(&true), "a sign is behind the camera");
+    assert!(bright[right..].contains(&true));
+}
+
+#[test]
+fn a_pause_ends_in_the_list() {
+    let stage = Stage::new();
+    stage.show(&cases().remove(3).1);
+    let island = stage.rest.global::<Island>();
+    let width = 420.0;
+    stage.rest.set_details_width(width);
+    stage.rest.set_detailed(true);
+    island.set_listing(true);
+    let stopped = Rc::new(Cell::new(0));
+    let pauses = stage.rest.global::<Pauses>();
+    pauses.on_stop({
+        let stopped = stopped.clone();
+        move |kind| {
+            assert_eq!(kind, PauseKind::Notices);
+            stopped.set(stopped.get() + 1);
+        }
+    });
+    for messages in [Vec::new(), vec![line("Mail", "See you at six", 1, 4)]] {
+        island.set_messages(ModelRc::from(&*messages));
+        pauses.set_notices(PauseState::default());
+        nimb_ui::settle(stage.rest.window());
+        let without = stage.rest.get_details_height();
+        for on in [true, false] {
+            pauses.set_notices(pause(on));
+            nimb_ui::settle(stage.rest.window());
+            let height = stage.rest.get_details_height();
+            assert_eq!(height, without + 40.0);
+            for language in ["", "ru", "xx"] {
+                slint::select_bundled_translation(language).unwrap();
+                let name = format!("list-pause-{on}-{}-{language}", messages.len());
+                stage.bright_columns(width, HEIGHT + height, &name);
+            }
+            slint::select_bundled_translation("").unwrap();
+            let position = slint::LogicalPosition::new(width - 45.0, HEIGHT + 2.0 + 4.0 + 17.0);
+            let button = PointerEventButton::Left;
+            for event in [
+                WindowEvent::PointerMoved { position },
+                WindowEvent::PointerPressed { position, button },
+                WindowEvent::PointerReleased { position, button },
+            ] {
+                stage.rest.window().dispatch_event_with_result(event).unwrap();
+            }
+            assert_eq!(stopped.take(), 1, "{on}");
+        }
+    }
 }
 
 /// Every row, its cross, the button below and the limits above answer on their own.

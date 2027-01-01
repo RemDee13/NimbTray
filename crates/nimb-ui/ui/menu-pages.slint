@@ -5,14 +5,15 @@ import { Theme } from "theme.slint";
 import { Awake, AwakeEnds, AwakeOptions } from "awake.slint";
 import { CapsuleEvents, IslandPreview, SideRow } from "capsule.slint";
 import { LevelRows } from "computer-pages.slint";
-import { Icon, Icons, Line, NumberField, PressScope, TextButton } from "controls.slint";
+import { Icon, Icons, NumberField, PressScope, TextButton } from "controls.slint";
 import { Countdown, CountdownMode, CountdownPhase, TimeDigits } from "countdown.slint";
 import { Limits, Service } from "limits.slint";
 import { MessageOptions } from "message-options.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Options, StyleKind } from "options.slint";
 import { ClipboardPage } from "pages.slint";
-import { Chip, Choices, Numbers, Row, Section, SwitchRow } from "rows.slint";
+import { PauseKind, PauseMenu } from "pause.slint";
+import { Chip, Choices, Labelled, Numbers, Row, Section, SwitchRow, TimeField } from "rows.slint";
 import { Gauge, Services } from "services.slint";
 import { Brightness, Controls, OutputRow, VolumeLevel } from "sound.slint";
 import { Phrases, WheelOptions, WheelSample, WheelWays } from "wheel-options.slint";
@@ -32,68 +33,6 @@ component OffRow inherits Rectangle {
         }
     }
     Rectangle { y: 0; height: 38px; border-radius: 11px; border-width: 1px; border-color: Theme.hairline; }
-}
-
-component Labelled inherits VerticalLayout {
-    in property <string> label;
-    preferred-width: 0;
-    min-width: 0;
-    horizontal-stretch: 1;
-    spacing: 5px;
-    Text { text: root.label; color: Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
-    HorizontalLayout {
-        alignment: start;
-        spacing: 7px;
-        @children
-    }
-}
-
-// A time of day that is typed, with a colon, a point or nothing between its parts.
-component TimeField inherits Rectangle {
-    in property <string> label;
-    in property <string> value;
-    private property <bool> wrong;
-    width: 62px;
-    height: 29px;
-    border-radius: 8px;
-    border-width: field.has-focus || root.wrong ? 2px : 0px;
-    border-color: Theme.accent;
-    background: Theme.trough;
-    changed value => {
-        if (!field.has-focus) {
-            field.text = root.value;
-        }
-    }
-    if field.text == "" && !field.has-focus: Text { text: @tr("own"); color: Theme.muted; font-size: 12px; }
-    field := Line {
-        x: 6px;
-        width: root.width - 12px;
-        height: 100%;
-        font-weight: 600;
-        horizontal-alignment: center;
-        accessible-role: text-input;
-        accessible-label: root.label;
-        init => { self.text = root.value; }
-        edited => {
-            root.wrong = false;
-            Awake.pick-until(self.text);
-        }
-        accepted => {
-            // The hour alone is enough.
-            root.wrong = !Awake.pick-until(self.text) && !Awake.pick-until(self.text + ":00");
-            if (!root.wrong) {
-                self.clear-focus();
-            }
-        }
-        changed has-focus => {
-            if (self.has-focus) {
-                self.select-all();
-            } else {
-                root.wrong = false;
-                self.text = root.value;
-            }
-        }
-    }
 }
 
 export component AwakeMenu inherits VerticalLayout {
@@ -153,7 +92,11 @@ export component AwakeMenu inherits VerticalLayout {
         }
         Labelled {
             label: @tr("Until a time of day");
-            TimeField { label: @tr("Until a time of day"); value: Awake.until; }
+            TimeField {
+                label: @tr("Until a time of day");
+                value: Awake.until;
+                picked(time) => { Awake.pick-until(time) }
+            }
         }
     }
     AwakeEnds { tight: true; }
@@ -168,6 +111,7 @@ component SourceChip inherits Chip {
 }
 
 export component NoticesMenu inherits VerticalLayout {
+    if NoticeOptions.on || (MessageOptions.available && MessageOptions.on): PauseMenu { kind: PauseKind.notices; }
     if MessageOptions.available: SwitchRow {
         first: true;
         tight: true;
@@ -399,18 +343,6 @@ export component WheelMenu inherits VerticalLayout {
 
 export component ClipboardMenu inherits VerticalLayout {
     if !Options.clipboard: OffRow { clicked => { Options.set-clipboard(true); } }
+    if Options.clipboard: PauseMenu { kind: PauseKind.clipboard; }
     ClipboardPage { height: 292px; narrow: true; }
-    Section { tight: true; text: @tr("Forget entries after"); }
-    Numbers {
-        label: @tr("Forget entries after");
-        wide: true;
-        options: ["1", "7", "30"];
-        values: [1, 7, 30];
-        unit: @tr("days");
-        value: Options.keep-for;
-        maximum: 365;
-        // The history forgets at once.
-        patient: true;
-        picked(days) => { Options.pick-keep-for(days); }
-    }
 }

@@ -30,8 +30,11 @@ const MINUTE: Duration = Duration::from_secs(60);
 /// In minutes.
 const SHORTEST: u32 = 1;
 const LONGEST: u32 = 3 * 60;
-/// How long a finished countdown waits for somebody to see it.
+/// How long a finished countdown waits for somebody to see it, unless the user wants it to wait for
+/// as long as that takes.
 const KEPT: Duration = Duration::from_secs(10 * 60);
+/// It says at what time it ended, and after a day that would be wrong.
+const OLDEST: Duration = Duration::from_secs(24 * 60 * 60);
 /// Its sound comes again until somebody looks, but not for ever.
 const RINGS_FOR: Duration = Duration::from_secs(5 * 60);
 const RINGS_EVERY: Duration = Duration::from_secs(4);
@@ -106,8 +109,11 @@ pub enum State {
         left: Duration,
         part: Part,
     },
-    /// It ended at this moment, and nobody has seen it yet.
+    /// Its time was up at `end`, and nobody has seen it yet. It came at `at`, which is later if the
+    /// computer slept.
     Finished {
+        part: Part,
+        end: SystemTime,
         at: SystemTime,
     },
     /// The stopwatch, as if it had never been stopped.
@@ -176,9 +182,10 @@ impl State {
             Self::Running { end, part } if end <= now + EARLY => match part.next(rules) {
                 Some(next) if rules.goes_on => Self::started(next, rules, now),
                 Some(next) => Self::ready(next, rules),
-                None => Self::Finished { at: now },
+                // The alarm may have come a moment early.
+                None => Self::Finished { part, end: end.min(now), at: now },
             },
-            Self::Finished { at } if at + KEPT <= now + EARLY => Self::Idle,
+            Self::Finished { at, .. } if !rules.holds && at + KEPT <= now + EARLY => Self::Idle,
             other => other,
         }
     }
@@ -199,26 +206,36 @@ impl State {
             }
             Self::Counting { since: start } => Some(format!("counting {}", since(start))),
             Self::Stopped { passed } => Some(format!("stopped {}", passed.as_millis())),
-            Self::Idle | Self::Finished { .. } => None,
+            Self::Finished { part, end, .. } => {
+                Some(format!("finished {} {}", part.written(), since(end)))
+            }
+            Self::Idle => None,
         }
     }
 
     /// What was written, and the longest time that its part had left. Nothing if it makes no sense
     /// or if it was over so long ago that nobody waits for it.
-    fn parse(line: &str, now: SystemTime) -> Option<(Self, Duration)> {
+    fn parse(line: &str, rules: &TimerSettings, now: SystemTime) -> Option<(Self, Duration)> {
         let longest = LONGEST * MINUTE;
         let time = |text: &str| Some(Duration::from_millis(text.parse().ok()?));
         let moment = |text: &str| SystemTime::UNIX_EPOCH.checked_add(time(text)?);
+        // It still waits for somebody, but it does not ring any more.
+        let waits = |part: Part, end: SystemTime| {
+            let fits =
+                rules.holds && part.next(rules).is_none() && end <= now && now < end + OLDEST;
+            fits.then_some((Self::Finished { part, end, at: end }, Duration::ZERO))
+        };
         let words: Vec<_> = line.split_whitespace().collect();
         let (state, whole) = match words[..] {
             ["running", part, end, whole] => {
-                let end = moment(end)?;
-                let fits = end <= now + longest + SECOND && end + KEPT > now;
-                (
-                    Self::Running { end: fits.then_some(end)?, part: Part::parse(part)? },
-                    time(whole)?,
-                )
+                let (part, end) = (Part::parse(part)?, moment(end)?);
+                if end + KEPT <= now {
+                    return waits(part, end);
+                }
+                let fits = end <= now + longest + SECOND;
+                (Self::Running { end: fits.then_some(end)?, part }, time(whole)?)
             }
+            ["finished", part, end] => waits(Part::parse(part)?, moment(end)?)?,
             ["paused", part, left, whole] => {
                 let left = time(left)?;
                 (Self::Paused { left, part: Part::parse(part)? }, time(whole)?)
@@ -236,16 +253,16 @@ impl State {
     }
 
     /// When it becomes something else by itself.
-    fn next_change(self) -> Option<SystemTime> {
+    fn next_change(self, rules: &TimerSettings) -> Option<SystemTime> {
         match self {
             Self::Running { end, .. } => Some(end),
-            Self::Finished { at } => Some(at + KEPT),
+            Self::Finished { at, .. } if !rules.holds => Some(at + KEPT),
             _ => None,
         }
     }
 
     fn rings_again(self, now: SystemTime) -> bool {
-        matches!(self, Self::Finished { at } if now + RINGS_EVERY < at + RINGS_FOR)
+        matches!(self, Self::Finished { at, .. } if now + RINGS_EVERY < at + RINGS_FOR)
     }
 
     /// The time left, or what has passed on the stopwatch.
@@ -401,7 +418,10 @@ impl Countdown {
         let before = self.stored.replace(*stored);
         self.choices.set(merged(before, *stored, self.choices.get()));
         if !self.started.replace(true) {
-            self.go_on();
+            self.go_on(enabled);
+        } else if before.holds != stored.holds {
+            // Another choice counts also for the one that waits now.
+            self.follow_clock(self.state());
         }
         if !enabled {
             self.stop();
@@ -409,21 +429,45 @@ impl Countdown {
         self.show();
     }
 
-    /// Goes on with what was running when the app ended. An end that has just passed comes now.
-    fn go_on(self: &Rc<Self>) {
+    /// Goes on with what was running when the app ended. An end that has just passed comes now, and
+    /// one that nobody had seen comes back without its sound.
+    fn go_on(self: &Rc<Self>, enabled: bool) {
         let Some(line) = self.kept.read() else { return };
-        match State::parse(&line, SystemTime::now()) {
+        match State::parse(&line, &self.choices(), SystemTime::now()) {
             Some((state, whole)) => {
                 self.set(state);
                 self.whole.set(self.whole.get().max(whole));
                 self.keep();
+                if let State::Finished { part, .. } = state
+                    && enabled
+                {
+                    self.tell_end(part);
+                }
             }
             None => self.kept.write(None),
         }
     }
 
     fn keep(&self) {
-        self.kept.write(self.state().written(self.whole.get()));
+        // One that does not wait for anybody has no reason to come back either.
+        let waits = self.choices().holds || !matches!(self.state(), State::Finished { .. });
+        self.kept.write(self.state().written(self.whole.get()).filter(|_| waits));
+    }
+
+    fn tell_end(&self, part: Part) {
+        let ended = self.ended.borrow().clone();
+        if let Some(ended) = ended {
+            ended(part);
+        }
+    }
+
+    /// Waits for the next change by itself. False if it has one and cannot wait for it.
+    fn follow_clock(&self, state: State) -> bool {
+        let next = state.next_change(&self.choices());
+        let alarm = next.and_then(|at| report("set an alarm", Alarm::new(at, self.outdated())));
+        let waits = alarm.is_some() == next.is_some();
+        self.alarm.replace(alarm);
+        waits
     }
 
     /// A page that shows it has come to the front, or is gone and a finished countdown was seen.
@@ -543,13 +587,10 @@ impl Countdown {
     fn set(self: &Rc<Self>, mut state: State) {
         let before = self.state();
         if state != before {
-            let alarm = state.next_change().map(|at| Alarm::new(at, self.outdated()));
-            let alarm = alarm.and_then(|alarm| report("set an alarm", alarm));
             // Better no countdown than one that never ends.
-            if alarm.is_none() && matches!(state, State::Running { .. }) {
+            if !self.follow_clock(state) && matches!(state, State::Running { .. }) {
                 state = State::Idle;
             }
-            self.alarm.replace(alarm);
             self.state.set(state);
             if part_of(before) != part_of(state) {
                 self.whole.set(Duration::ZERO);
@@ -565,10 +606,7 @@ impl Countdown {
         changed.iter().for_each(|changed| changed(state));
         if let Some(part) = over(before, state) {
             self.ring();
-            let ended = self.ended.borrow().clone();
-            if let Some(ended) = ended {
-                ended(part);
-            }
+            self.tell_end(part);
         }
     }
 
@@ -745,6 +783,10 @@ mod tests {
         State::Paused { left, part: Part::Timer }
     }
 
+    fn finished(at: SystemTime) -> State {
+        State::Finished { part: Part::Timer, end: at, at }
+    }
+
     #[test]
     fn every_mode_starts_in_its_way() {
         let first = |mode| State::first(&TimerSettings { mode, ..RULES }, now());
@@ -763,7 +805,7 @@ mod tests {
         assert_eq!(stopped, paused(24 * MINUTE - Duration::from_millis(400)));
         let again = State::Running { end: later(3_600_000) + 24 * MINUTE, part: Part::Timer };
         assert_eq!(stopped.toggled(later(3_600_400)), Some(again));
-        for nothing in [State::Idle, State::Finished { at: now() }] {
+        for nothing in [State::Idle, finished(now())] {
             assert_eq!(nothing.toggled(now()), None);
         }
         // The stopwatch goes on with what it had.
@@ -775,7 +817,7 @@ mod tests {
     #[test]
     fn it_goes_on_after_a_restart() {
         let again = |state: State, whole: Duration, now: SystemTime| {
-            State::parse(&state.written(whole)?, now)
+            State::parse(&state.written(whole)?, &RULES, now)
         };
         let whole = 25 * MINUTE;
         let parts = [Part::Timer, Part::Focus(2), Part::ShortBreak(12), Part::LongBreak];
@@ -797,10 +839,7 @@ mod tests {
         }
         // It ended while the app was not running.
         assert_eq!(again(timer(1), MINUTE, later(120_000)), Some((timer(1), MINUTE)), "just now");
-        assert_eq!(again(timer(1), MINUTE, later(60_000) + KEPT), None, "nobody waits any more");
-        for nothing in [State::Idle, State::Finished { at: now() }] {
-            assert_eq!(nothing.written(whole), None);
-        }
+        assert_eq!(State::Idle.written(whole), None);
         // The clock was set back, or somebody has edited the file.
         assert_eq!(again(timer(180), 180 * MINUTE, now() - MINUTE), None);
         assert_eq!(again(State::Counting { since: now() }, Duration::ZERO, now() - MINUTE), None);
@@ -815,10 +854,41 @@ mod tests {
             "paused timer 1000 99999999999",
             "running timer 18446744073709551615 0",
             "counting 1 2",
+            "finished",
+            "finished timer",
+            "finished tea 1799999000000",
+            "finished timer 1800000060000",
         ];
         for line in strange {
-            assert_eq!(State::parse(line, now()), None, "{line:?}");
+            assert_eq!(State::parse(line, &RULES, now()), None, "{line:?}");
         }
+    }
+
+    #[test]
+    fn one_that_nobody_has_seen_comes_back() {
+        let hour = 3_600_000;
+        let parse = |line: &str, rules: &TimerSettings, now: SystemTime| {
+            State::parse(line, rules, now).map(|(state, _)| state)
+        };
+        let waits = State::Finished { part: Part::Timer, end: later(60_000), at: later(60_000) };
+        // It came after a sleep, and says when its time was up.
+        let seen = State::Finished { part: Part::Timer, end: later(60_000), at: later(hour) };
+        let line = seen.written(Duration::ZERO).unwrap();
+        assert_eq!(parse(&line, &RULES, later(2 * hour)), Some(waits));
+        assert!(!waits.rings_again(later(2 * hour)), "once was enough");
+        // And the same if the app was not there at the end.
+        let line = timer(1).written(MINUTE).unwrap();
+        assert_eq!(parse(&line, &RULES, later(2 * hour)), Some(waits));
+        assert_eq!(parse(&line, &RULES, later(60_000) + OLDEST), None, "that was yesterday");
+        let leaves = TimerSettings { holds: false, ..RULES };
+        assert_eq!(parse(&line, &leaves, later(60_000) + KEPT), None, "nobody waits any more");
+        // A part of a pomodoro that is long over says nothing about the present.
+        let focus = State::Running { end: later(60_000), part: Part::Focus(1) };
+        assert_eq!(parse(&focus.written(MINUTE).unwrap(), &RULES, later(2 * hour)), None);
+        let rest = State::Running { end: later(60_000), part: Part::LongBreak };
+        let waits =
+            State::Finished { part: Part::LongBreak, end: later(60_000), at: later(60_000) };
+        assert_eq!(parse(&rest.written(MINUTE).unwrap(), &RULES, later(2 * hour)), Some(waits));
     }
 
     #[test]
@@ -827,7 +897,7 @@ mod tests {
         assert_eq!(paused(MINUTE).with_minute(now()), paused(2 * MINUTE));
         let same = [
             State::Idle,
-            State::Finished { at: now() },
+            finished(now()),
             State::Counting { since: now() },
             timer(LONGEST),
             paused(LONGEST * MINUTE),
@@ -838,19 +908,24 @@ mod tests {
     }
 
     #[test]
-    fn it_finishes_once_and_is_forgotten_after_a_while() {
+    fn it_finishes_once_and_waits_as_long_as_the_user_wants() {
         let running = timer(1);
-        assert_eq!(running.next_change(), Some(later(60_000)));
+        assert_eq!(running.next_change(&RULES), Some(later(60_000)));
         assert_eq!(running.after(&RULES, later(59_000)), running);
         // A little early is close enough, because the alarm rings only once.
-        let finished = running.after(&RULES, later(59_990));
-        assert_eq!(finished, State::Finished { at: later(59_990) });
-        assert_eq!(over(running, finished), Some(Part::Timer));
-        assert_eq!(finished.after(&RULES, later(60_050)), finished);
-        assert_eq!(finished.next_change(), Some(later(659_990)));
-        assert_eq!(finished.after(&RULES, later(600_000)), finished);
-        assert_eq!(finished.after(&RULES, later(659_990)), State::Idle);
-        assert_eq!((finished.seen(), running.seen()), (State::Idle, running));
+        let over_now = running.after(&RULES, later(59_990));
+        assert_eq!(over_now, finished(later(59_990)));
+        assert_eq!(over(running, over_now), Some(Part::Timer));
+        assert_eq!(over_now.after(&RULES, later(60_050)), over_now);
+        // Until somebody presses it, and nothing has to ring for that.
+        assert_eq!(over_now.next_change(&RULES), None);
+        assert_eq!(over_now.after(&RULES, now() + 20 * 60 * MINUTE), over_now);
+        // Or only for a while.
+        let leaves = TimerSettings { holds: false, ..RULES };
+        assert_eq!(over_now.next_change(&leaves), Some(later(659_990)));
+        assert_eq!(over_now.after(&leaves, later(600_000)), over_now);
+        assert_eq!(over_now.after(&leaves, later(659_990)), State::Idle);
+        assert_eq!((over_now.seen(), running.seen()), (State::Idle, running));
         // A stop, a pause and one more minute are not the end.
         for other in [State::Idle, paused(MINUTE), timer(2)] {
             assert_eq!(over(running, other), None);
@@ -897,14 +972,17 @@ mod tests {
         // A pause in the middle of a part is not its end, and the last part ends as always.
         assert_eq!(over(focus, State::Paused { left: MINUTE, part: Part::Focus(1) }), None);
         let last = State::Running { end: now(), part: Part::LongBreak };
-        assert_eq!(last.after(&rules, now()), State::Finished { at: now() });
+        let end = State::Finished { part: Part::LongBreak, end: now(), at: now() };
+        assert_eq!(last.after(&rules, now()), end);
     }
 
     #[test]
     fn it_waits_to_be_seen_even_if_the_computer_slept_past_the_end() {
         let morning = now() + 9 * 60 * MINUTE;
         let finished = timer(1).after(&RULES, morning);
-        assert_eq!(finished, State::Finished { at: morning });
+        let ended = State::Finished { part: Part::Timer, end: later(60_000), at: morning };
+        assert_eq!(finished, ended, "it rings now and says when it ended");
+        assert!(finished.rings_again(morning));
         assert_eq!(finished.after(&RULES, morning + 5 * MINUTE), finished);
         // A pomodoro goes on with the next part, which begins now.
         let focus = State::Running { end: now(), part: Part::Focus(1) };
@@ -912,7 +990,7 @@ mod tests {
         assert_eq!(focus.after(&RULES, morning), rest);
         // What stands still or has no end does not change by itself.
         for state in [paused(MINUTE), State::Counting { since: now() }] {
-            assert_eq!((state.after(&RULES, morning), state.next_change()), (state, None));
+            assert_eq!((state.after(&RULES, morning), state.next_change(&RULES)), (state, None));
         }
     }
 
@@ -941,12 +1019,8 @@ mod tests {
             assert_eq!(watch.seconds(watched), second + 1);
         }
         assert_eq!(state.next_second(later(300)), Some(Duration::from_millis(700)));
-        let still = [
-            State::Idle,
-            paused(MINUTE),
-            State::Finished { at: now() },
-            State::Stopped { passed: MINUTE },
-        ];
+        let still =
+            [State::Idle, paused(MINUTE), finished(now()), State::Stopped { passed: MINUTE }];
         for state in still {
             assert_eq!(state.next_second(now()), None);
         }
@@ -954,7 +1028,7 @@ mod tests {
 
     #[test]
     fn it_rings_for_a_few_minutes_at_most() {
-        let finished = State::Finished { at: now() };
+        let finished = finished(now());
         assert!(finished.rings_again(now()) && finished.rings_again(later(290_000)));
         assert!(!finished.rings_again(later(296_000)));
         // A new part of a pomodoro is announced once.
