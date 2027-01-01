@@ -612,6 +612,10 @@ msgstr "Hold the capsule for 2 seconds, then drag it lorem"
 msgid "Time is up"
 msgstr "Time is up lor"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "at {} lo"
+
 msgid "Start"
 msgstr "Start lo"
 
@@ -911,6 +915,12 @@ msgstr "Entries: {} lore"
 
 msgid "Pinned entries stay"
 msgstr "Pinned entries stay lorem i"
+
+msgid "Delete the entries of {}?"
+msgstr "Delete the entries of {}? lorem ipsum"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "{} of them, gone for good. Pinned ones stay. lorem ipsum dolor sit"
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Stored only on this computer, not encrypted lorem ipsum dolo"
@@ -1358,8 +1368,30 @@ msgstr "Only if it worked longer than lorem ipsum"
 msgid "Do not disturb"
 msgstr "Do not disturb lorem"
 
+msgid "Do not disturb until {}"
+msgstr "Do not disturb until {} lorem ipsum"
+
+msgid "Paused until {}"
+msgstr "Paused until {} lorem i"
+
+msgid "Paused until {}, {} left"
+msgstr "Paused until {}, {} left lorem ipsum"
+
+msgid "Paused until you end it"
+msgstr "Paused until you end it lorem ipsum"
+
+msgctxt "pause"
+msgid "End"
+msgstr "End lo"
+
 msgid "In full screen apps"
 msgstr "In full screen apps lorem i"
+
+msgid "In a focus mode"
+msgstr "In a focus mode lorem i"
+
+msgid "Needs Accessibility"
+msgstr "Needs Accessibility lorem ips"
 
 msgid "At certain hours"
 msgstr "At certain hours lorem"
@@ -2637,6 +2669,9 @@ msgstr "Used lor"
 
 msgid "Menu bar"
 msgstr "Menu bar lore"
+
+msgid "Menu under the icon"
+msgstr "Menu under the icon lorem ips"
 
 msgid "Sign and number"
 msgstr "Sign and number lorem i"

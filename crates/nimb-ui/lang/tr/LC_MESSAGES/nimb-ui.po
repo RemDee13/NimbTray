@@ -614,6 +614,10 @@ msgstr "Kapsülü 2 saniye basılı tutup sürükleyin"
 msgid "Time is up"
 msgstr "Süre doldu"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "saat {}"
+
 msgid "Start"
 msgstr "Başlat"
 
@@ -913,6 +917,12 @@ msgstr "Kayıt: {}"
 
 msgid "Pinned entries stay"
 msgstr "Sabitlenen kayıtlar kalır"
+
+msgid "Delete the entries of {}?"
+msgstr "{} kayıtları silinsin mi?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "{} kayıt, geri alınamaz. Sabitlenenler kalır."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Yalnızca bu bilgisayarda, şifresiz saklanır"
@@ -1360,8 +1370,30 @@ msgstr "Yalnızca bundan uzun çalıştıysa"
 msgid "Do not disturb"
 msgstr "Rahatsız etme"
 
+msgid "Do not disturb until {}"
+msgstr "{} saatine dek rahatsız etme"
+
+msgid "Paused until {}"
+msgstr "{} saatine dek duraklatıldı"
+
+msgid "Paused until {}, {} left"
+msgstr "{} saatine dek duraklatıldı, {} kaldı"
+
+msgid "Paused until you end it"
+msgstr "Siz bitirene dek duraklatıldı"
+
+msgctxt "pause"
+msgid "End"
+msgstr "Bitir"
+
 msgid "In full screen apps"
 msgstr "Tam ekran uygulamalarda"
+
+msgid "In a focus mode"
+msgstr "Odak modunda"
+
+msgid "Needs Accessibility"
+msgstr "Erişilebilirlik gerekli"
 
 msgid "At certain hours"
 msgstr "Belirli saatlerde"
@@ -2640,6 +2672,9 @@ msgstr "Dolu"
 
 msgid "Menu bar"
 msgstr "Menü çubuğu"
+
+msgid "Menu under the icon"
+msgstr "Simgenin altındaki menü"
 
 msgid "Sign and number"
 msgstr "Simge ve sayı"

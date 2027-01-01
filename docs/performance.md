@@ -199,7 +199,9 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | World time, only while its page is in front | one single-shot timer at the next full minute, on the wall clock. None while a typed time is shown | the digits change |
 | Notification about Focus modes, macOS only, off at first | 1 s, on a thread of its own: one question to the menu bar | an observer would also get the events of other applications |
 | List below the island | one single-shot timer for the oldest one, and 1 min while the list is seen | they leave after the chosen time, and their ages are shown |
-| Notification that waits for the end of the quiet hours | one single-shot timer on the wall clock, only while something waits | it has to come then, also after the computer slept |
+| Pause of the notifications or the clipboard, and the quiet hours | one single-shot timer on the wall clock for each of the two, at the next beginning or end. None without a pause with an end and without the hours | it has to end then, also after the computer slept |
+| The same while the menu of the icon is open | one single-shot timer at the next full minute | the minutes that are left are shown |
+| Notification that waits for the end of a Focus mode, macOS only | 30 s, only while something waits: one question to the menu bar | an observer would also get the events of other applications |
 | Full screen, Windows only, while the island hides there or a notification waits | 10 s | Windows sends no event for it |
 | Island, volume or brightness after a key | one single-shot timer of 1.6 s | the level has to leave again |
 | Question about the keys, only on macOS and only until it is answered | one single-shot timer of 2 s, at most twice in a run: after the start and after the first level that the system shows as well | the question comes after the island or the level, not over it |

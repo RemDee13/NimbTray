@@ -616,6 +616,10 @@ msgstr "Подержите капсулу 2 секунды, потом тяни�
 msgid "Time is up"
 msgstr "Время вышло"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "в {}"
+
 msgid "Start"
 msgstr "Запустить"
 
@@ -915,6 +919,12 @@ msgstr "Записей: {}"
 
 msgid "Pinned entries stay"
 msgstr "Закреплённые остаются"
+
+msgid "Delete the entries of {}?"
+msgstr "Удалить записи {}?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "Их {}, вернуть нельзя. Закреплённые остаются."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Хранится только на этом компьютере, не шифруется"
@@ -1362,8 +1372,30 @@ msgstr "Только если работал дольше"
 msgid "Do not disturb"
 msgstr "Не мешать"
 
+msgid "Do not disturb until {}"
+msgstr "Не мешать до {}"
+
+msgid "Paused until {}"
+msgstr "Пауза до {}"
+
+msgid "Paused until {}, {} left"
+msgstr "Пауза до {}, осталось {}"
+
+msgid "Paused until you end it"
+msgstr "Пауза, пока не снимете"
+
+msgctxt "pause"
+msgid "End"
+msgstr "Снять"
+
 msgid "In full screen apps"
 msgstr "В полноэкранных программах"
+
+msgid "In a focus mode"
+msgstr "В режиме фокусирования"
+
+msgid "Needs Accessibility"
+msgstr "Нужен «Универсальный доступ»"
 
 msgid "At certain hours"
 msgstr "По часам"
@@ -2643,6 +2675,9 @@ msgstr "Занято"
 
 msgid "Menu bar"
 msgstr "Строка меню"
+
+msgid "Menu under the icon"
+msgstr "Меню под значком"
 
 msgid "Sign and number"
 msgstr "Знак и число"

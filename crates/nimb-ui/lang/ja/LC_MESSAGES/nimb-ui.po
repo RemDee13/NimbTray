@@ -612,6 +612,10 @@ msgstr "カプセルを2秒間押さえてからドラッグ"
 msgid "Time is up"
 msgstr "時間になりました"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "{}"
+
 msgid "Start"
 msgstr "開始"
 
@@ -911,6 +915,12 @@ msgstr "項目数: {}"
 
 msgid "Pinned entries stay"
 msgstr "固定した項目は残ります"
+
+msgid "Delete the entries of {}?"
+msgstr "{}の項目を削除しますか？"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "{}件、元に戻せません。固定した項目は残ります。"
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "このコンピュータにのみ保存、暗号化なし"
@@ -1358,8 +1368,30 @@ msgstr "作業が次の時間より長い場合のみ"
 msgid "Do not disturb"
 msgstr "おやすみモード"
 
+msgid "Do not disturb until {}"
+msgstr "{}までおやすみモード"
+
+msgid "Paused until {}"
+msgstr "{}まで一時停止"
+
+msgid "Paused until {}, {} left"
+msgstr "{}まで一時停止、残り{}"
+
+msgid "Paused until you end it"
+msgstr "解除するまで一時停止"
+
+msgctxt "pause"
+msgid "End"
+msgstr "解除"
+
 msgid "In full screen apps"
 msgstr "フルスクリーンのアプリ使用中"
+
+msgid "In a focus mode"
+msgstr "集中モード中"
+
+msgid "Needs Accessibility"
+msgstr "アクセシビリティの許可が必要"
 
 msgid "At certain hours"
 msgstr "指定した時間帯"
@@ -2637,6 +2669,9 @@ msgstr "使用中"
 
 msgid "Menu bar"
 msgstr "メニューバー"
+
+msgid "Menu under the icon"
+msgstr "アイコンのメニュー"
 
 msgid "Sign and number"
 msgstr "アイコンと数値"

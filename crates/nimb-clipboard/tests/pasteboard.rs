@@ -78,6 +78,8 @@ mod macos {
             ("reports files", reports_files),
             ("reports PNG and TIFF images", reports_images),
             ("leaves images out if they are not wanted", leaves_images_out),
+            ("leaves files out if they are not wanted", leaves_files_out),
+            ("begins with the next copy", begins_with_the_next_copy),
             ("notices contents that arrive late", notices_late_contents),
             ("does not report own writes", ignores_own_writes),
             ("writes every kind", writes_every_kind),
@@ -193,6 +195,24 @@ mod macos {
         write(&setup.pasteboard, &[both]);
         assert!(setup.next().0 == Content::text("cells"));
         setup.restart(setup.options());
+    }
+
+    fn leaves_files_out(setup: &mut Setup) {
+        setup.restart(Options { files: false, ..setup.options() });
+        // Its name lies there as a text as well, and that is no text that somebody has copied.
+        let file: &[(&str, &[u8])] =
+            &[("public.file-url", b"file:///Applications/"), (TEXT, b"Applications")];
+        write(&setup.pasteboard, &[file]);
+        setup.expect_nothing();
+        write(&setup.pasteboard, &[&[(TEXT, b"words")]]);
+        assert!(setup.next().0 == Content::text("words"));
+        setup.restart(setup.options());
+    }
+
+    fn begins_with_the_next_copy(setup: &mut Setup) {
+        write(&setup.pasteboard, &[&[(TEXT, b"copied before")]]);
+        setup.restart(setup.options());
+        setup.expect_nothing();
     }
 
     fn notices_late_contents(setup: &mut Setup) {

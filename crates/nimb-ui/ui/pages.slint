@@ -2,6 +2,7 @@
 
 import { Theme } from "theme.slint";
 import { Icon, IconButton, Icons, Line, TextButton, Thumb, Typing } from "controls.slint";
+import { PauseKind, Pauses, PauseStrip } from "pause.slint";
 import { Choices } from "rows.slint";
 
 export enum ItemKind { text, link, picture, file, folder }
@@ -322,6 +323,8 @@ export component ClipboardPage inherits VerticalLayout {
     changed wanted => { root.begin(); }
     init => { root.begin(); }
 
+    // The menu says it above this page.
+    if !root.narrow && Pauses.clipboard.on: PauseStrip { kind: PauseKind.clipboard; }
     Rectangle {
         height: 34px;
         Rectangle {

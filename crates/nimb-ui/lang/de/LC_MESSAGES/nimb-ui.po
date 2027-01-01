@@ -614,6 +614,10 @@ msgstr "Kapsel 2 Sekunden halten, dann ziehen"
 msgid "Time is up"
 msgstr "Die Zeit ist um"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "um {}"
+
 msgid "Start"
 msgstr "Starten"
 
@@ -913,6 +917,12 @@ msgstr "Einträge: {}"
 
 msgid "Pinned entries stay"
 msgstr "Angeheftete Einträge bleiben"
+
+msgid "Delete the entries of {}?"
+msgstr "Einträge von {} löschen?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "Anzahl: {}, unwiderruflich. Angeheftete bleiben."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Nur auf diesem Computer gespeichert, unverschlüsselt"
@@ -1360,8 +1370,30 @@ msgstr "Nur wenn es länger lief als"
 msgid "Do not disturb"
 msgstr "Nicht stören"
 
+msgid "Do not disturb until {}"
+msgstr "Nicht stören bis {}"
+
+msgid "Paused until {}"
+msgstr "Pausiert bis {}"
+
+msgid "Paused until {}, {} left"
+msgstr "Pausiert bis {}, noch {}"
+
+msgid "Paused until you end it"
+msgstr "Pause, bis du sie beendest"
+
+msgctxt "pause"
+msgid "End"
+msgstr "Beenden"
+
 msgid "In full screen apps"
 msgstr "In Vollbild-Apps"
+
+msgid "In a focus mode"
+msgstr "In einem Fokusmodus"
+
+msgid "Needs Accessibility"
+msgstr "Benötigt Bedienungshilfen"
 
 msgid "At certain hours"
 msgstr "Zu bestimmten Zeiten"
@@ -2640,6 +2672,9 @@ msgstr "Belegt"
 
 msgid "Menu bar"
 msgstr "Menüleiste"
+
+msgid "Menu under the icon"
+msgstr "Menü unter dem Symbol"
 
 msgid "Sign and number"
 msgstr "Symbol und Zahl"

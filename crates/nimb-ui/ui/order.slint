@@ -23,6 +23,8 @@ export struct OrderLine {
     removable: bool,
     // It is always there, so it has no switch.
     fixed: bool,
+    // It is off, and nothing else says so as plainly as the switch.
+    faded: bool,
     // The choices come with a switch.
     switchable: bool,
     // How many of something, if that can be chosen.
@@ -37,6 +39,7 @@ component OrderFace inherits Rectangle {
     callback picked(int);
     callback counted(int);
     callback removed();
+    private property <color> tone: root.line.faded ? Theme.muted : Theme.text;
     HorizontalLayout {
         spacing: 10px;
         VerticalLayout {
@@ -46,12 +49,12 @@ component OrderFace inherits Rectangle {
         VerticalLayout {
             alignment: center;
             if root.line.placed: PlacePicture { place: root.line.place; width: 20px; }
-            if !root.line.placed && root.line.picture.width == 0: Icon { commands: root.line.icon; width: 16px; height: 16px; }
+            if !root.line.placed && root.line.picture.width == 0: Icon { commands: root.line.icon; tone: root.tone; width: 16px; height: 16px; }
             if !root.line.placed && root.line.picture.width > 0: Image { source: root.line.picture; width: 16px; height: 16px; }
         }
         Text {
             text: root.line.title;
-            color: Theme.text;
+            color: root.tone;
             font-size: 13px;
             vertical-alignment: center;
             horizontal-stretch: 1;

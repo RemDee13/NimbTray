@@ -40,6 +40,8 @@ export global NoticeOptions {
     // Quiet while an application is in full screen, and between two times of the day.
     in property <bool> sees-full-screen;
     in property <bool> quiet-full-screen: true;
+    // While a focus mode of the system is on, where it can be seen.
+    in property <bool> quiet-focus: true;
     in property <bool> quiet-hours;
     in property <string> quiet-from: "23:00";
     in property <string> quiet-to: "08:00";
@@ -49,6 +51,7 @@ export global NoticeOptions {
     callback pick-focus-stay(int);
     callback set-focus-sound(bool);
     callback set-quiet-full-screen(bool);
+    callback set-quiet-focus(bool);
     callback set-quiet-hours(bool);
     callback type-quiet-from(string) -> bool;
     callback type-quiet-to(string) -> bool;

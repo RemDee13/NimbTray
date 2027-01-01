@@ -5,6 +5,7 @@ import { Icon, IconButton, Icons, Line, PressScope, Switch, TextButton } from "c
 import { Gauge, GaugeKind, Ring, ServiceKind, Services } from "services.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Options, SettingsPage } from "options.slint";
+import { PauseKind, PauseNote, Pauses } from "pause.slint";
 import { AppList, CarefulRow, Choices, Dropdown, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 import { ShortcutOf, ShortcutRow, Shortcuts } from "shortcut.slint";
 import { ProgramState, WorkOptions } from "work-options.slint";
@@ -396,6 +397,8 @@ export component ClipboardSettings inherits Sheet {
         checked: Options.clipboard;
         toggled(on) => { Options.set-clipboard(on); }
     }
+    PauseNote { kind: PauseKind.clipboard; }
+    if Pauses.clipboard.on && Options.clipboard && !Options.clipboard-allowed: Rectangle { height: 12px; }
     if Options.clipboard && !Options.clipboard-allowed: Group {
         Row {
             first: true;
@@ -437,6 +440,7 @@ export component ClipboardSettings inherits Sheet {
             }
         }
         SwitchRow { title: @tr("Pictures"); checked: WorkOptions.pictures; toggled(on) => { WorkOptions.set-pictures(on); } }
+        SwitchRow { title: @tr("Files"); checked: WorkOptions.files; toggled(on) => { WorkOptions.set-files(on); } }
         CarefulRow {
             title: @tr("Entries: {}", Options.history-length);
             action: @tr("Clear the history");
@@ -450,10 +454,12 @@ export component ClipboardSettings inherits Sheet {
         if WorkOptions.knows-source: AppList {
             first: true;
             apps: WorkOptions.excluded;
+            lengths: WorkOptions.excluded-lengths;
             chooses: WorkOptions.chooses-apps;
             choose => { WorkOptions.choose-app(); }
             typed(name) => { WorkOptions.type-app(name); }
             removed(index) => { WorkOptions.remove-app(index); }
+            emptied(index) => { WorkOptions.delete-entries(index); }
         }
         Row { first: !WorkOptions.knows-source; icon: Icons.check; title: @tr("Copies marked as private, such as passwords, are never kept"); }
         Row { icon: Icons.file; title: @tr("Stored only on this computer, not encrypted"); }

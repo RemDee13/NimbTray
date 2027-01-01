@@ -10,6 +10,7 @@ export global WorkOptions {
     // The most entries of the clipboard history.
     in property <int> most-entries: 500;
     in property <bool> pictures: true;
+    in property <bool> files: true;
     // A press on an entry pastes it, and does not only copy it.
     in property <bool> pastes;
     in property <bool> pastes-available;
@@ -17,13 +18,17 @@ export global WorkOptions {
     in property <[string]> excluded;
     // Not every system tells who has copied something.
     in property <bool> knows-source: true;
+    // How many entries of each of them are still there, without the pinned ones.
+    in property <[int]> excluded-lengths;
     in property <bool> chooses-apps;
     callback pick-most-entries(int);
     callback set-pictures(bool);
+    callback set-files(bool);
     callback set-pastes(bool);
     callback choose-app();
     callback type-app(string);
     callback remove-app(int);
+    callback delete-entries(int);
 
     // The text of pictures.
     in property <bool> reads-available;

@@ -614,6 +614,10 @@ msgstr "Tieni premuta la capsula per 2 secondi, poi trascinala"
 msgid "Time is up"
 msgstr "Tempo scaduto"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "alle {}"
+
 msgid "Start"
 msgstr "Avvia"
 
@@ -913,6 +917,12 @@ msgstr "Voci: {}"
 
 msgid "Pinned entries stay"
 msgstr "Le voci fissate restano"
+
+msgid "Delete the entries of {}?"
+msgstr "Eliminare le voci di {}?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "Totale: {}. Non si può annullare. Le voci fissate restano."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Salvato solo su questo computer, senza cifratura"
@@ -1360,8 +1370,30 @@ msgstr "Solo se ha lavorato più di"
 msgid "Do not disturb"
 msgstr "Non disturbare"
 
+msgid "Do not disturb until {}"
+msgstr "Non disturbare fino alle {}"
+
+msgid "Paused until {}"
+msgstr "In pausa fino alle {}"
+
+msgid "Paused until {}, {} left"
+msgstr "In pausa fino alle {}, restano {}"
+
+msgid "Paused until you end it"
+msgstr "In pausa finché non la togli"
+
+msgctxt "pause"
+msgid "End"
+msgstr "Togli"
+
 msgid "In full screen apps"
 msgstr "Nelle app a tutto schermo"
+
+msgid "In a focus mode"
+msgstr "Durante Full Immersion"
+
+msgid "Needs Accessibility"
+msgstr "Serve Accessibilità"
 
 msgid "At certain hours"
 msgstr "A certe ore"
@@ -2640,6 +2672,9 @@ msgstr "In uso"
 
 msgid "Menu bar"
 msgstr "Barra dei menu"
+
+msgid "Menu under the icon"
+msgstr "Menu sotto l’icona"
 
 msgid "Sign and number"
 msgstr "Segno e numero"

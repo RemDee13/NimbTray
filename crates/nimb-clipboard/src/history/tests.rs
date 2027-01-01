@@ -315,6 +315,36 @@ fn clearing_with_and_without_pinned() {
 }
 
 #[test]
+fn what_came_from_one_application_can_go() {
+    let dir = TempDir::new();
+    let mut store = open(&dir);
+    let app = |id: &str| SourceApp { id: id.into() };
+    let mut add_from = |content: &Content, id: &str| {
+        let app = (!id.is_empty()).then(|| app(id));
+        store.add(content, app.as_ref()).unwrap().id()
+    };
+    add_from(&Content::text("a"), "com.example.Chat");
+    // The identifier may have been written in another way once.
+    add_from(&Content::text("b"), "com.example.chat");
+    add_from(&Content::Image(solid_png(8, 8, [3; 4])), "com.example.Chat");
+    let pinned = add_from(&Content::text("pinned"), "com.example.Chat");
+    add_from(&Content::text("other"), "com.example.Editor");
+    add_from(&Content::text("nobody"), "");
+    store.set_pinned(pinned, true).unwrap();
+    let counts = store.sources().unwrap();
+    assert_eq!(counts.get("com.example.chat"), Some(&3));
+    assert_eq!(counts.get("com.example.editor"), Some(&1));
+    assert_eq!(counts.len(), 2);
+
+    store.delete_from(&app("COM.EXAMPLE.CHAT")).unwrap();
+    assert_eq!(all(&mut store), ["nobody", "other", "pinned"]);
+    assert_eq!(image_files(&dir), 0);
+    assert_eq!(store.sources().unwrap().get("com.example.chat"), None);
+    store.delete_from(&app("com.example.nobody")).unwrap();
+    assert_eq!(store.totals().unwrap().entries, 3);
+}
+
+#[test]
 fn deleted_text_is_gone_from_the_file() {
     let dir = TempDir::new();
     let mut store = open(&dir);

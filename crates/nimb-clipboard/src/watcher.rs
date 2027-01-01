@@ -24,6 +24,8 @@ pub struct Options {
     pub app_of: Option<fn(&str) -> Option<String>>,
     /// Copied pictures as well. Copied files that are pictures are files.
     pub pictures: bool,
+    /// Copied files as well. Otherwise nothing is left of them, not even their names.
+    pub files: bool,
     /// Larger contents are ignored.
     pub max_bytes: u64,
 }
@@ -35,6 +37,7 @@ impl Default for Options {
             excluded: ExcludedApps::default(),
             app_of: None,
             pictures: true,
+            files: true,
             max_bytes: crate::history::Limits::default().max_entry_bytes,
         }
     }

@@ -616,6 +616,10 @@ msgstr "Утримуйте капсулу 2 секунди, потім тягн�
 msgid "Time is up"
 msgstr "Час вийшов"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "о {}"
+
 msgid "Start"
 msgstr "Запустити"
 
@@ -915,6 +919,12 @@ msgstr "Записів: {}"
 
 msgid "Pinned entries stay"
 msgstr "Закріплені записи залишаються"
+
+msgid "Delete the entries of {}?"
+msgstr "Видалити записи {}?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "Їх {}, повернути не можна. Закріплені залишаються."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "Зберігається лише на цьому комп’ютері, без шифрування"
@@ -1362,8 +1372,30 @@ msgstr "Лише якщо працював довше ніж"
 msgid "Do not disturb"
 msgstr "Не турбувати"
 
+msgid "Do not disturb until {}"
+msgstr "Не турбувати до {}"
+
+msgid "Paused until {}"
+msgstr "Пауза до {}"
+
+msgid "Paused until {}, {} left"
+msgstr "Пауза до {}, лишилося {}"
+
+msgid "Paused until you end it"
+msgstr "Пауза, доки не знімете"
+
+msgctxt "pause"
+msgid "End"
+msgstr "Зняти"
+
 msgid "In full screen apps"
 msgstr "У повноекранних програмах"
+
+msgid "In a focus mode"
+msgstr "У режимі фокусування"
+
+msgid "Needs Accessibility"
+msgstr "Потрібна «Доступність»"
 
 msgid "At certain hours"
 msgstr "У певні години"
@@ -2643,6 +2675,9 @@ msgstr "Зайнято"
 
 msgid "Menu bar"
 msgstr "Смуга меню"
+
+msgid "Menu under the icon"
+msgstr "Меню під значком"
 
 msgid "Sign and number"
 msgstr "Значок і число"

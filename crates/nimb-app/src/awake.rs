@@ -30,22 +30,22 @@ use crate::{
     modules::{report, tell},
 };
 
-const MINUTE: Duration = Duration::from_secs(60);
+pub const MINUTE: Duration = Duration::from_secs(60);
 /// The times on the home page, in minutes. The one after them has no end.
 const MINUTES: [u32; 3] = [30, 60, 120];
 /// The last choice, an end that the user moves.
 const CHOSEN: i32 = 4;
 /// Until somebody turns it off.
-const ENDLESS: i32 = 3;
+pub const ENDLESS: i32 = 3;
 /// A chosen end lies within a day, so its time of day is enough to name it.
 const LONGEST: u32 = 24 * 60;
 const DAY: i64 = 24 * 60;
 const SHORTEST: u32 = 5;
 const SMALL_STEP: i32 = 5;
 /// The alarm may ring a moment early, and it rings only once.
-const EARLY: Duration = Duration::from_secs(1);
+pub const EARLY: Duration = Duration::from_secs(1);
 /// Shows the new minute a little late instead of the old one a moment too early.
-const LATE: Duration = Duration::from_millis(50);
+pub const LATE: Duration = Duration::from_millis(50);
 /// One question to an AI tool often follows another, and the computer should not doze in between.
 const AFTER_WORK: Duration = Duration::from_secs(60);
 /// Longer than the helper of the version before holds on without it.
@@ -568,18 +568,19 @@ pub fn app_name(id: &str) -> String {
     nimb_shell::app_name(id).unwrap_or_else(|| id.to_owned())
 }
 
+/// A time that the user has chosen: to stay awake, or for a pause.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct Session {
+pub struct Session {
     /// Place among the choices on the home page.
-    choice: i32,
+    pub choice: i32,
     /// The whole time in minutes, or 0 without an end.
-    length: i32,
+    pub length: i32,
     /// A moment of the wall clock, because the computer can sleep in between.
-    end: Option<SystemTime>,
+    pub end: Option<SystemTime>,
 }
 
 impl Session {
-    fn new(choice: i32, now: SystemTime) -> Self {
+    pub fn new(choice: i32, now: SystemTime) -> Self {
         let minutes = usize::try_from(choice).ok().and_then(|index| MINUTES.get(index));
         Self { choice, length: 0, end: minutes.map(|minutes| now + *minutes * MINUTE) }
             .measured(now)
@@ -596,14 +597,14 @@ impl Session {
     }
 
     /// The choice, the length and the end in seconds since 1970, or 0 without an end.
-    fn written(&self) -> String {
+    pub fn written(&self) -> String {
         let since = |end: SystemTime| end.duration_since(SystemTime::UNIX_EPOCH).ok();
         let end = self.end.and_then(since).unwrap_or_default().as_secs();
         format!("{} {} {end}", self.choice, self.length)
     }
 
     /// Nothing if it is over by now, or if the file makes no sense.
-    fn parse(text: &str, now: SystemTime) -> Option<Self> {
+    pub fn parse(text: &str, now: SystemTime) -> Option<Self> {
         let mut parts = text.split_whitespace();
         let choice = parts.next()?.parse().ok()?;
         let length = parts.next()?.parse().ok()?;
@@ -622,13 +623,13 @@ impl Session {
     }
 
     /// For so many minutes, at most a day.
-    fn lasting(minutes: i32, now: SystemTime) -> Option<Self> {
+    pub fn lasting(minutes: i32, now: SystemTime) -> Option<Self> {
         let length = u32::try_from(minutes).ok().filter(|length| (1..=LONGEST).contains(length))?;
         Some(Self { choice: CHOSEN, length: minutes, end: Some(now + length * MINUTE) })
     }
 
     /// Until the clock on the wall shows this minute of the day the next time.
-    fn until(minute: i64, now: SystemTime, offset: Offset) -> Self {
+    pub fn until(minute: i64, now: SystemTime, offset: Offset) -> Self {
         let (today, zone) = local_minute(now, offset);
         // The current minute has already begun, so its next beginning is tomorrow.
         let ahead = (minute - today - 1).rem_euclid(DAY) + 1;
@@ -678,22 +679,22 @@ impl Session {
         end.map_or(self, |end| Self { end: Some(end), ..self }.measured(now))
     }
 
-    fn time_of_day(&self, offset: Offset) -> Option<String> {
+    pub fn time_of_day(&self, offset: Offset) -> Option<String> {
         Some(time_of_day(self.end?, offset))
     }
 
-    fn is_over(&self, now: SystemTime) -> bool {
+    pub fn is_over(&self, now: SystemTime) -> bool {
         self.end.is_some_and(|end| end <= now + EARLY)
     }
 
     /// Rounded up, because "0 min" would look like the end.
-    fn minutes_left(&self, now: SystemTime) -> Option<i32> {
+    pub fn minutes_left(&self, now: SystemTime) -> Option<i32> {
         let left = self.end?.duration_since(now).unwrap_or_default();
         i32::try_from(left.as_nanos().div_ceil(MINUTE.as_nanos())).ok()
     }
 
     /// Until another number of minutes is left.
-    fn next_minute(&self, now: SystemTime) -> Option<Duration> {
+    pub fn next_minute(&self, now: SystemTime) -> Option<Duration> {
         let left = self.end?.duration_since(now).ok()?;
         let part = left.as_nanos() % MINUTE.as_nanos();
         Some(if part == 0 { MINUTE } else { Duration::from_nanos(part as u64) })
@@ -721,9 +722,9 @@ pub fn parse_time(text: &str) -> Option<i64> {
 }
 
 /// Seconds between a moment and what the clock on the wall shows then.
-type Offset = fn(u32) -> i64;
+pub type Offset = fn(u32) -> i64;
 
-fn time_of_day(at: SystemTime, offset: Offset) -> String {
+pub fn time_of_day(at: SystemTime, offset: Offset) -> String {
     let minute = minute_of_day(at, offset);
     format!("{:02}:{:02}", minute / 60, minute % 60)
 }

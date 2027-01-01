@@ -340,17 +340,18 @@ A press on a row opens its page. The control at its end acts at once and opens n
 | Row | What the line says | Control |
 |---|---|---|
 | Keep awake | Off, until when and how long, until turned off, stopped by the battery | Switch, without an end |
-| Notifications | Shown, shown as one line, off | Switch. Brings back the size that was chosen before |
+| Notifications | Shown, shown as one line, off, or until when they are paused | Switch. Brings back the size that was chosen before |
 | Timer | The next length, the time left, paused, the part of a pomodoro, time is up | Start, pause, and stop while it rings |
 | AI limits | What is left of the tightest limit of each service, what is wrong | A button while a service needs a sign-in. It copies the command |
 | Sound and brightness | The output and its volume, muted | None |
 | Capsule | What it shows while nothing goes on, or that another style is chosen | None |
 | Radial menu | How it opens and how many buttons it has, or that a permission is missing | Switch, or "Allow" |
-| Clipboard | How many entries there are, or that a permission is missing | Switch |
+| Clipboard | How many entries there are, until when it is paused, or that a permission is missing | Switch |
 
 - A new version stands above the rows with a button that installs it. Without one there is nothing about updates here. The check by hand is under "General".
 - "Settings" and "Quit" are at the lower edge.
 - A function that is off keeps its row, so it can be found and switched on. One that this system does not have has no row.
+- **Order and number of the rows** are chosen in the settings under "Menu bar". A hidden row turns nothing off. "Settings" and "Quit" are always there.
 - Opening the panel, opening the radial menu and looking for updates are not in the menu. The panel opens at the island and the wheel with its tap, so a row for them would only repeat that.
 
 ### Pages of the menu
@@ -358,13 +359,13 @@ A press on a row opens its page. The control at its end acts at once and opens n
 Every page has a way back, its name and a gear that opens the settings of the same function. Escape goes back, and closes the menu from the list. A page that is higher than the display scrolls.
 
 - **Keep awake:** until when, a button that turns it off, 30 minutes, 1 hour, 2 hours or no end, a number of minutes and a time of day that are typed, whether the display may turn off, and the battery level that stops it.
-- **Notifications:** what to tell about, and the sound.
+- **Notifications:** a [pause](#a-pause) at the top, what to tell about, and the sound.
 - **Timer:** the three modes, the time in large digits, start, pause, one more minute, stop, the quick lengths of the user or a typed number, and the sound at the end.
 - **AI limits:** every service as on the page of the panel, what is left or what is used, and a refresh.
 - **Sound and brightness:** volume, mute, the outputs, single programs and what was changed about them, the microphone, brightness, the levels on the capsule and the display of the system.
 - **Capsule:** the capsule as it will look, what is on the left and on the right, AI tasks, music, the levels, and how the panel opens.
 - **Radial menu:** the wheel as it will look, quick texts, the tap with four fingers and the shortcut. Its buttons are arranged in the settings window.
-- **Clipboard:** search, the latest entries, of which a press copies one, and how many days they stay.
+- **Clipboard:** a [pause](#a-pause) at the top, search, and the latest entries, of which a press copies one.
 
 ## Settings window
 
@@ -372,7 +373,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Program:** General, Appearance, Panel, Quick buttons, Capsule, Notifications, Shortcuts, Permissions. **Computer:** Keep awake, Sound and brightness, Windows, Music, System, Cleaning mode, Presenter mode. **Work:** AI limits, Timer, Radial menu, Emoji and GIFs, Clipboard, Shelf, Notes, Calendar, Calculator, World time, Search. At the bottom "About".
 - The search looks at the names of the pages and of what is on them, and leaves the pages that match. Return opens the first one.
 - "Quit NimbTray" is at the end of "General". Without the icon in the bar it is the only way out.
-- Beside ready numbers there is a field that says "own" until a number is typed.
+- Beside ready numbers there is a field that says "own" until a number is typed. Above the limit of a field the limit counts, below it the smallest number when the field is left, and an empty field keeps what it had.
 - Later: finished downloads, low battery in headphones and mice.
 
 ### General
@@ -401,6 +402,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **The readings, from left to right:** dragged or moved with the arrow keys, each with a switch. Battery, disk and AI limits also have what they say. A reading that this computer cannot give is not there. Switching on one whose function is off turns the function on too, and the icon.
 - **Look** and **read every** 1, 2, 5 or a typed number of seconds up to 60.
 - **Orange:** the limits of the readings that are on, all with a typed number. Those for the temperature, the disk and the AI limits are the same as on their own pages.
+- **Menu under the icon:** its nine rows, dragged or moved with the arrow keys, each with a switch that hides it. All of them are there at first.
 
 ### Notifications
 
@@ -409,7 +411,8 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - **Sound:** of macOS, one of NimbTray or none. For the second one the sounds of the system, each played when it is pressed, a file of the user's own and the volume.
 - **NimbTray** has a page of its own with what it tells about, and every application that has sent something has one too, see [notifications](#of-all-applications-012-macos). An application can be removed from the list. It comes back with its next notification.
 - What to tell about. **AI is done** has the shortest time that is worth telling, 1 minute at first. **Battery is low** has its level from 5 to 50%, 20% at first, and is told once more at 10%. **Battery is full** has its level from 60 to 100%, 80% at first. **Focus mode** (macOS, needs Accessibility) has the seconds that it stays and a sound of its own, and is off at first, see [Focus modes](#focus-modes-macos).
-- **Do not disturb:** in full screen apps, on at first, and at certain hours, off at first, from 23:00 to 8:00. What comes then waits for the end. The timer still rings, because the user has set it.
+- **Do not disturb:** in full screen apps, on at first, in a Focus mode of macOS, on at first, and at certain hours, off at first, from 23:00 to 8:00. What NimbTray has to tell then waits for the end. The timer still rings, because the user has set it. The line for the Focus says so if the Accessibility permission is missing, and has a button for it.
+- While a [pause](#a-pause) runs, it stands at the top of the page with a button that ends it. It is started in the menu of the icon.
 
 ### Permissions
 
@@ -482,13 +485,14 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 
 - **Quick buttons:** up to six lengths, 5, 15, 25 and 60 at first. A press on one takes it away, and a typed number adds one. They stand on the page of the timer, where a press starts it at once, and in the menu.
 - **Start the next part by itself.** If it is off, the next part of a pomodoro waits, and the notification has a button that starts it.
-- **Stays until it is pressed.** If it is off, the notification leaves by itself and the timer rings once.
+- **Stays until it is pressed,** however long that takes, and also after a restart. It says when the time was up. If it is off, the notification leaves by itself and the timer rings once.
 - **Show on the capsule** and the shortcut.
 
 ### Clipboard
 
-- **Forget entries after** 1, 7, 30 or a typed number of days. **Entries at most:** 100, 500, 1000 or a typed number from 10 to 5000. **Pictures** can be left out. Files and texts are still kept then.
-- **Never keep copies from:** a list of applications. They are chosen in a window of the system. On a Linux desktop without one they are typed.
+- **Forget entries after** 1, 7, 30 or a typed number of days. **Entries at most:** 100, 500, 1000 or a typed number from 10 to 5000. **Pictures** and **files** can be left out. Of a copied file not even the name is kept then. What is stored already stays.
+- **Never keep copies from:** a list of applications. They are chosen in a window of the system. On a Linux desktop without one they are typed. If the history has entries of one of them, its line says how many, with a button that deletes them after a question. Pinned ones stay, and nothing is deleted without that.
+- While a [pause](#a-pause) runs, it stands at the top of the page with a button that ends it.
 - **A press on an entry** copies it or pastes it. Pasting sends the keys for it to the application in front, needs the same permission as the quick texts, and only copies until it has it. The entry stays in the clipboard.
 
 - **Text in pictures** (macOS): a switch for the button that copies the text of a picture. **How to copy:** in paragraphs, which is the choice at first, in one line, or as on screen, with every line break. A paragraph ends where the space below a line is clearly larger than between the others, and headings and entries of a list stay on their own. The same choice is in the details of the quick button. **Language of the text** is detected, or one of 29. **Text from screen** has a shortcut here, none at first, and is on the radial menu and among the quick buttons as well. Escape changes nothing. Without a text the clipboard stays as it was.
@@ -549,7 +553,7 @@ Works on macOS. The Windows code is type-checked only.
 - **Colour** of every button, folders and the buttons in them included: ten ready ones, a circle with all colours and a slider for the brightness, or a typed value such as `#2f8bff`. The picture above shows it while the hand is still on the way. A colour that another button has is offered again. The sign turns white or black so that it can be seen. A coloured button keeps its colour when the pointer chooses it, and gets an edge of light. Without a choice it looks like the theme.
 - **Order:** in the settings the buttons of the picture are dragged to another place, or into a folder. Outside of the circle a button is removed, and one press brings it back.
 - **Emoji, GIFs, pictures and stickers** open [a window of our own](#emoji-gifs-pictures-and-stickers) in the place of the menu. Where that window does not exist yet, "Emoji" opens the one of the system, and the others are not offered.
-- **Quick texts** turns the menu into a list. A press on a text types it into the application in front. Nothing goes through the clipboard. A line break is typed as Shift and Return, so that a messenger does not send the message.
+- **Quick texts** turns the menu into a list. A press on a text types it into the application in front. Nothing goes through the clipboard. A line break is typed as Shift and Return, so that a messenger does not send the message. A long text is typed beside everything else, and a second one begins when the first one is complete.
 - Everything is set on the page "Radial menu" of the settings, which shows the menu as it will look. The quick texts are on its page in the menu of the icon too.
 - The tap, emoji, quick texts and shortcuts need the Accessibility permission on macOS.
 
@@ -617,10 +621,10 @@ They have a page of their own with everything in one place, and a short row on H
 - One button starts, pauses and goes on, always in the same place. Beside it is the time, in grey while nothing runs.
 - While something runs, the row says what it is, and has buttons for one more minute and for stop. The stopwatch has only the stop, which also sets it to zero. The digits have fixed places, so nothing moves when they change.
 - **Pomodoro:** focus sessions with short breaks between them and a long break after the last one. The parts follow each other by themselves, each with one sound, unless the user wants to start every part. The row says "Focus 2/4", "Break" or "Long break". The length of a session, of both breaks and the number of sessions can be typed on the page, up to 180 minutes and 20 sessions. The settings have the same fields with a few usual numbers beside them.
-- At the end of the timer and of the whole pomodoro the row says "Time is up", until the panel was closed or another page opened after showing it, or until 10 minutes have passed. The next one can be started right away.
+- At the end of the timer and of the whole pomodoro the row says "Time is up", until the panel was closed or another page opened after showing it. If the notification does not wait to be pressed, also until 10 minutes have passed. The next one can be started right away.
 - The sound is an alert sound of the system, at the volume that is set for alerts. At the end it comes again every 4 seconds until Home or the page of the timer is opened, for 5 minutes at most. If one of them is in front, or the notification does not wait to be pressed, it sounds once. Option: no sound.
 - All moments are those of the wall clock. If the computer slept past an end, it comes when the computer wakes up, and the next part of a pomodoro begins then. The stopwatch counts the sleep too. Nothing of this keeps the computer awake.
-- What runs goes on after an update, a crash or a restart of the app, with the same end. An end that has passed in the meantime is announced at the start, if it was less than 10 minutes ago.
+- What runs goes on after an update, a crash or a restart of the app, with the same end. An end that has passed in the meantime is announced at the start, if it was less than 10 minutes ago. An end that nobody has seen comes back without its sound and says when it was, for a day at most, if the notification waits to be pressed.
 - The module can be switched off like any other. What runs then stops without a sound.
 
 Not planned: several timers at once, laps, tenths of a second.
@@ -652,7 +656,18 @@ NimbTray's own banner. It works on macOS. The Windows code is type-checked only.
 - A warning about a low battery disappears when power is connected.
 - It never takes the keyboard, and it covers only its own area as soon as it stands still.
 
-**Quiet:** while an application is in full screen, the display is mirrored, asleep or locked, notices wait and come afterwards. The timer comes through, because the user has set it. Known gaps: macOS tells about a Focus only with a permission, and has no public way to say that the screen is shared. On Windows full screen and presentations are respected, and Do not disturb is not read yet. Quiet was not tried with a real application in full screen.
+**Quiet:** while an application is in full screen, a Focus mode is on, the display is mirrored, asleep or locked, notices wait and come afterwards, the last one of every source. The timer comes through, because the user has set it. A Focus is looked at only when there is something to tell, and every 30 seconds while something waits for its end. Known gaps: macOS tells about a Focus only with the Accessibility permission, and has no public way to say that the screen is shared. On Windows full screen and presentations are respected, and Do not disturb is not read yet. Quiet was not tried with a real application in full screen.
+
+### A pause
+
+Notifications and the clipboard history can stand still for a while. Both have the same choices at the top of their page in the menu of the icon, so this is on macOS only: 30 minutes, 1 hour, 2 hours or without an end, a typed number of minutes up to a day, and a typed time of day, which is tomorrow's if it has passed already.
+
+- **Of notifications.** A pause is quiet hours that begin now. What other applications send goes into the list without a banner and without a sound, and no banner follows. A call is a row in the list. An application that is marked as urgent comes as always, with its sound. What NimbTray itself has to tell waits and comes at the end, the last one of every source. The timer rings, and answers to keys are shown as always.
+- **Of the clipboard history.** Nothing looks at the clipboard, and nothing new is stored. What lies on the clipboard at the end is not stored either. The entries can be searched, copied and deleted as before.
+- **It is seen** as a crossed bell or a crossed clipboard on the island, in the row of the menu, as a line above the list below the island or above the history, and at the top of the page in the settings. Each of these has a button that ends it, except the island.
+- **At the end** the sign leaves, and nothing else tells about it. A pause goes on with the same end after a restart, an update and sleep.
+- **The quiet hours** have the same line above the list while they run, and its button ends them for this time only. There is no sign on the island, because they come every night. If a pause runs as well, it is quiet until the later end, and the button ends both.
+- Without the notifications of other applications in the island, a pause is only about those of NimbTray.
 
 ### Of all applications (0.1.2, macOS)
 
@@ -662,7 +677,7 @@ What other applications tell comes out of the island as well, instead of the ban
 - A press opens what the system would open: the conversation, the letter, the event. The cross only closes it.
 - A notification that waits for an answer, such as a call, has the buttons of the application and stays until it is answered or taken back.
 - One conversation has one banner at a time, and its newest words replace the older ones. At most four wait. The others are only in the list.
-- **Quiet:** in the quiet hours and over an application in full screen an ordinary notification goes into the list without a banner and without a sound, and no banner follows later. A call still comes over full screen, but not in the quiet hours. An application that is marked as urgent always comes.
+- **Quiet:** in the quiet hours, in a pause and over an application in full screen an ordinary notification goes into the list without a banner and without a sound, and no banner follows later. A call still comes over full screen, but not in the quiet hours or a pause. An application that is marked as urgent always comes. With the sound of the system, the volume of the alerts of macOS is off in the quiet hours and in a pause, and urgent ones sound with a tune of NimbTray.
 - **Sound:** that of the system, one of NimbTray, or none. With the last two, NimbTray turns the volume of the alerts of macOS off, because there is no other way to silence a notification. The other alert sounds of the system are silent then too, but the timer still rings: with the chosen sound, or as before if there is none. The volume comes back when the choice changes and when NimbTray ends, also after a crash.
 - **For every application** that has sent something: with a banner, only in the list or not at all, how much of the text, how long it stays, a sound of its own, urgent.
 
@@ -695,7 +710,7 @@ The pointer rests on the island, and the notifications of the last hours hang be
 
 ## Clipboard, shelf, notes (0.3)
 
-- History with search and pins (an unpinned entry starts its time anew), plain-text paste, exclusions, automatic cleanup after a number of days and of entries, see [settings](#clipboard). A typed number counts when the field is left, because a shorter time forgets at once.
+- History with search and pins (an unpinned entry starts its time anew), plain-text paste, exclusions, a [pause](#a-pause), automatic cleanup after a number of days and of entries, see [settings](#clipboard). A typed number counts when the field is left, because a shorter time forgets at once.
 - Files, web links and text parked on the shelf and dragged out again.
 - **Text of a picture** (macOS): the button is on a picture in the history and on a picture on the shelf. The text goes on the clipboard and into the history. A notification shows its first line and leads to the history. If there is no text, it says so, and the clipboard stays as it was. The very first time takes a minute or two, and the notification says that too.
 - **Pasting on the shelf:** ⌘V, or Ctrl+V on Windows, works as soon as the pointer is over the open shelf, without a press in a field. A button does the same. Files, pictures, links and text are taken. Several addresses on lines of their own become several links. A picture without a file gets one in the folder of the program, and that file goes with the item. A password that is marked as such is refused.

@@ -28,6 +28,7 @@ use nimb_core::{
     notice::Size,
     settings::{self, Music, Settings},
 };
+use nimb_limits::usage::local_offset;
 use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
@@ -40,7 +41,7 @@ use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Time
 use crate::{
     alerts::Alerts,
     ask_keys::AskKeys,
-    awake::Awake,
+    awake::{Awake, time_of_day},
     bar::Bar,
     calculator::Sums,
     calendar::Calendar,
@@ -59,6 +60,7 @@ use crate::{
     mixer::{Mix, sound_output},
     notes::Notes,
     notices::{Action, Button, Notice, Notices, Source},
+    pause::Pauses,
     readings::Readings,
     shelf::Shelf,
     speed::Speed,
@@ -177,6 +179,7 @@ pub struct Modules {
     pub bar: Rc<Bar>,
     /// The notifications of other applications.
     pub messages: Rc<Messages>,
+    pub pauses: Pauses,
 }
 
 impl Modules {
@@ -193,7 +196,9 @@ impl Modules {
     ) -> Rc<Self> {
         let limits = Limits::new(panel, board.clone());
         let countdown = Countdown::new(panel, folder.clone());
-        let messages = Messages::new(panel, rest, folder.as_deref(), catches);
+        let pauses = Pauses::new(panel, rest, folder.clone());
+        let quiet = pauses.notices.clone();
+        let messages = Messages::new(panel, rest, folder.as_deref(), catches, quiet);
         // Copies for tests have folders of their own, but there is only one lid.
         let lid = settings::default_content_folder();
         let awake = Awake::new(panel, rest, folder.clone(), lid);
@@ -229,7 +234,7 @@ impl Modules {
             alerts: Alerts::new(panel, limits.clone()),
             limits,
             usage: Usage::new(panel, folder.clone()),
-            clips: Clips::new(panel, folder.clone(), board.clone()),
+            clips: Clips::new(panel, folder.clone(), board.clone(), pauses.clipboard.clone()),
             shelf: Shelf::new(panel, folder.clone(), board.clone()),
             world: World::new(panel, board.clone()),
             notes: Notes::new(panel, folder.clone()),
@@ -248,6 +253,7 @@ impl Modules {
             focus: Rc::default(),
             countdown,
             messages,
+            pauses,
         });
         this.connect(panel);
         this
@@ -446,6 +452,10 @@ impl Modules {
                     run: run(|countdown| countdown.again(MORE_MINUTES)),
                 };
                 Notice {
+                    text: match state {
+                        State::Finished { end, .. } => time_of_day(end, local_offset),
+                        _ => String::new(),
+                    },
                     action: Some(run(Countdown::stop)),
                     dismissed: Some(run(Countdown::stop)),
                     // It rings until somebody looks, and this is where it can be silenced.
@@ -805,7 +815,9 @@ impl Modules {
 
     /// The panel and the menu show the same, so one of them is enough.
     fn follow_windows(&self) {
-        let open = self.open.get() || self.menu.get() != MenuView::Closed;
+        let menu = self.menu.get() != MenuView::Closed;
+        let open = self.open.get() || menu;
+        self.pauses.set_watched(menu);
         self.limits.set_open(open);
         self.awake.set_open(open);
     }

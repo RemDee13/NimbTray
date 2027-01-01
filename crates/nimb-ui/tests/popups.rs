@@ -13,10 +13,11 @@ use std::{
 use nimb_core::{language::Language, look::Colour, wheel::COLOURS};
 use nimb_ui::{
     Awake, AwakeOptions, BarMenu, Cleaning, Clip, Clips, Controls, Countdown, CountdownMode,
-    CountdownPart, CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, MessageOptions,
-    NoticeOptions, Options, ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts,
-    SlotKind, SoundOutput, StyleKind, Theme, ThemeKind, Tint, UpdateState, Updates, Wheel,
-    WheelItem, WheelKind, WheelOptions,
+    CountdownPart, CountdownPhase, LimitWindow, Limits, LimitsLine, LimitsProblem, MenuPart,
+    MessageOptions, NoticeOptions, Options, PauseKind, PauseState, Pauses, PresentingOptions,
+    ServiceCard, ServiceKind, SettingsPage, ShortcutKeys, Shortcuts, SlotKind, SoundOutput,
+    StyleKind, Theme, ThemeKind, Tint, UpdateState, Updates, Wheel, WheelItem, WheelKind,
+    WheelOptions,
 };
 use slint::{
     Color, ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel,
@@ -63,6 +64,18 @@ const PAGES: [(&str, SettingsPage); 8] = [
     ("clipboard", SettingsPage::Clipboard),
 ];
 
+const ROWS: [MenuPart; 9] = [
+    MenuPart::Awake,
+    MenuPart::Notices,
+    MenuPart::Timer,
+    MenuPart::Limits,
+    MenuPart::Sound,
+    MenuPart::Capsule,
+    MenuPart::Presenting,
+    MenuPart::Wheel,
+    MenuPart::Clipboard,
+];
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Mood {
     /// Everything runs, and every number is long.
@@ -73,8 +86,26 @@ enum Mood {
     Off,
 }
 
+fn pause(choice: i32, left: i32) -> PauseState {
+    let until = if left < 0 { "" } else { "18:30" };
+    PauseState { on: true, scheduled: false, choice, left, length: 1440, until: until.into() }
+}
+
 fn fill_menu(menu: &BarMenu, mood: Mood) {
     let (busy, on) = (mood == Mood::Busy, mood != Mood::Off);
+    menu.set_rows(ModelRc::from(ROWS));
+    menu.global::<PresentingOptions>().set_available(true);
+    let pauses = menu.global::<Pauses>();
+    pauses.set_notices(match mood {
+        Mood::Busy => pause(4, 1439),
+        Mood::Broken => PauseState { on: false, scheduled: true, ..pause(-1, 400) },
+        Mood::Off => PauseState { on: false, ..pause(-1, -1) },
+    });
+    pauses.set_clipboard(match mood {
+        Mood::Busy => pause(-1, 72),
+        Mood::Broken => pause(3, -1),
+        Mood::Off => PauseState { on: false, ..pause(-1, -1) },
+    });
     let awake = menu.global::<Awake>();
     awake.set_choice(if busy { 4 } else { -1 });
     awake.set_left(if busy { 72 } else { -1 });
@@ -268,11 +299,13 @@ fn what_is_typed_in_the_menu_counts() {
     menu.show().unwrap();
     menu.set_open(true);
     let picked = Rc::new(Cell::new(-1));
-    menu.global::<Options>().on_pick_keep_for({
+    menu.global::<Pauses>().on_pick_length({
         let (picked, menu) = (picked.clone(), menu.as_weak());
-        move |days| {
-            picked.set(days);
-            menu.unwrap().global::<Options>().set_keep_for(days);
+        move |kind, minutes| {
+            assert_eq!(kind, PauseKind::Clipboard);
+            picked.set(minutes);
+            let state = PauseState { length: minutes, ..pause(4, minutes) };
+            menu.unwrap().global::<Pauses>().set_clipboard(state);
         }
     });
     menu.global::<AwakeOptions>().on_pick_stop_below({
@@ -319,7 +352,12 @@ fn what_is_typed_in_the_menu_counts() {
 
     menu.global::<Clips>().set_enabled(true);
     menu.global::<Options>().set_clipboard(true);
+    // The end of a pause has its place above the field, so there is one from the beginning.
+    menu.global::<Pauses>().set_clipboard(pause(4, 72));
     let field = find(show(SettingsPage::Clipboard));
+    key(Key::Escape);
+    assert!(menu.get_listing(), "Return gives the keys back to the menu");
+    show(SettingsPage::Clipboard);
     press(field);
     write("14");
     key(Key::Escape);
@@ -334,6 +372,119 @@ fn what_is_typed_in_the_menu_counts() {
     assert_eq!(picked.get(), 4, "an empty field does not mean \"never\"");
     write("0");
     assert_eq!(picked.get(), 0, "but a zero does");
+}
+
+#[test]
+fn the_menu_has_the_rows_that_the_user_wants() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let menu = BarMenu::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    menu.global::<Theme>().set_pace(0.0);
+    menu.show().unwrap();
+    menu.set_open(true);
+    fill_menu(&menu, Mood::Busy);
+    // Every press from the top to the bottom, and where it leads.
+    let pages = |rows: &[MenuPart]| {
+        menu.set_rows(ModelRc::from(rows));
+        menu.set_listing(true);
+        let height = fit(&menu, &window);
+        let mut pages = Vec::new();
+        // The buttons at the bottom lead nowhere here.
+        for y in (0..height as i32 - 70).step_by(6) {
+            click(&menu, 60.0, y as f32);
+            if !menu.get_listing() {
+                pages.push(menu.get_page());
+                menu.set_listing(true);
+                fit(&menu, &window);
+            }
+        }
+        pages.dedup();
+        pages
+    };
+    use MenuPart::{Awake, Clipboard, Limits, Notices, Timer};
+    assert_eq!(
+        pages(&[Clipboard, Timer, Awake]),
+        [SettingsPage::Clipboard, SettingsPage::Timer, SettingsPage::Awake]
+    );
+    assert_eq!(pages(&[Limits, Notices]), [SettingsPage::Limits, SettingsPage::Notices]);
+}
+
+fn click(menu: &BarMenu, x: f32, y: f32) {
+    let (position, button) = (LogicalPosition::new(x, y), PointerEventButton::Left);
+    for event in [
+        WindowEvent::PointerMoved { position },
+        WindowEvent::PointerPressed { position, button },
+        WindowEvent::PointerReleased { position, button },
+    ] {
+        menu.window().dispatch_event_with_result(event).unwrap();
+    }
+    nimb_ui::settle(menu.window());
+}
+
+#[test]
+fn a_pause_begins_and_ends_in_the_menu() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let menu = BarMenu::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    menu.global::<Theme>().set_pace(0.0);
+    menu.show().unwrap();
+    menu.set_open(true);
+    let done = Rc::new(RefCell::new(Vec::new()));
+    let pauses = menu.global::<Pauses>();
+    pauses.on_pick({
+        let done = done.clone();
+        move |kind, choice| done.borrow_mut().push((kind, format!("choice {choice}")))
+    });
+    pauses.on_pick_until({
+        let done = done.clone();
+        move |kind, time| {
+            let known = time == "18:30";
+            if known {
+                done.borrow_mut().push((kind, "time".into()));
+            }
+            known
+        }
+    });
+    pauses.on_stop({
+        let done = done.clone();
+        move |kind| done.borrow_mut().push((kind, "stop".into()))
+    });
+    for (kind, page) in [
+        (PauseKind::Notices, SettingsPage::Notices),
+        (PauseKind::Clipboard, SettingsPage::Clipboard),
+    ] {
+        let press_everywhere = |paused: bool| {
+            fill_menu(&menu, Mood::Busy);
+            if !paused {
+                pauses.set_notices(PauseState { on: false, ..pause(-1, -1) });
+                pauses.set_clipboard(PauseState { on: false, ..pause(-1, -1) });
+            }
+            menu.set_listing(false);
+            menu.set_page(page);
+            fit(&menu, &window);
+            // Below the head, where a press would leave the page.
+            for y in (52..230).step_by(8) {
+                for x in (14..MENU_WIDTH as i32 - 8).step_by(12) {
+                    click(&menu, x as f32, y as f32);
+                    for letter in "18:30".chars() {
+                        let text = SharedString::from(letter);
+                        let event = WindowEvent::KeyPressed { text };
+                        menu.window().dispatch_event_with_result(event).unwrap();
+                    }
+                }
+            }
+            let mut done = done.take();
+            assert!(done.iter().all(|(known, _)| *known == kind), "{done:?}");
+            done.sort_by(|one, other| one.1.cmp(&other.1));
+            done.dedup();
+            done.into_iter().map(|(_, what)| what).collect::<Vec<_>>()
+        };
+        let choices = ["choice 0", "choice 1", "choice 2", "choice 3"];
+        let wanted = |last: &[&'static str]| [&choices[..], last].concat();
+        assert_eq!(press_everywhere(false), wanted(&["time"]), "nothing to end");
+        // The ready choice that runs answers as well.
+        assert_eq!(press_everywhere(true), wanted(&["stop", "time"]));
+    }
 }
 
 fn items(count: usize) -> ModelRc<WheelItem> {

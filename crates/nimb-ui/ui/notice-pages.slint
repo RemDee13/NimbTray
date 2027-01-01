@@ -6,6 +6,7 @@ import { Icon, IconButton, Icons, NumberField, PressScope, Slider, Switch, TextB
 import { AppMessages, MessageOptions, MessagesPart } from "message-options.slint";
 import { NoticeOptions, NoticeSource } from "notice-options.slint";
 import { Options } from "options.slint";
+import { PauseKind, PauseNote, Pauses } from "pause.slint";
 import { QuickIcons } from "quick-icons.slint";
 import { Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 
@@ -197,8 +198,19 @@ component Quiet inherits VerticalLayout {
             checked: NoticeOptions.quiet-full-screen;
             toggled(on) => { NoticeOptions.set-quiet-full-screen(on); }
         }
-        Row {
+        if NoticeOptions.sees-focus: SwitchRow {
             first: !NoticeOptions.sees-full-screen;
+            title: @tr("In a focus mode");
+            checked: NoticeOptions.quiet-focus;
+            toggled(on) => { NoticeOptions.set-quiet-focus(on); }
+        }
+        if NoticeOptions.sees-focus && NoticeOptions.quiet-focus && !Options.keys-allowed: Row {
+            title: @tr("Needs Accessibility");
+            faded: true;
+            TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-keys(); } }
+        }
+        Row {
+            first: !NoticeOptions.sees-full-screen && !NoticeOptions.sees-focus;
             title: @tr("At certain hours");
             if NoticeOptions.quiet-hours: WordField {
                 label: @tr("From");
@@ -426,6 +438,8 @@ component MainPart inherits Sheet {
         checked: NoticeOptions.on;
         toggled(on) => { NoticeOptions.turn(on); }
     }
+    PauseNote { kind: PauseKind.notices; }
+    if Pauses.notices.on: Rectangle { height: 12px; }
     if MessageOptions.available: Group {
         SwitchRow {
             first: true;

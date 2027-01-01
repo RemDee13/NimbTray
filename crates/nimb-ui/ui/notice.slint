@@ -40,8 +40,6 @@ export struct NoticeContent {
 // Something has changed in the background.
 export global NoticeEvents {
     callback power-changed();
-    // The hours without notifications have ended.
-    callback quiet-over();
     // Another application has sent a notification, or taken one back.
     callback caught();
 }
@@ -102,6 +100,8 @@ export global Words {
     }
     public pure function text(notice: NoticeContent) -> string {
         notice.source == NoticeSource.microphone && notice.share < 0 && notice.text != "" ? @tr("Turn it off in the app that listens")
+            // When it was over. Nobody may have looked for a while.
+            : notice.source == NoticeSource.timer && notice.text != "" ? @tr("clock" => "at {}", notice.text)
             : notice.text != "" ? notice.text
             : notice.source == NoticeSource.picture-text && notice.share < 0 ? @tr("The first time it takes a minute or two")
             : notice.source == NoticeSource.focus && notice.share > 0 ? @tr("Turned on")

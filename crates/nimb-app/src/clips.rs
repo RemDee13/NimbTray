@@ -16,10 +16,10 @@ use std::{
 };
 
 use nimb_clipboard::{
-    Board, Content, Kind,
+    Board, Content, Kind, SourceApp,
     history::{Clear, HistoryStore, Limits, Query, Ready, Summary},
     paste,
-    privacy::ExcludedApps,
+    privacy::{ExcludedApps, normalize},
     shelf::Item,
     watcher::{self, Access, Event, Options, Watcher},
 };
@@ -29,6 +29,7 @@ use slint::{ComponentHandle, Image, Model, ModelNotify, ModelRc, ModelTracker, T
 
 use crate::{
     modules::{report, tell},
+    pause::Pause,
     work_options::app_of,
 };
 
@@ -53,19 +54,23 @@ pub struct Clips {
     shown: Cell<bool>,
     /// The number of entries, until something changes.
     counted: Cell<Option<usize>>,
+    /// And how many of them came from each application, while somebody wants to know it.
+    sources: RefCell<Option<HashMap<String, usize>>>,
     copied: Timer,
     /// Pictures that come now belong to nobody's history.
     foreign: Arc<AtomicBool>,
+    /// Nothing new is stored while it lasts.
+    pause: Rc<Pause>,
 }
 
 struct Running {
     store: Store,
-    /// Missing on systems without a clipboard implementation.
+    /// Missing during a pause and on systems without a clipboard implementation.
     _watcher: Option<Watcher>,
 }
 
 impl Clips {
-    pub fn new(panel: &Panel, folder: Option<PathBuf>, board: Board) -> Rc<Self> {
+    pub fn new(panel: &Panel, folder: Option<PathBuf>, board: Board, pause: Rc<Pause>) -> Rc<Self> {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             folder,
@@ -76,8 +81,16 @@ impl Clips {
             list: RefCell::default(),
             shown: Cell::new(false),
             counted: Cell::new(None),
+            sources: RefCell::default(),
             copied: Timer::default(),
             foreign: Arc::default(),
+            pause,
+        });
+        let weak = Rc::downgrade(&this);
+        this.pause.on_change(move || {
+            if let Some(this) = weak.upgrade() {
+                this.follow_pause();
+            }
         });
         let page = panel.global::<Page>();
         let weak = Rc::downgrade(&this);
@@ -129,6 +142,11 @@ impl Clips {
             // after every start, which needs no timer.
             report("shorten the clipboard history", HistoryStore::trim(folder, limits(rules)));
             self.counted.take();
+            self.sources.take();
+        }
+        if !enabled {
+            // Without a history there is nothing to pause.
+            self.pause.forget();
         }
         self.enabled.set(enabled);
         if let Some(panel) = self.panel.upgrade() {
@@ -147,8 +165,15 @@ impl Clips {
             excluded: ExcludedApps::new(&rules.excluded_apps),
             app_of: cfg!(target_os = "linux").then_some(app_of),
             pictures: rules.pictures,
+            files: rules.files,
             ..Options::default()
         };
+        let watcher = (!self.pause.is_quiet()).then(|| self.watch(&store, options));
+        Some(Running { store, _watcher: watcher.flatten() })
+    }
+
+    /// What lies on the clipboard at this moment is not new, so it stays out.
+    fn watch(&self, store: &Store, options: Options) -> Option<Watcher> {
         let watcher = Watcher::start(options, {
             let (store, panel) = (store.clone(), self.panel.clone());
             let foreign = self.foreign.clone();
@@ -168,7 +193,15 @@ impl Clips {
                 });
             }
         });
-        Some(Running { store, _watcher: report("follow the clipboard", watcher) })
+        report("follow the clipboard", watcher)
+    }
+
+    /// The history stays open during a pause, but nothing looks at the clipboard.
+    fn follow_pause(&self) {
+        if self.running.take().is_some() {
+            self.running.replace(self.start());
+            self.refresh();
+        }
     }
 
     /// The list exists only while it can be seen.
@@ -195,6 +228,7 @@ impl Clips {
 
     fn refresh(&self) {
         self.counted.take();
+        self.sources.take();
         let Some(panel) = self.panel.upgrade() else { return };
         let page = panel.global::<Page>();
         page.set_copied(-1);
@@ -263,11 +297,18 @@ impl Clips {
         if report("copy the text", paste::put(&self.board, &content)).is_none() {
             return false;
         }
-        if let Some(running) = &*self.running.borrow() {
-            report("store a copy", lock(&running.store).add(&content, None));
+        self.remember(&content);
+        true
+    }
+
+    /// What the app itself has copied. The watcher leaves it out.
+    fn remember(&self, content: &Content) {
+        if let Some(running) = &*self.running.borrow()
+            && !self.pause.is_quiet()
+        {
+            report("store a copy", lock(&running.store).add(content, None));
         }
         self.refresh();
-        true
     }
 
     pub fn board(&self) -> &Board {
@@ -310,16 +351,41 @@ impl Clips {
     }
 
     fn count_now(&self) -> usize {
-        let totals = match (&*self.running.borrow(), &self.folder) {
-            (Some(running), _) => lock(&running.store).totals(),
-            (None, Some(folder)) if HistoryStore::exists(folder) => {
-                let rules = self.rules.borrow().clone().unwrap_or_default();
-                HistoryStore::open(folder, limits(&rules)).and_then(|store| store.totals())
-            }
-            _ => return 0,
-        };
+        let Some(totals) = self.with_store(|store| store.totals()) else { return 0 };
         // A damaged history has something to delete too.
         report("read the history", totals).map_or(1, |totals| totals.entries)
+    }
+
+    /// Nothing if there is no history. It is opened for this moment while the module is off.
+    fn with_store<T>(
+        &self,
+        action: impl FnOnce(&mut HistoryStore) -> nimb_clipboard::Result<T>,
+    ) -> Option<nimb_clipboard::Result<T>> {
+        if let Some(running) = &*self.running.borrow() {
+            return Some(action(&mut lock(&running.store)));
+        }
+        let folder = self.folder.as_deref().filter(|folder| HistoryStore::exists(folder))?;
+        let rules = self.rules.borrow().clone().unwrap_or_default();
+        Some(HistoryStore::open(folder, limits(&rules)).and_then(|mut store| action(&mut store)))
+    }
+
+    /// Number of stored entries of this application, without the pinned ones.
+    pub fn count_from(&self, app: &str) -> usize {
+        let mut sources = self.sources.borrow_mut();
+        let sources = sources.get_or_insert_with(|| {
+            let sources = self.with_store(|store| store.sources());
+            sources.and_then(|sources| report("read the history", sources)).unwrap_or_default()
+        });
+        sources.get(&normalize(app)).copied().unwrap_or_default()
+    }
+
+    /// Forgets what came from this application, except for what is pinned.
+    pub fn delete_from(&self, app: &str) {
+        let app = SourceApp { id: app.to_owned() };
+        if let Some(deleted) = self.with_store(|store| store.delete_from(&app)) {
+            report("delete the entries", deleted);
+        }
+        self.refresh();
     }
 
     pub fn clear(&self) {
@@ -479,8 +545,14 @@ pub fn is_link(text: &str) -> bool {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
+    #[cfg(target_os = "macos")]
+    use nimb_ui::PauseKind;
+
     use super::*;
+    #[cfg(target_os = "macos")]
+    use crate::{awake::Session, notices::testing::TestPlatform};
 
     #[test]
     fn only_single_web_addresses_are_links() {
@@ -505,5 +577,69 @@ mod tests {
         assert_eq!(ago(3 * 3600), (2, 3));
         assert_eq!(ago(50 * 3600), (3, 2));
         assert_eq!(age(SystemTime::now() + Duration::from_secs(60)), (0, 0));
+    }
+
+    /// With a history of its own, and far away from what the user copies.
+    #[cfg(target_os = "macos")]
+    fn clips(name: &str) -> (Panel, PathBuf, Rc<Pause>, Rc<Clips>) {
+        // Another test on this thread may have done it already.
+        let _ = slint::platform::set_platform(Box::new(TestPlatform));
+        let panel = Panel::new().unwrap();
+        let folder = std::env::temp_dir().join(format!("nimbtray-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let pause = Pause::new(&panel, None, PauseKind::Clipboard, None);
+        let board = Board::Private(format!("nimb-{name}"));
+        let clips = Clips::new(&panel, Some(folder.clone()), board, pause.clone());
+        (panel, folder, pause, clips)
+    }
+
+    /// The watcher itself needs the main thread, which a test does not have.
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn nothing_new_is_stored_during_a_pause() {
+        let (_panel, folder, pause, clips) = clips("clips-pause");
+        let copy = |text: &str| {
+            clips.remember(&Content::text(text));
+            clips.count()
+        };
+        clips.apply(true, &Clipboard::default());
+        assert_eq!(copy("before"), 1);
+        pause.run(Session::new(0, SystemTime::now()));
+        assert_eq!(copy("during"), 1, "the history stays open and as it was");
+        pause.stop();
+        assert_eq!(copy("after"), 2);
+
+        // Without a history nobody would know why there is a pause later.
+        pause.run(Session::new(0, SystemTime::now()));
+        clips.apply(false, &Clipboard::default());
+        assert!(!pause.is_quiet());
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn entries_of_an_application_can_go_also_while_the_history_is_off() {
+        let (_panel, folder, _, clips) = clips("clips-sources");
+        let rules = Clipboard::default();
+        let fill = || {
+            let mut store = HistoryStore::open(&folder, limits(&rules)).unwrap();
+            let chat = SourceApp { id: "com.example.Chat".into() };
+            store.add(&Content::text("one"), Some(&chat)).unwrap();
+            store.add(&Content::text("two"), Some(&chat)).unwrap();
+            store.add(&Content::text("three"), None).unwrap();
+        };
+        assert_eq!(clips.count_from("com.example.Chat"), 0, "there is no history");
+        for on in [false, true] {
+            clips.apply(false, &rules);
+            fill();
+            clips.apply(on, &rules);
+            clips.refresh();
+            assert_eq!(clips.count_from("com.example.chat"), 2, "{on}");
+            assert_eq!(clips.count_from("com.example.Mail"), 0);
+            clips.delete_from("com.example.Chat");
+            assert_eq!((clips.count_from("com.example.Chat"), clips.count()), (0, 1), "{on}");
+        }
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }

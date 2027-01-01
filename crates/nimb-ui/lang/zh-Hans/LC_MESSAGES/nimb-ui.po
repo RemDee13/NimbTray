@@ -612,6 +612,10 @@ msgstr "按住胶囊 2 秒，然后拖移"
 msgid "Time is up"
 msgstr "时间到"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "{}"
+
 msgid "Start"
 msgstr "开始"
 
@@ -911,6 +915,12 @@ msgstr "条目：{}"
 
 msgid "Pinned entries stay"
 msgstr "固定的条目会保留"
+
+msgid "Delete the entries of {}?"
+msgstr "删除来自 {} 的条目？"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "共 {} 条，无法恢复。固定的条目会保留。"
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "仅存储在这台电脑上，未加密"
@@ -1358,8 +1368,30 @@ msgstr "仅当运行时间超过"
 msgid "Do not disturb"
 msgstr "勿扰模式"
 
+msgid "Do not disturb until {}"
+msgstr "勿扰模式至 {}"
+
+msgid "Paused until {}"
+msgstr "暂停至 {}"
+
+msgid "Paused until {}, {} left"
+msgstr "暂停至 {}，剩余 {}"
+
+msgid "Paused until you end it"
+msgstr "暂停，直到手动结束"
+
+msgctxt "pause"
+msgid "End"
+msgstr "结束"
+
 msgid "In full screen apps"
 msgstr "在全屏幕 App 中"
+
+msgid "In a focus mode"
+msgstr "在专注模式中"
+
+msgid "Needs Accessibility"
+msgstr "需要辅助功能权限"
 
 msgid "At certain hours"
 msgstr "在指定时段"
@@ -2637,6 +2669,9 @@ msgstr "已用"
 
 msgid "Menu bar"
 msgstr "菜单栏"
+
+msgid "Menu under the icon"
+msgstr "图标下的菜单"
 
 msgid "Sign and number"
 msgstr "图标和数字"

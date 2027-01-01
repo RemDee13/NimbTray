@@ -120,7 +120,7 @@ impl Page {
 }
 
 /// Each of them once: first as the user has them, then those that the file does not know.
-fn complete<T: Copy + PartialEq>(stored: &[T], all: &[T]) -> Vec<T> {
+pub(crate) fn complete<T: Copy + PartialEq>(stored: &[T], all: &[T]) -> Vec<T> {
     let mut order = Vec::with_capacity(all.len());
     for one in stored.iter().chain(all) {
         if !order.contains(one) {
@@ -131,7 +131,7 @@ fn complete<T: Copy + PartialEq>(stored: &[T], all: &[T]) -> Vec<T> {
 }
 
 /// Takes one to another place, and the ones in between move up or down.
-fn moved<T>(mut order: Vec<T>, from: usize, to: usize) -> Option<Vec<T>> {
+pub(crate) fn moved<T>(mut order: Vec<T>, from: usize, to: usize) -> Option<Vec<T>> {
     if from >= order.len() || to >= order.len() {
         return None;
     }

@@ -28,7 +28,8 @@ fn all_texts_are_translated() {
         // The same text can have another translation where there is little room, in a row that
         // says how something is, as the name of a sound, a month or a page, in a date, for the
         // room a thing takes, for a program that nobody holds back, for languages,
-        // for keys, for how something is drawn, for no gap, or after a number.
+        // for keys, for how something is drawn, for no gap, after a number, for a button that
+        // ends a pause, or for a time of day.
         for context in [
             "short",
             "state",
@@ -51,6 +52,8 @@ fn all_texts_are_translated() {
             "look",
             "a gap",
             "after a number",
+            "pause",
+            "clock",
         ] {
             source = source.replace(&format!("@tr(\"{context}\" => \""), "@tr(\"");
         }

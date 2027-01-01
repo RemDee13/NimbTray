@@ -4,7 +4,8 @@
 
 import { Theme } from "theme.slint";
 import { Awake, AwakeOptions } from "awake.slint";
-import { Icon, IconButton, Icons, PressScope, Switch, TextButton, Thumb } from "controls.slint";
+import { MenuPart } from "bar-options.slint";
+import { Icon, IconButton, Icons, PressScope, Switch, TextButton, Thumb, Typing } from "controls.slint";
 import { Countdown, CountdownMode, CountdownPhase } from "countdown.slint";
 import { SlotKind } from "island.slint";
 import { LimitsProblem } from "limits.slint";
@@ -12,6 +13,7 @@ import { AwakeMenu, CapsuleMenu, ClipboardMenu, LimitsMenu, NoticesMenu, SoundMe
 import { MessageOptions } from "message-options.slint";
 import { NoticeOptions } from "notice-options.slint";
 import { Options, SettingsPage, StyleKind } from "options.slint";
+import { PauseKind, Pauses } from "pause.slint";
 import { Clips } from "pages.slint";
 import { PresentingOptions, PresentingSwitch } from "presenting.slint";
 import { QuickIcons } from "quick-icons.slint";
@@ -216,6 +218,8 @@ component News inherits Rectangle {
 }
 
 component Home inherits VerticalLayout {
+    // In the order of the user. The settings and the way out are always below them.
+    in property <[MenuPart]> rows;
     in property <LimitsLine> limits;
     in property <bool> command-copied;
     in property <string> output;
@@ -231,129 +235,135 @@ component Home inherits VerticalLayout {
         padding-bottom: 8px;
         News { }
     }
-    if !AwakeOptions.unavailable: MenuRow {
-        icon: Icons.cup;
-        title: @tr("Keep awake");
-        lit: Awake.on;
-        state: Awake.choice >= 0 && Awake.left >= 0 ? @tr("Until {}, {} left", Awake.until, Services.span(Awake.left))
-            : Awake.choice >= 0 ? @tr("Until you turn it off")
-            : Awake.on ? Awake.why
-            : Awake.low > 0 ? @tr("Paused: battery below {}%", Awake.low) : root.off;
-        opened => { root.opened(SettingsPage.awake); }
-        Switch { label: @tr("Keep awake"); checked: Awake.wanted; toggled(on) => { AwakeOptions.turn(on); } }
-    }
-    MenuRow {
-        icon: Icons.bell;
-        title: @tr("Notifications");
-        private property <bool> on: NoticeOptions.on || (MessageOptions.available && MessageOptions.on);
-        state: !self.on ? root.off : NoticeOptions.size == 1 ? @tr("Shown in one line")
-            : NoticeOptions.size == 3 ? @tr("Only in the list") : @tr("Shown");
-        opened => { root.opened(SettingsPage.notices); }
-        Switch { label: @tr("Notifications"); checked: parent.on; toggled(on) => { MessageOptions.turn(on); } }
-    }
-    MenuRow {
-        private property <bool> idle: Countdown.phase == CountdownPhase.idle;
-        private property <bool> finished: Countdown.phase == CountdownPhase.finished;
-        private property <bool> running: Countdown.phase == CountdownPhase.running;
-        icon: Icons.clock;
-        title: self.idle || !Countdown.enabled ? @tr("Timer") : self.finished ? Countdown.name(Countdown.mode) : Countdown.title();
-        lit: Countdown.enabled && (self.running || self.finished);
-        state: !Countdown.enabled ? root.off
-            : self.finished ? @tr("Time is up")
-            : self.idle && Countdown.mode == CountdownMode.stopwatch ? Countdown.name(Countdown.mode)
-            : self.idle && Countdown.mode == CountdownMode.pomodoro ? Countdown.name(Countdown.mode) + ", " + Services.span(Countdown.length)
-            : self.idle ? Services.span(Countdown.length)
-            : Countdown.phase == CountdownPhase.paused ? @tr("Paused at {}", Countdown.time(Countdown.seconds))
-            : Countdown.mode == CountdownMode.stopwatch ? Countdown.time(Countdown.seconds) : @tr("{} left", Countdown.time(Countdown.seconds));
-        opened => { root.opened(SettingsPage.timer); }
-        if !Countdown.enabled: Switch { label: @tr("Timer"); toggled(on) => { Options.set-timer(on); } }
-        if Countdown.enabled: Round {
-            private property <bool> rings: Countdown.phase == CountdownPhase.finished;
-            private property <bool> runs: Countdown.phase == CountdownPhase.running;
-            lit: self.rings || self.runs;
-            icon: self.rings ? Icons.bell : self.runs ? Icons.pause : Icons.play;
-            label: self.rings ? @tr("Silence") : self.runs ? @tr("Pause") : @tr("Start");
-            clicked => {
-                if (self.rings) {
-                    Countdown.stop();
-                } else {
-                    Countdown.toggle();
+    for part in root.rows: VerticalLayout {
+        if part == MenuPart.awake && !AwakeOptions.unavailable: MenuRow {
+            icon: Icons.cup;
+            title: @tr("Keep awake");
+            lit: Awake.on;
+            state: Awake.choice >= 0 && Awake.left >= 0 ? @tr("Until {}, {} left", Awake.until, Services.span(Awake.left))
+                : Awake.choice >= 0 ? @tr("Until you turn it off")
+                : Awake.on ? Awake.why
+                : Awake.low > 0 ? @tr("Paused: battery below {}%", Awake.low) : root.off;
+            opened => { root.opened(SettingsPage.awake); }
+            Switch { label: @tr("Keep awake"); checked: Awake.wanted; toggled(on) => { AwakeOptions.turn(on); } }
+        }
+        if part == MenuPart.notices: MenuRow {
+            private property <bool> on: NoticeOptions.on || (MessageOptions.available && MessageOptions.on);
+            private property <bool> quiet: self.on && Pauses.quiet(Pauses.notices);
+            icon: self.quiet ? Icons.bell-off : Icons.bell;
+            title: @tr("Notifications");
+            lit: self.on && Pauses.notices.on;
+            state: !self.on ? root.off : self.quiet ? Pauses.line(Pauses.notices) : NoticeOptions.size == 1 ? @tr("Shown in one line")
+                : NoticeOptions.size == 3 ? @tr("Only in the list") : @tr("Shown");
+            opened => { root.opened(SettingsPage.notices); }
+            Switch { label: @tr("Notifications"); checked: parent.on; toggled(on) => { MessageOptions.turn(on); } }
+        }
+        if part == MenuPart.timer: MenuRow {
+            private property <bool> idle: Countdown.phase == CountdownPhase.idle;
+            private property <bool> finished: Countdown.phase == CountdownPhase.finished;
+            private property <bool> running: Countdown.phase == CountdownPhase.running;
+            icon: Icons.clock;
+            title: self.idle || !Countdown.enabled ? @tr("Timer") : self.finished ? Countdown.name(Countdown.mode) : Countdown.title();
+            lit: Countdown.enabled && (self.running || self.finished);
+            state: !Countdown.enabled ? root.off
+                : self.finished ? @tr("Time is up")
+                : self.idle && Countdown.mode == CountdownMode.stopwatch ? Countdown.name(Countdown.mode)
+                : self.idle && Countdown.mode == CountdownMode.pomodoro ? Countdown.name(Countdown.mode) + ", " + Services.span(Countdown.length)
+                : self.idle ? Services.span(Countdown.length)
+                : Countdown.phase == CountdownPhase.paused ? @tr("Paused at {}", Countdown.time(Countdown.seconds))
+                : Countdown.mode == CountdownMode.stopwatch ? Countdown.time(Countdown.seconds) : @tr("{} left", Countdown.time(Countdown.seconds));
+            opened => { root.opened(SettingsPage.timer); }
+            if !Countdown.enabled: Switch { label: @tr("Timer"); toggled(on) => { Options.set-timer(on); } }
+            if Countdown.enabled: Round {
+                private property <bool> rings: Countdown.phase == CountdownPhase.finished;
+                private property <bool> runs: Countdown.phase == CountdownPhase.running;
+                lit: self.rings || self.runs;
+                icon: self.rings ? Icons.bell : self.runs ? Icons.pause : Icons.play;
+                label: self.rings ? @tr("Silence") : self.runs ? @tr("Pause") : @tr("Start");
+                clicked => {
+                    if (self.rings) {
+                        Countdown.stop();
+                    } else {
+                        Countdown.toggle();
+                    }
                 }
             }
         }
-    }
-    MenuRow {
-        icon: Icons.gauge;
-        title: @tr("AI limits");
-        lit: Options.limits && root.limits.urgent;
-        state: !Options.limits ? root.off
-            : root.command-copied ? @tr("Paste the command into a terminal")
-            : root.limits.problem == LimitsProblem.signed-out ? @tr("Sign in to {}", Services.tool(root.limits.kind))
-            : root.limits.problem == LimitsProblem.not-installed ? @tr("No {}", Services.tool(root.limits.kind))
-            : root.limits.problem == LimitsProblem.too-old ? @tr("Update {}", Services.tool(root.limits.kind))
-            : root.limits.problem == LimitsProblem.failed ? @tr("No answer")
-            : root.limits.urgent && root.limits.reset >= 0 ? @tr("{}, resets in {}", root.limits.text, Services.span(root.limits.reset))
-            : root.limits.text != "" ? root.limits.text
-            : root.limits.busy ? @tr("Reading…") : @tr("Every service is off");
-        opened => { root.opened(SettingsPage.limits); }
-        if !Options.limits: Switch { label: @tr("AI limits"); toggled(on) => { Options.set-limits(on); } }
-        if Options.limits && root.limits.problem == LimitsProblem.signed-out && !root.command-copied: TextButton {
-            small: true;
-            prominent: true;
-            label: @tr("Sign in");
-            clicked => { root.sign-in(root.limits.card); }
+        if part == MenuPart.limits: MenuRow {
+            icon: Icons.gauge;
+            title: @tr("AI limits");
+            lit: Options.limits && root.limits.urgent;
+            state: !Options.limits ? root.off
+                : root.command-copied ? @tr("Paste the command into a terminal")
+                : root.limits.problem == LimitsProblem.signed-out ? @tr("Sign in to {}", Services.tool(root.limits.kind))
+                : root.limits.problem == LimitsProblem.not-installed ? @tr("No {}", Services.tool(root.limits.kind))
+                : root.limits.problem == LimitsProblem.too-old ? @tr("Update {}", Services.tool(root.limits.kind))
+                : root.limits.problem == LimitsProblem.failed ? @tr("No answer")
+                : root.limits.urgent && root.limits.reset >= 0 ? @tr("{}, resets in {}", root.limits.text, Services.span(root.limits.reset))
+                : root.limits.text != "" ? root.limits.text
+                : root.limits.busy ? @tr("Reading…") : @tr("Every service is off");
+            opened => { root.opened(SettingsPage.limits); }
+            if !Options.limits: Switch { label: @tr("AI limits"); toggled(on) => { Options.set-limits(on); } }
+            if Options.limits && root.limits.problem == LimitsProblem.signed-out && !root.command-copied: TextButton {
+                small: true;
+                prominent: true;
+                label: @tr("Sign in");
+                clicked => { root.sign-in(root.limits.card); }
+            }
         }
-    }
-    MenuRow {
-        icon: Controls.headphones ? Icons.headphones : Icons.speaker;
-        title: @tr("Sound and brightness");
-        state: !Options.controls ? root.off
-            : Controls.muted ? @tr("Muted")
-            : !Controls.volume-available ? root.output
-            : root.output != "" ? root.output + ", " + root.volume + "%" : @tr("Volume") + " " + root.volume + "%";
-        opened => { root.opened(SettingsPage.sound); }
-        if !Options.controls: Switch { label: @tr("Sound and brightness"); toggled(on) => { Options.set-controls(on); } }
-    }
-    MenuRow {
-        icon: Icons.capsule;
-        title: @tr("Capsule");
-        state: Options.style != StyleKind.island ? @tr("Only in the Island style")
-            : Options.island-left == SlotKind.nothing && Options.island-right == SlotKind.nothing ? @tr("Empty")
-            : Options.island-left == SlotKind.nothing ? Options.slot-name(Options.island-right)
-            : Options.island-right == SlotKind.nothing || Options.island-right == Options.island-left ? Options.slot-name(Options.island-left)
-            : @tr("{} and {}", Options.slot-name(Options.island-left), Options.slot-name(Options.island-right).to-lowercase());
-        opened => { root.opened(SettingsPage.capsule); }
-    }
-    if PresentingOptions.available: MenuRow {
-        icon: QuickIcons.present;
-        title: @tr("Presenter mode");
-        lit: PresentingOptions.on;
-        state: PresentingOptions.on ? @tr("Keys and clicks can be seen")
-            : Shortcuts.presenting.keys != "" ? Shortcuts.presenting.keys : root.off;
-        opened => { root.opened(SettingsPage.presenting); }
-        Switch { label: @tr("Presenter mode"); checked: PresentingOptions.on; toggled(on) => { PresentingOptions.set(PresentingSwitch.on, on); } }
-    }
-    if WheelOptions.available: MenuRow {
-        private property <bool> blocked: WheelOptions.enabled && !WheelOptions.allowed;
-        icon: Icons.wheel;
-        title: @tr("Radial menu");
-        state: !WheelOptions.enabled ? root.off
-            : self.blocked ? @tr("Needs a permission")
-            : WheelOptions.fingers-available && WheelOptions.four-fingers ? @tr("4 fingers") + ", " + root.buttons
-            : Shortcuts.wheel.keys != "" ? Shortcuts.wheel.keys + ", " + root.buttons : @tr("Nothing opens it");
-        opened => { root.opened(SettingsPage.wheel); }
-        if !WheelOptions.enabled || WheelOptions.allowed: Switch { label: @tr("Radial menu"); checked: WheelOptions.enabled; toggled(on) => { WheelOptions.set-enabled(on); } }
-        if WheelOptions.enabled && !WheelOptions.allowed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { WheelOptions.allow(); } }
-    }
-    if !Options.clipboard-unavailable: MenuRow {
-        icon: Icons.clipboard;
-        title: @tr("Clipboard");
-        state: !Options.clipboard ? root.off
-            : Clips.access-needed ? @tr("Needs a permission")
-            : Options.history-length == 0 ? @tr("Empty") : @tr("Entries: {}", Options.history-length);
-        opened => { root.opened(SettingsPage.clipboard); }
-        if !Options.clipboard || !Clips.access-needed: Switch { label: @tr("Clipboard"); checked: Options.clipboard; toggled(on) => { Options.set-clipboard(on); } }
-        if Options.clipboard && Clips.access-needed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-clipboard(); } }
+        if part == MenuPart.sound: MenuRow {
+            icon: Controls.headphones ? Icons.headphones : Icons.speaker;
+            title: @tr("Sound and brightness");
+            state: !Options.controls ? root.off
+                : Controls.muted ? @tr("Muted")
+                : !Controls.volume-available ? root.output
+                : root.output != "" ? root.output + ", " + root.volume + "%" : @tr("Volume") + " " + root.volume + "%";
+            opened => { root.opened(SettingsPage.sound); }
+            if !Options.controls: Switch { label: @tr("Sound and brightness"); toggled(on) => { Options.set-controls(on); } }
+        }
+        if part == MenuPart.capsule: MenuRow {
+            icon: Icons.capsule;
+            title: @tr("Capsule");
+            state: Options.style != StyleKind.island ? @tr("Only in the Island style")
+                : Options.island-left == SlotKind.nothing && Options.island-right == SlotKind.nothing ? @tr("Empty")
+                : Options.island-left == SlotKind.nothing ? Options.slot-name(Options.island-right)
+                : Options.island-right == SlotKind.nothing || Options.island-right == Options.island-left ? Options.slot-name(Options.island-left)
+                : @tr("{} and {}", Options.slot-name(Options.island-left), Options.slot-name(Options.island-right).to-lowercase());
+            opened => { root.opened(SettingsPage.capsule); }
+        }
+        if part == MenuPart.presenting && PresentingOptions.available: MenuRow {
+            icon: QuickIcons.present;
+            title: @tr("Presenter mode");
+            lit: PresentingOptions.on;
+            state: PresentingOptions.on ? @tr("Keys and clicks can be seen")
+                : Shortcuts.presenting.keys != "" ? Shortcuts.presenting.keys : root.off;
+            opened => { root.opened(SettingsPage.presenting); }
+            Switch { label: @tr("Presenter mode"); checked: PresentingOptions.on; toggled(on) => { PresentingOptions.set(PresentingSwitch.on, on); } }
+        }
+        if part == MenuPart.wheel && WheelOptions.available: MenuRow {
+            private property <bool> blocked: WheelOptions.enabled && !WheelOptions.allowed;
+            icon: Icons.wheel;
+            title: @tr("Radial menu");
+            state: !WheelOptions.enabled ? root.off
+                : self.blocked ? @tr("Needs a permission")
+                : WheelOptions.fingers-available && WheelOptions.four-fingers ? @tr("4 fingers") + ", " + root.buttons
+                : Shortcuts.wheel.keys != "" ? Shortcuts.wheel.keys + ", " + root.buttons : @tr("Nothing opens it");
+            opened => { root.opened(SettingsPage.wheel); }
+            if !WheelOptions.enabled || WheelOptions.allowed: Switch { label: @tr("Radial menu"); checked: WheelOptions.enabled; toggled(on) => { WheelOptions.set-enabled(on); } }
+            if WheelOptions.enabled && !WheelOptions.allowed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { WheelOptions.allow(); } }
+        }
+        if part == MenuPart.clipboard && !Options.clipboard-unavailable: MenuRow {
+            icon: self.lit ? Icons.clipboard-off : Icons.clipboard;
+            title: @tr("Clipboard");
+            lit: Options.clipboard && Pauses.clipboard.on;
+            state: !Options.clipboard ? root.off
+                : self.lit ? Pauses.line(Pauses.clipboard)
+                : Clips.access-needed ? @tr("Needs a permission")
+                : Options.history-length == 0 ? @tr("Empty") : @tr("Entries: {}", Options.history-length);
+            opened => { root.opened(SettingsPage.clipboard); }
+            if !Options.clipboard || !Clips.access-needed: Switch { label: @tr("Clipboard"); checked: Options.clipboard; toggled(on) => { Options.set-clipboard(on); } }
+            if Options.clipboard && Clips.access-needed: TextButton { small: true; prominent: true; label: @tr("Allow"); clicked => { Options.allow-clipboard(); } }
+        }
     }
     HorizontalLayout {
         padding-top: 10px;
@@ -378,6 +388,7 @@ export component BarMenu inherits Window {
     // The list of functions, or the page of one of them.
     in-out property <bool> listing: true;
     in-out property <SettingsPage> page: SettingsPage.awake;
+    in property <[MenuPart]> rows;
     in property <LimitsLine> limits;
     // The command for signing in was copied a moment ago.
     in property <bool> command-copied;
@@ -420,6 +431,9 @@ export component BarMenu inherits Window {
         flick.content-y = 0px;
         root.page-changed();
     }
+    // Escape still has to work after Return in a field.
+    private property <int> typed: Typing.done;
+    changed typed => { keys.focus(); }
     public function finish-typing() {
         keys.focus();
         if (Shortcuts.recording != ShortcutOf.nothing) {
@@ -491,6 +505,7 @@ export component BarMenu inherits Window {
                             width: root.width - 20px;
                             height: self.preferred-height;
                             if root.listing: Home {
+                                rows: root.rows;
                                 limits: root.limits;
                                 command-copied: root.command-copied;
                                 output: root.output;

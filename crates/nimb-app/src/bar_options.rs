@@ -4,10 +4,14 @@ use std::rc::Rc;
 
 use nimb_core::{
     bar::{BarLook, BatteryText, DiskText, Plan, Reading},
+    menu::MenuPart as Part,
     settings::Settings as Stored,
 };
 use nimb_system::{Disks, Group, Sampler};
-use nimb_ui::{BarOptions, BarReading, OrderLine, Settings};
+use nimb_ui::{
+    AwakeOptions, BarOptions, BarReading, MenuPart, Options, OrderLine, PresentingOptions,
+    Settings, WheelOptions,
+};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::{
@@ -15,6 +19,7 @@ use crate::{
     bar::kind,
     choices::{edit, number},
     controller::Controller,
+    island::update,
 };
 
 const LOOKS: [BarLook; 2] = [BarLook::Sign, BarLook::Lines];
@@ -41,6 +46,8 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let readings: Vec<_> = offered.map(kind).collect();
     page.set_readings(ModelRc::new(VecModel::from(readings)));
     page.set_faces(ModelRc::new(VecModel::<OrderLine>::default()));
+    page.set_menu(ModelRc::new(VecModel::<MenuPart>::default()));
+    page.set_menu_faces(ModelRc::new(VecModel::<OrderLine>::default()));
 
     let weak = Rc::downgrade(controller);
     page.on_set_on({
@@ -69,6 +76,25 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
         move |line, on| {
             if let Some(reading) = reading(line) {
                 edit(&weak, |settings| settings.show_in_bar(reading, on));
+            }
+        }
+    });
+    page.on_move_row({
+        let (weak, window) = (weak.clone(), window.as_weak());
+        move |from, to| {
+            let Some(window) = window.upgrade() else { return };
+            let rows = window.global::<BarOptions>().get_menu();
+            let at = |index: i32| part(rows.row_data(index.try_into().ok()?)?);
+            if let (Some(from), Some(to)) = (at(from), at(to)) {
+                edit(&weak, |settings| settings.menu.move_row(from, to));
+            }
+        }
+    });
+    page.on_show_row({
+        let weak = weak.clone();
+        move |row, on| {
+            if let Some(part) = part(row) {
+                edit(&weak, |settings| settings.menu.show(part, on));
             }
         }
     });
@@ -128,6 +154,30 @@ fn disks(settings: &Stored) -> Vec<String> {
 
 fn reading(line: BarReading) -> Option<Reading> {
     Reading::ALL.into_iter().find(|reading| kind(*reading) == line)
+}
+
+fn part(row: MenuPart) -> Option<Part> {
+    Part::ALL.into_iter().find(|part| menu_part(*part) == row)
+}
+
+fn menu_part(part: Part) -> MenuPart {
+    match part {
+        Part::Awake => MenuPart::Awake,
+        Part::Notices => MenuPart::Notices,
+        Part::Timer => MenuPart::Timer,
+        Part::Limits => MenuPart::Limits,
+        Part::Sound => MenuPart::Sound,
+        Part::Capsule => MenuPart::Capsule,
+        Part::Presenting => MenuPart::Presenting,
+        Part::Wheel => MenuPart::Wheel,
+        Part::Clipboard => MenuPart::Clipboard,
+    }
+}
+
+/// What the menu under the icon shows, from top to bottom.
+pub fn menu_rows(settings: &Stored) -> Vec<MenuPart> {
+    let menu = &settings.menu;
+    menu.order().into_iter().filter(|part| menu.shows(*part)).map(menu_part).collect()
 }
 
 fn pick(settings: &mut Stored, line: BarReading, option: usize) {
@@ -202,6 +252,28 @@ pub fn show(window: &Settings, settings: &Stored) {
             put(faces, index, face);
         }
     }
+    show_menu(window, settings);
+}
+
+fn show_menu(window: &Settings, settings: &Stored) {
+    let page = window.global::<BarOptions>();
+    // The menu leaves them out as well.
+    let offers = |part: &Part| match part {
+        Part::Awake => !window.global::<AwakeOptions>().get_unavailable(),
+        Part::Presenting => window.global::<PresentingOptions>().get_available(),
+        Part::Wheel => window.global::<WheelOptions>().get_available(),
+        Part::Clipboard => !window.global::<Options>().get_clipboard_unavailable(),
+        _ => true,
+    };
+    let (rows, faces) = (page.get_menu(), page.get_menu_faces());
+    let rows = rows.as_any().downcast_ref::<VecModel<MenuPart>>();
+    let faces = faces.as_any().downcast_ref::<VecModel<OrderLine>>();
+    let (Some(rows), Some(faces)) = (rows, faces) else { return };
+    let offered: Vec<_> = settings.menu.order().into_iter().filter(offers).collect();
+    update(rows, offered.iter().copied().map(menu_part).collect());
+    for (index, part) in offered.into_iter().enumerate() {
+        put(faces, index, page.invoke_menu_face(menu_part(part), settings.menu.shows(part)));
+    }
 }
 
 /// Changes only what is different. Two lists with the same options are not the same for Slint, and
@@ -216,5 +288,24 @@ fn put(faces: &VecModel<OrderLine>, index: usize, mut face: OrderLine) {
     }
     if shown != face {
         faces.set_row_data(index, face);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_menu_shows_its_rows_in_the_order_of_the_user() {
+        for row in Part::ALL {
+            assert_eq!(part(menu_part(row)), Some(row));
+        }
+        let mut settings = Stored::default();
+        assert_eq!(menu_rows(&settings).len(), Part::ALL.len());
+        settings.menu.move_row(Part::Clipboard, Part::Awake);
+        settings.menu.show(Part::Notices, false);
+        let rows = menu_rows(&settings);
+        assert_eq!(rows[..3], [MenuPart::Clipboard, MenuPart::Awake, MenuPart::Timer]);
+        assert!(!rows.contains(&MenuPart::Notices));
     }
 }

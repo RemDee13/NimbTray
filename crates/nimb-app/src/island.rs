@@ -884,7 +884,8 @@ mod tests {
         let (paused, at) =
             look(State::Paused { left: 90 * SECOND, part: Part::Focus(1) }).unwrap_or_default();
         assert_eq!((paused.slot.seconds, paused.slot.on, at), (90, false, None));
-        let (over, at) = look(State::Finished { at: now() }).unwrap_or_default();
+        let over = State::Finished { part: Part::Timer, end: now(), at: now() };
+        let (over, at) = look(over).unwrap_or_default();
         assert_eq!((over.slot.seconds, over.slot.warning, at), (0, true, None));
         // A stopwatch goes up. After an hour only its minutes are shown.
         let (watch, at) = look(State::Counting { since: now() - 90 * SECOND }).unwrap_or_default();

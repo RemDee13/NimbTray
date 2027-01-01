@@ -12,7 +12,7 @@ use nimb_core::{
 };
 use nimb_limits::{Problem, Service};
 use nimb_ui::{ProgramState, ServiceKind, Settings, WorkOptions};
-use slint::{ComponentHandle, ModelRc, SharedString, Timer};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer};
 
 use crate::{
     choices::{APPLICATIONS, edit, number},
@@ -46,6 +46,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
         move |on| edit(&weak, |settings| *field(settings) = on)
     };
     page.on_set_pictures(change(|settings| &mut settings.clipboard.pictures));
+    page.on_set_files(change(|settings| &mut settings.clipboard.files));
     page.on_set_remove_dragged(change(|settings| &mut settings.shelf.remove_dragged));
     page.on_set_open_on_drag(change(|settings| &mut settings.shelf.open_on_drag));
     page.on_set_ask_before_clearing(change(|settings| &mut settings.shelf.ask_before_clearing));
@@ -104,6 +105,20 @@ fn connect_apps(page: &WorkOptions, weak: &Weak<Controller>) {
                 let name = name.trim();
                 if !name.is_empty() {
                     exclude(&weak, name.to_owned());
+                }
+            });
+        }
+    });
+    page.on_delete_entries({
+        let weak = weak.clone();
+        move |index| {
+            let weak = weak.clone();
+            // Later, because the line changes under the press.
+            Timer::single_shot(Duration::ZERO, move || {
+                let Some(controller) = weak.upgrade() else { return };
+                let apps = controller.settings().clipboard.excluded_apps.clone();
+                if let Some(app) = usize::try_from(index).ok().and_then(|index| apps.get(index)) {
+                    controller.modules().clips.delete_from(app);
                 }
             });
         }
@@ -200,6 +215,12 @@ pub fn show_state(controller: &Controller, window: &Settings) {
     let count = |count: usize| count.try_into().unwrap_or(i32::MAX);
     page.set_shelf_length(count(modules.shelf.count()));
     page.set_notes_length(count(modules.notes.count()));
+    let settings = controller.settings();
+    let apps = settings.clipboard.excluded_apps.iter();
+    let lengths: Vec<_> = apps.map(|app| count(modules.clips.count_from(app))).collect();
+    if !page.get_excluded_lengths().iter().eq(lengths.iter().copied()) {
+        page.set_excluded_lengths(ModelRc::from(&*lengths));
+    }
     let statuses = modules.limits.statuses();
     let state = |service: Service| {
         let status = statuses.iter().find(|status| status.service == service);
@@ -221,6 +242,7 @@ pub fn show(window: &Settings, settings: &Stored) {
     let clipboard = &settings.clipboard;
     page.set_most_entries(number(clipboard.max_entries));
     page.set_pictures(clipboard.pictures);
+    page.set_files(clipboard.files);
     page.set_pastes(clipboard.on_press == OnPress::Paste);
     let name = |id: &String| -> SharedString {
         nimb_shell::app_name(id).unwrap_or_else(|| id.clone()).into()

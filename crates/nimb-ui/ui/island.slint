@@ -11,6 +11,7 @@ import { Limits, LimitWindow, ServiceBrief } from "limits.slint";
 import { IslandPlayer, Media } from "media.slint";
 import { Mixer } from "mixer.slint";
 import { NoticeContent, Sign as NoticeSign, Words } from "notice.slint";
+import { PauseKind, Pauses, PauseStrip } from "pause.slint";
 import { System } from "system.slint";
 import { Usage } from "usage.slint";
 
@@ -518,7 +519,7 @@ export component Rest inherits Window {
     // Width that both sides and the camera need, or 0 when there is nothing to show.
     out property <length> room: root.wing > 0 ? 2 * root.wing + root.camera : 0px;
     out property <length> details-height: !root.island ? 0px
-        : root.player-height + (Island.listing ? root.strips-height + (Island.messages.length > 0 ? first.preferred-height + 34px : root.quiet-height) + 12px
+        : root.player-height + (Island.listing ? root.strips-height + root.pause-height + (Island.messages.length > 0 ? first.preferred-height + 34px : root.quiet-height) + 12px
         : root.lines > 0 ? Island.events.length * 24px + Island.rows.length * 22px + (Island.events.length > 0 && Island.rows.length > 0 ? 8px : 0px) + 14px
         : Media.strip ? 4px : 0px);
     // Pressed on a value, or on nothing in particular.
@@ -533,7 +534,7 @@ export component Rest inherits Window {
     // As wide as they will be, because a text needs more lines when there is less room.
     in property <length> details-width: 420px;
     // Nobody would miss it now.
-    out property <bool> idle: !root.active && !root.levelled && !root.awake && !root.relieving && !root.presenting && !root.microphone-off;
+    out property <bool> idle: !root.active && !root.levelled && !root.awake && !root.relieving && !root.presenting && !root.microphone-off && !root.silent && !root.closed;
     private property <[Slot]> seen-signs: Island.signs;
     private property <Slot> seen-left: Island.left;
     private property <Slot> seen-right: Island.right;
@@ -556,6 +557,8 @@ export component Rest inherits Window {
     changed relieving => { root.look-changed(); }
     changed presenting => { root.look-changed(); }
     changed microphone-off => { root.look-changed(); }
+    changed silent => { root.look-changed(); }
+    changed closed => { root.look-changed(); }
     changed idle => { root.room-changed(); }
     changed room => { root.room-changed(); }
     changed details-height => { root.room-changed(); }
@@ -571,6 +574,10 @@ export component Rest inherits Window {
     // The music is enough to look at.
     private property <length> quiet-height: Media.strip ? 0px : 36px;
     private property <length> strips-height: Island.strips.length > 0 ? 28px : 4px;
+    // Somebody has to know why nothing comes. The hours of every night are no news.
+    private property <bool> silent: Pauses.notices.on;
+    private property <bool> closed: Pauses.clipboard.on;
+    private property <length> pause-height: Pauses.quiet(Pauses.notices) ? 40px : 0px;
     private property <bool> active: Island.signs.length > 0;
     private property <Slot> value: root.active ? Island.signs[0] : Island.right;
     private property <bool> levelled: root.island && Island.level != LevelKind.none;
@@ -663,6 +670,14 @@ export component Rest inherits Window {
             if root.microphone-off && root.island: VerticalLayout {
                 alignment: center;
                 Icon { commands: Icons.microphone-off; tone: Theme.accent; width: 14px; height: 14px; }
+            }
+            if root.silent && root.island: VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.bell-off; tone: Theme.accent; width: 14px; height: 14px; }
+            }
+            if root.closed && root.island: VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.clipboard-off; tone: Theme.accent; width: 14px; height: 14px; }
             }
             if root.value.kind != SlotKind.nothing: SlotView { slot: root.value; sign: !root.active; }
         }
@@ -799,8 +814,14 @@ export component Rest inherits Window {
             spacing: 18px;
             for brief in Island.strips: Strip { brief: brief; }
         }
-        if Island.messages.length == 0 && root.quiet-height > 0: Text {
+        if root.pause-height > 0: PauseStrip {
+            x: 4px;
             y: root.strips-height;
+            width: parent.width - 8px;
+            kind: PauseKind.notices;
+        }
+        if Island.messages.length == 0 && root.quiet-height > 0: Text {
+            y: root.strips-height + root.pause-height;
             width: 100%;
             height: 36px;
             text: @tr("No new notifications");
@@ -811,7 +832,7 @@ export component Rest inherits Window {
             overflow: elide;
         }
         if Island.messages.length > 0: Rectangle {
-            y: root.strips-height;
+            y: root.strips-height + root.pause-height;
             height: first.preferred-height;
             list := Flickable {
                 interactive: false;
@@ -835,7 +856,7 @@ export component Rest inherits Window {
         }
         if Island.messages.length > 0: TextButton {
             x: (parent.width - self.width) / 2;
-            y: root.strips-height + first.preferred-height + 5px;
+            y: root.strips-height + root.pause-height + first.preferred-height + 5px;
             width: self.preferred-width;
             small: true;
             label: @tr("Clear");

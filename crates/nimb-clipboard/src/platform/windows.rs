@@ -213,6 +213,9 @@ fn read(
     // Explorer adds the file name to a copied file, and spreadsheets add a picture of the cells
     // to the text. The first match is what the user meant.
     let paths = if has(FILES) { clipboard.paths() } else { Vec::new() };
+    if !paths.is_empty() && !options.files {
+        return nothing;
+    }
     let content = if !paths.is_empty() {
         Some(Content::Files(paths))
     } else if let Some(plain) = text() {

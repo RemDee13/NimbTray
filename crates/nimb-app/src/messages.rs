@@ -29,6 +29,7 @@ use slint::{ComponentHandle, Image, ModelRc, Timer, TimerMode, VecModel};
 use crate::{
     island::update,
     notices::{Action, Button, Notice, Notices, Quiet, Source, Told},
+    pause::Pause,
 };
 
 /// Conversations. The older ones are in the list of the system.
@@ -174,6 +175,8 @@ pub struct Messages {
     icons: RefCell<HashMap<PathBuf, Image>>,
     /// Keeps the system from playing its own sounds.
     alerts: Alerts,
+    /// The user wants silence for a time.
+    pause: Rc<Pause>,
     detailed: Cell<bool>,
     expiry: Timer,
     ages: Timer,
@@ -188,7 +191,13 @@ pub struct Messages {
 impl Messages {
     /// `folder` is where the settings are. A copy without one changes nothing in the system, and
     /// without `catches` it leaves the notifications there.
-    pub fn new(panel: &Panel, rest: &Rest, folder: Option<&Path>, catches: bool) -> Rc<Self> {
+    pub fn new(
+        panel: &Panel,
+        rest: &Rest,
+        folder: Option<&Path>,
+        catches: bool,
+        pause: Rc<Pause>,
+    ) -> Rc<Self> {
         let this = Rc::new(Self {
             panel: panel.as_weak(),
             rest: rest.as_weak(),
@@ -205,6 +214,7 @@ impl Messages {
             lines: Rc::default(),
             icons: RefCell::default(),
             alerts: Alerts::new(folder.map(|folder| folder.join(VOLUME)).as_deref()),
+            pause,
             detailed: Cell::default(),
             expiry: Timer::default(),
             ages: Timer::default(),
@@ -218,6 +228,12 @@ impl Messages {
         panel.global::<NoticeEvents>().on_caught(move || {
             if let Some(this) = weak.upgrade() {
                 this.take();
+            }
+        });
+        let weak = Rc::downgrade(&this);
+        this.pause.on_change(move || {
+            if let Some(this) = weak.upgrade() {
+                this.follow_sound();
             }
         });
         let page = rest.global::<Page>();
@@ -364,8 +380,7 @@ impl Messages {
         if self.catches && !self.mended.replace(true) && !self.works() {
             nimb_shell::mend_messages();
         }
-        // Without the watch the system shows them itself, and then it may also be heard.
-        self.alerts.set_muted(self.works() && self.choices.borrow().mutes_system());
+        self.follow_sound();
         // Until then nothing would come into the list.
         let listed = self.listed.get() && self.works();
         if let Some(rest) = self.rest.upgrade() {
@@ -374,6 +389,13 @@ impl Messages {
         if let Some(notices) = self.notices.borrow().upgrade() {
             notices.set_listed(listed);
         }
+    }
+
+    /// The system is silent when NimbTray plays the sounds, or when nothing may be heard for a
+    /// time. Without the watch it shows them itself, and then it may also be heard.
+    fn follow_sound(&self) {
+        let silent = self.choices.borrow().mutes_system() || self.pause.is_quiet();
+        self.alerts.set_muted(self.works() && silent);
     }
 
     /// Before the program ends.
@@ -492,7 +514,11 @@ impl Messages {
         let (rule, tune, volume) = {
             let choices = self.choices.borrow();
             let volume = choices.volume as f32 / 100.0;
-            (choices.rule(&message.app), choices.tune_of(&message.app), volume)
+            (
+                choices.rule(&message.app),
+                choices.tune_of(&message.app, self.pause.is_quiet()),
+                volume,
+            )
         };
         if rule.show == Show::Nothing {
             return;

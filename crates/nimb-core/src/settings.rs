@@ -18,6 +18,7 @@ use crate::{
     layout::ShellStyle,
     load, log,
     look::Look,
+    menu::Menu,
     messages::Messages,
     mixer::Mixer,
     notice::Notices,
@@ -54,6 +55,8 @@ pub struct Settings {
     pub tray: bool,
     /// The readings beside that icon.
     pub bar: Bar,
+    /// The menu under it.
+    pub menu: Menu,
     pub panel: PanelRules,
     pub quick: QuickButtons,
     pub shortcuts: Shortcuts,
@@ -632,6 +635,8 @@ pub struct Clipboard {
     pub max_entries: u32,
     /// Keep copied pictures as well.
     pub pictures: bool,
+    /// And copied files, which are only their places.
+    pub files: bool,
     pub on_press: OnPress,
     /// Applications whose copies are never stored: a bundle identifier on macOS, the name of the
     /// executable file on Windows.
@@ -644,6 +649,7 @@ impl Default for Clipboard {
             keep_days: 30,
             max_entries: 500,
             pictures: true,
+            files: true,
             on_press: OnPress::default(),
             excluded_apps: Vec::new(),
         }
@@ -908,6 +914,7 @@ impl Default for Settings {
             shortcut: None,
             tray: true,
             bar: Bar::default(),
+            menu: Menu::default(),
             panel: PanelRules::default(),
             quick: QuickButtons::default(),
             shortcuts: Shortcuts::default(),
@@ -1263,6 +1270,7 @@ mod tests {
     use super::*;
     use crate::{
         bar::{BarLook, BatteryText, DiskText, Plan, Reading},
+        menu::MenuPart,
         mixer::{self, Change, Lost, Remember},
         notice::{Animation, Place, Size},
         panel::{FirstPage, OnDisplay},
@@ -1345,6 +1353,10 @@ mod tests {
                 busy: 85,
                 busy_for: 3,
                 battery_low: 45,
+            },
+            menu: Menu {
+                rows: vec![MenuPart::Timer, MenuPart::Awake],
+                hidden: vec![MenuPart::Wheel],
             },
             island: Island {
                 work: Work::Tokens,
@@ -1444,6 +1456,7 @@ mod tests {
                 keep_days: 7,
                 max_entries: 1000,
                 pictures: false,
+                files: false,
                 on_press: OnPress::Paste,
                 excluded_apps: vec!["com.example.app".into()],
             },
@@ -1515,6 +1528,7 @@ mod tests {
                 low_battery: 33,
                 full_battery: 95,
                 quiet_full_screen: false,
+                quiet_focus: false,
                 quiet_hours: true,
                 quiet_from: crate::notice::Clock::new(22 * 60 + 30).unwrap(),
                 quiet_to: crate::notice::Clock::new(7 * 60 + 5).unwrap(),

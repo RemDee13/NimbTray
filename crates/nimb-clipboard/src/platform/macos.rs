@@ -286,6 +286,9 @@ fn read(
     // Finder adds the file name and icon to a copied file, and spreadsheets add a picture of the
     // cells to the text. The first match is what the user meant.
     let paths: Vec<PathBuf> = items.iter().filter_map(|item| file_path(item)).collect();
+    if !paths.is_empty() && !options.files {
+        return Outcome::Refused;
+    }
     let raw = if !paths.is_empty() {
         Raw::Ready(Content::Files(paths))
     } else if let Some(plain) = string(TEXT) {

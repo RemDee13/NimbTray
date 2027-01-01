@@ -8,7 +8,7 @@ use std::{
 };
 
 use nimb_shell::Event;
-use nimb_ui::{Island, Limits, Rest, SlotKind};
+use nimb_ui::{Island, Limits, Pauses, Rest, SlotKind};
 use slint::{ComponentHandle, PlatformError};
 
 use crate::{
@@ -84,6 +84,8 @@ impl Picture {
         to.set_relieving(from.get_relieving());
         to.set_presenting(from.get_presenting());
         to.global::<Limits>().set_gauge(from.global::<Limits>().get_gauge());
+        to.global::<Pauses>().set_notices(from.global::<Pauses>().get_notices());
+        to.global::<Pauses>().set_clipboard(from.global::<Pauses>().get_clipboard());
         let (from, to) = (from.global::<Island>(), to.global::<Island>());
         to.set_signs(from.get_signs());
         to.set_left(from.get_left());

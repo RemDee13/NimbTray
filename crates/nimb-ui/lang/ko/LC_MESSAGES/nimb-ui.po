@@ -612,6 +612,10 @@ msgstr "캡슐을 2초간 누른 다음 드래그"
 msgid "Time is up"
 msgstr "시간 종료"
 
+msgctxt "clock"
+msgid "at {}"
+msgstr "{}"
+
 msgid "Start"
 msgstr "시작"
 
@@ -911,6 +915,12 @@ msgstr "항목: {}"
 
 msgid "Pinned entries stay"
 msgstr "고정한 항목은 유지"
+
+msgid "Delete the entries of {}?"
+msgstr "{}의 항목을 삭제할까요?"
+
+msgid "{} of them, gone for good. Pinned ones stay."
+msgstr "{}개, 되돌릴 수 없습니다. 고정한 항목은 유지됩니다."
 
 msgid "Stored only on this computer, not encrypted"
 msgstr "이 컴퓨터에만 저장되며 암호화되지 않음"
@@ -1358,8 +1368,30 @@ msgstr "작업이 이보다 길었을 때만"
 msgid "Do not disturb"
 msgstr "방해금지 모드"
 
+msgid "Do not disturb until {}"
+msgstr "{}까지 방해금지 모드"
+
+msgid "Paused until {}"
+msgstr "{}까지 일시 정지"
+
+msgid "Paused until {}, {} left"
+msgstr "{}까지 일시 정지, {} 남음"
+
+msgid "Paused until you end it"
+msgstr "직접 해제할 때까지 일시 정지"
+
+msgctxt "pause"
+msgid "End"
+msgstr "해제"
+
 msgid "In full screen apps"
 msgstr "전체 화면 앱에서"
+
+msgid "In a focus mode"
+msgstr "집중 모드에서"
+
+msgid "Needs Accessibility"
+msgstr "손쉬운 사용 권한 필요"
 
 msgid "At certain hours"
 msgstr "특정 시간대"
@@ -2637,6 +2669,9 @@ msgstr "사용 중"
 
 msgid "Menu bar"
 msgstr "메뉴 막대"
+
+msgid "Menu under the icon"
+msgstr "아이콘 메뉴"
 
 msgid "Sign and number"
 msgstr "아이콘과 숫자"

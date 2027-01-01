@@ -177,6 +177,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     notices.on_set_quiet_full_screen(change(|settings, on| {
         settings.notices.quiet_full_screen = on;
     }));
+    notices.on_set_quiet_focus(change(|settings, on| settings.notices.quiet_focus = on));
     notices.on_set_quiet_hours(change(|settings, on| settings.notices.quiet_hours = on));
     let change_time = |field: fn(&mut Stored) -> &mut Clock| {
         let weak = weak.clone();
@@ -879,6 +880,7 @@ fn show_notices(window: &impl Choices, settings: &Stored) {
     options.set_low(number(notices.low_battery));
     options.set_full(number(notices.full_battery));
     options.set_quiet_full_screen(notices.quiet_full_screen);
+    options.set_quiet_focus(notices.quiet_focus);
     options.set_quiet_hours(notices.quiet_hours);
     options.set_quiet_from(String::from(notices.quiet_from).into());
     options.set_quiet_to(String::from(notices.quiet_to).into());

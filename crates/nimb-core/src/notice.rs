@@ -77,6 +77,9 @@ pub struct Notices {
     pub full_battery: u32,
     /// Notifications wait while an application is in full screen.
     pub quiet_full_screen: bool,
+    /// Those of NimbTray itself also while a Focus mode of the system is on. The system decides
+    /// about the others.
+    pub quiet_focus: bool,
     /// And between these two times of the day.
     pub quiet_hours: bool,
     pub quiet_from: Clock,
@@ -149,6 +152,7 @@ impl Default for Notices {
             // Many computers stop there to spare the battery.
             full_battery: 80,
             quiet_full_screen: true,
+            quiet_focus: true,
             quiet_hours: false,
             quiet_from: Clock(23 * 60),
             quiet_to: Clock(8 * 60),
@@ -185,6 +189,14 @@ impl Notices {
         // Seen from the beginning, midnight does not matter.
         let since = |time: u16| (time + Clock::DAY - from) % Clock::DAY;
         (self.quiet_hours && since(now) < since(to)).then(|| since(to) - since(now))
+    }
+
+    /// How many minutes it is until the quiet hours begin or end the next time.
+    pub fn quiet_changes_in(&self, now: u16) -> Option<u16> {
+        let (from, to) = (self.quiet_from.0, self.quiet_to.0);
+        let begins =
+            || (self.quiet_hours && from != to).then(|| (from + Clock::DAY - now) % Clock::DAY);
+        self.quiet_for(now).or_else(begins)
     }
 }
 
@@ -500,6 +512,11 @@ mod tests {
         );
         assert_eq!(hours(8, 8).quiet_for(8 * 60), None);
         assert_eq!(Notices { quiet_hours: false, ..night }.quiet_for(0), None);
+        // The next moment to look again: the begin of the hours or their end.
+        let next = [22 * 60 + 59, 23 * 60, 0, 8 * 60].map(|now| night.quiet_changes_in(now));
+        assert_eq!(next, [Some(1), Some(540), Some(480), Some(15 * 60)]);
+        assert_eq!(hours(8, 8).quiet_changes_in(8 * 60), None);
+        assert_eq!(Notices { quiet_hours: false, ..night }.quiet_changes_in(0), None);
     }
 
     #[test]

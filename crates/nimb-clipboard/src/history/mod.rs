@@ -6,12 +6,15 @@
 
 mod schema;
 
-use crate::{Content, Error, Kind, Result, Rich, RichKind, SourceApp, Text, files, image};
+use crate::{
+    Content, Error, Kind, Result, Rich, RichKind, SourceApp, Text, files, image, privacy::normalize,
+};
 use rusqlite::{
     Connection, OptionalExtension, Row, Transaction, TransactionBehavior, params, types::Value,
     types::ValueRef,
 };
 use std::{
+    collections::HashMap,
     fmt, fs, io,
     path::{Path, PathBuf},
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -326,6 +329,44 @@ impl HistoryStore {
                 bytes: from_sql(row.get(2)?),
             })
         })?)
+    }
+
+    /// How many entries came from each application, without the pinned ones. The identifiers are
+    /// written in small letters.
+    pub fn sources(&self) -> Result<HashMap<String, usize>> {
+        let sql = "SELECT source, count(*) FROM entries
+            WHERE source IS NOT NULL AND NOT pinned GROUP BY source";
+        let mut statement = self.connection.prepare(sql)?;
+        let mut rows = statement.query([])?;
+        let mut sources = HashMap::new();
+        while let Some(row) = rows.next()? {
+            let count = from_sql(row.get(1)?) as usize;
+            *sources.entry(normalize(&row.get::<_, String>(0)?)).or_default() += count;
+        }
+        Ok(sources)
+    }
+
+    /// Removes what came from this application, except for what is pinned.
+    pub fn delete_from(&mut self, app: &SourceApp) -> Result<()> {
+        let app = normalize(&app.id);
+        let transaction = begin(&mut self.connection)?;
+        let mut victims = Vec::new();
+        {
+            // Compared here, because the database knows only the small letters of English.
+            let sql = "SELECT id, source FROM entries WHERE source IS NOT NULL AND NOT pinned";
+            let mut statement = transaction.prepare(sql)?;
+            let mut rows = statement.query([])?;
+            while let Some(row) = rows.next()? {
+                if normalize(&row.get::<_, String>(1)?) == app {
+                    victims.push(row.get::<_, i64>(0)?);
+                }
+            }
+        }
+        for id in victims {
+            transaction.execute("DELETE FROM entries WHERE id = ?1", [id])?;
+        }
+        transaction.commit()?;
+        self.reconcile_images()
     }
 
     /// Applies the limits now. Only needed to enforce the age limit while the store stays open
