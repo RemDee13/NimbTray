@@ -15,7 +15,6 @@ use nimb_core::{
     wheel::{Button, Item},
 };
 use nimb_media::Command;
-use nimb_system::programs;
 use nimb_ui::{
     Controls, Media, PageKind, Panel, PickerTab, QuickFace, QuickPanel, SettingsPage, WheelItem,
     WheelKind,
@@ -26,10 +25,12 @@ use crate::{
     choices::{edit, number},
     controller::{Controller, later},
     countdown::State,
+    load::RELIEVES,
     modules::report,
     reading,
     signs::Signs,
     switches::{Computer, needs_permission},
+    typing::{self, Typed},
     wheel,
 };
 
@@ -52,7 +53,7 @@ pub fn can_do(item: &Item) -> bool {
         Item::Gifs | Item::Photos | Item::Stickers => nimb_shell::DRAWS_EMOJI,
         Item::ScreenText => nimb_shell::READS_TEXT,
         Item::Cleaning => nimb_shell::SHIELDS,
-        Item::Relief => programs::LISTS,
+        Item::Relief => RELIEVES,
         Item::Presenting => nimb_shell::SEES_INPUT,
         _ => function(item).is_none_or(|function| Computer::default().has(function)),
     }
@@ -266,7 +267,7 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
         Item::Emoji if !nimb_shell::DRAWS_EMOJI => {
             controller.dismiss();
             if let Ok(keys) = wheel::EMOJI.parse() {
-                wheel::type_soon(&Rc::downgrade(controller), move || nimb_shell::press_keys(&keys));
+                typing::soon(&Rc::downgrade(controller), Typed::Keys(keys));
             }
         }
         Item::Emoji | Item::Gifs | Item::Photos | Item::Stickers => {
@@ -279,8 +280,7 @@ pub fn press(controller: &Rc<Controller>, item: &Item) {
         }
         Item::Keys(keys) => {
             controller.dismiss();
-            let keys = *keys;
-            wheel::type_soon(&Rc::downgrade(controller), move || nimb_shell::press_keys(&keys));
+            typing::soon(&Rc::downgrade(controller), Typed::Keys(*keys));
         }
         Item::Open(_) | Item::Link(_) => {
             controller.dismiss();

@@ -28,7 +28,8 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{awake, controller::Controller, message_options, quick::follow, wheel, wheel_options};
 
-pub const APPLICATIONS: &str = "/Applications";
+pub const APPLICATIONS: &str =
+    if cfg!(target_os = "linux") { "/usr/share/applications" } else { "/Applications" };
 /// The order in the interface.
 const WORK: [Work; 3] = [Work::Nothing, Work::Time, Work::Tokens];
 
@@ -283,7 +284,7 @@ fn connect_awake(controller: &Rc<Controller>, window: &impl Choices) {
     options.set_unavailable(!nimb_controls::awake::support().is_available());
     options.set_has_lid(controller.modules().awake.has_lid());
     options.set_follows_displays(nimb_controls::display::support().is_available());
-    options.set_follows_apps(nimb_shell::FOLLOWS_APPS && nimb_shell::CHOOSES_FILES);
+    options.set_follows_apps(nimb_shell::FOLLOWS_APPS && nimb_shell::chooses_files());
     let weak = Rc::downgrade(controller);
     options.on_choose_app({
         let weak = weak.clone();

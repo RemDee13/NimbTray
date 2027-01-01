@@ -28,9 +28,13 @@ pub mod lid;
 pub mod sound;
 pub mod switches;
 
+#[cfg(target_os = "linux")]
+mod bus;
 #[cfg(windows)]
 mod com;
 mod error;
+#[cfg(target_os = "linux")]
+mod logind;
 #[cfg(any(target_os = "macos", windows, test))]
 mod registry;
 #[cfg(any(windows, test))]

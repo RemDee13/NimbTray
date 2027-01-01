@@ -20,6 +20,8 @@ pub struct Entry {
     pub folder: Option<PathBuf>,
     /// The application is there only if this program is.
     pub needs: Option<String>,
+    /// The name of its icon in a theme, or a whole path.
+    pub icon: Option<String>,
 }
 
 /// Reads an entry, or `None` if it is not for the user: a link, a hidden one, or one for other
@@ -52,6 +54,7 @@ pub fn read(text: &str, file: &Path, languages: &[String], desktops: &[&str]) ->
         in_terminal: is_set("Terminal"),
         folder: text("Path").map(PathBuf::from),
         needs: text("TryExec"),
+        icon: text("Icon"),
         name,
         command,
     })
@@ -119,6 +122,26 @@ fn command(line: &str, name: &str, file: &Path) -> Option<Vec<String>> {
     all.first().is_some_and(|program| !program.is_empty()).then_some(all)
 }
 
+/// The program that a command starts in the end, without its folder. Some begin with a program that
+/// only prepares the other one.
+pub fn program(command: &[String]) -> Option<&str> {
+    let (first, rest) = command.split_first()?;
+    match file_name(first)? {
+        // The last word is the name of the application, which no process has.
+        "flatpak" => rest.iter().find_map(|word| file_name(word.strip_prefix("--command=")?)),
+        "env" => {
+            let mut words =
+                rest.iter().filter(|word| !word.contains('=') && !word.starts_with('-'));
+            file_name(words.next()?)
+        }
+        name => Some(name),
+    }
+}
+
+fn file_name(path: &str) -> Option<&str> {
+    path.rsplit('/').next().filter(|name| !name.is_empty())
+}
+
 /// The names under which a file has its texts for this locale, such as `ru_RU.UTF-8`. The best one
 /// comes first.
 pub fn languages(locale: &str) -> Vec<String> {
@@ -161,7 +184,8 @@ pub fn user_folder(text: &str, key: &str, home: &Path) -> Option<PathBuf> {
     if below_home {
         Some(home.join(path.trim_matches('/')).components().collect())
     } else {
-        Some(PathBuf::from(path)).filter(|path| path.is_absolute())
+        // Not `is_absolute`, which means something else where the tests run on Windows.
+        path.starts_with('/').then(|| PathBuf::from(path))
     }
 }
 
@@ -202,6 +226,7 @@ Name[pt]=Ficheiros
 Exec=files --new-window %U
 Path=/opt/files
 TryExec=files
+Icon=system-file-manager
 
 [Desktop Action new]
 Name=Another name
@@ -214,6 +239,7 @@ Exec=other
             in_terminal: false,
             folder: Some("/opt/files".into()),
             needs: Some("files".into()),
+            icon: Some("system-file-manager".into()),
         };
         assert_eq!(entry, Some(wanted));
         let name = |locale: &str| read_here(text, locale).map(|entry| entry.name);
@@ -265,6 +291,20 @@ Exec="/opt/a\\$b/run" \\s"#;
         let entry = read_here(text, "");
         let entry = entry.as_ref().map(|entry| (entry.name.as_str(), entry.command.as_slice()));
         assert_eq!(entry, Some(("A b", texts(&["/opt/a$b/run", r"\s"]).as_slice())));
+    }
+
+    #[test]
+    fn a_command_ends_in_a_program() {
+        let of = |line: &str| {
+            let command = commands(line)?;
+            program(&command).map(str::to_owned)
+        };
+        assert_eq!(of("/usr/bin/files --new %U").as_deref(), Some("files"));
+        assert_eq!(of("env A=1 /snap/bin/firefox %u").as_deref(), Some("firefox"));
+        let flatpak = "/usr/bin/flatpak run --branch=stable --command=firefox org.mozilla.firefox";
+        assert_eq!(of(flatpak).as_deref(), Some("firefox"));
+        assert_eq!(of("flatpak run org.mozilla.firefox"), None);
+        assert_eq!(program(&[]), None);
     }
 
     #[test]

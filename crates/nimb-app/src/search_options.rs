@@ -25,7 +25,7 @@ use nimb_ui::{
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{
-    choices::{edit, number},
+    choices::{APPLICATIONS, edit, number},
     controller::Controller,
     describing::Way,
     disks::is_system,
@@ -34,7 +34,6 @@ use crate::{
     quick::follow,
 };
 
-const APPLICATIONS: &str = "/Applications";
 /// Other programs that open with the keys that are chosen here at first.
 const RIVALS: &[&str] = if cfg!(target_os = "macos") {
     &["Raycast", "Alfred", "ChatGPT", "Gemini", "Copilot"]
@@ -46,7 +45,7 @@ pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<SearchOptions>();
     page.set_alone_available(nimb_shell::KEEPS_KEYS);
     page.set_disk_available(nimb_shell::GUARDS_FOLDERS);
-    page.set_chooses_folders(nimb_shell::CHOOSES_FILES);
+    page.set_chooses_folders(nimb_shell::chooses_files());
     page.set_groups(ModelRc::new(VecModel::<OrderLine>::default()));
     page.set_places(ModelRc::new(VecModel::<SearchPlace>::default()));
     let engines = Engine::READY.iter().filter_map(Engine::name).map(SharedString::from);

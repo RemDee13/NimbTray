@@ -11,7 +11,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 // Shared parts of the watcher have no user on systems without a clipboard implementation yet.
-#![cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+#![cfg_attr(not(any(target_os = "macos", target_os = "linux", windows)), allow(dead_code))]
 
 mod content;
 mod error;

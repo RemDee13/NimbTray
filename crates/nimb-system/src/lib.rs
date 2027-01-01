@@ -17,13 +17,16 @@ mod rates;
 pub mod speed;
 pub mod zones;
 
+#[cfg(target_os = "linux")]
+#[path = "linux/mod.rs"]
+mod backend;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod backend;
 #[cfg(windows)]
 #[path = "windows.rs"]
 mod backend;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 #[path = "other.rs"]
 mod backend;
 

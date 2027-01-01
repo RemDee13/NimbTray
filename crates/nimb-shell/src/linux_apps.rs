@@ -2,14 +2,14 @@
 //! them.
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     env,
     ffi::OsStr,
     fs,
     os::unix::{fs::PermissionsExt, process::CommandExt},
     path::{Component, Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::{Mutex, PoisonError},
+    sync::{Mutex, OnceLock, PoisonError},
     thread,
 };
 
@@ -42,29 +42,26 @@ pub fn locale() -> Option<String> {
     ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().find_map(set)
 }
 
-/// Where applications leave their files. The own ones of the user come first and win.
-fn folders() -> Vec<PathBuf> {
+/// Where the files are that everybody can read. The own ones of the user come first and win.
+pub fn data_folders() -> Vec<PathBuf> {
     let set = |name: &str| env::var_os(name).filter(|value| !value.is_empty());
     let own = set("XDG_DATA_HOME").map(PathBuf::from);
     let own = own.or_else(|| Some(env::home_dir()?.join(".local/share")));
     let all = set("XDG_DATA_DIRS").unwrap_or_else(|| "/usr/local/share:/usr/share".into());
     let mut folders: Vec<PathBuf> = own.into_iter().chain(env::split_paths(&all)).collect();
     folders.retain(|folder| folder.is_absolute());
-    for folder in &mut folders {
-        folder.push("applications");
-    }
     folders
+}
+
+/// Where applications leave their files.
+fn folders() -> Vec<PathBuf> {
+    data_folders().into_iter().map(|folder| folder.join("applications")).collect()
 }
 
 /// Every application that the user can open. Call it on a thread of its own, because it reads
 /// some hundred files.
 pub fn programs() -> Vec<Program> {
-    let mut files = Vec::new();
-    let mut known = HashSet::new();
-    for folder in folders() {
-        collect(&folder, "", DEPTH, &mut known, &mut files);
-    }
-    files
+    files()
         .into_iter()
         .filter_map(|path| {
             let entry = read(&path)?;
@@ -72,6 +69,72 @@ pub fn programs() -> Vec<Program> {
             is_there.then_some(Program { path, name: entry.name })
         })
         .collect()
+}
+
+/// The files of all applications, each name once.
+fn files() -> Vec<PathBuf> {
+    let (mut known, mut files) = (HashSet::new(), Vec::new());
+    for folder in folders() {
+        collect(&folder, "", DEPTH, &mut known, &mut files);
+    }
+    files
+}
+
+/// The application that starts a program of this name. What is installed later is not known before
+/// the next start of this one.
+pub fn app_of(program: &str) -> Option<PathBuf> {
+    static APPS: OnceLock<HashMap<String, PathBuf>> = OnceLock::new();
+
+    let apps = APPS.get_or_init(|| {
+        let mut apps = HashMap::new();
+        for file in files() {
+            let program = read(&file)
+                .and_then(|entry| desktop_entry::program(&entry.command).map(str::to_owned));
+            if let Some(program) = program {
+                apps.entry(program).or_insert(file);
+            }
+        }
+        apps
+    });
+    apps.get(program).cloned()
+}
+
+/// The name of the program that an application starts.
+pub fn program_of(app: &Path) -> Option<String> {
+    desktop_entry::program(&read(app)?.command).map(str::to_owned)
+}
+
+/// Whether a process is a terminal, where other keys paste.
+pub fn is_terminal(process: u32) -> bool {
+    /// Those whose window belongs to another program than the one that the user starts.
+    const OTHERS: [&str; 3] = ["gnome-terminal-server", "wezterm-gui", "kgx"];
+
+    let Ok(path) = fs::read_link(format!("/proc/{process}/exe")) else { return false };
+    let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
+    OTHERS.contains(&name)
+        || app_of(name).and_then(|app| fs::read_to_string(app).ok()).is_some_and(|text| {
+            let kinds = text.lines().filter_map(|line| line.strip_prefix("Categories="));
+            kinds.flat_map(|kinds| kinds.split(';')).any(|kind| kind == "TerminalEmulator")
+        })
+}
+
+/// The application with this name, as others write it: that of its file without the ending.
+pub fn app_path(id: &str) -> Option<PathBuf> {
+    if id.contains('/') {
+        return Some(PathBuf::from(id)).filter(|path| path.is_file());
+    }
+    let name = format!("{}.desktop", id.strip_suffix(".desktop").unwrap_or(id));
+    folders().into_iter().map(|folder| folder.join(&name)).find(|path| path.is_file())
+}
+
+/// What an application is called in the language of the user.
+pub fn app_name(app: &Path) -> Option<String> {
+    let is_one = app.extension().is_some_and(|ending| ending == "desktop");
+    is_one.then(|| read(app)).flatten().map(|entry| entry.name)
+}
+
+pub fn icon_name(app: &Path) -> Option<String> {
+    read(app)?.icon
 }
 
 /// An entry hides another one of the same name that comes later, also if it is a hidden one.
@@ -105,7 +168,7 @@ fn read(path: &Path) -> Option<Entry> {
 }
 
 /// Where a program is that a command names.
-fn find(program: &str) -> Option<PathBuf> {
+pub fn find(program: &str) -> Option<PathBuf> {
     let runs = |path: &Path| {
         fs::metadata(path)
             .is_ok_and(|about| about.is_file() && about.permissions().mode() & 0o111 != 0)
@@ -282,5 +345,13 @@ mod tests {
         assert!(find("/bin/sh").is_some());
         assert_eq!(find("no-such-program-here"), None);
         assert_eq!(find("/etc/hostname"), None);
+    }
+
+    #[test]
+    fn an_application_is_known_by_a_path_or_a_name() {
+        assert_eq!(app_path("/etc/hostname"), Some("/etc/hostname".into()));
+        assert_eq!(app_path("/etc"), None);
+        assert_eq!(app_path("no-such-application-here"), None);
+        assert_eq!(app_name(Path::new("/etc/hostname")), None);
     }
 }

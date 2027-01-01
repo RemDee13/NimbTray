@@ -350,7 +350,7 @@ impl Translator {
 
     pub(super) fn lines(&self, rules: &Translate, languages: &Languages) -> Vec<Line> {
         let Some(request) = self.request() else { return Vec::new() };
-        let (act, other) = match (nimb_shell::TYPES, rules.inserts) {
+        let (act, other) = match (nimb_shell::types(), rules.inserts) {
             (false, _) => (SearchAct::Copy, SearchAct::Nothing),
             (true, false) => (SearchAct::Copy, SearchAct::Insert),
             (true, true) => (SearchAct::Insert, SearchAct::Copy),

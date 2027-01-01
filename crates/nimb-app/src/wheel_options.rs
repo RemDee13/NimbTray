@@ -4,12 +4,14 @@ use std::{
     cell::{Cell, RefCell},
     path::{Path, PathBuf},
     rc::Rc,
+    time::Duration,
 };
 
+use nimb_clipboard::{Content, paste};
 use nimb_core::{
     link,
     look::Colour,
-    settings::{KeyAction, Settings as Stored},
+    settings::Settings as Stored,
     wheel::{Aim, Button, COLOURS, Item, MOST_ITEMS, Sign, aim},
 };
 use nimb_shell::{KeyRecorder, Recorded};
@@ -17,16 +19,20 @@ use nimb_ui::{ShortcutOf, WheelAim, WheelItem, WheelKind, WheelOptions};
 use slint::{Model, ModelRc, SharedString, Timer, VecModel};
 
 use crate::{
-    choices::{Choices, edit},
+    choices::{APPLICATIONS, Choices, edit},
     colours::stored,
     controller::{Controller, colour},
     gallery::number,
+    hotkeys,
+    modules::report,
     quick::can_do,
     signs::Signs,
     wheel::{AVAILABLE, kind, look},
 };
 
-const APPLICATIONS: &str = "/Applications";
+/// The button says so long that it has copied.
+const COPIED: Duration = Duration::from_millis(1600);
+
 /// How close to the middle of a folder a button has to be held to go into it.
 const NEAR_FOLDER: f64 = 26.0;
 /// Of the folder that begins with the buttons for music.
@@ -40,7 +46,7 @@ pub fn connect(controller: &Rc<Controller>, window: &impl Choices) {
     let options = window.wheel_options();
     options.set_available(AVAILABLE);
     options.set_fingers_available(nimb_shell::FEELS_FINGERS);
-    options.set_chooses_files(nimb_shell::CHOOSES_FILES);
+    options.set_chooses_files(nimb_shell::chooses_files());
     options.set_phrases(ModelRc::new(VecModel::<SharedString>::default()));
     let weak = Rc::downgrade(controller);
     let change = |apply: fn(&mut Stored, bool)| {
@@ -285,30 +291,28 @@ pub fn address(text: &str) -> Option<Item> {
     link::typed(text).map(Item::Link)
 }
 
-/// What the keys of a row do. Those of the wheel's items are pressed, not waited for.
-fn key_action(of: ShortcutOf) -> Option<KeyAction> {
-    Some(match of {
-        ShortcutOf::Panel => KeyAction::Panel,
-        ShortcutOf::Search => KeyAction::Search,
-        ShortcutOf::Wheel => KeyAction::Wheel,
-        ShortcutOf::Picker => KeyAction::Picker,
-        ShortcutOf::Awake => KeyAction::Awake,
-        ShortcutOf::Timer => KeyAction::Timer,
-        ShortcutOf::Clipboard => KeyAction::Clipboard,
-        ShortcutOf::Note => KeyAction::Note,
-        ShortcutOf::Microphone => KeyAction::Microphone,
-        ShortcutOf::ScreenText => KeyAction::ScreenText,
-        ShortcutOf::Cleaning => KeyAction::Cleaning,
-        ShortcutOf::Relief => KeyAction::Relief,
-        ShortcutOf::Presenting => KeyAction::Presenting,
-        ShortcutOf::Laser => KeyAction::Laser,
-        ShortcutOf::Nothing | ShortcutOf::Item => return None,
-    })
-}
-
 fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
     let shortcuts = window.shortcuts();
     shortcuts.set_available(nimb_shell::HAS_SHORTCUTS);
+    shortcuts.set_by_command(nimb_shell::keys_by_command());
+    let (weak, shown) = (Rc::downgrade(controller), window.as_weak());
+    shortcuts.on_copy_command(move |of| {
+        let (Some(window), Some(controller)) = (shown.upgrade(), weak.upgrade()) else { return };
+        let Some(command) = hotkeys::action(of).and_then(hotkeys::command) else { return };
+        let board = controller.picker().board();
+        if report("copy a command", paste::put(board, &Content::text(command))).is_none() {
+            return;
+        }
+        window.shortcuts().set_copied(of);
+        let shown = shown.clone();
+        Timer::single_shot(COPIED, move || {
+            if let Some(window) = shown.upgrade()
+                && window.shortcuts().get_copied() == of
+            {
+                window.shortcuts().set_copied(ShortcutOf::Nothing);
+            }
+        });
+    });
     shortcuts.set_microphone_available(nimb_controls::audio::microphone_support().is_available());
     let recorder = Rc::new(RefCell::new(None));
     let store = {
@@ -327,7 +331,7 @@ fn connect_shortcuts(controller: &Rc<Controller>, window: &impl Choices) {
                     }
                 }
                 _ => {
-                    if let Some(action) = key_action(of) {
+                    if let Some(action) = hotkeys::action(of) {
                         settings.set_keys(action, keys);
                     }
                 }

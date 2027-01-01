@@ -4,20 +4,25 @@
 //! polled: between events all threads sleep. Dropping the service releases everything it holds.
 
 // Systems without an implementation do not use the shared logic yet.
-#![cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
+#![cfg_attr(not(any(target_os = "linux", target_os = "macos", windows)), allow(dead_code))]
 
+#[cfg(target_os = "linux")]
+mod mpris;
 mod publish;
 mod state;
 #[cfg(any(windows, test))]
 mod timeline;
 
+#[cfg(target_os = "linux")]
+#[path = "linux.rs"]
+mod platform;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod platform;
 #[cfg(windows)]
 #[path = "windows.rs"]
 mod platform;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 #[path = "unsupported.rs"]
 mod platform;
 

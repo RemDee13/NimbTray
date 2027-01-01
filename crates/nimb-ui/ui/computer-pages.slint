@@ -255,8 +255,8 @@ export component SystemSettings inherits Sheet {
             checked: ComputerOptions.warn-memory;
         }
     }
-    if Options.system && Load.available: Section { text: @tr("Load"); }
-    if Options.system && Load.available: Group {
+    if Options.system && Load.relieves: Section { text: @tr("Load"); }
+    if Options.system && Load.relieves: Group {
         PartRow { first: true; title: @tr("Button “Ease load”"); part: ComputerSwitch.relief-button; checked: ComputerOptions.relief-button; }
         if Shortcuts.available: ShortcutRow { title: @tr("Keyboard shortcut"); of: ShortcutOf.relief; }
         PartRow { title: @tr("Auto relief"); part: ComputerSwitch.relief; checked: ComputerOptions.relief; }
@@ -296,8 +296,8 @@ export component SystemSettings inherits Sheet {
         }
         PartRow { title: @tr("Sign on the island"); part: ComputerSwitch.relief-sign; checked: ComputerOptions.relief-sign; }
     }
-    if Options.system && Load.available: Section { text: @tr("programs" => "Leave alone"); }
-    if Options.system && Load.available: Group {
+    if Options.system && Load.relieves: Section { text: @tr("programs" => "Leave alone"); }
+    if Options.system && Load.relieves: Group {
         AppList {
             first: true;
             apps: ComputerOptions.spared;

@@ -1,10 +1,13 @@
-//! The icon in the menu bar of macOS or in the notification area of Windows: a halo.
+//! The icon in the menu bar of macOS, in the notification area of Windows or in the bar of a Linux
+//! desktop: a halo.
 
 use nimb_core::look::{Colour, Look};
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
-/// Linux has one as well, but it needs a library of its own.
-pub const AVAILABLE: bool = cfg!(any(target_os = "macos", windows));
+/// Whether there is a place for it. GNOME has one only with an extension.
+pub fn is_available() -> bool {
+    nimb_shell::shows_icons()
+}
 
 /// Points of the icon, and pixels for each of them.
 const SIZE: f32 = 18.0;

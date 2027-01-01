@@ -2696,13 +2696,18 @@ version = "0.4.2"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
+ "libc",
  "nimb-core",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "png",
  "rusqlite",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
  "windows",
+ "x11rb",
 ]
 
 [[package]]
@@ -2721,6 +2726,8 @@ dependencies = [
  "objc2-io-kit",
  "windows",
  "windows-core",
+ "x11rb",
+ "zbus",
 ]
 
 [[package]]
@@ -2774,6 +2781,7 @@ dependencies = [
  "serde_json",
  "windows",
  "windows-future",
+ "zbus",
 ]
 
 [[package]]
@@ -2829,6 +2837,9 @@ dependencies = [
  "objc2-quick-look-ui",
  "objc2-vision",
  "slint",
+ "wayland-client",
+ "wayland-protocols-misc",
+ "wayland-protocols-wlr",
  "windows",
  "windows-future",
  "x11rb",

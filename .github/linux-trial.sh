@@ -1,6 +1,6 @@
 #!/bin/bash
 # Starts a desktop without a display and uses the program on it, see docs/linux.md.
-# linux-trial.sh DESKTOP PROGRAM TRIAL FOLDER
+# linux-trial.sh DESKTOP PROGRAM TRIAL FOLDER [PART]
 set -euo pipefail
 
 desktop=$1
@@ -8,6 +8,7 @@ program=$(realpath "$2")
 trial=$(realpath "$3")
 mkdir -p "$4"
 folder=$(realpath "$4")
+export TRIAL_PART=${5:-}
 size=1600x1000
 width=${size%x*}
 height=${size#*x}
@@ -27,12 +28,52 @@ EOF
 chmod +x "$work/bin/xdg-open"
 export PATH="$work/bin:$PATH"
 
+export TRIAL_DESK=$(realpath "$(dirname "$0")/linux-desk.py")
+# A battery that the kernel has for tests.
+battery=/sys/module/test_power/parameters
+if [ -d "$battery" ]; then export TRIAL_BATTERY=$battery; fi
+if command -v bwrap > /dev/null && ! bwrap --unshare-all --ro-bind / / true; then
+    echo "GTK cannot read pictures here, so its windows will not open"
+fi
+# GNOME would really lock the screen.
+if [ "$desktop" != gnome ]; then export TRIAL_LID=1; fi
+
+# The windows of GTK stand in for those of every desktop.
+portals=gtk
+gtk_windows=x11
+if [ "$TRIAL_PART" = keys ]; then
+    # Here the desktops answer themselves, and know the program as after an installation.
+    case $desktop in kde | gnome) portals="$desktop;gtk" gtk_windows='' ;; esac
+    mkdir -p "$HOME/.local/share/applications"
+    printf '[Desktop Entry]\nType=Application\nName=NimbTray\nExec=%s\n' "$program" \
+        > "$HOME/.local/share/applications/io.github.remdee13.nimbtray.desktop"
+fi
+mkdir -p "$HOME/.config/xdg-desktop-portal"
+printf '[preferred]\ndefault=%s\n' "$portals" > "$HOME/.config/xdg-desktop-portal/portals.conf"
+
 # Who asks for a file in its folder is written down, because no file manager is there.
 inside=$work/inside.sh
 cat > "$inside" <<EOF
 #!/bin/bash
+# The keys of the trial reach only windows of X11.
+if [ -n "$gtk_windows" ]; then export GDK_BACKEND=$gtk_windows; fi
+# Services that the bus starts need to know the display as well.
+dbus-update-activation-environment GDK_BACKEND DISPLAY XAUTHORITY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \
+    XDG_SESSION_TYPE XDG_RUNTIME_DIR PATH
+# KWin has asked for the portal before there was a display for X11. The next one who asks starts it again.
+pkill -u "\$(id -u)" -f /xdg-desktop-portal || true
+loginctl session-status auto --no-pager --lines 0
+if [ "$desktop-$TRIAL_PART" = kde-keys ]; then
+    # Nobody is there to press the button in the question of KDE. The trial itself has no name.
+    for name in '' io.github.remdee13.nimbtray; do
+        gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \\
+            --object-path /org/freedesktop/impl/portal/PermissionStore \\
+            --method org.freedesktop.impl.portal.PermissionStore.SetPermission \\
+            kde-authorized true remote-desktop "'\$name'" "['yes']"
+    done
+fi
 dbus-monitor --session "interface='org.freedesktop.FileManager1'" > "$folder/bus.txt" 2>&1 &
-timeout 900 "$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
+timeout 1500 "$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
 echo "\${PIPESTATUS[0]}" > "$folder/status"
 EOF
 chmod +x "$inside"
@@ -48,6 +89,22 @@ on_x11() {
     picom --backend xrender --no-use-damage --config /dev/null &
     sleep 1
     dbus-run-session "$inside"
+}
+
+# Without a graphics card KWin takes no pictures, and GNOME sometimes writes empty ones. So these are
+# the windows of X11 alone, each at its place, and what is transparent in them is black.
+windows_of_x11() {
+    cat > "$work/picture.sh" <<EOF
+#!/bin/bash
+convert -size $size 'xc:#35506b' "\$1"
+for window in \$(xdotool search --onlyvisible --class 'xterm|nimbtray|xdg-desktop-portal'); do
+    X=0 Y=0
+    eval "\$(xdotool getwindowgeometry --shell "\$window")"
+    import -window "\$window" "$work/window.png" || continue
+    convert "\$1" "$work/window.png" -geometry "+\$X+\$Y" -composite "\$1"
+done
+EOF
+    chmod +x "$work/picture.sh"
 }
 
 case $desktop in
@@ -68,31 +125,21 @@ EOF
     on_x11 openbox
     ;;
 i3)
-    export XDG_CURRENT_DESKTOP=i3 TRIAL_SHORT=1
+    export XDG_CURRENT_DESKTOP=i3
     echo '# i3 config file (v4)' > "$work/i3"
     on_x11 i3 -c "$work/i3"
     ;;
 kde)
-    export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE TRIAL_SHORT=1
-    # Without a graphics card KWin takes no pictures. So these are the windows of X11 alone, each at
-    # its place, and what is transparent in them is black.
-    cat > "$work/picture.sh" <<EOF
-#!/bin/bash
-convert -size $size 'xc:#35506b' "\$1"
-for window in \$(xdotool search --onlyvisible --class 'xterm|nimbtray'); do
-    X=0 Y=0
-    eval "\$(xdotool getwindowgeometry --shell "\$window")"
-    import -window "\$window" "$work/window.png" || continue
-    convert "\$1" "$work/window.png" -geometry "+\$X+\$Y" -composite "\$1"
-done
-EOF
-    chmod +x "$work/picture.sh"
+    export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE
+    # A whole session knows which programs may do more than others. This one is only KWin.
+    if [ "$TRIAL_PART" = keys ]; then export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1; fi
+    windows_of_x11
     export TRIAL_PICTURE="$work/picture.sh \"\$1\""
     dbus-run-session kwin_wayland --virtual --xwayland --no-lockscreen \
         --width "$width" --height "$height" --exit-with-session "$inside" || true
     ;;
 sway)
-    export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway TRIAL_SHORT=1
+    export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway
     export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
     export TRIAL_PICTURE='grim "$1"' TRIAL_WTYPE=1
     cat > "$work/sway" <<EOF
@@ -104,8 +151,9 @@ EOF
     dbus-run-session sway -c "$work/sway" || true
     ;;
 gnome)
-    export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME TRIAL_SHORT=1
-    export TRIAL_PICTURE='gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$1"'
+    export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
+    export TRIAL_PICTURE='gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$1"; [ -s "$1" ] || '"$work/picture.sh"' "$1"'
+    windows_of_x11
     cat > "$work/session.sh" <<EOF
 #!/bin/bash
 gnome-shell --headless --unsafe-mode --virtual-monitor $size &
@@ -113,6 +161,8 @@ shell=\$!
 for _ in \$(seq 300); do [ -S /tmp/.X11-unix/X0 ] && break; sleep 0.1; done
 sleep 5
 export DISPLAY=:0 XAUTHORITY=\$(ls "\$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.* | head -1)
+export WAYLAND_DISPLAY=\$(ls "\$XDG_RUNTIME_DIR" | grep -m1 '^wayland-[0-9]*\$')
+gsettings set org.gnome.desktop.interface enable-hot-corners false
 # It begins with its overview, and with a notification about the missing lock of the screen.
 gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
     --method org.gnome.Shell.Eval \

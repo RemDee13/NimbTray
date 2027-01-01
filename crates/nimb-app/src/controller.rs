@@ -67,8 +67,9 @@ use crate::{
     search_options, settings_window,
     signs::Signs,
     translation_options, tray,
+    typing::{self, KEYBOARD_DELAY, Typed},
     updates::Updates,
-    wheel::{KEYBOARD_DELAY, Wheel},
+    wheel::Wheel,
 };
 
 /// Long enough to cross the menu bar between the top edge and the panel.
@@ -418,6 +419,8 @@ impl Controller {
         Timer::single_shot(MODULE_DELAY, move || {
             with(&weak, |this| {
                 this.apply_modules();
+                let weak = Rc::downgrade(this);
+                nimb_shell::on_icons(move || with(&weak, Self::fit_tray));
                 this.fit_tray();
                 if !this.demo {
                     this.modules.resume_microphone();
@@ -433,6 +436,17 @@ impl Controller {
                         Timer::single_shot(KEYS_AGAIN, again);
                     }
                 }
+                let weak = Rc::downgrade(this);
+                if let Some(folder) = this.data_dir.as_deref().filter(|_| !this.demo) {
+                    nimb_shell::keep_permission(folder);
+                }
+                nimb_shell::on_key_answer(move || later(&weak, Self::follow_key_answers));
+                let weak = Rc::downgrade(this);
+                nimb_shell::on_act(move |name| {
+                    if let Some(action) = KeyAction::from_name(name) {
+                        later(&weak, move |this| this.act(action));
+                    }
+                });
                 this.look_for_news();
                 this.modules.ask_at_start();
                 if let Some(seconds) = clean {
@@ -726,9 +740,17 @@ impl Controller {
             this.follow_paste();
         }));
         self.panel.on_dismissed(on(|this| this.dismiss()));
+        // Closing does that, and before the first time no part of the panel would hear of any key.
+        if cfg!(target_os = "linux") {
+            self.panel.invoke_stop_typing();
+        }
         self.panel.global::<Typing>().on_turn({
             let weak = weak.clone();
             move |step| with(&weak, |this| this.turn(step))
+        });
+        self.panel.global::<Typing>().on_paste({
+            let weak = weak.clone();
+            move || later(&weak, |this| this.modules.shelf.paste())
         });
         self.panel.global::<Typing>().on_started({
             let weak = weak.clone();
@@ -970,20 +992,23 @@ impl Controller {
     /// The keys for pasting work over the open shelf, so nobody has to press a field first. They
     /// are taken from other applications only while the pointer is there.
     fn follow_paste(self: &Rc<Self>) {
-        let wanted = nimb_shell::HAS_SHORTCUTS
+        let is_shown = nimb_shell::HAS_SHORTCUTS
             && !self.demo
             && self.open.get()
             && self.panel.get_page() == PageKind::Shelf
-            && self.settings.borrow().modules.shelf
-            && (self.over_panel.get() || self.typing.get());
-        if wanted == self.paste_keys.borrow().is_some() {
-            return;
+            && self.settings.borrow().modules.shelf;
+        let wanted = is_shown && (self.over_panel.get() || self.typing.get());
+        if wanted != self.paste_keys.borrow().is_some() {
+            let weak = Rc::downgrade(self);
+            let paste = move || later(&weak, |this| this.modules.shelf.paste());
+            let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
+            let keys = keys.parse().ok().filter(|_| wanted);
+            self.paste_keys.replace(keys.and_then(|keys| HotKey::new(&keys, paste)));
         }
-        let weak = Rc::downgrade(self);
-        let paste = move || later(&weak, |this| this.modules.shelf.paste());
-        let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
-        let keys = keys.parse().ok().filter(|_| wanted);
-        self.paste_keys.replace(keys.and_then(|keys| HotKey::new(&keys, paste)));
+        // Some desktops of Linux give such keys to nobody, so the panel listens when it has the
+        // keyboard.
+        let hears = cfg!(target_os = "linux") && is_shown && self.paste_keys.borrow().is_none();
+        self.panel.global::<Typing>().set_hears_paste(hears);
     }
 
     /// Opens the page that belongs to the pressed value, or closes the panel.
@@ -1101,16 +1126,16 @@ impl Controller {
     /// Whether a press on an entry of the history also pastes it. Without the permission it can
     /// only be copied.
     pub fn pastes(&self) -> bool {
-        self.settings.borrow().clipboard.on_press == OnPress::Paste && nimb_shell::keys_allowed()
+        self.settings.borrow().clipboard.on_press == OnPress::Paste
+            && nimb_shell::types()
+            && nimb_shell::keys_allowed()
     }
 
     /// Pastes into the application in front, once our window has given the keyboard back.
-    pub fn paste_after(&self, delay: Duration) {
-        Timer::single_shot(delay + KEYBOARD_DELAY, || {
-            let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
-            if let Ok(keys) = keys.parse() {
-                nimb_shell::press_keys(&keys);
-            }
+    pub fn paste_after(self: &Rc<Self>, delay: Duration) {
+        let weak = Rc::downgrade(self);
+        Timer::single_shot(delay + KEYBOARD_DELAY, move || {
+            with(&weak, |this| typing::now(this, Typed::Paste));
         });
     }
 
@@ -1178,6 +1203,15 @@ impl Controller {
     /// Does what belongs to these keys.
     pub fn act(self: &Rc<Self>, action: KeyAction) {
         log_event!("the keys for {action:?}");
+        let opens_there = match action {
+            KeyAction::Wheel => !self.wheel.is_open(),
+            KeyAction::Picker => !self.picker.is_open(),
+            KeyAction::Search => !self.search.is_open() && self.monitors().len() > 1,
+            _ => false,
+        };
+        if opens_there {
+            nimb_shell::look_for_pointer();
+        }
         match action {
             KeyAction::Panel => self.toggle_by_keys(),
             KeyAction::Search => self.search.toggle(self),
@@ -1423,7 +1457,15 @@ impl Controller {
             self.shown_at.set(Some(Instant::now()));
             // A panel that only follows the pointer must not take the keyboard for this.
             if self.held.get() || nimb_shell::SEES_PRESSES {
-                nimb_shell::watch_presses(self.panel.window(), true);
+                // A program that starts with an open panel has no window for it yet.
+                let weak = Rc::downgrade(self);
+                nimb_shell::once_there(&self.panel, move |panel| {
+                    with(&weak, |this| {
+                        if this.open.get() {
+                            nimb_shell::watch_presses(panel.window(), true);
+                        }
+                    });
+                });
             }
             // Reading the closed size first gives the animation its starting point.
             self.panel.get_shape_width();
@@ -1931,7 +1973,8 @@ impl Controller {
         self.modules.ask_keys.allow();
     }
 
-    fn keys_allowed(self: &Rc<Self>) {
+    /// The user has answered the system.
+    pub fn keys_allowed(self: &Rc<Self>) {
         self.follow_keys();
         if let Some(window) = &*self.settings_window.borrow() {
             settings_window::show_access(window);
@@ -2079,8 +2122,9 @@ impl Controller {
         if let Some(tray) = &*self.tray.borrow() {
             let icons = tray::icons(look, !version.is_empty());
             let [for_dark, for_light] = icons.map(Image::from_rgba8_premultiplied);
+            let is_dark = nimb_shell::has_dark_bar();
+            tray.set_for_light_bar(if is_dark { for_dark.clone() } else { for_light });
             tray.set_for_dark_bar(for_dark);
-            tray.set_for_light_bar(for_light);
             tray.set_new_version(version);
         }
     }
@@ -2097,6 +2141,20 @@ impl Controller {
 
     fn follow_shortcuts(self: &Rc<Self>) {
         self.keys.apply(self, &self.settings.borrow());
+        if let Some(window) = &*self.settings_window.borrow() {
+            self.show_shortcuts(window);
+        }
+    }
+
+    /// The desktop has decided about the keys, maybe together with the user.
+    fn follow_key_answers(self: &Rc<Self>) {
+        let refused = self.keys.refused();
+        if !refused.is_empty() {
+            // Otherwise it would ask again at every start.
+            choices::edit(&Rc::downgrade(self), |settings| {
+                refused.iter().for_each(|action| settings.set_keys(*action, None));
+            });
+        }
         if let Some(window) = &*self.settings_window.borrow() {
             self.show_shortcuts(window);
         }
@@ -2173,7 +2231,7 @@ impl Controller {
     /// Puts the icon into the bar or takes it away.
     fn fit_tray(self: &Rc<Self>) {
         let settings = self.settings.borrow();
-        let wanted = tray::AVAILABLE && settings.tray && !self.demo;
+        let wanted = tray::is_available() && settings.tray && !self.demo;
         if nimb_shell::HOLDS_READINGS {
             // Nothing is borrowed then, because the readings come at once.
             drop(settings);

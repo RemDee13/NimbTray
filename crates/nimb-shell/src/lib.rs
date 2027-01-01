@@ -6,6 +6,9 @@
 #[cfg(any(target_os = "linux", test))]
 #[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "only the tests use it here"))]
 mod desktop_entry;
+#[cfg(any(target_os = "linux", test))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "only the tests use it here"))]
+mod icon_theme;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod imp;
@@ -29,7 +32,7 @@ pub use imp::{
     FADES_WINDOWS, QuietWatch, is_covered, is_quiet, play_sound, prepare_banner, set_drops,
     set_in_front, set_opacity, set_over_full_screen, watch_quiet,
 };
-pub use imp::{FOLLOWS_APPEARANCE, SEES_FULL_SCREEN, is_dark, set_above_panels, set_zoom};
+pub use imp::{SEES_FULL_SCREEN, is_dark, set_above_panels, set_zoom};
 pub use imp::{
     SEES_PRESSES, TAKES_KEYS, TITLE_BAR, accept_drags, app_name, backdrop_kind, bundle_name,
     create_quiet_window, create_standard_window, feel_pointer, file_icon, install, keys_allowed,
@@ -46,10 +49,10 @@ pub use imp::{
 };
 
 pub use imp::{
-    CATCHES_MESSAGES, CHOOSES_FILES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS,
-    KEEPS_KEYS, KeyRecorder, TYPES, choose_file, choose_folder, choose_pictures, choose_program,
-    holds_keys, main_screen, move_bubble, place_on, play_tune, pointer, press_keys, save_file,
-    set_bubbles, tunes, type_text,
+    CATCHES_MESSAGES, DRAGS_OUT, FEELS_FINGERS, FingerWatch, HAS_SHORTCUTS, KEEPS_KEYS,
+    KeyRecorder, choose_file, choose_folder, choose_pictures, choose_program, holds_keys,
+    main_screen, move_bubble, place_on, play_tune, pointer, press_keys, save_file, set_bubbles,
+    tunes, type_text,
 };
 
 pub use imp::{
@@ -75,6 +78,59 @@ pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_a
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].
 pub fn open_link(link: &str) -> bool {
     nimb_core::link::is_web(link) && imp::open_address(link)
+}
+
+/// Whether the system has a window for choosing files. On Linux that is up to the desktop.
+pub fn chooses_files() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::chooses_files();
+    #[cfg(not(target_os = "linux"))]
+    imp::CHOOSES_FILES
+}
+
+/// Whether the system tells if it is light or dark. On Linux that is up to the desktop.
+pub fn follows_appearance() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::follows_appearance();
+    #[cfg(not(target_os = "linux"))]
+    imp::FOLLOWS_APPEARANCE
+}
+
+/// Whether the system shows icons of programs. On Linux this can change at any time, see
+/// [`on_icons`].
+pub fn shows_icons() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::shows_icons();
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+
+/// Calls back when [`shows_icons`] has changed.
+pub fn on_icons(callback: impl Fn() + 'static) {
+    #[cfg(target_os = "linux")]
+    imp::on_icons(callback);
+    #[cfg(not(target_os = "linux"))]
+    drop(callback);
+}
+
+/// Whether the bar with the icons is dark also while everything else is light.
+pub fn has_dark_bar() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::has_dark_bar();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
+/// The application that a program belongs to, by the name of its file. Only Linux needs this: on
+/// other systems the path of a program says it.
+pub fn app_of(program: &str) -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    return imp::app_of(program);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = program;
+        None
+    }
 }
 
 /// Opens the page of the system with its languages: Windows gets there what it needs to read one,
@@ -384,15 +440,150 @@ pub struct BarPress {
 /// Does something whenever the user presses these keys, in every application, while it lives.
 pub struct HotKey(#[allow(dead_code, reason = "stops when it is dropped")] imp::HotKey);
 
+/// What keys are for. Some desktops show it to the user or ask about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Purpose {
+    /// Stays the same in every language.
+    pub id: &'static str,
+    pub text: String,
+}
+
+/// What the system says about keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyAnswer {
+    /// Nothing yet.
+    Waits,
+    /// They belong to this program.
+    Held,
+    /// Another application has them.
+    Taken,
+    /// The user does not want that.
+    Refused,
+}
+
 impl HotKey {
     /// `None` when another application has the keys, or when the system offers no such keys.
     pub fn new(shortcut: &Shortcut, action: impl Fn() + 'static) -> Option<Self> {
+        #[cfg(target_os = "linux")]
+        return imp::HotKey::new(shortcut, None, Rc::new(action)).map(Self);
+        #[cfg(not(target_os = "linux"))]
         imp::HotKey::new(shortcut, false, Rc::new(action)).map(Self)
     }
 
-    /// The same, and no other application hears about the keys while it lives.
-    pub fn alone(shortcut: &Shortcut, action: impl Fn() + 'static) -> Option<Self> {
-        imp::HotKey::new(shortcut, true, Rc::new(action)).map(Self)
+    /// The same for keys that the user has chosen for something. With `alone` no other application
+    /// hears about them while this lives. The answer can change later, see [`on_key_answer`].
+    pub fn chosen(
+        shortcut: &Shortcut,
+        purpose: Purpose,
+        alone: bool,
+        action: impl Fn() + 'static,
+    ) -> Option<Self> {
+        #[cfg(target_os = "linux")]
+        let (_, held) = (alone, imp::HotKey::new(shortcut, Some(purpose), Rc::new(action)));
+        #[cfg(not(target_os = "linux"))]
+        let (_, held) = (purpose, imp::HotKey::new(shortcut, alone, Rc::new(action)));
+        held.map(Self)
+    }
+
+    pub fn answer(&self) -> KeyAnswer {
+        #[cfg(target_os = "linux")]
+        return self.0.answer();
+        #[cfg(not(target_os = "linux"))]
+        KeyAnswer::Held
+    }
+}
+
+/// Calls back when a desktop has decided about keys, see [`HotKey::answer`].
+pub fn on_key_answer(callback: impl Fn() + 'static) {
+    #[cfg(target_os = "linux")]
+    imp::on_answer(callback);
+    #[cfg(not(target_os = "linux"))]
+    drop(callback);
+}
+
+/// Whether the desktop tells no program about keys, so that the user gives them to a command in its
+/// settings. Only some desktops of Linux are like that.
+pub fn keys_by_command() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::by_command();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
+/// Calls back when such a command asks for something by its name.
+pub fn on_act(callback: impl Fn(&str) + 'static) {
+    #[cfg(target_os = "linux")]
+    imp::on_act(callback);
+    #[cfg(not(target_os = "linux"))]
+    drop(callback);
+}
+
+/// Whether keys can be pressed for the user in the application in front.
+pub fn types() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::types();
+    #[cfg(not(target_os = "linux"))]
+    imp::TYPES
+}
+
+/// Whether [`type_text`] works here. Otherwise a text has to go over the clipboard.
+pub fn writes_text() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::writes();
+    #[cfg(not(target_os = "linux"))]
+    imp::TYPES
+}
+
+/// Presses what pastes the clipboard in the application in front.
+pub fn press_paste() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::press_paste();
+    #[cfg(not(target_os = "linux"))]
+    {
+        let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
+        keys.parse().is_ok_and(|keys| press_keys(&keys))
+    }
+}
+
+/// Whether the desktop asks the user before the first key, see [`ask_keys`].
+pub fn has_to_ask_keys() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::has_to_ask_keys();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
+/// Some desktops of Linux tell where the pointer is only after this. It takes a moment, so it is for
+/// what the user has just asked for.
+pub fn look_for_pointer() {
+    #[cfg(target_os = "linux")]
+    imp::look_for_pointer();
+}
+
+/// Lets the desktop ask, and hands on the answer of the user.
+pub fn ask_keys(then: impl FnOnce(bool) + 'static) {
+    #[cfg(target_os = "linux")]
+    imp::ask_keys(then);
+    #[cfg(not(target_os = "linux"))]
+    then(keys_allowed());
+}
+
+/// The answer is kept in this folder, if the desktop does not keep it by itself.
+pub fn keep_permission(folder: &std::path::Path) {
+    #[cfg(target_os = "linux")]
+    imp::keep_permission(folder);
+    #[cfg(not(target_os = "linux"))]
+    let _ = folder;
+}
+
+/// Hands such a name on to the program that runs already. False if there is none.
+pub fn ask_running(name: &str) -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::ask_running(name);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = name;
+        false
     }
 }
 

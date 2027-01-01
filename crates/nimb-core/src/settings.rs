@@ -162,6 +162,30 @@ impl KeyAction {
         Self::Presenting,
         Self::Laser,
     ];
+
+    /// For a command, see `--act`. Must stay the same, because users write it down.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Panel => "panel",
+            Self::Search => "search",
+            Self::Wheel => "wheel",
+            Self::Picker => "emoji",
+            Self::Awake => "awake",
+            Self::Timer => "timer",
+            Self::Clipboard => "clipboard",
+            Self::Note => "note",
+            Self::Microphone => "microphone",
+            Self::ScreenText => "screen-text",
+            Self::Cleaning => "cleaning",
+            Self::Relief => "relief",
+            Self::Presenting => "presenting",
+            Self::Laser => "laser",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|action| action.name() == name)
+    }
 }
 
 /// What the resting island shows beside the camera or in the capsule.

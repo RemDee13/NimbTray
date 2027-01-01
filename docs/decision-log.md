@@ -2,6 +2,25 @@
 
 Newest first.
 
+## 2027-01-02: Every Linux desktop gives keys in its own way
+
+- **Context:** the portal for shortcuts is the official way on Wayland. KDE opens its settings for it, Sway has no such portal, and GNOME has it since version 48.
+- **Decision:** the X server on X11, the service of KDE on KDE, the socket of Sway on Sway, the portal on GNOME, and a command for everybody else. Typing goes the same way: XTest, a virtual keyboard, or the portal for remote control. That one asks the user, and only at the first paste. The table is in [Linux](linux.md#keys-and-the-clipboard).
+- **Libraries:** `wayland-client` and its protocols directly. All were already part of the program for Linux. Emoji are drawn by Pango of the system, which is loaded only when it is needed.
+- **Programs that run** are looked for every ten seconds, but only while the user keeps the computer awake for chosen ones.
+- **A new window begins outside of the screen.** It is shown before it has its place. In the upper left corner it came out from under the pointer when it moved away, and i3 gave the keyboard to the window below. The first paste was lost that way.
+- **Two invisible windows look for the pointer,** one over everything and a small one that appears again and again. KWin looks for the window under the pointer only when a window appears, and the big one is not drawn yet at that moment. The radial menu opened where the pointer had been before.
+- **On GNOME a shortcut acts when it is let go,** because GNOME does not tell windows that the key is up again, and the field of the panel filled with its letter.
+
+## 2027-01-02: Linux decides with the desktop, not for it
+
+- **Context:** on macOS and Windows one system decides about sleep, icons and files. On Linux each desktop does, and some leave it to single programs.
+- **Decision:** NimbTray asks whoever decides: the session of GNOME, logind for KDE and the rest, the portal for the appearance and the window for files. No administrator is needed for anything. What nobody offers is not shown, such as the switch for the icon without a bar that has icons.
+- **"Ease" chooses cores and not a priority.** A lower priority could be taken back only by an administrator, so a program would stay slow after "Give back". The cores and the class of its work with the disk can be given back by everybody.
+- **"Ease load" and auto relief wait for the sound.** They choose programs by themselves, and nothing tells yet who is heard or uses the microphone.
+- **Covers with an address on the internet are left out,** because NimbTray asks no server that the user has not chosen.
+- **A window for files that ends within a second has crashed.** The portal gives the same answer for that as for a closed window. Then `zenity` or `kdialog` is asked.
+
 ## 2027-01-01: Linux begins with X11
 
 - **Context:** on Wayland an ordinary window has no say in where it stands. Our window library ignores the position there and draws without transparency. X11 has both, and every desktop on Wayland shows windows of X11 through XWayland.

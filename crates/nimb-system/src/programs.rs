@@ -7,22 +7,25 @@ use std::{io, path::PathBuf, time::Duration};
 
 pub use nimb_core::load::{Id, Process};
 
+#[cfg(target_os = "linux")]
+#[path = "programs/linux.rs"]
+mod platform;
 #[cfg(target_os = "macos")]
 #[path = "programs/macos.rs"]
 mod platform;
 #[cfg(windows)]
 #[path = "programs/windows.rs"]
 mod platform;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 #[path = "programs/other.rs"]
 mod platform;
 
 /// The list can be read here.
-pub const LISTS: bool = cfg!(any(target_os = "macos", windows));
+pub const LISTS: bool = cfg!(any(target_os = "linux", target_os = "macos", windows));
 /// A program can be held back here and be let go again without an administrator.
 pub const EASES: bool = LISTS;
 /// A program can get a share of the processor, by short pauses.
-pub const PAUSES: bool = cfg!(target_os = "macos");
+pub const PAUSES: bool = cfg!(any(target_os = "linux", target_os = "macos"));
 
 /// Reads the processes of this user. It remembers where the program files are, because that is
 /// the slow part.
@@ -70,6 +73,19 @@ pub fn folder(id: Id) -> Option<PathBuf> {
 /// The time that it has worked so far. `None` if it has ended.
 pub fn worked(id: Id) -> Option<Duration> {
     platform::worked(id.number)
+}
+
+/// On the clock of [`Id::started`].
+pub fn now() -> u64 {
+    #[cfg(target_os = "linux")]
+    return platform::now();
+    #[cfg(not(target_os = "linux"))]
+    {
+        use std::time::SystemTime;
+
+        let time = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();
+        time.as_micros().try_into().unwrap_or(u64::MAX)
+    }
 }
 
 pub fn is_alive(id: Id) -> bool {
@@ -129,7 +145,9 @@ mod tests {
         let mut programs = Programs::new();
         let before = find(&mut programs, std::process::id()).unwrap();
         assert_eq!(before.path, std::env::current_exe().unwrap());
-        assert!(before.memory > 1 << 20);
+        // Linux counts only what nobody else can use.
+        let least = if cfg!(target_os = "linux") { 1 << 16 } else { 1 << 20 };
+        assert!(before.memory > least, "{}", before.memory);
         let start = Instant::now();
         while start.elapsed() < Duration::from_millis(60) {
             std::hint::spin_loop();
@@ -142,7 +160,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     fn a_program_from_a_terminal_is_told_apart() {
         let mut programs = Programs::new();
         let own = find(&mut programs, std::process::id()).unwrap();
@@ -151,14 +169,18 @@ mod tests {
         assert_eq!(found.terminal, own.terminal, "it is where its parent is");
         // This tool of the system gives a program a new terminal.
         let mut script = Command::new("/usr/bin/script");
-        script.args(["-q", "/dev/null", "/bin/sleep", "20"]);
+        if cfg!(target_os = "linux") {
+            script.args(["-q", "-c", "exec /bin/sleep 20", "/dev/null"]);
+        } else {
+            script.args(["-q", "/dev/null", "/bin/sleep", "20"]);
+        }
         let script = Ends(script.stdin(Stdio::null()).stdout(Stdio::null()).spawn().unwrap());
         let start = Instant::now();
         let inside = loop {
             let look = programs.look();
-            let child = look
-                .into_iter()
-                .find(|process| process.parent == script.0.id() && process.path.ends_with("sleep"));
+            let child = look.into_iter().find(|process| {
+                process.parent == script.0.id() && !process.path.ends_with("script")
+            });
             if let Some(child) = child {
                 break child;
             }

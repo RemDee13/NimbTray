@@ -31,13 +31,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libfontconfig-dev
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libfontconfig-dev xvfb xauth libpangocairo-1.0-0 fonts-noto-color-emoji
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
-      - run: cargo test --locked -p nimb-shell -p nimb-controls
-      - run: cargo clippy --locked -p nimb-shell -p nimb-controls --all-targets -- -D warnings
+      - run: cargo test --locked --no-fail-fast -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard
+      # These copy and paste, and need an X server for it.
+      - run: xvfb-run -a cargo test --locked -p nimb-clipboard -- --include-ignored
+      # Needs a font with emoji.
+      - run: cargo test --locked -p nimb-shell -- --ignored
+      - run: cargo clippy --locked -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard --all-targets -- -D warnings
 
   build:
     name: Build
@@ -63,43 +67,73 @@ jobs:
           retention-days: 1
 
   trial:
-    name: ${{ matrix.desktop }}
+    name: ${{ matrix.desktop }}, ${{ matrix.part }}
     needs: build
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     # Only X11 has to pass. The others show what is left to do.
     continue-on-error: ${{ !matrix.passes }}
     strategy:
       fail-fast: false
       matrix:
+        desktop: [openbox, i3, kde, sway, gnome]
+        part: [basics, desk, computer, keys, pages]
+        # All pages look the same everywhere.
+        exclude:
+          - { desktop: i3, part: pages }
+          - { desktop: kde, part: pages }
+          - { desktop: sway, part: pages }
+          - { desktop: gnome, part: pages }
         include:
           - desktop: openbox
-            packages: xvfb openbox picom hsetroot tint2
+            packages: xvfb openbox picom hsetroot tint2 upower
             passes: true
           - desktop: i3
             packages: xvfb i3-wm picom hsetroot
             passes: true
           - desktop: kde
-            packages: kwin-wayland xwayland libgl1-mesa-dri
+            packages: upower kwin-wayland xwayland libgl1-mesa-dri
+            # Without the rest KWin lets nobody press keys, and its portal has neither Wayland nor
+            # windows.
+            keys: >-
+              kwin-common xdg-desktop-portal-kde qt6-wayland qml6-module-org-kde-kirigami
+              qml6-module-org-kde-kcmutils qml6-module-org-kde-kquickcontrols
+              qml6-module-qtquick-controls qml6-module-qtquick-layouts
             passes: false
           - desktop: sway
             packages: sway xwayland grim wtype
             passes: false
           - desktop: gnome
-            packages: gnome-shell xwayland libgl1-mesa-dri
+            packages: upower gnome-shell xwayland libgl1-mesa-dri
+            keys: xdg-desktop-portal-gnome gnome-control-center
             passes: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - env:
-          PACKAGES: ${{ matrix.packages }}
+          PACKAGES: ${{ matrix.packages }} ${{ matrix.part == 'keys' && matrix.keys || '' }}
         run: |
-          sudo apt-get update
+          # A mirror sometimes takes the question and never answers.
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' |
+            sudo tee /etc/apt/apt.conf.d/99-trial
+          sudo timeout --kill-after 5 90 apt-get update || sudo apt-get update
           sudo apt-get install --yes --no-install-recommends $PACKAGES \
             xterm xdotool x11-utils imagemagick dbus dbus-bin dbus-daemon \
             libglib2.0-bin fontconfig libfontconfig1 libxkbcommon-x11-0 fonts-ubuntu xdg-utils \
-            xfonts-base
+            xfonts-base python3-gi gir1.2-glib-2.0 polkitd libpam-systemd \
+            xdg-desktop-portal xdg-desktop-portal-gtk dconf-gsettings-backend \
+            gsettings-desktop-schemas adwaita-icon-theme shared-mime-info \
+            gir1.2-gtk-3.0 xclip wl-clipboard x11-xkb-utils libpangocairo-1.0-0 \
+            fonts-noto-color-emoji
+      # Batteries that the kernel has for tests. Not every kernel brings them along.
+      - if: matrix.part == 'computer'
+        run: |
+          sudo modprobe test_power || {
+            sudo apt-get install --yes --no-install-recommends "linux-modules-extra-$(uname -r)"
+            sudo modprobe test_power
+          } || echo "no battery for tests in $(uname -r)"
+          ls /sys/class/power_supply /sys/class/backlight || true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: program
@@ -112,12 +146,31 @@ jobs:
           echo 'XDG_DOCUMENTS_DIR="$HOME/Документы"' > "$HOME/.config/user-dirs.dirs"
       - env:
           DESKTOP: ${{ matrix.desktop }}
-        run: .github/linux-trial.sh "$DESKTOP" program/nimbtray program/linux_trial trial
+          PART: ${{ matrix.part }}
+        # In a session of its own, as after a login. Without one nobody may keep a computer awake.
+        # It may wake the computer up, and desktops do not hand that right on. GTK reads pictures in
+        # a sandbox that does not begin with it.
+        run: |
+          # Only whoever is in front of the computer may decide about its lid.
+          sudo chvt 7 || echo "there is no screen to switch to"
+          # A closed lid must not put the machine to sleep if something goes wrong.
+          sudo mkdir -p /etc/systemd/logind.conf.d
+          printf '[Login]\nHandleLidSwitch=lock\nHandleLidSwitchDocked=lock\nHoldoffTimeoutSec=0\n' |
+            sudo tee /etc/systemd/logind.conf.d/trial.conf
+          sudo systemctl reload systemd-logind
+          sudo modprobe uinput || true
+          sudo systemd-run --wait --collect --pipe --quiet --uid="$(id -un)" \
+            --property=PAMName=login --property=WorkingDirectory="$PWD" \
+            --setenv=XDG_SESSION_TYPE=x11 --setenv=XDG_SESSION_CLASS=user \
+            --setenv=XDG_SEAT=seat0 --setenv=XDG_VTNR=7 --setenv=LANG=C.UTF-8 \
+            setpriv --inh-caps=-all --ambient-caps=-all \
+            "$PWD/.github/linux-trial.sh" "$DESKTOP" program/nimbtray program/linux_trial trial \
+            "$PART"
       # Also when it fails, because then the pictures show why.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trial-${{ matrix.desktop }}
+          name: trial-${{ matrix.desktop }}-${{ matrix.part }}
           path: |
             trial/*.png
             trial/*.txt

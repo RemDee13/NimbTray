@@ -1,7 +1,7 @@
 // Keys that work in every application, and the field that takes them from the user.
 
 import { Theme } from "theme.slint";
-import { Icons, IconButton, PressScope } from "controls.slint";
+import { Icons, IconButton, PressScope, TextButton } from "controls.slint";
 import { Row } from "rows.slint";
 
 export enum ShortcutOf { nothing, item, panel, search, wheel, picker, awake, timer, clipboard, note, microphone, screen-text, cleaning, relief, presenting, laser }
@@ -31,6 +31,11 @@ export global Shortcuts {
     in property <ShortcutKeys> relief;
     in property <ShortcutKeys> presenting;
     in property <ShortcutKeys> laser;
+    // The desktop tells no program about keys. The user gives a command to them in its settings.
+    in property <bool> by-command;
+    // Whose command has just been copied.
+    in property <ShortcutOf> copied;
+    callback copy-command(ShortcutOf);
     // What the next keys are for.
     in property <ShortcutOf> recording;
     callback record(ShortcutOf);
@@ -50,6 +55,22 @@ export global Shortcuts {
             : action == ShortcutOf.presenting ? root.presenting
             : action == ShortcutOf.laser ? root.laser : root.microphone
     }
+    // For the desktops that show by themselves what keys are for.
+    public pure function title(action: ShortcutOf) -> string {
+        action == ShortcutOf.panel ? @tr("Panel")
+            : action == ShortcutOf.search ? @tr("page" => "Search")
+            : action == ShortcutOf.wheel ? @tr("Radial menu")
+            : action == ShortcutOf.picker ? @tr("Emoji")
+            : action == ShortcutOf.awake ? @tr("Keep awake: on and off")
+            : action == ShortcutOf.timer ? @tr("Timer: start and pause")
+            : action == ShortcutOf.clipboard ? @tr("Clipboard")
+            : action == ShortcutOf.note ? @tr("New note")
+            : action == ShortcutOf.screen-text ? @tr("Text from screen")
+            : action == ShortcutOf.cleaning ? @tr("Cleaning mode")
+            : action == ShortcutOf.relief ? @tr("Ease load")
+            : action == ShortcutOf.presenting ? @tr("Presenter mode")
+            : action == ShortcutOf.laser ? @tr("Pointer for the audience") : @tr("Microphone: on and off")
+    }
 }
 
 export component ShortcutRow inherits Row {
@@ -57,9 +78,18 @@ export component ShortcutRow inherits Row {
     private property <string> keys: Shortcuts.of(root.of).keys;
     private property <bool> taken: Shortcuts.of(root.of).taken;
     private property <bool> recording: Shortcuts.recording == root.of;
+    private property <bool> by-command: Shortcuts.by-command && root.of != ShortcutOf.item;
     note: root.taken ? @tr("Taken by another app") : "";
     warning: root.taken;
-    VerticalLayout {
+    if root.by-command: VerticalLayout {
+        alignment: center;
+        TextButton {
+            small: true;
+            label: Shortcuts.copied == root.of ? @tr("Copied") : @tr("Copy the command");
+            clicked => { Shortcuts.copy-command(root.of); }
+        }
+    }
+    if !root.by-command: VerticalLayout {
         alignment: center;
         field := Rectangle {
             height: 28px;
@@ -87,7 +117,7 @@ export component ShortcutRow inherits Row {
             scope := PressScope { pressed => { Shortcuts.record(root.of); } }
         }
     }
-    if root.keys != "" && !root.recording: VerticalLayout {
+    if root.keys != "" && !root.recording && !root.by-command: VerticalLayout {
         alignment: center;
         IconButton { small: true; icon: Icons.cross; label: @tr("Remove"); clicked => { Shortcuts.clear(root.of); } }
     }

@@ -30,9 +30,9 @@ const MOTIONS: [Motion; 3] = [Motion::System, Motion::Fast, Motion::None];
 
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<ProgramOptions>();
-    page.set_follows_appearance(nimb_shell::FOLLOWS_APPEARANCE);
+    page.set_follows_appearance(nimb_shell::follows_appearance());
     page.set_sees_full_screen(nimb_shell::SEES_FULL_SCREEN);
-    page.set_has_files(nimb_shell::CHOOSES_FILES);
+    page.set_has_files(nimb_shell::chooses_files());
     page.set_has_lid(controller.modules().awake.has_lid());
     page.set_usual_transparency(number(Theme::TRANSPARENCY));
     page.set_most_transparency(number(Theme::MOST_TRANSPARENCY));

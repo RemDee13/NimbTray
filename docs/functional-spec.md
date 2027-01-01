@@ -69,7 +69,9 @@ Works on macOS. The Windows code is type-checked only.
 - "Awake with the lid closed" turns it off for good. It is on by default, because the name of the function promises it.
 - The Sleep command and an empty battery still work.
 
-On Windows and Linux a closed lid still counts. A computer with a battery says so.
+On Linux the system itself leaves a closed lid alone while NimbTray asks for it. Nobody needs a password, and it ends together with NimbTray, also after a crash.
+
+On Windows a closed lid still counts. A computer with a battery says so.
 
 Checked with a second display by nobody yet. Windows has the first of the three reasons only.
 
@@ -303,7 +305,8 @@ For a lesson, a call or a recording: others see which keys were pressed and wher
 
 - An icon in the menu bar of macOS and in the notification area of Windows. It is a halo. While there is a new version, the halo has a gap at its upper right end, and a dot of the accent stands in it. On Windows a left click opens the panel at once, and a right click opens a menu of the system.
 - On macOS a press opens our own menu under the icon, in the look of the panel. Escape, a press outside or a second press on the icon closes it. Tab and Return work.
-- On by default, with a switch under "General". Linux: later, because it needs one more library.
+- On Linux the desktop draws the icon and its menu, as Windows does. Where a desktop shows no icons of programs there is no switch for it. The icon comes by itself as soon as there is a place for it.
+- On by default, with a switch under "General".
 
 ### Readings beside the icon
 
@@ -472,7 +475,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 - The services, the gauge, whether numbers say what is left or used, and what the tools have used.
 - **Refresh every** 1, 5, 15 or a typed number of minutes up to 120. It counts while the panel is open. A closed panel asks only after an answer, and not more often than every 15 minutes.
 - **Tell when less is left than** 10, 20, 30 or a typed percentage up to 90. 20 at first. The menu under the icon marks the same limit.
-- **Programs:** each one says whether it was found. Another one is chosen in a window of the system, or typed on Linux.
+- **Programs:** each one says whether it was found. Another one is chosen in a window of the system. On a Linux desktop without one it is typed.
 
 ### Timer
 
@@ -484,7 +487,7 @@ Every page has a way back, its name and a gear that opens the settings of the sa
 ### Clipboard
 
 - **Forget entries after** 1, 7, 30 or a typed number of days. **Entries at most:** 100, 500, 1000 or a typed number from 10 to 5000. **Pictures** can be left out. Files and texts are still kept then.
-- **Never keep copies from:** a list of applications. They are chosen in a window of the system, or typed on Linux.
+- **Never keep copies from:** a list of applications. They are chosen in a window of the system. On a Linux desktop without one they are typed.
 - **A press on an entry** copies it or pastes it. Pasting sends the keys for it to the application in front, needs the same permission as the quick texts, and only copies until it has it. The entry stays in the clipboard.
 
 - **Text in pictures** (macOS): a switch for the button that copies the text of a picture. **How to copy:** in paragraphs, which is the choice at first, in one line, or as on screen, with every line break. A paragraph ends where the space below a line is clearly larger than between the others, and headings and entries of a list stay on their own. The same choice is in the details of the quick button. **Language of the text** is detected, or one of 29. **Text from screen** has a shortcut here, none at first, and is on the radial menu and among the quick buttons as well. Escape changes nothing. Without a text the clipboard stays as it was.

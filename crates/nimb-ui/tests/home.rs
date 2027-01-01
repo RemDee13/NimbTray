@@ -362,6 +362,52 @@ fn the_arrows_turn_the_tabs_where_nothing_else_wants_them() {
     assert!(moved > 0, "the ruler was never reached");
 }
 
+#[test]
+fn the_panel_hears_of_pasting_where_it_is_asked_to() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    let window = WINDOW.take().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    fill(&panel);
+    // As the program does it before the panel opens for the first time.
+    panel.invoke_stop_typing();
+    panel.set_open(true);
+    panel.show().unwrap();
+    panel.set_page(PageKind::Shelf);
+    resize(&window, 640.0, 460.0);
+    nimb_ui::settle(panel.window());
+    draw(&window);
+    panel.window().dispatch_event_with_result(WindowEvent::WindowActiveChanged(true)).unwrap();
+    let typing = panel.global::<Typing>();
+    let pasted = Rc::new(Cell::new(0));
+    typing.on_paste({
+        let pasted = pasted.clone();
+        move || pasted.set(pasted.get() + 1)
+    });
+    let paste_with = |held: &[Key]| {
+        let held: Vec<_> = held.iter().map(|key| slint::SharedString::from(*key)).collect();
+        let letter = slint::SharedString::from("v");
+        let all: Vec<_> = held.into_iter().chain([letter]).collect();
+        for text in all.iter().cloned() {
+            let down = WindowEvent::KeyPressed { text };
+            panel.window().dispatch_event_with_result(down).unwrap();
+        }
+        for text in all.into_iter().rev() {
+            let up = WindowEvent::KeyReleased { text };
+            panel.window().dispatch_event_with_result(up).unwrap();
+        }
+    };
+    paste_with(&[Key::Control]);
+    assert_eq!(pasted.get(), 0, "the keys belong to the whole system elsewhere");
+    typing.set_hears_paste(true);
+    paste_with(&[]);
+    paste_with(&[Key::Control, Key::Shift]);
+    paste_with(&[Key::Control, Key::Alt]);
+    assert_eq!(pasted.get(), 0, "other keys mean something else");
+    paste_with(&[Key::Control]);
+    assert_eq!(pasted.get(), 1);
+}
+
 fn resize(window: &MinimalSoftwareWindow, width: f32, height: f32) {
     let window = window.window();
     let scale_factor = SCALE;

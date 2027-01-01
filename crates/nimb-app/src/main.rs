@@ -64,6 +64,7 @@ mod sticker_tab;
 mod switches;
 mod translation_options;
 mod tray;
+mod typing;
 mod updates;
 mod usage;
 mod web_tab;
@@ -93,6 +94,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let arguments = || std::env::args().skip(1);
     let done = lid::helper(arguments())
+        .or_else(|| hotkeys::helper(arguments()))
         .or_else(|| reading::helper(arguments()))
         .or_else(|| load::helper(arguments()))
         .or_else(|| looking::helper(arguments()))

@@ -38,10 +38,31 @@ use crate::{
     Permission, Recorded, Screen, SoundSettings, SystemAction,
 };
 
-#[cfg(any(windows, test))]
 mod cut;
 #[cfg(not(windows))]
+mod gif;
+#[cfg(not(windows))]
 mod linux_apps;
+#[cfg(not(windows))]
+mod linux_desk;
+#[cfg(not(windows))]
+mod linux_emoji;
+#[cfg(not(windows))]
+mod linux_files;
+#[cfg(not(windows))]
+mod linux_kde;
+#[cfg(not(windows))]
+mod linux_keys;
+#[cfg(not(windows))]
+mod linux_pictures;
+#[cfg(not(windows))]
+mod linux_portal;
+#[cfg(not(windows))]
+mod linux_running;
+#[cfg(not(windows))]
+mod linux_sway;
+#[cfg(not(windows))]
+mod linux_typing;
 #[cfg(not(windows))]
 mod linux_x11;
 #[cfg(windows)]
@@ -92,11 +113,21 @@ impl LevelKeys {
     }
 }
 
+#[cfg(windows)]
 pub fn keys_allowed() -> bool {
     true
 }
 
+#[cfg(windows)]
 pub fn request_keys() {}
+
+#[cfg(not(windows))]
+pub use linux_typing::is_allowed as keys_allowed;
+
+#[cfg(not(windows))]
+pub fn request_keys() {
+    linux_typing::ask(|_| {});
+}
 
 /// Windows are ordinary ones here unless the interface asks for no frame. On Linux the window
 /// manager wants to know it before.
@@ -121,28 +152,15 @@ pub fn create_quiet_window<T>(
 }
 
 /// Whether [`thumbnail`] works.
-pub const READS_PICTURES: bool = cfg!(windows);
+pub const READS_PICTURES: bool = true;
 
+#[cfg(not(windows))]
+pub use linux_pictures::{animate, cover, file_icon, thumbnail};
 #[cfg(windows)]
 pub use win_pictures::{cover, file_icon, thumbnail, video_frame};
 
-/// Not implemented yet: the interface shows its own symbol instead of a picture.
-#[cfg(not(windows))]
-pub fn thumbnail(_encoded: &[u8], _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    None
-}
-
-/// Not implemented yet, as [`thumbnail`].
-#[cfg(not(windows))]
-pub fn cover(
-    _encoded: &[u8],
-    _size: (u32, u32),
-    _radius: f64,
-) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    None
-}
-
 /// Not implemented yet, so nothing moves.
+#[cfg(windows)]
 pub fn animate(
     _encoded: &[u8],
     _size: (u32, u32),
@@ -155,7 +173,7 @@ pub fn animate(
 /// Not implemented yet.
 pub const PLAYS_VIDEOS: bool = false;
 
-/// Not implemented yet, as [`thumbnail`].
+/// Not implemented yet: the interface shows its own symbol instead of a picture.
 #[cfg(not(windows))]
 pub fn video_frame(
     _path: &Path,
@@ -229,18 +247,28 @@ pub fn throw_away(_path: &Path) -> bool {
     false
 }
 
-/// Not implemented yet.
-pub fn choose_pictures(_folder: &Path, _on_done: impl Fn(Vec<PathBuf>) + 'static) {}
+/// Not implemented on Windows yet.
+pub fn choose_pictures(folder: &Path, on_done: impl Fn(Vec<PathBuf>) + 'static) {
+    #[cfg(windows)]
+    let _ = (folder, on_done);
+    #[cfg(not(windows))]
+    linux_files::ask(linux_files::Wish::Files, folder, on_done);
+}
 
 /// Not implemented yet.
+#[cfg(windows)]
 pub fn press_state() -> (bool, isize) {
     (false, 0)
 }
 
 /// Not implemented yet.
+#[cfg(windows)]
 pub fn escape_pressed() -> bool {
     false
 }
+
+#[cfg(not(windows))]
+pub use linux_x11::{escape_pressed, look_for_pointer, press_state};
 
 /// Opens the folder with this file chosen in it.
 #[cfg(windows)]
@@ -262,12 +290,6 @@ pub fn tunes() -> Vec<String> {
 
 pub fn play_tune(_tune: &str, _volume: f32) -> bool {
     false
-}
-
-/// Not implemented yet: the interface shows its own symbol instead of an icon.
-#[cfg(not(windows))]
-pub fn file_icon(_path: &Path, _side: u32) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    None
 }
 
 /// First choice of the user, such as `ru-RU`.
@@ -309,7 +331,10 @@ pub fn install(_backdrop: Option<BackdropKind>) -> Result<(), PlatformError> {
             let attributes = linux_x11::prepare(attributes);
             attributes
         })
-        .select()
+        .select()?;
+    #[cfg(not(windows))]
+    linux_desk::start();
+    Ok(())
 }
 
 thread_local! {
@@ -493,13 +518,20 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
     #[cfg(not(windows))]
     let (callback, is_known) = (Rc::new(callback) as Rc<dyn Fn(Event)>, Cell::new(false));
     #[cfg(not(windows))]
-    let has_keyboard = Cell::new(false);
+    let (has_keyboard, held) = (Cell::new(false), Cell::new(ModifiersState::empty()));
     window.on_winit_window_event(move |window, event| {
         #[cfg(not(windows))]
         if !is_known.replace(true) {
             window.with_winit_window(|window| linux_x11::hear(window, &callback));
         }
         if record(event) {
+            return EventResult::PreventDefault;
+        }
+        #[cfg(not(windows))]
+        if let WindowEvent::ModifiersChanged(now) = event {
+            held.set(now.state());
+        } else if let Some(event) = with_latin_letter(event, held.get()) {
+            window.dispatch_event(event);
             return EventResult::PreventDefault;
         }
         // The window backend would forget the size that the user has chosen.
@@ -521,6 +553,10 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
             WindowEvent::MouseInput { state: ElementState::Pressed, .. } if !has_keyboard.get() => {
                 window.with_winit_window(linux_x11::pressed_inside);
             }
+            // It has only heard of keys that go to this program from everywhere.
+            #[cfg(not(windows))]
+            WindowEvent::Focused(false)
+                if window.with_winit_window(linux_x11::keeps_keyboard) == Some(true) => {}
             WindowEvent::Focused(focused) => {
                 #[cfg(not(windows))]
                 has_keyboard.set(*focused);
@@ -541,6 +577,33 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
         }
         EventResult::Propagate
     });
+}
+
+/// Copying and pasting are looked for by their letters, and other alphabets have none of these at
+/// their places.
+#[cfg(not(windows))]
+fn with_latin_letter(
+    event: &WindowEvent,
+    held: ModifiersState,
+) -> Option<slint::platform::WindowEvent> {
+    use slint::{platform::WindowEvent as Slint, winit_030::winit::keyboard::Key as Typed};
+
+    let WindowEvent::KeyboardInput { event, is_synthetic: false, .. } = event else { return None };
+    let (Typed::Character(typed), PhysicalKey::Code(code)) =
+        (&event.logical_key, event.physical_key)
+    else {
+        return None;
+    };
+    if !held.control_key() || held.alt_key() || typed.is_ascii() {
+        return None;
+    }
+    let letter = Key::from_place(&format!("{code:?}"))?.letter()?;
+    let text = letter.is_ascii_alphabetic().then(|| letter.to_ascii_lowercase().into())?;
+    Some(match (event.state, event.repeat) {
+        (ElementState::Pressed, false) => Slint::KeyPressed { text },
+        (ElementState::Pressed, true) => Slint::KeyPressRepeated { text },
+        (ElementState::Released, _) => Slint::KeyReleased { text },
+    })
 }
 
 /// Windows can go to the display with the pointer.
@@ -564,13 +627,21 @@ impl PointerWatch {
     }
 }
 
+#[cfg(not(windows))]
+pub use linux_running::{
+    AppWatch, FOLLOWS_APPS, bundle_id, front_app, open_among, running_programs,
+};
+
 /// Not done yet: nobody tells when an application starts or ends.
+#[cfg(windows)]
 pub const FOLLOWS_APPS: bool = false;
 
+#[cfg(windows)]
 pub fn bundle_id(_app: &Path) -> Option<String> {
     None
 }
 
+#[cfg(windows)]
 pub fn open_among(_ids: &[String]) -> Vec<String> {
     Vec::new()
 }
@@ -581,18 +652,22 @@ pub use linux_apps::programs;
 pub use win_apps::programs;
 
 /// Not implemented yet.
+#[cfg(windows)]
 pub fn running_programs() -> Vec<PathBuf> {
     Vec::new()
 }
 
+#[cfg(windows)]
 pub struct AppWatch;
 
+#[cfg(windows)]
 impl AppWatch {
     pub fn new(_on_change: impl Fn() + 'static) -> Self {
         Self
     }
 }
 
+#[cfg(windows)]
 pub fn front_app() -> Option<PathBuf> {
     None
 }
@@ -601,32 +676,19 @@ pub fn front_app() -> Option<PathBuf> {
 pub use win::{ask_to_quit, bring_forward, front_process, processes_with_windows};
 
 #[cfg(not(windows))]
-pub fn front_process() -> Option<u32> {
-    None
-}
-
-#[cfg(not(windows))]
-pub fn processes_with_windows() -> Vec<u32> {
-    Vec::new()
-}
-
-#[cfg(not(windows))]
-pub fn bring_forward(_process: u32) -> bool {
-    false
-}
-
-#[cfg(not(windows))]
-pub fn ask_to_quit(_process: u32) -> bool {
-    false
-}
+pub use linux_x11::{
+    FrontWatch, ask_to_quit, bring_forward, front_process, processes_with_windows,
+};
 
 /// No other system tells who listens to the keys.
 pub fn input_filters() -> Vec<u32> {
     Vec::new()
 }
 
+#[cfg(windows)]
 pub struct FrontWatch;
 
+#[cfg(windows)]
 impl FrontWatch {
     pub fn new(_on_change: impl Fn() + 'static) -> Self {
         Self
@@ -694,7 +756,7 @@ pub fn place_on(window: &slint::Window, screen: &Screen, rect: Rect) {
     });
 }
 
-pub const HAS_SHORTCUTS: bool = cfg!(windows);
+pub const HAS_SHORTCUTS: bool = true;
 /// Windows gives keys to one application only, whether it asks for that or not.
 pub const KEEPS_KEYS: bool = false;
 
@@ -702,14 +764,10 @@ pub const KEEPS_KEYS: bool = false;
 pub use win::HotKey;
 
 #[cfg(not(windows))]
-pub struct HotKey;
-
-#[cfg(not(windows))]
-impl HotKey {
-    pub fn new(_shortcut: &Shortcut, _alone: bool, _action: Rc<dyn Fn()>) -> Option<Self> {
-        None
-    }
-}
+pub use {
+    linux_desk::{ask_running, on_act},
+    linux_keys::{HotKey, by_command, on_answer},
+};
 
 struct Recording {
     number: u32,
@@ -786,41 +844,28 @@ fn read(key: PhysicalKey, held: ModifiersState) -> Option<Recorded> {
     shortcut.is_safe().then_some(Recorded::Keys(shortcut))
 }
 
-pub const TYPES: bool = cfg!(windows);
+#[cfg(windows)]
+pub const TYPES: bool = true;
 
-pub fn type_text(text: &str) -> bool {
-    #[cfg(windows)]
-    return win::type_text(text);
-    #[cfg(not(windows))]
-    {
-        let _ = text;
-        false
-    }
-}
+#[cfg(windows)]
+pub use win::{holds_keys, press_keys, type_text};
 
-pub fn press_keys(shortcut: &Shortcut) -> bool {
-    #[cfg(windows)]
-    return win::press_keys(shortcut);
-    #[cfg(not(windows))]
-    {
-        let _ = shortcut;
-        false
-    }
-}
+#[cfg(not(windows))]
+pub use linux_typing::{
+    ask as ask_keys, has_to_ask as has_to_ask_keys, holds_keys, keep_permission, press_keys,
+    press_paste, type_text, types, writes,
+};
 
-/// The keys of a shortcut are still down when it acts, and the system adds them to what is sent.
-pub fn holds_keys() -> bool {
-    #[cfg(windows)]
-    return win::holds_keys();
-    #[cfg(not(windows))]
-    false
-}
+/// The renderer has no coloured letters. Windows has a window of its own with all emoji.
+pub const DRAWS_EMOJI: bool = cfg!(not(windows));
 
-/// The renderer has no coloured letters, so the window of the system with all emoji is used.
-pub const DRAWS_EMOJI: bool = false;
+#[cfg(not(windows))]
+pub use linux_emoji::EmojiFont;
 
+#[cfg(windows)]
 pub struct EmojiFont;
 
+#[cfg(windows)]
 impl EmojiFont {
     pub fn open() -> Option<Self> {
         None
@@ -902,22 +947,42 @@ impl FingerWatch {
     }
 }
 
-/// Not implemented on Linux yet: the path has to be typed.
-pub const CHOOSES_FILES: bool = cfg!(windows);
+#[cfg(windows)]
+pub const CHOOSES_FILES: bool = true;
 
-/// The window opens where the user was last.
-pub fn choose_file(_folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
+/// Without such a window the path has to be typed.
+#[cfg(not(windows))]
+pub use linux_files::is_there as chooses_files;
+
+/// On Windows it opens where the user was last.
+pub fn choose_file(folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
     #[cfg(windows)]
-    win_files::choose_file(on_chosen);
+    {
+        let _ = folder;
+        win_files::choose_file(on_chosen);
+    }
     #[cfg(not(windows))]
-    let _ = on_chosen;
+    linux_files::ask(linux_files::Wish::File, folder, first(on_chosen));
 }
 
-pub fn choose_folder(_folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
+pub fn choose_folder(folder: &Path, on_chosen: impl Fn(PathBuf) + 'static) {
     #[cfg(windows)]
-    win_files::choose_folder(on_chosen);
+    {
+        let _ = folder;
+        win_files::choose_folder(on_chosen);
+    }
     #[cfg(not(windows))]
-    let _ = on_chosen;
+    linux_files::ask(linux_files::Wish::Folder, folder, first(on_chosen));
+}
+
+/// For a window that gives a single one.
+#[cfg(not(windows))]
+fn first(on_chosen: impl Fn(PathBuf) + 'static) -> impl Fn(Vec<PathBuf>) + 'static {
+    move |chosen| {
+        if let Some(path) = chosen.into_iter().next() {
+            on_chosen(path);
+        }
+    }
 }
 
 pub fn choose_program(on_chosen: impl Fn(PathBuf) + 'static) {
@@ -932,7 +997,10 @@ pub fn save_file(name: &str, on_chosen: impl Fn(PathBuf) + 'static) {
     {
         let downloads = crate::path_of(&nimb_core::search::files::Place::Downloads);
         let folder = downloads.filter(|path| path.is_dir()).or_else(std::env::home_dir);
-        if let Some(folder) = folder {
+        if chooses_files() {
+            let wish = linux_files::Wish::Place(name.to_owned());
+            linux_files::ask(wish, &folder.unwrap_or_default(), first(on_chosen));
+        } else if let Some(folder) = folder {
             on_chosen(free_place(&folder, name));
             open_file(&folder);
         }
@@ -972,13 +1040,25 @@ fn zoom_to(window: &slint::Window, scale: f64) {
     }
 }
 
-/// On Linux the desktops do not agree on a way to tell it.
-pub const FOLLOWS_APPEARANCE: bool = cfg!(windows);
+#[cfg(windows)]
+pub const FOLLOWS_APPEARANCE: bool = true;
 
+#[cfg(windows)]
 pub fn is_dark(window: &slint::Window) -> bool {
     let theme = window.with_winit_window(Window::theme).flatten();
     theme == Some(slint::winit_030::winit::window::Theme::Dark)
 }
+
+/// The desktop says it for all windows at once.
+#[cfg(not(windows))]
+pub fn is_dark(_window: &slint::Window) -> bool {
+    linux_desk::is_dark()
+}
+
+#[cfg(not(windows))]
+pub use linux_apps::app_of;
+#[cfg(not(windows))]
+pub use linux_desk::{has_dark_bar, has_scheme as follows_appearance, on_icons, shows_icons};
 
 pub fn set_bubbles(_window: &slint::Window, _count: usize, _dark: bool) {}
 
@@ -1050,17 +1130,28 @@ pub fn pointer_inside(_window: &slint::Window) -> bool {
     false
 }
 
-/// Not implemented yet.
+/// Not implemented on Windows yet.
+#[cfg(windows)]
 pub fn app_name(_id: &str) -> Option<String> {
     None
 }
 
+#[cfg(not(windows))]
+pub fn app_name(id: &str) -> Option<String> {
+    bundle_name(&app_path(id)?)
+}
+
 /// The path is already what a program is known by.
+#[cfg(windows)]
 pub fn app_path(id: &str) -> Option<PathBuf> {
     Some(PathBuf::from(id)).filter(|path| path.is_file())
 }
 
-/// Not implemented yet.
+#[cfg(not(windows))]
+pub use linux_apps::{app_name as bundle_name, app_path};
+
+/// Not implemented on Windows yet.
+#[cfg(windows)]
 pub fn bundle_name(_app: &Path) -> Option<String> {
     None
 }
@@ -1210,8 +1301,9 @@ pub fn read_languages() -> Vec<&'static str> {
 }
 
 /// Nothing needs a permission here.
-pub fn open_permission(_permission: Permission) -> bool {
-    false
+pub fn open_permission(permission: Permission) -> bool {
+    // A desktop of Linux asks by itself, and there is no page for it.
+    cfg!(not(windows)) && permission == Permission::Keys
 }
 
 /// Other systems have a page for each desktop, and no address for it.
@@ -1262,7 +1354,10 @@ pub fn is_hot() -> bool {
 
 /// Never calls back, see [`display_off`].
 pub fn watch_dark(_callback: impl Fn() + 'static) -> QuietWatch {
-    QuietWatch(slint::Timer::default())
+    #[cfg(windows)]
+    return QuietWatch(slint::Timer::default());
+    #[cfg(not(windows))]
+    QuietWatch::never()
 }
 
 /// Lets everything else on the computer go first, for the rest of this process.
@@ -1344,7 +1439,7 @@ pub fn is_quiet(full_screen: bool) -> bool {
     #[cfg(not(windows))]
     {
         let _ = full_screen;
-        false
+        linux_desk::is_locked()
     }
 }
 
@@ -1353,11 +1448,22 @@ pub fn is_unseen() -> bool {
     false
 }
 
+#[cfg(not(windows))]
+pub use linux_desk::LockWatch as QuietWatch;
+
 /// Watches while it lives.
+#[cfg(windows)]
 pub struct QuietWatch(#[allow(dead_code, reason = "stops when it is dropped")] slint::Timer);
+
+/// Calls back when [`is_quiet`] has changed.
+#[cfg(not(windows))]
+pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
+    QuietWatch::new(callback)
+}
 
 /// Calls back whenever [`is_quiet`] or [`is_covered`] may have changed. Windows sends no event for
 /// that, so this asks again from time to time. Use it only while something depends on it.
+#[cfg(windows)]
 pub fn watch_quiet(callback: impl Fn() + 'static) -> QuietWatch {
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(10), callback);

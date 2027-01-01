@@ -126,7 +126,7 @@ fn keep(path: &Path, answer: Option<volumes::Answer>) {
     }
 }
 
-#[cfg(all(test, any(target_os = "macos", windows)))]
+#[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;

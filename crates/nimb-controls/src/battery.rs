@@ -6,18 +6,24 @@ use nimb_core::support::Support;
 
 use crate::Result;
 
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(any(target_os = "linux", test))]
+mod linux_status;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod unsupported;
 #[cfg(windows)]
 mod windows;
 #[cfg(any(windows, test))]
 mod windows_status;
 
+#[cfg(target_os = "linux")]
+use linux as backend;
 #[cfg(target_os = "macos")]
 use macos as backend;
-#[cfg(not(any(target_os = "macos", windows)))]
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 use unsupported as backend;
 #[cfg(windows)]
 use windows as backend;
@@ -81,14 +87,14 @@ impl PowerMonitor {
 }
 
 /// Remembers the last status, so that repeated notifications are dropped.
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 struct Observer {
     on_change: crate::Callback<Status>,
     /// `None` once the monitor is closed.
     last: std::sync::Mutex<Option<Status>>,
 }
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 impl Observer {
     fn new(on_change: crate::Callback<Status>, status: Status) -> Self {
         Self { on_change, last: std::sync::Mutex::new(Some(status)) }
@@ -121,7 +127,7 @@ impl Observer {
     }
 }
 
-#[cfg(all(test, any(target_os = "macos", windows)))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos", windows)))]
 mod tests {
     use std::sync::mpsc;
 

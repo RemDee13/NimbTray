@@ -75,7 +75,7 @@ pub fn create(controller: &Rc<Controller>) -> Result<Settings, PlatformError> {
     });
     options.on_allow_login(nimb_shell::open_login_items);
     let weak = Rc::downgrade(controller);
-    options.set_tray_available(tray::AVAILABLE);
+    options.set_tray_available(tray::is_available());
     options.on_set_tray({
         let weak = weak.clone();
         move |on| edit(&weak, |settings| settings.tray = on)

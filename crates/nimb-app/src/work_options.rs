@@ -24,8 +24,9 @@ const NOTES_FILE: &str = "NimbTray notes.txt";
 
 pub fn connect(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<WorkOptions>();
-    page.set_chooses_apps(nimb_shell::CHOOSES_FILES);
-    page.set_pastes_available(nimb_shell::TYPES);
+    page.set_chooses_apps(nimb_shell::chooses_files());
+    page.set_knows_source(nimb_clipboard::watcher::knows_source());
+    page.set_pastes_available(nimb_shell::types());
     page.set_drags_out(nimb_shell::DRAGS_OUT);
     let weak = Rc::downgrade(controller);
     let change = |field: fn(&mut Stored) -> &mut u32| {
@@ -180,9 +181,17 @@ fn exclude(controller: &Weak<Controller>, id: String) {
 pub fn app_id(path: &Path) -> Option<String> {
     if cfg!(target_os = "macos") {
         nimb_shell::bundle_id(path)
+    } else if cfg!(target_os = "linux") {
+        // An application is known there by the file about it, without the ending.
+        path.file_stem()?.to_str().map(str::to_owned)
     } else {
         path.file_name()?.to_str().map(str::to_owned)
     }
+}
+
+/// The same form for a program that has copied something, known by the name of its file.
+pub fn app_of(program: &str) -> Option<String> {
+    app_id(&nimb_shell::app_of(program)?)
 }
 
 /// What changes without a choice of the user.
