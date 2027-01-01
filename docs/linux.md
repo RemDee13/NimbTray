@@ -17,7 +17,7 @@ Our window library offers neither a place nor a transparent background for a win
 | In front of an application in full screen | no | with layer shell | with layer shell | no |
 | Opens by a press or by hover | yes | yes | yes | yes |
 | A press outside closes it | yes | when the panel loses the keyboard, or with layer shell | only a press on a window of X11, until layer shell | when the panel loses the keyboard |
-| Shortcuts | yes | the portal for global shortcuts. The user confirms them once | Hyprland: the portal. Sway: the user puts a command of NimbTray into the settings of Sway | the portal, from GNOME 48 on |
+| Shortcuts | yes | yes, with the service of KDE for them | Sway: yes. The others: a command for the settings of the desktop | from GNOME 48 on. The user confirms them once |
 | Icon in the bar | needs a tray that knows StatusNotifierItem | yes | with a bar such as Waybar | only with the AppIndicator extension, which Ubuntu brings along |
 | Transparent background | with a compositor. Without one the corners are square | yes | yes | yes |
 | Sharp on a display with 125% or 150% | yes | to be tried, surely with layer shell | often blurred until layer shell | to be tried |
@@ -74,10 +74,6 @@ Only on Openbox: the capsule goes below a bar that comes later and back again, a
 | Module | How | Stage |
 |---|---|---|
 | "Ease load" and auto relief | they must not hold back what the user hears, so they come with the sound | 4 |
-| Keep awake "while these apps are open" | the same way as the list of programs | 3 |
-| Shortcuts | X11: key grabs. Wayland: portal, or a command for the settings of the desktop | 3 |
-| Clipboard history | X11: an event of XFixes. KDE, Sway, Hyprland: [data control](https://wayland.app/protocols/ext-data-control-v1) | 3 |
-| Typing and pasting into other programs, radial menu, emoji, GIFs, stickers | X11: XTest. Wayland: see below | 3 |
 | Volume, outputs, microphone, single programs, sounds of NimbTray | PipeWire | 4 |
 | Downloaded languages for translations | the engine is not bound to a system. Needs only to be let in and tried | 4 |
 | Dragging things out of the shelf | X11: the drag and drop protocol. Wayland: with our own window layer | 5 |
@@ -91,8 +87,8 @@ Only on Openbox: the capsule goes below a bar that comes later and back again, a
 
 | What | Where | Why | The nearest thing |
 |---|---|---|---|
-| Clipboard history in the background | GNOME on Wayland | The system shows the clipboard only to the window with the keyboard | To be tried: GNOME hands copies on to X11, so XWayland may see them. Otherwise a button that takes the current copy |
-| Pressing keys in other programs | Wayland | No program may send keys to another one. The portal for remote control can do it after a question | The text goes into the clipboard, and the user pastes it |
+| Never keeping copies from a chosen application | Wayland | Nobody tells who has copied something | Copies that are marked as private are still left out |
+| Pressing keys in other programs without a question | KDE and GNOME on Wayland | No program may send keys to another one without the permission for remote control | The question comes once, with the first text. After a no the text goes into the clipboard, and the user pastes it |
 | Seeing keys and clicks, cleaning mode | Wayland | The same | None |
 | Moving windows of other programs | Wayland | The same | The shortcuts of the desktop |
 | Notifications of other applications in the island | KDE and GNOME | One program is the notification service, and there it is the desktop | On Sway and Hyprland NimbTray could be that service |
@@ -111,7 +107,7 @@ What stage 2 does, and what it cannot do.
 - With the lid closed it goes on, if the user sits at the computer. Somebody who is connected from far away may not decide about the lid, and then the row says "Sleeps with the lid closed".
 - While it is on, the command "Sleep" of KDE asks for the password of an administrator, because that is how logind protects a request.
 - On Sway and the like the display is turned off by a program such as `swayidle`, which asks nobody on X11. There the computer stays awake, and the display goes dark until stage 5.
-- "While these apps are open" is not offered yet.
+- "While these apps are open" looks every ten seconds which programs run, and only when the user has chosen some. The kernel tells nobody without special rights when a program starts. An application is known by its entry in the menu of the desktop, and a program without one by the name of its file.
 
 **Battery.** UPower tells of every change. Where it is not installed, the kernel tells of the charger, and the charge is read once a minute.
 
@@ -134,7 +130,42 @@ What stage 2 does, and what it cannot do.
 
 **Icons** of applications and files come from the theme of the desktop, as PNG or SVG.
 
-## Libraries
+## Keys and the clipboard
+
+What stage 3 does, and what it cannot do.
+
+**Shortcuts.** Who tells NimbTray about them depends on the desktop:
+
+| Desktop | Who | What the user does |
+|---|---|---|
+| Every one on X11 | the X server | nothing |
+| Sway | Sway, over its own socket. Keys that its settings use already count as taken | nothing |
+| KDE on Wayland | the service of KDE that all its programs use. The keys are in the settings of the system as well | nothing |
+| GNOME 48 and newer | the portal for shortcuts | confirms the keys in a window of the desktop, once for each change |
+| Hyprland, older GNOME, labwc and others | nobody | copies a command from the row of the shortcut with "Copy the command", and gives it to a key in the settings of the desktop |
+
+The command is `nimbtray --act wheel`, with the other names in `nimbtray --act help`. It tells the program that runs already, and works on every desktop. Keys belong to their places on the keyboard, so another language changes nothing.
+
+**Clipboard history.** On X11 and on GNOME the X server tells of every copy: GNOME hands on those of Wayland. On KDE, Sway, Hyprland and others the compositor does, over [data control](https://wayland.app/protocols/ext-data-control-v1). Nothing looks at the clipboard in between. Passwords that a manager marks as such are left out everywhere.
+
+**Typing and pasting into other programs.**
+
+| Desktop | How |
+|---|---|
+| Every one on X11 | XTest. Spare keys learn the letters that the keyboard does not have, so the clipboard is not touched |
+| Sway, Hyprland and others with a [virtual keyboard](https://wayland.app/protocols/virtual-keyboard-unstable-v1) | the same with a keyboard that exists only for a moment |
+| KDE and GNOME on Wayland | the portal for remote control. A text goes over the clipboard, which has its content back after 1.5 s |
+
+- The portal asks the user at the first paste and not before. With a yes it gives NimbTray a key for the next time, which is kept in the private file `typing` of the data folder. The session is closed after every paste, because the desktop shows a sign for remote control as long as it is open.
+- After a no the text goes into the clipboard.
+- Terminals paste with Ctrl+Shift+V. On KDE and GNOME under Wayland nobody tells which program is in front, so there a terminal gets Ctrl+V, and the user pastes by hand.
+
+**Radial menu and emoji** open at the pointer. Under Wayland X11 knows the pointer only over its own windows. So for a moment a window that nobody can see covers everything, and the compositor tells where the pointer is.
+
+**Emoji** are drawn by Pango and Cairo with the font for emoji of the system. Both are loaded when the window opens for the first time, and they are not part of NimbTray. Without them or without such a font the tab for emoji does not open.
+
+**GIFs** move with our own reader. **WebP** stands still.
+
 
 The Linux build already contains the first three, because our window library uses them. Using them ourselves adds no download and almost nothing to the program.
 
@@ -144,6 +175,8 @@ The Linux build already contains the first three, because our window library use
 | `libc` 0.2 | MIT or Apache-2.0 | The alarm | A thread that wakes up again and again | none | yes, stage 1 |
 | `zbus` 5 | MIT | Battery, lid, brightness, music, portals, the lock of the screen, the folder of a file | Starting `busctl` for each question, or the C library of D-Bus | none | yes, stage 1 |
 | `ksni` 0.3, as a switch of Slint | Unlicense | Icon in the bar | About 600 lines of our own | 5 small ones: `ksni`, `arc-swap`, `crossbeam-queue`, `pastey`, `task-local` | yes, stage 2. The licence is a new one for our list and fits the GPL |
+| `wayland-client` 0.31, `wayland-protocols` 0.32, `wayland-protocols-wlr` and `wayland-protocols-misc` 0.3 | MIT | Clipboard and keys on Wayland | Starting `wl-copy` and `wtype`, which many systems do not have | none | yes, stage 3 |
+| Pango and Cairo, if the system has them | LGPL | Emoji in colour | A library that reads fonts for emoji | none, they are only loaded | yes, stage 3 |
 | `smithay-client-toolkit` 0.20 and `wayland-protocols-wlr` | MIT | Our own windows on Wayland | Ready crates for Slint and layer shell. The best known one calls itself not ready and draws with the graphics card | none, other parts of them | yes, stage 5 |
 | PipeWire | to be chosen | Volume | | | Decided before stage 4, with numbers. `pipewire-rs` needs the C headers for a build |
 

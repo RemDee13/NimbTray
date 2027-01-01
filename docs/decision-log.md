@@ -2,6 +2,13 @@
 
 Newest first.
 
+## 2027-01-02: Every Linux desktop gives keys in its own way
+
+- **Context:** the portal for shortcuts is the official way on Wayland. KDE opens its settings for it, Sway has no such portal, and GNOME has it since version 48.
+- **Decision:** the X server on X11, the service of KDE on KDE, the socket of Sway on Sway, the portal on GNOME, and a command for everybody else. Typing goes the same way: XTest, a virtual keyboard, or the portal for remote control. That one asks the user, and only at the first paste. The table is in [Linux](linux.md#keys-and-the-clipboard).
+- **Libraries:** `wayland-client` and its protocols directly. All were already part of the program for Linux. Emoji are drawn by Pango of the system, which is loaded only when it is needed.
+- **Programs that run** are looked for every ten seconds, but only while the user keeps the computer awake for chosen ones.
+
 ## 2027-01-02: Linux decides with the desktop, not for it
 
 - **Context:** on macOS and Windows one system decides about sleep, icons and files. On Linux each desktop does, and some leave it to single programs.

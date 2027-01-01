@@ -29,10 +29,12 @@ impl AppWatch {
     }
 }
 
-/// The name of its entry without the ending, by which desktops know an application.
+/// The name of its entry without the ending, by which desktops know an application. A program
+/// without an entry has only the name of its file.
 pub fn bundle_id(app: &Path) -> Option<String> {
     let is_entry = app.extension().is_some_and(|ending| ending == "desktop");
-    app.file_stem().filter(|_| is_entry)?.to_str().map(str::to_owned)
+    let name = if is_entry { app.file_stem() } else { app.file_name() };
+    name?.to_str().map(str::to_owned)
 }
 
 /// Those of the applications that are open.
@@ -146,7 +148,7 @@ mod tests {
         let id = |path: &str| bundle_id(Path::new(path));
         let long = id("/usr/share/applications/org.gnome.Maps.desktop");
         assert_eq!(long.as_deref(), Some("org.gnome.Maps"));
-        assert_eq!(id("/usr/bin/vlc"), None);
+        assert_eq!(id("/opt/tools/render.sh").as_deref(), Some("render.sh"));
     }
 
     #[test]

@@ -4,7 +4,6 @@
 use std::{
     ffi::{CStr, c_char, c_int, c_void},
     mem::transmute,
-    ptr::null_mut,
     sync::OnceLock,
 };
 
