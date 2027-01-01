@@ -166,6 +166,9 @@ The command is `nimbtray --act wheel`, with the other names in `nimbtray --act h
 
 **GIFs** move with our own reader. **WebP** stands still.
 
+**Stickers** go as pictures, also into a program that takes no files. One that moves goes as a file and as a GIF. A field that takes only texts gets nothing, and not the path of the file.
+
+## Libraries
 
 The Linux build already contains the first three, because our window library uses them. Using them ourselves adds no download and almost nothing to the program.
 
