@@ -1,6 +1,6 @@
 # Linux
 
-Status: **a plan. Nobody has run NimbTray on Linux yet.** Until now its code is only compiled there. What is written here about the desktops comes from their sources and documents, and every line has to be seen in a trial before the [feature list](features.md) may say that it works.
+Status: **stage 1 runs in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
 
 ## What a desktop allows
 
@@ -13,10 +13,10 @@ Our window library offers neither a place nor a transparent background for a win
 | First, through X11 | directly | XWayland | XWayland, which has to be on | XWayland |
 | Later | the same | layer shell | layer shell | stays with XWayland, this is the fallback |
 | Capsule | top centre, below a bar of the desktop if there is one | the same | the same | below the top bar, because its middle has the clock |
-| In front of other windows | yes, as a window of the type "dock" | yes, in the source of KWin 6 | to be tried | to be tried |
+| In front of other windows | yes, as a window of the type "dock" | yes | yes | yes |
 | In front of an application in full screen | no | with layer shell | with layer shell | no |
 | Opens by a press or by hover | yes | yes | yes | yes |
-| A press outside closes it | yes | when the panel loses the keyboard, or with layer shell | the same | when the panel loses the keyboard |
+| A press outside closes it | yes | when the panel loses the keyboard, or with layer shell | only a press on a window of X11, until layer shell | when the panel loses the keyboard |
 | Shortcuts | yes | the portal for global shortcuts. The user confirms them once | Hyprland: the portal. Sway: the user puts a command of NimbTray into the settings of Sway | the portal, from GNOME 48 on |
 | Icon in the bar | needs a tray that knows StatusNotifierItem | yes | with a bar such as Waybar | only with the AppIndicator extension, which Ubuntu brings along |
 | Transparent background | with a compositor. Without one the corners are square | yes | yes | yes |
@@ -24,24 +24,44 @@ Our window library offers neither a place nor a transparent background for a win
 
 KDE has stopped to keep [room beside panels for X11](https://bugs.kde.org/show_bug.cgi?id=515625). NimbTray never asks for room, so this does not matter.
 
+## What the trial has shown
+
+On 2027-01-01 a debug build ran on Ubuntu 26.04 in the [Linux trial](../.github/workflows/linux-trial.yml), on five desktops without a real display: **Openbox and i3 on X11, KWin 6.6, GNOME 50 and Sway 1.11 on Wayland through XWayland**. A program pressed and typed as a person would, and this went as it should on all five:
+
+- The capsule stands at the upper edge in the middle, and on GNOME below the top bar. It never takes the keyboard.
+- A press opens the panel right below it, also the second time. Escape and a press elsewhere close it, and the other window gets the keyboard back.
+- A note is written and kept. The calculator counts.
+- The timer rings 0.2 s after its end at most, and its banner takes no keyboard.
+- The search finds an application by its `.desktop` file and starts it, finds a file by its name, and asks the file manager to show it. Without a file manager the folder opens.
+- The settings open and stay open.
+- Nobody uses it: 0.00 to 0.01 s of the processor in 20 s.
+
+Only on Openbox: the capsule goes below a bar that comes later and back again, and all pages and settings were looked at in Russian.
+
+**Less is known about Sway.** It does not tell X11 who has the keyboard, so nobody could ask there whether the panel has it. Escape came through Sway and closed the panel. Letters came through X11: when they came through Sway, all of them reached the panel, but X11 read them by the keyboard layout before. So a change of the layout while the panel is open has to be tried.
+
+**Not seen anywhere:** a press on a window of Wayland itself, a display with a scale, several displays, opening by hover, things dragged to the shelf, a start at login, a second keyboard layout, and everything in the [list below](#how-it-is-tried-without-a-linux-computer) that no such trial can show.
+
+**Missing for a user:** neither the icon (stage 2) nor the shortcuts (stage 3) are there, so only `nimbtray --search` opens the search, at launch. NimbTray ends with the button in the settings.
+
+**Needed beside the program:** `libxkbcommon-x11.so.0`. Without it the program ends at launch, and Ubuntu with GNOME, Sway or Openbox alone does not bring it along. The package is called `libxkbcommon-x11-0`.
+
 ## Modules
 
-**Works by its code,** not run yet:
+**Was used in the trial:** notes, calculator, timer with its ring, banners without a sound, settings, both languages, search for applications and names of files, showing a file in its folder.
 
-- Notes, calculator with units and currencies, world time, phone codes, holidays and own days
-- Stopwatch, settings, both languages, themes, start at login, the log
-- Banners of our own, without a sound
+**Works by its code,** not tried yet:
+
+- Units and currencies, world time, phone codes, holidays and own days. Their pages open
+- Stopwatch, themes, start at login
 - AI plan limits, and the sums of the AI usage
-- Search: pages and buttons of NimbTray, sums, Wikipedia, names of files
+- Search: pages and buttons of NimbTray, sums, Wikipedia
 - Shelf: dropping files in, opening them
 
-**Needs work.** All of it says "not supported" today:
+**Needs work.** All of it says "not supported" today, and the log calls that an error at every start:
 
 | Module | How | Stage |
 |---|---|---|
-| Timer | Counts, but never rings. Needs an alarm that also counts while the computer sleeps, `timerfd` | 1 |
-| Applications in the search | `.desktop` files, names in the language of the user | 1 |
-| Show a file in its folder | D-Bus, `org.freedesktop.FileManager1` | 1 |
 | Icon in the bar | StatusNotifierItem | 2 |
 | Keep awake, also with the lid closed | an inhibitor of logind, which needs no administrator | 2 |
 | Battery | UPower | 2 |
@@ -94,16 +114,16 @@ No GTK and no Qt: each of them would be larger than NimbTray.
 
 ## How it is tried without a Linux computer
 
-A workflow "Linux trial" that is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then one job for each desktop starts it, presses and types as a person would, fails if something did not go as it should, and keeps pictures of the screen for 7 days:
+The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then one job for each desktop starts it, presses and types as a person would, fails if something did not go as it should, and keeps pictures of the screen for 7 days:
 
 | Job | Desktop | Pictures by |
 |---|---|---|
-| X11 | Xvfb with Openbox and a compositor | the X server |
-| KDE | `kwin_wayland --virtual --xwayland` | the screenshot interface of KWin, whose question can be switched off for tests |
+| Openbox, i3 | Xvfb with the window manager and a compositor | the X server |
+| KDE | `kwin_wayland --virtual --xwayland` | the X server, every window alone. KWin takes no pictures without a graphics card, so what is transparent is black there |
 | Sway | Sway without a display | `grim` |
 | GNOME | `gnome-shell --headless --virtual-monitor` | the screenshot interface of GNOME in its mode for tests |
 
-Only the first one has to pass for stage 1. The others show early what XWayland is worth.
+The first two have to pass. The others show what XWayland is worth, and do not stop the workflow.
 
 **It cannot show** a real display with its scale, a graphics card, a laptop with battery, lid and brightness, sound that somebody hears, sleep, other keyboards and input methods, the whole session of a desktop with its settings, and whether it feels right.
 
@@ -113,7 +133,7 @@ Only the first one has to pass for stage 1. The others show early what XWayland 
 
 Each one is useful alone and ends with a report and pictures.
 
-1. **First start, X11.** The capsule stands at the top, the panel opens and closes, the settings open. Notes, calculator, world time, holidays, timer with its ring, search of applications and files. The trial workflow. Pictures from KDE, Sway and GNOME through XWayland for information.
+1. **First start, X11.** Done, see [above](#what-the-trial-has-shown). The capsule stands at the top, the panel opens and closes, the settings open. Notes, calculator, world time, holidays, timer with its ring, search of applications and files. The trial workflow. Pictures from KDE, Sway and GNOME through XWayland for information.
 2. **The computer.** Icon, keep awake, battery, brightness, readings, programs, music, dark appearance, choosing files.
 3. **Keys and clipboard.** Shortcuts, clipboard history, radial menu, emoji, pasting, each as far as the desktop allows it.
 4. **Sound** and translations.

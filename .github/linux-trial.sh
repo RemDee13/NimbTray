@@ -17,6 +17,16 @@ chmod 700 "$XDG_RUNTIME_DIR"
 work=$(mktemp -d)
 trap 'kill $(jobs -p) 2> /dev/null || true' EXIT
 
+# What should open is only written down. Firefox would open here, and take the keyboard whenever it
+# is ready.
+mkdir "$work/bin"
+cat > "$work/bin/xdg-open" <<EOF
+#!/bin/bash
+echo "\$1" >> "$folder/opened.txt"
+EOF
+chmod +x "$work/bin/xdg-open"
+export PATH="$work/bin:$PATH"
+
 # Who asks for a file in its folder is written down, because no file manager is there.
 inside=$work/inside.sh
 cat > "$inside" <<EOF
@@ -31,7 +41,7 @@ on_x11() {
     export XDG_SESSION_TYPE=x11 DISPLAY=:77
     Xvfb "$DISPLAY" -screen 0 "${size}x24" -nolisten tcp &
     for _ in $(seq 50); do xdpyinfo > /dev/null 2>&1 && break; sleep 0.1; done
-    xsetroot -solid '#35506b'
+    hsetroot -solid '#35506b'
     "$@" &
     sleep 1
     # Without a compositor nothing is transparent.

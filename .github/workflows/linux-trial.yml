@@ -77,10 +77,10 @@ jobs:
       matrix:
         include:
           - desktop: openbox
-            packages: xvfb openbox picom tint2
+            packages: xvfb openbox picom hsetroot tint2
             passes: true
           - desktop: i3
-            packages: xvfb i3-wm picom
+            packages: xvfb i3-wm picom hsetroot
             passes: true
           - desktop: kde
             packages: kwin-wayland xwayland libgl1-mesa-dri
@@ -100,7 +100,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends $PACKAGES \
-            xterm xdotool x11-utils x11-xserver-utils imagemagick dbus dbus-bin dbus-daemon \
+            xterm xdotool x11-utils imagemagick dbus dbus-bin dbus-daemon \
             libglib2.0-bin fontconfig libfontconfig1 libxkbcommon-x11-0 fonts-ubuntu xdg-utils \
             xfonts-base
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

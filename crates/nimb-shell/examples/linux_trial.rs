@@ -95,14 +95,6 @@ mod trial {
         env::var_os("TRIAL_WTYPE").is_some()
     }
 
-    /// Every call brings a keyboard with its own keys, and X11 needs a moment to learn them.
-    fn wtype(arguments: &[&str]) {
-        let done = Command::new("wtype").args(["-s", "800", "-d", "30"]).args(arguments).status();
-        if !done.is_ok_and(|status| status.success()) {
-            println!("         wtype {arguments:?} has failed");
-        }
-    }
-
     fn key(name: &str) {
         hand(&["key", name]);
     }
@@ -112,10 +104,14 @@ mod trial {
     }
 
     fn escape() {
-        if asks_compositor() {
-            wtype(&["-k", "Escape"]);
-        } else {
-            key("Escape");
+        if !asks_compositor() {
+            return key("Escape");
+        }
+        // It brings a keyboard of its own, and the compositor needs a moment to learn of it. Only
+        // Escape is right: X11 goes on with the letters of the keyboard before.
+        let done = Command::new("wtype").args(["-s", "800", "-k", "Escape"]).status();
+        if !done.is_ok_and(|status| status.success()) {
+            println!("         wtype has failed");
         }
     }
 
@@ -485,11 +481,6 @@ asked = true
             self.picture("calculator");
             let open = self.open().is_some();
             self.check("the calculator stays open while somebody types", open);
-            if asks_compositor() {
-                wtype(&["letters"]);
-                wait(1000);
-                self.picture("letters through the compositor");
-            }
             Ok(())
         }
 
@@ -545,6 +536,12 @@ asked = true
                 text.contains("ShowItems") && text.contains("trial%20notes.txt")
             });
             self.check("a file manager is asked to show a file", is_asked);
+            let opened = self.folder.join("opened.txt");
+            let has_opened = self.soon(5, |_| {
+                let text = fs::read_to_string(&opened).unwrap_or_default();
+                text.lines().any(|line| Path::new(line).is_dir())
+            });
+            self.check("without one the folder opens", has_opened);
             Ok(())
         }
 
