@@ -385,6 +385,9 @@ asked = true
                     self.check_keyboard(&format!("{round}: the panel has the keyboard"), open);
                     let aside = (panel.middle() - self.display.0 / 2).abs();
                     self.check(&format!("{round}: it is in the middle"), aside <= 2);
+                    let below = self.island().map(|island| panel.top - island.top);
+                    let is_below = below.is_some_and(|below| (20..50).contains(&below));
+                    self.check(&format!("{round}: it is right below the island"), is_below);
                     // The empty edges, so that nothing else happens.
                     press(panel.at(14, panel.height - 8));
                     wait(700);

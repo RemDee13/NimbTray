@@ -30,7 +30,7 @@ use x11rb::{
     CURRENT_TIME,
     connection::Connection,
     errors::ReplyError,
-    properties::WmSizeHints,
+    properties::{WmSizeHints, WmSizeHintsSpecification},
     protocol::{
         Event,
         randr::{self, NotifyMask},
@@ -225,19 +225,25 @@ impl Desk {
         Ok(self.connection.flush()?)
     }
 
-    /// Takes away the limits for the size of this window. True if there were any.
+    /// Tells the window manager that the place is chosen, and that there are no limits for the size.
+    /// Without the first it finds a place of its own every time the window is shown again. True if
+    /// that is new.
     fn unbind(&self, window: xproto::Window) -> Result<bool, ReplyError> {
         let hints = WmSizeHints::get_normal_hints(&self.connection, window)?.reply()?;
-        let Some(mut hints) = hints else { return Ok(false) };
-        if (hints.min_size.take(), hints.max_size.take()) == (None, None) {
+        let mut hints = hints.unwrap_or_default();
+        // Only that there is one counts, the numbers are a relic.
+        let chosen = Some((WmSizeHintsSpecification::UserSpecified, 0, 0));
+        let limits = (hints.min_size.take(), hints.max_size.take());
+        if limits == (None, None) && hints.position.is_some() {
             return Ok(false);
         }
+        hints.position = hints.position.or(chosen);
         hints.set_normal_hints(&self.connection, window)?;
         self.connection.flush()?;
         Ok(true)
     }
 
-    /// From now on the window has no limits, and [`limits_changed`] hears of new ones.
+    /// From now on the window is where this program wants it, and [`hints_changed`] hears of limits.
     fn adopt(&self, window: xproto::Window) -> Result<(), ReplyError> {
         if self.is_dock(window) {
             let properties =
@@ -321,7 +327,7 @@ impl Desk {
                 Event::PropertyNotify(event)
                     if event.atom == u32::from(AtomEnum::WM_NORMAL_HINTS) =>
                 {
-                    let _ = slint::invoke_from_event_loop(move || limits_changed(event.window));
+                    let _ = slint::invoke_from_event_loop(move || hints_changed(event.window));
                 }
                 Event::XinputRawButtonPress(_) => {
                     // Fails only when the event loop has ended.
@@ -393,7 +399,7 @@ pub fn place(window: &Window, place: Area) {
 /// The window backend makes the smallest and the largest size of a window from what is inside, and
 /// for some windows that is too little. A window manager insists on it. This program knows the size
 /// of its panels, so they have no limits.
-fn limits_changed(own: xproto::Window) {
+fn hints_changed(own: xproto::Window) {
     let Some(desk) = desk() else { return };
     // The window may be gone by now.
     if let (Ok(true), Some(place)) =
