@@ -437,9 +437,9 @@ fn show_buttons(window: &impl Choices, settings: &Stored, signs: &Signs) {
     options.set_items(all(&mut buttons.iter().cloned()));
     let is_there = |item: &Item| buttons.iter().any(|button| button.item == *item);
     // On the wheel itself the buttons for music are offered together, as a folder.
-    let offered =
+    let missing =
         |item: &Item| !is_there(item) && (folder.is_some() || !item.is_music()) && can_do(item);
-    options.set_more(all(&mut Item::PLAIN.into_iter().filter(offered).map(Button::from)));
+    options.set_more(all(&mut Item::PLAIN.into_iter().filter(missing).map(Button::from)));
     options.set_full(buttons.len() >= MOST_ITEMS);
     let names = window.place_words();
     let name = |place| names.invoke_spoken(drawn(place, &settings.layouts, &USUAL));

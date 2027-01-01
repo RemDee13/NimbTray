@@ -1120,7 +1120,7 @@ pub const MOVES_WINDOWS: bool = cfg!(windows);
 /// Not done yet, so there is never one.
 #[cfg(not(windows))]
 #[derive(Clone, PartialEq)]
-pub enum FrontWindow {}
+pub struct FrontWindow(std::convert::Infallible);
 
 #[cfg(not(windows))]
 impl FrontWindow {
@@ -1129,31 +1129,31 @@ impl FrontWindow {
     }
 
     pub fn program(&self) -> Option<PathBuf> {
-        match *self {}
+        match self.0 {}
     }
 
     pub fn title(&self) -> String {
-        match *self {}
+        match self.0 {}
     }
 
     pub fn stood(&self) -> Option<Stood> {
-        match *self {}
+        match self.0 {}
     }
 
     pub fn is_full_screen(&self) -> bool {
-        match *self {}
+        match self.0 {}
     }
 
     pub fn leave_full_screen(&self) -> bool {
-        match *self {}
+        match self.0 {}
     }
 
     pub fn put(&self, _target: &Target) -> Result<Rect, Stuck> {
-        match *self {}
+        match self.0 {}
     }
 
     pub fn put_back(&self, _stood: &Stood) -> Result<Rect, Stuck> {
-        match *self {}
+        match self.0 {}
     }
 }
 
