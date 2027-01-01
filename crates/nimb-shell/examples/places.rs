@@ -49,6 +49,8 @@ mod trial {
     pub struct Trial {
         title: String,
         looks: u32,
+        /// Where it was a moment ago, on its way out of full screen.
+        leaving: Option<Stood>,
         begin: Option<(FrontWindow, Stood)>,
         memory: Memory<FrontWindow>,
         choices: Layouts,
@@ -75,6 +77,7 @@ mod trial {
             Self {
                 title,
                 looks: 0,
+                leaving: None,
                 begin: None,
                 memory: Memory::default(),
                 choices,
@@ -95,6 +98,15 @@ mod trial {
                 }
                 return None;
             };
+            // The system moves it for a moment after it is out.
+            if window.is_full_screen() || self.leaving.is_some_and(|last| last != now) {
+                if self.leaving.is_none() {
+                    println!("it leaves full screen: {}", window.leave_full_screen());
+                }
+                self.leaving = Some(now);
+                self.looks += 1;
+                return (self.looks > PATIENCE).then(|| self.failed + 1);
+            }
             let begin = self.begin.get_or_insert_with(|| {
                 println!("{:?} of {:?}", window.title(), window.program());
                 println!("it stands at {now:?}");
