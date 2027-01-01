@@ -17,7 +17,7 @@ use std::{
         atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering},
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nimb_core::shortcut::Shortcut;
@@ -40,8 +40,9 @@ use x11rb::{
         xinput::{self, XIEventMask},
         xkb,
         xproto::{
-            self, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConfigureWindowAux,
-            ConnectionExt, EventMask, GrabMode, InputFocus, ModMask, PropMode,
+            self, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ColormapAlloc,
+            ConfigureWindowAux, ConnectionExt, CreateWindowAux, EventMask, GrabMode, InputFocus,
+            ModMask, PropMode, WindowClass,
         },
         xtest,
     },
@@ -96,6 +97,7 @@ x11rb::atom_manager! {
         _NET_WM_PID,
         _NET_WM_WINDOW_TYPE,
         _NET_WM_WINDOW_TYPE_DOCK,
+        _NET_WM_WINDOW_TYPE_TOOLTIP,
         _NET_WORKAREA,
         UTF8_STRING,
         XdndSelection,
@@ -713,6 +715,68 @@ pub fn pointer() -> Option<(i32, i32)> {
     let desk = desk()?;
     let place = desk.connection.query_pointer(desk.root).ok()?.reply().ok()?;
     Some((place.root_x.into(), place.root_y.into()))
+}
+
+/// Under Wayland X11 hears of the pointer only over its own windows. So for a moment there is one
+/// over everything that nobody can see. Waits for the compositor, but not for long.
+pub fn look_for_pointer() {
+    if is_on_wayland()
+        && let Err(error) = cover_everything()
+    {
+        nimb_core::log_error!("cannot look for the pointer: {error}");
+    }
+}
+
+fn cover_everything() -> Result<(), Box<dyn std::error::Error>> {
+    /// If it is where it was the last time, nobody says so.
+    const PATIENCE: Duration = Duration::from_millis(120);
+    const TRANSPARENT: u8 = 32;
+
+    let (connection, screen) = x11rb::connect(None)?;
+    let screen = &connection.setup().roots[screen];
+    let deep = screen.allowed_depths.iter().find(|one| one.depth == TRANSPARENT);
+    let visual = deep.and_then(|deep| deep.visuals.first()).ok_or("everything is opaque")?;
+    let visual = visual.visual_id;
+    let atoms = Atoms::new(&connection)?.reply()?;
+    let place = || -> Result<_, ReplyError> {
+        let place = connection.query_pointer(screen.root)?.reply()?;
+        Ok((place.root_x, place.root_y))
+    };
+    let before = place()?;
+    let (cover, colours) = (connection.generate_id()?, connection.generate_id()?);
+    connection.create_colormap(ColormapAlloc::NONE, colours, screen.root, visual)?;
+    let about = CreateWindowAux::new()
+        .override_redirect(1)
+        .background_pixel(0)
+        .border_pixel(0)
+        .colormap(colours);
+    let (width, height) = (screen.width_in_pixels, screen.height_in_pixels);
+    let class = WindowClass::INPUT_OUTPUT;
+    connection.create_window(
+        TRANSPARENT,
+        cover,
+        screen.root,
+        0,
+        0,
+        width,
+        height,
+        0,
+        class,
+        visual,
+        &about,
+    )?;
+    // A window of this kind never gets the keyboard.
+    let (kind, kinds) = (atoms._NET_WM_WINDOW_TYPE, [atoms._NET_WM_WINDOW_TYPE_TOOLTIP]);
+    connection.change_property32(PropMode::REPLACE, cover, kind, AtomEnum::ATOM, &kinds)?;
+    connection.map_window(cover)?;
+    let begun = Instant::now();
+    while place()? == before && begun.elapsed() < PATIENCE {
+        thread::sleep(Duration::from_millis(4));
+    }
+    connection.destroy_window(cover)?;
+    // The others see where it is from now on.
+    connection.get_input_focus()?.reply()?;
+    Ok(())
 }
 
 fn number(window: &Window) -> Option<xproto::Window> {

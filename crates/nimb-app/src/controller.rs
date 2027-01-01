@@ -1199,6 +1199,15 @@ impl Controller {
     /// Does what belongs to these keys.
     pub fn act(self: &Rc<Self>, action: KeyAction) {
         log_event!("the keys for {action:?}");
+        let opens_there = match action {
+            KeyAction::Wheel => !self.wheel.is_open(),
+            KeyAction::Picker => !self.picker.is_open(),
+            KeyAction::Search => !self.search.is_open() && self.monitors().len() > 1,
+            _ => false,
+        };
+        if opens_there {
+            nimb_shell::look_for_pointer();
+        }
         match action {
             KeyAction::Panel => self.toggle_by_keys(),
             KeyAction::Search => self.search.toggle(self),

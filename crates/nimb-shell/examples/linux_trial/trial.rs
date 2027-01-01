@@ -8,6 +8,7 @@ use std::{
 };
 
 mod computer;
+mod keys;
 
 type Point = (i32, i32);
 
@@ -224,6 +225,9 @@ pub fn run(path: &Path, folder: &Path) -> io::Result<usize> {
     }
     if wants("computer") {
         trial.computer()?;
+    }
+    if wants("keys") {
+        trial.keys()?;
     }
     if wants("pages") {
         trial.look_around()?;

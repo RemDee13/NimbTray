@@ -327,6 +327,8 @@ mod tests {
         let first = store.create("Покупки\nна неделю").unwrap();
         let second = store.create("").unwrap();
         assert_ne!(first, second);
+        // The times of files go on in steps of some milliseconds on Linux.
+        std::thread::sleep(std::time::Duration::from_millis(20));
         store.edit(first, "milk\r\n\nbread\n").unwrap();
         drop(store);
 

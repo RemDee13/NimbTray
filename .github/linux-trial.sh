@@ -39,21 +39,39 @@ fi
 if [ "$desktop" != gnome ]; then export TRIAL_LID=1; fi
 
 # The windows of GTK stand in for those of every desktop.
+portals=gtk
+gtk_windows=x11
+if [ "$TRIAL_PART" = keys ]; then
+    # Here the desktops answer themselves, and know the program as after an installation.
+    case $desktop in kde | gnome) portals="$desktop;gtk" gtk_windows='' ;; esac
+    mkdir -p "$HOME/.local/share/applications"
+    printf '[Desktop Entry]\nType=Application\nName=NimbTray\nExec=%s\n' "$program" \
+        > "$HOME/.local/share/applications/io.github.remdee13.nimbtray.desktop"
+fi
 mkdir -p "$HOME/.config/xdg-desktop-portal"
-printf '[preferred]\ndefault=gtk\n' > "$HOME/.config/xdg-desktop-portal/portals.conf"
+printf '[preferred]\ndefault=%s\n' "$portals" > "$HOME/.config/xdg-desktop-portal/portals.conf"
 
 # Who asks for a file in its folder is written down, because no file manager is there.
 inside=$work/inside.sh
 cat > "$inside" <<EOF
 #!/bin/bash
 # The keys of the trial reach only windows of X11.
-export GDK_BACKEND=x11
+if [ -n "$gtk_windows" ]; then export GDK_BACKEND=$gtk_windows; fi
 # Services that the bus starts need to know the display as well.
 dbus-update-activation-environment GDK_BACKEND DISPLAY XAUTHORITY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \
     XDG_SESSION_TYPE XDG_RUNTIME_DIR PATH
 # KWin has asked for the portal before there was a display for X11. The next one who asks starts it again.
 pkill -u "\$(id -u)" -f /xdg-desktop-portal || true
 loginctl session-status auto --no-pager --lines 0
+if [ "$desktop-$TRIAL_PART" = kde-keys ]; then
+    # Nobody is there to press the button in the question of KDE. The trial itself has no name.
+    for name in '' io.github.remdee13.nimbtray; do
+        gdbus call --session --dest org.freedesktop.impl.portal.PermissionStore \\
+            --object-path /org/freedesktop/impl/portal/PermissionStore \\
+            --method org.freedesktop.impl.portal.PermissionStore.SetPermission \\
+            kde-authorized true remote-desktop "'\$name'" "['yes']"
+    done
+fi
 dbus-monitor --session "interface='org.freedesktop.FileManager1'" > "$folder/bus.txt" 2>&1 &
 timeout 1500 "$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
 echo "\${PIPESTATUS[0]}" > "$folder/status"

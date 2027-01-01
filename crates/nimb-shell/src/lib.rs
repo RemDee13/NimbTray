@@ -553,6 +553,13 @@ pub fn has_to_ask_keys() -> bool {
     false
 }
 
+/// Some desktops of Linux tell where the pointer is only after this. It takes a moment, so it is for
+/// what the user has just asked for.
+pub fn look_for_pointer() {
+    #[cfg(target_os = "linux")]
+    imp::look_for_pointer();
+}
+
 /// Lets the desktop ask, and hands on the answer of the user.
 pub fn ask_keys(then: impl FnOnce(bool) + 'static) {
     #[cfg(target_os = "linux")]

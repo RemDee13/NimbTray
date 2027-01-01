@@ -17,17 +17,24 @@ const BUTTONS: i32 = 202;
 const CHOOSER: &str = "xdg-desktop-portal-gtk";
 
 /// Another program that belongs to the trial, and what it writes.
-struct Helper {
+pub(super) struct Helper {
     child: Child,
     said: PathBuf,
 }
 
 impl Helper {
-    fn lines(&self) -> String {
+    pub(super) fn lines(&self) -> String {
         fs::read_to_string(&self.said).unwrap_or_default()
     }
 
-    fn says(&self, word: &str) -> bool {
+    pub(super) fn tell(&mut self, line: &str) {
+        let told = self.child.stdin.as_mut().map(|input| writeln!(input, "{line}"));
+        if !matches!(told, Some(Ok(()))) {
+            println!("         nobody hears {line}");
+        }
+    }
+
+    pub(super) fn says(&self, word: &str) -> bool {
         self.lines().lines().any(|line| line.split_whitespace().next() == Some(word))
     }
 }
@@ -44,7 +51,7 @@ impl Drop for Helper {
 }
 
 /// Whether logind knows that the program forbids this.
-fn holds(what: &str) -> bool {
+pub(super) fn holds(what: &str) -> bool {
     let held = said("systemd-inhibit", &["--list", "--no-legend", "--no-pager"]);
     held.lines().any(|line| line.contains("NimbTray") && line.contains(what))
 }
@@ -129,12 +136,12 @@ impl Trial<'_> {
         self.busy()
     }
 
-    fn help(&self, desk: &Path, what: &str, arguments: &[&Path]) -> io::Result<Helper> {
+    pub(super) fn help(&self, desk: &Path, what: &str, arguments: &[&Path]) -> io::Result<Helper> {
         let said = self.folder.join(format!("desk-{what}.txt"));
         let output = File::create(&said)?;
         let errors = output.try_clone()?;
         let mut program = Command::new(desk);
-        program.arg(what).args(arguments).stdout(output).stderr(errors);
+        program.arg(what).args(arguments).stdin(Stdio::piped()).stdout(output).stderr(errors);
         Ok(Helper { child: program.spawn()?, said })
     }
 

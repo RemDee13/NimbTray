@@ -268,7 +268,7 @@ pub fn escape_pressed() -> bool {
 }
 
 #[cfg(not(windows))]
-pub use linux_x11::{escape_pressed, press_state};
+pub use linux_x11::{escape_pressed, look_for_pointer, press_state};
 
 /// Opens the folder with this file chosen in it.
 #[cfg(windows)]

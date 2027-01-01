@@ -80,7 +80,7 @@ jobs:
       fail-fast: false
       matrix:
         desktop: [openbox, i3, kde, sway, gnome]
-        part: [basics, desk, computer, pages]
+        part: [basics, desk, computer, keys, pages]
         # All pages look the same everywhere.
         exclude:
           - { desktop: i3, part: pages }
@@ -96,19 +96,21 @@ jobs:
             passes: true
           - desktop: kde
             packages: upower kwin-wayland xwayland libgl1-mesa-dri
+            keys: xdg-desktop-portal-kde
             passes: false
           - desktop: sway
             packages: sway xwayland grim wtype
             passes: false
           - desktop: gnome
             packages: upower gnome-shell xwayland libgl1-mesa-dri
+            keys: xdg-desktop-portal-gnome gnome-control-center
             passes: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - env:
-          PACKAGES: ${{ matrix.packages }}
+          PACKAGES: ${{ matrix.packages }} ${{ matrix.part == 'keys' && matrix.keys || '' }}
         run: |
           # A mirror sometimes takes the question and never answers.
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' |
@@ -119,7 +121,9 @@ jobs:
             libglib2.0-bin fontconfig libfontconfig1 libxkbcommon-x11-0 fonts-ubuntu xdg-utils \
             xfonts-base python3-gi gir1.2-glib-2.0 polkitd libpam-systemd \
             xdg-desktop-portal xdg-desktop-portal-gtk dconf-gsettings-backend \
-            gsettings-desktop-schemas adwaita-icon-theme shared-mime-info
+            gsettings-desktop-schemas adwaita-icon-theme shared-mime-info \
+            gir1.2-gtk-3.0 xclip wl-clipboard x11-xkb-utils libpangocairo-1.0-0 \
+            fonts-noto-color-emoji
       # Batteries that the kernel has for tests. Not every kernel brings them along.
       - if: matrix.part == 'computer'
         run: |

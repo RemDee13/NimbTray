@@ -4,13 +4,18 @@
 linux-desk.py bar     collects the icons of programs, as the bar of a desktop does
 linux-desk.py player  plays a track that nobody hears, with the picture COVER
 linux-desk.py lid     is a lid that `close` and `open` on the input move. Needs root
+linux-desk.py field   is a window with a text, and tells what comes into it
+linux-desk.py hands KDE|GNOME
+                      presses keys and moves the pointer of the desktop: `keys 29 47`, `point 9 9`
 
 Each line on the output is something that NimbTray has done.
 """
 
 import fcntl
+import os
 import struct
 import sys
+import time
 
 import gi
 
@@ -234,11 +239,150 @@ class Player:
         }.get(name, GLib.Variant("b", True))
 
 
+def be_a_field():
+    """Under Wayland this is a program of Wayland, and not one of X11 as NimbTray."""
+    os.environ["GDK_BACKEND"] = os.environ.get("XDG_SESSION_TYPE", "x11")
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gdk, Gtk
+
+    window = Gtk.Window(title="Trial field")
+    window.set_default_size(520, 260)
+    window.move(980, 640)
+    field = Gtk.TextView()
+    window.add(field)
+    board = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+
+    def changed(buffer):
+        say("text", buffer.get_text(*buffer.get_bounds(), True))
+
+    def pasted(_field):
+        say("offers", *(target.name() for target in board.wait_for_targets()[1] or []))
+        picture = board.wait_for_image()
+        if picture:
+            say("picture", picture.get_width(), picture.get_height())
+
+    field.get_buffer().connect("changed", changed)
+    field.connect("paste-clipboard", pasted)
+    window.connect("focus-in-event", lambda *_: say("focus"))
+    window.connect("focus-out-event", lambda *_: say("away"))
+    window.show_all()
+    window.present()
+    Gtk.main()
+
+
+class PortalHands:
+    """KDE lets this program do so because the trial has allowed it before."""
+
+    DESK = "org.freedesktop.portal.Desktop"
+    PATH = "/org/freedesktop/portal/desktop"
+    REMOTE = "org.freedesktop.portal.RemoteDesktop"
+
+    def __init__(self, bus):
+        self.bus = bus
+        self.count = 0
+        named = {"session_handle_token": GLib.Variant("s", "hands")}
+        self.session = self.ask("CreateSession", "(a{sv})", [], named)["session_handle"]
+        kinds = {"types": GLib.Variant("u", 3)}
+        self.ask("SelectDevices", "(oa{sv})", [self.session], kinds)
+        say("devices", self.ask("Start", "(osa{sv})", [self.session, ""], {}))
+
+    def ask(self, method, kind, words, options):
+        self.count += 1
+        token = f"hands{self.count}"
+        sender = self.bus.get_unique_name()[1:].replace(".", "_")
+        loop, answers = GLib.MainLoop(), []
+
+        def answered(_bus, _sender, _path, _interface, _signal, about):
+            answers.append(about.unpack())
+            loop.quit()
+
+        self.bus.signal_subscribe(
+            self.DESK, "org.freedesktop.portal.Request", "Response",
+            f"{self.PATH}/request/{sender}/{token}", None, Gio.DBusSignalFlags.NONE, answered,
+        )
+        options = {**options, "handle_token": GLib.Variant("s", token)}
+        self.call(method, kind, *words, options)
+        GLib.timeout_add_seconds(15, loop.quit)
+        loop.run()
+        how, results = answers[0] if answers else ("no answer", {})
+        if how != 0:
+            say("refused", method, how)
+        return results
+
+    def call(self, method, kind, *words):
+        about = GLib.Variant(kind, words)
+        self.bus.call_sync(
+            self.DESK, self.PATH, self.REMOTE, method, about, None, Gio.DBusCallFlags.NONE, 5000,
+        )
+
+    def key(self, code, down):
+        self.call("NotifyKeyboardKeycode", "(oa{sv}iu)", self.session, {}, code, int(down))
+
+    def point(self, x, y):
+        # From the corner, because only the way can be told.
+        for way in ((-9000.0, -9000.0), (float(x), float(y))):
+            self.call("NotifyPointerMotion", "(oa{sv}dd)", self.session, {}, *way)
+
+
+class ShellHands:
+    """GNOME runs code for whoever asks in its mode for tests."""
+
+    def __init__(self, bus):
+        self.bus = bus
+        say("devices", self.run("""
+            const Clutter = imports.gi.Clutter;
+            const backend = global.stage.get_context
+                ? global.stage.get_context().get_backend() : Clutter.get_default_backend();
+            const seat = backend.get_default_seat();
+            global.trialKeys = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+            global.trialPointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+            seat.toString()
+        """))
+
+    def run(self, code):
+        shell = "org.gnome.Shell"
+        return self.bus.call_sync(
+            shell, "/org/gnome/Shell", shell, "Eval", GLib.Variant("(s)", (code,)), None,
+            Gio.DBusCallFlags.NONE, 5000,
+        ).unpack()
+
+    def key(self, code, down):
+        now = "imports.gi.GLib.get_monotonic_time()"
+        say(self.run(f"global.trialKeys.notify_key({now}, {code}, {int(down)})"))
+
+    def point(self, x, y):
+        now = "imports.gi.GLib.get_monotonic_time()"
+        say(self.run(f"global.trialPointer.notify_absolute_motion({now}, {x}, {y})"))
+
+
+def be_hands(bus, desktop):
+    hands = {"KDE": PortalHands, "GNOME": ShellHands}[desktop](bus)
+    say("ready")
+    for line in sys.stdin:
+        what, *words = line.split()
+        say(what, *words)
+        if what == "keys":
+            for code in words:
+                hands.key(int(code), True)
+                time.sleep(0.02)
+            for code in reversed(words):
+                hands.key(int(code), False)
+                time.sleep(0.02)
+        elif what == "point":
+            hands.point(*map(int, words))
+
+
 def main():
     if sys.argv[1] == "lid":
         be_a_lid()
         return
+    if sys.argv[1] == "field":
+        be_a_field()
+        return
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    if sys.argv[1] == "hands":
+        be_hands(bus, sys.argv[2])
+        return
     desk = {"bar": Bar, "player": Player}[sys.argv[1]](bus)
     lost = lambda _bus, name: sys.exit(f"somebody else has {name}")  # noqa: E731
     Gio.bus_own_name_on_connection(bus, desk.NAME, Gio.BusNameOwnerFlags.NONE, None, lost)
