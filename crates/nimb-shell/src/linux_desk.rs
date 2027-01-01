@@ -335,8 +335,8 @@ fn told(connection: &Connection, message: &Message) -> Option<()> {
             }
         }
         "globalShortcutPressed" => return linux_kde::told(message),
-        "Activated" if header.interface()?.as_str() == SHORTCUTS => {
-            return linux_portal::told(message);
+        what @ ("Activated" | "Deactivated") if header.interface()?.as_str() == SHORTCUTS => {
+            return linux_portal::told(message, what == "Activated");
         }
         _ => {}
     }

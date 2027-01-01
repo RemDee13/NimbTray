@@ -148,7 +148,12 @@ output * bg #35506b solid_color
 xwayland force
 exec "$inside; swaymsg exit"
 EOF
-    dbus-run-session sway -c "$work/sway" || true
+    if [ "$TRIAL_PART" = keys ]; then
+        WAYLAND_DEBUG=server dbus-run-session sway -c "$work/sway" \
+            2> >(grep --line-buffered 'wl_pointer\|wl_keyboard.*\(enter\|leave\)' > "$folder/pointer.txt") || true
+    else
+        dbus-run-session sway -c "$work/sway" || true
+    fi
     ;;
 gnome)
     export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME

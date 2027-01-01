@@ -762,7 +762,7 @@ pub fn look_for_pointer() {
 
 fn cover_everything() -> Result<(), Box<dyn std::error::Error>> {
     /// If it is where it was the last time, nobody says so.
-    const PATIENCE: Duration = Duration::from_millis(400);
+    const PATIENCE: Duration = Duration::from_millis(120);
     const TRANSPARENT: u8 = 32;
     /// So many looks at the pointer before the next nudge by a window.
     const LOOKS: u32 = 4;

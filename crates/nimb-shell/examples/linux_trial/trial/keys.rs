@@ -272,7 +272,7 @@ impl Trial<'_> {
 
     /// It also asks before the first paste.
     fn agree_to_paste(&mut self, hands: &mut Hands) {
-        const ALLOW: Point = (1048, 371);
+        const ALLOW: Point = (1044, 422);
         const SHARE: Point = (1082, 289);
 
         if is_on_gnome() {

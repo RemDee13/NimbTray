@@ -286,17 +286,62 @@ fn with_keys(value: &Value<'_>) -> Vec<String> {
     all.iter().filter_map(with_keys).collect()
 }
 
-/// Somebody has pressed keys that the portal knows.
-pub fn told(message: &Message) -> Option<()> {
+thread_local! {
+    static DOWN: RefCell<Down> = RefCell::default();
+}
+
+/// The keys that are held now, each with the number of its press.
+#[derive(Default)]
+struct Down {
+    presses: u32,
+    keys: Vec<(u32, u32)>,
+}
+
+impl Down {
+    /// `None` if it is held already.
+    fn press(&mut self, key: u32) -> Option<u32> {
+        if self.keys.iter().any(|(held, _)| *held == key) {
+            return None;
+        }
+        self.presses = self.presses.wrapping_add(1);
+        self.keys.push((key, self.presses));
+        Some(self.presses)
+    }
+
+    /// Whether it was held, by this press if there is one.
+    fn let_go(&mut self, key: u32, press: Option<u32>) -> bool {
+        let is_it = |held: &(u32, u32)| held.0 == key && press.is_none_or(|press| held.1 == press);
+        let at = self.keys.iter().position(is_it);
+        at.map(|at| self.keys.remove(at)).is_some()
+    }
+}
+
+fn act_once(key: u32, press: Option<u32>) {
+    if DOWN.with_borrow_mut(|down| down.let_go(key, press)) {
+        linux_keys::pressed(key);
+    }
+}
+
+/// Somebody has pressed keys that the portal knows, or has let them go.
+///
+/// Everything happens when they are let go. GNOME keeps that from all windows, and one that got the
+/// keyboard before would write the letter again and again.
+pub fn told(message: &Message, is_down: bool) -> Option<()> {
+    /// If nobody says that they are let go.
+    const PATIENCE: Duration = Duration::from_secs(1);
+
     let body = message.body();
-    let (_, pressed, _, _): (OwnedObjectPath, String, u64, Results) = body.deserialize().ok()?;
+    let (_, name, _, _): (OwnedObjectPath, String, u64, Results) = body.deserialize().ok()?;
     let _ = slint::invoke_from_event_loop(move || {
-        let number = linux_keys::with_all(|all| {
-            let is_it = |known: &&Known| id(known).as_ref() == Some(&pressed);
+        let key = linux_keys::with_all(|all| {
+            let is_it = |known: &&Known| id(known).as_ref() == Some(&name);
             all.iter().find(is_it).map(|known| known.number)
         });
-        if let Some(number) = number {
-            linux_keys::pressed(number);
+        let Some(key) = key else { return };
+        if !is_down {
+            act_once(key, None);
+        } else if let Some(press) = DOWN.with_borrow_mut(|down| down.press(key)) {
+            Timer::single_shot(PATIENCE, move || act_once(key, Some(press)));
         }
     });
     Some(())
@@ -311,6 +356,22 @@ mod tests {
     fn keys_are_written_for_the_portal() {
         assert_eq!(trigger(&"ctrl+alt+Space".parse().unwrap()), "CTRL+ALT+space");
         assert_eq!(trigger(&"shift+cmd+PageUp".parse().unwrap()), "SHIFT+LOGO+Page_Up");
+    }
+
+    #[test]
+    fn every_press_counts_once() {
+        let mut down = Down::default();
+        let first = down.press(7);
+        assert!(first.is_some());
+        assert_eq!(down.press(7), None, "the keyboard repeats it");
+        let other = down.press(8);
+        assert!(down.let_go(7, None));
+        assert!(!down.let_go(7, first), "it has happened already");
+        let second = down.press(7);
+        assert!(!down.let_go(7, first), "the patience for an earlier press");
+        assert!(down.let_go(7, second));
+        assert!(!down.let_go(7, None));
+        assert!(down.let_go(8, other));
     }
 
     #[test]
