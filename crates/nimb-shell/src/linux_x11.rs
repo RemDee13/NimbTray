@@ -812,7 +812,6 @@ fn cover_everything() -> Result<(), Box<dyn std::error::Error>> {
         }
         thread::sleep(Duration::from_millis(4));
     }
-    nimb_core::log_event!("DIAG pointer {before:?} {:?} after {:?}", place()?, begun.elapsed());
     connection.destroy_window(spot)?;
     connection.destroy_window(cover)?;
     // The others see where it is from now on.
@@ -902,7 +901,6 @@ impl Hold {
 /// Gives the keyboard to a window that is shown.
 pub fn take_keyboard(window: &Window) {
     let (Some(own), Some(desk)) = (number(window), desk()) else { return window.focus_window() };
-    nimb_core::log_event!("DIAG take {own} focus {:?} taken {:?}", desk.focused(), TAKEN.get());
     // The answer comes after everything that the window backend has asked for before, so the window
     // is on the screen by then, or its window manager knows about it.
     let _ = window.inner_size();
@@ -919,10 +917,7 @@ pub fn take_keyboard(window: &Window) {
         }
         // From one window of this program to another it goes without a pause.
         match Hold::begin(window, own) {
-            Some(hold) => {
-                nimb_core::log_event!("DIAG held {own}");
-                TAKEN.set(Some((own, Taken::Held(hold))));
-            }
+            Some(hold) => TAKEN.set(Some((own, Taken::Held(hold)))),
             None => nimb_core::log_error!("the keyboard is not free"),
         }
         return;
@@ -973,7 +968,6 @@ fn return_again() {
     };
     let is_chosen = CHOSEN.get().is_some_and(|when| when.elapsed() < MEANT);
     let Some(desk) = desk().filter(|_| !is_chosen && TAKEN.get().is_none()) else { return };
-    nimb_core::log_event!("DIAG again {before} focus {:?}", desk.focused());
     if desk.focused() != Some(before) && desk.is_there(before) {
         let _ = desk.focus(before);
     }
@@ -1141,12 +1135,6 @@ pub fn watch_presses(window: &Window, watch: bool) {
 
 fn pressed() {
     let (Some((window, own)), Some(desk)) = (WATCHED.get(), desk()) else { return };
-    let about = desk.connection.query_pointer(desk.root).ok().and_then(|it| it.reply().ok());
-    nimb_core::log_event!(
-        "DIAG pressed own {own} under {:?} focus {:?}",
-        about.map(|it| (it.child, it.root_x, it.root_y)),
-        desk.focused()
-    );
     if desk.is_pointer_on(own) {
         return;
     }

@@ -559,8 +559,6 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
                 if window.with_winit_window(linux_x11::keeps_keyboard) == Some(true) => {}
             WindowEvent::Focused(focused) => {
                 #[cfg(not(windows))]
-                nimb_core::log_event!("DIAG focused {focused} {:?}", window.size());
-                #[cfg(not(windows))]
                 has_keyboard.set(*focused);
                 callback(Event::Keyboard(*focused));
                 // A press elsewhere is seen only as a loss of the keyboard.

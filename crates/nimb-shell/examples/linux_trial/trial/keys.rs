@@ -151,10 +151,15 @@ impl Mouse {
     fn point(&mut self, x: i32, y: i32) {
         const SIZE: (u32, u32) = (1600, 1000);
 
-        self.pointer.motion_absolute(0, x.unsigned_abs(), y.unsigned_abs(), SIZE.0, SIZE.1);
-        self.pointer.frame();
-        if let Err(error) = self.queue.roundtrip(&mut Nothing) {
-            println!("         the mouse does not move: {error}");
+        // Nobody presses a button right after one jump. XWayland then adds the way of the jump to
+        // the place of the press once more.
+        for x in [x - 1, x] {
+            self.pointer.motion_absolute(0, x.unsigned_abs(), y.unsigned_abs(), SIZE.0, SIZE.1);
+            self.pointer.frame();
+            if let Err(error) = self.queue.roundtrip(&mut Nothing) {
+                println!("         the mouse does not move: {error}");
+            }
+            wait(20);
         }
     }
 }
@@ -286,9 +291,7 @@ impl Trial<'_> {
     }
 
     fn history(&mut self, hands: &mut Hands, field: &Helper) {
-        println!("         keyboard {:?}", focused());
         copy(COPIED);
-        println!("         keyboard {:?}", focused());
         hands.press("ctrl+alt+C");
         let came = self.soon(5, |trial| trial.open().is_some());
         wait(1200);
@@ -454,15 +457,7 @@ impl Trial<'_> {
         wait(3000);
         if let Some(panel) = self.open() {
             // The empty edge, so that nothing else happens.
-            let mouse = || println!("         mouse {}", said("xdotool", &["getmouselocation"]));
-            println!("         {panel:?}");
-            self.picture("keys-shelf-open");
-            mouse();
-            hands.point(panel.at(14, panel.height - 8));
-            mouse();
-            println!("         {}", said("swaymsg", &["-t", "get_tree"]));
             hands.click(panel.at(14, panel.height - 8));
-            mouse();
             wait(1000);
         }
         hands.press("ctrl+V");
