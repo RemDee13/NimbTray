@@ -28,6 +28,7 @@ fn main() {
 #[cfg(target_os = "linux")]
 mod trial {
     use std::{
+        collections::BTreeSet,
         env, fs, io,
         path::{Path, PathBuf},
         process::{Child, Command, ExitStatus, Stdio},
@@ -212,10 +213,11 @@ asked = true
         trial.other = other.map_err(|error| println!("no other window: {error}")).ok();
         wait(1500);
         trial.start("english", &[])?;
-        if trial.begin() {
-            trial.panel();
-            trial.idle();
+        if !trial.begin() {
+            return Ok(trial.failed);
         }
+        trial.panel();
+        trial.idle();
         trial.typing()?;
         trial.search()?;
         trial.timer()?;
@@ -407,6 +409,12 @@ asked = true
                     println!("idle: {line}");
                 }
             }
+            // What the packages have to bring along.
+            let maps = fs::read_to_string(format!("/proc/{number}/maps")).unwrap_or_default();
+            let files = maps.lines().filter_map(|line| line.split_whitespace().nth(5));
+            let names = files.filter_map(|path| Path::new(path).file_name()?.to_str());
+            let libraries: BTreeSet<_> = names.filter(|name| name.contains(".so")).collect();
+            println!("idle: libraries {libraries:?}");
             let threads = fs::read_dir(format!("/proc/{number}/task"));
             for thread in threads.into_iter().flatten().flatten() {
                 let name = fs::read_to_string(thread.path().join("comm")).unwrap_or_default();
@@ -477,6 +485,21 @@ asked = true
             let has_run = self.soon(5, |_| started.exists());
             self.check("Return starts the application", has_run);
             fs::remove_file(entry)?;
+
+            self.start("english", &["--show", "search"])?;
+            self.soon(40, |trial| trial.open().is_some());
+            wait(3000);
+            type_text("trial notes");
+            wait(4000);
+            self.picture("search");
+            key("ctrl+Return");
+            // Nobody answers the question here, but the bus has heard it.
+            let asked = self.folder.join("bus.txt");
+            let is_asked = self.soon(5, |_| {
+                let text = fs::read_to_string(&asked).unwrap_or_default();
+                text.contains("ShowItems") && text.contains("trial%20notes.txt")
+            });
+            self.check("a file manager is asked to show a file", is_asked);
             Ok(())
         }
 
@@ -539,7 +562,7 @@ asked = true
             bar.kill()?;
             bar.wait()?;
             let back = self.soon(10, |trial| trial.island().map(|island| island.top) == free);
-            self.check("it goes back to the edge without one", back);
+            self.check("it goes back to the edge without one", back && free.is_some());
             Ok(())
         }
 
@@ -550,8 +573,8 @@ asked = true
             let settings = SETTINGS_PAGES.map(|page| (vec!["--settings", page], page));
             for (arguments, page) in pages.into_iter().chain(settings) {
                 self.start("russian", &arguments)?;
-                self.soon(15, |trial| trial.open().is_some());
-                wait(2500);
+                self.soon(8, |trial| trial.open().is_some());
+                wait(2000);
                 self.picture(&format!("{}-{page}", arguments[0].trim_start_matches('-')));
                 let open = self.open().is_some();
                 self.check(&format!("{arguments:?} opens a window"), open);
@@ -565,7 +588,8 @@ asked = true
             let path = self.folder.join(format!("{:02}-{name}.png", self.pictures));
             let own = env::var("TRIAL_PICTURE");
             let command = own.as_deref().unwrap_or("import -window root \"$1\"");
-            let done = Command::new("sh").args(["-c", command, "sh"]).arg(path).status();
+            let words = ["20", "sh", "-c", command, "sh"];
+            let done = Command::new("timeout").args(words).arg(path).status();
             if !done.is_ok_and(|status| status.success()) {
                 println!("         no picture of {name}");
             }

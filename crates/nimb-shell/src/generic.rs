@@ -496,6 +496,8 @@ pub fn place(window: &slint::Window, rect: Rect) {
 pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
     #[cfg(not(windows))]
     let (callback, is_known) = (Rc::new(callback) as Rc<dyn Fn(Event)>, Cell::new(false));
+    #[cfg(not(windows))]
+    let had_keyboard = Cell::new(false);
     window.on_winit_window_event(move |window, event| {
         #[cfg(not(windows))]
         if !is_known.replace(true) {
@@ -515,7 +517,13 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
         match event {
             WindowEvent::CursorEntered { .. } => callback(Event::Hover(true)),
             WindowEvent::CursorLeft { .. } => callback(Event::Hover(false)),
+            // X11 tells a window that has just been shown that it has no keyboard, before it gets it.
+            // That is no loss, and nobody has pressed anything.
+            #[cfg(not(windows))]
+            WindowEvent::Focused(false) if !had_keyboard.get() => {}
             WindowEvent::Focused(focused) => {
+                #[cfg(not(windows))]
+                had_keyboard.set(*focused);
                 callback(Event::Keyboard(*focused));
                 // A press elsewhere is seen only as a loss of the keyboard.
                 if !focused {

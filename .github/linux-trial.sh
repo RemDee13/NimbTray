@@ -22,7 +22,7 @@ inside=$work/inside.sh
 cat > "$inside" <<EOF
 #!/bin/bash
 dbus-monitor --session "interface='org.freedesktop.FileManager1'" > "$folder/bus.txt" 2>&1 &
-"$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
+timeout 900 "$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
 echo "\${PIPESTATUS[0]}" > "$folder/status"
 EOF
 chmod +x "$inside"
@@ -66,27 +66,29 @@ kde)
     export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE TRIAL_SHORT=1
     export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1
     cat > "$work/picture.py" <<'EOF'
-import os, subprocess, sys, threading
+import os, subprocess, sys, threading, time
 import dbus
 
 reader, writer = os.pipe()
-parts = []
+pixels = bytearray()
 
 
 def read():
     while part := os.read(reader, 1 << 20):
-        parts.append(part)
+        pixels.extend(part)
 
 
-thread = threading.Thread(target=read)
-thread.start()
+threading.Thread(target=read, daemon=True).start()
 screen = dbus.SessionBus().get_object("org.kde.KWin", "/org/kde/KWin/ScreenShot2")
 screen = dbus.Interface(screen, "org.kde.KWin.ScreenShot2")
 about = screen.CaptureWorkspace({}, dbus.types.UnixFd(writer))
-os.close(writer)
-thread.join()
-size = f"{int(about['width'])}x{int(about['height'])}"
-subprocess.run(["convert", "-size", size, "-depth", "8", "bgra:-", sys.argv[1]], input=b"".join(parts), check=True)
+# The end of the pipe is never seen here, because the library keeps the other side of it.
+whole = int(about["stride"]) * int(about["height"])
+while len(pixels) < whole:
+    time.sleep(0.02)
+size = f"{int(about['stride']) // 4}x{int(about['height'])}"
+convert = ["convert", "-size", size, "-depth", "8", "bgra:-", sys.argv[1]]
+subprocess.run(convert, input=bytes(pixels), check=True)
 EOF
     export TRIAL_PICTURE="python3 -I $work/picture.py \"\$1\""
     dbus-run-session kwin_wayland --virtual --xwayland --no-lockscreen \
