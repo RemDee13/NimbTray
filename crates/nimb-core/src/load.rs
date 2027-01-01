@@ -25,7 +25,8 @@ pub use relief::{Relief, Rules, Strain};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Id {
     pub number: u32,
-    /// When it started, in microseconds since 1970.
+    /// When it started, in microseconds since 1970. On Linux since the start of the computer,
+    /// because there only this clock is never set.
     pub started: u64,
 }
 

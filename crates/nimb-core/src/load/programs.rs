@@ -10,9 +10,74 @@ use super::{Id, Process};
 /// Services of the system. The user can do nothing about them, and must not.
 const SYSTEM: [&str; 5] = ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/Library/Apple/"];
 /// But these are programs like all others.
-const PROGRAMS: [&str; 2] = ["/System/Applications/", "/System/Cryptexes/App/"];
+const PROGRAMS: [&str; 4] = [
+    "/System/Applications/",
+    "/System/Cryptexes/App/",
+    "/usr/libexec/gnome-terminal",
+    "/usr/libexec/webkit",
+];
+/// On Linux the system lies between the programs, so its parts are known by name. Without them
+/// nobody would see or hear anything, or a window would hang.
+const DESKTOP: [&str; 56] = [
+    "Hyprland",
+    "Xorg",
+    "Xwayland",
+    "at-spi2-registryd",
+    "cinnamon",
+    "cinnamon-session-binary",
+    "cosmic-comp",
+    "cosmic-panel",
+    "cosmic-session",
+    "dbus-broker",
+    "dbus-broker-launch",
+    "dbus-daemon",
+    "dconf-service",
+    "fcitx5",
+    "gnome-keyring-daemon",
+    "gnome-session-binary",
+    "gnome-session-service",
+    "gnome-shell",
+    "gvfsd",
+    "i3",
+    "i3bar",
+    "i3lock",
+    "ibus-daemon",
+    "kded5",
+    "kded6",
+    "ksmserver",
+    "kwin_wayland",
+    "kwin_wayland_wrapper",
+    "kwin_x11",
+    "labwc",
+    "lxqt-panel",
+    "lxqt-session",
+    "marco",
+    "mate-panel",
+    "mate-session",
+    "muffin",
+    "mutter",
+    "niri",
+    "openbox",
+    "picom",
+    "pipewire",
+    "pipewire-pulse",
+    "plasmashell",
+    "polkitd",
+    "pulseaudio",
+    "river",
+    "startplasma-wayland",
+    "startplasma-x11",
+    "sway",
+    "swaybar",
+    "swaylock",
+    "systemd",
+    "wireplumber",
+    "xfce4-panel",
+    "xfce4-session",
+    "xfwm4",
+];
 /// They only start others.
-const SHELLS: [&str; 14] = [
+const SHELLS: [&str; 16] = [
     "sh",
     "bash",
     "zsh",
@@ -27,6 +92,8 @@ const SHELLS: [&str; 14] = [
     "timeout",
     "lockf",
     "caffeinate",
+    "bwrap",
+    "flatpak",
 ];
 pub const CLAUDE_CODE: &str = "Claude Code";
 
@@ -83,6 +150,7 @@ pub fn programs(processes: &[Process], shares: &HashMap<Id, f32>, own: u32) -> V
     let mut groups = Groups {
         by_number: processes.iter().map(|process| (process.id.number, process)).collect(),
         known: HashMap::new(),
+        own,
     };
     let mut programs: Vec<Program> = Vec::new();
     let mut places: HashMap<Group, usize> = HashMap::new();
@@ -139,6 +207,7 @@ pub fn session_tree(processes: &[Process], session: Id, own: u32) -> Vec<Id> {
     let mut groups = Groups {
         by_number: processes.iter().map(|process| (process.id.number, process)).collect(),
         known: HashMap::new(),
+        own,
     };
     let mut tree = Vec::new();
     if processes.iter().any(|process| process.id == session) {
@@ -188,6 +257,7 @@ impl Group {
 struct Groups<'a> {
     by_number: HashMap<u32, &'a Process>,
     known: HashMap<Id, Group>,
+    own: u32,
 }
 
 impl Groups<'_> {
@@ -214,7 +284,10 @@ impl Groups<'_> {
         let parent = parent.filter(|parent| parent.id != process.id && depth < 64);
         let above = parent.map(|parent| (parent, self.of(parent, depth + 1)));
         let only_starts = is_shell(path);
+        // The user has opened it with NimbTray, where nothing else leads a group.
+        let is_opened = |parent: &Process| parent.id.number == self.own && process.leads;
         match (above, application(path)) {
+            (Some((parent, Group::Tool(_))), None) if is_opened(parent) => own(),
             // A compiler inside of an application is a tool when somebody uses it as one.
             (Some((parent, Group::Tool(name))), _)
                 if only_starts || !is_shell(&parent.path) && belongs(&parent.path, path) =>
@@ -271,7 +344,21 @@ pub(super) fn is_system(path: &Path) -> bool {
         return !is_shell(path);
     }
     let within = |folders: &[&str]| folders.iter().any(|folder| text.starts_with(folder));
-    within(&SYSTEM) && !within(&PROGRAMS)
+    within(&SYSTEM) && !within(&PROGRAMS) || cfg!(target_os = "linux") && is_desktop(path)
+}
+
+/// Somebody can have a program of his own with one of the names, but not where programs are
+/// installed.
+fn is_desktop(path: &Path) -> bool {
+    let text = path.to_string_lossy();
+    let within = |folders: &[&str]| folders.iter().any(|folder| text.starts_with(folder));
+    let name = stem(path);
+    // NixOS puts a program around each of them.
+    let name =
+        name.strip_prefix('.').and_then(|name| name.strip_suffix("-wrapped")).unwrap_or(&name);
+    let is_known = DESKTOP.contains(&name) || name.starts_with("xdg-desktop-portal");
+    within(&["/usr/lib/systemd/"])
+        || is_known && within(&["/usr/", "/bin/", "/nix/store/"]) && !within(&["/usr/local/"])
 }
 
 /// The outermost one. Helpers have applications of their own deep inside of it.
@@ -317,6 +404,49 @@ mod tests {
 
     fn numbers(program: &Program) -> Vec<u32> {
         program.members.iter().map(|id| id.number).collect()
+    }
+
+    #[test]
+    fn the_desktop_of_linux_is_not_a_program() {
+        for path in [
+            "/usr/bin/gnome-shell",
+            "/usr/bin/kwin_wayland",
+            "/usr/lib/xorg/Xorg",
+            "/usr/lib/systemd/systemd",
+            "/usr/lib/systemd/systemd-executor",
+            "/usr/libexec/xdg-desktop-portal-gtk",
+            "/usr/lib/x86_64-linux-gnu/libexec/xdg-desktop-portal-kde",
+            "/nix/store/abc-gnome-shell-49.2/bin/.gnome-shell-wrapped",
+        ] {
+            assert!(is_desktop(Path::new(path)), "{path}");
+        }
+        assert!(is_system(Path::new("/usr/libexec/gsd-power")));
+        for path in [
+            "/usr/bin/gnome-calculator",
+            "/usr/lib/firefox/firefox",
+            "/usr/libexec/gnome-terminal-server",
+            "/usr/libexec/webkit2gtk-4.1/WebKitWebProcess",
+            "/usr/local/bin/sway",
+            "/home/me/bin/river",
+            "/opt/google/chrome/chrome",
+        ] {
+            assert!(!is_desktop(Path::new(path)) && !is_system(Path::new(path)), "{path}");
+        }
+    }
+
+    #[test]
+    fn what_was_opened_with_nimbtray_is_not_a_part_of_it() {
+        let opened = process(11, 10, "/usr/lib/firefox/firefox");
+        let all = [
+            process(10, 1, "/opt/nimbtray/nimbtray"),
+            Process { leads: true, ..opened.clone() },
+            process(12, 11, "/usr/lib/firefox/firefox"),
+            process(13, 10, "/opt/nimbtray/helper"),
+        ];
+        let programs = programs(&all, &HashMap::new(), 10);
+        assert_eq!(numbers(find(&programs, "firefox")), [11, 12]);
+        assert_eq!(numbers(find(&programs, "nimbtray")), [10, 13]);
+        assert!(!find(&programs, "firefox").own);
     }
 
     #[test]

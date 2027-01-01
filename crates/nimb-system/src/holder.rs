@@ -13,7 +13,7 @@ use std::{
     process::{ChildStdin, Command, Stdio},
     sync::mpsc::{self, Receiver, RecvTimeoutError},
     thread,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, Instant},
 };
 
 use nimb_core::{
@@ -133,7 +133,7 @@ pub fn release(orders: &[Order]) {
 
 /// The whole life of the second process. `folder` holds its list.
 pub fn hold(folder: &Path) -> io::Result<()> {
-    #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     for signal in [libc::SIGTERM, libc::SIGINT, libc::SIGHUP] {
         // SAFETY: no handler of ours runs. A signal to all processes with our name ends the app,
         // and then this one has work to do.
@@ -147,7 +147,7 @@ pub fn hold(folder: &Path) -> io::Result<()> {
 struct Keeper {
     list: File,
     cores: usize,
-    /// When the first program was held back, in microseconds since 1970.
+    /// When the first program was held back, see [`programs::now`].
     since: Option<u64>,
     /// All that were ever held.
     held: Vec<Id>,
@@ -295,7 +295,7 @@ impl Keeper {
     }
 
     fn remember(&mut self) -> io::Result<()> {
-        let since = *self.since.get_or_insert_with(now);
+        let since = *self.since.get_or_insert_with(programs::now);
         let limit =
             |id: &Id| if self.paused.contains(id) { Limit::Share(100) } else { Limit::Ease };
         let order = |id: &Id| Order { id: *id, limit: limit(id), program: 0 };
@@ -370,12 +370,7 @@ fn sweep(held: &[Id], since: u64, wanted: &[Id]) {
     }
 }
 
-fn now() -> u64 {
-    let time = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();
-    time.as_micros().try_into().unwrap_or(u64::MAX)
-}
-
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(all(test, unix))]
 #[allow(clippy::unwrap_used)]
 mod tests {
     use std::{io::pipe, path::PathBuf, process::Child};
