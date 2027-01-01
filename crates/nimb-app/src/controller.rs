@@ -381,6 +381,10 @@ impl Controller {
                 if !this.demo {
                     this.updates.look();
                     this.show_updates();
+                    // Nothing else tells when a film or a game in full screen is over.
+                    if cfg!(windows) {
+                        this.install_update();
+                    }
                 }
             });
         });
@@ -447,6 +451,10 @@ impl Controller {
                         later(&weak, move |this| this.act(action));
                     }
                 });
+                #[cfg(windows)]
+                if !this.demo {
+                    this.updates.settle();
+                }
                 this.look_for_news();
                 this.modules.ask_at_start();
                 if let Some(seconds) = clean {
@@ -886,6 +894,12 @@ impl Controller {
     pub fn let_sleep(&self) {
         self.modules.awake.let_sleep();
         self.modules.free_microphone();
+    }
+
+    /// Keeps the computer awake beyond the end of this version, if it does so now.
+    #[cfg(windows)]
+    pub fn hold_on(&self) -> Option<nimb_controls::awake::KeepAwake> {
+        self.modules.awake.hold_on()
     }
 
     /// Where notifications come from: the island as it is now.
@@ -2223,6 +2237,8 @@ impl Controller {
             || self.reading.is_taking()
             || self.modules.speed.is_wanted()
             || self.moving.get().is_some()
+            // On Windows a new start could push a game or a film aside.
+            || (cfg!(windows) && nimb_shell::is_covered(self.rest.window()))
             // What runs goes on in the new version, but a finished one still waits to be seen.
             || matches!(self.modules.countdown.state(), State::Finished { .. });
         if self.updates.hand_over(disturbs) {

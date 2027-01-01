@@ -775,6 +775,9 @@ msgstr "The update is not genuine lorem ipsu"
 msgid "Could not be installed"
 msgstr "Could not be installed lorem ips"
 
+msgid "Blocked by Windows"
+msgstr "Blocked by Windows lorem ip"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} is the newest version lorem ipsum d"
 

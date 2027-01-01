@@ -4,26 +4,38 @@
 //! Nothing here runs by itself, and every function waits for its result. Checking and preparing
 //! belong on a thread of their own.
 
+#[cfg(any(windows, test))]
+mod exchange;
 mod fetch;
 pub mod handover;
 #[cfg(target_os = "macos")]
 mod install;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 #[path = "no_install.rs"]
 mod install;
 mod manifest;
 mod origin;
+#[cfg(any(target_os = "macos", windows, test))]
+mod package;
 mod signature;
 mod state;
 #[cfg(test)]
 mod tests;
+#[cfg(any(target_os = "macos", windows, test))]
+mod tool;
 
 use std::{
     path::PathBuf,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, SystemTime},
 };
 
+#[cfg(windows)]
+pub use exchange::Prepared;
+#[cfg(not(windows))]
 pub use install::Prepared;
 pub use manifest::Release;
 use nimb_core::version::Version;
@@ -42,6 +54,10 @@ const KEYS: [&str; 2] = [
 /// Set only while a trial build is compiled: an address on this computer and a public key,
 /// separated by a space. `cargo xtask package` takes it away, so no release has it.
 const TRIAL: Option<&str> = option_env!("NIMBTRAY_TRIAL_UPDATES");
+/// Nobody has seen it on the computer of a user of Windows yet. Until then only trial builds do it
+/// there, see `docs/updates.md`.
+#[cfg(windows)]
+const REPLACES_ITSELF: bool = TRIAL.is_some();
 
 const PAUSE: Duration = Duration::from_secs(24 * 60 * 60);
 const MANIFEST: &str = "update.toml";
@@ -58,6 +74,8 @@ pub enum Problem {
     NotVerified,
     /// The files could not be replaced. The old version is still there.
     NotInstalled,
+    /// Windows or an antivirus program does not let the new version run. The old one is still there.
+    Blocked,
 }
 
 /// Where new versions come from, and whose signature they need.
@@ -92,12 +110,36 @@ pub struct Updates {
     checked: AtomicU64,
     source: Source,
     current: Version,
+    /// A new version is being prepared, so what lies beside the program is no leftover.
+    #[cfg_attr(not(any(windows, test)), allow(dead_code))]
+    in_use: Mutex<bool>,
 }
 
 impl Updates {
     pub fn new(folder: PathBuf) -> Self {
-        let checked = AtomicU64::default();
-        Self { folder, checked, source: Source::new(TRIAL), current: Version::current() }
+        Self::with(folder, Source::new(TRIAL), Version::current())
+    }
+
+    fn with(folder: PathBuf, source: Source, current: Version) -> Self {
+        let (checked, in_use) = (AtomicU64::default(), Mutex::default());
+        Self { folder, checked, source, current, in_use }
+    }
+
+    /// Downloads and checks `release`. The running `program` stays as it is.
+    #[cfg(windows)]
+    pub fn prepare(
+        &self,
+        release: &Release,
+        program: &std::path::Path,
+    ) -> Result<Prepared, Problem> {
+        exchange::prepare(self, release, program)
+    }
+
+    /// Removes what the last update has left beside `program`. It waits until the old version has
+    /// ended. Call it only when this version has shown that it runs.
+    #[cfg(windows)]
+    pub fn remove_leftovers(&self, program: &std::path::Path) {
+        exchange::remove_leftovers(self, program);
     }
 
     /// Whether the last check was long enough ago. A check that failed counts too.
@@ -112,7 +154,7 @@ impl Updates {
     /// The new version that the last check found, without asking again.
     pub fn known(&self) -> Option<Release> {
         let state = State::load(&self.folder);
-        self.read(&state.manifest?, state.failed.as_deref())
+        self.read(state.manifest.as_deref()?, &state)
     }
 
     /// Asks GitHub for a new version.
@@ -127,7 +169,7 @@ impl Updates {
         if let Err(error) = state.save(&self.folder) {
             nimb_core::log_error!("cannot remember the check for updates: {error}");
         }
-        answer.map(|text| self.read(&text, state.failed.as_deref()))
+        answer.map(|text| self.read(&text, &state))
     }
 
     /// The list of the newest release, with a signature that has been checked.
@@ -143,12 +185,12 @@ impl Updates {
         Ok(text)
     }
 
-    fn read(&self, text: &str, failed: Option<&str>) -> Option<Release> {
+    fn read(&self, text: &str, state: &State) -> Option<Release> {
         manifest::read(text, manifest::PACKAGE, manifest::system())
             .filter(|release| release.version > self.current)
-            .map(|release| Release {
-                failed_before: failed == Some(&release.version.to_string()),
-                ..release
+            .map(|release| {
+                let failed_before = state.failed == Some(release.version.to_string());
+                Release { failed_before, blocked: failed_before && state.blocked, ..release }
             })
     }
 }

@@ -775,6 +775,9 @@ msgstr "업데이트 서명이 올바르지 않음"
 msgid "Could not be installed"
 msgstr "설치할 수 없음"
 
+msgid "Blocked by Windows"
+msgstr "Windows에서 차단함"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} 버전이 최신입니다"
 

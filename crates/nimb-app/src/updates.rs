@@ -47,7 +47,7 @@ impl Updates {
         Self {
             panel: panel.as_weak(),
             board,
-            origin: Origin::find(),
+            origin: Origin::find(nimb_shell::installed_in().as_deref()),
             // Nobody asks the network before the user's choice is known.
             choices: Cell::new(Choices { check: false, install: false }),
             state: Cell::new(state_of(release.as_ref(), UpdateState::Idle)),
@@ -65,6 +65,22 @@ impl Updates {
         if let Some(panel) = self.panel.upgrade() {
             panel.global::<Page>().on_finished(changed);
         }
+    }
+
+    /// This version has shown that it runs, so nothing of the one before it is needed any more.
+    #[cfg(windows)]
+    pub fn settle(&self) {
+        report(
+            "correct the list of installed programs",
+            nimb_shell::correct_installed_version(env!("CARGO_PKG_VERSION")),
+        );
+        let (Origin::Own(program), Some(updater)) = (&self.origin, self.updater.clone()) else {
+            return;
+        };
+        let program = program.clone();
+        // The old version may still be there for a moment.
+        let work = move || updater.remove_leftovers(&program);
+        report("remove the old version", thread::Builder::new().spawn(work));
     }
 
     pub fn apply(&self, choices: Choices) {
@@ -173,6 +189,7 @@ impl Updates {
                     Problem::NoAnswer => UpdateState::NoAnswer,
                     Problem::NotVerified => UpdateState::NotVerified,
                     Problem::NotInstalled => UpdateState::NotInstalled,
+                    Problem::Blocked => UpdateState::Blocked,
                 });
             }
             None => {}
@@ -231,6 +248,7 @@ impl Updates {
 
 fn state_of(release: Option<&Release>, without: UpdateState) -> UpdateState {
     match release {
+        Some(release) if release.blocked => UpdateState::Blocked,
         Some(release) if release.failed_before => UpdateState::NotInstalled,
         Some(_) => UpdateState::Available,
         None => without,

@@ -2,8 +2,7 @@
 
 use std::{
     ffi::{CString, OsStr, OsString},
-    fs::{self, File},
-    io::{self, Read},
+    fs, io,
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -13,7 +12,7 @@ use std::{
 
 use nimb_core::{files, version::Version};
 
-use crate::{Problem, Release, Updates, fetch, handover, signature, state::State};
+use crate::{Problem, Release, Updates, handover, package::not_installed, state::State, tool};
 
 /// Never changes. macOS ties granted permissions to it.
 const BUNDLE_ID: &str = "io.github.remdee13.nimbtray";
@@ -21,11 +20,6 @@ const PROGRAM: &str = "Contents/MacOS/nimbtray";
 /// Beside the application, because only there can the two trade places in one step.
 const WORKSHOP: &str = ".NimbTray-update";
 const DOWNLOAD: &str = "update.zip";
-/// Our release blocker is 30 MB. No signed list should make anybody download more than this.
-const LARGEST: u64 = 100_000_000;
-/// Enough for a slow connection.
-const DOWNLOAD_PATIENCE: Duration = Duration::from_secs(15 * 60);
-const TOOL_PATIENCE: Duration = Duration::from_secs(30);
 /// How long the new version has to show that it runs.
 const START_PATIENCE: Duration = Duration::from_secs(30);
 
@@ -66,24 +60,11 @@ impl Updates {
         archive: &Path,
         workshop: &Path,
     ) -> Result<PathBuf, Problem> {
-        let package = release.package.as_ref().ok_or(Problem::NotInstalled)?;
-        if package.size > LARGEST {
-            return Err(Problem::NotVerified);
-        }
-        let path = format!("releases/download/v{}/{}", release.version, package.file);
-        files::remove_if_exists(archive).map_err(not_installed)?;
-        let mut file = files::ensure_private_file(archive).map_err(not_installed)?;
-        fetch::file(&self.source, &path, package.size, DOWNLOAD_PATIENCE, &mut file)?;
-        drop(file);
-        let mut file = File::open(archive).map_err(not_installed)?;
-        signature::check(&self.source.keys, &package.signature, &mut file)?;
-
+        let name = self.download(release, archive)?;
         clean(workshop).map_err(not_installed)?;
         files::create_private_dir(workshop).map_err(not_installed)?;
         let unpack = [OsStr::new("-x"), "-k".as_ref(), archive.as_ref(), workshop.as_ref()];
         answer("/usr/bin/ditto", unpack).ok_or(Problem::NotInstalled)?;
-        // The archive has one folder with its own name, and the application is in it.
-        let name = package.file.strip_suffix(".zip").unwrap_or(&package.file);
         Ok(workshop.join(name).join("NimbTray.app"))
     }
 }
@@ -152,6 +133,7 @@ impl Prepared {
     fn remember_failure(&self) {
         let mut state = State::load(&self.folder);
         state.failed = Some(self.version.to_string());
+        state.blocked = false;
         if let Err(error) = state.save(&self.folder) {
             nimb_core::log_error!("cannot remember the version that did not start: {error}");
         }
@@ -241,40 +223,9 @@ fn answer<'a>(
     arguments: impl IntoIterator<Item = &'a OsStr>,
 ) -> Option<String> {
     let program = program.as_ref();
-    let mut child = Command::new(program)
-        .args(arguments)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|error| nimb_core::log_error!("cannot run {}: {error}", program.display()))
-        .ok()?;
-    let deadline = Instant::now() + TOOL_PATIENCE;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break Some(status),
-            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(10)),
-            _ => break None,
-        }
-    };
-    if status.is_none() {
-        // Fails only when the tool has ended by now.
-        let _ = child.kill();
-        let _ = child.wait();
-    }
-    if !status.is_some_and(|status| status.success()) {
-        nimb_core::log_error!("{} failed", program.display());
-        return None;
-    }
-    // Every answer is short enough to wait in the pipe until the tool has ended.
-    let mut text = String::new();
-    child.stdout.take()?.take(4096).read_to_string(&mut text).ok()?;
-    Some(text)
-}
-
-fn not_installed(error: io::Error) -> Problem {
-    nimb_core::log_error!("cannot prepare the update: {error}");
-    Problem::NotInstalled
+    tool::answer(Command::new(program).args(arguments).stdin(Stdio::null()))
+        .map_err(|error| nimb_core::log_error!("{} failed: {error}", program.display()))
+        .ok()
 }
 
 #[cfg(test)]

@@ -777,6 +777,9 @@ msgstr "Güncelleme orijinal değil"
 msgid "Could not be installed"
 msgstr "Yüklenemedi"
 
+msgid "Blocked by Windows"
+msgstr "Windows engelledi"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} en yeni sürüm"
 

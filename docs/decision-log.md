@@ -70,6 +70,14 @@ Newest first.
 - **A long quick text** stopped the program while it was typed, and two in a row mixed their letters. They are typed one after the other on a thread that exists only while there is something to type.
 - **Rows of the menu under the icon** have an order and can be hidden. A row that a later version adds stands where it does by default.
 
+## 2027-01-01: On Windows NimbTray replaces its own file, without an installer
+
+- **Context:** the plan from 0.1.0 was to run the new installer silently. The maintainer has decided on the way of macOS instead.
+- **Why:** NimbTray is one file on Windows, and the zip with it is already in the signed list. So the release stays as it is, no second program has to be allowed by Windows, and the way back is a move of one file that we control. With an installer it would depend on how far that one had come.
+- **The price:** the version in the list of installed programs is corrected by NimbTray itself, and for a few milliseconds there is no program in its place.
+- **Two of our own things are new beside the program:** the folder `.NimbTray-update` while an update runs, which the installer removes as well, and the value `DisplayVersion` in an entry that our installer has made.
+- **It is switched off for users** until a tester has seen it on a real computer. [How it works](updates.md#windows).
+
 ## 2026-12-30: Faults found by reading the code before 0.4.2
 
 - **The panel opened again right after it was closed.** The pointer over the panel counted as a reason to open it, also while it was still moving away after a press or Escape. Now that opens it only if it was closing because the pointer had left it, and the reason is looked at again when the time to open has come.

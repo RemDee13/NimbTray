@@ -775,6 +775,9 @@ msgstr "更新的签名无效"
 msgid "Could not be installed"
 msgstr "无法安装"
 
+msgid "Blocked by Windows"
+msgstr "已被 Windows 阻止"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} 已是最新版本"
 

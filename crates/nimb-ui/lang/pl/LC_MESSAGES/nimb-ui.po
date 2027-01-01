@@ -779,6 +779,9 @@ msgstr "Uaktualnienie nie jest autentyczne"
 msgid "Could not be installed"
 msgstr "Nie udało się zainstalować"
 
+msgid "Blocked by Windows"
+msgstr "Zablokowane przez Windows"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} to najnowsza wersja"
 

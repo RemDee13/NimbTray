@@ -26,6 +26,8 @@ pub struct Release {
     pub version: Version,
     /// This version has already been tried here and did not start.
     pub failed_before: bool,
+    /// And the reason was that Windows did not let it run.
+    pub blocked: bool,
     /// Missing when only the release page can help.
     pub(crate) package: Option<Package>,
 }
@@ -57,7 +59,7 @@ pub(crate) fn read(text: &str, name: Option<&str>, system: Option<Vec<u32>>) -> 
     // Exactly as we write it, because the address of the package is made from it.
     let version =
         Version::parse(&list.version).filter(|version| version.to_string() == list.version)?;
-    let only_page = Release { version, failed_before: false, package: None };
+    let only_page = Release { version, failed_before: false, blocked: false, package: None };
     let Some(name) = name.filter(|_| list.format == FORMAT) else { return Some(only_page) };
     let package: Package = list.packages.remove(name)?.try_into().ok()?;
     let needed = numbers(&package.system)?;

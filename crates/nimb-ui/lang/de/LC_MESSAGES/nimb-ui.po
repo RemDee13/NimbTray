@@ -777,6 +777,9 @@ msgstr "Das Update ist nicht echt"
 msgid "Could not be installed"
 msgstr "Installation fehlgeschlagen"
 
+msgid "Blocked by Windows"
+msgstr "Von Windows blockiert"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} ist die neueste Version"
 

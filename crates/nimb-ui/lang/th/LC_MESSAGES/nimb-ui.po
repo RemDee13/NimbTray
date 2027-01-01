@@ -775,6 +775,9 @@ msgstr "อัปเดตนี้ไม่ใช่ของแท้"
 msgid "Could not be installed"
 msgstr "ติดตั้งไม่ได้"
 
+msgid "Blocked by Windows"
+msgstr "Windows บล็อกไว้"
+
 msgid "NimbTray {} is the newest version"
 msgstr "NimbTray {} เป็นเวอร์ชันล่าสุด"
 

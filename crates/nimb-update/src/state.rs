@@ -14,6 +14,9 @@ pub(crate) struct State {
     pub checked: u64,
     /// The version that did not start here.
     pub failed: Option<String>,
+    /// And the reason was that Windows did not let it run.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub blocked: bool,
     /// The last list with a valid signature.
     pub manifest: Option<String>,
 }

@@ -15,6 +15,7 @@ mod imp;
 #[cfg(not(target_os = "macos"))]
 #[path = "generic.rs"]
 mod imp;
+mod installed;
 mod login;
 mod places;
 
@@ -74,6 +75,9 @@ pub use imp::{LOCKS, focus_is_on, lock_screen, open_system_keys, press_system_ke
 
 pub use places::{GUARDS_FOLDERS, folder_name, is_guarded, path_of, sees_whole_disk};
 
+#[cfg(windows)]
+pub use installed::correct_installed_version;
+pub use installed::installed_in;
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].

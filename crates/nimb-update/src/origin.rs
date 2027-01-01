@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
-    /// Our own disk image. NimbTray replaces this application itself.
+    /// Our own disk image, installer or archive. NimbTray replaces this application or program
+    /// itself.
     Own(PathBuf),
     Homebrew,
     Npm,
@@ -14,12 +15,34 @@ pub enum Origin {
 }
 
 impl Origin {
-    pub fn find() -> Self {
+    /// `installed` is the folder that our installer for Windows has written down.
+    #[cfg(not(windows))]
+    pub fn find(_installed: Option<&Path>) -> Self {
         let program = std::env::current_exe().and_then(std::fs::canonicalize);
         let is_cask = ["/opt/homebrew", "/usr/local"]
             .iter()
             .any(|place| Path::new(place).join("Caskroom/nimbtray").is_dir());
         program.map_or(Self::Unknown, |program| Self::of(&program, is_cask, is_ours_to_change))
+    }
+
+    /// `installed` is the folder that our installer has written down.
+    #[cfg(windows)]
+    pub fn find(installed: Option<&Path>) -> Self {
+        let real = |path: &Path| std::fs::canonicalize(path).ok();
+        let Ok(program) = std::env::current_exe() else { return Self::Unknown };
+        // A package manager may have put a link there. The real path has a form that other programs
+        // do not understand, so it only answers the questions.
+        let Some(there) = real(&program) else { return Self::Unknown };
+        let folder = there.parent();
+        let is_ours = installed.and_then(real).as_deref() == folder
+            || folder.is_some_and(|folder| TEXTS.iter().all(|text| folder.join(text).is_file()));
+        // Started from inside the archive, and gone soon.
+        let is_passing = real(&std::env::temp_dir()).is_some_and(|temp| there.starts_with(temp));
+        match Self::of_program(&there, is_ours && !is_passing, is_ours_to_change) {
+            Self::Own(_) if crate::REPLACES_ITSELF => Self::Own(program),
+            Self::Own(_) => Self::Unknown,
+            other => other,
+        }
     }
 
     /// The command that updates NimbTray in a terminal.
@@ -31,8 +54,9 @@ impl Origin {
         }
     }
 
+    #[cfg_attr(windows, allow(dead_code))]
     fn of(program: &Path, is_cask: bool, may_change: impl Fn(&Path) -> bool) -> Self {
-        if program.components().any(|part| part.as_os_str() == "node_modules") {
+        if is_in(program, "node_modules") {
             return Self::Npm;
         }
         let Some(app) = application(program) else { return Self::Unknown };
@@ -44,9 +68,36 @@ impl Origin {
             Self::Unknown
         }
     }
+
+    /// On Windows, where the program is a single file.
+    #[cfg(any(windows, test))]
+    fn of_program(program: &Path, is_ours: bool, may_change: impl Fn(&Path) -> bool) -> Self {
+        if is_in(program, "node_modules") {
+            Self::Npm
+        } else if is_ours
+            && !MANAGERS.iter().any(|name| is_in(program, name))
+            && may_change(program)
+        {
+            Self::Own(program.to_owned())
+        } else {
+            Self::Unknown
+        }
+    }
+}
+
+/// What the archive for Windows holds beside the program. A build from the sources has neither.
+#[cfg(windows)]
+const TEXTS: [&str; 2] = ["LICENSE.txt", "THIRD-PARTY.md"];
+/// The folders of package managers that unpack our archive and replace it themselves.
+#[cfg(any(windows, test))]
+const MANAGERS: [&str; 4] = ["scoop", "chocolatey", "WinGet", "WindowsApps"];
+
+fn is_in(program: &Path, folder: &str) -> bool {
+    program.components().any(|part| part.as_os_str().eq_ignore_ascii_case(folder))
 }
 
 /// The folder `NimbTray.app` around the program, under any name that the user gave it.
+#[cfg_attr(windows, allow(dead_code))]
 fn application(program: &Path) -> Option<&Path> {
     let app = program.parent()?.parent()?.parent()?;
     let is_bundle = app.extension().is_some_and(|extension| extension == "app")
@@ -68,8 +119,31 @@ fn is_ours_to_change(app: &Path) -> bool {
     may_write(app) && app.parent().is_some_and(may_write)
 }
 
+/// Not in a folder that only an administrator may change. It opens the program and its folder with
+/// the rights that an update needs, and changes nothing.
+#[cfg(windows)]
+fn is_ours_to_change(program: &Path) -> bool {
+    use std::{fs::OpenOptions, os::windows::fs::OpenOptionsExt};
+
+    const DELETE: u32 = 0x1_0000;
+    const FILE_ADD_FILE: u32 = 2;
+    const FILE_ADD_SUBDIRECTORY: u32 = 4;
+    /// Without it only files can be opened, and no folders.
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let may = |path: &Path, rights| {
+        let mut options = OpenOptions::new();
+        let result =
+            options.access_mode(rights).custom_flags(FILE_FLAG_BACKUP_SEMANTICS).open(path);
+        // Windows looks at the rights first. An antivirus program that holds the file lets go soon.
+        result.map_or_else(|error| error.raw_os_error() == Some(ERROR_SHARING_VIOLATION), |_| true)
+    };
+    may(program, DELETE)
+        && program.parent().is_some_and(|folder| may(folder, FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY))
+}
+
 /// Nobody has tried it on another system yet, see docs/updates.md.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 fn is_ours_to_change(_app: &Path) -> bool {
     false
 }
@@ -93,6 +167,29 @@ mod tests {
         assert_eq!(of(npm, true, true), Origin::Npm);
         for built in ["/src/target/release/nimbtray", "/nimbtray", "/a.app/nimbtray"] {
             assert_eq!(of(built, false, true), Origin::Unknown, "{built}");
+        }
+    }
+
+    #[test]
+    fn on_windows_only_our_installer_and_archive_are_replaced() {
+        let of = |program: &str, is_ours, may_change| {
+            Origin::of_program(Path::new(program), is_ours, |_| may_change)
+        };
+        let installed = "/Users/Анна/AppData/Local/Programs/NimbTray/NimbTray.exe";
+        assert_eq!(of(installed, true, true), Origin::Own(installed.into()));
+        assert_eq!(of(installed, true, false), Origin::Unknown, "only an administrator may");
+        assert_eq!(of(installed, false, true), Origin::Unknown, "a build from the sources");
+        // npm puts both texts beside the program as well.
+        let npm = "/Users/anna/AppData/Roaming/npm/node_modules/nimbtray/node_modules/@remdee1396/nimbtray-win32-x64/NimbTray.exe";
+        for (is_ours, may_change) in [(true, true), (true, false), (false, true)] {
+            assert_eq!(of(npm, is_ours, may_change), Origin::Npm);
+        }
+        for managed in [
+            "/Users/anna/scoop/apps/nimbtray/0.5.0/NimbTray.exe",
+            "/ProgramData/Chocolatey/lib/nimbtray/tools/NimbTray.exe",
+            "/Users/anna/AppData/Local/Microsoft/WinGet/Packages/nimbtray/NimbTray.exe",
+        ] {
+            assert_eq!(of(managed, true, true), Origin::Unknown, "{managed}");
         }
     }
 }
