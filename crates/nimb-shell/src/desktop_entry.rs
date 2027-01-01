@@ -184,7 +184,8 @@ pub fn user_folder(text: &str, key: &str, home: &Path) -> Option<PathBuf> {
     if below_home {
         Some(home.join(path.trim_matches('/')).components().collect())
     } else {
-        Some(PathBuf::from(path)).filter(|path| path.is_absolute())
+        // Not `is_absolute`, which means something else where the tests run on Windows.
+        path.starts_with('/').then(|| PathBuf::from(path))
     }
 }
 
