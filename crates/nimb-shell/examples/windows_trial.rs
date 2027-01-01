@@ -45,13 +45,15 @@ mod trial {
                 Input::KeyboardAndMouse::{
                     INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
                     KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MOUSE_EVENT_FLAGS, MOUSEEVENTF_LEFTDOWN,
-                    MOUSEEVENTF_LEFTUP, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_A, VK_B, VK_CONTROL,
-                    VK_E, VK_ESCAPE, VK_K, VK_LWIN, VK_MENU, VK_OEM_PERIOD, VK_SPACE, VK_W,
+                    MOUSEEVENTF_LEFTUP, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_1, VK_A, VK_B,
+                    VK_CONTROL, VK_E, VK_ESCAPE, VK_K, VK_LEFT, VK_LWIN, VK_MENU, VK_OEM_PERIOD,
+                    VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_W, VK_Z,
                 },
                 WindowsAndMessaging::{
                     EnumWindows, GetForegroundWindow, GetSystemMetrics, GetWindowRect,
                     GetWindowThreadProcessId, IsWindowVisible, SM_CXSCREEN, SM_CYSCREEN,
-                    SetCursorPos,
+                    SPI_GETWORKAREA, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetCursorPos,
+                    SystemParametersInfoW,
                 },
             },
         },
@@ -116,6 +118,16 @@ mod trial {
         search.found
     }
 
+    /// What the task bar leaves free.
+    fn room() -> RECT {
+        let mut room = RECT::default();
+        let (to, flags) = (&raw mut room, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
+        // SAFETY: the result has the kind that this question needs.
+        unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, Some(to.cast()), flags) }
+            .expect("the display has room for windows");
+        room
+    }
+
     fn send(input: INPUT) {
         // SAFETY: the structure is complete and tells its size.
         unsafe { SendInput(&[input], size_of::<INPUT>() as i32) };
@@ -171,9 +183,15 @@ shortcut = "ctrl+alt+K"
 [search.files]
 choice = "on"
 asked = true
+[layouts.keys]
+left-half = "ctrl+alt+shift+Left"
+right-half = "ctrl+alt+shift+Right"
+top-left = "ctrl+alt+shift+1"
+full = "ctrl+alt+shift+Return"
+before = "ctrl+alt+shift+Z"
 "#;
 
-    const PAGES: [&str; 13] = [
+    const PAGES: [&str; 14] = [
         "home",
         "limits",
         "system",
@@ -187,9 +205,10 @@ asked = true
         "sound",
         "load",
         "speed",
+        "windows",
     ];
 
-    const SETTINGS_PAGES: [&str; 29] = [
+    const SETTINGS_PAGES: [&str; 30] = [
         "general",
         "appearance",
         "panel",
@@ -206,6 +225,7 @@ asked = true
         "sound",
         "music",
         "system",
+        "windows",
         "cleaning",
         "presenting",
         "limits",
@@ -248,6 +268,8 @@ asked = true
             trial.search();
             trial.go_on()?;
             trial.others();
+            trial.go_on()?;
+            trial.layouts()?;
         }
         trial.look_around()?;
         Ok(trial.failed)
@@ -478,6 +500,80 @@ asked = true
             self.picture("presenter-off");
             let lives = self.ended().is_none();
             self.check("the program got through all of it", lives);
+        }
+
+        /// Moves the window of an editor, by shortcuts and then from the panel.
+        fn layouts(&mut self) -> io::Result<()> {
+            let text = self.folder.join("layouts.txt");
+            fs::write(&text, "A window for the trial")?;
+            let mut editor = Command::new("notepad.exe").arg(&text).spawn()?;
+            wait(4000);
+            let begin = windows_of(editor.id()).into_iter().max_by_key(Seen::width);
+            if self.check("the editor has a window", begin.is_some())
+                && let Some(begin) = begin
+            {
+                self.places(&begin, editor.id())?;
+            }
+            // It may have ended by itself.
+            let _ = editor.kill();
+            editor.wait().map(drop)
+        }
+
+        fn places(&mut self, begin: &Seen, editor: u32) -> io::Result<()> {
+            let room = room();
+            let (wide, high) = (room.right - room.left, room.bottom - room.top);
+            // In percent of the room: from the left, from above, the width and the height.
+            let part = |[x, y, width, height]: [i32; 4]| {
+                let (left, top) = (room.left + wide * x / 100, room.top + high * y / 100);
+                let (right, bottom) = (left + wide * width / 100, top + high * height / 100);
+                RECT { left, top, right, bottom }
+            };
+            // The borders that nobody sees are 7 wide.
+            let is_near = |is: RECT, wanted: RECT| {
+                let sides = [
+                    (is.left, wanted.left),
+                    (is.top, wanted.top),
+                    (is.right, wanted.right),
+                    (is.bottom, wanted.bottom),
+                ];
+                sides.iter().all(|(is, wanted)| (is - wanted).abs() <= 10)
+            };
+            let now = || windows_of(editor).into_iter().find(|seen| seen.window == begin.window);
+            let steps = [
+                ("the left half", VK_LEFT, part([0, 0, 50, 100])),
+                ("again, two thirds", VK_LEFT, part([0, 0, 67, 100])),
+                ("again, one third", VK_LEFT, part([0, 0, 33, 100])),
+                ("the right half", VK_RIGHT, part([50, 0, 50, 100])),
+                ("the upper left quarter", VK_1, part([0, 0, 50, 50])),
+                ("the whole screen", VK_RETURN, part([0, 0, 100, 100])),
+                ("as before", VK_Z, begin.place),
+            ];
+            for (name, last, wanted) in steps {
+                keys(&[VK_CONTROL, VK_MENU, VK_SHIFT, last]);
+                wait(1200);
+                self.picture("place");
+                let is = now().map(|seen| seen.place);
+                let text = format!("{name}: wanted {wanted:?}, is {is:?}");
+                self.check(&text, is.is_some_and(|is| is_near(is, wanted)));
+            }
+
+            self.start("russian", &["--open", "--page", "windows"])?;
+            wait(6000);
+            self.picture("places");
+            let open = self.open();
+            self.check("the page with the places opens", open.is_some());
+            if let Some(panel) = open {
+                // The first picture of the page.
+                press(panel.at(80, 150));
+                wait(1500);
+                self.picture("places");
+                let is = now().map(|seen| seen.place);
+                let moved = is.is_some_and(|is| is_near(is, part([0, 0, 50, 100])));
+                self.check(&format!("a press on the page moves the editor, is {is:?}"), moved);
+                let stays = self.open().is_some();
+                self.check("the panel stays open for another place", stays);
+            }
+            Ok(())
         }
 
         /// Pictures of everything, in the longer language.
