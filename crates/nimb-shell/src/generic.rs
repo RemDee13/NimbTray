@@ -7,12 +7,15 @@ use std::{
     time::Duration,
 };
 
+#[cfg(not(windows))]
+use nimb_core::tiling::{Stood, Target};
 use nimb_core::{
     bar::Part,
     layout::{Display, Rect},
     panel::Monitor,
     screen_text::Line,
     shortcut::{Key, Shortcut},
+    tiling,
 };
 use slint::{
     ComponentHandle, PhysicalPosition, PlatformError, Rgba8Pixel, SharedPixelBuffer,
@@ -33,6 +36,8 @@ use slint::winit_030::winit::event::ElementState;
 #[cfg(windows)]
 use std::process::Command;
 
+#[cfg(not(windows))]
+use crate::Stuck;
 use crate::{
     Backdrop, BackdropKind, BarPress, Caught, DragItem, Drops, Event, KeyPress, Message,
     Permission, Recorded, Screen, SoundSettings, SystemAction,
@@ -88,6 +93,9 @@ mod win_presenting;
 #[cfg(windows)]
 #[path = "win_shield.rs"]
 mod win_shield;
+#[cfg(windows)]
+#[path = "win_tiling.rs"]
+mod win_tiling;
 
 #[cfg(windows)]
 const OPENER: &str = "explorer";
@@ -1278,6 +1286,85 @@ pub fn front_monitor(window: &slint::Window) -> Option<String> {
         let _ = window;
         None
     }
+}
+
+#[cfg(windows)]
+pub use win_tiling::FrontWindow;
+
+pub const MOVES_WINDOWS: bool = cfg!(windows);
+
+/// Not done yet, so there is never one.
+#[cfg(not(windows))]
+#[derive(Clone, PartialEq)]
+pub struct FrontWindow(std::convert::Infallible);
+
+#[cfg(not(windows))]
+impl FrontWindow {
+    pub fn find() -> Option<Self> {
+        None
+    }
+
+    pub fn program(&self) -> Option<PathBuf> {
+        match self.0 {}
+    }
+
+    pub fn title(&self) -> String {
+        match self.0 {}
+    }
+
+    pub fn stood(&self) -> Option<Stood> {
+        match self.0 {}
+    }
+
+    pub fn is_full_screen(&self) -> bool {
+        match self.0 {}
+    }
+
+    pub fn leave_full_screen(&self) -> bool {
+        match self.0 {}
+    }
+
+    pub fn put(&self, _target: &Target) -> Result<Rect, Stuck> {
+        match self.0 {}
+    }
+
+    pub fn put_back(&self, _stood: &Stood) -> Result<Rect, Stuck> {
+        match self.0 {}
+    }
+}
+
+/// Every display with the room for windows, in pixels of the whole desktop.
+pub fn tiling_screens(window: &slint::Window, _keep_strip: bool) -> Vec<tiling::Screen> {
+    let screen = |monitor: &MonitorHandle| {
+        #[cfg(windows)]
+        {
+            use slint::winit_030::winit::platform::windows::MonitorHandleExtWindows;
+            let handle = monitor.hmonitor();
+            let (frame, room) =
+                win_tiling::places(windows::Win32::Graphics::Gdi::HMONITOR(handle as _))?;
+            Some(tiling::Screen { frame, room, scale: monitor.scale_factor() })
+        }
+        #[cfg(not(windows))]
+        {
+            let (origin, size) = (monitor.position(), monitor.size());
+            let frame = Rect {
+                x: origin.x.into(),
+                y: origin.y.into(),
+                width: size.width.into(),
+                height: size.height.into(),
+            };
+            Some(tiling::Screen { frame, room: frame, scale: monitor.scale_factor() })
+        }
+    };
+    let screens = window.with_winit_window(|window| {
+        window.available_monitors().filter_map(|it| screen(&it)).collect()
+    });
+    screens.unwrap_or_default()
+}
+
+/// Only macOS has Stage Manager.
+pub fn has_strip() -> bool {
+    false
 }
 
 /// The place of a display, by its name in [`monitors`].

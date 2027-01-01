@@ -7,6 +7,7 @@ import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { BarSettings } from "bar-options.slint";
 import { CleaningOptions, CleaningSettings } from "cleaning.slint";
 import { CountdownSettings } from "countdown.slint";
+import { LayoutOptions, LayoutSettings } from "layout-options.slint";
 import { LogOptions, LogSettings } from "log-options.slint";
 import { MessageOptions, MessagesPart } from "message-options.slint";
 import { News } from "news.slint";
@@ -23,6 +24,7 @@ import { Options, PageLink, SettingsPage, StyleKind } from "options.slint";
 import { PageLinks } from "page-links.slint";
 import { OrderList } from "order.slint";
 import { PanelSettings } from "panel-options.slint";
+import { PlaceIcons } from "places.slint";
 import { PresentingOptions, PresentingSettings } from "presenting.slint";
 import { QuickIcons } from "quick-icons.slint";
 import { QuickSettings } from "quick-options.slint";
@@ -532,7 +534,39 @@ component CapsulePage inherits Sheet {
     }
 }
 
+// Leads to the page that has the keys.
+component WindowKeysRow inherits Rectangle {
+    callback clicked();
+    accessible-role: button;
+    accessible-label: @tr("Windows");
+    accessible-value: count.text;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        x: -7px;
+        y: 4px;
+        width: parent.width + 14px;
+        height: parent.height - 8px;
+        border-radius: 9px;
+        border-width: scope.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
+        background: scope.hovered ? Theme.trough : transparent;
+    }
+    VerticalLayout {
+        Row {
+            icon: PlaceIcons.panes;
+            title: @tr("Windows");
+            count := Text { text: @tr("{n} shortcut" | "{n} shortcuts" % LayoutOptions.count); color: Theme.muted; font-size: 13px; vertical-alignment: center; }
+            VerticalLayout {
+                alignment: center;
+                Icon { commands: Icons.next-item; tone: Theme.muted; width: 14px; height: 14px; }
+            }
+        }
+    }
+    scope := PressScope { pressed => { root.clicked(); } }
+}
+
 component ShortcutsPage inherits Sheet {
+    callback turned(SettingsPage);
     Title { text: @tr("Shortcuts"); note: @tr("Work in every application"); }
     Group {
         ShortcutRow { first: true; icon: Icons.panel; title: @tr("Panel"); of: ShortcutOf.panel; }
@@ -550,6 +584,7 @@ component ShortcutsPage inherits Sheet {
         if Load.relieves && Options.system: ShortcutRow { icon: LoadIcons.leaf; title: @tr("Ease load"); of: ShortcutOf.relief; }
         if PresentingOptions.available: ShortcutRow { icon: QuickIcons.present; title: @tr("Presenter mode"); of: ShortcutOf.presenting; }
         if PresentingOptions.available: ShortcutRow { icon: QuickIcons.present; title: @tr("Pointer for the audience"); of: ShortcutOf.laser; }
+        if LayoutOptions.available && LayoutOptions.enabled: WindowKeysRow { clicked => { root.turned(SettingsPage.windows); } }
     }
 }
 
@@ -576,7 +611,7 @@ component PermissionsPage inherits Sheet {
         }
         if Options.keys-available: PermissionRow {
             title: @tr("Accessibility");
-            note: @tr("Notifications, volume and brightness keys, four fingers, emoji, quick texts");
+            note: @tr("Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows");
             allowed: Options.keys-allowed;
             allow => { Options.allow-keys(); }
         }
@@ -917,7 +952,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.search: SearchSettings { }
                         if root.page == SettingsPage.looking: LookingSettings { }
                         if root.page == SettingsPage.translation: TranslationSettings { }
-                        if root.page == SettingsPage.shortcuts: ShortcutsPage { }
+                        if root.page == SettingsPage.shortcuts: ShortcutsPage { turned(page) => { root.turn-to(page); } }
                         if root.page == SettingsPage.permissions: PermissionsPage { }
                         if root.page == SettingsPage.awake: AwakeSettings { }
                         if root.page == SettingsPage.notices: NoticeSettings {
@@ -935,6 +970,7 @@ export component Settings inherits Window {
                         if root.page == SettingsPage.timer: CountdownSettings { }
                         if root.page == SettingsPage.limits: LimitsSettings { }
                         if root.page == SettingsPage.sound: SoundSettings { }
+                        if root.page == SettingsPage.windows: LayoutSettings { }
                         if root.page == SettingsPage.music: MusicSettings { }
                         if root.page == SettingsPage.system: SystemSettings { }
                         if root.page == SettingsPage.cleaning: CleaningSettings { }

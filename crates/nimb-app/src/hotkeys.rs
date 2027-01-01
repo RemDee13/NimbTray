@@ -17,6 +17,7 @@ use slint::ComponentHandle;
 
 use crate::{
     controller::{Controller, later},
+    layouts,
     load::RELIEVES,
 };
 
@@ -48,6 +49,7 @@ impl HotKeys {
                 KeyAction::Cleaning => nimb_shell::SHIELDS,
                 KeyAction::Relief => RELIEVES && settings.modules.system,
                 KeyAction::Presenting => nimb_shell::SEES_INPUT,
+                KeyAction::Window(_) => layouts::are_on(settings),
                 KeyAction::Laser => controller.presenter().can_point(&settings.presenting),
                 _ => true,
             };
@@ -65,7 +67,7 @@ impl HotKeys {
                 && wanted(now.action) == Some(now.keys)
                 && now.alone == alone(now.action)
         });
-        for action in KeyAction::ALL {
+        for action in settings.key_actions() {
             let Some(keys) = wanted(action) else { continue };
             if registered.iter().any(|now| now.action == action) {
                 continue;
@@ -168,10 +170,11 @@ pub fn row(action: KeyAction) -> ShortcutOf {
         KeyAction::Relief => ShortcutOf::Relief,
         KeyAction::Presenting => ShortcutOf::Presenting,
         KeyAction::Laser => ShortcutOf::Laser,
+        KeyAction::Window(_) => ShortcutOf::Place,
     }
 }
 
-/// What belongs to such a row.
+/// What belongs to such a row. `None` for the places of windows, which share one.
 pub fn action(row_of: ShortcutOf) -> Option<KeyAction> {
     KeyAction::ALL.into_iter().find(|action| row(*action) == row_of)
 }
@@ -194,5 +197,6 @@ mod tests {
             assert_eq!(action(row(one)), Some(one));
         }
         assert_eq!(action(ShortcutOf::Item), None);
+        assert_eq!(action(ShortcutOf::Place), None);
     }
 }

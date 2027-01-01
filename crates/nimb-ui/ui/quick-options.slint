@@ -1,7 +1,7 @@
 // The page of the settings about the quick buttons on the home page.
 
 import { OrderLine, OrderList } from "order.slint";
-import { AppList, Choices, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
+import { AppList, Choices, Dropdown, Group, Numbers, Row, Section, Sheet, SwitchRow, Title } from "rows.slint";
 
 export global QuickOptions {
     // The row is on the home page.
@@ -17,12 +17,15 @@ export global QuickOptions {
     in property <bool> shot-to-file;
     // Whether the system can show its window for choosing a file.
     in property <bool> chooses-apps;
+    // The places for windows that are not among the buttons yet.
+    in property <[string]> places;
     callback set-on(bool);
     callback move(int, int);
     callback show(int, bool);
     callback remove(int);
     callback choose-app();
     callback type-app(string);
+    callback add-place(int);
     callback set-captions(bool);
     callback pick-in-row(int);
     callback pick-minutes(int);
@@ -49,6 +52,15 @@ export component QuickSettings inherits Sheet {
             chooses: QuickOptions.chooses-apps;
             choose => { QuickOptions.choose-app(); }
             typed(name) => { QuickOptions.type-app(name); }
+        }
+        if QuickOptions.places.length > 0: Row {
+            title: @tr("Add a window place");
+            Dropdown {
+                label: @tr("Add a window place");
+                hint: @tr("Choose");
+                options: QuickOptions.places;
+                picked(index) => { QuickOptions.add-place(index); }
+            }
         }
     }
     Section { text: @tr("Look"); }

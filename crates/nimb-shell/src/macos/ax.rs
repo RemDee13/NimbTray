@@ -3,14 +3,16 @@
 use std::{ffi::c_void, ptr::NonNull};
 
 use objc2_core_foundation::{
-    CFArray, CFRetained, CFRunLoop, CFRunLoopSource, CFString, CFType, CFTypeID, CGPoint,
-    kCFRunLoopDefaultMode,
+    CFArray, CFBoolean, CFRetained, CFRunLoop, CFRunLoopSource, CFString, CFType, CFTypeID,
+    CGPoint, CGSize, kCFRunLoopDefaultMode,
 };
 
 /// `kAXErrorCannotComplete`: also the answer when the program needs longer than [`PATIENCE`].
 const NO_ANSWER: i32 = -25204;
 /// `kAXValueCGPointType`
 const POINT: u32 = 1;
+/// `kAXValueCGSizeType`
+const SIZE: u32 = 2;
 /// Seconds that a program has for an answer, so a frozen one does not freeze the caller.
 const PATIENCE: f32 = 0.5;
 
@@ -74,15 +76,36 @@ impl Values {
         list.iter().filter_map(Element::known).collect()
     }
 
-    fn point(&self, index: usize) -> Option<CGPoint> {
-        let value = self.0.get(index)?.as_ref()?;
-        if type_of(value) != AXValueGetTypeID() {
-            return None;
-        }
+    pub(super) fn element(&self, index: usize) -> Option<Element> {
+        Element::known(self.0.get(index)?.clone()?)
+    }
+
+    /// Nothing where it has no such value, which can mean something else than "no".
+    pub(super) fn flag(&self, index: usize) -> Option<bool> {
+        let flag = self.0.get(index)?.as_ref()?.downcast_ref::<CFBoolean>()?;
+        Some(flag.as_bool())
+    }
+
+    pub(super) fn point(&self, index: usize) -> Option<CGPoint> {
         let mut point = CGPoint::ZERO;
-        // SAFETY: this is a value of the accessibility, and the result has room for a point.
-        let known = unsafe { AXValueGetValue(value, POINT, (&raw mut point).cast()) };
-        (known != 0).then_some(point)
+        // SAFETY: the result has room for a point.
+        unsafe { self.read(index, POINT, (&raw mut point).cast()) }.then_some(point)
+    }
+
+    pub(super) fn size(&self, index: usize) -> Option<CGSize> {
+        let mut size = CGSize::ZERO;
+        // SAFETY: the result has room for a size.
+        unsafe { self.read(index, SIZE, (&raw mut size).cast()) }.then_some(size)
+    }
+
+    /// # Safety
+    ///
+    /// `result` has room for a value of this kind.
+    unsafe fn read(&self, index: usize, kind: u32, result: *mut c_void) -> bool {
+        let Some(value) = self.0.get(index).and_then(Option::as_ref) else { return false };
+        // SAFETY: this is a value of the accessibility, and the caller has room for the result. The
+        // function writes nothing if the value is of another kind.
+        type_of(value) == AXValueGetTypeID() && unsafe { AXValueGetValue(value, kind, result) } != 0
     }
 }
 
@@ -126,12 +149,23 @@ impl Element {
     pub(super) fn set_position(&self, point: CGPoint) -> bool {
         // SAFETY: the pointer leads to a point, which the function copies.
         let value = unsafe { AXValueCreate(POINT, (&raw const point).cast()) };
+        self.set_value("AXPosition", value)
+    }
+
+    pub(super) fn set_size(&self, size: CGSize) -> bool {
+        // SAFETY: the pointer leads to a size, which the function copies.
+        let value = unsafe { AXValueCreate(SIZE, (&raw const size).cast()) };
+        self.set_value("AXSize", value)
+    }
+
+    /// `value` comes from a function with "Create", so it belongs to this one.
+    fn set_value(&self, name: &'static str, value: Option<NonNull<CFType>>) -> bool {
         // SAFETY: the caller owns what a function with "Create" returns.
         let Some(value) = value.map(|value| unsafe { CFRetained::from_raw(value) }) else {
             return false;
         };
-        let name = CFString::from_static_str("AXPosition");
-        // SAFETY: the value has the kind that this name needs.
+        let name = CFString::from_static_str(name);
+        // SAFETY: a value of another kind than the name needs is refused.
         unsafe { AXUIElementSetAttributeValue(&self.0, &name, &value) == 0 }
     }
 

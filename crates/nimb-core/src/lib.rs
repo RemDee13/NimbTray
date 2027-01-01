@@ -31,6 +31,7 @@ pub mod stickers;
 pub mod support;
 pub mod theme;
 pub mod tiles;
+pub mod tiling;
 pub mod version;
 pub mod wheel;
 pub mod world;

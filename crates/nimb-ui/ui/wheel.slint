@@ -8,9 +8,10 @@ import { QuickIcons } from "quick-icons.slint";
 import { Theme } from "theme.slint";
 import { CountdownIcons } from "countdown.slint";
 import { Icon, Icons, PressScope, Thumb } from "controls.slint";
+import { PlaceIcons, PlacePicture, PlaceWords, WindowPlace } from "places.slint";
 import { Sign } from "tiles.slint";
 
-export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, microphone, sound-output, screen-off, keys-light, focus, dark, screenshot, screen-text, lock, cleaning, relief, presenting, night-shift, folder, open, link, keys }
+export enum WheelKind { emoji, gifs, photos, stickers, phrases, panel, limits, timer, clipboard, shelf, notes, awake, settings, play-pause, previous-track, next-track, quieter, louder, microphone, sound-output, screen-off, keys-light, focus, dark, screenshot, screen-text, lock, cleaning, relief, presenting, night-shift, window, folder, open, link, keys }
 
 export struct WheelItem {
     kind: WheelKind,
@@ -25,6 +26,8 @@ export struct WheelItem {
     // The user has given it a colour.
     tinted: bool,
     tint: color,
+    // Where it puts the window in front.
+    place: WindowPlace,
 }
 
 // What is drawn on a colour of the user.
@@ -79,6 +82,7 @@ export global WheelWords {
             : item.kind == WheelKind.relief ? @tr("Ease load")
             : item.kind == WheelKind.presenting ? @tr("Presenting")
             : item.kind == WheelKind.night-shift ? "Night Shift"
+            : item.kind == WheelKind.window ? PlaceWords.name(item.place)
             : item.kind == WheelKind.folder ? @tr("Folder") : ""
     }
     public pure function sign(kind: WheelKind) -> string {
@@ -110,6 +114,7 @@ export global WheelWords {
             : kind == WheelKind.relief ? LoadIcons.leaf
             : kind == WheelKind.presenting ? QuickIcons.present
             : kind == WheelKind.night-shift ? QuickIcons.warm
+            : kind == WheelKind.window ? PlaceIcons.panes
             : kind == WheelKind.folder ? Icons.folder
             : kind == WheelKind.link ? Icons.link
             : kind == WheelKind.keys ? Icons.keyboard : Icons.file
@@ -140,7 +145,12 @@ export component ItemSign inherits Rectangle {
         width: root.size;
         height: self.width;
     }
-    if root.item.picture.width == 0 && root.sign == "": Icon {
+    if root.item.picture.width == 0 && root.sign == "" && root.item.kind == WheelKind.window: PlacePicture {
+        place: root.item.place;
+        tone: root.tone;
+        width: root.size * 1.25;
+    }
+    if root.item.picture.width == 0 && root.sign == "" && root.item.kind != WheelKind.window: Icon {
         commands: root.plays && root.item.kind == WheelKind.play-pause ? Icons.pause : WheelWords.sign(root.item.kind);
         tone: root.tone;
         width: root.size;

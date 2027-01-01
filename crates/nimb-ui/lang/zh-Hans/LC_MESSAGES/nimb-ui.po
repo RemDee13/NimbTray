@@ -1044,8 +1044,8 @@ msgstr "在所有 App 中有效"
 msgid "Accessibility"
 msgstr "辅助功能"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "通知、音量和亮度键、四指操作、表情符号、快捷短语"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "通知、音量和亮度键、四指操作、表情符号、快捷短语、窗口"
 
 msgid "off"
 msgstr "关"
@@ -3605,3 +3605,173 @@ msgstr "在文件夹中显示"
 
 msgid "Show in Finder"
 msgstr "在访达中显示"
+
+msgid "A press changes"
+msgstr "按下时改变"
+
+msgid "Add a window place"
+msgstr "添加窗口位置"
+
+msgid "Also at the edges of the display"
+msgstr "屏幕边缘也留出"
+
+msgid "As before"
+msgstr "恢复原样"
+
+msgid "Between windows"
+msgstr "窗口之间"
+
+msgid "Bottom"
+msgstr "下"
+
+msgid "Gaps"
+msgstr "间距"
+
+msgid "Halves"
+msgstr "二分之一"
+
+msgid "Height"
+msgstr "高度"
+
+msgid "Keep the strip in sight"
+msgstr "不遮挡侧边窗口"
+
+msgid "Left third"
+msgstr "左侧三分之一"
+
+msgid "Left two thirds"
+msgstr "左侧三分之二"
+
+msgid "Middle third"
+msgstr "中间三分之一"
+
+msgid "Middle two thirds"
+msgstr "中间三分之二"
+
+msgid "No window"
+msgstr "没有窗口"
+
+msgid "Only one display"
+msgstr "只有一个屏幕"
+
+msgid "Opened as administrator"
+msgstr "以管理员身份打开"
+
+msgid "Other display"
+msgstr "另一个屏幕"
+
+msgid "Own places"
+msgstr "自定义位置"
+
+msgid "Place it"
+msgstr "放置"
+
+msgid "Quarters"
+msgstr "四分之一"
+
+msgid "Ready set"
+msgstr "预设组合"
+
+msgid "Right third"
+msgstr "右侧三分之一"
+
+msgid "Right two thirds"
+msgstr "右侧三分之二"
+
+msgid "Second size"
+msgstr "第二种大小"
+
+msgid "Set them"
+msgstr "设置"
+
+msgid "Sizes in turn"
+msgstr "依次切换的大小"
+
+msgid "The same keys again"
+msgstr "再按一次相同的键"
+
+msgid "The window does not move"
+msgstr "窗口无法移动"
+
+msgid "The window is in full screen"
+msgstr "窗口处于全屏"
+
+msgid "Third size"
+msgstr "第三种大小"
+
+msgid "Thirds"
+msgstr "三分之一"
+
+msgid "Top"
+msgstr "上"
+
+msgid "Where"
+msgstr "位置"
+
+msgid "Whole"
+msgstr "整体"
+
+msgid "Whole screen"
+msgstr "整个屏幕"
+
+msgid "Width"
+msgstr "宽度"
+
+msgid "Window place"
+msgstr "窗口位置"
+
+msgid "Windows"
+msgstr "窗口"
+
+msgid "Windows folder"
+msgstr "窗口文件夹"
+
+msgid "keeps its size"
+msgstr "大小不变"
+
+msgid "points"
+msgstr "点"
+
+msgid "{} with arrows and numbers"
+msgstr "{} 加方向键和数字"
+
+msgid "{} × {} points"
+msgstr "{} × {} 点"
+
+msgid "⅓ centre"
+msgstr "⅓ 中"
+
+msgid "⅓ left"
+msgstr "⅓ 左"
+
+msgid "⅓ right"
+msgstr "⅓ 右"
+
+msgid "⅔ centre"
+msgstr "⅔ 中"
+
+msgid "⅔ left"
+msgstr "⅔ 左"
+
+msgid "⅔ right"
+msgstr "⅔ 右"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "无"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "添加位置"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "点"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "自定义"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n} 个快捷键"

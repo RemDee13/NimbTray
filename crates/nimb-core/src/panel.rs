@@ -91,6 +91,8 @@ pub enum Page {
     Home,
     Limits,
     System,
+    /// Places for the window in front.
+    Windows,
     Timer,
     Clipboard,
     Shelf,
@@ -102,10 +104,11 @@ pub enum Page {
 
 impl Page {
     /// The order of a new installation.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Home,
         Self::Limits,
         Self::System,
+        Self::Windows,
         Self::Timer,
         Self::Clipboard,
         Self::Shelf,
@@ -250,7 +253,14 @@ impl PanelRules {
     }
 
     pub fn page_order(&self) -> Vec<Page> {
-        complete(&self.pages, &Page::ALL)
+        let mut order = complete(&self.pages, &Page::ALL);
+        if !self.pages.contains(&Page::Windows) {
+            // Every file has a full list, so the new page would be behind all others.
+            order.retain(|page| *page != Page::Windows);
+            let system = order.iter().position(|page| *page == Page::System);
+            order.insert(system.map_or(0, |system| system + 1), Page::Windows);
+        }
+        order
     }
 
     pub fn move_page(&mut self, from: usize, to: usize) {
@@ -304,19 +314,31 @@ mod tests {
     #[test]
     fn pages_have_an_order_of_their_own() {
         use Page::{
-            Calculator, Calendar, Clipboard, Home, Limits, Notes, Shelf, System, Timer, World,
+            Calculator, Calendar, Clipboard, Home, Limits, Notes, Shelf, System, Timer, Windows,
+            World,
         };
 
         let mut rules = PanelRules { pages: vec![Notes, Home, Notes], ..PanelRules::default() };
-        assert_eq!(
-            rules.page_order(),
-            [Notes, Home, Limits, System, Timer, Clipboard, Shelf, Calendar, Calculator, World]
-        );
-        rules.move_page(0, 6);
+        let rest = [Windows, Timer, Clipboard, Shelf, Calendar, Calculator, World];
+        assert_eq!(rules.page_order()[..4], [Notes, Home, Limits, System]);
+        assert_eq!(rules.page_order()[4..], rest);
+        rules.move_page(0, 7);
         assert_eq!(rules.page_order(), Page::ALL);
-        rules.move_page(0, 10);
+        rules.move_page(0, 11);
         assert_eq!(rules.page_order(), Page::ALL, "no such place");
         assert_eq!(rules.order(), HomePart::ALL);
+    }
+
+    #[test]
+    fn the_page_for_windows_follows_the_readings_of_an_older_file() {
+        use Page::{Home, Notes, System, Timer, Windows};
+
+        let pages = vec![Timer, System, Notes, Home];
+        let rules = PanelRules { pages, ..PanelRules::default() };
+        assert_eq!(rules.page_order()[..4], [Timer, System, Windows, Notes]);
+        let pages = vec![Timer, Windows, Home];
+        let rules = PanelRules { pages, ..PanelRules::default() };
+        assert_eq!(rules.page_order()[..3], [Timer, Windows, Home], "where the user has it");
     }
 
     #[test]

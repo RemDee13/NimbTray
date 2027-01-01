@@ -11,18 +11,21 @@ use nimb_core::{
     layout::Rect,
     settings::Settings,
     shortcut::Shortcut,
+    tiling::Layouts,
     wheel::{Button, Item, around},
 };
 use nimb_media::Command;
 use nimb_shell::{Event, FingerWatch};
 use nimb_ui::{
     Media, PageKind, PickerTab, SettingsPage, Wheel as Window, WheelItem, WheelKind, WheelWords,
+    WindowPlace,
 };
 use slint::{ComponentHandle, Image, ModelRc, PlatformError, SharedString, Timer, TimerMode};
 
 use crate::{
     controller::{Controller, colour, later},
     gallery::number,
+    layouts,
     modules::report,
     picker::Place,
     quick,
@@ -164,10 +167,12 @@ impl Wheel {
         let buttons = self.buttons.borrow();
         let folder = self.folder.get().and_then(|at| buttons.get(at));
         let shown = folder.map_or(&**buttons, Button::inside);
-        let looks: Vec<_> = shown.iter().map(|one| look(one, controller.signs())).collect();
+        let settings = controller.settings();
+        let look = |button| look(button, controller.signs(), &settings.layouts);
+        let looks: Vec<_> = shown.iter().map(look).collect();
         wheel.set_items(ModelRc::from(&*looks));
         wheel.set_inside(folder.is_some());
-        let name = folder.map(|folder| look(folder, controller.signs()));
+        let name = folder.map(look);
         wheel.set_folder(
             name.map(|item| wheel.global::<WheelWords>().invoke_name(item)).unwrap_or_default(),
         );
@@ -425,6 +430,7 @@ pub fn kind(item: &Item) -> WheelKind {
         Item::Relief => WheelKind::Relief,
         Item::Presenting => WheelKind::Presenting,
         Item::NightShift => WheelKind::NightShift,
+        Item::Window(_) => WheelKind::Window,
         Item::Folder(_) => WheelKind::Folder,
         Item::Open(_) => WheelKind::Open,
         Item::Link(_) => WheelKind::Link,
@@ -432,7 +438,7 @@ pub fn kind(item: &Item) -> WheelKind {
     }
 }
 
-pub fn look(button: &Button, signs: &Signs) -> WheelItem {
+pub fn look(button: &Button, signs: &Signs, choices: &Layouts) -> WheelItem {
     let item = &button.item;
     let label = match item {
         Item::Open(path) => file_name(path),
@@ -458,10 +464,14 @@ pub fn look(button: &Button, signs: &Signs) -> WheelItem {
         sign: own.outline.into(),
         tinted: button.colour.is_some(),
         tint: button.colour.map(colour).unwrap_or_default(),
+        place: match item {
+            Item::Window(place) => layouts::drawn(*place, choices, &layouts::USUAL),
+            _ => WindowPlace::default(),
+        },
     }
 }
 
-fn file_name(path: &Path) -> String {
+pub fn file_name(path: &Path) -> String {
     nimb_shell::bundle_name(path).unwrap_or_else(|| {
         let name = if path.is_dir() { path.file_name() } else { path.file_stem() };
         name.unwrap_or(path.as_os_str()).to_string_lossy().into_owned()

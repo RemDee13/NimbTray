@@ -1046,8 +1046,8 @@ msgstr "Her uygulamada çalışır"
 msgid "Accessibility"
 msgstr "Erişilebilirlik"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "Bildirimler, ses ve parlaklık tuşları, dört parmak, emoji, hazır metinler"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "Bildirimler, ses ve parlaklık tuşları, dört parmak, emoji, hazır metinler, pencereler"
 
 msgid "off"
 msgstr "kapalı"
@@ -3609,3 +3609,174 @@ msgstr "Klasörde göster"
 
 msgid "Show in Finder"
 msgstr "Finder’da göster"
+
+msgid "A press changes"
+msgstr "Basınca değişen"
+
+msgid "Add a window place"
+msgstr "Pencere yeri ekle"
+
+msgid "Also at the edges of the display"
+msgstr "Ekran kenarlarında da"
+
+msgid "As before"
+msgstr "Önceki gibi"
+
+msgid "Between windows"
+msgstr "Pencereler arasında"
+
+msgid "Bottom"
+msgstr "Alt"
+
+msgid "Gaps"
+msgstr "Boşluklar"
+
+msgid "Halves"
+msgstr "Yarımlar"
+
+msgid "Height"
+msgstr "Yükseklik"
+
+msgid "Keep the strip in sight"
+msgstr "Şeridi görünür tut"
+
+msgid "Left third"
+msgstr "Sol üçte bir"
+
+msgid "Left two thirds"
+msgstr "Sol üçte iki"
+
+msgid "Middle third"
+msgstr "Orta üçte bir"
+
+msgid "Middle two thirds"
+msgstr "Orta üçte iki"
+
+msgid "No window"
+msgstr "Pencere yok"
+
+msgid "Only one display"
+msgstr "Yalnızca bir ekran var"
+
+msgid "Opened as administrator"
+msgstr "Yönetici olarak açıldı"
+
+msgid "Other display"
+msgstr "Diğer ekran"
+
+msgid "Own places"
+msgstr "Kendi yerlerim"
+
+msgid "Place it"
+msgstr "Yerleştir"
+
+msgid "Quarters"
+msgstr "Çeyrekler"
+
+msgid "Ready set"
+msgstr "Hazır set"
+
+msgid "Right third"
+msgstr "Sağ üçte bir"
+
+msgid "Right two thirds"
+msgstr "Sağ üçte iki"
+
+msgid "Second size"
+msgstr "İkinci boyut"
+
+msgid "Set them"
+msgstr "Ata"
+
+msgid "Sizes in turn"
+msgstr "Sırayla boyutlar"
+
+msgid "The same keys again"
+msgstr "Aynı tuşlar yeniden"
+
+msgid "The window does not move"
+msgstr "Pencere hareket etmiyor"
+
+msgid "The window is in full screen"
+msgstr "Pencere tam ekranda"
+
+msgid "Third size"
+msgstr "Üçüncü boyut"
+
+msgid "Thirds"
+msgstr "Üçte birler"
+
+msgid "Top"
+msgstr "Üst"
+
+msgid "Where"
+msgstr "Nerede"
+
+msgid "Whole"
+msgstr "Tümü"
+
+msgid "Whole screen"
+msgstr "Tüm ekran"
+
+msgid "Width"
+msgstr "Genişlik"
+
+msgid "Window place"
+msgstr "Pencere yeri"
+
+msgid "Windows"
+msgstr "Pencereler"
+
+msgid "Windows folder"
+msgstr "Pencereler"
+
+msgid "keeps its size"
+msgstr "boyutunu koruyor"
+
+msgid "points"
+msgstr "nokta"
+
+msgid "{} with arrows and numbers"
+msgstr "{} ile oklar ve rakamlar"
+
+msgid "{} × {} points"
+msgstr "{} × {} nokta"
+
+msgid "⅓ centre"
+msgstr "⅓ orta"
+
+msgid "⅓ left"
+msgstr "⅓ sol"
+
+msgid "⅓ right"
+msgstr "⅓ sağ"
+
+msgid "⅔ centre"
+msgstr "⅔ orta"
+
+msgid "⅔ left"
+msgstr "⅔ sol"
+
+msgid "⅔ right"
+msgstr "⅔ sağ"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "Yok"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "Yer ekle"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "nokta"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "Kendi yerim"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n} kısayol"
+msgstr[1] "{n} kısayol"

@@ -3,7 +3,8 @@
 import { Theme } from "theme.slint";
 import { ColourDot, Icon, IconButton, Icons, Line, PressScope, Slider, Switch, TextButton, WordField } from "controls.slint";
 import { ColourCircle, Colours } from "colour-wheel.slint";
-import { Group, Row, Section, Sheet, Title } from "rows.slint";
+import { PlaceIcons } from "places.slint";
+import { Dropdown, Group, Row, Section, Sheet, Title } from "rows.slint";
 import { Shortcuts, ShortcutOf, ShortcutRow } from "shortcut.slint";
 import { Drop, ItemSign, Tint, WheelItem, WheelKind, WheelWords } from "wheel.slint";
 import { SignOptions, SignPicker } from "sign-picker.slint";
@@ -31,6 +32,8 @@ export global WheelOptions {
     // What needs no further choice and is not among them yet.
     in property <[WheelItem]> more;
     in property <bool> full;
+    // The places for windows that are not among them yet, or none where windows cannot be moved.
+    in property <[string]> places;
     // Something was removed and can come back.
     in property <bool> restorable;
     in property <[string]> phrases;
@@ -40,6 +43,9 @@ export global WheelOptions {
     callback add(WheelKind);
     // The name, or nothing for the usual one, and whether it begins with the buttons for music.
     callback add-folder(string, bool);
+    callback add-place(int);
+    // The one with the places around the display.
+    callback add-window-folder(string);
     // A page or a path. False if it is neither.
     callback add-address(string) -> bool;
     callback choose-file();
@@ -668,7 +674,8 @@ export component WheelSettings inherits Sheet {
     private property <bool> refused;
     private property <int> columns: 2;
     private property <int> plain: WheelOptions.more.length;
-    private property <int> tiles: root.plain + (WheelOptions.folder < 0 ? 5 : 3);
+    private property <int> tiles: root.plain + (WheelOptions.folder < 0 ? 5 : 3) + (!root.moves ? 0 : WheelOptions.folder < 0 ? 2 : 1);
+    private property <bool> moves: WheelOptions.places.length > 0;
     // The icon of the chosen button is being changed.
     private property <bool> signing;
     // The colour is, with the sample above it. Another button can be chosen meanwhile.
@@ -799,6 +806,24 @@ export component WheelSettings inherits Sheet {
             icon: Icons.note;
             label: @tr("Music folder");
             clicked => { WheelOptions.add-folder(@tr("Music"), true); }
+        }
+        if root.moves && WheelOptions.folder < 0: AddTile {
+            x: root.tile-x(root.plain + 5, parent.width);
+            y: root.tile-y(root.plain + 5);
+            width: (parent.width - 8px) / 2;
+            icon: PlaceIcons.panes;
+            label: @tr("Windows folder");
+            clicked => { WheelOptions.add-window-folder(@tr("Windows")); }
+        }
+        if root.moves: Dropdown {
+            x: root.tile-x(root.tiles - 1, parent.width);
+            y: root.tile-y(root.tiles - 1);
+            width: (parent.width - 8px) / 2;
+            height: 34px;
+            label: @tr("Window place");
+            hint: @tr("Window place");
+            options: WheelOptions.places;
+            picked(index) => { WheelOptions.add-place(index); }
         }
     }
     HorizontalLayout {

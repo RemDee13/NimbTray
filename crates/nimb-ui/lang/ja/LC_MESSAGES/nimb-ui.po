@@ -1044,8 +1044,8 @@ msgstr "すべてのアプリで使えます"
 msgid "Accessibility"
 msgstr "アクセシビリティ"
 
-msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts"
-msgstr "通知、音量と輝度のキー、4本指の操作、絵文字、定型文"
+msgid "Notifications, volume and brightness keys, four fingers, emoji, quick texts, windows"
+msgstr "通知、音量と輝度のキー、4本指の操作、絵文字、定型文、ウインドウ"
 
 msgid "off"
 msgstr "オフ"
@@ -3605,3 +3605,173 @@ msgstr "フォルダに表示"
 
 msgid "Show in Finder"
 msgstr "Finderに表示"
+
+msgid "A press changes"
+msgstr "押すと変わるもの"
+
+msgid "Add a window place"
+msgstr "ウインドウの位置を追加"
+
+msgid "Also at the edges of the display"
+msgstr "画面の端にも"
+
+msgid "As before"
+msgstr "元に戻す"
+
+msgid "Between windows"
+msgstr "ウインドウの間"
+
+msgid "Bottom"
+msgstr "下"
+
+msgid "Gaps"
+msgstr "すき間"
+
+msgid "Halves"
+msgstr "2分の1"
+
+msgid "Height"
+msgstr "高さ"
+
+msgid "Keep the strip in sight"
+msgstr "ストリップを隠さない"
+
+msgid "Left third"
+msgstr "左3分の1"
+
+msgid "Left two thirds"
+msgstr "左3分の2"
+
+msgid "Middle third"
+msgstr "中央3分の1"
+
+msgid "Middle two thirds"
+msgstr "中央3分の2"
+
+msgid "No window"
+msgstr "ウインドウなし"
+
+msgid "Only one display"
+msgstr "画面は1つだけです"
+
+msgid "Opened as administrator"
+msgstr "管理者として実行中"
+
+msgid "Other display"
+msgstr "別の画面"
+
+msgid "Own places"
+msgstr "自分の位置"
+
+msgid "Place it"
+msgstr "配置"
+
+msgid "Quarters"
+msgstr "4分の1"
+
+msgid "Ready set"
+msgstr "標準セット"
+
+msgid "Right third"
+msgstr "右3分の1"
+
+msgid "Right two thirds"
+msgstr "右3分の2"
+
+msgid "Second size"
+msgstr "2番目のサイズ"
+
+msgid "Set them"
+msgstr "設定"
+
+msgid "Sizes in turn"
+msgstr "順に変わるサイズ"
+
+msgid "The same keys again"
+msgstr "同じキーをもう一度"
+
+msgid "The window does not move"
+msgstr "ウインドウが動きません"
+
+msgid "The window is in full screen"
+msgstr "フルスクリーン中です"
+
+msgid "Third size"
+msgstr "3番目のサイズ"
+
+msgid "Thirds"
+msgstr "3分の1"
+
+msgid "Top"
+msgstr "上"
+
+msgid "Where"
+msgstr "位置"
+
+msgid "Whole"
+msgstr "全体"
+
+msgid "Whole screen"
+msgstr "画面全体"
+
+msgid "Width"
+msgstr "幅"
+
+msgid "Window place"
+msgstr "ウインドウの位置"
+
+msgid "Windows"
+msgstr "ウインドウ"
+
+msgid "Windows folder"
+msgstr "ウインドウのフォルダ"
+
+msgid "keeps its size"
+msgstr "サイズは変わりません"
+
+msgid "points"
+msgstr "ポイント"
+
+msgid "{} with arrows and numbers"
+msgstr "{}と矢印、数字"
+
+msgid "{} × {} points"
+msgstr "{} × {}ポイント"
+
+msgid "⅓ centre"
+msgstr "⅓ 中央"
+
+msgid "⅓ left"
+msgstr "⅓ 左"
+
+msgid "⅓ right"
+msgstr "⅓ 右"
+
+msgid "⅔ centre"
+msgstr "⅔ 中央"
+
+msgid "⅔ left"
+msgstr "⅔ 左"
+
+msgid "⅔ right"
+msgstr "⅔ 右"
+
+msgctxt "a gap"
+msgid "None"
+msgstr "なし"
+
+msgctxt "a window"
+msgid "Add a place"
+msgstr "位置を追加"
+
+msgctxt "after a number"
+msgid "points"
+msgstr "ポイント"
+
+msgctxt "a window"
+msgid "Own"
+msgstr "自分の位置"
+
+msgid "{n} shortcut"
+msgid_plural "{n} shortcuts"
+msgstr[0] "{n}個のショートカット"

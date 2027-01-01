@@ -22,18 +22,19 @@ use nimb_ui::{
     ChangedProgram, CleaningOptions, Clip, Clips, CodeKind, ComputerOptions, Controls, Countdown,
     CountdownMode, CountdownOptions, CountdownPart, CountdownPhase, CountryLine, CurrencyLine,
     DiskChoice, DiskKind, DiskLine, DiskState, DisplayLine, Exchange, FileNote, GaugeKind,
-    Happening, HappeningLine, HomeLine, HomePart, ItemKind, LanguageLine, LanguageState, LimitLine,
-    LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadPart, LoadReason, LogOptions,
-    LookState, Media, MessageOptions, MessagesPart, MixAccess, MixState, Mixer, MixerOptions,
-    NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine, OwnDayLine, PageKind,
-    Pages, Panel, PanelOptions, PastSum, PresentingOptions, Pressure, ProgramLine, ProgramOptions,
-    ProgramState, QuickOptions, Readouts, SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions,
-    SearchPlace, ServiceBrief, ServiceCard, ServiceKind, Settings, SettingsPage, Shelf, ShelfItem,
-    ShortcutKeys, Shortcuts, SoundOutput, Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment,
-    SpeedNetwork, SpeedNumber, SpeedPast, SpeedState, SpeedTask, StyleKind, System, TaskChoice,
-    Theme, ThemeKind, TranslationOptions, UpdateState, Updates, Usage, UsageBar, UsageDay,
-    UsagePart, UsageWork, WheelItem, WheelKind, WheelOptions, WheelWords, WorkOptions, World,
-    WorldFavourite, WorldHit, WorldOptions, WorldSide,
+    Happening, HappeningLine, HomeLine, HomePart, ItemKind, LanguageLine, LanguageState,
+    LayoutOptions, LimitLine, LimitWindow, Limits, LimitsProblem, Load, LoadLine, LoadPart,
+    LoadReason, LogOptions, LookState, Media, MessageOptions, MessagesPart, MixAccess, MixState,
+    Mixer, MixerOptions, NewsBlock, NewsKind, NewsPart, Notes, NoticeOptions, Options, OrderLine,
+    OwnDayLine, PageKind, Pages, Panel, PanelOptions, PastSum, PlaceKind, PlaceLine,
+    PresentingOptions, Pressure, ProgramLine, ProgramOptions, ProgramState, QuickOptions, Readouts,
+    SETTINGS_PAGES, SearchDisk, SearchGroup, SearchOptions, SearchPlace, ServiceBrief, ServiceCard,
+    ServiceKind, Settings, SettingsPage, Shelf, ShelfItem, ShortcutKeys, Shortcuts, SoundOutput,
+    Speed, SpeedDetail, SpeedGrade, SpeedMark, SpeedMoment, SpeedNetwork, SpeedNumber, SpeedPast,
+    SpeedState, SpeedTask, StyleKind, System, TaskChoice, Theme, ThemeKind, TranslationOptions,
+    UpdateState, Updates, Usage, UsageBar, UsageDay, UsagePart, UsageWork, WheelItem, WheelKind,
+    WheelOptions, WheelWords, WindowNote, WindowPlace, Windows, WorkOptions, World, WorldFavourite,
+    WorldHit, WorldOptions, WorldSide,
 };
 use slint::{
     ComponentHandle, Image, LogicalSize, Model, ModelRc, PlatformError, Rgb8Pixel, Rgba8Pixel,
@@ -194,7 +195,7 @@ fn fill_mixer(panel: &Panel, full: bool, language: &str) {
     mixer.set_microphone_level(100);
 }
 
-const PAGES: [(PageKind, &str); 13] = [
+const PAGES: [(PageKind, &str); 14] = [
     (PageKind::Home, "home"),
     (PageKind::Limits, "limits"),
     (PageKind::System, "system"),
@@ -205,6 +206,7 @@ const PAGES: [(PageKind, &str); 13] = [
     (PageKind::World, "world"),
     (PageKind::Calendar, "calendar"),
     (PageKind::Calculator, "calculator"),
+    (PageKind::Windows, "windows"),
     (PageKind::Sound, "sound"),
     (PageKind::Load, "load"),
     (PageKind::Speed, "speed"),
@@ -674,6 +676,93 @@ fn fill_pages(panel: &Panel, content: Content, language: &str) {
     notes.set_text(title("Lake, then the old town.\n\nBook the train before Friday. "));
     fill_world(panel, content, language);
     fill_calculator(panel, content, long);
+    fill_windows(panel, content, language);
+}
+
+/// Every place, and three of the user with a short, a long and no name.
+fn window_places(language: &str) -> Vec<WindowPlace> {
+    let third = 1.0 / 3.0;
+    let ready = [
+        (PlaceKind::LeftHalf, (0.0, 0.0, 0.5, 1.0)),
+        (PlaceKind::RightHalf, (0.5, 0.0, 0.5, 1.0)),
+        (PlaceKind::TopHalf, (0.0, 0.0, 1.0, 0.5)),
+        (PlaceKind::BottomHalf, (0.0, 0.5, 1.0, 0.5)),
+        (PlaceKind::Full, (0.0, 0.0, 1.0, 1.0)),
+        (PlaceKind::Middle, (0.2, 0.2, 0.6, 0.6)),
+        (PlaceKind::LeftThird, (0.0, 0.0, third, 1.0)),
+        (PlaceKind::MiddleThird, (third, 0.0, third, 1.0)),
+        (PlaceKind::RightThird, (2.0 * third, 0.0, third, 1.0)),
+        (PlaceKind::LeftTwoThirds, (0.0, 0.0, 2.0 * third, 1.0)),
+        (PlaceKind::MiddleTwoThirds, (third / 2.0, 0.0, 2.0 * third, 1.0)),
+        (PlaceKind::RightTwoThirds, (third, 0.0, 2.0 * third, 1.0)),
+        (PlaceKind::TopLeft, (0.0, 0.0, 0.5, 0.5)),
+        (PlaceKind::TopRight, (0.5, 0.0, 0.5, 0.5)),
+        (PlaceKind::BottomLeft, (0.0, 0.5, 0.5, 0.5)),
+        (PlaceKind::BottomRight, (0.5, 0.5, 0.5, 0.5)),
+    ];
+    let place = |(kind, (x, y, width, height))| WindowPlace {
+        kind,
+        x,
+        y,
+        width,
+        height,
+        ..WindowPlace::default()
+    };
+    let long = if language == "ru" {
+        "Переписка рядом с браузером"
+    } else {
+        "Mail beside the browser"
+    };
+    let own = ["", "Video", long].map(|name| WindowPlace {
+        name: name.into(),
+        wide: 1920,
+        wide_in_points: true,
+        high: 1080,
+        high_in_points: name.is_empty(),
+        corner: 8,
+        ..place((PlaceKind::Own, (0.4, 0.3, 0.6, 0.7)))
+    });
+    ready.map(place).into_iter().chain(own).collect()
+}
+
+/// Full: a window with a long title. Sparse: nothing in front, and the permission is missing.
+fn fill_windows(panel: &Panel, content: Content, language: &str) {
+    let page = panel.global::<Windows>();
+    let full = content == Content::Full;
+    page.set_enabled(content != Content::Empty);
+    page.set_allowed(full);
+    page.set_found(full);
+    page.set_icon(Image::from_rgba8(icon([255, 214, 90])));
+    page.set_app("An application with a long name".into());
+    page.set_title("Report for the third quarter, the version after the meeting.pages".into());
+    page.set_note(if language == "ru" { WindowNote::FullScreen } else { WindowNote::Nothing });
+    page.set_other_display(true);
+    page.set_can_go_back(true);
+    page.set_places(window_places(language).as_slice().into());
+    page.set_current(1);
+}
+
+/// All places with their keys, and the form below the last one.
+fn fill_layouts(settings: &Settings, language: &str) {
+    let page = settings.global::<LayoutOptions>();
+    page.set_available(true);
+    page.set_allowed(false);
+    let mut places = window_places(language);
+    let more = [PlaceKind::NextDisplay, PlaceKind::Before];
+    let more = more.map(|kind| WindowPlace { kind, ..WindowPlace::default() });
+    places.splice(16..16, more);
+    let line = |(index, place)| PlaceLine {
+        place,
+        keys: if index % 3 == 2 { "".into() } else { "⌃⌥⇧⌘F12".into() },
+        taken: index == 1,
+    };
+    let lines: Vec<_> = places.into_iter().enumerate().map(line).collect();
+    page.set_count(14);
+    page.set_modifiers("⌃⌥".into());
+    page.set_lines(lines.as_slice().into());
+    page.set_gap(12);
+    page.set_edges(true);
+    page.set_has_strip(true);
 }
 
 /// Full: the map with a zone under the pointer, or in Russian a search with every kind of line.
@@ -1450,6 +1539,7 @@ fn full_settings() -> Settings {
     fill_calculator_options(&settings);
     fill_search(&settings);
     fill_translation(&settings);
+    fill_layouts(&settings, "");
     nimb_ui::connect_search(&options);
     settings
 }
@@ -1481,9 +1571,10 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 problems.push(format!("{case}: needs {needed} of {width}"));
             }
             let list = settings.get_list_min_height();
-            // Of the window on a large display. On a smaller one the list scrolls.
-            if list > 880.0 {
-                problems.push(format!("{case}: the list needs {list} of 880"));
+            // Of the window on a large display, without the title bar that macOS puts above it.
+            // On a smaller one the list scrolls.
+            if list > 898.0 {
+                problems.push(format!("{case}: the list needs {list} of 898"));
             }
             let page_height = settings.get_page_min_height();
             // A long page scrolls a little. What is on the wheel has no fixed length.
@@ -1504,6 +1595,8 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 SettingsPage::Clipboard => 1.5,
                 // Every choice about programs, and below it those that were changed.
                 SettingsPage::Sound => 1.6,
+                // Eighteen places and those of the user, each with its keys.
+                SettingsPage::Windows => 2.6,
                 // Every reading, and every limit of them.
                 SettingsPage::Bar => 1.6,
                 // Three blocks, and a version may have many lines.

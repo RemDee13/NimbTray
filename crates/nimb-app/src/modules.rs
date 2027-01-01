@@ -52,6 +52,7 @@ use crate::{
     guard::Guard,
     island::Island,
     kept::Kept,
+    layouts,
     limits::Limits,
     load::Load,
     messages::Messages,
@@ -546,6 +547,7 @@ impl Modules {
             PageKind::Calendar => !enabled.calendar,
             PageKind::Calculator => !enabled.calculator,
             PageKind::Sound => !enabled.controls,
+            PageKind::Windows => !layouts::are_on(settings),
         };
         if gone {
             panel.set_page(PageKind::Home);

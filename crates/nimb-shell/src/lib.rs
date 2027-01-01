@@ -61,6 +61,7 @@ pub use imp::{
 };
 pub use imp::{Document, PLAYS_VIDEOS, Player, SHOWS_DOCUMENTS, app_for, video_frame};
 pub use imp::{EJECTS, come_back, eject, keep_inactive, take_keys_on_press};
+pub use imp::{FrontWindow, MOVES_WINDOWS, has_strip, tiling_screens};
 pub use imp::{READS_TEXT, prepare_text, read_languages, read_text};
 pub use imp::{SEES_INPUT, front_monitor, screen_with, set_above_all};
 pub use imp::{SHIELDS, set_above_shield};
@@ -350,6 +351,17 @@ impl Shield {
     pub fn holds(&self) -> bool {
         self.0.holds()
     }
+}
+
+/// Why a window stays where it is, see [`FrontWindow`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stuck {
+    /// It cannot be moved, or its program does not answer.
+    Refused,
+    /// Its program runs as administrator, and we do not. Only Windows has that.
+    Administrator,
+    /// It covers its display, and there is no common way out of that. Only on Windows.
+    FullScreen,
 }
 
 /// What is done with the keyboard and the pointer in any application.

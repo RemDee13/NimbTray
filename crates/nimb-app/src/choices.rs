@@ -21,8 +21,8 @@ use nimb_shell::Permission;
 use nimb_ui::{
     AwakeOptions, BarMenu, CountdownOptions, DisplayLine, GaugeKind, HomeLine,
     HomePart as HomeKind, MessageOptions, NoticeOptions, NoticeSource, Options, OrderLine,
-    PageKind, Pages, PanelOptions, Settings, ShortcutKeys, Shortcuts, SlotKind, StyleKind,
-    ThemeKind, Updates, WheelOptions,
+    PageKind, Pages, PanelOptions, PlaceWords, Settings, ShortcutKeys, Shortcuts, SlotKind,
+    StyleKind, ThemeKind, Updates, WheelOptions,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, VecModel};
 
@@ -43,6 +43,7 @@ pub trait Choices: ComponentHandle + 'static {
     fn wheel_options(&self) -> WheelOptions<'_>;
     fn shortcuts(&self) -> Shortcuts<'_>;
     fn updates(&self) -> Updates<'_>;
+    fn place_words(&self) -> PlaceWords<'_>;
 }
 
 macro_rules! with_choices {
@@ -70,6 +71,9 @@ macro_rules! with_choices {
                 self.global()
             }
             fn updates(&self) -> Updates<'_> {
+                self.global()
+            }
+            fn place_words(&self) -> PlaceWords<'_> {
                 self.global()
             }
         }
@@ -426,7 +430,8 @@ fn connect_notices(controller: &Rc<Controller>, window: &impl Choices) {
                     | NoticeSource::ProcessorHot
                     | NoticeSource::DiskLow
                     | NoticeSource::MemoryLow
-                    | NoticeSource::Relief => {}
+                    | NoticeSource::Relief
+                    | NoticeSource::Window => {}
                 }
             });
         }
@@ -607,6 +612,8 @@ pub fn show_shortcuts(
             KeyAction::Relief => shortcuts.set_relief(row),
             KeyAction::Presenting => shortcuts.set_presenting(row),
             KeyAction::Laser => shortcuts.set_laser(row),
+            // They are lines of a page of their own.
+            KeyAction::Window(_) => {}
         }
     }
 }
@@ -769,6 +776,7 @@ fn page_kind(page: Page) -> PageKind {
         Page::Calendar => PageKind::Calendar,
         Page::Calculator => PageKind::Calculator,
         Page::World => PageKind::World,
+        Page::Windows => PageKind::Windows,
     }
 }
 
@@ -786,6 +794,7 @@ fn page_function(settings: &mut Stored, page: Page) -> Option<&mut bool> {
         Page::Calendar => &mut modules.calendar,
         Page::Calculator => &mut modules.calculator,
         Page::World => &mut modules.world,
+        Page::Windows => &mut modules.layouts,
     })
 }
 

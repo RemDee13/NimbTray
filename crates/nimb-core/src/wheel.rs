@@ -4,7 +4,7 @@ use std::{fmt, path::PathBuf, str::FromStr, time::Duration};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::IgnoredAny, ser::SerializeMap};
 
-use crate::{layout::Rect, link, look::Colour, shortcut::Shortcut};
+use crate::{layout::Rect, link, look::Colour, shortcut::Shortcut, tiling::Place};
 
 /// More would be too close together to aim at.
 pub const MOST_ITEMS: usize = 10;
@@ -106,6 +106,16 @@ impl Wheel {
         {
             let button = buttons.remove(from);
             buttons.insert(to, button);
+        }
+    }
+
+    /// Takes every button away that does this, also out of the folders.
+    pub fn forget(&mut self, item: &Item) {
+        self.items.retain(|button| button.item != *item);
+        for button in &mut self.items {
+            if let Item::Folder(buttons) = &mut button.item {
+                buttons.retain(|button| button.item != *item);
+            }
         }
     }
 
@@ -309,6 +319,8 @@ pub enum Item {
     Link(String),
     /// Presses these keys in the application in front.
     Keys(Shortcut),
+    /// Moves the window in front there.
+    Window(Place),
 }
 
 impl Item {
@@ -397,6 +409,7 @@ impl Item {
             Self::Open(_) => "open",
             Self::Link(_) => "link",
             Self::Keys(_) => "keys",
+            Self::Window(_) => "window",
         }
     }
 }
@@ -410,6 +423,7 @@ impl fmt::Display for Item {
             Self::Open(path) => write!(f, "{name}:{}", path.display()),
             Self::Link(link) => write!(f, "{name}:{link}"),
             Self::Keys(keys) => write!(f, "{name}:{keys}"),
+            Self::Window(place) => write!(f, "{name}:{place}"),
             _ => f.write_str(name),
         }
     }
@@ -424,6 +438,7 @@ impl FromStr for Item {
             Some(("open", path)) if !path.is_empty() => Ok(Self::Open(path.into())),
             Some(("link", address)) if link::is_web(address) => Ok(Self::Link(address.to_owned())),
             Some(("keys", keys)) => keys.parse().map(Self::Keys),
+            Some(("window", place)) => place.parse().map(Self::Window),
             None if text == "folder" => Ok(Self::Folder(Vec::new())),
             _ => Self::PLAIN.into_iter().find(|item| item.name() == text).ok_or_else(unknown),
         }
