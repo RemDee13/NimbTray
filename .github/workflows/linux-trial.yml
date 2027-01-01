@@ -3,9 +3,6 @@ name: Linux trial
 # Uses the program on several Linux desktops as a person would, and keeps pictures of the screen.
 on:
   workflow_dispatch:
-  # A workflow can be started by hand only after it is on the main branch. Goes away with that.
-  push:
-    branches: [claude/zealous-volhard-ba645d]
 
 permissions:
   contents: read
