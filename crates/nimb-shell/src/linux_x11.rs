@@ -168,7 +168,8 @@ thread_local! {
     /// The window that has taken the keyboard by itself, and how it is given back.
     static TAKEN: Cell<Option<(xproto::Window, Taken)>> = const { Cell::new(None) };
     /// A window that has given the keyboard back and is still on the screen, and who has it now.
-    static RETURNED: Cell<Option<(xproto::Window, xproto::Window)>> = const { Cell::new(None) };
+    static RETURNED: Cell<Option<(xproto::Window, xproto::Window, Instant)>> =
+        const { Cell::new(None) };
     /// When the user has chosen another window the last time.
     static CHOSEN: Cell<Option<Instant>> = const { Cell::new(None) };
     /// Where the windows without a frame belong.
@@ -299,6 +300,18 @@ impl Desk {
     fn is_there(&self, window: xproto::Window) -> bool {
         let request = self.connection.get_window_attributes(window);
         request.is_ok_and(|request| request.reply().is_ok())
+    }
+
+    /// Hears when this window of another program loses the keyboard.
+    fn hear_focus(&self, window: xproto::Window, hear: bool) -> Result<(), ReplyError> {
+        // See `hear_changes`.
+        if window == self.root {
+            return Ok(());
+        }
+        let mask = if hear { EventMask::FOCUS_CHANGE } else { EventMask::NO_EVENT };
+        let about = ChangeWindowAttributesAux::new().event_mask(mask);
+        self.connection.change_window_attributes(window, &about)?;
+        Ok(self.connection.flush()?)
     }
 
     fn focused(&self) -> Option<xproto::Window> {
@@ -468,6 +481,9 @@ impl Desk {
                         && FRONT_WATCHES.load(Ordering::Relaxed) > 0 =>
                 {
                     let _ = slint::invoke_from_event_loop(front_changed);
+                }
+                Event::FocusOut(_) => {
+                    let _ = slint::invoke_from_event_loop(return_again);
                 }
                 Event::UnmapNotify(event) => {
                     let _ = slint::invoke_from_event_loop(move || unmapped(event.window));
@@ -681,11 +697,15 @@ pub fn holds(codes: &[u16]) -> bool {
 }
 
 /// Whether this window still has the keyboard. While the keys of a [`grab`] are down, X11 tells a
-/// window that it has lost it.
+/// window that it has lost it. Sway does so at a press into a window that holds the keys: it gives
+/// the keyboard to somebody else, but the keys still come to who holds them.
 pub fn keeps_keyboard(window: &Window) -> bool {
-    !is_on_wayland()
-        && !grabs().is_empty()
-        && number(window).is_some_and(|own| desk().and_then(Desk::focused) == Some(own))
+    let Some(own) = number(window) else { return false };
+    if is_on_wayland() {
+        let holder = TAKEN.get().filter(|(_, taken)| matches!(taken, Taken::Held(_)));
+        return holder.is_some_and(|(taker, _)| taker == own);
+    }
+    !grabs().is_empty() && desk().and_then(Desk::focused) == Some(own)
 }
 
 fn keeps_panels(manager: &str) -> bool {
@@ -893,13 +913,15 @@ pub fn take_keyboard(window: &Window) {
         }
         return;
     }
+    stay_returned();
     if let Some(before) = desk.focused().filter(|before| *before != own) {
         // The first window of this program has it from somebody else. Where the keyboard follows the
         // pointer, this one may have lost it on the way of the pointer over other windows.
         let first = TAKEN.get().filter(|(taker, _)| [before, own].contains(taker));
         TAKEN.set(Some((own, first.map_or(Taken::From(before), |(_, first)| first))));
-        // For `unmapped`.
-        let its_own = ChangeWindowAttributesAux::new().event_mask(EventMask::STRUCTURE_NOTIFY);
+        // For `unmapped`, and still for `hints_changed`.
+        let mask = EventMask::STRUCTURE_NOTIFY | EventMask::PROPERTY_CHANGE;
+        let its_own = ChangeWindowAttributesAux::new().event_mask(mask);
         let _ = desk.connection.change_window_attributes(own, &its_own);
         listen(desk);
     }
@@ -917,31 +939,51 @@ fn give_back(own: xproto::Window) {
         (Taken::Held(hold), _) => hold.end(),
         (Taken::From(before), Some(desk)) if desk.focused() == Some(own) => {
             // The other window may be gone. Then nobody has the keyboard until the next press.
+            let _ = desk.hear_focus(before, true);
             let _ = desk.focus(before);
-            RETURNED.set(Some((own, before)));
+            RETURNED.set(Some((own, before, Instant::now())));
         }
         _ => {}
     }
 }
 
-/// A window has gone. Where the keyboard follows the pointer, the window manager takes that for a
-/// movement of the pointer and gives the keyboard to the window that comes out below it. The user
-/// has moved nothing, so it goes back to where it was.
+/// So long after a press or a return the other window is what the user wants.
+const MEANT: Duration = Duration::from_secs(1);
+
+/// Somebody else has the keyboard so soon after it went back. Where it follows the pointer, the
+/// window manager takes it for a movement of the pointer when our window lets presses through or
+/// goes, and gives the keyboard to the window that comes out below it. The user has moved nothing.
+fn return_again() {
+    let Some((_, before, _)) = RETURNED.get().filter(|(_, _, when)| when.elapsed() < MEANT) else {
+        return;
+    };
+    let is_chosen = CHOSEN.get().is_some_and(|when| when.elapsed() < MEANT);
+    let Some(desk) = desk().filter(|_| !is_chosen && TAKEN.get().is_none()) else { return };
+    if desk.focused() != Some(before) && desk.is_there(before) {
+        let _ = desk.focus(before);
+    }
+}
+
 fn unmapped(window: xproto::Window) {
     /// The window manager has done it by then, and nothing has been typed yet.
     const ANSWERS: Duration = Duration::from_millis(30);
-    /// So long after a press the user wants the other window.
-    const MEANT: Duration = Duration::from_secs(1);
 
-    let Some((_, before)) = RETURNED.get().filter(|(own, _)| *own == window) else { return };
-    RETURNED.set(None);
-    slint::Timer::single_shot(ANSWERS, move || {
-        let is_chosen = CHOSEN.get().is_some_and(|when| when.elapsed() < MEANT);
-        let Some(desk) = desk().filter(|_| !is_chosen && TAKEN.get().is_none()) else { return };
-        if desk.focused() != Some(before) && desk.is_there(before) {
-            let _ = desk.focus(before);
-        }
-    });
+    let is_ours = move || RETURNED.get().is_some_and(|(own, _, _)| own == window);
+    if is_ours() {
+        slint::Timer::single_shot(ANSWERS, move || {
+            if is_ours() {
+                return_again();
+                stay_returned();
+            }
+        });
+    }
+}
+
+/// From now on the keyboard goes where the desktop wants.
+fn stay_returned() {
+    if let (Some((_, before, _)), Some(desk)) = (RETURNED.take(), desk()) {
+        let _ = desk.hear_focus(before, false);
+    }
 }
 
 /// Somebody presses into a window that does not have the keyboard. A window manager gives it only to

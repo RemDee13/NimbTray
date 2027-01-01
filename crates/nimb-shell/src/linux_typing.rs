@@ -209,10 +209,19 @@ fn begin(permission: &mut Permission) -> zbus::Result<Option<OwnedObjectPath>> {
         let about = (&session, "", options);
         connection.call_method(Some(PORTAL), PORTAL_PATH, Some(REMOTE), "Start", &about)
     })?;
-    if how != AGREED {
+    // The window of GNOME has a switch for it, and a button that can be pressed without.
+    let has_keyboard = match results.get("devices").map(|value| inner(value)) {
+        Some(Value::U32(devices)) => devices & KEYBOARD != 0,
+        _ => true,
+    };
+    if how != AGREED || !has_keyboard {
         linux_portal::end(&session);
         keep(None);
-        return if how == REFUSED { Ok(None) } else { Err(failure("the portal does not begin")) };
+        return if [AGREED, REFUSED].contains(&how) {
+            Ok(None)
+        } else {
+            Err(failure("the portal does not begin"))
+        };
     }
     permission.token = match results.get("restore_token").map(|value| inner(value)) {
         Some(Value::Str(token)) => Some(token.to_string()),
