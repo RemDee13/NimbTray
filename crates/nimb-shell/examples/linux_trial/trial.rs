@@ -45,6 +45,10 @@ fn said(program: &str, arguments: &[&str]) -> String {
     String::from_utf8_lossy(&output).into_owned()
 }
 
+fn is_on_gnome() -> bool {
+    env::var("XDG_CURRENT_DESKTOP").is_ok_and(|name| name == "GNOME")
+}
+
 fn hand(arguments: &[&str]) {
     let done = Command::new("xdotool").args(arguments).status();
     if !done.is_ok_and(|status| status.success()) {
@@ -203,14 +207,18 @@ pub fn run(path: &Path, folder: &Path) -> io::Result<usize> {
     let other = Command::new("xterm").args(["-geometry", "80x24+40+160"]).spawn();
     trial.other = other.map_err(|error| println!("no other window: {error}")).ok();
     wait(1500);
+    let wanted = env::var("TRIAL_PART").ok().filter(|part| !part.is_empty());
+    let wants = |part: &str| wanted.as_deref().is_none_or(|wanted| wanted == part);
     // XWayland gives the very first press of `xdotool` to nobody, and a person does not press so.
-    trial.press_outside();
+    // GNOME asks whether it may press at all. This part has other hands there, and the question
+    // would cover the one that it waits for.
+    if wanted.as_deref() != Some("keys") || !is_on_gnome() {
+        trial.press_outside();
+    }
     trial.start("english", &[])?;
     if !trial.begin() {
         return Ok(trial.failed);
     }
-    let wanted = env::var("TRIAL_PART").ok().filter(|part| !part.is_empty());
-    let wants = |part: &str| wanted.as_deref().is_none_or(|wanted| wanted == part);
     if wants("basics") {
         trial.panel();
         trial.idle();

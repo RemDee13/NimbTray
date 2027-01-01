@@ -179,10 +179,6 @@ impl Drop for Mouse {
     }
 }
 
-fn is_on_gnome() -> bool {
-    env::var("XDG_CURRENT_DESKTOP").is_ok_and(|name| name == "GNOME")
-}
-
 fn is_on_wayland() -> bool {
     env::var("XDG_SESSION_TYPE").is_ok_and(|kind| kind == "wayland")
 }
@@ -261,19 +257,16 @@ impl Trial<'_> {
         Ok(())
     }
 
-    /// GNOME asks before it gives keys to a program. The trial itself has led to a second question
-    /// behind that one: XWayland has asked whether `xdotool` may press keys.
+    /// GNOME asks before it gives keys to a program.
     fn agree(&mut self, hands: &mut Hands) {
         const ADD: Point = (1000, 350);
-        const CANCEL: Point = (520, 289);
 
         if is_on_gnome() {
+            wait(3000);
             self.picture("question-keys");
             hands.click(ADD);
             wait(1500);
             self.picture("answer-keys");
-            hands.click(CANCEL);
-            wait(1500);
         }
     }
 
