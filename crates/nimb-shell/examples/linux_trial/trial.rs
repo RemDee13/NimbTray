@@ -202,6 +202,8 @@ pub fn run(path: &Path, folder: &Path) -> io::Result<usize> {
     let other = Command::new("xterm").args(["-geometry", "80x24+40+160"]).spawn();
     trial.other = other.map_err(|error| println!("no other window: {error}")).ok();
     wait(1500);
+    // XWayland gives the very first press of `xdotool` to nobody, and a person does not press so.
+    trial.press_outside();
     trial.start("english", &[])?;
     if !trial.begin() {
         return Ok(trial.failed);

@@ -175,3 +175,34 @@ impl News {
         matters
     }
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use std::sync::mpsc;
+
+    use super::*;
+
+    #[test]
+    fn a_folder_that_comes_later_is_followed() {
+        let folder = std::env::temp_dir().join(format!("nimb-news-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let (sender, changes) = mpsc::channel();
+        let change: OnChange = Arc::new(move || {
+            let _ = sender.send(());
+        });
+        let watches = watch(std::slice::from_ref(&folder), &change);
+
+        let deep = folder.join("project/session");
+        fs::create_dir_all(&deep).unwrap();
+        changes.recv_timeout(Duration::from_secs(10)).unwrap();
+        // What belongs to the new folders is over by then.
+        thread::sleep(2 * LATENCY);
+        while changes.try_recv().is_ok() {}
+
+        fs::write(deep.join("log"), "1").unwrap();
+        changes.recv_timeout(Duration::from_secs(10)).unwrap();
+        drop(watches);
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}

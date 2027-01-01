@@ -278,7 +278,7 @@ impl Trial<'_> {
         if !is_there {
             println!("skip   the lid: nobody may make one here");
         }
-        Ok(Some(lid).filter(|_| is_there))
+        Ok(is_there.then_some(lid))
     }
 
     fn awake(&mut self) -> io::Result<()> {
@@ -317,6 +317,21 @@ impl Trial<'_> {
         let Some(home) = env::home_dir() else { return Ok(()) };
         let logs = home.join(".claude/projects/-trial");
         fs::create_dir_all(&logs)?;
+        // A new conversation is found only after some seconds, so this one is there already.
+        let asked = format!(
+            r#"{{"parentUuid":null,"isSidechain":false,"promptId":"p","type":"user","message":{{"role":"user","content":"Please"}},"uuid":"u","timestamp":"{}","cwd":"/trial"}}"#,
+            time_now()
+        );
+        let log = logs.join("trial.jsonl");
+        fs::write(&log, format!("{asked}\n"))?;
+        let mut log = File::options().append(true).open(log)?;
+        let mut answer = |id: &str, kind: &str, stop: &str| {
+            writeln!(
+                log,
+                r#"{{"isSidechain":false,"message":{{"id":"{id}","type":"message","role":"assistant","content":[{{"type":"{kind}"}}],"stop_reason":"{stop}","usage":{{"input_tokens":2,"output_tokens":5}}}},"requestId":"{id}","type":"assistant","timestamp":"{}","cwd":"/trial"}}"#,
+                time_now()
+            )
+        };
         // Otherwise it goes on after the restart.
         self.stop();
         let _ = fs::remove_file(self.data("english").join("keep-awake"));
@@ -324,22 +339,13 @@ impl Trial<'_> {
         self.start_with("english", more, &[])?;
         self.soon(40, |trial| trial.island().is_some());
         wait(4000);
-        let asked = format!(
-            r#"{{"parentUuid":null,"isSidechain":false,"promptId":"p","type":"user","message":{{"role":"user","content":"Please"}},"uuid":"u","timestamp":"{}","cwd":"/trial"}}"#,
-            time_now()
-        );
-        let log = logs.join("trial.jsonl");
         let before = holds("sleep");
-        fs::write(&log, format!("{asked}\n"))?;
+        answer("first", "tool_use", "tool_use")?;
         let held = self.soon(8, |_| holds("sleep"));
         wait(1500);
         self.picture("ai-works");
         self.check("the computer stays awake while an AI tool works", held && !before);
-        let answer = format!(
-            r#"{{"isSidechain":false,"message":{{"id":"m","type":"message","role":"assistant","content":[{{"type":"text","text":"x"}}],"stop_reason":"end_turn","usage":{{"input_tokens":2,"output_tokens":5}}}},"requestId":"r","type":"assistant","timestamp":"{}","cwd":"/trial"}}"#,
-            time_now()
-        );
-        fs::write(&log, format!("{asked}\n{answer}\n"))?;
+        answer("second", "text", "end_turn")?;
         wait(5000);
         self.picture("ai-done");
         fs::remove_dir_all(&logs)

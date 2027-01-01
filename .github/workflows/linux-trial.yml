@@ -135,6 +135,8 @@ jobs:
           DESKTOP: ${{ matrix.desktop }}
           PART: ${{ matrix.part }}
         # In a session of its own, as after a login. Without one nobody may keep a computer awake.
+        # It may wake the computer up, and desktops do not hand that right on. GTK reads pictures in
+        # a sandbox that does not begin with it.
         run: |
           # Only whoever is in front of the computer may decide about its lid.
           sudo chvt 7 || echo "there is no screen to switch to"
@@ -144,12 +146,11 @@ jobs:
             sudo tee /etc/systemd/logind.conf.d/trial.conf
           sudo systemctl reload systemd-logind
           sudo modprobe uinput || true
-          # GTK reads pictures in a sandbox, which this machine forbids.
-          sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
           sudo systemd-run --wait --collect --pipe --quiet --uid="$(id -un)" \
             --property=PAMName=login --property=WorkingDirectory="$PWD" \
             --setenv=XDG_SESSION_TYPE=x11 --setenv=XDG_SESSION_CLASS=user \
             --setenv=XDG_SEAT=seat0 --setenv=XDG_VTNR=7 --setenv=LANG=C.UTF-8 \
+            setpriv --inh-caps=-all --ambient-caps=-all \
             "$PWD/.github/linux-trial.sh" "$DESKTOP" program/nimbtray program/linux_trial trial \
             "$PART"
       # Also when it fails, because then the pictures show why.
