@@ -51,31 +51,37 @@ impl Pauses {
         let now = SystemTime::now;
         let find = this.find();
         page.on_pick(move |kind, choice| {
-            find(kind, &|pause| pause.run(Session::new(choice, now())));
+            if let Some(pause) = find(kind) {
+                pause.run(Session::new(choice, now()));
+            }
         });
         let find = this.find();
         page.on_pick_length(move |kind, minutes| {
-            find(kind, &|pause| {
-                if let Some(session) = Session::lasting(minutes, now()) {
-                    pause.run(session);
-                }
-            });
+            if let (Some(pause), Some(session)) = (find(kind), Session::lasting(minutes, now())) {
+                pause.run(session);
+            }
         });
         let find = this.find();
         page.on_pick_until(move |kind, text| {
             let Some(minute) = parse_time(&text) else { return false };
-            find(kind, &|pause| pause.run(Session::until(minute, now(), local_offset)));
+            if let Some(pause) = find(kind) {
+                pause.run(Session::until(minute, now(), local_offset));
+            }
             true
         });
         let find = this.find();
-        page.on_stop(move |kind| find(kind, &|pause| pause.stop()));
+        page.on_stop(move |kind| {
+            if let Some(pause) = find(kind) {
+                pause.stop();
+            }
+        });
         let find = this.find();
         page.on_outdated(move |kind| {
-            find(kind, &|pause| {
+            if let Some(pause) = find(kind) {
                 // It rings only once, perhaps a moment too early.
                 pause.alarm.take();
                 pause.check();
-            });
+            }
         });
         let weak = panel.as_weak();
         rest.global::<Page>().on_stop(move |kind| {
@@ -86,16 +92,11 @@ impl Pauses {
         this
     }
 
-    fn find(&self) -> impl Fn(PauseKind, &dyn Fn(&Rc<Pause>)) + 'static {
+    fn find(&self) -> impl Fn(PauseKind) -> Option<Rc<Pause>> + 'static {
         let (notices, clipboard) = (Rc::downgrade(&self.notices), Rc::downgrade(&self.clipboard));
-        move |kind, action| {
-            let pause = match kind {
-                PauseKind::Notices => notices.upgrade(),
-                PauseKind::Clipboard => clipboard.upgrade(),
-            };
-            if let Some(pause) = pause {
-                action(&pause);
-            }
+        move |kind| match kind {
+            PauseKind::Notices => notices.upgrade(),
+            PauseKind::Clipboard => clipboard.upgrade(),
         }
     }
 
