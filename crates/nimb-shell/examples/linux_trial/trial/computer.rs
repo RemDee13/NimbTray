@@ -1,6 +1,9 @@
 //! What the computer and the rest of the desktop have to do with the program.
 
-use std::fs::File;
+use std::{
+    fs::File,
+    io::{BufRead, BufReader},
+};
 
 use super::*;
 
@@ -10,7 +13,9 @@ const BUSY: &str = "trial-burner";
 const AWAKE: i32 = 166;
 const PAUSE: i32 = 371;
 const NEXT: i32 = 576;
-const BUTTONS: i32 = 146;
+const BUTTONS: i32 = 202;
+/// The class of the windows of the portal.
+const CHOOSER: &str = "xdg-desktop-portal-gtk";
 
 /// Another program that belongs to the trial, and what it writes.
 struct Helper {
@@ -45,6 +50,10 @@ fn holds(what: &str) -> bool {
     held.lines().any(|line| line.contains("NimbTray") && line.contains(what))
 }
 
+fn holds_text(file: &Path, text: &str) -> bool {
+    fs::read_to_string(file).is_ok_and(|inside| inside.contains(text))
+}
+
 /// Hundredths of a second that a process has worked.
 fn worked(number: u32) -> u64 {
     let text = fs::read_to_string(format!("/proc/{number}/stat")).unwrap_or_default();
@@ -66,6 +75,19 @@ fn cores_of(number: u32) -> String {
     line.unwrap_or_default().trim().to_owned()
 }
 
+/// Does not wait for whoever still has the output.
+fn first_line(program: &str, arguments: &[&str]) -> String {
+    let mut line = String::new();
+    let child = Command::new(program).args(arguments).stdout(Stdio::piped()).spawn();
+    if let Ok(mut child) = child {
+        if let Some(output) = child.stdout.take() {
+            let _ = BufReader::new(output).read_line(&mut line);
+        }
+        let _ = child.wait();
+    }
+    line
+}
+
 /// The time as the logs of the AI tools have it.
 fn time_now() -> String {
     said("date", &["--utc", "+%Y-%m-%dT%H:%M:%S.000Z"]).trim().to_owned()
@@ -81,8 +103,8 @@ impl Trial<'_> {
         self.colours()?;
         self.awake()?;
         self.work_of_ai()?;
-        self.lock()?;
         self.battery()?;
+        self.choose()?;
         self.busy()
     }
 
@@ -125,7 +147,7 @@ impl Trial<'_> {
             self.check("a press on the icon opens the panel", open);
             self.press_outside();
             let layout = "com.canonical.dbusmenu.GetLayout";
-            let entries = call(menu, layout, &["0", "-1", "[]"]);
+            let entries = call(menu, layout, &["0", "int32 -1", "[]"]);
             println!("         menu {}", entries.trim());
             let all = ["Open NimbTray", "Keep awake", "Settings", "Quit NimbTray"];
             self.check("its menu is whole", all.iter().all(|entry| entries.contains(entry)));
@@ -225,6 +247,9 @@ impl Trial<'_> {
         let held = self.soon(5, |_| holds("sleep"));
         println!("{}", said("systemd-inhibit", &["--list", "--no-pager"]));
         self.check("the computer stays awake", held);
+        if env::var_os("TRIAL_BATTERY").is_some() {
+            self.check("a closed lid does nothing", holds("handle-lid-switch"));
+        }
         self.press_button(AWAKE);
         let free = self.soon(5, |_| !holds("sleep"));
         self.check("the computer may sleep again", free);
@@ -266,44 +291,22 @@ impl Trial<'_> {
     }
 
     /// Nobody sees a banner on a locked screen, so it waits.
-    fn lock(&mut self) -> io::Result<()> {
-        let lock = |on: &str| {
-            let service = "org.freedesktop.login1";
-            let session = "/org/freedesktop/login1/session/auto";
-            let about = ["org.freedesktop.login1.Session", "SetLockedHint", "b", on];
-            said("busctl", &[&["call", "--system", service, session], &about[..]].concat());
-        };
-        self.stop();
-        let data = self.data("english");
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-        let end = now + Duration::from_secs(12);
-        fs::write(data.join("timer"), format!("running timer {} 60000\n", end.as_millis()))?;
-        self.start("english", &[])?;
-        self.soon(15, |trial| trial.island().is_some());
-        wait(2000);
-        lock("true");
-        wait(14_000);
-        let waits = self.windows().len() == 1;
-        self.picture("locked");
-        self.check("no banner comes to a locked screen", waits);
-        lock("false");
-        let came = self.soon(8, |trial| trial.windows().len() > 1);
-        wait(1000);
-        self.picture("unlocked");
-        self.check("it comes when the screen is unlocked", came);
-        self.stop();
-        let _ = fs::remove_file(data.join("timer"));
-        Ok(())
-    }
-
     fn battery(&mut self) -> io::Result<()> {
         let Some(battery) = env::var_os("TRIAL_BATTERY").map(PathBuf::from) else {
-            println!("skip   the battery: the kernel has none for tests here");
+            println!("skip   the battery and the lock: the kernel has no battery for tests here");
             return Ok(());
         };
         let set = |name: &str, value: &str| {
             let command = format!("echo {value} | sudo tee {}", battery.join(name).display());
             said("sh", &["-c", &command]);
+        };
+        let lock = |on: &str| {
+            let service = "org.freedesktop.login1";
+            let session = "/org/freedesktop/login1/session/auto";
+            let about = ["org.freedesktop.login1.Session", "SetLockedHint", "b", on];
+            said("busctl", &[&["call", "--system", service, session], &about[..]].concat());
+            let about = ["show-session", "auto", "--property", "LockedHint"];
+            println!("         {}", said("loginctl", &about).trim());
         };
         set("ac_online", "off");
         set("battery_status", "discharging");
@@ -312,16 +315,48 @@ impl Trial<'_> {
         self.soon(40, |trial| trial.open().is_some());
         wait(4000);
         self.picture("battery");
-        println!("{}", said("upower", &["--dump"]));
         self.press_outside();
+        let closed = self.open().is_none();
+        self.check("a press elsewhere closes what was open at the start", closed);
+        lock("true");
         set("battery_capacity", "15");
-        let told = self.soon(40, |trial| trial.windows().len() > 1);
+        wait(6000);
+        let waits = self.windows().len() == 1;
+        self.picture("locked");
+        self.check("no banner comes to a locked screen", waits);
+        lock("false");
+        let told = self.soon(15, |trial| trial.windows().len() > 1);
         wait(1000);
         self.picture("battery-low");
-        self.check("a low battery is told", told);
+        self.check("a low battery is told when the screen is unlocked", told);
         set("battery_capacity", "90");
         set("ac_online", "on");
         set("battery_status", "charging");
+        Ok(())
+    }
+
+    /// The window for choosing a file belongs to the desktop.
+    fn choose(&mut self) -> io::Result<()> {
+        const CHOSEN: &str = "/usr/bin/xterm";
+
+        self.start("english", &["--settings", "quick"])?;
+        self.soon(40, |trial| trial.open().is_some());
+        wait(3000);
+        let Some(settings) = self.open() else { return Ok(()) };
+        press(settings.at(684, 362));
+        let chooser = || said("xdotool", &["search", "--onlyvisible", "--class", CHOOSER]);
+        let came = self.soon(15, |_| !chooser().trim().is_empty());
+        wait(2000);
+        self.picture("choose");
+        self.check("the desktop shows its window for files", came);
+        type_text(CHOSEN);
+        wait(1500);
+        key("Return");
+        let data = self.data("english");
+        let chosen = self.soon(8, |_| holds_text(&data.join("settings.toml"), CHOSEN));
+        wait(1000);
+        self.picture("chosen");
+        self.check("the chosen program is a quick button", chosen);
         Ok(())
     }
 
@@ -329,11 +364,12 @@ impl Trial<'_> {
     fn busy(&mut self) -> io::Result<()> {
         let program = env::temp_dir().join(BUSY);
         fs::copy("/usr/bin/bash", &program)?;
-        let mut busy = Command::new(&program).args(["-c", "while :; do :; done"]).spawn()?;
-        let number = busy.id();
+        // What a program starts is a part of it, but what a shell starts is not.
+        let command = format!("{} -c 'while :; do :; done' & echo $!", program.display());
+        let number = first_line("sh", &["-c", &command]);
+        let number = number.trim().parse().map_err(io::Error::other)?;
         let result = self.hold_back(number);
-        busy.kill()?;
-        busy.wait()?;
+        said("kill", &[&number.to_string()]);
         fs::remove_file(&program)?;
         result
     }

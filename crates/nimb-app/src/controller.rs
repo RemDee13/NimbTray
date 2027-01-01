@@ -1425,7 +1425,15 @@ impl Controller {
             self.shown_at.set(Some(Instant::now()));
             // A panel that only follows the pointer must not take the keyboard for this.
             if self.held.get() || nimb_shell::SEES_PRESSES {
-                nimb_shell::watch_presses(self.panel.window(), true);
+                // A program that starts with an open panel has no window for it yet.
+                let weak = Rc::downgrade(self);
+                nimb_shell::once_there(&self.panel, move |panel| {
+                    with(&weak, |this| {
+                        if this.open.get() {
+                            nimb_shell::watch_presses(panel.window(), true);
+                        }
+                    });
+                });
             }
             // Reading the closed size first gives the animation its starting point.
             self.panel.get_shape_width();

@@ -66,7 +66,7 @@ jobs:
           retention-days: 1
 
   trial:
-    name: ${{ matrix.desktop }}
+    name: ${{ matrix.desktop }}, ${{ matrix.part }}
     needs: build
     runs-on: ubuntu-26.04
     timeout-minutes: 40
@@ -75,21 +75,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        desktop: [openbox, i3, kde, sway, gnome]
+        part: [basics, computer, pages]
+        # All pages look the same everywhere.
+        exclude:
+          - { desktop: i3, part: pages }
+          - { desktop: kde, part: pages }
+          - { desktop: sway, part: pages }
+          - { desktop: gnome, part: pages }
         include:
           - desktop: openbox
-            packages: xvfb openbox picom hsetroot tint2
+            packages: xvfb openbox picom hsetroot tint2 upower
             passes: true
           - desktop: i3
             packages: xvfb i3-wm picom hsetroot
             passes: true
           - desktop: kde
-            packages: kwin-wayland xwayland libgl1-mesa-dri
+            packages: upower kwin-wayland xwayland libgl1-mesa-dri
             passes: false
           - desktop: sway
             packages: sway xwayland grim wtype
             passes: false
           - desktop: gnome
-            packages: gnome-shell xwayland libgl1-mesa-dri
+            packages: upower gnome-shell xwayland libgl1-mesa-dri
             passes: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,11 +110,11 @@ jobs:
           sudo apt-get install --yes --no-install-recommends $PACKAGES \
             xterm xdotool x11-utils imagemagick dbus dbus-bin dbus-daemon \
             libglib2.0-bin fontconfig libfontconfig1 libxkbcommon-x11-0 fonts-ubuntu xdg-utils \
-            xfonts-base python3-gi gir1.2-glib-2.0 upower polkitd libpam-systemd \
+            xfonts-base python3-gi gir1.2-glib-2.0 polkitd libpam-systemd \
             xdg-desktop-portal xdg-desktop-portal-gtk dconf-gsettings-backend \
             gsettings-desktop-schemas adwaita-icon-theme shared-mime-info
       # Batteries that the kernel has for tests. Not every kernel brings them along.
-      - if: matrix.desktop == 'openbox'
+      - if: matrix.part == 'computer'
         run: |
           sudo modprobe test_power || {
             sudo apt-get install --yes --no-install-recommends "linux-modules-extra-$(uname -r)"
@@ -125,18 +133,22 @@ jobs:
           echo 'XDG_DOCUMENTS_DIR="$HOME/Документы"' > "$HOME/.config/user-dirs.dirs"
       - env:
           DESKTOP: ${{ matrix.desktop }}
+          PART: ${{ matrix.part }}
         # In a session of its own, as after a login. Without one nobody may keep a computer awake.
         run: |
+          # Only whoever is in front of the computer may decide about its lid.
+          sudo chvt 7 || echo "there is no screen to switch to"
           sudo systemd-run --wait --collect --pipe --quiet --uid="$(id -un)" \
             --property=PAMName=login --property=WorkingDirectory="$PWD" \
             --setenv=XDG_SESSION_TYPE=x11 --setenv=XDG_SESSION_CLASS=user \
             --setenv=XDG_SEAT=seat0 --setenv=XDG_VTNR=7 --setenv=LANG=C.UTF-8 \
-            "$PWD/.github/linux-trial.sh" "$DESKTOP" program/nimbtray program/linux_trial trial
+            "$PWD/.github/linux-trial.sh" "$DESKTOP" program/nimbtray program/linux_trial trial \
+            "$PART"
       # Also when it fails, because then the pictures show why.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trial-${{ matrix.desktop }}
+          name: trial-${{ matrix.desktop }}-${{ matrix.part }}
           path: |
             trial/*.png
             trial/*.txt

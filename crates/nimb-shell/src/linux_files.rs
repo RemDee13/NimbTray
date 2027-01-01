@@ -250,7 +250,7 @@ fn answer_in(message: &Message) -> Option<zbus::Result<Vec<PathBuf>>> {
 fn path_of(address: &str) -> Option<PathBuf> {
     let rest = address.strip_prefix("file://")?;
     // The name of this computer may be in between.
-    let bytes = rest[rest.find('/')?..].as_bytes();
+    let bytes = &rest.as_bytes()[rest.find('/')?..];
     let mut path = Vec::with_capacity(bytes.len());
     let mut at = 0;
     while let Some(byte) = bytes.get(at) {

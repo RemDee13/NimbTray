@@ -4,7 +4,8 @@
 //! `cargo run -p nimb-shell --example linux_trial -- nimbtray FOLDER` leaves pictures of the screen
 //! in the folder, and fails if something did not go as it should. It needs `xdotool`, `xwininfo`,
 //! `xterm`, and `import` for the pictures. `TRIAL_PICTURE` is another command for a picture, for a
-//! compositor whose windows X11 does not see. `TRIAL_SHORT` leaves out the pictures of all pages.
+//! compositor whose windows X11 does not see. `TRIAL_PART` is one of `basics`, `computer` and
+//! `pages`, so that they can run at the same time. Without it all of them run.
 //! `TRIAL_WTYPE` is for a compositor that keeps from X11 who has the keyboard. There nobody asks
 //! X11 about it, and `wtype` presses Escape through the compositor.
 //!

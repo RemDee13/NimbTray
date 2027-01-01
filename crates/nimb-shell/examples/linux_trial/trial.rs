@@ -206,15 +206,21 @@ pub fn run(path: &Path, folder: &Path) -> io::Result<usize> {
     if !trial.begin() {
         return Ok(trial.failed);
     }
-    trial.panel();
-    trial.idle();
-    trial.typing()?;
-    trial.search()?;
-    trial.timer()?;
-    trial.settings()?;
-    trial.bar()?;
-    trial.computer()?;
-    if env::var_os("TRIAL_SHORT").is_none() {
+    let wanted = env::var("TRIAL_PART").ok().filter(|part| !part.is_empty());
+    let wants = |part: &str| wanted.as_deref().is_none_or(|wanted| wanted == part);
+    if wants("basics") {
+        trial.panel();
+        trial.idle();
+        trial.typing()?;
+        trial.search()?;
+        trial.timer()?;
+        trial.settings()?;
+        trial.bar()?;
+    }
+    if wants("computer") {
+        trial.computer()?;
+    }
+    if wants("pages") {
         trial.look_around()?;
     }
     Ok(trial.failed)
@@ -469,7 +475,7 @@ impl Trial<'_> {
         fs::create_dir_all(&apps)?;
         let text = format!(
             "[Desktop Entry]\nType=Application\nName=Trial program\n\
-             Name[ru]=Пробная программа\nExec=touch \"{}\" %U\n",
+             Name[ru]=Пробная программа\nIcon=xterm-color\nExec=touch \"{}\" %U\n",
             started.display()
         );
         let entry = apps.join("nimbtray-trial.desktop");

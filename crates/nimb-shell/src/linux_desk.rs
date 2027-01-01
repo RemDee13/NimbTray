@@ -183,6 +183,7 @@ fn follow_session(ready: Sender<()>) -> zbus::Result<()> {
         ),
     )?;
     listen(&connection, &life_of(ICONS))?;
+    listen(&connection, &life_of(PORTAL))?;
     let answer = connection.call_method(Some(BUS), "/", Some(BUS), "NameHasOwner", &ICONS)?;
     set_icons(answer.body().deserialize()?);
     if let Some(value) = setting(&connection, APPEARANCE, SCHEME) {
@@ -190,7 +191,18 @@ fn follow_session(ready: Sender<()>) -> zbus::Result<()> {
     }
     // Nobody waits any more if it took too long.
     let _ = ready.send(());
-    let icons = setting(&connection, "org.gnome.desktop.interface", "icon-theme");
+    ask_portal(&connection);
+    for message in messages {
+        let message = message?;
+        // A signal that says something else is none of ours.
+        let _ = told(&connection, &message);
+    }
+    Ok(())
+}
+
+/// What nobody waits for at the start.
+fn ask_portal(connection: &Connection) {
+    let icons = setting(connection, "org.gnome.desktop.interface", "icon-theme");
     if let Some(Value::Str(name)) = icons.as_ref().map(|value| inner(value)) {
         let name = Some(name.to_string()).filter(|name| !name.is_empty());
         *ICON_THEME.lock().unwrap_or_else(PoisonError::into_inner) = name;
@@ -200,15 +212,9 @@ fn follow_session(ready: Sender<()>) -> zbus::Result<()> {
     let chooser =
         connection.call_method(Some(PORTAL), PORTAL_PATH, Some(PROPERTIES), "Get", &about);
     HAS_CHOOSER.store(chooser.is_ok(), Ordering::Relaxed);
-    for message in messages {
-        let message = message?;
-        // A signal that says something else is none of ours.
-        let _ = told(&message);
-    }
-    Ok(())
 }
 
-fn told(message: &Message) -> Option<()> {
+fn told(connection: &Connection, message: &Message) -> Option<()> {
     if message.message_type() != Type::Signal {
         return None;
     }
@@ -224,6 +230,12 @@ fn told(message: &Message) -> Option<()> {
             let (name, _, owner) = body.deserialize::<(String, String, String)>().ok()?;
             if name == ICONS {
                 set_icons(!owner.is_empty());
+            } else if name == PORTAL && !owner.is_empty() {
+                // At a login it may come later than this program, and it can start again.
+                if let Some(value) = setting(connection, APPEARANCE, SCHEME) {
+                    set_colours(colours(&value));
+                }
+                ask_portal(connection);
             }
         }
         _ => {}

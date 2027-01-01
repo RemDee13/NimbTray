@@ -206,6 +206,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Answer to that question, after "Allow" was pressed | 1 s, until the permission is there, 3 min at most | macOS documents no event for it |
 | Island, a pressed capsule on a display without a camera | one single-shot timer of 2 s, only while it is pressed | a long press takes it off its place |
 | Music, an application that begins to play sound without a track | one single-shot timer of 1.5 s | the sound of a message is not worth a place |
+| Battery, Linux only, on a computer that has a battery and no UPower | 60 s, on a thread of its own | the kernel tells of the charger, but not of every charge |
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
 | Keep awake, after an AI tool has finished | one single-shot timer of 1 min, only with "While AI works" | the next question often follows |
 | Island on the display with the pointer, macOS | movements of the pointer, with a pause of 250 ms after each, only with that choice and two displays | the system has no event for a change of the display |
