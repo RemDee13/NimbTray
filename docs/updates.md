@@ -199,6 +199,8 @@ The job "Update" in [Windows trial](../.github/workflows/windows-trial.yml), sta
 | A folder that the user may not change | Nothing is downloaded |
 | Leftovers after a power cut | The next start removes them |
 
+**Tried on 2027-01-01** on Windows Server 2025 of GitHub, from 0.4.2 to a trial 0.4.3: [all of them worked](https://github.com/RemDee13/NimbTray/actions/runs/53203934451). The whole case took 7 s for the unpacked copy and 10 s for the installed one, with the first start and all the looks at it, 6 s for the version that ended at once and 65 s for the one that hung. The update was started with the option `--update` and by the automatic one, nobody pressed the button. The power cut was only imitated, with its leftovers. Nobody has seen it on a computer of their own yet.
+
 If all of them work, the job keeps a folder for a tester: the same program without an argument leads through an update that works and one that does not, and writes `report.txt`.
 
 **Cannot be tried on GitHub:** Smart App Control, SmartScreen and the antivirus programs that people have, a sleeping computer and a real power cut.
