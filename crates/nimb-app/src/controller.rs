@@ -437,6 +437,9 @@ impl Controller {
                     }
                 }
                 let weak = Rc::downgrade(this);
+                if let Some(folder) = this.data_dir.as_deref().filter(|_| !this.demo) {
+                    nimb_shell::keep_permission(folder);
+                }
                 nimb_shell::on_key_answer(move || later(&weak, Self::follow_key_answers));
                 let weak = Rc::downgrade(this);
                 nimb_shell::on_act(move |name| {
@@ -741,6 +744,10 @@ impl Controller {
             let weak = weak.clone();
             move |step| with(&weak, |this| this.turn(step))
         });
+        self.panel.global::<Typing>().on_paste({
+            let weak = weak.clone();
+            move || later(&weak, |this| this.modules.shelf.paste())
+        });
         self.panel.global::<Typing>().on_started({
             let weak = weak.clone();
             move || {
@@ -981,20 +988,23 @@ impl Controller {
     /// The keys for pasting work over the open shelf, so nobody has to press a field first. They
     /// are taken from other applications only while the pointer is there.
     fn follow_paste(self: &Rc<Self>) {
-        let wanted = nimb_shell::HAS_SHORTCUTS
+        let is_shown = nimb_shell::HAS_SHORTCUTS
             && !self.demo
             && self.open.get()
             && self.panel.get_page() == PageKind::Shelf
-            && self.settings.borrow().modules.shelf
-            && (self.over_panel.get() || self.typing.get());
-        if wanted == self.paste_keys.borrow().is_some() {
-            return;
+            && self.settings.borrow().modules.shelf;
+        let wanted = is_shown && (self.over_panel.get() || self.typing.get());
+        if wanted != self.paste_keys.borrow().is_some() {
+            let weak = Rc::downgrade(self);
+            let paste = move || later(&weak, |this| this.modules.shelf.paste());
+            let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
+            let keys = keys.parse().ok().filter(|_| wanted);
+            self.paste_keys.replace(keys.and_then(|keys| HotKey::new(&keys, paste)));
         }
-        let weak = Rc::downgrade(self);
-        let paste = move || later(&weak, |this| this.modules.shelf.paste());
-        let keys = if cfg!(target_os = "macos") { "cmd+V" } else { "ctrl+V" };
-        let keys = keys.parse().ok().filter(|_| wanted);
-        self.paste_keys.replace(keys.and_then(|keys| HotKey::new(&keys, paste)));
+        // Some desktops of Linux give such keys to nobody, so the panel listens when it has the
+        // keyboard.
+        let hears = cfg!(target_os = "linux") && is_shown && self.paste_keys.borrow().is_none();
+        self.panel.global::<Typing>().set_hears_paste(hears);
     }
 
     /// Opens the page that belongs to the pressed value, or closes the panel.

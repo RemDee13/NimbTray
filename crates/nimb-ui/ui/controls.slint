@@ -189,8 +189,15 @@ export global Typing {
     in-out property <string> early;
     // To the tab on the left or on the right.
     callback turn(int);
+    // Pasting belongs to the page, and nobody hears of its keys before this window.
+    in property <bool> hears-paste;
+    callback paste();
     // For an arrow key that nothing else wants. With another key held it means something else.
     public function arrow(event: KeyEvent) -> EventResult {
+        if (root.hears-paste && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && (event.text == "v" || event.text == "V")) {
+            root.paste();
+            return accept;
+        }
         if (event.modifiers.shift || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
             return reject;
         }

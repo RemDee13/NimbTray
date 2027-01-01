@@ -65,6 +65,8 @@ enum Way {
     Nobody,
 }
 
+type Answer = Box<dyn FnOnce(bool)>;
+
 /// What the portal has given.
 #[derive(Default)]
 struct Permission {
@@ -75,7 +77,8 @@ struct Permission {
 }
 
 static PERMISSION: Mutex<Permission> = Mutex::new(Permission { token: None, session: None });
-static IS_ALLOWED: AtomicBool = AtomicBool::new(false);
+/// A session waits for keys.
+static IS_OPEN: AtomicBool = AtomicBool::new(false);
 static IS_REFUSED: AtomicBool = AtomicBool::new(false);
 static KEPT_IN: OnceLock<PathBuf> = OnceLock::new();
 /// One text after the other.
@@ -118,7 +121,6 @@ pub fn keep_permission(folder: &Path) {
     let kept = std::fs::read_to_string(file).unwrap_or_default();
     if let Some(token) = kept.lines().next().filter(|token| !token.is_empty()) {
         permission().token = Some(token.to_owned());
-        IS_ALLOWED.store(true, Ordering::Relaxed);
     }
 }
 
@@ -138,15 +140,16 @@ pub fn is_allowed() -> bool {
     !IS_REFUSED.load(Ordering::Relaxed)
 }
 
-/// Whether the user has to be asked before the first key.
+/// Whether [`ask`] comes before the keys. It is no question for the user when the portal knows the
+/// answer, but it takes a moment, and the clipboard is not lent for so long.
 pub fn has_to_ask() -> bool {
-    way() == Way::Portal && !IS_ALLOWED.load(Ordering::Relaxed)
+    way() == Way::Portal && !IS_OPEN.load(Ordering::Relaxed)
 }
 
 /// Lets the desktop ask the user. `then` gets the answer on the thread of the interface.
 pub fn ask(then: impl FnOnce(bool) + 'static) {
     thread_local! {
-        static NEXT: Cell<Vec<Box<dyn FnOnce(bool)>>> = const { Cell::new(Vec::new()) };
+        static NEXT: Cell<Vec<Answer>> = const { Cell::new(Vec::new()) };
     }
 
     let mut waiting = NEXT.take();
@@ -164,7 +167,7 @@ pub fn ask(then: impl FnOnce(bool) + 'static) {
                 false
             }
         };
-        IS_ALLOWED.store(agreed, Ordering::Relaxed);
+        IS_OPEN.store(agreed, Ordering::Relaxed);
         IS_REFUSED.store(!agreed, Ordering::Relaxed);
         // Fails only when the event loop has ended.
         let _ = slint::invoke_from_event_loop(move || {
@@ -282,11 +285,7 @@ pub fn holds_keys() -> bool {
 
 fn press_over_portal(codes: &[u16]) -> zbus::Result<()> {
     let mut permission = permission();
-    let Some(session) = begin(&mut permission)? else {
-        IS_ALLOWED.store(false, Ordering::Relaxed);
-        IS_REFUSED.store(true, Ordering::Relaxed);
-        return Ok(());
-    };
+    let session = permission.session.clone().ok_or_else(|| failure("nobody has asked"))?;
     let connection = linux_desk::session().ok_or_else(|| failure("there is no bus"))?;
     let down = codes.iter().map(|code| (code, 1_u32));
     for (code, state) in down.chain(codes.iter().rev().map(|code| (code, 0))) {
@@ -296,6 +295,7 @@ fn press_over_portal(codes: &[u16]) -> zbus::Result<()> {
             connection.call_method(Some(PORTAL), PORTAL_PATH, Some(REMOTE), question, &about);
         if let Err(error) = sent {
             // The user has ended the session in the bar of the desktop. The next time begins anew.
+            IS_OPEN.store(false, Ordering::Relaxed);
             permission.session = None;
             return Err(error);
         }
@@ -303,6 +303,7 @@ fn press_over_portal(codes: &[u16]) -> zbus::Result<()> {
     }
     // The desktop shows that somebody else has the keys for as long as the session is open.
     if permission.token.is_some() {
+        IS_OPEN.store(false, Ordering::Relaxed);
         permission.session = None;
         thread::sleep(LEARNS);
         linux_portal::end(&session);
@@ -498,6 +499,7 @@ fn keymap(letters: &[char]) -> String {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

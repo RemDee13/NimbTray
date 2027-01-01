@@ -215,7 +215,7 @@ impl EmojiFont {
             let data = (all.cairo_image_surface_get_data)(drawing.surface);
             (data, (all.cairo_image_surface_get_stride)(drawing.surface))
         };
-        if data == null_mut() {
+        if data.is_null() {
             return None;
         }
         let stride = usize::try_from(stride).ok()?;

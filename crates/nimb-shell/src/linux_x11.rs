@@ -1085,6 +1085,7 @@ fn covered(display: Area, free: Area) -> u32 {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

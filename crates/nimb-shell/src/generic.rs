@@ -518,13 +518,20 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
     #[cfg(not(windows))]
     let (callback, is_known) = (Rc::new(callback) as Rc<dyn Fn(Event)>, Cell::new(false));
     #[cfg(not(windows))]
-    let has_keyboard = Cell::new(false);
+    let (has_keyboard, held) = (Cell::new(false), Cell::new(ModifiersState::empty()));
     window.on_winit_window_event(move |window, event| {
         #[cfg(not(windows))]
         if !is_known.replace(true) {
             window.with_winit_window(|window| linux_x11::hear(window, &callback));
         }
         if record(event) {
+            return EventResult::PreventDefault;
+        }
+        #[cfg(not(windows))]
+        if let WindowEvent::ModifiersChanged(now) = event {
+            held.set(now.state());
+        } else if let Some(event) = with_latin_letter(event, held.get()) {
+            window.dispatch_event(event);
             return EventResult::PreventDefault;
         }
         // The window backend would forget the size that the user has chosen.
@@ -570,6 +577,33 @@ pub fn on_event(window: &slint::Window, callback: impl Fn(Event) + 'static) {
         }
         EventResult::Propagate
     });
+}
+
+/// Copying and pasting are looked for by their letters, and other alphabets have none of these at
+/// their places.
+#[cfg(not(windows))]
+fn with_latin_letter(
+    event: &WindowEvent,
+    held: ModifiersState,
+) -> Option<slint::platform::WindowEvent> {
+    use slint::{platform::WindowEvent as Slint, winit_030::winit::keyboard::Key as Typed};
+
+    let WindowEvent::KeyboardInput { event, is_synthetic: false, .. } = event else { return None };
+    let (Typed::Character(typed), PhysicalKey::Code(code)) =
+        (&event.logical_key, event.physical_key)
+    else {
+        return None;
+    };
+    if !held.control_key() || held.alt_key() || typed.is_ascii() {
+        return None;
+    }
+    let letter = Key::from_place(&format!("{code:?}"))?.letter()?;
+    let text = letter.is_ascii_alphabetic().then(|| letter.to_ascii_lowercase().into())?;
+    Some(match (event.state, event.repeat) {
+        (ElementState::Pressed, false) => Slint::KeyPressed { text },
+        (ElementState::Pressed, true) => Slint::KeyPressRepeated { text },
+        (ElementState::Released, _) => Slint::KeyReleased { text },
+    })
 }
 
 /// Windows can go to the display with the pointer.

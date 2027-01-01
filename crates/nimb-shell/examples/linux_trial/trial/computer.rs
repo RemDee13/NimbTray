@@ -11,8 +11,7 @@ use super::*;
 const BUSY: &str = "trial-burner";
 /// The quick buttons of the home page, from its left side, and how far they are from its end.
 const AWAKE: i32 = 166;
-const PAUSE: i32 = 371;
-const NEXT: i32 = 576;
+const PAUSE: i32 = 473;
 const BUTTONS: i32 = 202;
 /// The class of the windows of the portal.
 const CHOOSER: &str = "xdg-desktop-portal-gtk";
@@ -213,7 +212,10 @@ impl Trial<'_> {
         let starts = ["Play", "PlayPause"];
         let goes_on = lines.lines().filter(|line| starts.contains(line)).count();
         self.check("the player goes on", goes_on > usize::from(!player.says("Pause")));
-        self.press_button(NEXT);
+        if let Some(panel) = self.open() {
+            press(panel.at(608, 96));
+            wait(1500);
+        }
         self.check("the player goes to the next track", player.says("Next"));
         wait(1000);
         self.picture("music-next");
@@ -407,7 +409,7 @@ impl Trial<'_> {
         self.soon(40, |trial| trial.open().is_some());
         wait(3000);
         let Some(settings) = self.open() else { return Ok(()) };
-        press(settings.at(684, 362));
+        press(settings.at(689, 404));
         let chooser = || said("xdotool", &["search", "--onlyvisible", "--class", CHOOSER]);
         let came = self.soon(15, |_| !chooser().trim().is_empty());
         wait(2000);

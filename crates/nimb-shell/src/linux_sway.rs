@@ -342,6 +342,7 @@ fn read(pattern: &str, folder: &Path) -> Vec<String> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

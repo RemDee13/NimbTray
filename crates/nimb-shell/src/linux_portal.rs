@@ -149,11 +149,12 @@ static LATEST: AtomicU32 = AtomicU32::new(0);
 /// The session with the keys. One question at a time.
 static SESSION: Mutex<Option<OwnedObjectPath>> = Mutex::new(None);
 
+type Answers = Vec<(String, KeyAnswer)>;
+
 thread_local! {
     static SETTLING: Timer = Timer::default();
     /// What was asked last, and the answers.
-    static ASKED: RefCell<(Vec<Wanted>, Vec<(String, KeyAnswer)>)> =
-        const { RefCell::new((Vec::new(), Vec::new())) };
+    static ASKED: RefCell<(Vec<Wanted>, Answers)> = const { RefCell::new((Vec::new(), Vec::new())) };
 }
 
 /// Somebody wants other keys than before.
@@ -179,7 +180,7 @@ fn ask_for_keys() {
         // The same keys can have a new number.
         return tell_answers();
     }
-    ASKED.set((wanted.clone(), Vec::new()));
+    let before = ASKED.replace((wanted.clone(), Vec::new())).1;
     let latest = LATEST.fetch_add(1, Ordering::Relaxed) + 1;
     let work = move || {
         let mut session = SESSION.lock().unwrap_or_else(PoisonError::into_inner);
@@ -196,6 +197,7 @@ fn ask_for_keys() {
             nimb_core::log_error!("the desktop does not take the keys: {error}");
             wanted.iter().map(|wanted| (wanted.id.clone(), KeyAnswer::Taken)).collect()
         });
+        let answers = only_new_refused(&before, answers);
         drop(session);
         let _ = slint::invoke_from_event_loop(move || {
             if LATEST.load(Ordering::Relaxed) == latest {
@@ -225,10 +227,7 @@ fn tell_answers() {
     }
 }
 
-fn bind(
-    wanted: &[Wanted],
-    session: &mut Option<OwnedObjectPath>,
-) -> zbus::Result<Vec<(String, KeyAnswer)>> {
+fn bind(wanted: &[Wanted], session: &mut Option<OwnedObjectPath>) -> zbus::Result<Answers> {
     linux_desk::listen_once(&format!("type='signal',interface='{SHORTCUTS}'"))?;
     let session = session.insert(begin(SHORTCUTS)?);
     let (how, results) = ask(|connection, options| {
@@ -255,6 +254,21 @@ fn bind(
         (wanted.id.clone(), answer)
     };
     Ok(wanted.iter().map(answer).collect())
+}
+
+/// The question is about all keys. Whoever says no to it means the new ones, and the others come
+/// back with the next question.
+fn only_new_refused(before: &[(String, KeyAnswer)], mut answers: Answers) -> Answers {
+    let was_held =
+        |id: &str| before.iter().any(|(asked, answer)| asked == id && *answer == KeyAnswer::Held);
+    if answers.iter().any(|(id, _)| !was_held(id)) {
+        for (id, answer) in &mut answers {
+            if *answer == KeyAnswer::Refused && was_held(id) {
+                *answer = KeyAnswer::Waits;
+            }
+        }
+    }
+    answers
 }
 
 /// Those that have got keys, maybe others than the wanted ones.
@@ -289,6 +303,7 @@ pub fn told(message: &Message) -> Option<()> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -296,6 +311,19 @@ mod tests {
     fn keys_are_written_for_the_portal() {
         assert_eq!(trigger(&"ctrl+alt+Space".parse().unwrap()), "CTRL+ALT+space");
         assert_eq!(trigger(&"shift+cmd+PageUp".parse().unwrap()), "SHIFT+LOGO+Page_Up");
+    }
+
+    #[test]
+    fn a_no_is_about_the_new_keys() {
+        use KeyAnswer::{Held, Refused, Waits};
+        let all = |answers: &[(&str, KeyAnswer)]| -> Answers {
+            answers.iter().map(|(id, answer)| ((*id).to_owned(), *answer)).collect()
+        };
+        let before = all(&[("panel", Held), ("timer", Refused)]);
+        let now = all(&[("panel", Refused), ("note", Refused)]);
+        assert_eq!(only_new_refused(&before, now), all(&[("panel", Waits), ("note", Refused)]));
+        let now = all(&[("panel", Refused)]);
+        assert_eq!(only_new_refused(&before, now.clone()), now);
     }
 
     #[test]
