@@ -39,8 +39,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
-      - run: cargo test --locked -p nimb-shell -p nimb-controls
-      - run: cargo clippy --locked -p nimb-shell -p nimb-controls --all-targets -- -D warnings
+      - run: cargo test --locked --no-fail-fast -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits
+      - run: cargo clippy --locked -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits --all-targets -- -D warnings
 
   build:
     name: Build
