@@ -51,6 +51,8 @@ export GDK_BACKEND=x11
 # Services that the bus starts need to know the display as well.
 dbus-update-activation-environment GDK_BACKEND DISPLAY XAUTHORITY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP \
     XDG_SESSION_TYPE XDG_RUNTIME_DIR PATH
+# KWin has asked for the portal before there was a display for X11. The next one who asks starts it again.
+pkill -u "\$(id -u)" -f /xdg-desktop-portal || true
 loginctl session-status auto --no-pager --lines 0
 dbus-monitor --session "interface='org.freedesktop.FileManager1'" > "$folder/bus.txt" 2>&1 &
 timeout 1500 "$trial" "$program" "$folder" 2>&1 | tee "$folder/log.txt"
@@ -130,7 +132,8 @@ EOF
     ;;
 gnome)
     export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
-    export TRIAL_PICTURE='gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$1"; [ -s "$1" ] || '"$work/picture.sh"' "$1"'
+    export TRIAL_PICTURE='gdbus call --session --dest org.gnome.Shell.Screenshot --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.Screenshot false false "$1"; for _ in $(seq 30); do tail -c 12 "$1" | grep -aq IEND && exit; sleep 0.1; done; '"$work/picture.sh"' "$1"'
+    # It answers before the picture is written to its end.
     windows_of_x11
     cat > "$work/session.sh" <<EOF
 #!/bin/bash

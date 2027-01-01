@@ -328,7 +328,7 @@ impl Trial<'_> {
         let mut answer = |id: &str, kind: &str, stop: &str| {
             writeln!(
                 log,
-                r#"{{"isSidechain":false,"message":{{"id":"{id}","type":"message","role":"assistant","content":[{{"type":"{kind}"}}],"stop_reason":"{stop}","usage":{{"input_tokens":2,"output_tokens":5}}}},"requestId":"{id}","type":"assistant","timestamp":"{}","cwd":"/trial"}}"#,
+                r#"{{"isSidechain":false,"message":{{"model":"claude-opus-5-6","id":"{id}","type":"message","role":"assistant","content":[{{"type":"{kind}"}}],"stop_reason":"{stop}","usage":{{"input_tokens":2,"output_tokens":5}}}},"requestId":"{id}","type":"assistant","timestamp":"{}","cwd":"/trial"}}"#,
                 time_now()
             )
         };
