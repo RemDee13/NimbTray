@@ -1,7 +1,10 @@
 //! The sound of single programs. The server has a level and a device for each of them and
 //! remembers both, so here nobody touches the sound.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+};
 
 use nimb_core::support::Support;
 
@@ -44,6 +47,16 @@ struct State {
     playing: Vec<String>,
     told: Option<Vec<Program>>,
     wishes: Vec<Wish>,
+    places: HashMap<u32, Place>,
+}
+
+/// Where a sound plays.
+#[derive(Clone, Copy)]
+struct Place {
+    device: u32,
+    /// Nobody has chosen it. When the output of everything changes, the server sends such a sound
+    /// after it a moment later, and until then it has not stayed behind on purpose.
+    follows: bool,
 }
 
 fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
@@ -64,19 +77,48 @@ fn level_of(now: &Snapshot, stream: &Stream) -> Option<Level> {
     volume.map(|volume| Level { volume: Some(volume), muted: Some(stream.muted) })
 }
 
-/// The device of a program, if it is another one than that of the system.
-fn output_of(now: &Snapshot, stream: &Stream) -> Option<DeviceId> {
-    let output = now.outputs.iter().find(|output| output.index == stream.device)?;
-    let usual = now.default(false)?;
-    (usual.index != output.index).then(|| DeviceId::new(&*output.name))
-}
-
 impl State {
     /// What each program plays now.
     fn streams<'a>(&mut self, now: &'a Snapshot) -> Vec<(App, &'a Stream)> {
         self.apps.keep(&now.playing);
         let app = |stream| Some((self.apps.of(now, stream)?, stream));
         now.playing.iter().filter_map(app).collect()
+    }
+
+    /// Finds out which sounds go along with the output of everything. Returns those that have just
+    /// done that, and the output that they have left.
+    fn learn_places(&mut self, now: &Snapshot) -> HashMap<u32, u32> {
+        let usual = now.default(false).map(|output| output.index);
+        let before = std::mem::take(&mut self.places);
+        let mut left = HashMap::new();
+        for stream in &now.playing {
+            let is_usual = Some(stream.device) == usual;
+            let old = before.get(&stream.index);
+            let follows = match old {
+                Some(old) if old.device == stream.device => old.follows || is_usual,
+                _ => is_usual,
+            };
+            if let Some(old) = old.filter(|old| old.follows && old.device != stream.device)
+                && is_usual
+            {
+                left.insert(stream.index, old.device);
+            }
+            self.places.insert(stream.index, Place { device: stream.device, follows });
+        }
+        left
+    }
+
+    /// The device of a program, if somebody has chosen it. That can be the one of the system too.
+    fn output_of(&self, now: &Snapshot, id: &str, stream: &Stream) -> Option<DeviceId> {
+        now.default(false)?;
+        let output = now.outputs.iter().find(|output| output.index == stream.device)?;
+        let follows = self.places.get(&stream.index).is_some_and(|place| place.follows);
+        (!follows || self.is_wished(id, &output.name)).then(|| DeviceId::new(&*output.name))
+    }
+
+    fn is_wished(&self, id: &str, output: &str) -> bool {
+        let is_it = |wanted: &DeviceId| wanted.as_str() == output;
+        self.wishes.iter().any(|wish| wish.id == id && wish.output.as_ref().is_some_and(is_it))
     }
 
     fn programs(&mut self, now: &Snapshot) -> Vec<Program> {
@@ -89,7 +131,7 @@ impl State {
         let mut programs: Vec<Program> = Vec::new();
         for (app, stream) in self.streams(now) {
             let (plays, level) = (!stream.paused, level_of(now, stream));
-            let output = output_of(now, stream);
+            let output = self.output_of(now, &app.id, stream);
             if let Some(known) = programs.iter_mut().find(|program| program.id == app.id) {
                 // What is heard says more than what was open at some time.
                 if plays && !known.plays {
@@ -118,9 +160,12 @@ impl State {
     /// Returns what has to be told.
     fn follow(&mut self, line: &Line) -> Option<Vec<Program>> {
         let now = line.now();
+        let left = self.learn_places(&now);
         let mut programs = self.programs(&now);
-        if self.follow_wishes(line, &now, &programs) {
-            programs = self.programs(&line.now());
+        if self.follow_wishes(line, &now, &programs, &left) {
+            let now = line.now();
+            self.learn_places(&now);
+            programs = self.programs(&now);
         }
         if self.told.as_ref() == Some(&programs) {
             return None;
@@ -129,14 +174,37 @@ impl State {
         Some(programs)
     }
 
-    /// The server does not always give a program its device back when it starts. Returns whether
+    /// The server does not always give a program its device back when it starts, and it sends one
+    /// away that plays where everything did, although it was chosen for the program. Returns whether
     /// one had to be sent there.
-    fn follow_wishes(&mut self, line: &Line, now: &Snapshot, programs: &[Program]) -> bool {
+    fn follow_wishes(
+        &mut self,
+        line: &Line,
+        now: &Snapshot,
+        programs: &[Program],
+        left: &HashMap<u32, u32>,
+    ) -> bool {
+        let sent_away: Vec<(String, DeviceId)> = self
+            .streams(now)
+            .into_iter()
+            .filter_map(|(app, stream)| {
+                let device = left.get(&stream.index)?;
+                let output = now.outputs.iter().find(|output| output.index == *device)?;
+                Some((app.id, DeviceId::new(&*output.name)))
+            })
+            .collect();
         let told = self.told.as_deref().unwrap_or_default();
         let is_new = |id: &str| !told.iter().any(|program| program.id == id);
+        let is_sent_away = |wish: &Wish| {
+            sent_away
+                .iter()
+                .any(|(id, output)| *id == wish.id && Some(output) == wish.output.as_ref())
+        };
         let is_lost = |wish: &&Wish| {
             let other = |one: &Program| one.id == wish.id && one.output != wish.output;
-            wish.output.is_some() && is_new(&wish.id) && programs.iter().any(other)
+            wish.output.is_some()
+                && (is_new(&wish.id) || is_sent_away(wish))
+                && programs.iter().any(other)
         };
         let lost: Vec<Wish> = self.wishes.iter().filter(is_lost).cloned().collect();
         for wish in &lost {
@@ -225,7 +293,7 @@ mod tests {
         super::fake::{Fake, device, heard, is_quiet, next, stream, until},
         *,
     };
-    use crate::audio::pulse::{FULL, Kind};
+    use crate::audio::pulse::{Command, FULL, Kind};
 
     fn fake() -> Fake {
         let fake = Fake::default();
@@ -305,6 +373,44 @@ mod tests {
         assert_eq!(programs(&told)[0].output, None);
         assert!(is_quiet(&told));
         assert_eq!(fake.computer().playing[0].device, 1);
+    }
+
+    #[test]
+    fn a_program_goes_along_with_everything() {
+        let fake = fake();
+        let (mixer, told) = start(&fake);
+        assert_eq!(programs(&told)[0].output, None);
+        let before = fake.computer().commands.len();
+        let has_looked = |times: usize| fake.computer().commands.len() == before + times;
+        // The server sends it there a moment later.
+        fake.edit(Kind::Defaults, |computer| computer.output = "headphones".into());
+        until(|| has_looked(1));
+        assert!(is_quiet(&told), "it does not stay behind because somebody wants it");
+        fake.edit(Kind::Playing, |computer| computer.playing[0].device = 2);
+        until(|| has_looked(2));
+        assert!(is_quiet(&told));
+        assert!(has_looked(2), "nothing was changed");
+        // Somebody brings it back in the settings of the desktop.
+        fake.edit(Kind::Playing, |computer| computer.playing[0].device = 1);
+        assert_eq!(programs(&told)[0].output, Some(DeviceId::new("speakers")));
+        drop(mixer);
+    }
+
+    #[test]
+    fn a_chosen_device_is_kept_when_everything_goes_elsewhere() {
+        let fake = fake();
+        let (mixer, told) = start(&fake);
+        assert_eq!(programs(&told)[0].output, None);
+        // It plays there already, and now because of the user.
+        let speakers = Some(DeviceId::new("speakers"));
+        mixer.set(vec![wish(1.0, Some("speakers"))]);
+        assert_eq!(programs(&told)[0].output, speakers);
+        fake.edit(Kind::Defaults, |computer| computer.output = "headphones".into());
+        fake.edit(Kind::Playing, |computer| computer.playing[0].device = 2);
+        let moves = Command::MovePlaying as u32;
+        until(|| fake.computer().commands.contains(&moves));
+        until(|| fake.computer().playing[0].device == 1);
+        assert!(is_quiet(&told), "for the user it has been there all the time");
     }
 
     #[test]
