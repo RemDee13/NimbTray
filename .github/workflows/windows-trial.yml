@@ -11,7 +11,7 @@ on:
         description: A part of the names of pictures to draw without the program, such as windows.
         type: string
       only:
-        description: One of places, mac, strip, pictures and trial. Empty for the first and the last.
+        description: One of places, mac, mac-trial, strip, pictures and trial. Empty for the first and the last.
         type: string
 
 permissions:
@@ -102,6 +102,30 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: places-mac
+          path: trial/*.png
+          retention-days: 7
+
+  # The program itself: keys, the search and a press in the panel.
+  mac-trial:
+    name: Trial, macOS
+    if: inputs.only == 'mac-trial'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      # The cache of the checks, which this only reads.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - run: cargo build --locked -p nimb-app
+      - run: .github/mac-trial.sh target/debug/nimbtray
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trial-mac
           path: trial/*.png
           retention-days: 7
 
