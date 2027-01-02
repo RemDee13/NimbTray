@@ -2,7 +2,8 @@
 //!
 //! Every module has a `support()` function and a handle. Creating a handle
 //! subscribes to system events, dropping it removes the subscriptions, and
-//! nothing is polled in between. Without a handle a module costs nothing.
+//! nothing is polled in between. Without a handle a module costs nothing. Only a Linux without a
+//! server for its sound is asked again from time to time, until there is one.
 //!
 //! # Change callbacks
 //!

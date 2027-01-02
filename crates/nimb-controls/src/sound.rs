@@ -2,17 +2,17 @@
 
 use crate::Result;
 
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(not(any(target_os = "macos", windows)))]
-mod unsupported;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(target_os = "linux")]
+use linux as backend;
 #[cfg(target_os = "macos")]
 use macos as backend;
-#[cfg(not(any(target_os = "macos", windows)))]
-use unsupported as backend;
 #[cfg(windows)]
 use windows as backend;
 

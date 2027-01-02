@@ -6,26 +6,29 @@ use nimb_core::support::Support;
 
 use crate::{Result, unit};
 
+// Nothing in it asks the system for more than a socket, so its tests run on a Mac as well.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(not(any(target_os = "macos", windows)))]
-#[path = "audio/no_microphone.rs"]
-mod microphone;
-#[cfg(not(any(target_os = "macos", windows)))]
-#[path = "audio/no_programs.rs"]
-mod programs;
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(target_os = "linux", test))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+mod pulse;
+#[cfg(windows)]
 #[path = "audio/no_sources.rs"]
 mod sources;
-#[cfg(not(any(target_os = "macos", windows)))]
-mod unsupported;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(target_os = "linux")]
+pub(crate) use linux::server;
+#[cfg(target_os = "linux")]
+use linux::{self as backend, microphone, programs, sources};
+#[cfg(target_os = "linux")]
+pub use linux::{App, name_apps};
 #[cfg(target_os = "macos")]
 use macos::{self as backend, microphone, programs, sources};
-#[cfg(not(any(target_os = "macos", windows)))]
-use unsupported as backend;
 #[cfg(windows)]
 use windows::{self as backend, microphone, programs};
 
@@ -241,7 +244,8 @@ impl SourceMonitor {
 /// A program that plays or uses the microphone, or did so since it was started.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Program {
-    /// The bundle identifier on macOS, the path of the executable file on Windows.
+    /// The bundle identifier on macOS, the path of the executable file on Windows, the name of the
+    /// desktop entry on Linux.
     pub id: String,
     /// The program itself, not the helper that plays for it.
     pub app: PathBuf,
