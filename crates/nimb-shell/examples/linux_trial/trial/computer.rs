@@ -10,9 +10,12 @@ use super::*;
 /// What a program looks like that has too much to do.
 const BUSY: &str = "trial-burner";
 /// The quick buttons of the home page, from its left side, and how far they are from its end.
-const AWAKE: i32 = 166;
-const PAUSE: i32 = 473;
+const AWAKE: i32 = 268;
 const BUTTONS: i32 = 202;
+/// The same for the player, from the upper edge.
+const PAUSE: i32 = 568;
+const NEXT: i32 = 608;
+const PLAYER: i32 = 96;
 /// The class of the windows of the portal.
 const CHOOSER: &str = "xdg-desktop-portal-gtk";
 
@@ -99,6 +102,22 @@ fn cores_of(number: u32) -> String {
     line.unwrap_or_default().trim().to_owned()
 }
 
+/// Whether the desktop tells which program is in front.
+fn knows_front() -> bool {
+    !(is_on_gnome() && env::var_os("WAYLAND_DISPLAY").is_some())
+}
+
+/// Puts a window in front, as a list of windows does. Sway only marks one that asks for that.
+fn bring(window: &str) {
+    if env::var_os("SWAYSOCK").is_some() {
+        said("swaymsg", &[&format!("[id={window}] focus")]);
+    } else {
+        said("xdotool", &["windowactivate", window]);
+    }
+    wait(1500);
+    println!("         {window} is in front, the keyboard has {:?}", focused());
+}
+
 /// Does not wait for whoever still has the output.
 fn first_line(program: &str, arguments: &[&str]) -> String {
     let mut line = String::new();
@@ -150,6 +169,13 @@ impl Trial<'_> {
     fn press_button(&self, across: i32) {
         if let Some(panel) = self.open() {
             press(panel.at(across, panel.height - BUTTONS));
+            wait(1500);
+        }
+    }
+
+    fn press_player(&self, across: i32) {
+        if let Some(panel) = self.open() {
+            press(panel.at(across, PLAYER));
             wait(1500);
         }
     }
@@ -212,18 +238,15 @@ impl Trial<'_> {
         self.soon(40, |trial| trial.open().is_some());
         wait(4000);
         self.picture("music");
-        self.press_button(PAUSE);
+        self.press_player(PAUSE);
         let is_paused = player.says("Pause") || player.says("PlayPause");
         self.check("the player pauses", is_paused);
-        self.press_button(PAUSE);
+        self.press_player(PAUSE);
         let lines = player.lines();
         let starts = ["Play", "PlayPause"];
         let goes_on = lines.lines().filter(|line| starts.contains(line)).count();
         self.check("the player goes on", goes_on > usize::from(!player.says("Pause")));
-        if let Some(panel) = self.open() {
-            press(panel.at(608, 96));
-            wait(1500);
-        }
+        self.press_player(NEXT);
         self.check("the player goes to the next track", player.says("Next"));
         wait(1000);
         self.picture("music-next");
@@ -417,7 +440,8 @@ impl Trial<'_> {
         self.soon(40, |trial| trial.open().is_some());
         wait(3000);
         let Some(settings) = self.open() else { return Ok(()) };
-        press(settings.at(689, 404));
+        // The button for easing load is one line of the list, where it can be there at all.
+        press(settings.at(689, if knows_front() { 530 } else { 488 }));
         let chooser = || said("xdotool", &["search", "--onlyvisible", "--class", CHOOSER]);
         let came = self.soon(15, |_| !chooser().trim().is_empty());
         wait(2000);
@@ -450,46 +474,50 @@ impl Trial<'_> {
 
     /// A computer with too much to do holds back what nobody looks at, and never what somebody does.
     fn relief(&mut self) -> io::Result<()> {
+        // A terminal under another name, because all windows of one program are in front together.
         let program = env::temp_dir().join(BUSY);
-        fs::copy("/usr/bin/bash", &program)?;
+        fs::copy("/usr/bin/xterm", &program)?;
         let work = "for _ in 1 2 3 4; do (while :; do :; done) & done; wait";
-        let mut window = Command::new("xterm");
+        let mut window = Command::new(&program);
         // Out of the way of the other window.
-        window.args(["-geometry", "60x16+900+620", "-e"]).arg(&program).args(["-c", work]);
+        window.args(["-geometry", "60x16+900+620", "-e", "bash", "-c", work]);
         let mut window = window.spawn()?;
         wait(2500);
-        let result = self.ease_in_background();
+        let result = self.ease_in_background(window.id());
         window.kill()?;
         window.wait()?;
-        said("pkill", &["-x", BUSY]);
+        said("pkill", &["-f", "^bash -c for _ in 1 2 3 4"]);
         fs::remove_file(&program)?;
         result
     }
 
-    fn ease_in_background(&mut self) -> io::Result<()> {
-        let found = said("pgrep", &["-x", BUSY]);
-        let numbers: Vec<u32> = found.lines().filter_map(|line| line.parse().ok()).collect();
-        let Some(all) = numbers.first().map(|number| cores_of(*number)) else {
-            self.check("there is a program with too much to do", false);
+    fn ease_in_background(&mut self, number: u32) -> io::Result<()> {
+        let all = cores_of(number);
+        let is_eased = || cores_of(number) != all;
+        let window = |about: &[&str]| {
+            let found = said("xdotool", &[&["search", "--onlyvisible"], about].concat());
+            found.lines().next().map(str::to_owned)
+        };
+        let busy = window(&["--classname", BUSY]);
+        let other = window(&["--classname", "^xterm$"]);
+        let (Some(busy), Some(other)) = (busy, other) else {
+            self.check("there are two windows", false);
             return Ok(());
         };
-        let is_eased = || numbers.iter().any(|number| cores_of(*number) != all);
-        let windows = said("xdotool", &["search", "--onlyvisible", "--class", "xterm"]);
-        let windows = windows.lines().filter_map(|line| place_of(line.trim().parse().ok()?));
-        let Some(busy) = windows.max_by_key(|seen| seen.left + seen.top) else { return Ok(()) };
-        press(busy.at(busy.width / 2, busy.height / 2));
-        wait(1000);
+        bring(&busy);
         self.start_with("english", "[load]\nrelief = true\nstart = 40\n", &[])?;
         let eased = self.soon(25, |_| is_eased());
         self.picture("relief-front");
         self.check("the program in front keeps its speed", !eased);
-        self.press_outside();
-        // Nobody tells there who is in front, so nothing is held back.
-        let knows = !(is_on_gnome() && env::var_os("WAYLAND_DISPLAY").is_some());
+        bring(&other);
+        // Where nobody tells who is in front, nothing is held back.
         let eased = self.soon(40, |_| is_eased());
         wait(800);
         self.picture("relief-back");
-        self.check("behind another window it is held back", eased == knows);
+        self.check("behind another window it is held back", eased == knows_front());
+        bring(&busy);
+        let back = self.soon(15, |_| !is_eased());
+        self.check("in front again it has its speed back", back);
         self.stop();
         let back = self.soon(10, |_| !is_eased());
         self.check("it is free without us", back);

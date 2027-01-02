@@ -8,17 +8,21 @@ use super::*;
 /// Plays nothing but silence, under this name.
 const PLAYER: &str = "trial-player";
 /// The middle of the level at the top of the sound page, and how far the next one is.
-const TOP: i32 = 82;
+const TOP: i32 = 130;
 const NEXT: i32 = 56;
 /// The same on the home page, from its lower edge, and the line of the microphone.
 const HOME: i32 = -266;
 const MICROPHONE: i32 = -88;
+/// The quick button of the microphone on the home page.
+const BUTTON: i32 = 63;
+const BUTTONS: i32 = -202;
 /// The sign at the beginning of a level, and the device beside it.
 const SIGN: i32 = 38;
 const DEVICE: i32 = 546;
-/// Where a level begins, and how high a line of a list is.
+/// Where a level begins, and the lines of a list below it.
 const LEFT: i32 = 16;
-const ROW: i32 = 44;
+const FIRST: i32 = 54;
+const ROW: i32 = 40;
 
 /// Another program, which ends with the trial.
 struct Playing(Child);
@@ -84,6 +88,9 @@ impl Trial<'_> {
         let volume = volume_of("first");
         println!("         first {volume:?}");
         self.check("the volume comes with the server of the sound", is_near(volume, 50));
+        let sign = self.sign_light();
+        println!("         the sign of the microphone: {sign}");
+        self.check("the microphone comes with it", sign > 0.7);
         sound("set-sink-volume first 30%");
         wait(1200);
         let (before, after) = (self.light_at(HOME, 0.15), self.light_at(HOME, 0.45));
@@ -127,14 +134,31 @@ impl Trial<'_> {
 
     /// How light the level of the home page is at a part of its width.
     fn light_at(&mut self, from_top: i32, part: f64) -> f64 {
-        let picture = self.picture("level");
-        let Some(panel) = self.open() else { return 0.5 };
         // Below the words.
-        let place = panel.at(LEFT + (548.0 * part) as i32, down(panel, from_top) + 17);
-        let place = format!("3x2+{}+{}", place.0, place.1);
+        self.light(LEFT + (548.0 * part) as i32, from_top, (0, 17), "3x2", "mean")
+    }
+
+    /// How light the sign on the button of the microphone is. Without one it is pale.
+    fn sign_light(&mut self) -> f64 {
+        self.light(BUTTON, BUTTONS, (-10, -22), "20x18", "maxima")
+    }
+
+    fn light(
+        &mut self,
+        across: i32,
+        from_top: i32,
+        (right, below): (i32, i32),
+        size: &str,
+        what: &str,
+    ) -> f64 {
+        let picture = self.picture("light");
+        let Some(panel) = self.open() else { return 0.5 };
+        let place = panel.at(across + right, down(panel, from_top) + below);
+        let place = format!("{size}+{}+{}", place.0, place.1);
         let picture = picture.to_string_lossy();
         let about = ["-alpha", "off", "-crop", &place, "-colorspace", "Gray"];
-        let question = ["-format", "%[fx:mean]", "info:"];
+        let what = format!("%[fx:{what}]");
+        let question = ["-format", &*what, "info:"];
         let light = said("convert", &[&[&*picture], &about[..], &question].concat());
         println!("         light {light} at {place}");
         light.trim().parse().unwrap_or(0.5)
@@ -146,7 +170,7 @@ impl Trial<'_> {
         self.picture("sound-page");
         self.press_panel(DEVICE, TOP);
         self.picture("sound-outputs");
-        self.press_panel(200, TOP + NEXT + ROW);
+        self.press_panel(200, TOP + FIRST + ROW);
         self.picture("sound-second");
         let now = sound("get-default-sink");
         println!("         the output is {}", now.trim());
@@ -198,22 +222,30 @@ impl Trial<'_> {
 
         self.press_panel(DEVICE, line);
         self.picture("program-outputs");
-        // Like everything, the first one, the second one.
-        self.press_panel(200, line + 2 * ROW);
+        // Its level is above, then come like everything, the first one and the second one.
+        self.press_panel(200, TOP + FIRST + 2 * ROW);
         wait(1000);
         self.picture("program-second");
         let (now, second) = (value(&stream(PLAYER), "Sink:").to_owned(), number_of("second"));
         println!("         the program plays on {now}, the second one is {second}");
         self.check("a program moves to another output", !now.is_empty() && now == second);
-        self.press_panel(200, line);
+        self.press_panel(200, TOP + FIRST);
         wait(1000);
         let comes_back = value(&stream(PLAYER), "Sink:") == number_of("first");
         self.check("it comes back to the output of everything", comes_back);
-        sound("set-default-sink second");
-        wait(1500);
+        // From the panel, as most people do it. The server sends the program after it.
+        self.page("sound")?;
+        self.press_panel(DEVICE, TOP);
+        self.press_panel(200, TOP + FIRST + ROW);
+        wait(2000);
+        self.picture("everything-second");
         let now = value(&stream(PLAYER), "Sink:").to_owned();
-        println!("         the output has changed, and the program plays on {now}");
+        println!("         {} is the output now, and the program plays on {now}", second);
+        self.check("a program goes along with the output of everything", now == second);
         sound("set-default-sink first");
+        wait(2000);
+        let goes = value(&stream(PLAYER), "Sink:") == number_of("first");
+        self.check("it goes along with a change elsewhere", goes);
         drop(player);
         wait(1500);
         self.picture("programs-gone");
@@ -235,6 +267,7 @@ impl Trial<'_> {
     /// The server can end and come back, as with an update of it.
     fn restart(&mut self) -> io::Result<()> {
         self.page("home")?;
+        self.picture("home");
         self.server("stop");
         wait(1500);
         self.picture("server-gone");

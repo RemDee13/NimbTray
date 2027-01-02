@@ -75,10 +75,10 @@ fi
 for _ in \$(seq 100); do pactl info > /dev/null 2>&1 && break; sleep 0.1; done
 for name in first second; do
     pactl load-module module-null-sink "sink_name=\$name" \
-        "sink_properties=device.description='The \$name output'"
+        "sink_properties='device.description=\"The \$name output\"'"
 done
 pactl load-module module-remap-source master=second.monitor source_name=microphone \
-    "source_properties=device.description='Trial microphone'"
+    "source_properties='device.description=\"Trial microphone\"'"
 pactl set-default-sink first
 pactl set-default-source microphone
 pactl set-sink-volume first 80%
