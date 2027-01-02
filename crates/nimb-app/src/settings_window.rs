@@ -13,7 +13,7 @@ use crate::{
     cleaning, computer_options,
     controller::Controller,
     layout_options, log_options, mixer,
-    modules::report,
+    modules::{report, show_lacks},
     picker_options, presenting_options, program_options, quick_options, search_options,
     sign_options, translation_options, tray, work_options, world_options,
 };
@@ -162,6 +162,7 @@ pub fn show_state(controller: &Controller, window: &Settings) {
 /// Shows the current choices.
 pub fn show(controller: &Controller, window: &Settings, settings: &Stored) {
     controller.paint(&window.global());
+    show_lacks(&window.global());
     show_login(window);
     choices::show(controller, window, settings);
     choices::show_panel(window, settings);

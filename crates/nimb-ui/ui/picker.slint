@@ -2,6 +2,7 @@
 // It grows out of the middle of the wheel, in the same place.
 
 import { Theme } from "theme.slint";
+import { Lacks } from "lacks.slint";
 import { IconButton, Icons, PressScope, TextButton } from "controls.slint";
 import { PickerIcons } from "picker-icons.slint";
 import { Chips, KeyField, Message, SearchField, StickerMenu, Tab } from "picker-parts.slint";
@@ -333,7 +334,7 @@ export component Picker inherits Window {
             }
             if root.state == PickerState.offline: Message {
                 sign: PickerIcons.offline;
-                text: @tr("No connection");
+                text: Lacks.reason(@tr("No connection"));
                 step: @tr("Try again");
                 stepped => { root.retry(); }
             }

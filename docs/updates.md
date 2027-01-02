@@ -2,7 +2,7 @@
 
 **Status: works on macOS since 0.1.1.** On 2026-12-27 a copy of the released 0.1.0 replaced itself with 0.1.1 from the public release in 3 s, with its settings, its notes and the same identity for macOS. On the same day the maintainer's copy in `/Applications` did it with one press: the settings were not touched, keep awake went on, and the permission for the volume keys was kept. The code is in `crates/nimb-update`. What the maintainer has decided is under [Decisions](#decisions).
 
-NimbTray looks for a new version at most once a day and says so. One press installs it, if NimbTray came from our own DMG or installer. Homebrew, npm and Linux packages have their own way to update, so there NimbTray only shows the command.
+NimbTray looks for a new version at most once a day and says so. One press installs it, if NimbTray came from our own DMG or installer. Homebrew and npm have their own way to update, so there NimbTray only shows the command.
 
 The program that replaces a version is always the **old** one. What 0.1.0 cannot do, no later version can add for the people who have it. The list for 0.1.0 is [below](#what-010-must-contain).
 
@@ -13,7 +13,7 @@ The program that replaces a version is always the **old** one. What 0.1.0 cannot
 | DMG, macOS | `NimbTray.app` is in a folder that the user may write to, and no row below fits | NimbTray replaces itself |
 | Installer, Windows | The uninstall entry of the current user names the folder of the program, and the user may write there | NimbTray replaces its program, see [Windows](#windows) |
 | Zip, Windows | Both texts of the archive are beside the program, and the user may write there | The same |
-| AppImage, Linux, later | `APPIMAGE` is set and the file can be written | NimbTray replaces the file |
+| AppImage, Linux | The program runs from the image that `APPDIR` names, and the user may write the file that `APPIMAGE` names and its folder | NimbTray replaces the file, see [Linux](#linux) |
 | Homebrew | A folder `Caskroom/nimbtray` in `/opt/homebrew` or `/usr/local` | Shows `brew upgrade nimbtray` |
 | npm | `node_modules` is part of the path | Shows `npm install --global nimbtray@latest` |
 | `.deb` and other Linux packages, a build from source, anything unknown | None of the above | Opens the release page |
@@ -70,10 +70,10 @@ signature = """
 """
 ```
 
-- **Packages** have the names `macos-apple-silicon`, `macos-intel` and `windows-x64`. Every program knows only its own name and takes the file name from here, so files can be renamed or merged into a universal one later.
-- **`system`** is the oldest version of macOS or Windows that can run the package. On an older one the update is not offered.
+- **Packages** have the names `macos-apple-silicon`, `macos-intel`, `windows-x64` and `linux-x64`. Every program knows only its own name and takes the file name from here, so files can be renamed or merged into a universal one later.
+- **`system`** is the oldest version of macOS or Windows that can run the package, and on Linux that of the C library. On an older one the update is not offered.
 - **The address** is built by the program: our repository, the version, the file name. The file cannot send it anywhere else, and a file name with a slash is refused.
-- **Both systems take the zip,** not the DMG and not the installer. It needs no mounting and runs nothing. Every release therefore has both.
+- **macOS and Windows take the zip,** not the DMG and not the installer. It needs no mounting and runs nothing. Every release therefore has both.
 - **Unknown fields** are skipped. A higher `format` means: open the release page.
 
 ## Signature
@@ -205,9 +205,21 @@ If all of them work, the job keeps a folder for a tester: the same program witho
 
 **Cannot be tried on GitHub:** Smart App Control, SmartScreen and the antivirus programs that people have, a sleeping computer and a real power cut.
 
-## Linux, later
+## Linux
 
-An AppImage is one file: write the new one beside it, rename it over the old one, start it and wait for the sign, with the old file kept until then. `curl` is not part of every distribution, so the way to download is decided together with the package. A `.deb` is left to the package manager.
+An AppImage is one file, so it goes the way of [Windows](#windows), with the same code and these differences:
+
+1. The download is the program itself. Nothing is unpacked, and it gets the rights of the old file.
+2. It is started once with `--version`, before anything is replaced. That shows that the system can mount and run it.
+3. The old file gets a second name in `.NimbTray-update`, then the new one takes its place in one step. There is no moment without a program.
+4. The new version has 60 s for its sign. Without it, it is stopped with everything that it has started, and the old file takes its place again.
+5. With the sign, the old version ends and the new one removes the hidden folder.
+
+- **The name of the file stays,** also when it contains a version, because the start with the system and shortcuts of the desktop know it.
+- **The old image is let go.** What a program has open goes along to every program that it starts, and the image of an AppImage stays mounted as long as somebody has it open. NimbTray keeps these files to itself. Otherwise every update would leave the version before it in the memory. Only its own helper that [lets programs go again](performance.md) after a crash gets them.
+- **Not replaced:** a file that only an administrator may change, everything that is not an AppImage, and a NimbTray that was started by another AppImage, for example by a terminal.
+- **`curl`** is asked for under `/usr/bin/curl`. Without it the row in the settings says "curl is not installed".
+- **A `.deb`** is left to the package manager. When it replaces the program while NimbTray runs, the running version goes on and starts its helpers from its own file, which Linux keeps until then.
 
 ## Settings and interface
 

@@ -47,7 +47,7 @@ impl Updates {
         Self {
             panel: panel.as_weak(),
             board,
-            origin: Origin::find(nimb_shell::installed_in().as_deref()),
+            origin: Origin::find(placed().as_deref()),
             // Nobody asks the network before the user's choice is known.
             choices: Cell::new(Choices { check: false, install: false }),
             state: Cell::new(state_of(release.as_ref(), UpdateState::Idle)),
@@ -68,8 +68,9 @@ impl Updates {
     }
 
     /// This version has shown that it runs, so nothing of the one before it is needed any more.
-    #[cfg(windows)]
+    #[cfg(not(target_os = "macos"))]
     pub fn settle(&self) {
+        #[cfg(windows)]
         report(
             "correct the list of installed programs",
             nimb_shell::correct_installed_version(env!("CARGO_PKG_VERSION")),
@@ -244,6 +245,11 @@ impl Updates {
         page.set_state(self.state.get());
         page.set_version(self.version());
     }
+}
+
+/// What tells that NimbTray may replace itself: the folder of the installer, or the AppImage.
+fn placed() -> Option<PathBuf> {
+    nimb_shell::installed_in().or_else(nimb_system::own::image)
 }
 
 fn state_of(release: Option<&Release>, without: UpdateState) -> UpdateState {

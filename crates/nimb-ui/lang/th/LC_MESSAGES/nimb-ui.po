@@ -769,6 +769,9 @@ msgstr "กำลังติดตั้ง {}…"
 msgid "No answer from GitHub"
 msgstr "GitHub ไม่ตอบกลับ"
 
+msgid "curl is not installed"
+msgstr "ยังไม่ได้ติดตั้ง curl"
+
 msgid "The update is not genuine"
 msgstr "อัปเดตนี้ไม่ใช่ของแท้"
 

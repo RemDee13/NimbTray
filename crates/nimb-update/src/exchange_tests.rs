@@ -55,6 +55,7 @@ impl Place {
             workshop: self.workshop(),
             fresh,
             version: VERSION,
+            form: Form::Archive,
             patience: QUICK,
             keep: false,
         }
@@ -88,6 +89,29 @@ fn the_programs_trade_places_and_back() {
 }
 
 #[test]
+fn an_appimage_takes_the_place_in_one_step() {
+    let place = Place::new("image");
+    let mut prepared = place.prepared("new");
+    prepared.form = Form::Image;
+    prepared.swap().unwrap();
+    assert_eq!(read(&place.program()), "new");
+    assert_eq!(read(&prepared.old()), "old");
+    prepared.go_back().unwrap();
+    assert_eq!(read(&place.program()), "old");
+    assert!(!prepared.old().exists());
+
+    // The download is the program itself, and may be started like the old one.
+    let archive = place.workshop().join(DOWNLOAD);
+    fs::write(&archive, "downloaded").unwrap();
+    prepared.fresh = place.workshop().join("other");
+    prepared.unpack(&archive, NAME).unwrap();
+    let fresh = prepared.fresh.join(PROGRAM);
+    assert_eq!(read(&fresh), "downloaded");
+    let rights = |path: &Path| fs::metadata(path).unwrap().permissions();
+    assert_eq!(rights(&fresh), rights(&place.program()));
+}
+
+#[test]
 fn the_old_program_comes_back_when_the_new_one_has_vanished() {
     let place = Place::new("vanished");
     let prepared = place.prepared("new");
@@ -100,7 +124,7 @@ fn the_old_program_comes_back_when_the_new_one_has_vanished() {
     let prepared = place.prepared("new");
     fs::remove_file(prepared.fresh.join(PROGRAM)).unwrap();
     let error = prepared.swap().unwrap_err();
-    assert_eq!(problem(&error), Problem::Blocked);
+    assert_eq!(problem(Form::Archive, &error), Problem::Blocked);
     assert_eq!(read(&place.program()), "old");
 }
 
@@ -148,10 +172,13 @@ fn whoever_holds_a_file_is_waited_for() {
 fn a_refusal_of_windows_is_told_apart() {
     for code in BLOCKED {
         let expected = if cfg!(windows) { Problem::Blocked } else { Problem::NotInstalled };
-        assert_eq!(problem(&io::Error::from_raw_os_error(code)), expected, "{code}");
+        let error = io::Error::from_raw_os_error(code);
+        assert_eq!(problem(Form::Archive, &error), expected, "{code}");
     }
-    assert_eq!(problem(&io::ErrorKind::TimedOut.into()), Problem::NotInstalled);
-    assert_eq!(problem(&io::ErrorKind::StorageFull.into()), Problem::NotInstalled);
+    for kind in [io::ErrorKind::TimedOut, io::ErrorKind::StorageFull] {
+        assert_eq!(problem(Form::Archive, &kind.into()), Problem::NotInstalled);
+    }
+    assert_eq!(problem(Form::Image, &io::ErrorKind::NotFound.into()), Problem::NotInstalled);
 }
 
 #[test]
@@ -284,6 +311,44 @@ mod with_scripts {
         assert_eq!(place.starts(2).last().unwrap().trim(), "old");
         assert_eq!(read(&place.program()), place.script("old", ""));
         assert_eq!(place.state(), (Some("9.0.0".into()), false));
+    }
+
+    #[test]
+    fn an_appimage_goes_the_same_way() {
+        let place = Place::new("image-runs");
+        let new = place.script("new", &place.sign("running"));
+        let mut prepared = patient(place.started(&new));
+        prepared.form = Form::Image;
+        prepared.install(&[]);
+        assert_eq!(place.starts(1), ["new --after-update"]);
+        assert_eq!(read(&place.program()), new);
+        assert_eq!(read(&place.text()), "old text", "whatever lies beside it is not ours");
+        remove_leftovers(&Updates::new(place.data()), &place.program());
+        assert!(!place.workshop().exists());
+
+        let place = Place::new("image-ends");
+        let mut prepared = patient(place.started("#!/bin/sh\nexit 1\n"));
+        prepared.form = Form::Image;
+        prepared.install(&[]);
+        assert_eq!(place.starts(1), ["old "]);
+        assert_eq!(read(&place.program()), place.script("old", ""));
+        assert!(!place.workshop().exists());
+    }
+
+    #[test]
+    fn whatever_the_new_version_has_started_is_stopped_too() {
+        let place = Place::new("group");
+        let inner = place.root.join("inner");
+        let then = format!("sleep 60 & echo $! > '{}'; wait", inner.display());
+        place.started(&place.script("new", &then)).install(&[]);
+        let inner: i32 = read(&inner).trim().parse().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        // SAFETY: a plain system call that only asks whether there is such a process.
+        while unsafe { libc::kill(inner, 0) } == 0 && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        // SAFETY: the same.
+        assert_ne!(unsafe { libc::kill(inner, 0) }, 0);
     }
 
     #[test]

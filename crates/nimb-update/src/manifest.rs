@@ -16,9 +16,14 @@ pub(crate) const PACKAGE: Option<&str> = if cfg!(all(target_os = "macos", target
     Some("macos-intel")
 } else if cfg!(all(windows, target_arch = "x86_64")) {
     Some("windows-x64")
+} else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+    Some("linux-x64")
 } else {
     None
 };
+
+/// How the name of a package ends. An AppImage is the program itself, without an archive.
+const ENDINGS: [&str; 2] = [".zip", ".AppImage"];
 
 /// A version that can be installed here.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,7 +41,7 @@ pub struct Release {
 pub(crate) struct Package {
     pub file: String,
     pub size: u64,
-    /// The oldest system that can run it.
+    /// The oldest system that can run it. On Linux it is the version of the C library.
     system: String,
     pub signature: String,
 }
@@ -70,10 +75,19 @@ pub(crate) fn read(text: &str, name: Option<&str>, system: Option<Vec<u32>>) -> 
     Some(Release { package, ..only_page })
 }
 
-/// The name of an archive and nothing that leads to another folder.
+impl Package {
+    /// Its name without the ending, which is also that of the folder in an archive.
+    pub fn name(&self) -> &str {
+        ENDINGS.iter().find_map(|ending| self.file.strip_suffix(ending)).unwrap_or(&self.file)
+    }
+}
+
+/// The name of a package and nothing that leads to another folder.
 fn is_plain(file: &str) -> bool {
     let known = |byte: u8| byte.is_ascii_alphanumeric() || b"-_.".contains(&byte);
-    file.ends_with(".zip") && !file.starts_with(['.', '-']) && file.bytes().all(known)
+    ENDINGS.iter().any(|ending| file.ends_with(ending))
+        && !file.starts_with(['.', '-'])
+        && file.bytes().all(known)
 }
 
 fn numbers(version: &str) -> Option<Vec<u32>> {
@@ -100,7 +114,13 @@ pub(crate) fn system() -> Option<Vec<u32>> {
         let text = text.get(..length).filter(|_| failed == 0)?;
         numbers(std::str::from_utf8(text).ok()?.trim_end_matches('\0'))
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    {
+        // SAFETY: the function takes nothing and returns a text that ends with a zero and stays.
+        let text = unsafe { std::ffi::CStr::from_ptr(libc::gnu_get_libc_version()) };
+        numbers(text.to_str().ok()?)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     None
 }
 
@@ -153,6 +173,10 @@ mod tests {
         {
             assert!(!is_plain(wrong), "{wrong}");
         }
+        for wrong in ["../a.AppImage", ".AppImage", "a.appimage", "a.AppImage.sh"] {
+            assert!(!is_plain(wrong), "{wrong}");
+        }
+        assert!(is_plain("NimbTray-0.6.0-linux-x64.AppImage"));
         let text = TEXT.replace("NimbTray-0.1.1-mac", "x/../../y");
         assert_eq!(read(&text, Some("mac"), None).unwrap().package, None);
         for wrong in ["0.1.1-rc.1", " 0.1.1", "0.1", "0.01.1", "../../x"] {
@@ -163,8 +187,9 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_os = "macos")]
+    #[cfg(not(windows))]
     fn the_system_names_its_version() {
-        assert!(system().unwrap() >= vec![14, 0]);
+        let oldest = if cfg!(target_os = "macos") { vec![14, 0] } else { vec![2, 17] };
+        assert!(system().unwrap() >= oldest);
     }
 }

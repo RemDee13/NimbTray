@@ -1,6 +1,7 @@
 // The window that finds things: one line for the text, and below it whatever fits.
 
 import { Theme } from "theme.slint";
+import { Lacks } from "lacks.slint";
 import { Calculator, RateLine } from "calculator.slint";
 import { Dates } from "calendar.slint";
 import { Icon, IconButton, Icons, Line, TextButton, Thumb } from "controls.slint";
@@ -167,7 +168,7 @@ export global SearchWords {
             : kind == SearchKind.page ? @tr("Panel") : kind == SearchKind.button ? @tr("Quick buttons")
             : kind == SearchKind.data ? @tr("Wikidata") : kind == SearchKind.wikipedia || kind == SearchKind.ask ? @tr("Wikipedia")
             : kind == SearchKind.article ? @tr("Wikipedia article") : kind == SearchKind.asked ? "…"
-            : kind == SearchKind.unknown ? @tr("Nothing found") : kind == SearchKind.offline ? @tr("No internet")
+            : kind == SearchKind.unknown ? @tr("Nothing found") : kind == SearchKind.offline ? Lacks.reason(@tr("No internet"))
             : kind == SearchKind.closed || kind == SearchKind.disk ? @tr("No access")
             : kind == SearchKind.translating ? @tr("Translating…") : kind == SearchKind.same ? @tr("The same language") : ""
     }
@@ -200,8 +201,8 @@ export global SearchWords {
             : row.kind == SearchKind.describe ? @tr("Find pictures and videos by a description")
             : row.kind == SearchKind.translator ? @tr("Translate with {}", row.title) : row.kind == SearchKind.download ? root.download(row)
             : row.line == SearchLine.loading && row.text != "" ? @tr("{} and {}", row.title, row.text)
-            : row.kind == SearchKind.cut-off ? @tr("No internet") : row.kind == SearchKind.no-room ? @tr("Not enough space on the disk")
-            : row.kind == SearchKind.not-loaded ? @tr("The download failed") : row.kind == SearchKind.not-translated ? @tr("The translation failed") : row.title
+            : row.kind == SearchKind.cut-off ? Lacks.reason(@tr("No internet")) : row.kind == SearchKind.no-room ? @tr("Not enough space on the disk")
+            : row.kind == SearchKind.not-loaded ? Lacks.reason(@tr("The download failed")) : row.kind == SearchKind.not-translated ? @tr("The translation failed") : row.title
     }
     public pure function filter(filter: SearchFilter) -> string {
         filter == SearchFilter.all ? @tr("All") : filter == SearchFilter.files ? @tr("Files") : filter == SearchFilter.pictures ? @tr("Pictures")

@@ -54,16 +54,15 @@ impl Holder {
     /// Starts `program`, which has to call [`hold`]. `ended` is called on another thread if the
     /// process ends, also when nobody wanted it to.
     pub fn new(
-        program: &Path,
+        mut program: Command,
         folder: &Path,
         ended: impl FnOnce() + Send + 'static,
     ) -> io::Result<Self> {
-        let mut command = Command::new(program);
-        command.arg(ARGUMENT).arg(folder).stdin(Stdio::piped()).stdout(Stdio::piped());
+        program.arg(ARGUMENT).arg(folder).stdin(Stdio::piped()).stdout(Stdio::piped());
         // What ends the group of the app must not end the one that cleans up after it.
         #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(&mut command, 0);
-        let mut child = command.spawn()?;
+        std::os::unix::process::CommandExt::process_group(&mut program, 0);
+        let mut child = program.spawn()?;
         let (input, output) = (child.stdin.take(), child.stdout.take());
         let input = input.ok_or(io::ErrorKind::BrokenPipe)?;
         thread::Builder::new().name("holder".into()).stack_size(64 * 1024).spawn(move || {

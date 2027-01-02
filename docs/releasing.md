@@ -13,7 +13,7 @@ Versions follow SemVer. Tags look like `v0.1.0`.
 | `update.toml`, `update.toml.minisig` | The updater | |
 | `SHA256SUMS` | Checking a download | |
 
-Linux follows later with an AppImage and a `.deb`, see the [roadmap](roadmap.md). The names stay as they are: npm, Homebrew, the updater and software catalogues look for them, and they expect one installer for each system.
+For Linux there are `NimbTray-…-linux-x64.AppImage` and `NimbTray-…-linux-x64.deb`, see [Linux](linux.md#packages). The workflow makes them only when it is started by hand, and a release does not have them yet. `cargo xtask sign` takes the AppImage into `update.toml` if it is there. The names stay as they are: npm, Homebrew, the updater and software catalogues look for them, and they expect one installer for each system.
 
 We never ask users to turn off Gatekeeper or SmartScreen for the whole system.
 
@@ -25,6 +25,7 @@ Every task writes into `dist/`, and nothing publishes anything.
 |---|---|
 | `cargo xtask package [target]` | One archive with a checksum. It contains `LICENSE.txt` and `THIRD-PARTY.md`, on macOS inside the app |
 | `cargo xtask dmg` | The disk image. Two packages, for Apple silicon and Intel, become one universal app |
+| `cargo xtask package x86_64-unknown-linux-gnu` | On Ubuntu 22.04: the AppImage and the `.deb`. Needs `mksquashfs` and `dpkg-deb`, and downloads the beginning of the AppImage once |
 | `cargo xtask installer` | The Windows installer. Needs Inno Setup 6, which is a part of the runners on GitHub |
 | `cargo xtask npm` | The npm packages: a small one with the command, and one with the program for each system |
 | `cargo xtask cask` | The file for our Homebrew tap, with the checksum of the disk image |

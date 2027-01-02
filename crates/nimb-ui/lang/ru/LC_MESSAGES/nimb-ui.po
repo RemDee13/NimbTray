@@ -773,6 +773,9 @@ msgstr "Устанавливаю {}…"
 msgid "No answer from GitHub"
 msgstr "GitHub не отвечает"
 
+msgid "curl is not installed"
+msgstr "curl не установлен"
+
 msgid "The update is not genuine"
 msgstr "Подпись обновления не наша"
 

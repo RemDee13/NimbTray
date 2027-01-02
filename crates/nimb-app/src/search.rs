@@ -67,7 +67,7 @@ use crate::{
     languages::Languages,
     layouts,
     looking::BASE,
-    modules::report,
+    modules::{report, show_lacks},
     quick, search_options,
     signs::Signs,
     typing::{self, Typed},
@@ -355,6 +355,7 @@ impl Search {
         let sample = controller.shows_samples();
         let window = Window::new()?;
         controller.dress(&window.global());
+        show_lacks(&window.global());
         window.set_fades_itself(!nimb_shell::FADES_WINDOWS);
         window.set_command(if cfg!(target_os = "macos") { "⌘" } else { "Ctrl" }.into());
         window.set_rows(ModelRc::new(VecModel::<SearchRow>::default()));

@@ -33,8 +33,8 @@ use nimb_media::{Command, MediaService, MediaState};
 use nimb_shell::{KeyPress, LevelKey, LevelKeys};
 use nimb_ui::{
     Calendar as CalendarPage, Clips as ClipsPage, Controls, Countdown as CountdownPage,
-    Island as IslandPage, LevelKind, Limits as LimitsPage, Live, Media, Mixer, PageKind, Panel,
-    Readouts, Rest, SettingsPage,
+    Island as IslandPage, Lacks, LevelKind, Limits as LimitsPage, Live, Media, Mixer, PageKind,
+    Panel, Readouts, Rest, SettingsPage,
 };
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, Timer, TimerMode};
 
@@ -1478,6 +1478,12 @@ fn spoken(language: Language) -> (bool, String) {
 /// Something that the menu under the icon also shows is new in the panel.
 pub fn tell(panel: &Panel) {
     panel.global::<Live>().invoke_changed();
+}
+
+/// Tells a window what the system does not have. It may have been installed since the last time.
+pub fn show_lacks(page: &Lacks<'_>) {
+    // By the path under which everything here looks for it.
+    page.set_curl(cfg!(target_os = "linux") && !Path::new("/usr/bin/curl").exists());
 }
 
 /// One missing capability must not stop the others, so problems go to the log.

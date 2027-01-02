@@ -3,6 +3,10 @@ name: Linux trial
 # Uses the program on several Linux desktops as a person would, and keeps pictures of the screen.
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: One of desktops and packages. Empty for both.
+        type: string
 
 permissions:
   contents: read
@@ -25,6 +29,7 @@ jobs:
   # What asks the system. The whole suite has not been tried on Linux yet.
   tests:
     name: Tests
+    if: inputs.only != 'packages'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
@@ -36,15 +41,16 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
-      - run: cargo test --locked --no-fail-fast -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard -p nimb-translate
+      - run: cargo test --locked --no-fail-fast -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard -p nimb-translate -p nimb-update -p nimb-extras
       # These copy and paste, and need an X server for it.
       - run: xvfb-run -a cargo test --locked -p nimb-clipboard -- --include-ignored
       # Needs a font with emoji.
       - run: cargo test --locked -p nimb-shell -- --ignored
-      - run: cargo clippy --locked -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard -p nimb-translate --all-targets -- -D warnings
+      - run: cargo clippy --locked -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard -p nimb-translate -p nimb-update -p nimb-extras --all-targets -- -D warnings
 
   build:
     name: Build
+    if: inputs.only != 'packages'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
@@ -68,6 +74,7 @@ jobs:
 
   trial:
     name: ${{ matrix.desktop }}, ${{ matrix.part }}
+    if: inputs.only != 'packages'
     needs: build
     runs-on: ubuntu-26.04
     timeout-minutes: 40
@@ -186,4 +193,157 @@ jobs:
             trial/*.png
             trial/*.txt
             trial/data/**/*.log
+          retention-days: 7
+
+  # As `cargo xtask package` makes them, on the oldest system that we name. Nothing is published.
+  packages:
+    name: Packages
+    if: inputs.only != 'desktops'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libfontconfig-dev squashfs-tools libxcursor1 libxi6 libxkbcommon-x11-0
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - run: cargo test --locked -p xtask
+      - run: cargo xtask package x86_64-unknown-linux-gnu
+      - run: |
+          dpkg-deb --info dist/*.deb
+          dpkg-deb --contents dist/*.deb
+          cat dist/*.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  # The containers of the distributions themselves, with nothing but what a window needs.
+  distributions:
+    name: ${{ matrix.image }}
+    needs: packages
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - ubuntu:26.04
+          - debian:12
+          - debian:13
+          - fedora:latest
+          - archlinux:latest
+          - opensuse/tumbleweed:latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages
+      - env:
+          IMAGE: ${{ matrix.image }}
+        # An AppImage is mounted, which a container may not do by itself.
+        run: |
+          docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
+            --security-opt seccomp=unconfined --volume "$PWD:/trial" --workdir /trial "$IMAGE" \
+            .github/linux-packages.sh packages pictures
+      - if: always()
+        run: echo "NAME=$(tr '/:' '--' <<< '${{ matrix.image }}')" >> "$GITHUB_ENV"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-${{ env.NAME }}
+          path: pictures
+          retention-days: 7
+
+  # Two builds that differ only in the version. Both accept only a key that is made for this run,
+  # and only from a server on the same machine.
+  update-build:
+    name: Update, build
+    if: inputs.only != 'desktops'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libfontconfig-dev squashfs-tools libxcursor1 libxi6 libxkbcommon-x11-0
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build the old and the new version
+        run: |
+          tool=packaging/windows/trial/release.sh
+          key=$($tool key "$RUNNER_TEMP/trial.pem")
+          export NIMBTRAY_TRIAL_UPDATES="http://127.0.0.1:47613 $key"
+          old=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          new=${old%.*}.$((${old##*.} + 1))
+          mkdir trial
+          keep() {
+            strip target/debug/nimbtray
+            cargo xtask linux target/debug/nimbtray "$2"
+            mv "dist/NimbTray-$2-linux-x64.AppImage" "trial/$1.AppImage"
+          }
+          cargo build --locked -p nimb-app
+          keep old "$old"
+          sed -i "s/^version = \"$old\"$/version = \"$new\"/" Cargo.toml
+          cargo build -p nimb-app
+          keep new "$new"
+          release() { $tool pack "$RUNNER_TEMP/$1.pem" "$new" "$2" "trial/$3"; }
+          release trial trial/new.AppImage good
+          stub() {
+            printf '#!/bin/sh\n[ "$1" = --version ] && { echo "NimbTray %s"; exit; }\n%s\n' "$new" "$2" > stub
+            release trial stub "$1"
+          }
+          stub ends 'exit 1'
+          stub hangs 'exec sleep 600'
+          $tool key "$RUNNER_TEMP/stranger.pem"
+          release stranger trial/new.AppImage stranger
+          cp -r trial/good trial/damaged
+          printf XXXX | dd of="$(echo trial/damaged/releases/download/*/*.AppImage)" bs=1 seek=1000000 conv=notrunc
+          ls -lR trial
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update
+          path: trial
+          if-no-files-found: error
+          retention-days: 3
+
+  update:
+    name: Update, ${{ matrix.system }}
+    needs: update-build
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-22.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb openbox dbus imagemagick x11-utils \
+            fontconfig fonts-dejavu-core fuse3 libxkbcommon-x11-0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: update
+          path: trial
+      - run: |
+          chmod +x trial/*.AppImage
+          dbus-run-session -- .github/linux-update.sh trial pictures
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: update-${{ matrix.system }}
+          path: pictures
           retention-days: 7

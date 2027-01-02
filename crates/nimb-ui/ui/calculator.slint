@@ -1,6 +1,7 @@
 // The page with the calculator and the converter.
 
 import { Theme } from "theme.slint";
+import { Lacks } from "lacks.slint";
 import { Icon, IconButton, Icons, Line, PressScope, Typing } from "controls.slint";
 import { ListView } from "pages.slint";
 import { Chip } from "rows.slint";
@@ -133,7 +134,7 @@ component Answer inherits Rectangle {
 }
 
 export component RateLine inherits Text {
-    text: Calculator.waiting ? (Calculator.loading ? @tr("Loading the rates") : @tr("No connection"))
+    text: Calculator.waiting ? (Calculator.loading ? @tr("Loading the rates") : Lacks.reason(@tr("No connection")))
         : Calculator.rate == "" ? "" : Calculator.rate + ", " + Calculator.date();
     color: Calculator.old && !Calculator.waiting ? Theme.accent : Theme.muted;
     font-size: 13px;

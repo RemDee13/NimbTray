@@ -78,6 +78,8 @@ pub use places::{GUARDS_FOLDERS, folder_name, is_guarded, path_of, sees_whole_di
 #[cfg(windows)]
 pub use installed::correct_installed_version;
 pub use installed::installed_in;
+#[cfg(target_os = "linux")]
+pub use login::mend_login;
 pub use login::{AtLogin, at_login, can_start_at_login, open_login_items, start_at_login};
 
 /// Opens a web page in the browser. Refuses other addresses, see [`nimb_core::link::is_web`].

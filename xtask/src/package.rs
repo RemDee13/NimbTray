@@ -16,6 +16,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// See "Supported systems" in docs/stack.md.
 pub const MACOS_MINIMUM: &str = "14.0";
 pub const WINDOWS_MINIMUM: &str = "10.0.19045";
+/// The version of the GNU C library, which every program for Linux needs.
+pub const LINUX_MINIMUM: &str = "2.35";
 /// The release blocker in docs/performance.md.
 const LARGEST_MB: f64 = 30.0;
 
@@ -50,10 +52,28 @@ pub struct Package {
     pub name: &'static str,
 }
 
+impl Package {
+    /// The file that installed copies download.
+    pub fn file(&self) -> String {
+        let ending = if self.system == "Linux" { "AppImage" } else { "zip" };
+        format!("NimbTray-{VERSION}-{}.{ending}", self.name)
+    }
+
+    /// The oldest system that can run it, as the program looks at it.
+    pub fn minimum(&self) -> &'static str {
+        match self.system {
+            "macOS" => MACOS_MINIMUM,
+            "Windows" => WINDOWS_MINIMUM,
+            _ => LINUX_MINIMUM,
+        }
+    }
+}
+
 pub const PACKAGES: &[Package] = &[
     Package { target: "aarch64-apple-darwin", system: "macOS", name: "macos-apple-silicon" },
     Package { target: "x86_64-apple-darwin", system: "macOS", name: "macos-intel" },
     Package { target: "x86_64-pc-windows-msvc", system: "Windows", name: "windows-x64" },
+    Package { target: "x86_64-unknown-linux-gnu", system: "Linux", name: "linux-x64" },
 ];
 
 /// Without a target, the package is for this computer.
@@ -76,6 +96,9 @@ pub fn build(target: Option<&str>) -> Result<()> {
     fs::create_dir_all(&folder)?;
     if package.system == "macOS" {
         bundle(&built, &folder.join("NimbTray.app"))?;
+    } else if package.system == "Linux" {
+        #[cfg(target_os = "linux")]
+        crate::linux::fill(&folder, &built.join("nimbtray"))?;
     } else {
         fs::copy(built.join("nimbtray.exe"), folder.join("NimbTray.exe"))?;
         // With an extension, a double click opens it.
@@ -86,7 +109,11 @@ pub fn build(target: Option<&str>) -> Result<()> {
     let user = env::var(if cfg!(windows) { "USERNAME" } else { "USER" }).ok();
     refuse_traces(&folder, &traces(&home, root(), user.as_deref()))?;
 
-    let archive = format!("{name}.zip");
+    #[cfg(target_os = "linux")]
+    if package.system == "Linux" {
+        return crate::linux::pack(&dist, &name, VERSION)?.iter().try_for_each(|file| finish(file));
+    }
+    let archive = package.file();
     pack(&dist, &name, &archive)?;
     finish(&dist.join(archive))
 }
@@ -106,7 +133,13 @@ pub fn finish(file: &Path) -> Result<()> {
 }
 
 fn host() -> String {
-    let system = if cfg!(windows) { "pc-windows-msvc" } else { "apple-darwin" };
+    let system = if cfg!(windows) {
+        "pc-windows-msvc"
+    } else if cfg!(target_os = "linux") {
+        "unknown-linux-gnu"
+    } else {
+        "apple-darwin"
+    };
     format!("{}-{system}", consts::ARCH)
 }
 
@@ -303,7 +336,7 @@ fn pack(dist: &Path, name: &str, archive: &str) -> Result<()> {
     run(command.args(["-a", "-c", "-f"]).arg(archive).arg("-C").arg(dist).arg(name))
 }
 
-fn sha256(file: &Path) -> Result<String> {
+pub fn sha256(file: &Path) -> Result<String> {
     let file = file.to_str().ok_or("the path is not valid text")?;
     let answer = if cfg!(windows) {
         output("certutil", &["-hashfile", file, "SHA256"])?

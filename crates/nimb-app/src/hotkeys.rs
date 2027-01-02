@@ -2,8 +2,6 @@
 
 use std::{
     cell::{Cell, RefCell},
-    env,
-    path::PathBuf,
     rc::Rc,
 };
 
@@ -138,8 +136,7 @@ const ACT: &str = "--act";
 
 /// What the user gives to a key in the settings of a desktop that tells no program about keys.
 pub fn command(action: KeyAction) -> Option<String> {
-    // The program inside of an AppImage has another place at every start.
-    let program = env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| env::current_exe().ok())?;
+    let program = nimb_system::own::program().ok()?;
     Some(format!("{} {ACT} {}", quoted(program.to_str()?), action.name()))
 }
 

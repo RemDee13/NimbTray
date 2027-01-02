@@ -127,7 +127,7 @@ impl Drop for Process {
 }
 
 fn command(mode: Mode, language: Option<&str>) -> io::Result<Command> {
-    let mut command = Command::new(std::env::current_exe()?);
+    let mut command = nimb_system::own::again()?;
     command.args([ARGUMENT, mode.word()]).args(language);
     Ok(command)
 }

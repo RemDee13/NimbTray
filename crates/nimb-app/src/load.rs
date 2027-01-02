@@ -776,7 +776,7 @@ impl Load {
 
     fn start_holder(&self) -> Option<Holder> {
         let folder = self.folder.as_deref()?;
-        let program = report("find the program", std::env::current_exe())?;
+        let program = report("find the program", nimb_system::own::again())?;
         let generation = self.generation.get() + 1;
         self.generation.set(generation);
         let panel = self.panel.clone();
@@ -786,7 +786,7 @@ impl Load {
                 panel.global::<Page>().invoke_ended(generation);
             });
         };
-        report("start the process that holds programs back", Holder::new(&program, folder, ended))
+        report("start the process that holds programs back", Holder::new(program, folder, ended))
     }
 
     /// The other process has ended. If that was not wanted, its programs still wait for somebody.

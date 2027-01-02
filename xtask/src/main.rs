@@ -4,6 +4,7 @@
 //! - `cargo xtask package [target]` builds the archive that people download.
 //! - `cargo xtask dmg` makes the disk image from the macOS packages in `dist/`.
 //! - `cargo xtask installer` makes the installer for Windows from the package in `dist/`.
+//! - `cargo xtask linux PROGRAM VERSION` packs a built program for a trial on Linux.
 //! - `cargo xtask npm` and `cargo xtask cask` write the files for npm and Homebrew from `dist/`.
 //! - `cargo xtask sign FOLDER` signs the files of a draft release for the updater.
 //! - `cargo xtask third-party [--check]` writes `THIRD-PARTY.md`, or checks that it is up to date.
@@ -15,6 +16,9 @@ mod dmg;
 mod ds_store;
 #[cfg(windows)]
 mod installer;
+#[cfg(any(target_os = "linux", all(unix, test)))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code, reason = "only the tests use it here"))]
+mod linux;
 mod package;
 mod third_party;
 mod update_list;
@@ -35,7 +39,7 @@ const SETTLE: Duration = Duration::from_secs(25);
 const CPU_TARGET: f64 = 0.1;
 const CLOSED_MEMORY_TARGET_MB: f64 = 30.0;
 const OPEN_MEMORY_TARGET_MB: f64 = 60.0;
-const USAGE: &str = "usage: cargo xtask budget [seconds] | package [target] | dmg | installer | npm [--incomplete] | cask | sign FOLDER | third-party [--check]";
+const USAGE: &str = "usage: cargo xtask budget [seconds] | package [target] | dmg | installer | linux PROGRAM VERSION | npm [--incomplete] | cask | sign FOLDER | third-party [--check]";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -48,6 +52,8 @@ fn main() -> Result<()> {
         ["dmg"] => dmg::build(),
         #[cfg(windows)]
         ["installer"] => installer::build(),
+        #[cfg(target_os = "linux")]
+        ["linux", program, version] => linux::try_out(Path::new(program), version),
         ["npm"] => channels::npm(false),
         ["npm", "--incomplete"] => channels::npm(true),
         ["cask"] => channels::cask(),

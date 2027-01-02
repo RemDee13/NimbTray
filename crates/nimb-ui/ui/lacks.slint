@@ -1,0 +1,8 @@
+// What NimbTray needs from the system and does not find there. So far only Linux can lack something.
+export global Lacks {
+    in property <bool> curl;
+    // Why nothing came from the internet, unless the reason is here.
+    public pure function reason(otherwise: string) -> string {
+        root.curl ? @tr("curl is not installed") : otherwise
+    }
+}

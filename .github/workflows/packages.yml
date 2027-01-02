@@ -163,6 +163,36 @@ jobs:
           Confirm-That 'it does not start with the system any more' (-not (Get-ItemProperty $run).NimbTray)
           Confirm-That 'the settings are kept' (Test-Path "$env:APPDATA\NimbTray")
 
+  # Not a part of a release yet, so a tag passes it by, see docs/linux.md.
+  linux:
+    name: Linux
+    if: github.event_name != 'push'
+    # The oldest system that we name. A program runs on the C library that it was built with and on
+    # every later one.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libfontconfig-dev squashfs-tools libxcursor1 libxi6 libxkbcommon-x11-0
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - run: cargo xtask package x86_64-unknown-linux-gnu
+      - run: cat dist/*.sha256 > dist/SHA256SUMS-linux.txt
+      # Before the trial, so that the files are there even if it fails.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: dist/*.AppImage, archive: false, if-no-files-found: error, retention-days: 30 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: dist/*.deb, archive: false, if-no-files-found: error, retention-days: 30 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { path: dist/SHA256SUMS-linux.txt, archive: false, if-no-files-found: error, retention-days: 30 }
+      # The newest system that we name. The others are in the workflow "Linux trial".
+      - name: Install, start, remove
+        run: |
+          docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
+            --security-opt seccomp=unconfined --volume "$PWD:/trial" --workdir /trial ubuntu:26.04 \
+            .github/linux-packages.sh dist pictures
+
   attest:
     name: Attestation
     if: github.event_name == 'push'

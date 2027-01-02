@@ -771,6 +771,9 @@ msgstr "{} yükleniyor…"
 msgid "No answer from GitHub"
 msgstr "GitHub yanıt vermiyor"
 
+msgid "curl is not installed"
+msgstr "curl yüklü değil"
+
 msgid "The update is not genuine"
 msgstr "Güncelleme orijinal değil"
 

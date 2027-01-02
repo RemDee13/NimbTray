@@ -17,7 +17,8 @@ const NPM: [(&str, &str, &str, &str); 3] = [
 /// only the program that fits. With `incomplete`, systems that are missing in `dist/` are left out,
 /// so that one computer can try its own.
 pub fn npm(incomplete: bool) -> Result<()> {
-    assert_eq!(NPM.len(), PACKAGES.len(), "every package is also on npm");
+    let ours = PACKAGES.iter().filter(|package| package.system != "Linux").count();
+    assert_eq!(NPM.len(), ours, "every package is also on npm, except that for Linux");
     let dist = root().join("dist");
     let target = dist.join("npm");
     if target.exists() {

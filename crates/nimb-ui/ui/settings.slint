@@ -6,6 +6,7 @@ import { Theme, ThemeKind } from "theme.slint";
 import { AwakeOptions, AwakeSettings } from "awake.slint";
 import { BarSettings } from "bar-options.slint";
 import { CleaningOptions, CleaningSettings } from "cleaning.slint";
+import { Lacks } from "lacks.slint";
 import { CountdownSettings } from "countdown.slint";
 import { LayoutOptions, LayoutSettings } from "layout-options.slint";
 import { LogOptions, LogSettings } from "log-options.slint";
@@ -125,7 +126,7 @@ component UpdateRow inherits Row {
     title: root.available ? @tr("New version {}", Updates.version)
         : Updates.state == UpdateState.checking ? @tr("Checking…")
         : Updates.state == UpdateState.installing ? @tr("Installing {}…", Updates.version)
-        : Updates.state == UpdateState.no-answer ? @tr("No answer from GitHub")
+        : Updates.state == UpdateState.no-answer ? Lacks.reason(@tr("No answer from GitHub"))
         : Updates.state == UpdateState.not-verified ? @tr("The update is not genuine")
         : Updates.state == UpdateState.not-installed ? @tr("Could not be installed")
         : Updates.state == UpdateState.blocked ? @tr("Blocked by Windows")

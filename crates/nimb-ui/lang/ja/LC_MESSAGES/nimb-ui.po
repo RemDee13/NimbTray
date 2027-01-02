@@ -769,6 +769,9 @@ msgstr "{}をインストール中…"
 msgid "No answer from GitHub"
 msgstr "GitHub から応答がありません"
 
+msgid "curl is not installed"
+msgstr "curl がインストールされていません"
+
 msgid "The update is not genuine"
 msgstr "アップデートの署名が正しくありません"
 

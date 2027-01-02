@@ -7,6 +7,7 @@ The files are copies from the commits below. When a new crate needs an entry, th
 | Folder | Source | Commit |
 |---|---|---|
 | `accesskit` | <https://github.com/AccessKit/accesskit> | `6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8` |
+| `appimage` | <https://github.com/AppImage/type2-runtime> and what it is built from: libfuse 3.15.0, squashfuse 0.5.2, zstd 1.5.6, zlib 1.3.1, mimalloc 2.1.7, musl 1.2.5 | `dd6cebedcbddde9c82f89b011e8e1d40b6e43868` |
 | `clipboard-win` | <https://github.com/DoumanAsh/clipboard-win> | `f5c82a7986ab40b61fc11969cdc10a243e73c175` |
 | `lyon` | <https://github.com/nical/lyon> | `56219c95c658d4f39de7b190d98e57d5773ba241` |
 | `objc2` | <https://github.com/madsmtm/objc2> | `7ae07cf7fd238026137ace8e62f94a43cab4870a` |

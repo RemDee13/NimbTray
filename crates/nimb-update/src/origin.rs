@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Origin {
-    /// Our own disk image, installer or archive. NimbTray replaces this application or program
-    /// itself.
+    /// Our own disk image, installer, archive or AppImage. NimbTray replaces this application or
+    /// program itself.
     Own(PathBuf),
     Homebrew,
     Npm,
@@ -15,8 +15,16 @@ pub enum Origin {
 }
 
 impl Origin {
+    /// `image` is the AppImage that this program runs from. Every other package for Linux belongs to
+    /// a package manager.
+    #[cfg(target_os = "linux")]
+    pub fn find(image: Option<&Path>) -> Self {
+        let ours = image.filter(|image| is_ours_to_change(image));
+        ours.map_or(Self::Unknown, |image| Self::Own(image.to_owned()))
+    }
+
     /// `installed` is the folder that our installer for Windows has written down.
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
     pub fn find(_installed: Option<&Path>) -> Self {
         let program = std::env::current_exe().and_then(std::fs::canonicalize);
         let is_cask = ["/opt/homebrew", "/usr/local"]
@@ -53,7 +61,7 @@ impl Origin {
         }
     }
 
-    #[cfg_attr(windows, allow(dead_code))]
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     fn of(program: &Path, is_cask: bool, may_change: impl Fn(&Path) -> bool) -> Self {
         if is_in(program, "node_modules") {
             return Self::Npm;
@@ -91,12 +99,13 @@ const TEXTS: [&str; 2] = ["LICENSE.txt", "THIRD-PARTY.md"];
 #[cfg(any(windows, test))]
 const MANAGERS: [&str; 4] = ["scoop", "chocolatey", "WinGet", "WindowsApps"];
 
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 fn is_in(program: &Path, folder: &str) -> bool {
     program.components().any(|part| part.as_os_str().eq_ignore_ascii_case(folder))
 }
 
 /// The folder `NimbTray.app` around the program, under any name that the user gave it.
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn application(program: &Path) -> Option<&Path> {
     let app = program.parent()?.parent()?.parent()?;
     let is_bundle = app.extension().is_some_and(|extension| extension == "app")
@@ -105,8 +114,8 @@ fn application(program: &Path) -> Option<&Path> {
 }
 
 /// Not on the disk image itself, not in the hidden copy that macOS makes of a download, and not
-/// in a folder of another user.
-#[cfg(target_os = "macos")]
+/// in a folder of another user or of the administrator.
+#[cfg(unix)]
 fn is_ours_to_change(app: &Path) -> bool {
     use std::{ffi::CString, os::unix::ffi::OsStrExt};
 
@@ -141,12 +150,6 @@ fn is_ours_to_change(program: &Path) -> bool {
         && program.parent().is_some_and(|folder| may(folder, FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY))
 }
 
-/// Nobody has tried it on another system yet, see docs/updates.md.
-#[cfg(not(any(target_os = "macos", windows)))]
-fn is_ours_to_change(_app: &Path) -> bool {
-    false
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,6 +170,16 @@ mod tests {
         for built in ["/src/target/release/nimbtray", "/nimbtray", "/a.app/nimbtray"] {
             assert_eq!(of(built, false, true), Origin::Unknown, "{built}");
         }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn an_appimage_is_replaced_where_the_user_may_write() {
+        let file = std::env::current_exe().ok();
+        let own = Origin::find(file.as_deref());
+        assert_eq!(Some(own), file.map(Origin::Own));
+        assert_eq!(Origin::find(None), Origin::Unknown, "a package or a build from the sources");
+        assert_eq!(Origin::find(Some(Path::new("/proc/version"))), Origin::Unknown, "read only");
     }
 
     #[test]

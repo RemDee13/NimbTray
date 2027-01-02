@@ -4,6 +4,7 @@
 // one large number.
 
 import { Theme } from "theme.slint";
+import { Lacks } from "lacks.slint";
 import { AwakeMark } from "awake.slint";
 import { CalendarIcons } from "calendar.slint";
 import { Icon, Icons } from "controls.slint";
@@ -60,7 +61,7 @@ export global Words {
     public pure function did-not-come(language: string, other: string) -> string {
         other == "" ? @tr("{} is not downloaded", language) : @tr("{} and {} are not downloaded", language, other)
     }
-    out property <string> no-internet: @tr("No internet");
+    out property <string> no-internet: Lacks.reason(@tr("No internet"));
     out property <string> no-room: @tr("Not enough space on the disk");
     public pure function title(notice: NoticeContent) -> string {
         notice.title != "" ? notice.title

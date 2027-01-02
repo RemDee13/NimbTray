@@ -8,7 +8,7 @@ use std::{
     process::Command,
 };
 
-use crate::package::{MACOS_MINIMUM, PACKAGES, VERSION, WINDOWS_MINIMUM};
+use crate::package::{PACKAGES, VERSION};
 use crate::{Result, output, run};
 
 const LIST: &str = "update.toml";
@@ -21,11 +21,19 @@ pub fn sign(folder: &Path) -> Result<()> {
         Some(key) => PathBuf::from(key),
         None => env::home_dir().ok_or("no home folder")?.join("NimbTray-keys/update.key"),
     };
-    let names = PACKAGES.iter().map(|package| format!("NimbTray-{VERSION}-{}.zip", package.name));
-    let files: Vec<_> = names.map(|name| folder.join(name)).collect();
-    if let Some(missing) = files.iter().find(|file| !file.exists()) {
-        return Err(format!("{} is missing", missing.display()).into());
+    let mut packages = Vec::new();
+    for package in PACKAGES {
+        let file = folder.join(package.file());
+        if file.exists() {
+            packages.push((package, file));
+        } else if package.system == "Linux" {
+            // It is not a part of every release yet.
+            println!("Without {}", package.name);
+        } else {
+            return Err(format!("{} is missing", file.display()).into());
+        }
     }
+    let files: Vec<_> = packages.iter().map(|(_, file)| file.clone()).collect();
     // The draft may have been damaged on its way here.
     run(Command::new("shasum")
         .args(["-a", "256", "--check", "--strict", "SHA256SUMS"])
@@ -34,8 +42,8 @@ pub fn sign(folder: &Path) -> Result<()> {
     println!("Password for the packages:");
     minisign(&key, &files)?;
     let mut list = format!("format = 1\nversion = \"{VERSION}\"\n");
-    for (package, file) in PACKAGES.iter().zip(&files) {
-        let system = if package.system == "macOS" { MACOS_MINIMUM } else { WINDOWS_MINIMUM };
+    for (package, file) in &packages {
+        let system = package.minimum();
         let name = file.file_name().and_then(|name| name.to_str()).ok_or("no name")?;
         let size = fs::metadata(file)?.len();
         let place = signature_of(file);

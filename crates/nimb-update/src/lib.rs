@@ -4,24 +4,19 @@
 //! Nothing here runs by itself, and every function waits for its result. Checking and preparing
 //! belong on a thread of their own.
 
-#[cfg(any(windows, test))]
+#[cfg(any(not(target_os = "macos"), test))]
 mod exchange;
 mod fetch;
 pub mod handover;
 #[cfg(target_os = "macos")]
 mod install;
-#[cfg(not(any(target_os = "macos", windows)))]
-#[path = "no_install.rs"]
-mod install;
 mod manifest;
 mod origin;
-#[cfg(any(target_os = "macos", windows, test))]
 mod package;
 mod signature;
 mod state;
 #[cfg(test)]
 mod tests;
-#[cfg(any(target_os = "macos", windows, test))]
 mod tool;
 
 use std::{
@@ -33,9 +28,9 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-#[cfg(windows)]
+#[cfg(not(target_os = "macos"))]
 pub use exchange::Prepared;
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 pub use install::Prepared;
 pub use manifest::Release;
 use nimb_core::version::Version;
@@ -107,7 +102,7 @@ pub struct Updates {
     source: Source,
     current: Version,
     /// A new version is being prepared, so what lies beside the program is no leftover.
-    #[cfg_attr(not(any(windows, test)), allow(dead_code))]
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     in_use: Mutex<bool>,
 }
 
@@ -122,7 +117,7 @@ impl Updates {
     }
 
     /// Downloads and checks `release`. The running `program` stays as it is.
-    #[cfg(windows)]
+    #[cfg(not(target_os = "macos"))]
     pub fn prepare(
         &self,
         release: &Release,
@@ -133,7 +128,7 @@ impl Updates {
 
     /// Removes what the last update has left beside `program`. It waits until the old version has
     /// ended. Call it only when this version has shown that it runs.
-    #[cfg(windows)]
+    #[cfg(not(target_os = "macos"))]
     pub fn remove_leftovers(&self, program: &std::path::Path) {
         exchange::remove_leftovers(self, program);
     }

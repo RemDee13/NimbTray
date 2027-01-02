@@ -771,6 +771,9 @@ msgstr "Instalando {}…"
 msgid "No answer from GitHub"
 msgstr "GitHub no responde"
 
+msgid "curl is not installed"
+msgstr "curl no está instalado"
+
 msgid "The update is not genuine"
 msgstr "La actualización no es auténtica"
 

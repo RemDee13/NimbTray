@@ -2,6 +2,12 @@
 
 Newest first.
 
+## 2027-01-02: Linux gets an AppImage and a `.deb`
+
+- **Decision:** two packages with the same files, built on Ubuntu 22.04. The AppImage replaces itself, the `.deb` is left to the package manager. The runtime of the AppImage project is taken as it is released, in one version whose sum is fixed.
+- **Alternatives:** `appimagetool` only puts the runtime and an image by `mksquashfs` together, which are a few lines here. Flatpak and Snap keep programs from placing windows, pasting and seeing other programs. An `apt` repository needs a server and one more key.
+- **Cost:** a process beside NimbTray mounts the image as long as it runs. `curl` is not bundled, because it would need an update for every hole in it, so the AppImage says where it is missing.
+
 ## 2027-01-02: Linux has its sound from our own client for PulseAudio
 
 - **Context:** PipeWire serves the sound on new desktops, PulseAudio on older ones. Programs speak the protocol of PulseAudio with both, and so do the mixers of GNOME and KDE.

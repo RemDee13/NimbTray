@@ -1,0 +1,14 @@
+Package: nimbtray
+Version: {version}
+Architecture: amd64
+Maintainer: RemDee13 <103339441+RemDee13@users.noreply.github.com>
+Installed-Size: {size}
+Depends: curl, libc6 (>= {libc}), libfontconfig1, libgcc-s1, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libxkbcommon0, libxkbcommon-x11-0
+Recommends: fonts-noto-color-emoji, libpangocairo-1.0-0, xdg-utils
+Section: utils
+Priority: optional
+Homepage: https://github.com/RemDee13/NimbTray
+Description: light panel at the top edge of the screen
+ Limits of AI plans, music, timers, clipboard history, search, calculator,
+ notes, translations, sound of single programs and more, in one panel that
+ opens from the top edge of the screen.

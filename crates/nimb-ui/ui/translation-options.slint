@@ -2,6 +2,7 @@
 // can be downloaded.
 
 import { Theme } from "theme.slint";
+import { Lacks } from "lacks.slint";
 import { Icon, IconButton, Icons, Line, TextButton } from "controls.slint";
 import { Choices, Dropdown, Group, OwnAddress, Row, Section, Sheet, Title } from "rows.slint";
 
@@ -62,9 +63,9 @@ export global TranslationOptions {
     callback open-storage();
 
     public pure function note(line: LanguageLine) -> string {
-        line.state == LanguageState.cut-off ? @tr("No internet")
+        line.state == LanguageState.cut-off ? Lacks.reason(@tr("No internet"))
             : line.state == LanguageState.no-room ? @tr("{} MB needed, {} MB free", line.size, line.seen)
-            : line.state == LanguageState.not-loaded ? @tr("The download failed") : ""
+            : line.state == LanguageState.not-loaded ? Lacks.reason(@tr("The download failed")) : ""
     }
     public pure function going(line: LanguageLine) -> bool {
         line.state == LanguageState.loading || line.state == LanguageState.waiting

@@ -7,6 +7,7 @@
 | Unit | `nimb-core`: state, settings migration, retention, search ranking | every pull request and push to `main`, macOS and Windows |
 | Fake platform | Module logic against fake implementations of the platform traits | same |
 | Layout images | [Matrix](ui-ux-flow.md#test-matrix) of styles, sizes, scales and languages | same |
+| Packages for Linux | Installed, started and removed on eight distributions, and an AppImage that replaces itself | the [Linux trial](../.github/workflows/linux-trial.yml) workflow |
 | Package | `cargo xtask package`, then the program has to start and keep running | every run of the [Packages](../.github/workflows/packages.yml) workflow |
 | Platform smoke | Real OS calls, ignored by default | by hand on a real machine |
 | Full screen on macOS | A small window is allowed and forbidden over an application in full screen, in every order | `cargo run -p nimb-shell --example full_screen`, by hand with such an application in front |

@@ -5,7 +5,6 @@
 //! nothing with it when a file is broken.
 
 use std::{
-    env,
     io::{self, BufRead, BufReader, Write},
     mem,
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
@@ -70,7 +69,7 @@ impl Running {
 
 /// This program once more, with an argument that says what it is for.
 pub fn again(argument: &str) -> Option<Command> {
-    let mut command = Command::new(env::current_exe().ok()?);
+    let mut command = nimb_system::own::again().ok()?;
     command.arg(argument);
     Some(command)
 }

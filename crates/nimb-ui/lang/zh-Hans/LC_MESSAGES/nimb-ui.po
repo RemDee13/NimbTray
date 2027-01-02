@@ -769,6 +769,9 @@ msgstr "正在安装 {}…"
 msgid "No answer from GitHub"
 msgstr "GitHub 无响应"
 
+msgid "curl is not installed"
+msgstr "未安装 curl"
+
 msgid "The update is not genuine"
 msgstr "更新的签名无效"
 

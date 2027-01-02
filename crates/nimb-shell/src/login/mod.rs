@@ -34,6 +34,12 @@ pub fn start_at_login(on: bool) -> io::Result<()> {
     imp::set(on)
 }
 
+/// Names this program in the entry again, if the one that is named there has gone.
+#[cfg(target_os = "linux")]
+pub fn mend_login() -> io::Result<()> {
+    imp::mend()
+}
+
 /// Opens the list of the system, for `AtLogin::Blocked`.
 pub fn open_login_items() {
     imp::open_list();

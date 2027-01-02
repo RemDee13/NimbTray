@@ -106,6 +106,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     if let Some(done) = done {
         return if done { Ok(()) } else { Err("it did not work".into()) };
     }
+    #[cfg(target_os = "linux")]
+    nimb_system::own::begin();
     let options = Options::parse(std::env::args().skip(1))?;
     for folder in options.data_dir.iter().chain(&options.content_dir) {
         modules::report("protect the data folder", files::ensure_private_dir(folder));

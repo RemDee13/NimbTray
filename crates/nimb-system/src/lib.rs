@@ -14,6 +14,7 @@ mod icu_names;
 #[cfg(windows)]
 #[path = "windows_languages.rs"]
 mod languages;
+pub mod own;
 pub mod programs;
 mod rates;
 pub mod speed;

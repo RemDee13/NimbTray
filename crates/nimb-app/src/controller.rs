@@ -451,9 +451,11 @@ impl Controller {
                         later(&weak, move |this| this.act(action));
                     }
                 });
-                #[cfg(windows)]
+                #[cfg(not(target_os = "macos"))]
                 if !this.demo {
                     this.updates.settle();
+                    #[cfg(target_os = "linux")]
+                    modules::report("mend the start with the system", nimb_shell::mend_login());
                 }
                 this.look_for_news();
                 this.modules.ask_at_start();
@@ -1462,6 +1464,7 @@ impl Controller {
             self.fit_rest();
             if !self.demo {
                 self.modules.show_page(true);
+                modules::show_lacks(&self.panel.global());
                 self.updates.look();
                 self.show_updates();
             }

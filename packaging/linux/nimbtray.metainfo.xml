@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.remdee13.nimbtray</id>
+  <name>NimbTray</name>
+  <summary>A light panel at the top edge of the screen</summary>
+  <summary xml:lang="ru">Лёгкая шторка у верхнего края экрана</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.remdee13">
+    <name>RemDee13</name>
+  </developer>
+  <description>
+    <p>Limits of AI plans, music, timers, clipboard history, search, calculator, notes, translations, sound of single programs and more, in one panel that opens from the top edge of the screen.</p>
+    <p xml:lang="ru">Лимиты подписок на ИИ, музыка, таймеры, история буфера, поиск, калькулятор, заметки, переводы, громкость отдельных программ и другое в одной шторке у верхнего края экрана.</p>
+  </description>
+  <launchable type="desktop-id">io.github.remdee13.nimbtray.desktop</launchable>
+  <url type="homepage">https://github.com/RemDee13/NimbTray</url>
+  <url type="bugtracker">https://github.com/RemDee13/NimbTray/issues</url>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>nimbtray</binary>
+  </provides>
+</component>

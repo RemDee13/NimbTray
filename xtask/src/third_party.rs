@@ -22,6 +22,8 @@ const ACCEPTED: &[(&str, &str)] = &[
     ("Zlib", "this software is provided 'as-is'"),
     ("BSL-1.0", "boost software license - version 1.0"),
     ("Unicode-3.0", "unicode license v3"),
+    ("ISC", "permission to use, copy, modify, and/or distribute this software for any purpose"),
+    ("Unlicense", "this is free and unencumbered software released into the public domain"),
     ("Apache-2.0", "terms and conditions for use, reproduction, and distribution"),
     // Unless a file says "Incompatible With Secondary Licenses", which none of ours does.
     ("MPL-2.0", "mozilla public license version 2.0"),
@@ -29,6 +31,17 @@ const ACCEPTED: &[(&str, &str)] = &[
 ];
 /// Its text is our own `LICENSE`, so it is not repeated.
 const GPL: &str = "GPL-3.0-only";
+
+/// What the beginning of an AppImage is made of, see `linux.rs`.
+const RUNTIME: [(&str, &str); 7] = [
+    ("runtime.txt", "AppImage runtime"),
+    ("libfuse.txt", "libfuse"),
+    ("squashfuse.txt", "squashfuse"),
+    ("zstd.txt", "Zstandard"),
+    ("zlib.txt", "zlib"),
+    ("mimalloc.txt", "mimalloc"),
+    ("musl.txt", "musl"),
+];
 
 /// One line of the cargo tree: name, version, licence, repository.
 type Crate = [String; 4];
@@ -85,6 +98,10 @@ fn document() -> Result<String> {
             texts.add(text, user);
         }
     }
+    for (file, user) in RUNTIME {
+        let file = root().join("xtask/notices/appimage").join(file);
+        texts.add(fs::read_to_string(file)?, &format!("{user}, in the AppImage"));
+    }
 
     Ok(format!(
         "# Third-party software
@@ -99,15 +116,19 @@ The interface is made with [Slint](https://slint.dev), copyright SixtyFPS GmbH, 
 
 | Part | Used under | Systems |
 |---|---|---|
-| [Rust standard library](https://github.com/rust-lang/rust) | MIT, offered as MIT OR Apache-2.0 | macOS, Windows |
-| [SQLite](https://sqlite.org) {sqlite}, inside `libsqlite3-sys` | [Public domain](https://sqlite.org/copyright.html) | macOS, Windows |
-| Scrolling curve from Android, copyright 2010 The Android Open Source Project, inside `i-slint-core` | Apache-2.0 | macOS, Windows |
+| [Rust standard library](https://github.com/rust-lang/rust) | MIT, offered as MIT OR Apache-2.0 | macOS, Windows, Linux |
+| [SQLite](https://sqlite.org) {sqlite}, inside `libsqlite3-sys` | [Public domain](https://sqlite.org/copyright.html) | macOS, Windows, Linux |
+| Scrolling curve from Android, copyright 2010 The Android Open Source Project, inside `i-slint-core` | Apache-2.0 | macOS, Windows, Linux |
 | [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), the music helper | BSD-3-Clause | macOS |
-| [Phosphor Icons](https://phosphoricons.com) 2.1, the icons to choose from | MIT | macOS, Windows |
-| [Emoji 18.0](https://www.unicode.org/reports/tr51/) and their names from [CLDR](https://cldr.unicode.org), copyright Unicode, Inc. | Unicode-3.0 | macOS, Windows |
-| Cities with their positions and time zones from [GeoNames](https://www.geonames.org), shortened, partly with names of our own | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | macOS, Windows |
-| Outlines of the land from [Natural Earth](https://www.naturalearthdata.com), simplified | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) | macOS, Windows |
+| [Phosphor Icons](https://phosphoricons.com) 2.1, the icons to choose from | MIT | macOS, Windows, Linux |
+| [Emoji 18.0](https://www.unicode.org/reports/tr51/) and their names from [CLDR](https://cldr.unicode.org), copyright Unicode, Inc. | Unicode-3.0 | macOS, Windows, Linux |
+| Cities with their positions and time zones from [GeoNames](https://www.geonames.org), shortened, partly with names of our own | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | macOS, Windows, Linux |
+| Outlines of the land from [Natural Earth](https://www.naturalearthdata.com), simplified | [Public domain](https://www.naturalearthdata.com/about/terms-of-use/) | macOS, Windows, Linux |
 | Microsoft C runtime, linked by the compiler | System library as defined in section 1 of the GPL | Windows |
+| [AppImage runtime](https://github.com/AppImage/type2-runtime/tree/20251108) 20251108, the beginning of the AppImage, which mounts the rest | MIT | Linux, AppImage |
+| [libfuse](https://github.com/libfuse/libfuse/tree/fuse-3.15.0) 3.15.0, inside that runtime | LGPL-2.1 | Linux, AppImage |
+| [squashfuse](https://github.com/vasi/squashfuse/tree/0.5.2) 0.5.2, [Zstandard](https://github.com/facebook/zstd), [zlib](https://zlib.net), [mimalloc](https://github.com/microsoft/mimalloc) and [musl](https://musl.libc.org), inside that runtime | BSD-2-Clause, BSD-3-Clause, Zlib, MIT | Linux, AppImage |
+| libXcursor, libXext, libXfixes, libXi, libXrender, libxcb and libxkbcommon from Ubuntu 22.04, used only where the system does not have them | MIT and alike, with their texts in `usr/share/doc` of the AppImage | Linux, AppImage |
 
 The languages that can be downloaded for translations are not in the program. They are models of [Firefox Translations](https://github.com/mozilla/firefox-translations-models) by Mozilla, under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 

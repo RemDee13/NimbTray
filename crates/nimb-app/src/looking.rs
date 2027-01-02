@@ -9,7 +9,7 @@ use std::{
     cell::{Cell, RefCell},
     io::{self, BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
-    process::{self, ChildStdin, Command, Stdio},
+    process::{self, ChildStdin, Stdio},
     rc::{Rc, Weak},
     sync::{
         Arc, Mutex, PoisonError,
@@ -452,7 +452,7 @@ fn spawn(
     number: u32,
     told: Arc<Mutex<Told>>,
 ) -> io::Result<ChildStdin> {
-    let mut child = Command::new(std::env::current_exe()?)
+    let mut child = nimb_system::own::again()?
         .arg(ARGUMENT)
         .args([&paths.settings, &paths.base])
         .args(pressed.then_some(PRESSED))

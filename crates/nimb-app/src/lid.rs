@@ -7,7 +7,7 @@ use std::{
     cell::{Cell, RefCell},
     io,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
     rc::Rc,
     thread,
 };
@@ -228,7 +228,7 @@ impl Lid {
 
 /// The question waits for the user, so it has a process of its own.
 fn ask(arguments: &[&str], told: impl FnOnce(bool) + Send + 'static) -> io::Result<()> {
-    let mut child = Command::new(std::env::current_exe()?)
+    let mut child = nimb_system::own::again()?
         .args(arguments)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

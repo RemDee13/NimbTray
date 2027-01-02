@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=NimbTray
+GenericName=Panel
+GenericName[ru]=Шторка
+Comment=A light panel at the top edge of the screen
+Comment[ru]=Лёгкая шторка у верхнего края экрана
+Exec=nimbtray
+Icon=io.github.remdee13.nimbtray
+Categories=Utility;
+Keywords=panel;clipboard;timer;emoji;notes;calculator;translate;
+StartupWMClass=io.github.remdee13.nimbtray
+StartupNotify=false
+Terminal=false

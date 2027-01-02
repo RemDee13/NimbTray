@@ -12,7 +12,8 @@ const LARGEST: u64 = 100_000_000;
 const DOWNLOAD_PATIENCE: Duration = Duration::from_secs(15 * 60);
 
 impl Updates {
-    /// Downloads the package into `archive` and checks it. Returns the name of the folder in it.
+    /// Downloads the package into `archive` and checks it. Returns its name, which is also that of
+    /// the one folder in an archive.
     pub(crate) fn download<'a>(
         &self,
         release: &'a Release,
@@ -29,8 +30,7 @@ impl Updates {
         drop(file);
         let mut file = File::open(archive).map_err(not_installed)?;
         signature::check(&self.source.keys, &package.signature, &mut file)?;
-        // The archive has one folder with its own name.
-        Ok(package.file.strip_suffix(".zip").unwrap_or(&package.file))
+        Ok(package.name())
     }
 }
 

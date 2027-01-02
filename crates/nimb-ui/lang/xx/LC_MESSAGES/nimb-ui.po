@@ -769,6 +769,9 @@ msgstr "Installing {}… lorem"
 msgid "No answer from GitHub"
 msgstr "No answer from GitHub lorem ip"
 
+msgid "curl is not installed"
+msgstr "curl is not installed lorem ip"
+
 msgid "The update is not genuine"
 msgstr "The update is not genuine lorem ipsu"
 

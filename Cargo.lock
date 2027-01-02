@@ -2825,6 +2825,7 @@ dependencies = [
  "dispatch2",
  "libc",
  "nimb-core",
+ "nimb-system",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-av-foundation",

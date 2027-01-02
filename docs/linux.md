@@ -1,6 +1,6 @@
 # Linux
 
-Status: **stages 1 to 4 run in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
+Status: **stages 1 to 4 run in a trial without a display, nobody has used it on a real desktop yet.** The [packages](#packages) are written and were not started anywhere yet. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
 
 ## What a desktop allows
 
@@ -227,6 +227,29 @@ The Linux build already contains the first three, because our window library use
 
 No GTK and no Qt: each of them would be larger than NimbTray.
 
+## Packages
+
+What stage 6 does. Both packages are for 64-bit Intel and AMD processors and hold the same files.
+
+| | AppImage | `.deb` |
+|---|---|---|
+| For | every distribution, without installing | Ubuntu, Debian, Mint and others that are made of them |
+| Starts after | "Allow to run as a program" in the file manager, or `chmod +x` | `sudo apt install ./NimbTray-…-linux-x64.deb`, then from the menu of programs |
+| A new version | NimbTray replaces the file, see [Updates](updates.md#linux) | the release page, because a package belongs to the package manager |
+| What is missing | libraries for windows are inside, and used only where the system has none | comes along, also `curl` |
+| Is removed by | deleting the file | `sudo apt remove nimbtray` |
+
+Settings, notes and history stay in `~/.local/share/nimbtray` in both cases.
+
+- **The oldest system** has version 2.35 of the C library: Ubuntu 22.04, Debian 12, Mint 21, Fedora 36 and everything later. The packages are built on Ubuntu 22.04 for that, and the build stops if the program needs something newer. Distributions with another C library, such as Alpine, are not supported.
+- **`curl`** is not part of every distribution. Without it there are no updates, languages, rates, holidays and GIFs, and NimbTray says "curl is not installed" at these places.
+- **An AppImage** is a small program with an image of a disk behind it. At every start it mounts the image and runs NimbTray from there. That needs `fusermount3`, which nearly every distribution has. Without it, `--appimage-extract-and-run` unpacks everything for one start.
+- **The switch "Start with the system"** names the AppImage itself. If the file was moved or has another name, the next start by hand writes the new place down.
+- **Other programs do not hear of the AppImage.** NimbTray takes the variables `APPIMAGE` and `APPDIR` away before it starts anything. An application that updates itself could otherwise take our file for its own. In the same way NimbTray believes them only when it really runs from that image.
+- **The beginning of the AppImage** is the [runtime](https://github.com/AppImage/type2-runtime) of the AppImage project, release 20251108. Its SHA-256 is fixed in `xtask/src/linux.rs`, so no other one gets in.
+
+Not made: a repository for `apt`, which would need a server and a key of its own, Flatpak and Snap, whose sandboxes keep programs from placing windows, pasting and seeing other programs, and packages for ARM.
+
 ## How it is tried without a Linux computer
 
 The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then each desktop gets a job for the basics, one for what needs services of the desktop, one for what needs those of the system, one for keys and the clipboard and one for the sound. They start the program, press and type as a person would, fail if something did not go as it should, and keep pictures of the screen for 7 days:
@@ -240,6 +263,8 @@ The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`
 
 The first two have to pass. The others show what XWayland is worth, and do not stop the workflow.
 
+The packages have jobs of their own. They are installed, started and removed in containers of Ubuntu 22.04, 24.04 and 26.04, Debian 12 and 13, Fedora, Arch and openSUSE, once more without the libraries that a desktop may not have, and without `curl`. A trial build replaces itself with a next version on the oldest and the newest Ubuntu, with everything that can go wrong on the way, see [Updates](updates.md#linux). Started with `packages` in the field `only`, the workflow does nothing else.
+
 Everything runs in a session of its own, as after a login. The kernel plays a battery, the trial plays a lid, a bar for icons, a player of music and a program with a text field. Keys that have to reach the desktop itself come from a virtual keyboard on Sway, from the shell on GNOME and from the portal on KDE. On GNOME the trial also presses the buttons in the questions of the desktop. KDE gets its yes beforehand, so nobody has seen its question yet.
 
 The sound has no card there. Two outputs and a microphone exist only for programs, and `pactl` tells what has become of them. Openbox has PulseAudio in the way its authors ship it, where a loud program moves the volume of the whole output. The others have PipeWire.
@@ -248,7 +273,7 @@ The sound has no card there. Two outputs and a microphone exist only for program
 
 ## What a person has to try
 
-Before every sentence in the README that says "works on Linux", somebody has to sit at a real computer, with KDE and with GNOME on Wayland, on a laptop if possible. Until stage 6 that means to build the program: `cargo build --release -p nimb-app`.
+Before every sentence in the README that says "works on Linux", somebody has to sit at a real computer, with KDE and with GNOME on Wayland, on a laptop if possible. The packages for that come from the workflow "Packages", started by hand.
 
 1. **The capsule** stands at the top centre and is sharp, also with a scale of 125% or 150%. With a second display it is where the pointer is.
 2. **The panel** opens by a press and closes by a press elsewhere: on the empty desktop, in a program of Wayland such as the file manager, and on the bar.
@@ -282,6 +307,6 @@ Each one is useful alone and ends with a report and pictures.
 3. **Keys and clipboard.** Done, see [above](#what-the-trial-has-shown). Shortcuts, clipboard history, radial menu, emoji, pasting, each as far as the desktop allows it.
 4. **Sound** and translations. Done, see [above](#what-the-trial-has-shown).
 5. **Our own windows on Wayland** with layer shell, for KDE and the others that have it: sharp at every scale, in front of full screen, several displays. This is about as much code as the window layer for macOS. If a person finds nothing wrong with XWayland on KDE and Sway, it can move behind the packages.
-6. **Packages.** AppImage that updates itself, and `.deb`. `curl` is not part of every distribution: the `.deb` asks for it, and the AppImage says so where it is missing.
+6. **Packages.** Written, see [above](#packages), and still to be tried. AppImage that updates itself, and `.deb`. `curl` is not part of every distribution: the `.deb` asks for it, and the AppImage says so where it is missing.
 
 The first package needs stages 1 to 4 and 6, and the exit criteria of the [roadmap](roadmap.md): KDE on Wayland, one compositor of the wlroots family and X11 pass, and the fallback for GNOME is described here.

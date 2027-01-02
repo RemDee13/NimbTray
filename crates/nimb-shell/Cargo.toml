@@ -85,6 +85,7 @@ windows-future = { version = "0.3", default-features = false, features = ["std"]
 # The window backend of Linux already brings both along.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
+nimb-system.workspace = true
 wayland-client = "0.31"
 wayland-protocols-misc = { version = "0.3", features = ["client"] }
 wayland-protocols-wlr = { version = "0.3", features = ["client"] }
