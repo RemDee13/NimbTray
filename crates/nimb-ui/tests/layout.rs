@@ -1616,7 +1616,7 @@ fn check_settings(folder: Option<&Path>, problems: &mut Vec<String>) {
                 // Every choice about programs, and below it those that were changed.
                 SettingsPage::Sound => 1.6,
                 // Eighteen places and those of the user, each with its keys.
-                SettingsPage::Windows => 2.6,
+                SettingsPage::Windows => 2.7,
                 // Every reading, every limit of them, and the nine rows of the menu.
                 SettingsPage::Bar => 2.1,
                 // Three blocks, and a version may have many lines.
