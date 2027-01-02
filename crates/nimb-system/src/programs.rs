@@ -51,6 +51,19 @@ pub fn ease(id: Id, on: bool) -> io::Result<()> {
     platform::ease(id.number, on)
 }
 
+/// Whether somebody holds back this process already, and with it everything that it starts. A test
+/// that compares before and after has nothing to see then.
+#[cfg(test)]
+pub(crate) fn is_held_back() -> bool {
+    let own = std::process::id();
+    let eased =
+        Programs::new().look().iter().any(|process| process.id.number == own && process.eased);
+    if eased {
+        eprintln!("not checked: the tests are held back themselves");
+    }
+    eased
+}
+
 /// Stops it where it is, or lets it go on.
 pub fn pause(id: Id, on: bool) -> io::Result<()> {
     check(id)?;
@@ -243,7 +256,7 @@ mod tests {
 
     #[test]
     fn a_program_is_eased_and_let_go() {
-        if !EASES {
+        if !EASES || is_held_back() {
             return;
         }
         let child = sleeper();

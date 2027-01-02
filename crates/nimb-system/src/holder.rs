@@ -420,6 +420,9 @@ mod tests {
 
     #[test]
     fn everything_is_let_go_at_the_end_of_the_app() {
+        if programs::is_held_back() {
+            return;
+        }
         let folder = folder("end");
         // The child is born after its parent was eased.
         let (parent, id) = start("sleep 0.4; sleep 20 & wait");
@@ -470,6 +473,9 @@ mod tests {
 
     #[test]
     fn a_share_is_kept() {
+        if programs::is_held_back() {
+            return;
+        }
         let folder = folder("share");
         let (child, id) = start("while :; do :; done");
         let (reader, mut writer) = pipe().unwrap();

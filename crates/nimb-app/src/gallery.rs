@@ -369,11 +369,14 @@ mod tests {
             },
         );
         let keys = |from: usize, to: usize| (from..to).map(|at| at.to_string()).collect::<Vec<_>>();
+        // What comes is waited for, because a busy computer makes every pause longer.
+        let next = || painter.drawn.recv_timeout(Duration::from_secs(20)).unwrap();
         painter.ask(keys(0, 200));
-        thread::sleep(Duration::from_millis(30));
+        let mut came: Vec<_> = next().into_iter().map(|(key, _)| key).collect();
         painter.ask(keys(500, 502));
-        thread::sleep(Duration::from_millis(200));
-        let came: Vec<_> = painter.drawn.try_iter().flatten().map(|(key, _)| key).collect();
+        while came.last().is_none_or(|key| key != "501") {
+            came.extend(next().into_iter().map(|(key, _)| key));
+        }
         assert!(came.len() < 100, "{}", came.len());
         assert_eq!(came[came.len() - 2..], ["500", "501"]);
     }
