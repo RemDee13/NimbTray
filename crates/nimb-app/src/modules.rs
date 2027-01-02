@@ -194,6 +194,9 @@ impl Modules {
         catches: bool,
         calendars: Arc<dyn System>,
     ) -> Rc<Self> {
+        // Before anything asks about the sound.
+        #[cfg(target_os = "linux")]
+        audio::name_apps(app_of_sound);
         let limits = Limits::new(panel, board.clone());
         let countdown = Countdown::new(panel, folder.clone());
         let pauses = Pauses::new(panel, rest, folder.clone());
@@ -1314,6 +1317,13 @@ impl Sound {
         let icon = nimb_shell::file_icon(&app, ARTWORK_SIDE);
         Self { app, name, icon: icon.map(Image::from_rgba8_premultiplied).unwrap_or_default() }
     }
+}
+
+/// The server of the sound knows processes and what they say about themselves.
+#[cfg(target_os = "linux")]
+fn app_of_sound(process: Option<u32>, names: &[&str]) -> Option<audio::App> {
+    let (path, browses) = nimb_shell::app_of_sound(process, names)?;
+    Some(audio::App { id: nimb_shell::bundle_id(&path)?, path, browses })
 }
 
 /// A player and its helpers are the same application. The one with the track keeps its sound for a

@@ -36,9 +36,11 @@ use crate::{
     notices::{Action, Button, Notice, Notices, Source},
 };
 
-/// Whether programs can be held back without a choice for each one. That must never hit a call, and
-/// on Linux nobody tells yet who uses the microphone.
-pub const RELIEVES: bool = LISTS && !cfg!(target_os = "linux");
+/// Whether programs can be held back without a choice for each one. That must never hit the one that
+/// the user works with, and not every desktop tells which one it is.
+pub fn relieves() -> bool {
+    LISTS && nimb_shell::knows_front()
+}
 
 /// While nobody looks.
 const EVERY: Duration = Duration::from_secs(5);
@@ -339,7 +341,7 @@ impl Load {
     pub fn apply(self: &Rc<Self>, enabled: bool, choices: &Choices, every: u32) {
         let enabled = enabled && LISTS;
         let without;
-        let choices = if RELIEVES {
+        let choices = if relieves() {
             choices
         } else {
             without = Choices { relief: false, button: false, ..choices.clone() };
@@ -367,7 +369,7 @@ impl Load {
         if let Some(panel) = self.panel.upgrade() {
             let page = panel.global::<Page>();
             page.set_available(enabled);
-            page.set_relieves(enabled && RELIEVES);
+            page.set_relieves(enabled && relieves());
             page.set_relief(choices.relief);
             let system = panel.global::<SystemPage>();
             system.set_lists(enabled);

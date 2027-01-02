@@ -42,6 +42,8 @@ use crate::{
 const ICON_SIDE: u32 = 48;
 /// More programs than anybody looks through.
 const MANY: usize = 8;
+/// As far as the mixers of Linux desktops go. There the system itself makes a program louder.
+const SYSTEM_MOST: u32 = 150;
 /// A program that turns the microphone on and off all the time is told about once.
 const TOLD: Duration = Duration::from_secs(600);
 
@@ -167,7 +169,7 @@ impl Mix {
         page.set_knows_calls(self.powers.asks);
         page.set_outputs_elsewhere(self.available && !self.powers.outputs);
         for page in [panel.global::<Page>(), rest.global::<Page>()] {
-            page.set_most(if self.powers.louder { number(MOST) } else { number(USUAL) });
+            page.set_most(number(self.most()));
             page.on_set_percent(self.two(|this, id: SharedString, percent: i32| {
                 this.set_percent(&id, percent.try_into().unwrap_or_default());
             }));
@@ -217,6 +219,15 @@ impl Mix {
         page.on_check_microphone(self.plainly(|_| {
             nimb_shell::open_sound_settings(SoundSettings::Microphone);
         }));
+    }
+
+    /// Percent that no slider goes beyond.
+    fn most(&self) -> u32 {
+        match self.powers {
+            ProgramPowers { louder: false, .. } => USUAL,
+            ProgramPowers { remembers: true, .. } => SYSTEM_MOST,
+            _ => MOST,
+        }
     }
 
     /// A callback without arguments. Sample data stays as it is.
@@ -415,7 +426,7 @@ impl Mix {
             self.withdraw();
         }
         // Elsewhere the system decides by itself where such a program goes.
-        if !self.powers.louder {
+        if self.powers.remembers {
             return;
         }
         for change in &changed {
@@ -472,7 +483,7 @@ impl Mix {
         }
     }
 
-    /// The user can change the same in Windows, and Windows remembers it.
+    /// The user can change the same in the settings of the system, and the system remembers it.
     fn take_over(&self, now: &[Program]) {
         let mut choices = self.choices.borrow_mut();
         for program in now {
@@ -631,7 +642,7 @@ impl Mix {
                 calling.push(change);
             }
             let Some(sound) = sound else { continue };
-            // Windows knows the way back to a device that is away.
+            // Such a system knows the way back to a device that is away.
             let output = if self.powers.remembers {
                 change.output.as_ref().map(|place| place.id.clone())
             } else {
@@ -639,10 +650,11 @@ impl Mix {
             };
             wishes.push(Wish {
                 id: change.id.clone(),
-                gain: if self.powers.louder {
-                    mixer::gain(sound.percent)
-                } else {
+                // The user sees the same number in the mixer of the system.
+                gain: if self.powers.remembers {
                     sound.percent as f32 / 100.0
+                } else {
+                    mixer::gain(sound.percent)
                 },
                 muted: sound.muted,
                 output: output.map(DeviceId::new),
@@ -737,7 +749,7 @@ impl Mix {
         let (trouble, page) = (self.trouble(), panel.global::<Page>());
         {
             let choices = self.choices.borrow();
-            let limit = if self.powers.louder { choices.limit() } else { USUAL };
+            let limit = if self.powers.remembers { self.most() } else { choices.limit() };
             for page in [panel.global::<Page>(), rest.global::<Page>()] {
                 page.set_limit(number(limit));
                 page.set_trouble(trouble);
@@ -1057,7 +1069,7 @@ pub fn connect(controller: &Rc<Controller>, panel: &Panel) {
 pub fn connect_options(controller: &Rc<Controller>, window: &Settings) {
     let page = window.global::<MixerOptions>();
     page.set_available(audio::programs_support().is_available());
-    page.set_plays_itself(audio::program_powers().louder);
+    page.set_plays_itself(!audio::program_powers().remembers);
     let weak = Rc::downgrade(controller);
     let switch = |field: fn(&mut Choices) -> &mut bool| {
         let weak = weak.clone();
