@@ -11,7 +11,7 @@ The program that replaces a version is always the **old** one. What 0.1.0 cannot
 | Installed from | How NimbTray knows | A new version |
 |---|---|---|
 | DMG, macOS | `NimbTray.app` is in a folder that the user may write to, and no row below fits | NimbTray replaces itself |
-| Installer, Windows | The uninstall entry of the current user names the folder of the program, and the user may write there | NimbTray replaces its program. Not switched on yet, see [Windows](#windows) |
+| Installer, Windows | The uninstall entry of the current user names the folder of the program, and the user may write there | NimbTray replaces its program, see [Windows](#windows) |
 | Zip, Windows | Both texts of the archive are beside the program, and the user may write there | The same |
 | AppImage, Linux, from 0.5 | `APPIMAGE` is set and the file can be written | NimbTray replaces the file |
 | Homebrew | A folder `Caskroom/nimbtray` in `/opt/homebrew` or `/usr/local` | Shows `brew upgrade nimbtray` |
@@ -160,7 +160,7 @@ We do not use the shortcut of an ad hoc signature with a fixed identity that nam
 
 ## Windows
 
-**Status: built on 2027-01-01, switched off for users.** A released version only says that there is a new one and opens the release page, until a tester has seen an update work on a real computer. Then `REPLACES_ITSELF` in `crates/nimb-update/src/lib.rs` becomes `true`. Trial builds do it already, see [Trials on Windows](#trials-on-windows).
+**Status: built on 2027-01-01, on for everybody since 2027-01-02, not in a release yet.** It has worked in the [trials on Windows](#trials-on-windows), and not yet on the computer of a user. Versions up to 0.4.2 only open the release page. So the first version with it is still installed by hand, and the one after that is the first that comes by itself.
 
 NimbTray replaces its own program, as on macOS. **No installer runs.** The program is one file with two texts beside it, and the zip with them is already a part of every release and of the signed list. An installer would be a second program that an antivirus program can stop half way, and whether it puts the old version back after that is up to the installer. The way back with one file is ours alone.
 
