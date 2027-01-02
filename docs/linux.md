@@ -1,6 +1,6 @@
 # Linux
 
-Status: **stages 1 to 3 run in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
+Status: **stages 1 to 4 run in a trial without a display, nobody has used it on a real desktop yet.** There is no package. What the [trial](#what-the-trial-has-shown) has not shown comes from the sources and documents of the desktops, and every line has to be seen before the [feature list](features.md) may say that it works.
 
 ## What a desktop allows
 
@@ -60,9 +60,22 @@ Only on Openbox: the capsule goes below a bar that comes later and back again, a
 
 Only on X11, where the trial can change the keyboard: with a Russian layout the shortcuts, a saved text and Ctrl+V in the panel work as before.
 
+**Sound and translations** came with stage 4, on the same day and the same five desktops. The sound had no card, so nobody heard it, and `pactl` told what had become of it:
+
+- **Volume.** It comes to an open panel as soon as a server of the sound starts, and so does the microphone. The slider changes it, a change elsewhere moves the slider, and after a restart of the server both still work.
+- **Outputs.** Another one is picked in the panel. A program that plays goes along, also when the output was changed elsewhere.
+- **Single programs.** One became quieter, silent and heard again, went to another output and came back to that of everything.
+- **The microphone** goes off and on.
+- **The bell** of the timer reaches the server.
+- **Auto relief.** A program with more work than the computer can do kept its speed in front. Behind another window it went to one core of four, in front again it had all of them back. GNOME on Wayland does not tell who is in front, so nothing was held back there, as intended.
+
+Only on Openbox: a language was downloaded from our releases and translated a text in the search.
+
+The first trial of this stage found two faults that are repaired: a program stayed on the old output after the output of everything had changed, and the button of the microphone stayed pale when the sound started after the panel was opened.
+
 **Less is known about Sway.** It does not tell X11 who has the keyboard, so nobody could ask there whether the panel has it. Escape came through Sway and closed the panel. Letters came through X11: when they came through Sway, all of them reached the panel, but X11 read them by the keyboard layout before. So a change of the layout while the panel is open has to be tried.
 
-**Not seen anywhere:** a press on a window of Wayland itself, a display with a scale, several displays, opening by hover, things dragged to the shelf, a start at login, a second keyboard layout on Wayland, pasting into a terminal, GIFs and pictures from the internet, and everything in the [list below](#how-it-is-tried-without-a-linux-computer) that no such trial can show.
+**Not seen anywhere:** a press on a window of Wayland itself, a display with a scale, several displays, opening by hover, things dragged to the shelf, a start at login, a second keyboard layout on Wayland, pasting into a terminal, GIFs and pictures from the internet, another microphone and its level, and everything in the [list below](#how-it-is-tried-without-a-linux-computer) that no such trial can show.
 
 **Missing for a user:** without a bar for icons NimbTray ends with the button in the settings.
 
