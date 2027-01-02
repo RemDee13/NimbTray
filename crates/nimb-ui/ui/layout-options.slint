@@ -64,36 +64,39 @@ component PlaceRow inherits Rectangle {
     HorizontalLayout {
         padding-top: 6px;
         padding-bottom: 6px;
-        spacing: 10px;
-        VerticalLayout {
-            alignment: center;
-            PlacePicture { width: 28px; place: root.line.place; }
-        }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            min-height: 30px;
-            alignment: center;
-            spacing: 1px;
-            Text { text: PlaceWords.name(root.line.place); color: Theme.text; font-size: 13px; overflow: elide; min-width: 0; }
-            if root.note != "": Text { text: root.note; color: root.line.taken ? Theme.accent : Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
-        }
-        if root.own: VerticalLayout {
-            horizontal-stretch: 0;
-            alignment: center;
-            IconButton { small: true; icon: Icons.pencil; label: @tr("Change {}", PlaceWords.name(root.line.place)); clicked => { LayoutOptions.open(root.index); } }
-        }
-        if Shortcuts.available: KeysField {
-            horizontal-stretch: 0;
-            label: PlaceWords.spoken(root.line.place);
-            keys: root.line.keys;
-            recording: Shortcuts.recording == ShortcutOf.place && Shortcuts.recording-place == root.index;
-            record => {
-                Shortcuts.place = root.index;
-                Shortcuts.record(ShortcutOf.place);
+        // Not on the texts, which would then not make the line higher.
+        Rectangle { width: 0px; min-height: 30px; }
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                PlacePicture { width: 28px; place: root.line.place; }
             }
-            clear => {
-                Shortcuts.place = root.index;
-                Shortcuts.clear(ShortcutOf.place);
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Text { text: PlaceWords.name(root.line.place); color: Theme.text; font-size: 13px; overflow: elide; min-width: 0; }
+                if root.note != "": Text { text: root.note; color: root.line.taken ? Theme.accent : Theme.muted; font-size: 12px; overflow: elide; min-width: 0; }
+            }
+            if root.own: VerticalLayout {
+                horizontal-stretch: 0;
+                alignment: center;
+                IconButton { small: true; icon: Icons.pencil; label: @tr("Change {}", PlaceWords.name(root.line.place)); clicked => { LayoutOptions.open(root.index); } }
+            }
+            if Shortcuts.available: KeysField {
+                horizontal-stretch: 0;
+                label: PlaceWords.spoken(root.line.place);
+                keys: root.line.keys;
+                recording: Shortcuts.recording == ShortcutOf.place && Shortcuts.recording-place == root.index;
+                record => {
+                    Shortcuts.place = root.index;
+                    Shortcuts.record(ShortcutOf.place);
+                }
+                clear => {
+                    Shortcuts.place = root.index;
+                    Shortcuts.clear(ShortcutOf.place);
+                }
             }
         }
     }

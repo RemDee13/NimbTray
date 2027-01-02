@@ -11,6 +11,9 @@ on:
       pictures:
         description: A part of the names of pictures to draw without the program, such as windows.
         type: string
+      only:
+        description: One of places, mac, strip, pictures and trial. Empty for the first and the last.
+        type: string
 
 permissions:
   contents: read
@@ -26,10 +29,10 @@ env:
   RUSTUP_TOOLCHAIN: 1.101.0
 
 jobs:
-  # Real windows of other programs: one of any size, one of a fixed size and one that grows in steps.
+  # Real windows of other programs: one of any size, also maximized, one of a fixed size and a terminal.
   places:
     name: Places for windows
-    if: inputs.version == ''
+    if: inputs.version == '' && (inputs.only == '' || inputs.only == 'places')
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -42,14 +45,15 @@ jobs:
         run: |
           Set-Content "$HOME\Documents\trial notes.txt" "A note for the trial"
           $windows = @(
-            @("trial notes", "notepad.exe", "`"$HOME\Documents\trial notes.txt`""),
-            @("Character Map", "charmap.exe", " "),
-            @("trial terminal", "conhost.exe", "cmd /k title trial terminal")
+            @("trial notes", "notepad.exe", "`"$HOME\Documents\trial notes.txt`"", "Normal"),
+            @("trial notes", "notepad.exe", "`"$HOME\Documents\trial notes.txt`"", "Maximized"),
+            @("Character Map", "charmap.exe", " ", "Normal"),
+            @("trial terminal", "conhost.exe", "cmd /k title trial terminal", "Normal")
           )
           $failed = 0
           foreach ($it in $windows) {
-            Write-Host "== $($it[0])"
-            $window = Start-Process $it[1] $it[2] -PassThru
+            Write-Host "== $($it[0]), $($it[3])"
+            $window = Start-Process $it[1] $it[2] -WindowStyle $it[3] -PassThru
             Start-Sleep 3
             target/debug/examples/places.exe $it[0]
             if ($LASTEXITCODE) { $failed++ }
@@ -73,15 +77,56 @@ jobs:
       - run: mkdir pictures
       # The panel in Russian, and the settings in every language.
       - run: cargo test --locked -p nimb-ui --test layout -- nothing_overflows_in_russian nothing_overflows_in_the_settings
+      - if: inputs.pictures == 'windows'
+        run: cargo test --locked -p nimb-ui --test windows
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pictures
-          path: pictures/*.bmp
+          path: pictures/*.*
+          retention-days: 7
+
+  # The same on macOS, where the system has to allow it.
+  mac:
+    name: Places for windows, macOS
+    if: inputs.only == 'mac'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+      - run: cargo build --locked -p nimb-shell --example places
+      - run: .github/mac-places.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: places-mac
+          path: trial/*.png
+          retention-days: 7
+
+  # How much room the system leaves for the other windows of Stage Manager. Needs no build.
+  strip:
+    name: Strip of Stage Manager
+    if: inputs.only == 'strip'
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/strip.sh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: strip
+          path: trial/*.png
           retention-days: 7
 
   trial:
     name: Trial
+    if: inputs.only == '' || inputs.only == 'trial'
     runs-on: windows-2025
     timeout-minutes: 45
     steps:

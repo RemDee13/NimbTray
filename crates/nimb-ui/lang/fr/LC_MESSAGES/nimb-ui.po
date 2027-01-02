@@ -3780,6 +3780,12 @@ msgstr "{} avec flèches et chiffres"
 msgid "{} × {} points"
 msgstr "{} × {} points"
 
+msgid "{} points × {} %"
+msgstr "{} points × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} points"
+
 msgid "⅓ centre"
 msgstr "⅓ centre"
 

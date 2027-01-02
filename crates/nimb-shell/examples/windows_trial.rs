@@ -522,10 +522,10 @@ before = "ctrl+alt+shift+Z"
         fn places(&mut self, begin: &Seen, editor: u32) -> io::Result<()> {
             let room = room();
             let (wide, high) = (room.right - room.left, room.bottom - room.top);
-            // In percent of the room: from the left, from above, the width and the height.
+            // In twelfths of the room: from the left, from above, the width and the height.
             let part = |[x, y, width, height]: [i32; 4]| {
-                let (left, top) = (room.left + wide * x / 100, room.top + high * y / 100);
-                let (right, bottom) = (left + wide * width / 100, top + high * height / 100);
+                let (left, top) = (room.left + wide * x / 12, room.top + high * y / 12);
+                let (right, bottom) = (left + wide * width / 12, top + high * height / 12);
                 RECT { left, top, right, bottom }
             };
             // The borders that nobody sees are 7 wide.
@@ -540,12 +540,12 @@ before = "ctrl+alt+shift+Z"
             };
             let now = || windows_of(editor).into_iter().find(|seen| seen.window == begin.window);
             let steps = [
-                ("the left half", VK_LEFT, part([0, 0, 50, 100])),
-                ("again, two thirds", VK_LEFT, part([0, 0, 67, 100])),
-                ("again, one third", VK_LEFT, part([0, 0, 33, 100])),
-                ("the right half", VK_RIGHT, part([50, 0, 50, 100])),
-                ("the upper left quarter", VK_1, part([0, 0, 50, 50])),
-                ("the whole screen", VK_RETURN, part([0, 0, 100, 100])),
+                ("the left half", VK_LEFT, part([0, 0, 6, 12])),
+                ("again, two thirds", VK_LEFT, part([0, 0, 8, 12])),
+                ("again, one third", VK_LEFT, part([0, 0, 4, 12])),
+                ("the right half", VK_RIGHT, part([6, 0, 6, 12])),
+                ("the upper left quarter", VK_1, part([0, 0, 6, 6])),
+                ("the whole screen", VK_RETURN, part([0, 0, 12, 12])),
                 ("as before", VK_Z, begin.place),
             ];
             for (name, last, wanted) in steps {
@@ -556,6 +556,16 @@ before = "ctrl+alt+shift+Z"
                 let text = format!("{name}: wanted {wanted:?}, is {is:?}");
                 self.check(&text, is.is_some_and(|is| is_near(is, wanted)));
             }
+            // The search has the keyboard then, and still means the window behind it.
+            keys(&[VK_CONTROL, VK_MENU, VK_SPACE]);
+            wait(1500);
+            self.ask("right two thirds");
+            keys(&[VK_RETURN]);
+            wait(1500);
+            self.picture("place");
+            let is = now().map(|seen| seen.place);
+            let moved = is.is_some_and(|is| is_near(is, part([4, 0, 8, 12])));
+            self.check(&format!("a place from the search moves the editor, is {is:?}"), moved);
 
             self.start("russian", &["--open", "--page", "windows"])?;
             wait(6000);
@@ -568,7 +578,7 @@ before = "ctrl+alt+shift+Z"
                 wait(1500);
                 self.picture("places");
                 let is = now().map(|seen| seen.place);
-                let moved = is.is_some_and(|is| is_near(is, part([0, 0, 50, 100])));
+                let moved = is.is_some_and(|is| is_near(is, part([0, 0, 6, 12])));
                 self.check(&format!("a press on the page moves the editor, is {is:?}"), moved);
                 let stays = self.open().is_some();
                 self.check("the panel stays open for another place", stays);

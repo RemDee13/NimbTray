@@ -3776,6 +3776,12 @@ msgstr "{} + 화살표와 숫자"
 msgid "{} × {} points"
 msgstr "{} × {}포인트"
 
+msgid "{} points × {} %"
+msgstr "{}포인트 × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {}포인트"
+
 msgid "⅓ centre"
 msgstr "⅓ 가운데"
 
