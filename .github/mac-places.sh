@@ -42,7 +42,13 @@ sleep 5
 open -a TextEdit "$notes"
 sleep 4
 screencapture -x trial/stage-manager.png
-swift .github/strip.swift
 move "text with Stage Manager" "trial notes"
+
+defaults write com.apple.dock orientation left
+killall Dock
+sleep 5
+open -a TextEdit "$notes"
+sleep 4
+move "text with the Dock at the left" "trial notes"
 
 [ "$failed" = 0 ] || { echo "$failed windows did not go where they should"; exit 1; }
