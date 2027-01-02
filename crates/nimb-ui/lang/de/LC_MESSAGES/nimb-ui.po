@@ -3742,6 +3742,12 @@ msgstr "{} mit Pfeilen und Ziffern"
 msgid "{} × {} points"
 msgstr "{} × {} Punkte"
 
+msgid "{} points × {} %"
+msgstr "{} Punkte × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} Punkte"
+
 msgid "⅓ centre"
 msgstr "⅓ Mitte"
 

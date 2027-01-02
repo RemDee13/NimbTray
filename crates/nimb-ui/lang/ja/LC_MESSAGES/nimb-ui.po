@@ -3738,6 +3738,12 @@ msgstr "{}と矢印、数字"
 msgid "{} × {} points"
 msgstr "{} × {}ポイント"
 
+msgid "{} points × {} %"
+msgstr "{}ポイント × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {}ポイント"
+
 msgid "⅓ centre"
 msgstr "⅓ 中央"
 

@@ -3738,6 +3738,12 @@ msgstr "{} กับลูกศรและตัวเลข"
 msgid "{} × {} points"
 msgstr "{} × {} พอยต์"
 
+msgid "{} points × {} %"
+msgstr "{} พอยต์ × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} พอยต์"
+
 msgid "⅓ centre"
 msgstr "⅓ กลาง"
 

@@ -3738,6 +3738,12 @@ msgstr "{} with arrows and numbers lorem ipsu"
 msgid "{} × {} points"
 msgstr "{} × {} points lorem"
 
+msgid "{} points × {} %"
+msgstr "{} points × {} % lorem"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} points lorem"
+
 msgid "⅓ centre"
 msgstr "⅓ centre lor"
 

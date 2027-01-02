@@ -3746,6 +3746,12 @@ msgstr "{} зі стрілками й цифрами"
 msgid "{} × {} points"
 msgstr "{} × {} точок"
 
+msgid "{} points × {} %"
+msgstr "{} точок × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} точок"
+
 msgid "⅓ centre"
 msgstr "⅓ у центрі"
 

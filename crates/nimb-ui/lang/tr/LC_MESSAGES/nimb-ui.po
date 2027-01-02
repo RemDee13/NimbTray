@@ -3742,6 +3742,12 @@ msgstr "{} ile oklar ve rakamlar"
 msgid "{} × {} points"
 msgstr "{} × {} nokta"
 
+msgid "{} points × {} %"
+msgstr "{} nokta × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} nokta"
+
 msgid "⅓ centre"
 msgstr "⅓ orta"
 

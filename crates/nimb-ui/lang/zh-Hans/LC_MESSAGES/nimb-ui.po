@@ -3738,6 +3738,12 @@ msgstr "{} 加方向键和数字"
 msgid "{} × {} points"
 msgstr "{} × {} 点"
 
+msgid "{} points × {} %"
+msgstr "{} 点 × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} 点"
+
 msgid "⅓ centre"
 msgstr "⅓ 中"
 

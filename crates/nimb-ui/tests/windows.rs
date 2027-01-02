@@ -336,8 +336,8 @@ fn item((kind, [x, y, width, height]): (PlaceKind, [f32; 4])) -> WheelItem {
 #[test]
 fn every_place_has_a_picture_of_its_own() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
-    slint::select_bundled_translation("ru").unwrap();
     let wheel = Wheel::new().unwrap();
+    slint::select_bundled_translation("ru").unwrap();
     wheel.global::<Theme>().set_pace(0.0);
     let show = |items: &[(PlaceKind, [f32; 4])]| {
         let items: Vec<_> = items.iter().copied().map(item).collect();

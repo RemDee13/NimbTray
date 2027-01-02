@@ -2,7 +2,7 @@
 // form for one of the user.
 
 import { Theme } from "theme.slint";
-import { Icon, Icons, Line, NumberField, PressScope, TextButton } from "controls.slint";
+import { Icon, IconButton, Icons, Line, NumberField, PressScope, TextButton } from "controls.slint";
 import { Choices } from "rows.slint";
 
 export enum PlaceKind {
@@ -42,7 +42,8 @@ export global PlaceWords {
     public pure function size(place: WindowPlace) -> string {
         place.wide-in-points && place.high-in-points ? @tr("{} × {} points", place.wide, place.high)
             : !place.wide-in-points && !place.high-in-points ? place.wide + " × " + place.high + " %"
-            : place.wide + (place.wide-in-points ? "" : " %") + " × " + place.high + (place.high-in-points ? "" : " %")
+            : place.wide-in-points ? @tr("{} points × {} %", place.wide, place.high)
+            : @tr("{} % × {} points", place.wide, place.high)
     }
     // Under the name of a place of the user.
     public pure function note(place: WindowPlace) -> string {
@@ -219,6 +220,8 @@ export component PlaceForm inherits VerticalLayout {
     in property <bool> narrow;
     in property <length> room: self.width;
     private property <length> label-width: root.narrow ? 74px : 84px;
+    // Four words have no room beside each other.
+    private property <bool> signs: root.room < 420px;
     spacing: 10px;
     HorizontalLayout {
         spacing: 22px;
@@ -286,9 +289,11 @@ export component PlaceForm inherits VerticalLayout {
     }
     HorizontalLayout {
         spacing: 8px;
-        if PlaceDraft.known: TextButton { label: @tr("Delete"); clicked => { PlaceDraft.remove(); } }
+        if PlaceDraft.known && root.signs: IconButton { icon: Icons.bin; label: @tr("Delete"); clicked => { PlaceDraft.remove(); } }
+        if PlaceDraft.known && !root.signs: TextButton { label: @tr("Delete"); clicked => { PlaceDraft.remove(); } }
         Rectangle { horizontal-stretch: 1; }
-        TextButton { label: @tr("Cancel"); clicked => { PlaceDraft.cancel(); } }
+        if root.signs: IconButton { icon: Icons.cross; label: @tr("Cancel"); clicked => { PlaceDraft.cancel(); } }
+        if !root.signs: TextButton { label: @tr("Cancel"); clicked => { PlaceDraft.cancel(); } }
         TextButton { prominent: !PlaceDraft.can-try; label: @tr("Save"); clicked => { PlaceDraft.save(); } }
         if PlaceDraft.can-try: TextButton { prominent: true; label: @tr("Place it"); clicked => { PlaceDraft.place-it(); } }
     }

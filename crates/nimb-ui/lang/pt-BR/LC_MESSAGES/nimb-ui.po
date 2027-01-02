@@ -3742,6 +3742,12 @@ msgstr "{} com setas e números"
 msgid "{} × {} points"
 msgstr "{} × {} pontos"
 
+msgid "{} points × {} %"
+msgstr "{} pontos × {} %"
+
+msgid "{} % × {} points"
+msgstr "{} % × {} pontos"
+
 msgid "⅓ centre"
 msgstr "⅓ centro"
 
