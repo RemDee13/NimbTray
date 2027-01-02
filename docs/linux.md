@@ -64,7 +64,7 @@ Only on X11, where the trial can change the keyboard: with a Russian layout the 
 
 **Not seen anywhere:** a press on a window of Wayland itself, a display with a scale, several displays, opening by hover, things dragged to the shelf, a start at login, a second keyboard layout on Wayland, pasting into a terminal, GIFs and pictures from the internet, and everything in the [list below](#how-it-is-tried-without-a-linux-computer) that no such trial can show.
 
-**Missing for a user:** the volume and everything else with sound (stage 4). Without a bar for icons NimbTray ends with the button in the settings.
+**Missing for a user:** without a bar for icons NimbTray ends with the button in the settings.
 
 **Needed beside the program:** `libxkbcommon-x11.so.0`. Without it the program ends at launch, and Ubuntu with GNOME, Sway or Openbox alone does not bring it along. The package is called `libxkbcommon-x11-0`.
 
@@ -84,9 +84,6 @@ Only on X11, where the trial can change the keyboard: with a Russian layout the 
 
 | Module | How | Stage |
 |---|---|---|
-| "Ease load" and auto relief | they must not hold back what the user hears, so they come with the sound | 4 |
-| Volume, outputs, microphone, single programs, sounds of NimbTray | PipeWire | 4 |
-| Downloaded languages for translations | the engine is not bound to a system. Needs only to be let in and tried | 4 |
 | Dragging things out of the shelf | X11: the drag and drop protocol. Wayland: with our own window layer | 5 |
 | Search by a description of a picture | our model, with pictures read by our own decoder | later |
 | Cleaning mode, presenter mode, window layouts | X11 only | later |
@@ -130,8 +127,8 @@ What stage 2 does, and what it cannot do.
 
 - The list, the limits in percent, "Show", "Close" and "Force quit" are the same as on macOS.
 - "Ease" moves a program to the small cores, or to a quarter of them where all are alike, and lets its work with the disk wait. A lower priority would be simpler, but only an administrator can take it back. A program that has chosen its cores itself is left alone.
-- On Wayland nobody tells which program is in front. So a program with a lasting limit keeps it there, also while the user works with it. "Show" is missing for windows of Wayland.
-- "Ease load" and auto relief are not offered yet.
+- Which program is in front tells the X server, Sway over its socket, and KDE through a small script that NimbTray gives to its window manager when it needs to know. GNOME under Wayland tells nobody, and neither do Hyprland and others. There a program with a lasting limit keeps it also while the user works with it. "Show" is missing for windows of Wayland.
+- "Ease load" and auto relief hold back neither the program in front nor one that plays a sound or listens. Where nobody tells who is in front they are not offered.
 
 **Music.** Every player that speaks MPRIS, which browsers do as well. A cover is shown if it is a file of up to 16 MB. Covers with an address on the internet are not loaded, because NimbTray asks no server that the user has not chosen.
 
@@ -171,7 +168,7 @@ On GNOME a shortcut acts when it is let go. GNOME hides that moment from all win
 
 - The portal asks the user at the first paste and not before. With a yes it gives NimbTray a key for the next time, which is kept in the private file `typing` of the data folder. The session is closed after every paste, because the desktop shows a sign for remote control as long as it is open. GNOME leaves the sign there for a few seconds more.
 - After a no the text goes into the clipboard.
-- Terminals paste with Ctrl+Shift+V. On KDE and GNOME under Wayland nobody tells which program is in front, so there a terminal gets Ctrl+V, and the user pastes by hand.
+- Terminals paste with Ctrl+Shift+V. Where nobody tells which program is in front, such as on GNOME under Wayland, a terminal gets Ctrl+V, and the user pastes by hand.
 
 **Radial menu and emoji** open at the pointer. Under Wayland X11 knows the pointer only over its own windows. So for a moment a window that nobody can see covers everything, and the compositor tells where the pointer is.
 
@@ -180,6 +177,24 @@ On GNOME a shortcut acts when it is let go. GNOME hides that moment from all win
 **GIFs** move with our own reader. **WebP** stands still.
 
 **Stickers** go as pictures, also into a program that takes no files. One that moves goes as a file and as a GIF. A field that takes only texts gets nothing, and not the path of the file.
+
+## Sound
+
+What stage 4 does, and what it cannot do.
+
+NimbTray speaks the protocol of PulseAudio. PipeWire understands it as well, through `pipewire-pulse`, which every distribution with PipeWire brings along for its programs. So one way serves both, without a library and without anything to install. One thread sleeps until the server tells of a change. Without a server the volume is not there, and appears as soon as one starts.
+
+- **Volume and outputs** are those of the desktop, with the same numbers. An output is named after what is plugged in, such as "Headphones".
+- **Single programs** are louder, quieter or silent, up to 150% as in the mixers of the desktops, and play on another output. The system remembers it. What a browser plays is one program, whichever page it comes from.
+- **The microphone** is turned off for all programs, every one that is there and every one that is plugged in later. One that was off before stays off afterwards.
+- **Sounds of the desktop** and those of NimbTray are not in the list.
+- **The bell** of the timer is made by NimbTray itself, because not every desktop has sounds. It plays as a sound of the system, so a desktop that is told to be quiet can hold it back.
+- **Calls.** Nothing stops a program from being changed during a call, as on Windows.
+- **The sound settings** open on GNOME, KDE, Cinnamon and MATE, and elsewhere in `pavucontrol`, if it is there.
+
+## Translations
+
+The downloaded languages are the same as [everywhere](translation.md). Linux has no service that knows the language of a text, so NimbTray goes by the letters: "translate" and a text in Latin letters are taken for English, as long as the text does not name its language. The names of the languages come from ICU, which nearly every desktop has for its own programs. Without it they are in English. There is no voice that reads a translation.
 
 ## Libraries
 
@@ -194,13 +209,14 @@ The Linux build already contains the first three, because our window library use
 | `wayland-client` 0.31, `wayland-protocols` 0.32, `wayland-protocols-wlr` and `wayland-protocols-misc` 0.3 | MIT | Clipboard and keys on Wayland | Starting `wl-copy` and `wtype`, which many systems do not have | none | yes, stage 3 |
 | Pango and Cairo, if the system has them | LGPL | Emoji in colour | A library that reads fonts for emoji | none, they are only loaded | yes, stage 3 |
 | `smithay-client-toolkit` 0.20 and `wayland-protocols-wlr` | MIT | Our own windows on Wayland | Ready crates for Slint and layer shell. The best known one calls itself not ready and draws with the graphics card | none, other parts of them | yes, stage 5 |
-| PipeWire | to be chosen | Volume | | | Decided before stage 4, with numbers. `pipewire-rs` needs the C headers for a build |
+| ICU, if the system has it | Unicode-3.0 | Names of languages | A list of our own in every language | none, it is only loaded | yes, stage 4 |
+| `pipewire-rs`, or a client for PulseAudio | MIT | Sound | About 1,700 lines of our own for the protocol, see the [decision log](decision-log.md) | the first one needs the C headers for a build | no |
 
 No GTK and no Qt: each of them would be larger than NimbTray.
 
 ## How it is tried without a Linux computer
 
-The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then each desktop gets a job for the basics, one for what needs services of the desktop, one for what needs those of the system and one for keys and the clipboard. They start the program, press and type as a person would, fail if something did not go as it should, and keep pictures of the screen for 7 days:
+The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`, on `ubuntu-26.04` of GitHub, which is free for public repositories. One job builds the program. Then each desktop gets a job for the basics, one for what needs services of the desktop, one for what needs those of the system, one for keys and the clipboard and one for the sound. They start the program, press and type as a person would, fail if something did not go as it should, and keep pictures of the screen for 7 days:
 
 | Job | Desktop | Pictures by |
 |---|---|---|
@@ -212,6 +228,8 @@ The workflow "Linux trial" is started by hand, in the way of `windows-trial.yml`
 The first two have to pass. The others show what XWayland is worth, and do not stop the workflow.
 
 Everything runs in a session of its own, as after a login. The kernel plays a battery, the trial plays a lid, a bar for icons, a player of music and a program with a text field. Keys that have to reach the desktop itself come from a virtual keyboard on Sway, from the shell on GNOME and from the portal on KDE. On GNOME the trial also presses the buttons in the questions of the desktop. KDE gets its yes beforehand, so nobody has seen its question yet.
+
+The sound has no card there. Two outputs and a microphone exist only for programs, and `pactl` tells what has become of them. Openbox has PulseAudio in the way its authors ship it, where a loud program moves the volume of the whole output. The others have PipeWire.
 
 **It cannot show** a real display with its scale, a graphics card, a real laptop, the brightness, sound that somebody hears, sleep, other keyboards and input methods, the whole session of a desktop with its settings, and whether it feels right.
 
@@ -234,6 +252,11 @@ Before every sentence in the README that says "works on Linux", somebody has to 
 12. **Shortcuts** for the history, the radial menu and the emoji, from a program of Wayland and with every keyboard layout that is in use. GNOME asks once.
 13. **Pasting** an entry of the history, a saved text, an emoji, a sticker and a GIF: into a browser, a messenger, an office program and a terminal. KDE and GNOME ask at the first one. Then once more with "No", when the text has to be in the clipboard.
 14. **The radial menu** opens where the pointer is, also on the second display and with a scale.
+15. **The volume** is the same as in the bar of the desktop, also with its keys. Plug headphones in and out: the name changes, and the sound goes where the desktop sends it.
+16. **Single programs:** a browser with music and a player. One quieter, one silent, one on another output. Then start them again: it has to be as before.
+17. **The microphone** off, in a call: nobody hears anything, and the program sees it as well. Then a headset with its own microphone is plugged in: still nobody.
+18. **The bell** of the timer is heard, and sounds pleasant.
+19. **Auto relief:** something heavy in the background, such as a build, and a window in front that stays quick. Music goes on without a gap.
 
 Please send the distribution, the desktop with its version, Wayland or X11, and the file `nimbtray.log` from `~/.local/share/nimbtray`.
 
@@ -244,7 +267,7 @@ Each one is useful alone and ends with a report and pictures.
 1. **First start, X11.** Done, see [above](#what-the-trial-has-shown). The capsule stands at the top, the panel opens and closes, the settings open. Notes, calculator, world time, holidays, timer with its ring, search of applications and files. The trial workflow. Pictures from KDE, Sway and GNOME through XWayland for information.
 2. **The computer.** Done, see [above](#what-the-trial-has-shown). Icon, keep awake, battery, brightness, readings, programs, music, dark appearance, choosing files.
 3. **Keys and clipboard.** Done, see [above](#what-the-trial-has-shown). Shortcuts, clipboard history, radial menu, emoji, pasting, each as far as the desktop allows it.
-4. **Sound** and translations.
+4. **Sound** and translations. Done, see [above](#what-the-trial-has-shown).
 5. **Our own windows on Wayland** with layer shell, for KDE and the others that have it: sharp at every scale, in front of full screen, several displays. This is about as much code as the window layer for macOS. If a person finds nothing wrong with XWayland on KDE and Sway, it can move behind the packages.
 6. **Packages.** AppImage that updates itself, and `.deb`. `curl` is not part of every distribution: the `.deb` asks for it, and the AppImage says so where it is missing.
 
