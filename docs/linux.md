@@ -248,4 +248,4 @@ Each one is useful alone and ends with a report and pictures.
 5. **Our own windows on Wayland** with layer shell, for KDE and the others that have it: sharp at every scale, in front of full screen, several displays. This is about as much code as the window layer for macOS. If a person finds nothing wrong with XWayland on KDE and Sway, it can move behind the packages.
 6. **Packages.** AppImage that updates itself, and `.deb`. `curl` is not part of every distribution: the `.deb` asks for it, and the AppImage says so where it is missing.
 
-Version 0.5 needs stages 1 to 4 and 6, and the exit criteria of the [roadmap](roadmap.md): KDE on Wayland, one compositor of the wlroots family and X11 pass, and the fallback for GNOME is described here.
+The first package needs stages 1 to 4 and 6, and the exit criteria of the [roadmap](roadmap.md): KDE on Wayland, one compositor of the wlroots family and X11 pass, and the fallback for GNOME is described here.

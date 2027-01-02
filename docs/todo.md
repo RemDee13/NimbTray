@@ -5,14 +5,10 @@
 1. **The menu and the settings, in five steps,** with a trial version after each. The logic is in [functional-spec.md](functional-spec.md#three-levels-of-control).
    1. Menu with rows and pages, a settings window with one page per function. Built, waits for a trial.
    2. Shortcuts for everything on one page: done, with the pages "Panel" and "Keep awake". The radial menu: own names, icons, colours, folders, dragging and music are done. Own keys for a button and more ways to open it are left.
-   3. Notifications: a pause, quiet hours, the latest ones, own thresholds, a choice of sounds.
-   4. Clipboard: a pause, excluded apps, kinds, how many entries. Timer, AI limits, sound and capsule: the rest of their choices.
-   5. Music, System, Shelf, Notes: their choices. Rows of the menu that can be hidden and moved.
+   3. Notifications: a pause, quiet hours and the latest ones are done. Own thresholds and a choice of sounds are left.
+   4. Clipboard: a pause, excluded apps, files and pictures, how many entries are done. Timer, AI limits, sound and capsule: the rest of their choices.
+   5. Music, System, Shelf, Notes: their choices. Rows of the menu can be hidden and moved.
    Found by the full check of 2026-12-27, to be settled within these steps:
-   - "Clear the shelf" asks nothing.
-   - The banner of the timer leaves after 10 minutes. It could stay until it is answered.
-   - A long quick text (4000 characters) holds the interface for about 0.6 s while it is typed.
-   - A number above the limit keeps the digits that fit: 25 becomes 2 where 12 is the most.
    - Windows: brightness and the start of the media service can hold the interface, a log folder that appears later is not followed, and the last seconds of typing are lost at sign-out.
 2. **Versions 0.2.0 and 0.3.0 are out since 2026-12-28 and 2026-12-29.** Left are the live checks below that need a person: the calendar with real accounts, text from the screen, two displays, a real external disk. Also from 0.1.2: search for GIFs and pictures with real keys, and inserting them into Messages, Telegram and a browser.
    - Calculator: a button for it on the radial menu, and a trial on Windows.
@@ -51,7 +47,7 @@
 - [x] AI limits: page, states, pace mark, short view on the home page, settings
 - [x] AI usage: amounts, current work, bars, models, projects, activity, from local logs
 - [x] A press on the island opens the panel, a press outside closes it
-- [ ] The panel opens over a browser in full screen on macOS. Version 0.4.1 did it at first and stopped after an application had left the full screen. Repaired after 0.4.1, to be confirmed by the user
+- [x] The panel opens over a browser in full screen on macOS. Version 0.4.1 did it at first and stopped after an application had left the full screen. Repaired in 0.4.2, seen by the user
 - [x] A log of errors and events in the data folder
 - [x] The log in the settings, page "About": a switch, what is written, copy, show the file, clear
 - [x] The island grows under the pointer, and the panel grows out of it. On Windows the capsule at the top centre does the same
@@ -64,7 +60,7 @@
 - [ ] Sound of single programs on macOS: a call, Safari, sleep, a refused permission, and headphones that go while a program really plays on
 - [ ] Sound of single programs on Windows: written, a first look by somebody
 - [ ] Sound of single programs: keys for the program in front, one program on two devices, a delay in milliseconds for a device
-- [ ] Icon on Linux: needs the library `ksni`, or its own code for the tray protocol
+- [x] Icon on Linux, with the library `ksni`
 - [ ] AI limits: alert
 - [ ] AI limits: file activity trace, proof that no credential file is opened
 - [ ] AI limits: own JSON file, after the three services work
@@ -89,6 +85,10 @@
 - [x] Notifications of all applications: the window of the system comes back after an ordinary end, after `kill`, and after a crash with the next start, also with the notifications switched off
 - [ ] Notifications of all applications: a real call with its buttons, a locked screen, two displays, macOS 27.3
 - [ ] Notifications of all applications on Windows and Linux
+- [ ] Pause of notifications and of the clipboard on Windows: the icon has a plain menu of the system there, so nothing starts one
+- [ ] Focus modes: our own notification waits while one is on and comes at its end, with a real mode
+- [ ] Sound "as macOS plays it": over an application in full screen the sound of macOS is still heard
+- [ ] Two tests that fail now and then: `gallery::tests::a_new_wish_ends_the_old_one` on a busy computer, `search::translator::tests::a_word_has_the_same_language_every_time` when macOS names no language for "привет"
 - [ ] Notifications: wait for a real AI limit at 90% and for its reset
 - [ ] Notifications: try them with an application in full screen, a mirrored display and a locked screen
 - [ ] Notifications: Do not disturb on Windows, through `NotificationMode`

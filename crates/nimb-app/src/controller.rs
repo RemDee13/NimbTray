@@ -756,9 +756,7 @@ impl Controller {
         }));
         self.panel.on_dismissed(on(|this| this.dismiss()));
         // Closing does that, and before the first time no part of the panel would hear of any key.
-        if cfg!(target_os = "linux") {
-            self.panel.invoke_stop_typing();
-        }
+        self.panel.invoke_stop_typing();
         self.panel.global::<Typing>().on_turn({
             let weak = weak.clone();
             move |step| with(&weak, |this| this.turn(step))

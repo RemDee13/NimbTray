@@ -106,7 +106,7 @@ jobs:
       # Builds the program as it is published, and fails if the package is too large.
       - run: cargo xtask package
 
-  # Linux is planned for version 0.5. Until then its code only has to compile.
+  # There is no package for Linux yet. Until then its code only has to compile here, and the Linux trial runs it.
   linux:
     name: Compile check, Linux
     runs-on: ubuntu-26.04

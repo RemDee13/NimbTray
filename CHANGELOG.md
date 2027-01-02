@@ -2,6 +2,30 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.5.0
+
+### Added
+
+- Window layouts: the window in front goes to a half, a third, two thirds, a quarter, the whole screen or the middle, and back to where it was. With your own keys, from the new page "Windows" in the panel and from the search
+- The same keys again change the size in turn, such as 50, 67 and 33 percent. On a Mac a window in full screen leaves it first, and with Stage Manager the other windows stay in sight
+- Places of your own for windows: a width and a height in percent or points, one of nine spots and a name. The gaps between windows are from 0 to 100 points
+- Windows: from this version on, NimbTray updates itself with one press, without an installer. If the new version does not start, the old one comes back. Only automatic runs have tried it so far
+- Pause for notifications, in the menu under the icon: for half an hour, for minutes of your own, until a time or without an end. Messages go into the list without a sound, and urgent applications and the timer still come (macOS)
+- Pause for the clipboard history, in the same place. What you copy in the meantime is not stored, not even afterwards (macOS)
+- Quiet hours can be ended for one night, with "End" above the list of notifications
+- While a Focus mode of macOS is on, the notifications of NimbTray itself wait for its end
+- Clipboard: files can be left out of the history, and the older entries of an excluded application can be deleted
+- The rows of the menu under the icon can be moved and hidden, in the settings under "Menu bar"
+
+### Fixed
+
+- Escape and the arrows work in the panel right after the start of NimbTray, and not only after you have closed it once
+- In the quiet hours macOS no longer plays its own sound for a notification that NimbTray keeps quiet
+- A timer that waits until it is pressed waits as long as it takes and says when the time was up. It left after ten minutes and was lost in a restart
+- A number above the limit becomes the limit. 25 became 2 where 12 is the most
+- A long quick text no longer stops NimbTray while it is typed, and two in a row do not mix
+- Escape works again in the menu under the icon after Return in one of its fields
+
 ## 0.4.2
 
 ### Added

@@ -589,6 +589,25 @@ fn escape_works_after_a_page_with_a_field() {
     assert_eq!(log.take(), ["dismissed"]);
 }
 
+/// The program asks for it at the start, because a new window gives the keys to nobody.
+#[test]
+fn escape_works_before_the_first_press() {
+    slint::platform::set_platform(Box::new(TestPlatform)).unwrap();
+    let panel = Panel::new().unwrap();
+    panel.global::<Theme>().set_pace(0.0);
+    panel.invoke_stop_typing();
+    panel.set_open(true);
+    panel.show().unwrap();
+    panel.window().set_size(LogicalSize::new(640.0, 392.0));
+    let log = Log::default();
+    panel.on_dismissed({
+        let log = log.clone();
+        move || log.borrow_mut().push("dismissed".into())
+    });
+    Pointer(&panel).key(Key::Escape);
+    assert_eq!(log.take(), ["dismissed"]);
+}
+
 #[test]
 fn the_speed_test_answers_to_presses() {
     slint::platform::set_platform(Box::new(TestPlatform)).unwrap();

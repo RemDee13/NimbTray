@@ -218,7 +218,7 @@ NimbTray installs a new version after one press, or by itself if you turn that o
 | **Cleaning mode** | Keyboard and trackpad do nothing, displays go dark. Five presses of the space bar end it | New | New |
 | **Shortcuts** | Your own keys for the panel and most tools | Yes | Yes |
 
-**New** means that it is written and in the installer, but hardly anybody has used it there yet. If something is off, [tell us](https://github.com/RemDee13/NimbTray/issues). Limits of each system are in the [feature list](docs/features.md). **Planned:** screenshots with a crop, and Linux.
+**New** means that it is written and in the installer, but hardly anybody has used it there yet. If something is off, [tell us](https://github.com/RemDee13/NimbTray/issues). Limits of each system are in the [feature list](docs/features.md). **Planned:** screenshots with a crop, and a package for [Linux](docs/linux.md).
 
 ## Platforms
 
@@ -226,7 +226,7 @@ NimbTray installs a new version after one press, or by itself if you turn that o
 |---|---|
 | macOS 14 or newer | Tested on macOS 27.2 with Apple silicon. Built for Intel too, not tried there yet |
 | Windows 10 22H2 or 11 | Tested by hand on Windows 11, and by an automatic run that opens every page. Built for Windows 10 too, not tried there yet |
-| Linux | Planned for version 0.5 |
+| Linux | Runs in automatic trials on five desktops. There is no package yet |
 
 ## Questions and answers
 

@@ -13,7 +13,7 @@ Versions follow SemVer. Tags look like `v0.1.0`.
 | `update.toml`, `update.toml.minisig` | The updater | |
 | `SHA256SUMS` | Checking a download | |
 
-Linux follows in 0.5 with an AppImage and a `.deb`. The names stay as they are: npm, Homebrew, the updater and software catalogues look for them, and they expect one installer for each system.
+Linux follows later with an AppImage and a `.deb`, see the [roadmap](roadmap.md). The names stay as they are: npm, Homebrew, the updater and software catalogues look for them, and they expect one installer for each system.
 
 We never ask users to turn off Gatekeeper or SmartScreen for the whole system.
 

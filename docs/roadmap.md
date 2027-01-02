@@ -9,10 +9,10 @@ A milestone is done when its exit criteria pass, not on a date.
 | **0.2 System and sound** | Full readings page, internet speed test, output switcher, per-app volume, microphone mute | Closed-panel budgets unchanged |
 | **0.3 Clipboard, shelf, notes** | History, shelf, notes, plain-text paste | Concealed entries verified as not stored |
 | **0.4 Windows, capture** | Layouts, screenshots | Mixed-DPI, multi-display checks pass |
-| **0.5 Linux** | All modules where the desktop allows them, AppImage and deb | KDE Wayland, one wlroots compositor and X11 pass. GNOME fallback documented |
+| **Linux** | All modules where the desktop allows them, AppImage and deb | KDE Wayland, one wlroots compositor and X11 pass. GNOME fallback documented |
 | **1.0** | Hardening, accessibility pass, docs | No release blockers on any OS |
 
-CI will build all three systems, so Linux does not rot while it waits.
+Linux has no number, because its package comes when the criteria pass. Version 0.5.0 contains its code and has packages for macOS and Windows. CI checks all three systems, so Linux does not rot while it waits.
 
 ## Later ideas
 

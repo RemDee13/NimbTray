@@ -6,7 +6,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 
 ## Core (0.1)
 
-| Feature | macOS | Windows | Linux (0.5) | Permission |
+| Feature | macOS | Windows | Linux (no package yet) | Permission |
 |---|---|---|---|---|
 | Shell: island, hidden, wide | ✅ AppKit window | ✅ Win32 window | ⚠️ layer-shell; GNOME Wayland needs a fallback | none |
 | Open by hover, click, hotkey | ✅ | ✅ | ⚠️ click and hotkey work in the trial. Without a service for keys, as on Hyprland, the user gives a command to the keys | none. GNOME on Wayland asks once for each change |
@@ -50,7 +50,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 
 ## System and sound (0.2)
 
-| Feature | macOS | Windows | Linux (0.5) | Permission |
+| Feature | macOS | Windows | Linux (no package yet) | Permission |
 |---|---|---|---|---|
 | CPU, memory, disk, network | ✅ | ✅ not tried | ✅ works in the trial | none |
 | Temperatures | ⚠️ private sensors, best effort | ❌ no driver-free API that covers most PCs | ✅ hwmon | none |
@@ -67,7 +67,7 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 
 ## Clipboard, shelf, notes (0.3)
 
-| Feature | macOS | Windows | Linux (0.5) | Permission |
+| Feature | macOS | Windows | Linux (no package yet) | Permission |
 |---|---|---|---|---|
 | Clipboard history: text, images, files | ⚠️ no change event, needs a slow poll | ✅ clipboard listener | ⚠️ text works in the trial, pictures and files only in the tests | possible paste prompt on macOS |
 | Paste as plain text | ✅ | ✅ | ⚠️ not tried by itself, pasting works in the trial | Accessibility on macOS, remote control on KDE and GNOME with Wayland |
@@ -82,14 +82,14 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 
 ## World time
 
-| Feature | macOS | Windows | Linux (0.5) | Permission |
+| Feature | macOS | Windows | Linux (no package yet) | Permission |
 |---|---|---|---|---|
 | Time in two places, map of the zones, search | ✅ | ✅ with the zones of its own library, opens in the trial on a Windows machine, not used by a person yet | ✅ same files as on macOS, not run | none |
 | Country of a phone number | ✅ | ✅ not tried | ✅ not run | none |
 
 ## Search
 
-| Feature | macOS | Windows | Linux (0.5) | Permission |
+| Feature | macOS | Windows | Linux (no package yet) | Permission |
 |---|---|---|---|---|
 | Window: sums, time, pages and buttons of NimbTray | ✅ | ✅ sums and pages work in the trial on a Windows machine | ✅ not run | none |
 | Applications | ✅ | ✅ works in the trial on a Windows machine | ❌ not done yet | none |
@@ -103,7 +103,7 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 
 ## Windows, capture (0.4)
 
-| Feature | macOS | Windows | Linux (0.5) | Permission |
+| Feature | macOS | Windows | Linux (no package yet) | Permission |
 |---|---|---|---|---|
 | [Window layouts](functional-spec.md#window-layouts) | ✅ Accessibility API | ✅ Win32, not run there yet | ⚠️ X11 only, ❌ on Wayland | Accessibility on macOS |
 | Screenshot: area, window, screen | ✅ ScreenCaptureKit | ✅ Windows Graphics Capture | ⚠️ desktop portal | Screen Recording on macOS |
