@@ -135,15 +135,15 @@ impl Trial<'_> {
     /// How light the level of the home page is at a part of its width.
     fn light_at(&mut self, from_top: i32, part: f64) -> f64 {
         // Below the words.
-        self.light(LEFT + (548.0 * part) as i32, from_top, (0, 17), "3x2", "mean")
+        self.lightness(LEFT + (548.0 * part) as i32, from_top, (0, 17), "3x2", "mean")
     }
 
     /// How light the sign on the button of the microphone is. Without one it is pale.
     fn sign_light(&mut self) -> f64 {
-        self.light(BUTTON, BUTTONS, (-10, -22), "20x18", "maxima")
+        self.lightness(BUTTON, BUTTONS, (-10, -22), "20x18", "maxima")
     }
 
-    fn light(
+    fn lightness(
         &mut self,
         across: i32,
         from_top: i32,
