@@ -9,6 +9,8 @@ mod history;
 pub mod holder;
 #[cfg(any(windows, all(test, target_os = "macos")))]
 mod icu;
+#[cfg(any(windows, target_os = "linux", all(test, target_os = "macos")))]
+mod icu_names;
 #[cfg(windows)]
 #[path = "windows_languages.rs"]
 mod languages;
@@ -33,8 +35,8 @@ mod backend;
 use backend::Backend;
 pub use disks::{Disk, DiskKind, Disks, free_space};
 pub use history::History;
-#[cfg(windows)]
-pub use icu::language_name;
+#[cfg(any(windows, target_os = "linux"))]
+pub use icu_names::language_name;
 #[cfg(windows)]
 pub use languages::languages_of;
 use nimb_core::support::Support;
