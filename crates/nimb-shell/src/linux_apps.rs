@@ -13,6 +13,7 @@ use std::{
     thread,
 };
 
+use super::linux_desk;
 use crate::{
     Program,
     desktop_entry::{self, Entry},
@@ -90,13 +91,20 @@ pub fn app_of(program: &str) -> Option<PathBuf> {
         for file in files() {
             let program = read(&file)
                 .and_then(|entry| desktop_entry::program(&entry.command).map(str::to_owned));
-            if let Some(program) = program {
+            if let Some(program) = program.filter(|program| !runs_others(program)) {
                 apps.entry(program).or_insert(file);
             }
         }
         apps
     });
     apps.get(program).cloned()
+}
+
+/// Such a program is not the application, and many of them start with the same one.
+fn runs_others(program: &str) -> bool {
+    const ALL: [&str; 8] = ["electron", "java", "node", "perl", "python", "ruby", "bash", "sh"];
+    let name = program.trim_end_matches(|letter: char| letter.is_ascii_digit() || letter == '.');
+    ALL.contains(&name)
 }
 
 /// The name of the program that an application starts.
@@ -111,11 +119,33 @@ pub fn is_terminal(process: u32) -> bool {
 
     let Ok(path) = fs::read_link(format!("/proc/{process}/exe")) else { return false };
     let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
-    OTHERS.contains(&name)
-        || app_of(name).and_then(|app| fs::read_to_string(app).ok()).is_some_and(|text| {
-            let kinds = text.lines().filter_map(|line| line.strip_prefix("Categories="));
-            kinds.flat_map(|kinds| kinds.split(';')).any(|kind| kind == "TerminalEmulator")
-        })
+    OTHERS.contains(&name) || app_of(name).is_some_and(|app| has_kind(&app, "TerminalEmulator"))
+}
+
+/// Whether the entry of an application says that it is one of these.
+pub fn has_kind(app: &Path, wanted: &str) -> bool {
+    let is_entry = app.extension().is_some_and(|ending| ending == "desktop");
+    let text = is_entry.then(|| fs::read_to_string(app).ok()).flatten().unwrap_or_default();
+    let kinds = text.lines().filter_map(|line| line.strip_prefix("Categories="));
+    kinds.flat_map(|kinds| kinds.split(';')).any(|kind| kind == wanted)
+}
+
+/// Opens the page about the sound in the settings of the desktop, or the mixer that most of the
+/// others use.
+pub fn open_sound_settings() -> bool {
+    const PAGES: [(&str, &str, &[&str]); 4] = [
+        ("GNOME", "gnome-control-center", &["sound"]),
+        ("KDE", "systemsettings", &["kcm_pulseaudio"]),
+        ("X-Cinnamon", "cinnamon-settings", &["sound"]),
+        ("MATE", "mate-volume-control", &[]),
+    ];
+    const MIXERS: [&str; 3] = ["pavucontrol", "pwvucontrol", "pavucontrol-qt"];
+
+    let own = PAGES.iter().filter(|(desktop, ..)| linux_desk::is_desktop(desktop));
+    let own = own.map(|(_, program, page)| (*program, *page));
+    let mut all = own.chain(MIXERS.map(|mixer| (mixer, &[][..])));
+    all.find(|(program, _)| find(program).is_some())
+        .is_some_and(|(program, page)| run(Command::new(program).args(page)))
 }
 
 /// The application with this name, as others write it: that of its file without the ending.

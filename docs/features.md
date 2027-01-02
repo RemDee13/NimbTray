@@ -11,7 +11,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Shell: island, hidden, wide | ✅ AppKit window | ✅ Win32 window | ⚠️ layer-shell; GNOME Wayland needs a fallback | none |
 | Open by hover, click, hotkey | ✅ | ✅ | ⚠️ click and hotkey work in the trial. Without a service for keys, as on Hyprland, the user gives a command to the keys | none. GNOME on Wayland asks once for each change |
 | Now playing and transport | ⚠️ private MediaRemote through a helper | ✅ System Media Transport Controls | ✅ MPRIS, works in the trial. No covers from the internet | none |
-| Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire, not done yet | none |
+| Applications that play sound without a track | ✅ Core Audio, 14.2+ | ✅ audio sessions, not done yet | ✅ PipeWire and PulseAudio, works in the trial | none |
 | Radial menu with a shortcut | ✅ | ✅ opens in the trial on a Windows machine, not used by a person yet | ✅ works in the trial | Accessibility on macOS, and remote control on KDE and GNOME with Wayland, only to type and to press keys |
 | Radial menu with four fingers | ✅ gesture events | ❌ no public API that sees the touchpad from outside | ❌ | Accessibility on macOS |
 | Emoji in a window of our own | ✅ | ❌ not done yet, the window of the system opens, also with a shortcut | ✅ works in the trial, with Pango and a font for emoji of the system | the same. Without it a press copies |
@@ -20,7 +20,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Stickers that macOS keeps | ❌ no public API | ❌ | ❌ | |
 | Icon with a menu in the bar | ✅ | ✅ | ⚠️ works in the trial, where the desktop shows icons of programs | none |
 | Readings beside that icon | ✅ status item of AppKit, time left from IOKit | ❌ not done yet, the notification area has only small icons | ❌ not done yet | none |
-| Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire | none |
+| Master volume and mute | ✅ Core Audio | ✅ WASAPI | ✅ PipeWire and PulseAudio, works in the trial | none |
 | Only the island shows the volume and the brightness | ✅ event tap | ❌ not done yet | ❌ not done yet | Accessibility on macOS |
 | Built-in display brightness | ⚠️ private DisplayServices | ⚠️ WMI, laptops only | ✅ logind | none |
 | External display brightness | ⚠️ DDC/CI through a private API | ⚠️ DDC/CI, if the monitor supports it | ⚠️ DDC/CI over i2c | i2c access on Linux |
@@ -29,7 +29,7 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Notifications of all applications in the island | ✅ Accessibility API, reads and moves the banner of the system | Later, `UserNotificationListener` needs a package identity | Later, the notification service of D-Bus | Accessibility on macOS |
 | An own sound for them | ✅ the volume of the alerts through `osascript` | ❌ | ❌ | none |
 | Turn the display off with a button | ✅ `pmset displaysleepnow`, not tried by a person | ❌ not done yet | ❌ not done yet | none |
-| Choice and level of the microphone | ✅ Core Audio, where the microphone has a level | ✅ WASAPI and the undocumented policy interface, not tried | ❌ not done yet | none |
+| Choice and level of the microphone | ✅ Core Audio, where the microphone has a level | ✅ WASAPI and the undocumented policy interface, not tried | ⚠️ PipeWire and PulseAudio, not tried. Off and on works in the trial | none |
 | More volume for the microphone than it gives | ❌ needs a driver | ❌ only where its driver offers it, not done yet | ✅ PipeWire, not done yet | |
 | See that a Focus mode is on | ⚠️ the item in the menu bar, without the name of the mode | ❌ | ❌ | Accessibility on macOS |
 | Take away the plate of macOS for a Focus mode | ❌ it is no window of its own | ❌ | ❌ | |
@@ -58,10 +58,10 @@ Legend: ✅ public API, expected to work · ⚠️ works with limits, a private 
 | Programs with their load and memory | ✅ `proc_pid_rusage`, `proc_pidinfo`, own processes only | ✅ not tried | ✅ `/proc`, works in the trial | none |
 | Ease a program | ⚠️ `setpriority` with the background class, described by Apple only for `taskpolicy` | ✅ EcoQoS, not tried | ⚠️ fewer cores and a disk that waits, works in the trial | none |
 | A percentage for a program | ✅ `SIGSTOP` and `SIGCONT`, not for programs from a terminal | ❌ not done yet, a job object could do it | ✅ the same, works in the trial | none |
-| Auto relief | ✅ | ✅ not tried | ❌ not done yet | none |
-| Volume of single programs | ⚠️ Core Audio process taps, 14.4+ | ✅ audio sessions, up to 100%, not tried | ✅ PipeWire, not done yet | System Audio Recording on macOS |
-| Device of single programs | ⚠️ the same, not on devices with a microphone of their own | ⚠️ undocumented `IAudioPolicyConfigFactory`, not tried. Without it a button opens the mixer of Windows | ✅ PipeWire, not done yet | the same |
-| Output switcher | ✅ | ⚠️ undocumented policy interface, not tried | ✅ | none |
+| Auto relief | ✅ | ✅ not tried | ✅ works in the trial, not on GNOME with Wayland, which does not tell who is in front | none |
+| Volume of single programs | ⚠️ Core Audio process taps, 14.4+ | ✅ audio sessions, up to 100%, not tried | ✅ PipeWire and PulseAudio, up to 150%. Quieter and silent work in the trial | System Audio Recording on macOS |
+| Device of single programs | ⚠️ the same, not on devices with a microphone of their own | ⚠️ undocumented `IAudioPolicyConfigFactory`, not tried. Without it a button opens the mixer of Windows | ✅ PipeWire and PulseAudio, works in the trial | the same |
+| Output switcher | ✅ | ⚠️ undocumented policy interface, not tried | ✅ PipeWire and PulseAudio, works in the trial | none |
 
 macOS has no setting for the volume of a program. The module takes the sound of the program, mutes the original and plays it at a new level. It therefore costs processor time while such a program plays, and starts only for programs whose level or device is not the usual one. Sound that a process of the system plays for a program, as for Safari, is found with the private function `responsibility_get_pid_responsible_for_pid`. Without it such a sound belongs to no program, and everything else works.
 
@@ -94,7 +94,7 @@ macOS has no setting for the volume of a program. The module takes the sound of 
 | Window: sums, time, pages and buttons of NimbTray | ✅ | ✅ sums and pages work in the trial on a Windows machine | ✅ not run | none |
 | Applications | ✅ | ✅ works in the trial on a Windows machine | ❌ not done yet | none |
 | Questions to Wikipedia and Wikidata | ✅ | ✅ not run there yet | ✅ not run | none |
-| Translation | ✅ by macOS 26 and newer, and in 57 languages that can be downloaded | ✅ in 57 languages that can be downloaded, not run there yet | ⚠️ in the browser, not run | none, Accessibility on macOS to insert it |
+| Translation | ✅ by macOS 26 and newer, and in 57 languages that can be downloaded | ✅ in 57 languages that can be downloaded, not run there yet | ✅ in 57 languages that can be downloaded, one of them works in the trial | none, Accessibility on macOS to insert it |
 | Files by their name | ✅ | ✅ works in the trial on a Windows machine | ✅ not run | the folders on macOS |
 | Text in documents | ✅ index of the system | ✅ index of the system, not run there yet | ❌ | Full Disk Access on macOS |
 | Text on pictures | ✅ Vision | ✅ OCR of the system, not run there yet | ❌ | the folders on macOS |

@@ -18,7 +18,7 @@ use slint::ComponentHandle;
 use crate::{
     controller::{Controller, later},
     layouts,
-    load::RELIEVES,
+    load::relieves,
 };
 
 struct Registered {
@@ -47,7 +47,7 @@ impl HotKeys {
                 KeyAction::Wheel => settings.modules.wheel,
                 KeyAction::ScreenText => settings.modules.screen_text && nimb_shell::READS_TEXT,
                 KeyAction::Cleaning => nimb_shell::SHIELDS,
-                KeyAction::Relief => RELIEVES && settings.modules.system,
+                KeyAction::Relief => relieves() && settings.modules.system,
                 KeyAction::Presenting => nimb_shell::SEES_INPUT,
                 KeyAction::Window(_) => layouts::are_on(settings),
                 KeyAction::Laser => controller.presenter().can_point(&settings.presenting),

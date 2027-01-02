@@ -7,7 +7,7 @@ What the user sees is described in the [functional specification](functional-spe
 | | macOS 26 and newer | macOS 14 and 15 | Windows | Linux |
 |---|---|---|---|---|
 | The system, between 27 languages | yes | no | no | no |
-| Downloaded languages, 57 of them | yes | yes | yes, tried on the servers of GitHub | not done yet |
+| Downloaded languages, 57 of them | yes | yes | yes, tried on the servers of GitHub | yes, one of them tried on the servers of GitHub |
 | The browser | yes | yes | yes | yes |
 
 Every language is translated to and from English, so Russian to Greek goes through English. Each half is done by the system if it can, and by a downloaded language if not. That way Greek is one download on a new Mac and two on an older one.

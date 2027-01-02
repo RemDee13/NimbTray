@@ -1,4 +1,4 @@
-//! A system that does not translate. Windows at least knows languages.
+//! A system that does not translate. Windows at least knows languages, and Linux their names.
 
 use crate::Reply;
 
@@ -55,9 +55,9 @@ impl Session {
 }
 
 pub fn name(language: &str, shown_in: &str) -> Option<String> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     return nimb_system::language_name(language, shown_in);
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = (language, shown_in);
         None

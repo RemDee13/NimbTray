@@ -48,6 +48,44 @@ if [ "$TRIAL_PART" = keys ]; then
     printf '[Desktop Entry]\nType=Application\nName=NimbTray\nExec=%s\n' "$program" \
         > "$HOME/.local/share/applications/io.github.remdee13.nimbtray.desktop"
 fi
+# Two outputs and a microphone that are only there for programs. One desktop has the older server as
+# its authors made it: there a loud program moves the volume of the whole output.
+if [ "$TRIAL_PART" = sound ]; then
+    export TRIAL_SOUND=$work/sound.sh
+    cat > "$TRIAL_SOUND" <<EOF
+#!/bin/bash
+if [ "\$1" = stop ]; then
+    pkill -u "\$(id -u)" -x 'pulseaudio|pipewire-pulse|wireplumber|pipewire'
+    sleep 0.5
+    exit 0
+fi
+mkdir -p "\$HOME/.config/pulse"
+# Otherwise every question starts the older server.
+echo 'autospawn = no' > "\$HOME/.config/pulse/client.conf"
+if [ "$desktop" = openbox ]; then
+    echo 'flat-volumes = yes' > "\$HOME/.config/pulse/daemon.conf"
+    setsid pulseaudio --daemonize=no --exit-idle-time=-1 -n \
+        --load=module-native-protocol-unix >> "$folder/sound.txt" 2>&1 &
+else
+    for program in pipewire wireplumber pipewire-pulse; do
+        setsid "\$program" >> "$folder/sound.txt" 2>&1 &
+        sleep 0.5
+    done
+fi
+for _ in \$(seq 100); do pactl info > /dev/null 2>&1 && break; sleep 0.1; done
+for name in first second; do
+    pactl load-module module-null-sink "sink_name=\$name" \
+        "sink_properties='device.description=\"The \$name output\"'"
+done
+pactl load-module module-remap-source master=second.monitor source_name=microphone \
+    "source_properties='device.description=\"Trial microphone\"'"
+pactl set-default-sink first
+pactl set-default-source microphone
+pactl set-sink-volume first 80%
+pactl list short
+EOF
+    chmod +x "$TRIAL_SOUND"
+fi
 mkdir -p "$HOME/.config/xdg-desktop-portal"
 printf '[preferred]\ndefault=%s\n' "$portals" > "$HOME/.config/xdg-desktop-portal/portals.conf"
 

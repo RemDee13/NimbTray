@@ -42,7 +42,7 @@ use super::{
     linux_apps,
     linux_desk::{self, PORTAL, PORTAL_PATH, REMOTE, inner},
     linux_portal::{self, AGREED, REFUSED, failure},
-    linux_sway, linux_x11,
+    linux_running, linux_x11,
 };
 
 /// Codes of the kernel.
@@ -279,13 +279,7 @@ pub fn press_keys(keys: &Shortcut) -> bool {
 
 /// Presses what pastes in the program in front. Terminals have other keys for it.
 pub fn press_paste() -> bool {
-    let front = match way() {
-        Way::X11 => linux_x11::front_process(),
-        Way::Keyboard => linux_sway::front_process(),
-        // Nobody tells it there.
-        Way::Portal | Way::Nobody => None,
-    };
-    let is_terminal = front.is_some_and(linux_apps::is_terminal);
+    let is_terminal = linux_running::front_process().is_some_and(linux_apps::is_terminal);
     let keys = if is_terminal { "ctrl+shift+V" } else { "ctrl+V" };
     keys.parse().is_ok_and(|keys| press_keys(&keys))
 }

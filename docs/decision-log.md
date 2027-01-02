@@ -2,6 +2,16 @@
 
 Newest first.
 
+## 2027-01-02: Linux has its sound from our own client for PulseAudio
+
+- **Context:** PipeWire serves the sound on new desktops, PulseAudio on older ones. Programs speak the protocol of PulseAudio with both, and so do the mixers of GNOME and KDE.
+- **Decision:** about 1,700 lines of our own for the part of that protocol that we need, over the socket, with one thread that sleeps. The user chose this over a library.
+- **Alternatives:** `pipewire-rs` needs the C headers of PipeWire for every build and does not know PulseAudio. `libpulse` would be one more package that has to be there, and starting `pactl` for each question is slow and needs a package as well.
+- **The system remembers** levels and outputs of programs, so NimbTray only changes them, as on Windows. Up to 150%, because the mixers of the desktops end there.
+- **"Ease load" and auto relief** come with it, where somebody tells which program is in front. KDE tells it only to scripts inside its window manager, so NimbTray gives it a very small one. It is asked for when it is needed for the first time, and ends with the session or with the next start.
+- **The bell of the timer is computed,** because a desktop without a theme for sounds has none.
+- **The language of a text** is guessed by its letters. A library for it would be larger than what it brings.
+
 ## 2027-01-02: Every Linux desktop gives keys in its own way
 
 - **Context:** the portal for shortcuts is the official way on Wayland. KDE opens its settings for it, Sway has no such portal, and GNOME has it since version 48.
@@ -17,7 +27,7 @@ Newest first.
 - **Context:** on macOS and Windows one system decides about sleep, icons and files. On Linux each desktop does, and some leave it to single programs.
 - **Decision:** NimbTray asks whoever decides: the session of GNOME, logind for KDE and the rest, the portal for the appearance and the window for files. No administrator is needed for anything. What nobody offers is not shown, such as the switch for the icon without a bar that has icons.
 - **"Ease" chooses cores and not a priority.** A lower priority could be taken back only by an administrator, so a program would stay slow after "Give back". The cores and the class of its work with the disk can be given back by everybody.
-- **"Ease load" and auto relief wait for the sound.** They choose programs by themselves, and nothing tells yet who is heard or uses the microphone.
+- **"Ease load" and auto relief wait for the sound.** They choose programs by themselves, and nothing told at that time who was heard or used the microphone.
 - **Covers with an address on the internet are left out,** because NimbTray asks no server that the user has not chosen.
 - **A window for files that ends within a second has crashed.** The portal gives the same answer for that as for a closed window. Then `zenity` or `kdialog` is asked.
 

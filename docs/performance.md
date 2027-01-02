@@ -208,6 +208,7 @@ Memory means physical footprint on macOS, private working set on Windows and PSS
 | Answer to that question, after "Allow" was pressed | 1 s, until the permission is there, 3 min at most | macOS documents no event for it |
 | Island, a pressed capsule on a display without a camera | one single-shot timer of 2 s, only while it is pressed | a long press takes it off its place |
 | Music, an application that begins to play sound without a track | one single-shot timer of 1.5 s | the sound of a message is not worth a place |
+| Sound on Linux while there is no server for it | after 0.25 s, then twice as long each time, up to 60 s | the folder of its socket may not be there yet, and with a server nothing is asked again |
 | Battery, Linux only, on a computer that has a battery and no UPower | 60 s, on a thread of its own | the kernel tells of the charger, but not of every charge |
 | Keep awake with an end time | one single-shot timer on the wall clock | the session has to end, also after the computer slept |
 | Keep awake with chosen applications, Linux only | 10 s, only while such applications are chosen: the names of the running programs | no desktop tells every program about the start of another one |

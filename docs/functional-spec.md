@@ -197,6 +197,7 @@ One page: on the left how loud, on the right where. From top to bottom the whole
 - **Permission:** macOS asks for "System Audio Recording" after the first change of a program, and never before. While a changed program plays, macOS shows a purple dot in the menu bar. With everything at 100% and no device chosen, nothing is running. A refusal leaves the sound as it is, and the page says so.
 - **macOS 14.4 or later.** Before that the page has no programs.
 - **Windows** changes the level itself and remembers it, up to 100%. Nothing runs in NimbTray, and there is no permission. A change in the volume mixer of Windows shows here as well. The device comes from the interface that this mixer uses. If a version of Windows does not have it, a button opens the mixer. Not tried on a real computer yet.
+- **Linux** does the same with PipeWire and PulseAudio, up to 150% as in the mixers of the desktops. The limit in the settings belongs to macOS.
 - **Not possible:** devices with a microphone of their own, such as a USB headset, cannot play a single program apart, because macOS would then treat us as somebody who listens. The page says "One volume for all programs on this device" when such a device plays everything.
 
 **Microphone**
@@ -226,7 +227,7 @@ One page: on the left how loud, on the right where. From top to bottom the whole
 | Lock (macOS) | The entry "Lock Screen" of the menu with the apple | |
 | Cleaning (macOS, Windows) | Begins the [cleaning mode](#cleaning-mode) | |
 | Presenting (macOS, Windows) | Turns the [presenter mode](#presenter-mode) on or off | |
-| Ease load (macOS, Windows) | Holds back what works in the [background](#load-03-macos-and-windows), or gives it back | |
+| Ease load (macOS, Windows, Linux where the desktop tells who is in front) | Holds back what works in the [background](#load-03-macos-and-windows), or gives it back | |
 | Focus mode (macOS) | "Do Not Disturb" on or off | |
 | Emoji, quick texts, play, back, next | As on the [radial menu](#radial-menu-01) | |
 | A place for the window in front (macOS, Windows) | Moves it there, see [window layouts](#window-layouts) | |
@@ -829,11 +830,11 @@ On Windows Control stands for Command. A row can be dragged into another applica
 - **Return** copies the translation and closes the window, or inserts it, as chosen in the settings. Command and Return does the other one. Without Accessibility an insertion copies too, and the system asks for the permission.
 - It begins 0.3 s after the last letter. The first translation of a window takes up to 5 s, because the system wakes up. Return before that waits for it.
 - "Translate 100 dollars into euros" is still a sum.
-- **On the computer** it is done by macOS 26 and newer, between 27 languages, and by languages that can be downloaded, 57 of them, also on older versions of macOS and on Windows. The text never leaves the computer. How it works is in [translation.md](translation.md).
+- **On the computer** it is done by macOS 26 and newer, between 27 languages, and by languages that can be downloaded, 57 of them, also on older versions of macOS, on Windows and on Linux. The text never leaves the computer. How it works is in [translation.md](translation.md).
 - **A language that is not here** has a row "Download Greek" with its size. Nothing is downloaded without that press. If both languages are missing, one press gets both. The row then shows how far it is and a cross that stops it, and the translation comes by itself when the language is there. Below is a row that opens the browser meanwhile.
 - **The window may be closed** while a language is on its way. A notification says that it is there, and a press on it opens the search with the same text.
 - **If it does not work,** the row says why: no internet, not enough space with the numbers, or the download failed. The first and the last can be tried again, and the second opens the storage settings of the system.
-- **A language that nobody has here,** and everything on Linux, gets a row that opens the translator in the browser with the text in it.
+- **A language that nobody has here** gets a row that opens the translator in the browser with the text in it.
 - **The page "Translation" in the settings** has all of it: the rules, the downloaded languages with their sizes, "Update" if a newer version of the program knows a newer file, "Delete", and the list of those that can be downloaded, with a field that finds them.
 - **Not possible yet:** several meanings of one word, and the letters of another script written in Latin ones.
 

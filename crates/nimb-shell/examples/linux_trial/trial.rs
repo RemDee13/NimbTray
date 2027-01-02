@@ -9,6 +9,7 @@ use std::{
 
 mod computer;
 mod keys;
+mod sound;
 
 type Point = (i32, i32);
 
@@ -236,6 +237,12 @@ pub fn run(path: &Path, folder: &Path) -> io::Result<usize> {
     }
     if wants("keys") {
         trial.keys()?;
+    }
+    if wants("sound") {
+        trial.sound()?;
+    }
+    if wants("words") {
+        trial.words()?;
     }
     if wants("pages") {
         trial.look_around()?;
@@ -547,13 +554,7 @@ impl Trial<'_> {
 
     /// A timer that was running when the program ended, so that nobody has to wait a minute.
     fn timer(&mut self) -> io::Result<()> {
-        self.stop();
-        let data = self.data("english");
-        fs::create_dir_all(&data)?;
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-        let end = now + Duration::from_secs(20);
-        fs::write(data.join("timer"), format!("running timer {} 60000\n", end.as_millis()))?;
-        self.start("english", &[])?;
+        let end = self.ring_soon(20)?;
         self.soon(15, |trial| trial.island().is_some());
         wait(3000);
         self.picture("timer");
@@ -571,8 +572,20 @@ impl Trial<'_> {
         self.check("its banner does not take the keyboard", island.is_some() && is_quiet);
         self.stop();
         // The next part begins without it.
-        let _ = fs::remove_file(data.join("timer"));
+        let _ = fs::remove_file(self.data("english").join("timer"));
         Ok(())
+    }
+
+    /// Starts the program with a timer that ends after some seconds. Returns when, since 1970.
+    fn ring_soon(&mut self, seconds: u64) -> io::Result<Duration> {
+        self.stop();
+        let data = self.data("english");
+        fs::create_dir_all(&data)?;
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+        let end = now + Duration::from_secs(seconds);
+        fs::write(data.join("timer"), format!("running timer {} 60000\n", end.as_millis()))?;
+        self.start("english", &[])?;
+        Ok(end)
     }
 
     fn settings(&mut self) -> io::Result<()> {

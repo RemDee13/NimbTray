@@ -60,7 +60,7 @@ enum Reply {
 
 /// Whether anything but the browser translates here.
 pub fn is_available() -> bool {
-    cfg!(any(target_os = "macos", windows))
+    cfg!(any(target_os = "macos", target_os = "linux", windows))
 }
 
 /// Whether the system translates by itself. It starts nothing.
