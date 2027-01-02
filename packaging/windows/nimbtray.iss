@@ -30,7 +30,10 @@ CloseApplications=force
 RestartApplications=no
 OutputDir={#Output}
 OutputBaseFilename={#Name}
-Compression=lzma2/max
+; Virus scanners flag the 32-bit start of Inno Setup, whatever is packed. These two lines had the
+; fewest false alarms, see "The installer starts in 64 bits" in docs/decision-log.md.
+UseSetupLdr=x64
+Compression=lzma2/normal
 SolidCompression=yes
 WizardStyle=modern dynamic
 SetupIconFile=..\..\assets\icon\nimbtray.ico

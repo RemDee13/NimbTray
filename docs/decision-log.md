@@ -2,6 +2,15 @@
 
 Newest first.
 
+## 2027-01-02: The installer starts in 64 bits
+
+- **Context:** on VirusTotal 5 of 70 scanners flagged the installer of 0.4.2, and none the program in it. An installer with nothing but the licence in it was flagged by the same five, so the reason is the 32-bit frame of Inno Setup and not NimbTray.
+- **Tried:** 24 files with the programs of 0.4.1 and 0.4.2, packed in different ways. `taskkill`, the forced close, the registry entry and the code are not the reason: 3 to 5 scanners were left without each of them, and 3 with fuller version information.
+- **Decision:** `UseSetupLdr=x64` and `lzma2/normal`. With both versions of the program one scanner was left, APEX. With `lzma2/max` Microsoft flagged one of the two files as well. The installer is 0.4 MB larger.
+- **Not proven:** each file was scanned once, and nearly equal files get different answers. The 64-bit frame is not clean by itself either: with only the licence in it three scanners flagged it. Every build is a new file for the scanners, so a later one can be flagged again.
+- **Not taken:** an MSI had no alarm, but three of the five do not scan MSI files, and everybody who has NimbTray would get a second entry in the list of programs. Zip as the compression had one alarm as well and makes the installer 7 MB larger.
+- **Risk:** Inno Setup 6.7 calls the 64-bit start experimental.
+
 ## 2027-01-02: Every Linux desktop gives keys in its own way
 
 - **Context:** the portal for shortcuts is the official way on Wayland. KDE opens its settings for it, Sway has no such portal, and GNOME has it since version 48.
