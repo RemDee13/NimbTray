@@ -15,6 +15,8 @@ case "key":
     if words.contains("ctrl") { flags.insert(.maskControl) }
     if words.contains("alt") { flags.insert(.maskAlternate) }
     if words.contains("cmd") { flags.insert(.maskCommand) }
+    // A real keyboard marks its arrows so, and the system looks for it in a shortcut.
+    if (123...126).contains(Int(words[1])!) { flags.formUnion([.maskSecondaryFn, .maskNumericPad]) }
     for down in [true, false] {
         let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(words[1])!, keyDown: down)
         event?.flags = flags
