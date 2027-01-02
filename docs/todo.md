@@ -230,6 +230,7 @@
 - [x] Icon, disk image, npm packages and Homebrew cask, tried on macOS from local files, npm and Homebrew with a stand-in for the program
 - [x] Installer for Windows: built, installed, repeated over a running copy and removed on GitHub
 - [ ] Installer for Windows: tried by a person
+- [ ] Installer for Windows with the 64-bit start, since 0.5.1: tried by a person on an ordinary computer
 - [x] Read the terms of Claude, ChatGPT and Gemini again, see [AI limits](ai-limits.md#terms)
 - [x] README: real screenshots, measured numbers, steps to run from source
 - [x] README: install steps for the first release, new pictures

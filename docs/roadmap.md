@@ -12,7 +12,7 @@ A milestone is done when its exit criteria pass, not on a date.
 | **Linux** | All modules where the desktop allows them, AppImage and deb | KDE Wayland, one wlroots compositor and X11 pass. GNOME fallback documented |
 | **1.0** | Hardening, accessibility pass, docs | No release blockers on any OS |
 
-Linux has no number, because its package comes when the criteria pass. Version 0.5.0 contains its code and has packages for macOS and Windows. CI checks all three systems, so Linux does not rot while it waits.
+Linux has no number, because its package comes when the criteria pass. Versions since 0.5.0 contain its code and have packages for macOS and Windows. CI checks all three systems, so Linux does not rot while it waits.
 
 ## Later ideas
 

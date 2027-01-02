@@ -2,6 +2,12 @@
 
 The app shows these lines under "About" and once after an update. The Russian text is in [ru.md](crates/nimb-app/news/ru.md), with the same versions and the same number of lines. Every version has up to three blocks in this order: Added, Removed, Fixed.
 
+## 0.5.1
+
+### Fixed
+
+- Windows: the installer is made in another way, because some virus scanners gave a false alarm for the old one. The program in it is the same
+
 ## 0.5.0
 
 ### Added
