@@ -45,10 +45,13 @@ impl Server {
             std::env::temp_dir().join(format!("nimb-update-{name}-{}", std::process::id()));
         files::create_private_dir(&folder).unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        // The list is older than the packages for Linux, and nobody can sign another one.
+        let own = manifest::PACKAGE.filter(|name| LIST.contains(name));
         let source = Source {
             repository: format!("http://{}", listener.local_addr().unwrap()),
             keys: vec![KEY.into()],
             protocol: "=http",
+            package: own.or(Some("windows-x64")),
         };
         let files = files.iter().map(|(path, text)| (path.to_string(), text.to_string()));
         let files = Arc::new(Mutex::new(files.collect::<BTreeMap<_, _>>()));
@@ -104,9 +107,7 @@ fn a_new_version_is_found_and_remembered() {
     assert_eq!(server.updates.known(), None);
     let now = NOW + Duration::from_secs(2_000_000_000);
     let found = server.updates.check(now).unwrap();
-    if manifest::PACKAGE.is_some() {
-        assert!(found.as_ref().unwrap().package.is_some());
-    }
+    assert!(found.as_ref().unwrap().package.is_some());
     assert_eq!(found.as_ref().unwrap().version, Version(9, 0, 0));
     assert_eq!(server.updates.known(), found);
     assert!(!server.updates.is_due(now));
@@ -191,7 +192,7 @@ fn a_package_is_checked_like_the_list() {
     assert_eq!(download(size).unwrap(), PACKAGE.as_bytes());
     assert_eq!(download(size - 1), Err(Problem::NotVerified), "larger than the list says");
 
-    let Some(package) = server.updates.check(NOW).unwrap().unwrap().package else { return };
+    let package = server.updates.check(NOW).unwrap().unwrap().package.unwrap();
     let keys = [KEY.to_owned()];
     let check =
         |contents: &str| signature::check(&keys, &package.signature, &mut contents.as_bytes());

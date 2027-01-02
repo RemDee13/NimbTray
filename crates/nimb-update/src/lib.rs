@@ -75,6 +75,8 @@ struct Source {
     keys: Vec<String>,
     /// The only protocol that is allowed, also after a redirect.
     protocol: &'static str,
+    /// The name of our package in the list.
+    package: Option<&'static str>,
 }
 
 impl Source {
@@ -84,12 +86,14 @@ impl Source {
                 repository: repository.into(),
                 keys: vec![key.into()],
                 protocol: "=http",
+                package: manifest::PACKAGE,
             };
         }
         Self {
             repository: REPOSITORY.into(),
             keys: KEYS.map(Into::into).into(),
             protocol: "=https",
+            package: manifest::PACKAGE,
         }
     }
 }
@@ -177,7 +181,7 @@ impl Updates {
     }
 
     fn read(&self, text: &str, state: &State) -> Option<Release> {
-        manifest::read(text, manifest::PACKAGE, manifest::system())
+        manifest::read(text, self.source.package, manifest::system())
             .filter(|release| release.version > self.current)
             .map(|release| {
                 let failed_before = state.failed == Some(release.version.to_string());
