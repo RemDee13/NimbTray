@@ -93,6 +93,18 @@ pub fn chooses_files() -> bool {
     imp::CHOOSES_FILES
 }
 
+/// Whether the system tells which program is in front. On Linux that is up to the desktop.
+pub fn knows_front() -> bool {
+    #[cfg(target_os = "linux")]
+    return imp::knows_front();
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+
+/// The application behind a sound, and whether it shows web pages. Other systems say it themselves.
+#[cfg(target_os = "linux")]
+pub use imp::app_of_sound;
+
 /// Whether the system tells if it is light or dark. On Linux that is up to the desktop.
 pub fn follows_appearance() -> bool {
     #[cfg(target_os = "linux")]

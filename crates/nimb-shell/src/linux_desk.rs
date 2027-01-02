@@ -25,7 +25,7 @@ use zbus::{
 };
 
 use super::{
-    linux_kde,
+    linux_kde, linux_kwin,
     linux_portal::{self, SHORTCUTS},
     linux_x11::{self, CLASS},
 };
@@ -325,6 +325,8 @@ fn told(connection: &Connection, message: &Message) -> Option<()> {
                 set_icons(!owner.is_empty());
             } else if name == linux_kde::SERVICE && !owner.is_empty() {
                 linux_kde::again();
+            } else if name == linux_kwin::SERVICE && !owner.is_empty() {
+                linux_kwin::again();
             } else if name == PORTAL && !owner.is_empty() {
                 // At a login it may come later than this program, and it can start again.
                 if let Some(value) = setting(connection, APPEARANCE, SCHEME) {
@@ -343,9 +345,14 @@ fn told(connection: &Connection, message: &Message) -> Option<()> {
     Some(())
 }
 
-/// Another program asks for something. Only the command of this one has a reason to.
+/// Another program asks for something. Only the command of this one and the script inside the window
+/// manager have a reason to.
 fn asked(connection: &Connection, message: &Message) -> Option<()> {
     let (header, body) = (message.header(), message.body());
+    if header.interface().is_some_and(|name| name.as_str() == linux_kwin::TELLS) {
+        linux_kwin::told(message);
+        return connection.reply(&header, &()).ok();
+    }
     let is_known = header.interface().is_some_and(|name| name.as_str() == APPLICATION)
         && header.member().is_some_and(|name| name.as_str() == ACT);
     if !is_known {

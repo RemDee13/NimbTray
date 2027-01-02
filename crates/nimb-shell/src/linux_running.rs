@@ -11,7 +11,7 @@ use std::{
 
 use slint::{Timer, TimerMode};
 
-use super::{linux_apps, linux_sway, linux_x11};
+use super::{linux_apps, linux_kwin, linux_sway, linux_x11};
 
 /// Nothing waits for it that is faster than the display or the computer going to sleep.
 const LOOK_EVERY: Duration = Duration::from_secs(10);
@@ -67,9 +67,42 @@ pub fn running_programs() -> Vec<PathBuf> {
     apps.into_iter().collect()
 }
 
+/// The process whose window the user looks at, if somebody tells.
+pub fn front_process() -> Option<u32> {
+    if linux_kwin::is_there() {
+        return linux_kwin::front_process();
+    }
+    linux_sway::front_process().or_else(linux_x11::front_process)
+}
+
+/// Whether anybody does. GNOME under Wayland keeps it to itself.
+pub fn knows_front() -> bool {
+    !linux_x11::is_on_wayland() || linux_sway::is_there() || linux_kwin::is_there()
+}
+
 /// Where the application is that has the keyboard, if somebody tells.
 pub fn front_app() -> Option<PathBuf> {
-    linux_sway::front_process().or_else(linux_x11::front_process).and_then(app_of_process)
+    front_process().and_then(app_of_process)
+}
+
+/// The application behind a sound, and whether it shows web pages. The names are those that the
+/// program gives itself, the best one first. What a terminal has started is not the terminal.
+pub fn app_of_sound(process: Option<u32>, names: &[&str]) -> Option<(PathBuf, bool)> {
+    let named = |name: &str| {
+        let name = name.rsplit('/').next().filter(|name| !name.is_empty())?;
+        linux_apps::app_path(name).or_else(|| linux_apps::app_of(name))
+    };
+    let by_file =
+        || process.and_then(|process| names_of(process).iter().find_map(|name| named(name)));
+    let by_unit = || {
+        let app = linux_apps::app_path(&unit_of(process?)?)?;
+        (!linux_apps::has_kind(&app, "TerminalEmulator")).then_some(app)
+    };
+    let program = || fs::read_link(format!("/proc/{}/exe", process?)).ok();
+    let app = names.iter().find_map(|name| named(name)).or_else(by_file).or_else(by_unit);
+    let app = app.or_else(program)?;
+    let browses = linux_apps::has_kind(&app, "WebBrowser");
+    Some((app, browses))
 }
 
 fn app_of_process(process: u32) -> Option<PathBuf> {

@@ -59,6 +59,8 @@ mod linux_kde;
 #[cfg(not(windows))]
 mod linux_keys;
 #[cfg(not(windows))]
+mod linux_kwin;
+#[cfg(not(windows))]
 mod linux_pictures;
 #[cfg(not(windows))]
 mod linux_portal;
@@ -637,7 +639,8 @@ impl PointerWatch {
 
 #[cfg(not(windows))]
 pub use linux_running::{
-    AppWatch, FOLLOWS_APPS, bundle_id, front_app, open_among, running_programs,
+    AppWatch, FOLLOWS_APPS, app_of_sound, bundle_id, front_app, front_process, knows_front,
+    open_among, running_programs,
 };
 
 /// Not done yet: nobody tells when an application starts or ends.
@@ -684,9 +687,7 @@ pub fn front_app() -> Option<PathBuf> {
 pub use win::{ask_to_quit, bring_forward, front_process, processes_with_windows};
 
 #[cfg(not(windows))]
-pub use linux_x11::{
-    FrontWatch, ask_to_quit, bring_forward, front_process, processes_with_windows,
-};
+pub use linux_x11::{FrontWatch, ask_to_quit, bring_forward, processes_with_windows};
 
 /// No other system tells who listens to the keys.
 pub fn input_filters() -> Vec<u32> {
@@ -1393,13 +1394,19 @@ pub fn open_permission(permission: Permission) -> bool {
     cfg!(not(windows)) && permission == Permission::Keys
 }
 
-/// Other systems have a page for each desktop, and no address for it.
+#[cfg(windows)]
 pub fn open_sound_settings(page: SoundSettings) -> bool {
     let address = match page {
         SoundSettings::Microphone => "ms-settings:sound",
         SoundSettings::Programs => "ms-settings:apps-volume",
     };
-    cfg!(windows) && open_address(address)
+    open_address(address)
+}
+
+/// One page has all of it.
+#[cfg(not(windows))]
+pub fn open_sound_settings(_page: SoundSettings) -> bool {
+    linux_apps::open_sound_settings()
 }
 
 /// Takes every kind of address, so it must not get one from outside.
