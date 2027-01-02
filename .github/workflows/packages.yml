@@ -189,6 +189,7 @@ jobs:
       # The newest system that we name. The others are in the workflow "Linux trial".
       - name: Install, start, remove
         run: |
+          sudo apparmor_parser --remove /etc/apparmor.d/fusermount3 || true
           docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
             --security-opt seccomp=unconfined --volume "$PWD:/trial" --workdir /trial ubuntu:26.04 \
             .github/linux-packages.sh dist pictures

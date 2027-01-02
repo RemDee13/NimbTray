@@ -263,6 +263,9 @@ jobs:
         with:
           name: packages
           path: packages
+      # The rules of the runner for this tool count in containers as well, and refuse every mount
+      # there. Without a container it works with them, see the job "Update".
+      - run: sudo apparmor_parser --remove /etc/apparmor.d/fusermount3
       - env:
           IMAGE: ${{ matrix.image }}
         # An AppImage is mounted, which a container may not do by itself.
@@ -270,6 +273,8 @@ jobs:
           docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined \
             --security-opt seccomp=unconfined --volume "$PWD:/trial" --workdir /trial "$IMAGE" \
             .github/linux-packages.sh packages pictures
+      - if: failure()
+        run: sudo dmesg | grep -i 'apparmor="DENIED"' | tail -n 20 || true
       - if: always()
         run: echo "NAME=$(tr '/:' '--' <<< '${{ matrix.image }}')" >> "$GITHUB_ENV"
       - if: always()

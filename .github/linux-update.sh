@@ -172,6 +172,7 @@ try() {
         cut -d'"' -f2- "$asked" | sed 's/^/        asked for: /'
         tail -n 20 "$data/output.txt" "$data/nimbtray.log" 2> /dev/null | sed 's/^/        /'
     fi
+    cp "$data/nimbtray.log" "$out/$(basename "$(dirname "$data")").log" 2> /dev/null
     for process in $(running); do kill "$process"; done
     chmod -R u+w "$place"
     sleep 1
