@@ -4,7 +4,8 @@
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use nimb_controls::{
-    audio, display,
+    audio::{self, AudioControl},
+    display,
     switches::{Function, Switches},
 };
 use nimb_core::{
@@ -105,6 +106,8 @@ pub struct Row {
     on: RefCell<Vec<Function>>,
     /// Looks again after a press.
     look: Timer,
+    /// Tells about the microphones while the panel is open.
+    microphones: RefCell<Option<AudioControl>>,
 }
 
 impl Row {
@@ -393,9 +396,37 @@ fn show(controller: &Controller) {
 /// The row as the panel opens. Only now somebody sees which microphone there is.
 pub fn opened(controller: &Controller) {
     controller.panel().global::<QuickPanel>().set_details(-1);
+    follow_microphones(controller);
     look_at_microphone(controller);
     look_at_switches(controller);
     show(controller);
+}
+
+pub fn closed(controller: &Controller) {
+    controller.quick_row().microphones.take();
+}
+
+/// On Linux the sound comes from another program. A panel that is open when that one starts would
+/// have no microphone until it is opened again.
+fn follow_microphones(controller: &Controller) {
+    if !cfg!(target_os = "linux") || !shows_microphone(controller) {
+        return;
+    }
+    let panel = controller.panel().as_weak();
+    let microphones = AudioControl::for_inputs(move |_| {
+        // Fails only when the event loop has ended.
+        let _ = panel.upgrade_in_event_loop(|panel| {
+            panel.global::<Controls>().invoke_microphone_changed();
+        });
+    });
+    controller.quick_row().microphones.replace(report("follow the microphones", microphones));
+}
+
+pub fn microphone_changed(controller: &Controller) {
+    if controller.quick_row().microphones.borrow().is_some() {
+        look_at_microphone(controller);
+    }
+    refresh(controller);
 }
 
 /// Which of the functions in the row are on.
@@ -430,9 +461,13 @@ fn look_at_details(controller: &Controller) {
     }
 }
 
+fn shows_microphone(controller: &Controller) -> bool {
+    let is_it = |button: &Button| button.item == Item::Microphone;
+    !controller.is_sample() && row(&controller.settings()).iter().any(is_it)
+}
+
 fn look_at_microphone(controller: &Controller) {
-    let shown = row(&controller.settings()).iter().any(|button| button.item == Item::Microphone);
-    if !shown || controller.is_sample() {
+    if !shows_microphone(controller) {
         return;
     }
     let (panel, input) = (controller.panel(), audio::input());

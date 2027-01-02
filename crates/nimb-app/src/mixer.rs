@@ -221,6 +221,12 @@ impl Mix {
         }));
     }
 
+    /// On Linux the sound comes from another program, which can start later or not at all. With it
+    /// there is always an output, if only one that leads nowhere.
+    fn is_without_sound(&self) -> bool {
+        cfg!(target_os = "linux") && self.devices.borrow().0.is_empty()
+    }
+
     /// Percent that no slider goes beyond.
     fn most(&self) -> u32 {
         match self.powers {
@@ -754,12 +760,13 @@ impl Mix {
                 page.set_limit(number(limit));
                 page.set_trouble(trouble);
             }
-            page.set_programs_shown(self.service.borrow().is_some());
+            page.set_programs_shown(self.service.borrow().is_some() && !self.is_without_sound());
             // It is as usual as long as nothing can be changed.
             let changes = self.service.borrow().is_some() && trouble == MixTrouble::None;
             page.set_changed(changes && choices.is_changed());
             page.set_can_undo(!self.before.borrow().is_empty());
-            page.set_microphone_shown(self.enabled.get() && choices.microphone);
+            let shows_microphone = self.enabled.get() && choices.microphone;
+            page.set_microphone_shown(shows_microphone && !self.is_without_sound());
             page.set_holds_microphone(choices.hold_microphone);
         }
         self.show_lines();

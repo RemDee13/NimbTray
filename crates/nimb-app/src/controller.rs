@@ -843,7 +843,7 @@ impl Controller {
             if let Some(now) = this.modules.microphone_changed() {
                 this.tell_microphone(&now, None);
             }
-            quick::refresh(this);
+            quick::microphone_changed(this);
         }));
         nimb_shell::on_display_change(on(|this| {
             let monitors = nimb_shell::monitors(this.rest.window());
@@ -1498,6 +1498,7 @@ impl Controller {
         } else {
             self.log_closing();
             self.held.set(false);
+            quick::closed(self);
             nimb_shell::watch_presses(self.panel.window(), false);
             self.panel.invoke_stop_typing();
             let weak = Rc::downgrade(self);
