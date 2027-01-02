@@ -133,7 +133,8 @@ impl Trial<'_> {
         self.awake()?;
         self.work_of_ai()?;
         self.battery()?;
-        self.busy()
+        self.busy()?;
+        self.relief()
     }
 
     pub(super) fn help(&self, desk: &Path, what: &str, arguments: &[&Path]) -> io::Result<Helper> {
@@ -445,6 +446,54 @@ impl Trial<'_> {
         said("kill", &[&number.to_string()]);
         fs::remove_file(&program)?;
         result
+    }
+
+    /// A computer with too much to do holds back what nobody looks at, and never what somebody does.
+    fn relief(&mut self) -> io::Result<()> {
+        let program = env::temp_dir().join(BUSY);
+        fs::copy("/usr/bin/bash", &program)?;
+        let work = "for _ in 1 2 3 4; do (while :; do :; done) & done; wait";
+        let mut window = Command::new("xterm");
+        // Out of the way of the other window.
+        window.args(["-geometry", "60x16+900+620", "-e"]).arg(&program).args(["-c", work]);
+        let mut window = window.spawn()?;
+        wait(2500);
+        let result = self.ease_in_background();
+        window.kill()?;
+        window.wait()?;
+        said("pkill", &["-x", BUSY]);
+        fs::remove_file(&program)?;
+        result
+    }
+
+    fn ease_in_background(&mut self) -> io::Result<()> {
+        let found = said("pgrep", &["-x", BUSY]);
+        let numbers: Vec<u32> = found.lines().filter_map(|line| line.parse().ok()).collect();
+        let Some(all) = numbers.first().map(|number| cores_of(*number)) else {
+            self.check("there is a program with too much to do", false);
+            return Ok(());
+        };
+        let is_eased = || numbers.iter().any(|number| cores_of(*number) != all);
+        let windows = said("xdotool", &["search", "--onlyvisible", "--class", "xterm"]);
+        let windows = windows.lines().filter_map(|line| place_of(line.trim().parse().ok()?));
+        let Some(busy) = windows.max_by_key(|seen| seen.left + seen.top) else { return Ok(()) };
+        press(busy.at(busy.width / 2, busy.height / 2));
+        wait(1000);
+        self.start_with("english", "[load]\nrelief = true\nstart = 40\n", &[])?;
+        let eased = self.soon(25, |_| is_eased());
+        self.picture("relief-front");
+        self.check("the program in front keeps its speed", !eased);
+        self.press_outside();
+        // Nobody tells there who is in front, so nothing is held back.
+        let knows = !(is_on_gnome() && env::var_os("WAYLAND_DISPLAY").is_some());
+        let eased = self.soon(40, |_| is_eased());
+        wait(800);
+        self.picture("relief-back");
+        self.check("behind another window it is held back", eased == knows);
+        self.stop();
+        let back = self.soon(10, |_| !is_eased());
+        self.check("it is free without us", back);
+        Ok(())
     }
 
     fn hold_back(&mut self, number: u32) -> io::Result<()> {

@@ -36,12 +36,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           cache-on-failure: true
-      - run: cargo test --locked --no-fail-fast -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard
+      - run: cargo test --locked --no-fail-fast -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard -p nimb-translate
       # These copy and paste, and need an X server for it.
       - run: xvfb-run -a cargo test --locked -p nimb-clipboard -- --include-ignored
       # Needs a font with emoji.
       - run: cargo test --locked -p nimb-shell -- --ignored
-      - run: cargo clippy --locked -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard --all-targets -- -D warnings
+      - run: cargo clippy --locked -p nimb-core -p nimb-shell -p nimb-controls -p nimb-system -p nimb-media -p nimb-limits -p nimb-clipboard -p nimb-translate --all-targets -- -D warnings
 
   build:
     name: Build
@@ -77,19 +77,25 @@ jobs:
       fail-fast: false
       matrix:
         desktop: [openbox, i3, kde, sway, gnome]
-        part: [basics, desk, computer, keys, pages]
-        # All pages look the same everywhere.
+        part: [basics, desk, computer, keys, sound, words, pages]
+        # These are the same everywhere.
         exclude:
           - { desktop: i3, part: pages }
           - { desktop: kde, part: pages }
           - { desktop: sway, part: pages }
           - { desktop: gnome, part: pages }
+          - { desktop: i3, part: words }
+          - { desktop: kde, part: words }
+          - { desktop: sway, part: words }
+          - { desktop: gnome, part: words }
         include:
           - desktop: openbox
             packages: xvfb openbox picom hsetroot tint2 upower
+            sound: pulseaudio pulseaudio-utils
             passes: true
           - desktop: i3
             packages: xvfb i3-wm picom hsetroot
+            sound: pipewire pipewire-pulse wireplumber pulseaudio-utils
             passes: true
           - desktop: kde
             packages: upower kwin-wayland xwayland libgl1-mesa-dri
@@ -99,20 +105,25 @@ jobs:
               kwin-common xdg-desktop-portal-kde qt6-wayland qml6-module-org-kde-kirigami
               qml6-module-org-kde-kcmutils qml6-module-org-kde-kquickcontrols
               qml6-module-qtquick-controls qml6-module-qtquick-layouts
+            sound: pipewire pipewire-pulse wireplumber pulseaudio-utils
             passes: false
           - desktop: sway
             packages: sway xwayland grim wtype
+            sound: pipewire pipewire-pulse wireplumber pulseaudio-utils
             passes: false
           - desktop: gnome
             packages: upower gnome-shell xwayland libgl1-mesa-dri
             keys: xdg-desktop-portal-gnome gnome-control-center
+            sound: pipewire pipewire-pulse wireplumber pulseaudio-utils
             passes: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - env:
-          PACKAGES: ${{ matrix.packages }} ${{ matrix.part == 'keys' && matrix.keys || '' }}
+          PACKAGES: >-
+            ${{ matrix.packages }} ${{ matrix.part == 'keys' && matrix.keys || '' }}
+            ${{ matrix.part == 'sound' && matrix.sound || '' }}
         run: |
           # A mirror sometimes takes the question and never answers.
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' |
