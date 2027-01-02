@@ -478,14 +478,17 @@ impl Trial<'_> {
         let program = env::temp_dir().join(BUSY);
         fs::copy("/usr/bin/xterm", &program)?;
         let work = "for _ in 1 2 3 4; do (while :; do :; done) & done; wait";
-        let mut window = Command::new(&program);
+        // A shell starts it, as a desktop would. Otherwise it is a part of this program, and so is
+        // the one that is tried, which never holds itself back.
+        let path = program.to_string_lossy();
+        let start = ["-c", "\"$@\" & echo $!", "sh", &*path];
         // Out of the way of the other window.
-        window.args(["-geometry", "60x16+900+620", "-e", "bash", "-c", work]);
-        let mut window = window.spawn()?;
+        let about = ["-geometry", "60x16+900+620", "-e", "bash", "-c", work];
+        let number = first_line("sh", &[&start[..], &about].concat());
+        let number = number.trim().parse().map_err(io::Error::other)?;
         wait(2500);
-        let result = self.ease_in_background(window.id());
-        window.kill()?;
-        window.wait()?;
+        let result = self.ease_in_background(number);
+        said("kill", &[&number.to_string()]);
         said("pkill", &["-f", "^bash -c for _ in 1 2 3 4"]);
         fs::remove_file(&program)?;
         result
