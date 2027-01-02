@@ -9,6 +9,8 @@ use std::{
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
+    thread,
+    time::{Duration, Instant},
 };
 
 use flate2::read::GzDecoder;
@@ -339,19 +341,19 @@ impl Store {
 impl Stop {
     /// How a process has ended whose output was no use. One that still runs is ended.
     fn finish(&self) -> Option<i32> {
-        let mut state = lock(&self.0);
-        let code = state.1.as_mut().and_then(|child| {
-            // It closes its output a moment before it ends.
-            for _ in 0..20 {
-                if let Ok(Some(status)) = child.try_wait() {
-                    return status.code();
-                }
-                std::thread::sleep(std::time::Duration::from_millis(10));
+        // It closes its output a moment before it ends. On a busy computer that moment is long.
+        let patience = Instant::now() + Duration::from_secs(3);
+        loop {
+            // Not for the whole time, because the user may stop it meanwhile.
+            let mut state = lock(&self.0);
+            let ended = state.1.as_mut().and_then(|child| child.try_wait().transpose());
+            if state.1.is_none() || ended.is_some() || Instant::now() >= patience {
+                end(&mut state.1);
+                return ended?.ok()?.code();
             }
-            None
-        });
-        end(&mut state.1);
-        code
+            drop(state);
+            thread::sleep(Duration::from_millis(10));
+        }
     }
 }
 
@@ -409,13 +411,9 @@ impl<R: Read> Read for Counted<'_, R> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use std::{
-        sync::{
-            LazyLock,
-            atomic::{AtomicU32, Ordering},
-        },
-        thread,
-        time::{Duration, Instant},
+    use std::sync::{
+        LazyLock,
+        atomic::{AtomicU32, Ordering},
     };
 
     use flate2::{Compression, write::GzEncoder};
@@ -579,6 +577,17 @@ mod tests {
         assert!(names(store.folder()).is_empty());
         // Nor does it begin after that.
         assert_eq!(store.get(&package, &stop, &mut |_| {}), Err(Trouble::Stopped));
+    }
+
+    /// As on a computer that has much to do.
+    #[cfg(unix)]
+    #[test]
+    fn a_process_may_take_its_time_to_end() {
+        let stop = Stop::default();
+        let slow = ["-c", "exec >&-; sleep 0.6; exit 7"];
+        stop.keep(Command::new("/bin/sh").args(slow).spawn().unwrap());
+        assert_eq!(stop.finish(), Some(7));
+        assert_eq!(stop.finish(), None);
     }
 
     #[test]
